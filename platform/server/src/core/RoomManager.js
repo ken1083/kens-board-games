@@ -4,7 +4,7 @@ class RoomManager {
     }
 
     generateRoomId() {
-        const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+        const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ0123456789';
         let id;
         do {
             id = '';
@@ -25,7 +25,7 @@ class RoomManager {
             status: 'lobby',
             settings: { maxPlayers: 3 },
             players: [
-                { socketId: hostSocketId, name: hostName.substring(0,15), isHost: true }
+                { socketId: hostSocketId, name: hostName.substring(0, 15), isHost: true }
             ],
             gameState: { counter: 0 } // For sync testing
         };
@@ -39,7 +39,7 @@ class RoomManager {
 
     joinRoom(roomId, socketId, playerName, gameType) {
         let room = this.rooms.get(roomId);
-        
+
         // 关键逻辑：如果这个房间没有，直接视为带着该房号创房！
         if (!room) {
             console.log(`[+] 连进未建立的房间 ${roomId}，现已自动开创它。`);
@@ -48,11 +48,11 @@ class RoomManager {
         }
 
         if (room.status !== 'lobby') return { error: '❌ 这个房间的游戏早就开始了，不可硬闯！' };
-        if (room.players.length >= room.settings.maxPlayers) return { error: '❌ 坑位已满（可在房主设置提高人数上限）' };
-        
+        if (room.players.length >= room.settings.maxPlayers) return { error: '❌ 房间已满（可在房主设置提高人数上限）' };
+
         const existingPlayer = room.players.find(p => p.socketId === socketId);
         if (existingPlayer) return { error: '❌ 你这台设备已经在这个房间里了。' };
-        
+
         // 重名处理
         let finalName = playerName.substring(0, 15);
         if (room.players.some(p => p.name === finalName)) {
@@ -67,7 +67,7 @@ class RoomManager {
     renamePlayer(roomId, socketId, newName) {
         const room = this.rooms.get(roomId);
         if (!room) return false;
-        
+
         const player = room.players.find(p => p.socketId === socketId);
         if (player) {
             player.name = newName.substring(0, 15);
@@ -75,13 +75,13 @@ class RoomManager {
         }
         return false;
     }
-    
+
     // 改配置逻辑
     updateSettings(roomId, socketId, newSettings) {
         const room = this.rooms.get(roomId);
         if (!room) return false;
         if (room.hostId !== socketId) return false; // 严防篡权
-        
+
         room.settings = { ...room.settings, ...newSettings };
         return true;
     }
@@ -91,7 +91,7 @@ class RoomManager {
         if (!room) return null;
 
         room.players = room.players.filter(p => p.socketId !== socketId);
-        
+
         if (room.players.length === 0) {
             this.rooms.delete(roomId);
             return { destroyed: true };
