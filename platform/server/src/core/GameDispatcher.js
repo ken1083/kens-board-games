@@ -23,20 +23,21 @@ class GameDispatcher {
             const registryModule = await import('../../../../shared/game-registry.js');
             const GAME_REGISTRY = registryModule.GAME_REGISTRY;
             
-            GAME_REGISTRY.forEach(game => {
+            for (const game of GAME_REGISTRY) {
                 if (game.enabled && game.backend && game.backend.enginePath) {
                     try {
                         // enginePath 是相对于 shared/ 目录的，用拼装路径解析
                         const sharedDir = path.resolve(__dirname, '../../../../shared');
                         const fullPath = path.resolve(sharedDir, game.backend.enginePath);
-                        const engine = require(fullPath);
+                        const engineModule = await import(`file://${fullPath}`);
+                        const engine = engineModule.default || engineModule;
                         this.engines[game.id] = engine;
                         console.log(`✅ 已加载游戏引擎: ${game.id}`);
                     } catch (error) {
                         console.error(`❌ 加载游戏引擎失败: ${game.id}`, error);
                     }
                 }
-            });
+            }
         } catch (err) {
             console.error('❌ 无法读取注册表', err);
         }

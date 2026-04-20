@@ -4,6 +4,8 @@ import { rules as treasureHuntRules } from '../games/treasure-hunt/shared/rules.
 import battleLineSpec from '../games/battle-line/gameSpec.json' with { type: 'json' };
 import { rules as battleLineRules } from '../games/battle-line/shared/rules.js';
 
+import marrakechSpec from '../games/marrakech/gameSpec.json' with { type: 'json' };
+
 export const GAME_REGISTRY = [
     {
         // 展开基础信息与参数
@@ -19,6 +21,10 @@ export const GAME_REGISTRY = [
         },
 
         rules: treasureHuntRules
+    },
+    {
+        ...marrakechSpec,
+        enabled: false,
     },
     {
         ...battleLineSpec,

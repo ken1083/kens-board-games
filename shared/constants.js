@@ -35,7 +35,7 @@ const SOCKET_EVENTS = {
     CHANGE_SETTINGS: 'CHANGE_SETTINGS'
 };
 
-module.exports = {
+export {
     GAME_TYPES,
     ROOM_STATUS,
     PLAYER_COLORS,

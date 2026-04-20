@@ -21,7 +21,7 @@ export function isValidPlayerName(name) {
 /**
  * 验证坐标是否在棋盘内
  */
-export function isValidBoardPosition(r, c, boardSize = 9) {
+export function isValidBoardPosition(r, c, boardSize) {
     return r >= 0 && r < boardSize && c >= 0 && c < boardSize;
 }
 

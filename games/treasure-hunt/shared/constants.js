@@ -16,7 +16,7 @@ const TREASURE_HUNT_PERMANENT_X = [
     { r: 7, c: 3 }, { r: 7, c: 7 }, { r: 9, c: 4 }, { r: 9, c: 6 }
 ];
 
-const { PLAYER_COLORS } = require('../../../shared/constants');
+import { PLAYER_COLORS } from '../../../shared/constants.js';
 
 // 玩家颜色 (全局统一配置)
 const TREASURE_HUNT_COLORS = PLAYER_COLORS;
@@ -28,9 +28,9 @@ const GAME_PHASES = {
 };
 
 // ═══════════════════════════════════════════════════════════════════════════════════
-// CommonJS 导出（Node.js 标准）
+// ES Modules 导出
 // ═══════════════════════════════════════════════════════════════════════════════════
-module.exports = {
+export {
     TREASURE_HUNT_SIZE,
     TREASURE_HUNT_LETTERS,
     TREASURE_HUNT_PERMANENT_X,

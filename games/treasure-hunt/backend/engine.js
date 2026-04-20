@@ -10,14 +10,14 @@
 // ═══════════════════════════════════════════════════════════════════════════════════
 // 导入常量 - 集中管理，避免重复定义
 // ═══════════════════════════════════════════════════════════════════════════════════
-const {
-    TREASURE_HUNT_SIZE: SIZE,              // 棋盘大小：9×9
-    TREASURE_HUNT_LETTERS: LETTERS,        // 8个宝藏字母格（藏宝点和出发点位置）
-    TREASURE_HUNT_PERMANENT_X: PERMANENT_X, // 12个永久障碍
-    TREASURE_HUNT_COLORS: COLORS           // 玩家棋子颜色
-} = require('../shared/constants');
+import {
+    TREASURE_HUNT_SIZE as SIZE,              // 棋盘大小：9×9
+    TREASURE_HUNT_LETTERS as LETTERS,        // 8个宝藏字母格（藏宝点和出发点位置）
+    TREASURE_HUNT_PERMANENT_X as PERMANENT_X, // 12个永久障碍
+    TREASURE_HUNT_COLORS as COLORS           // 玩家棋子颜色
+} from '../shared/constants.js';
 
-const { isOutOfBounds } = require('../shared/validator');
+import { isOutOfBounds } from '../shared/validator.js';
 
 // ═══════════════════════════════════════════════════════════════════════════════════
 // TreasureHunt 游戏引擎类
@@ -470,7 +470,7 @@ class TreasureHunt {
             // 清除预选
             gameState.setupTempSelection[socketId] = null;
 
-            gameState.message = `✅ ${executor.name} 已确认 ${targetPlayer.name} 的藏宝点。现在请选择出发点！`;
+            gameState.message = `${executor.name} 已确认 ${targetPlayer.name} 的藏宝点。现在请选择出发点！`;
             return { success: true };
         }
 
@@ -504,7 +504,7 @@ class TreasureHunt {
                 gameState.message = `准备完毕！正式开始！请 ${gameState.players[gameState.turnIndex].name} 在空白格子放置一个路障 X！`;
             } else {
                 // 未完成：计算还有谁还在配置
-                gameState.message = `✅ ${executor.name} 已完成配置。等待中...`;
+                gameState.message = `${executor.name} 已完成配置。等待中...`;
             }
 
             return { success: true };
@@ -644,4 +644,4 @@ class TreasureHunt {
 // 导出游戏引擎实例
 // TreasureHunt 类被实例化后导出，GameDispatcher 会通过这个实例调用 initializeGame 和 processAction
 // ═══════════════════════════════════════════════════════════════════════════════════
-module.exports = new TreasureHunt();
+export default new TreasureHunt();

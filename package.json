@@ -1,5 +1,6 @@
 {
   "name": "onlinegames-workspace",
+  "type": "module",
   "private": true,
   "workspaces": [
     "platform/web",

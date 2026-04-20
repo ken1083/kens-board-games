@@ -28,9 +28,10 @@ import { useParams } from 'react-router-dom';
 import { socket } from '@services/socket';
 import { cn } from '@utils/utils';
 import { THEME } from './theme';
-import { Trophy, AlertTriangle, Info, Home, XCircle, Send, MessageSquare, LogOut, RotateCcw } from 'lucide-react';
+import { Trophy, AlertTriangle, Info, Home, XCircle, Send, MessageSquare, LogOut, RotateCcw, Book, X, ScrollText } from 'lucide-react';
 import { useIdentity } from '../../../platform/web/src/hooks/useIdentity'
 import { useDialog } from '../../../platform/web/src/core/contexts/DialogContext';
+import { rules } from '../shared/rules';
 import Cell from './Cell';
 
 export default function TreasureHuntBoard({ gameDef, initialRoomData, initialGameState, onBackToLobby, onBackToRoom }) {
@@ -66,6 +67,16 @@ export default function TreasureHuntBoard({ gameDef, initialRoomData, initialGam
      * 聊天窗口的容器ref，用于自动滚动到最新消息
      */
     const chatContainerRef = useRef(null);
+
+    /**
+     * 右侧面板Tab状态: 'chat' | 'rules'
+     */
+    const [activeRightTab, setActiveRightTab] = useState('chat');
+
+    /**
+     * 移动端右侧面板/聊天/规则Modal状态
+     */
+    const [mobileModalOpen, setMobileModalOpen] = useState(false);
 
     // ═══════════════════════════════════════════════════════════════════════════════
     // Socket事件监听（useEffect）
@@ -332,84 +343,276 @@ export default function TreasureHuntBoard({ gameDef, initialRoomData, initialGam
         }
     };
 
+    const renderChat = () => (
+        <div className="flex flex-col h-full bg-white/50 backdrop-blur-md">
+            <div className="flex-1 overflow-y-auto mb-3 space-y-3 p-4" ref={chatContainerRef}>
+                {chatLog.length === 0 && (
+                    <div className="h-full flex items-center justify-center text-xs text-neutral-400 text-center">暂无通讯</div>
+                )}
+                {chatLog.map((msg, i) => (
+                    <div key={i} className="text-sm">
+                        {msg.isSystem ? (
+                            <div className="bg-blue-50 border border-blue-100 rounded-xl p-2.5 my-1.5 text-start shadow-sm flex gap-1">
+                                <span className="text-blue-600 font-extrabold text-xs whitespace-nowrap mt-0.5">{msg.sender}：</span>
+                                <span className="text-blue-800 text-sm font-base leading-relaxed">{msg.text}</span>
+                            </div>
+                        ) : (
+                            <div className="bg-neutral-50 border border-neutral-100 rounded-2xl p-3 shadow-sm">
+                                <div className="text-xs font-bold text-neutral-500 mb-1">{msg.sender}</div>
+                                <div className="text-neutral-700 text-sm leading-relaxed">{msg.text}</div>
+                            </div>
+                        )}
+                    </div>
+                ))}
+            </div>
+            <form onSubmit={sendChat} className="flex gap-2 p-4 pt-1 border-t border-neutral-100/60 shrink-0">
+                <input type="text" value={chatInput} onChange={(e) => setChatInput(e.target.value)} placeholder="输入消息..." className="flex-1 px-3 py-2.5 bg-white border border-neutral-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500/20 text-sm shadow-sm" />
+                <button type="submit" className="p-2.5 bg-blue-600 text-white rounded-xl hover:bg-blue-700 shadow-sm transition-colors"><Send size={18} /></button>
+            </form>
+        </div>
+    );
+
+    const renderRules = () => (
+        <div className="flex-1 overflow-y-auto w-full p-4 space-y-4 pb-8">
+            <div className="text-xs text-[#7d6b55] leading-relaxed bg-[#f4ebd8] p-3 rounded-xl border border-[#e3d7c1] shadow-sm tracking-wide font-medium">{rules.brief}</div>
+            {rules.sections.map((sec, idx) => (
+                <div key={idx} className="bg-white/80 backdrop-blur-sm p-4 rounded-xl shadow-[0_2px_10px_rgba(0,0,0,0.02)] border border-neutral-200/60 flex flex-col gap-2 transition-transform hover:-translate-y-0.5">
+                    <div className="flex items-center gap-3">
+                        <span className="text-xl bg-white w-10 h-10 rounded-xl flex items-center justify-center shadow-sm border border-neutral-100">{sec.emoji}</span>
+                        <div>
+                            <div className="text-[10px] font-black tracking-widest text-[#a89574] uppercase mb-0.5">{sec.label}</div>
+                            <div className="text-sm font-bold text-[#5D4037]">{sec.title}</div>
+                        </div>
+                    </div>
+                    <div className="flex-1 text-xs text-neutral-600 leading-relaxed mt-2 p-1">
+                        {sec.body}
+                        {sec.list && (
+                            <ul className="mt-2.5 pl-5 list-decimal space-y-1.5 marker:text-[#a89574] marker:font-bold">
+                                {sec.list.map((li, i) => <li key={i}>{li}</li>)}
+                            </ul>
+                        )}
+                    </div>
+                </div>
+            ))}
+        </div>
+    );
+
+    const renderIntelBody = () => (
+        <>
+            {isSetupPhase && (
+                <div className="bg-white/80 p-5 rounded-[2rem] shadow-sm border border-neutral-100 flex-1 flex flex-col min-h-0">
+                    <div className="space-y-4 text-sm text-neutral-600">
+                        <div className="p-4 bg-blue-50/80 rounded-2xl border border-blue-200">
+                            <p className="font-bold text-blue-900">配置进度</p>
+                            <div className="mt-3 space-y-3">
+                                <p className="text-sm">
+                                    {(() => {
+                                        const myIdx = gameState.players.findIndex(p => p.id === playerId);
+                                        const targetPlayer = myIdx !== -1 ? gameState.players[(myIdx + 1) % gameState.players.length] : null;
+                                        const targetName = targetPlayer ? targetPlayer.name : '玩家';
+                                        const myConfig = (gameState.playerConfigCount && gameState.playerConfigCount[playerId]) ?? 0;
+                                        if (myConfig === 0) return (
+                                            <span>
+                                                👉 请为 <span style={{ color: targetPlayer?.color }} className="font-bold text-base">{targetName}</span> 预选<span className="font-black"> 藏宝点</span>
+                                            </span>
+                                        );
+                                        if (myConfig === 1) return (
+                                            <span>
+                                                👉 请为 <span style={{ color: targetPlayer?.color }} className="font-bold text-base">{targetName}</span> 预选<span className="font-black"> 出发点</span>
+                                            </span>
+                                        );
+                                        if (myConfig == 2) return "✅ 当前配置已完成，等待其他玩家...";
+                                        return "❌ 异常状态";
+                                    })()}
+                                </p>
+                                {((gameState.playerConfigCount && gameState.playerConfigCount[playerId]) ?? 0) < 2 && (
+                                    <button
+                                        onClick={() => {
+                                            const myTempSel = gameState.setupTempSelection && gameState.setupTempSelection[playerId];
+                                            if (!myTempSel) {
+                                                showToast("请先在棋盘上预选！", "warning"); return;
+                                            }
+                                            socket.emit('GAME_ACTION', { type: 'CONFIRM_SETUP_SELECTION', payload: {} });
+                                        }}
+                                        className={cn("w-full py-3 rounded-xl font-bold transition-all shadow-sm text-center block text-sm", (gameState.setupTempSelection && gameState.setupTempSelection[playerId]) ? "bg-green-500 hover:bg-green-600 text-white shadow-[0_4px_14px_rgba(34,197,94,0.39)]" : "bg-neutral-200/80 text-neutral-400")}
+                                    >确认选择</button>
+                                )}
+                            </div>
+                        </div>
+
+                        {/* 已保存配置日志 */}
+                        {(() => {
+                            const myConfig = (gameState.playerConfigCount && gameState.playerConfigCount[playerId]) ?? 0;
+                            if (myConfig === 0) return null;
+                            const pIdx = gameState.players.findIndex(p => p.id === playerId);
+                            if (pIdx === -1) return null;
+                            const targetP = gameState.players[(pIdx + 1) % gameState.players.length];
+                            return (
+                                <div className="space-y-2 pt-3 border-t border-neutral-100">
+                                    <h4 className="text-[10px] font-black text-neutral-400 uppercase tracking-widest pl-1 mb-2">你的进度...</h4>
+                                    {myConfig >= 1 && (
+                                        <div className="flex items-start gap-2 text-xs font-bold text-blue-800 bg-blue-50/50 p-3 rounded-xl border border-blue-100">
+                                            <span className="text-blue-500">✅</span>
+                                            <span>你已为 <span style={{ color: targetP.color }}>{targetP.name}</span> 选择字母 <span className="text-[13px]">{targetP.targetName}</span> 作为<span className="font-black"> 藏宝点</span></span>
+                                        </div>
+                                    )}
+                                    {myConfig >= 2 && targetP.startPos && (
+                                        <div className="flex items-start gap-2 text-xs font-bold text-blue-800 bg-blue-50/50 p-3 rounded-xl border border-blue-100">
+                                            <span className="text-blue-500">✅</span>
+                                            <span>你已为 <span style={{ color: targetP.color }}>{targetP.name}</span> 选择字母 <span className="text-[13px]">{gameState.board[targetP.startPos.r][targetP.startPos.c]}</span> 作为<span className="font-black"> 出发点</span></span>
+                                        </div>
+                                    )}
+                                </div>
+                            );
+                        })()}
+                    </div>
+                </div>
+            )}
+            {!isSetupPhase && (
+                <div className="bg-white/80 p-5 rounded-[2rem] shadow-sm border border-neutral-100 flex-1 flex flex-col min-h-0">
+                    <div className="space-y-3 flex-1 overflow-y-auto pl-1 pr-1 pt-1">
+                        {gameState.players.map((p, idx) => {
+                            const isMyNext = idx === ((gameState.players.findIndex(pl => pl.id === playerId) + 1) % gameState.players.length);
+                            return (
+                                <div key={p.id} className={cn("p-3 rounded-2xl border-2 transition-all relative overflow-hidden", gameState.turnIndex === idx ? "border-blue-500 bg-blue-50/50 shadow-[0_0_15px_rgba(37,99,235,0.1)] scale-[1.02]" : "border-neutral-100 bg-neutral-50/50")}>
+                                    <div className="flex items-center justify-between mb-2.5">
+                                        <div className="flex items-center gap-2">
+                                            <div className="w-3.5 h-3.5 rounded-full shadow-sm" style={{ backgroundColor: p.color }}></div>
+                                            <span className="font-bold text-sm text-neutral-800 truncate max-w-[100px]">{p.name}</span>
+                                        </div>
+                                        <div className="flex gap-1.5 flex-wrap justify-end pl-2">
+                                            {p.id === playerId && <span className="text-[10px] bg-blue-100/80 border border-blue-200/80 text-blue-600 px-1.5 py-0.5 rounded font-black tracking-wide">YOU</span>}
+                                            {p.id === initialRoomData?.hostId && <span className="text-[10px] bg-amber-100/80 border border-amber-200/80 text-amber-700 px-1.5 py-0.5 rounded font-black tracking-wide">HOST</span>}
+                                        </div>
+                                    </div>
+                                    <div className="rounded-xl text-xs font-bold grid grid-cols-2 gap-y-2 mt-5">
+                                        <div className="text-stone-500 flex items-center"><span className="inline-flex items-center justify-start text-[13px] rounded text-stone-500 font-black">出发点：</span> {p.startPos ? p.startName : '?'}</div>
+                                        <div className="text-orange-900 flex justify-end"><span className="inline-flex items-center justify-start text-[13px] rounded text-orange-900 font-black">藏宝点：{(isMyNext || gameState.winner) ? p.targetName : '?'}</span></div>
+                                        {p.currentPos && <div className="text-orange-600 pt-1 pb-1 flex items-center justify-start font-black"><span className="text-orange-600 text-[13px] font-black">当前位置：</span> [{p.currentPos.r},{p.currentPos.c}]</div>}
+                                    </div>
+                                </div>
+                            );
+                        })}
+                    </div>
+                </div>
+            )}
+        </>
+    );
+
+    // 👇 可在此处修改 lg:grid-cols-[320px_1fr_300px] 调整三栏宽度（分别是左边栏、棋盘、右边栏）
     return (
-        <div className={`min-h-screen ${THEME.bg} p-4 md:p-8 font-sans transition-colors duration-500 min900px]`}>
-            {/* 错误提示 */}
+        <div className={`h-[100dvh] overflow-hidden flex flex-col lg:grid lg:grid-cols-[370px_1fr_370px] ${THEME.bg} font-sans transition-colors duration-500`}>
+            {/* 顶层错误提示 */}
             {errorMsg && (
-                <div className="fixed top-6 left-1/2 -translate-x-1/2 z-50 flex items-center gap-3 bg-neutral-900 border border-neutral-700 shadow-2xl text-white px-6 py-3 rounded-[2rem] font-bold">
-                    <AlertTriangle className="text-red-400" size={20} />
+                <div className="fixed top-6 left-1/2 -translate-x-1/2 z-50 flex items-center gap-3 bg-neutral-900 border border-neutral-700 shadow-2xl text-white px-6 py-3 rounded-[2rem] font-bold animate-in slide-in-from-top-4 fade-in duration-300">
+                    <AlertTriangle className="text-red-400 shrink-0" size={20} />
                     <span>{errorMsg}</span>
                 </div>
             )}
 
-            {/* 顶部导航 */}
-            <div className="max-w-6xl mx-auto mb-6 flex justify-between items-center bg-white/60 backdrop-blur-md px-6 py-4 rounded-[2rem] shadow-sm border border-[#e3d7c1]">
-                <div className="flex items-center gap-4">
-                    <span className="text-4xl">{gameDef?.icon || '🎮'}</span>
-                    <div>
-                        <h1 className="text-xl font-black text-[#5D4037] tracking-tight leading-none mb-1">
-                            {gameDef?.name_ch || 'In Game'} {gameDef?.name_en || ''}
-                        </h1>
-                        <p className="text-xs text-[#8d7c67] font-bold tracking-widest uppercase">
-                            Room // {initialRoomData?.id}
-                        </p>
-                    </div>
+            {/* COLUMN 1: INTEL */}
+            <div className="hidden lg:flex flex-col h-full overflow-hidden min-h-0 bg-white/50 backdrop-blur-md border-r border-[#e3d7c1]/50 z-10 shadow-[4px_0_24px_rgba(0,0,0,0.03)]">
+                <div className="h-20 flex items-center justify-between px-6 shrink-0 border-b border-[#e3d7c1]/50 bg-white/30 gap-2">
+                    <span className="font-bold text-xl text-neutral-800 tracking-wide px-5">
+                        {isSetupPhase ? '⏳ 准备中' : 'Player Intel'}
+                    </span>
                 </div>
-                <div className="flex items-center gap-3">
-                    {/* 重开一局 / 终止游戏 */}
-                    {isHost && (
-                        <div className="flex items-center gap-2">
-                            <button onClick={handleRestartGame} className="flex items-center gap-1.5 px-3 py-2 bg-emerald-50 hover:bg-emerald-100 text-emerald-600 rounded-xl font-bold text-sm transition-colors border border-emerald-200">
-                                <RotateCcw size={16} /> <span className="hidden sm:inline">重开一局</span>
-                            </button>
-                            <button onClick={handleEndGame} className="flex items-center gap-1.5 px-3 py-2 bg-red-50 hover:bg-red-100 text-red-600 rounded-xl font-bold text-sm transition-colors border border-red-200">
-                                <XCircle size={16} /> <span className="hidden sm:inline">终止游戏</span>
-                            </button>
-                        </div>
-                    )}
-
-                    {/* 回到大厅 */}
-                    <button onClick={async () => {
-                        if (await confirm("确定要回到大厅吗？（游戏不会停止）")) {
-                            onBackToLobby();
-                        }
-                    }} className="p-2 text-[#a89574] hover:text-[#5D4037] transition-colors bg-[#f4ebd8] rounded-xl border border-[#e3d7c1]" title="返回大厅">
-                        <Home size={22} />
-                    </button>
+                <div className="flex-1 overflow-hidden flex flex-col relative w-full h-full p-5 pb-8">
+                    {renderIntelBody()}
                 </div>
             </div>
 
-            <div className="max-w-4xl mx-auto flex flex-col lg:flex-row gap-6 lg:gap-10 items-start">
-                {/* 左侧：游戏板面 */}
-                <div className="flex-1 w-full flex flex-col items-center">
-                    {/* Setup Phase or Game Phase Instructions directly above the board */}
-                    <div className="w-full max-w-[700px] text-center mb-4 min-h-[40px] flex items-center justify-center">
+            {/* COLUMN 2: MAIN BOARD */}
+            <div className="flex-1 flex flex-col h-full min-h-0 bg-neutral-50/50 relative overflow-hidden shadow-inner">
+                {/* Mobile Top Nav */}
+                <div className="lg:hidden h-16 flex justify-between items-center px-4 shrink-0 border-b border-[#e3d7c1]/50 bg-white/50 backdrop-blur-md z-10 w-full mb-1">
+                    <div className="flex items-center gap-3">
+                        <span className="text-2xl drop-shadow-sm">{gameDef?.icon || '🎮'}</span>
+                        <div className="font-black text-[#8d7c67]/60 tracking-widest uppercase text-[10px] pt-1">
+                            // Room {initialRoomData?.id}
+                        </div>
+                    </div>
+                    <div className="flex gap-2">
+                        {isHost && <button onClick={handleEndGame} className="p-2 text-red-500 bg-red-50 hover:bg-red-100 rounded-xl transition-colors"><XCircle size={18} /></button>}
+                        <button onClick={async () => { if (await confirm("回到大厅？")) onBackToLobby(); }} className="p-2 text-[#a89574] bg-[#f4ebd8] hover:bg-[#eadecc] rounded-xl transition-colors"><Home size={18} /></button>
+                    </div>
+                </div>
+
+                {/* Desktop Top Nav */}
+                <div className="hidden lg:flex h-20 justify-between items-center px-6 shrink-0 border-b border-[#e3d7c1]/50 bg-white/50 backdrop-blur-md z-10 w-full">
+                    <div className="flex items-center gap-6">
+                        <div className="flex items-center gap-3">
+                            <span className="text-3xl drop-shadow-sm">{gameDef?.icon || '🎮'}</span>
+                            <div>
+                                <h1 className="text-xl font-black text-[#5D4037] tracking-tight leading-none mt-3.5 mb-1">
+                                    {gameDef?.name_ch || 'In Game'}
+                                </h1>
+                                <div className="text-[10px] text-[#8d7c67] font-black uppercase tracking-widest">{gameDef?.name_en || ''}</div>
+                            </div>
+                        </div>
+                        <div className="font-black text-[#8d7c67]/75 tracking-[0.1em] uppercase text-xs -mt-0.5 pl-2">
+                            Room // {initialRoomData?.id}
+                        </div>
+                    </div>
+                    <div className="flex items-center gap-3">
+                        {isHost && (
+                            <>
+                                <button onClick={handleRestartGame} className="flex items-center gap-1.5 px-4 py-2.5 bg-emerald-50 hover:bg-emerald-100 text-emerald-600 rounded-xl font-bold text-sm transition-all border border-emerald-200 shadow-sm hover:shadow-md hover:-translate-y-0.5">
+                                    <RotateCcw size={16} /> 重开一局
+                                </button>
+                                <button onClick={handleEndGame} className="flex items-center gap-1.5 px-4 py-2.5 bg-red-50 hover:bg-red-100 text-red-600 rounded-xl font-bold text-sm transition-all border border-red-200 shadow-sm hover:shadow-md hover:-translate-y-0.5">
+                                    <XCircle size={16} /> 终止游戏
+                                </button>
+                            </>
+                        )}
+                        <button onClick={async () => {
+                            if (await confirm("确定要回到大厅吗？（游戏不会停止）")) onBackToLobby();
+                        }} className="p-2.5 text-[#8d7c67] hover:text-[#5D4037] transition-all bg-[#f4ebd8] hover:bg-[#eadecc] rounded-xl border border-[#e3d7c1] shadow-sm hover:shadow-md hover:-translate-y-0.5" title="返回大厅">
+                            <Home size={20} />
+                        </button>
+                    </div>
+                </div>
+
+                {/* Main Content Area */}
+                <div className="flex-1 overflow-y-auto p-4 md:p-6 flex flex-col items-center relative w-full h-full">
+                    <div className="w-full max-w-[700px] text-center mb-4 min-h-[44px] flex items-center justify-center shrink-0">
                         {gameState.winner ? (
-                            <div className="inline-block bg-yellow-400 text-yellow-900 px-8 py-3 rounded-2xl font-black text-xl shadow-lg">
+                            <div className="inline-block bg-yellow-400 text-yellow-900 px-8 py-3 rounded-2xl font-black text-xl shadow-lg border border-yellow-500/50">
                                 👑 {gameState.winner} 成为了海贼王！ 👑
                             </div>
                         ) : isSetupPhase ? (
-                            <div className="text-sm font-bold text-neutral-500 bg-white px-6 py-2 rounded-xl shadow-sm border border-neutral-100">
+                            <div className="text-sm font-bold text-neutral-500 bg-white/80 px-6 py-2.5 rounded-xl shadow-sm border border-neutral-200/50 backdrop-blur-md">
                                 {(() => {
                                     const myIdx = gameState.players.findIndex(p => p.id === playerId);
                                     const targetPlayer = myIdx !== -1 ? gameState.players[(myIdx + 1) % gameState.players.length] : null;
                                     const targetName = targetPlayer ? targetPlayer.name : '未知玩家';
-
                                     const myConfig = (gameState.playerConfigCount && gameState.playerConfigCount[playerId]) ?? 0;
-                                    if (myConfig === 0) return `👉 请点击棋盘上的字母格预选 ${targetName} 的藏宝点`;
-                                    if (myConfig === 1) return `👉 请点击另一个字母格预选 ${targetName} 的出发点`;
+                                    if (myConfig === 0) return (
+                                        <span>
+                                            👉 请点击棋盘预选 <span style={{ color: targetPlayer?.color }} className="px-1 text-base underline underline-offset-4 decoration-2">{targetName}</span> 的<span className="font-black">藏宝点</span>
+                                        </span>
+                                    );
+                                    if (myConfig === 1) return (
+                                        <span>
+                                            👉 请点击棋盘预选 <span style={{ color: targetPlayer?.color }} className="px-1 text-base underline underline-offset-4 decoration-2">{targetName}</span> 的<span className="font-black">出发点</span>
+                                        </span>
+                                    );
                                     return "等待其他玩家完成配置...";
                                 })()}
                             </div>
                         ) : isMyTurn ? (
-                            <div className="text-sm font-bold text-green-700 bg-green-50 px-6 py-2 rounded-xl shadow-sm border border-green-200 animate-pulse">
+                            <div className="text-sm font-bold text-green-700 bg-green-50/90 px-6 py-2.5 rounded-xl shadow-sm border border-green-200 backdrop-blur-md animate-pulse">
                                 👉 {currentPlayer?.name}，请选择{gameState.phase === 'PLACE_X' ? '要放置障碍的格子' : '要移动的目标'}
                             </div>
-                        ) : null}
+                        ) : (
+                            <div className="text-sm font-bold text-neutral-400 bg-white/50 px-6 py-2.5 rounded-xl border border-neutral-100">
+                                ⏳ 等待 {currentPlayer?.name} 行动...
+                            </div>
+                        )}
                     </div>
 
-                    <div className="w-full max-w-[700px] aspect-square flex justify-center border-box">
-                        <div className={`w-full h-full aspect-square grid grid-cols-11 gap-[2px] sm:gap-[3px] p-2 sm:p-0 overflow-hidden rounded-2xl sm:rounded-3xl ${THEME.boardSpace} shadow-inner`}>
+                    <div className="w-full max-w-[700px] aspect-square flex justify-center shrink-0 mb-6 lg:mb-4 relative z-0">
+                        <div className={`w-full h-full aspect-square grid grid-cols-11 gap-[2px] sm:gap-[3px] p-2 sm:p-3 overflow-hidden rounded-2xl sm:rounded-[2rem] ${THEME.boardSpace} shadow-[inset_0_4px_24px_rgba(0,0,0,0.1),0_0_0_1px_rgba(255,255,255,0.4)]`}>
                             {(() => {
                                 const myIdx = gameState.players.findIndex(p => p.id === playerId);
                                 const playerIConfigured = myIdx !== -1 ? gameState.players[(myIdx + 1) % gameState.players.length] : null;
@@ -436,196 +639,72 @@ export default function TreasureHuntBoard({ gameDef, initialRoomData, initialGam
                         </div>
                     </div>
 
-                    {/* Confirm Button Area below board */}
-                    <div className="w-full max-w-[700px] h-[60px] flex items-center justify-center mt-4">
+                    <div className="w-full max-w-[700px] min-h-[64px] flex items-center justify-center shrink-0 pb-20 lg:pb-6">
                         {isMyTurn && inGameSelection && !isSetupPhase && !gameState.winner && (
                             <button
                                 onClick={handleConfirmInGameAction}
-                                className="px-8 py-3 bg-emerald-500 hover:bg-emerald-600 text-white font-bold text-lg rounded-xl shadow-[0_4px_14px_rgba(16,185,129,0.39)] transition-all flex items-center gap-2 animate-bounce cursor-pointer border-2 border-emerald-400"
+                                className="px-8 py-3.5 bg-emerald-500 hover:bg-emerald-600 text-white font-black text-lg rounded-2xl shadow-[0_8px_24px_rgba(16,185,129,0.4)] transition-all flex items-center gap-2 animate-bounce cursor-pointer border-[3px] border-emerald-400 active:scale-95"
                             >
-                                ✅ 确认{gameState.phase === 'PLACE_X' ? '放障碍' : '移动'}
+                                ✅ 确认{gameState.phase === 'PLACE_X' ? '放置障碍' : '移动至此'}
                             </button>
                         )}
                     </div>
                 </div>
+            </div>
 
-                {/* 右侧：玩家信息 & 通讯频道 */}
-                <div className="w-full lg:w-[340px] flex flex-col gap-6 shrink-0 lg:h-[calc(100vh-120px)] lg:sticky lg:top-6">
-                    {/* 准备阶段：简洁占位符 */}
-                    {isSetupPhase && (
-                        <div className="bg-white p-6 rounded-[2rem] shadow-sm border border-neutral-100 shrink-0">
-                            <h2 className="text-xl font-extrabold text-neutral-900 mb-5">⏳ 准备中</h2>
-                            <div className="space-y-3 text-sm text-neutral-600">
-                                <div className="p-3 bg-blue-50 rounded-lg border border-blue-200">
-                                    <p className="font-bold text-blue-900">配置进度</p>
-                                    <div className="mt-1 text-junior space-y-3">
-                                        <p>
-                                            {(() => {
-                                                const myIdx = gameState.players.findIndex(p => p.id === playerId);
-                                                const targetPlayer = myIdx !== -1 ? gameState.players[(myIdx + 1) % gameState.players.length] : null;
-                                                const targetName = targetPlayer ? targetPlayer.name : '玩家';
-
-                                                const myConfig = (gameState.playerConfigCount && gameState.playerConfigCount[playerId]) ?? 0;
-                                                if (myConfig === 0) return `👉 请为 ${targetName} 预选【藏宝点】`;
-                                                if (myConfig === 1) return `👉 请为 ${targetName} 预选【出发点】`;
-                                                if (myConfig == 2) return "✅ 已完成，等待其他玩家...";
-                                                else return "❌ 异常状态：myConfig=" + myConfig;
-                                            })()}
-                                        </p>
-
-                                        {/* 只要还没有配置完成，就始终显示确认按钮 */}
-                                        {((gameState.playerConfigCount && gameState.playerConfigCount[playerId]) ?? 0) < 2 && (
-                                            <button
-                                                onClick={() => {
-                                                    const myTempSel = gameState.setupTempSelection && gameState.setupTempSelection[playerId];
-                                                    const myConfig = (gameState.playerConfigCount && gameState.playerConfigCount[playerId]) ?? 0;
-
-                                                    if (!myTempSel) {
-                                                        const pIdx = gameState.players.findIndex(p => p.id === playerId);
-                                                        const targetName = gameState.players[(pIdx + 1) % gameState.players.length].name;
-                                                        const typeName = myConfig === 0 ? "藏宝点" : "出发点";
-                                                        showToast(`请选择一个字母格作为 ${targetName} 的${typeName}！`, "warning");
-                                                        return;
-                                                    }
-
-                                                    socket.emit('GAME_ACTION', { type: 'CONFIRM_SETUP_SELECTION', payload: {} });
-                                                }}
-                                                className={cn(
-                                                    "w-full py-2.5 rounded-xl font-bold transition-all shadow-sm text-center block",
-                                                    (gameState.setupTempSelection && gameState.setupTempSelection[playerId])
-                                                        ? "bg-green-500 hover:bg-green-600 text-white shadow-[0_4px_14px_rgba(34,197,94,0.39)]"
-                                                        : "bg-neutral-200 text-neutral-500 hover:bg-neutral-300"
-                                                )}
-                                            >
-                                                确认选择
-                                            </button>
-                                        )}
-                                    </div>
-                                </div>
-
-                                {/* 战前准备阶段：显示已保存的配置日志 */}
-                                {(() => {
-                                    const myConfig = (gameState.playerConfigCount && gameState.playerConfigCount[playerId]) ?? 0;
-                                    if (myConfig === 0) return null;
-
-                                    const pIdx = gameState.players.findIndex(p => p.id === playerId);
-                                    if (pIdx === -1) return null;
-                                    const targetP = gameState.players[(pIdx + 1) % gameState.players.length];
-
-                                    return (
-                                        <div className="space-y-2 pt-2 border-t border-neutral-100">
-                                            <h4 className="text-xs font-bold text-neutral-400 uppercase tracking-wider mb-2">已保存的配置</h4>
-
-                                            {myConfig >= 1 && (
-                                                <div className="flex items-start gap-2 text-xs font-bold text-blue-800 bg-blue-50/80 p-2.5 rounded-lg border border-blue-100">
-                                                    <span className="text-blue-500 mt-0.5">✅</span>
-                                                    <span>你已为 {targetP.name} 确认字母 {targetP.targetName} 作为藏宝点</span>
-                                                </div>
-                                            )}
-
-                                            {myConfig >= 2 && targetP.startPos && (
-                                                <div className="flex items-start gap-2 text-xs font-bold text-blue-800 bg-blue-50/80 p-2.5 rounded-lg border border-blue-100">
-                                                    <span className="text-blue-500 mt-0.5">✅</span>
-                                                    <span>你已为 {targetP.name} 确认字母 {gameState.board[targetP.startPos.r][targetP.startPos.c]} 作为出发点</span>
-                                                </div>
-                                            )}
-                                        </div>
-                                    );
-                                })()}
-
-                                <p className="text-xs text-neutral-400 italic">
-                                    ℹ️ 等待所有玩家完成选择...
-                                </p>
-                            </div>
-                        </div>
-                    )}
-
-                    {/* 游戏中：完整Player Intel */}
-                    {!isSetupPhase && (
-                        <div className="bg-white p-5 rounded-[2rem] shadow-sm border border-neutral-100 shrink-0">
-                            <h2 className="text-lg font-extrabold text-neutral-900 mb-4">Player Intel</h2>
-                            <div className="space-y-3">
-                                {gameState.players.map((p, idx) => {
-                                    // 游戏中：显示当前轮玩家、所有出发点、自己为下一位选的藏宝点
-                                    const isMyNext = idx === ((gameState.players.findIndex(pl => pl.id === playerId) + 1) % gameState.players.length);
-
-                                    return (
-                                        <div key={p.id} className={cn(
-                                            "p-3 rounded-2xl border-2 transition-all relative",
-                                            gameState.turnIndex === idx
-                                                ? "border-blue-500 bg-blue-50/50 shadow-[0_0_15px_rgba(37,99,235,0.1)]"
-                                                : "border-neutral-100 bg-neutral-50/50"
-                                        )}>
-                                            <div className="flex items-center gap-2">
-                                                <div className="w-3.5 h-3.5 rounded-full" style={{ backgroundColor: p.color }}></div>
-                                                <span className="font-bold text-sm text-neutral-800 truncate">{p.name}</span>
-                                                {p.id === playerId && <span className="text-[10px] bg-blue-100 text-blue-600 px-1.5 py-0.5 rounded">You</span>}
-                                                {p.id === initialRoomData?.hostId && <span className="text-[10px] bg-amber-100 text-amber-700 px-1.5 py-0.5 rounded">Host</span>}
-                                            </div>
-                                            <div className="mt-2 text-[11px] sm:text-xs font-bold grid grid-cols-2 gap-y-1">
-                                                {p.startPos ? (
-                                                    <div className="text-neutral-500">出发: {p.startName}</div>
-                                                ) : <div />}
-
-                                                {(isMyNext || gameState.winner) ? (
-                                                    <div className="text-blue-600 text-right">藏宝: {p.targetName}</div>
-                                                ) : (
-                                                    <div className="text-neutral-400 text-right">藏宝: ???</div>
-                                                )}
-
-                                                {p.currentPos && (
-                                                    <div className="text-emerald-600 col-span-2">当前: [{p.currentPos.r},{p.currentPos.c}]</div>
-                                                )}
-                                            </div>
-                                        </div>
-                                    );
-                                })}
-                            </div>
-                        </div>
-                    )}
-
-                    {/* 通讯频道 (Chat) */}
-                    <div className="bg-white flex-1 p-5 rounded-[2rem] shadow-sm border border-neutral-100 flex flex-col min-h-[300px] max-h-[375px]">
-                        <h3 className="text-sm font-bold text-neutral-400 uppercase tracking-widest mb-3 flex items-center gap-2">
-                            <MessageSquare size={14} /> 通讯频道
-                        </h3>
-                        <div className="flex-1 overflow-y-auto mb-3 space-y-3 pr-2" ref={chatContainerRef}>
-                            {chatLog.length === 0 && (
-                                <div className="h-full flex items-center justify-center text-xs text-neutral-300 text-center">
-                                    暂无通讯
-                                </div>
-                            )}
-                            {chatLog.map((msg, i) => (
-                                <div key={i} className="text-sm">
-                                    {msg.isSystem ? (
-                                        <div className="bg-blue-50 border border-blue-100 rounded-xl p-2.5 my-1.5 text-start shadow-sm">
-                                            <span className="text-blue-600 font-extrabold text-xs">{msg.sender}：</span>
-                                            <span className="text-blue-800 text-sm font-base leading-relaxed">{msg.text}</span>
-                                        </div>
-                                    ) : (
-                                        <div className="bg-neutral-50 border border-neutral-100 rounded-2xl p-3">
-                                            <div className="text-xs font-bold text-neutral-500">{msg.sender}</div>
-                                            <div className="text-neutral-700 text-sm mt-1 leading-relaxed">{msg.text}</div>
-                                        </div>
-                                    )}
-                                </div>
-                            ))}
-                        </div>
-                        <form onSubmit={sendChat} className="flex gap-2">
-                            <input
-                                type="text"
-                                value={chatInput}
-                                onChange={(e) => setChatInput(e.target.value)}
-                                placeholder="输入消息..."
-                                className="flex-1 px-3 py-2 bg-neutral-50 border border-neutral-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500/20 text-sm"
-                            />
-                            <button type="submit" className="p-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700">
-                                <Send size={18} />
-                            </button>
-                        </form>
+            {/* COLUMN 3: RIGHT SIDEBAR (HUB) */}
+            <div className="hidden lg:flex flex-col h-full overflow-hidden min-h-0 bg-white/50 backdrop-blur-md border-l border-[#e3d7c1]/50 z-10 shadow-[-4px_0_24px_rgba(0,0,0,0.03)]">
+                <div className="h-20 flex items-center justify-between px-6 shrink-0 border-b border-[#e3d7c1]/50 bg-white/30 gap-2">
+                    <span className="font-bold text-lg text-neutral-800 tracking-wide">
+                        {activeRightTab === 'chat' ? '通讯频道' : '游戏规则'}
+                    </span>
+                    <div className="flex bg-neutral-200/50 p-1 rounded-xl border border-neutral-200/50">
+                        <button
+                            onClick={() => setActiveRightTab('chat')}
+                            className={cn("p-2 rounded-lg transition-all", activeRightTab === 'chat' ? "bg-white shadow-sm text-blue-600" : "text-neutral-500 hover:text-neutral-700")}
+                            title="通讯频道"
+                        >
+                            <MessageSquare size={18} />
+                        </button>
+                        <button
+                            onClick={() => setActiveRightTab('rules')}
+                            className={cn("p-2 rounded-lg transition-all", activeRightTab === 'rules' ? "bg-white shadow-sm text-[#a89574]" : "text-neutral-500 hover:text-neutral-700")}
+                            title="游戏规则"
+                        >
+                            <ScrollText size={18} />
+                        </button>
                     </div>
                 </div>
+                <div className="flex-1 overflow-hidden flex flex-col relative w-full h-full">
+                    {activeRightTab === 'chat' ? renderChat() : renderRules()}
+                </div>
             </div>
+
+            {/* MOBILE FAB & MODAL */}
+            <button
+                className={cn("lg:hidden fixed bottom-6 right-6 w-14 h-14 bg-blue-600 border-[3px] border-white text-white rounded-full flex items-center justify-center shadow-[0_8px_24px_rgba(37,99,235,0.4)] z-40  hover:bg-blue-700 active:scale-95 transition-transform", !mobileModalOpen && "animate-bounce")}
+                onClick={() => setMobileModalOpen(true)}
+            >
+                <div className="relative">
+                    <MessageSquare size={24} />
+                    <div className="absolute -top-1 -right-1 w-3 h-3 bg-red-500 border-2 border-blue-600 rounded-full"></div>
+                </div>
+            </button>
+
+            {mobileModalOpen && (
+                <div className="lg:hidden fixed inset-0 z-50 flex flex-col bg-neutral-100/95 backdrop-blur-xl transition-all animate-in fade-in zoom-in-95 duration-200">
+                    <div className="h-16 flex items-center justify-between px-4 border-b border-neutral-200 shrink-0 bg-white shadow-sm">
+                        <div className="flex gap-2 bg-neutral-100 p-1 rounded-xl border border-neutral-200">
+                            <button onClick={() => setActiveRightTab('chat')} className={cn("px-4 py-1.5 rounded-lg font-bold text-sm flex gap-1.5 items-center transition-colors", activeRightTab === 'chat' ? "bg-white text-blue-600 shadow-sm border border-neutral-200/50" : "text-neutral-500")}><MessageSquare size={14} />通讯</button>
+                            <button onClick={() => setActiveRightTab('rules')} className={cn("px-4 py-1.5 rounded-lg font-bold text-sm flex gap-1.5 items-center transition-colors", activeRightTab === 'rules' ? "bg-white text-[#a89574] shadow-sm border border-[#e3d7c1]/50" : "text-neutral-500")}><ScrollText size={14} />规则</button>
+                        </div>
+                        <button onClick={() => setMobileModalOpen(false)} className="p-2 bg-neutral-100 text-neutral-600 hover:text-neutral-900 rounded-full active:scale-95 transition-transform"><X size={20} /></button>
+                    </div>
+                    <div className="flex-1 overflow-hidden flex flex-col relative w-full h-full bg-neutral-50">
+                        {activeRightTab === 'chat' ? renderChat() : renderRules()}
+                    </div>
+                </div>
+            )}
         </div>
     );
 }
