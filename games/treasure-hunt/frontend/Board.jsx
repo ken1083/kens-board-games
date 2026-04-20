@@ -470,7 +470,7 @@ export default function TreasureHuntBoard({ gameDef, initialRoomData, initialGam
             )}
             {!isSetupPhase && (
                 <div className="bg-white/80 p-5 rounded-[2rem] shadow-sm border border-neutral-100 flex-1 flex flex-col min-h-0">
-                    <div className="space-y-3 flex-1 overflow-y-auto pl-1 pr-1 pt-1">
+                    <div className="space-y-3 flex-1 overflow-y-auto pl-1 pr-1 pt-1 pb-1">
                         {gameState.players.map((p, idx) => {
                             const isMyNext = idx === ((gameState.players.findIndex(pl => pl.id === playerId) + 1) % gameState.players.length);
                             return (
@@ -488,7 +488,7 @@ export default function TreasureHuntBoard({ gameDef, initialRoomData, initialGam
                                     <div className="rounded-xl text-xs font-bold grid grid-cols-2 gap-y-2 mt-5">
                                         <div className="text-stone-500 flex items-center"><span className="inline-flex items-center justify-start text-[13px] rounded text-stone-500 font-black">出发点：</span> {p.startPos ? p.startName : '?'}</div>
                                         <div className="text-orange-900 flex justify-end"><span className="inline-flex items-center justify-start text-[13px] rounded text-orange-900 font-black">藏宝点：{(isMyNext || gameState.winner) ? p.targetName : '?'}</span></div>
-                                        {p.currentPos && <div className="text-orange-600 pt-1 pb-1 flex items-center justify-start font-black"><span className="text-orange-600 text-[13px] font-black">当前位置：</span> [{p.currentPos.r},{p.currentPos.c}]</div>}
+                                        {p.currentPos && <div className="text-orange-700 pt-1 pb-1 flex items-center justify-start font-black"><span className="text-orange-700 text-[13px] font-black">当前位置：</span> [{p.currentPos.r},{p.currentPos.c}]</div>}
                                     </div>
                                 </div>
                             );
@@ -499,7 +499,6 @@ export default function TreasureHuntBoard({ gameDef, initialRoomData, initialGam
         </>
     );
 
-    // 👇 可在此处修改 lg:grid-cols-[320px_1fr_300px] 调整三栏宽度（分别是左边栏、棋盘、右边栏）
     return (
         <div className={`h-[100dvh] overflow-hidden flex flex-col lg:grid lg:grid-cols-[370px_1fr_370px] ${THEME.bg} font-sans transition-colors duration-500`}>
             {/* 顶层错误提示 */}
@@ -575,44 +574,16 @@ export default function TreasureHuntBoard({ gameDef, initialRoomData, initialGam
 
                 {/* Main Content Area */}
                 <div className="flex-1 overflow-y-auto p-4 md:p-6 flex flex-col items-center relative w-full h-full">
-                    <div className="w-full max-w-[700px] text-center mb-4 min-h-[44px] flex items-center justify-center shrink-0">
-                        {gameState.winner ? (
+                    {gameState.winner && (
+                        <div className="w-full max-w-[550px] text-center mb-6 min-h-[44px] flex items-center justify-center shrink-0 animate-in fade-in slide-in-from-top-4 duration-500">
                             <div className="inline-block bg-yellow-400 text-yellow-900 px-8 py-3 rounded-2xl font-black text-xl shadow-lg border border-yellow-500/50">
                                 👑 {gameState.winner} 成为了海贼王！ 👑
                             </div>
-                        ) : isSetupPhase ? (
-                            <div className="text-sm font-bold text-neutral-500 bg-white/80 px-6 py-2.5 rounded-xl shadow-sm border border-neutral-200/50 backdrop-blur-md">
-                                {(() => {
-                                    const myIdx = gameState.players.findIndex(p => p.id === playerId);
-                                    const targetPlayer = myIdx !== -1 ? gameState.players[(myIdx + 1) % gameState.players.length] : null;
-                                    const targetName = targetPlayer ? targetPlayer.name : '未知玩家';
-                                    const myConfig = (gameState.playerConfigCount && gameState.playerConfigCount[playerId]) ?? 0;
-                                    if (myConfig === 0) return (
-                                        <span>
-                                            👉 请点击棋盘预选 <span style={{ color: targetPlayer?.color }} className="px-1 text-base underline underline-offset-4 decoration-2">{targetName}</span> 的<span className="font-black">藏宝点</span>
-                                        </span>
-                                    );
-                                    if (myConfig === 1) return (
-                                        <span>
-                                            👉 请点击棋盘预选 <span style={{ color: targetPlayer?.color }} className="px-1 text-base underline underline-offset-4 decoration-2">{targetName}</span> 的<span className="font-black">出发点</span>
-                                        </span>
-                                    );
-                                    return "等待其他玩家完成配置...";
-                                })()}
-                            </div>
-                        ) : isMyTurn ? (
-                            <div className="text-sm font-bold text-green-700 bg-green-50/90 px-6 py-2.5 rounded-xl shadow-sm border border-green-200 backdrop-blur-md animate-pulse">
-                                👉 {currentPlayer?.name}，请选择{gameState.phase === 'PLACE_X' ? '要放置障碍的格子' : '要移动的目标'}
-                            </div>
-                        ) : (
-                            <div className="text-sm font-bold text-neutral-400 bg-white/50 px-6 py-2.5 rounded-xl border border-neutral-100">
-                                ⏳ 等待 {currentPlayer?.name} 行动...
-                            </div>
-                        )}
-                    </div>
+                        </div>
+                    )}
 
-                    <div className="w-full max-w-[700px] aspect-square flex justify-center shrink-0 mb-6 lg:mb-4 relative z-0">
-                        <div className={`w-full h-full aspect-square grid grid-cols-11 gap-[2px] sm:gap-[3px] p-2 sm:p-3 overflow-hidden rounded-2xl sm:rounded-[2rem] ${THEME.boardSpace} shadow-[inset_0_4px_24px_rgba(0,0,0,0.1),0_0_0_1px_rgba(255,255,255,0.4)]`}>
+                    <div className="w-full max-w-[540px] aspect-square flex justify-center shrink-0 mb-6 lg:mb-4 relative z-0 mt-6">
+                        <div className={`w-full h-full aspect-square grid grid-cols-11 gap-[2px] sm:gap-[2px] p-2 sm:p-2 overflow-hidden rounded-2xl sm:rounded-[2rem] ${THEME.boardSpace} shadow-[inset_0_4px_24px_rgba(0,0,0,0.1),0_0_0_1px_rgba(255,255,255,0.4)]`}>
                             {(() => {
                                 const myIdx = gameState.players.findIndex(p => p.id === playerId);
                                 const playerIConfigured = myIdx !== -1 ? gameState.players[(myIdx + 1) % gameState.players.length] : null;
@@ -639,13 +610,48 @@ export default function TreasureHuntBoard({ gameDef, initialRoomData, initialGam
                         </div>
                     </div>
 
-                    <div className="w-full max-w-[700px] min-h-[64px] flex items-center justify-center shrink-0 pb-20 lg:pb-6">
+                    {/* 玩家操作与提示区 */}
+                    <div className="w-full max-w-[550px] flex flex-col items-center justify-center shrink-0 pb-20 lg:pb-6 gap-4">
+                        {!gameState.winner && (
+                            <div className="w-full flex justify-center">
+                                {isSetupPhase ? (
+                                    <div className="text-sm font-bold text-neutral-500 bg-white/80 px-6 py-2.5 rounded-xl shadow-sm border border-neutral-200/50 backdrop-blur-md">
+                                        {(() => {
+                                            const myIdx = gameState.players.findIndex(p => p.id === playerId);
+                                            const targetPlayer = myIdx !== -1 ? gameState.players[(myIdx + 1) % gameState.players.length] : null;
+                                            const targetName = targetPlayer ? targetPlayer.name : '未知玩家';
+                                            const myConfig = (gameState.playerConfigCount && gameState.playerConfigCount[playerId]) ?? 0;
+                                            if (myConfig === 0) return (
+                                                <span>
+                                                    👉 请点击字母格预选 <span style={{ color: targetPlayer?.color }} className="px-1 text-base">{targetName}</span> 的<span className="font-black"> 藏宝点</span>
+                                                </span>
+                                            );
+                                            if (myConfig === 1) return (
+                                                <span>
+                                                    👉 请点击字母格预选 <span style={{ color: targetPlayer?.color }} className="px-1 text-base">{targetName}</span> 的<span className="font-black"> 出发点</span>
+                                                </span>
+                                            );
+                                            return "等待其他玩家完成配置...";
+                                        })()}
+                                    </div>
+                                ) : isMyTurn ? (
+                                    <div className="text-sm font-bold text-neutral-700 bg-white/80 px-6 py-2.5 rounded-xl shadow-sm border border-neutral-200/50 backdrop-blur-md animate-pulse">
+                                        👉 {currentPlayer?.name}，请选择{gameState.phase === 'PLACE_X' ? '要放置障碍的格子' : '要移动的格子'}
+                                    </div>
+                                ) : (
+                                    <div className="text-sm font-bold text-neutral-400 bg-white/50 px-6 py-2.5 rounded-xl border border-neutral-100">
+                                        ⏳ 等待 {currentPlayer?.name} 行动...
+                                    </div>
+                                )}
+                            </div>
+                        )}
+                        {/* 确认按钮 */}
                         {isMyTurn && inGameSelection && !isSetupPhase && !gameState.winner && (
                             <button
                                 onClick={handleConfirmInGameAction}
-                                className="px-8 py-3.5 bg-emerald-500 hover:bg-emerald-600 text-white font-black text-lg rounded-2xl shadow-[0_8px_24px_rgba(16,185,129,0.4)] transition-all flex items-center gap-2 animate-bounce cursor-pointer border-[3px] border-emerald-400 active:scale-95"
+                                className="px-6 py-2 bg-emerald-500 hover:bg-emerald-600 text-white font-black text-md rounded-xl shadow-[0_8px_24px_rgba(16,185,129,0.4)] transition-all flex items-center gap-2 animate-bounce cursor-pointer border-[2px] border-emerald-400 active:scale-95"
                             >
-                                ✅ 确认{gameState.phase === 'PLACE_X' ? '放置障碍' : '移动至此'}
+                                确认{gameState.phase === 'PLACE_X' ? '放置障碍' : '移动至此'}
                             </button>
                         )}
                     </div>
