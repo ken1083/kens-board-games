@@ -425,18 +425,7 @@ export default function TreasureHuntBoard({ gameDef, initialRoomData, initialGam
                                         return "❌ 异常状态";
                                     })()}
                                 </p>
-                                {((gameState.playerConfigCount && gameState.playerConfigCount[playerId]) ?? 0) < 2 && (
-                                    <button
-                                        onClick={() => {
-                                            const myTempSel = gameState.setupTempSelection && gameState.setupTempSelection[playerId];
-                                            if (!myTempSel) {
-                                                showToast("请先在棋盘上预选！", "warning"); return;
-                                            }
-                                            socket.emit('GAME_ACTION', { type: 'CONFIRM_SETUP_SELECTION', payload: {} });
-                                        }}
-                                        className={cn("w-full py-3 rounded-xl font-bold transition-all shadow-sm text-center block text-sm", (gameState.setupTempSelection && gameState.setupTempSelection[playerId]) ? "bg-green-500 hover:bg-green-600 text-white shadow-[0_4px_14px_rgba(34,197,94,0.39)]" : "bg-neutral-200/80 text-neutral-400")}
-                                    >确认选择</button>
-                                )}
+
                             </div>
                         </div>
 
@@ -487,8 +476,8 @@ export default function TreasureHuntBoard({ gameDef, initialRoomData, initialGam
                                     </div>
                                     <div className="rounded-xl text-xs font-bold grid grid-cols-2 gap-y-2 mt-5">
                                         <div className="text-stone-500 flex items-center"><span className="inline-flex items-center justify-start text-[13px] rounded text-stone-500 font-black">出发点：</span> {p.startPos ? p.startName : '?'}</div>
-                                        <div className="text-orange-900 flex justify-end"><span className="inline-flex items-center justify-start text-[13px] rounded text-orange-900 font-black">藏宝点：{(isMyNext || gameState.winner) ? p.targetName : '?'}</span></div>
-                                        {p.currentPos && <div className="text-orange-700 pt-1 pb-1 flex items-center justify-start font-black"><span className="text-orange-700 text-[13px] font-black">当前位置：</span> [{p.currentPos.r},{p.currentPos.c}]</div>}
+                                        <div className="text-orange-900 flex justify-end"><span className="inline-flex items-center justify-start text-[13px] rounded text-orange-900 font-black">藏宝点：{(isMyNext || gameState.winner) ? p.targetName : '???'}</span></div>
+                                        {p.currentPos && <div className="text-orange-600 pt-1 pb-1 flex items-center justify-start font-black"><span className="text-orange-600 text-[13px] font-black">当前位置：</span> [{p.currentPos.r},{p.currentPos.c}]</div>}
                                     </div>
                                 </div>
                             );
@@ -646,6 +635,16 @@ export default function TreasureHuntBoard({ gameDef, initialRoomData, initialGam
                             </div>
                         )}
                         {/* 确认按钮 */}
+                        {isSetupPhase && ((gameState.playerConfigCount && gameState.playerConfigCount[playerId]) ?? 0) < 2 && (gameState.setupTempSelection && gameState.setupTempSelection[playerId]) && (
+                            <button
+                                onClick={() => {
+                                    socket.emit('GAME_ACTION', { type: 'CONFIRM_SETUP_SELECTION', payload: {} });
+                                }}
+                                className="px-6 py-2 bg-emerald-500 hover:bg-emerald-600 text-white font-black text-md rounded-xl shadow-[0_8px_24px_rgba(16,185,129,0.4)] transition-all flex items-center gap-2 animate-bounce cursor-pointer border-[2px] border-emerald-400 active:scale-95"
+                            >
+                                {gameState.playerConfigCount[playerId] === 0 ? '确认藏宝点' : '确认出发点'}
+                            </button>
+                        )}
                         {isMyTurn && inGameSelection && !isSetupPhase && !gameState.winner && (
                             <button
                                 onClick={handleConfirmInGameAction}
@@ -661,20 +660,20 @@ export default function TreasureHuntBoard({ gameDef, initialRoomData, initialGam
             {/* COLUMN 3: RIGHT SIDEBAR (HUB) */}
             <div className="hidden lg:flex flex-col h-full overflow-hidden min-h-0 bg-white/50 backdrop-blur-md border-l border-[#e3d7c1]/50 z-10 shadow-[-4px_0_24px_rgba(0,0,0,0.03)]">
                 <div className="h-20 flex items-center justify-between px-6 shrink-0 border-b border-[#e3d7c1]/50 bg-white/30 gap-2">
-                    <span className="font-bold text-lg text-neutral-800 tracking-wide">
+                    <span className="font-bold text-xl text-neutral-800 tracking-wide">
                         {activeRightTab === 'chat' ? '通讯频道' : '游戏规则'}
                     </span>
                     <div className="flex bg-neutral-200/50 p-1 rounded-xl border border-neutral-200/50">
                         <button
                             onClick={() => setActiveRightTab('chat')}
-                            className={cn("p-2 rounded-lg transition-all", activeRightTab === 'chat' ? "bg-white shadow-sm text-blue-600" : "text-neutral-500 hover:text-neutral-700")}
+                            className={cn("p-2 px-3 rounded-lg transition-all", activeRightTab === 'chat' ? "bg-white shadow-sm text-blue-600" : "text-neutral-500 hover:text-neutral-700")}
                             title="通讯频道"
                         >
                             <MessageSquare size={18} />
                         </button>
                         <button
                             onClick={() => setActiveRightTab('rules')}
-                            className={cn("p-2 rounded-lg transition-all", activeRightTab === 'rules' ? "bg-white shadow-sm text-[#a89574]" : "text-neutral-500 hover:text-neutral-700")}
+                            className={cn("p-2 px-3 rounded-lg transition-all", activeRightTab === 'rules' ? "bg-white shadow-sm text-[#a89574]" : "text-neutral-500 hover:text-neutral-700")}
                             title="游戏规则"
                         >
                             <ScrollText size={18} />
