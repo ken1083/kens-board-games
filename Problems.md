@@ -1,6 +1,9 @@
 # 🔴 Critical Priority - Fix Immediately
 
-***Currently no issue***
+1. **Marrakech board rendering**
+    - Assam should move out of the board following the arrow
+    - rug中间的gap要消掉
+    - 2p变体的时候，应该要显示2种颜色的地毯分别剩下多少for each player。另外，也要显示出玩家当前的地毯颜色。（since each player gets 2 colour of rug during 2p game）
 
 ---
 

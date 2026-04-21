@@ -1,7 +1,8 @@
+import { useState, useEffect, useRef } from 'react';
 import { cn } from '@utils/utils';
 import { THEME } from '../theme';
 
-export function GridBoard({ gameState, playerId, isMyTurn, inGameSelection, onCellClick, tempAssamDir }) {
+export function GridBoard({ gameState, playerId, isMyTurn, inGameSelection, onCellClick, tempAssamDir, onSelectDir }) {
     if (!gameState || !gameState.board) return null;
 
     // No longer needed — colorization is done via mix-blend-mode on the texture overlay
@@ -58,7 +59,7 @@ export function GridBoard({ gameState, playerId, isMyTurn, inGameSelection, onCe
                     (currentPos === 'down' && hasUp) ||
                     (currentPos === 'left' && hasRight) ||
                     (currentPos === 'right' && hasLeft);
-                const bleed = hasPartner ? '-1px' : '0';
+                const bleed = hasPartner ? '0' : '0';
 
                 cells.push(
                     <div
@@ -112,14 +113,57 @@ export function GridBoard({ gameState, playerId, isMyTurn, inGameSelection, onCe
     };
 
 
+
+    // Animation/Display state for Assam to ensure cell-by-cell movement
+    const [displayAssam, setDisplayAssam] = useState(gameState.assam);
+    const lastPathRef = useRef(null);
+    const isAnimatingRef = useRef(false);
+
+    useEffect(() => {
+        if (!gameState.assam) {
+            setDisplayAssam(null);
+            isAnimatingRef.current = false;
+            return;
+        }
+
+        const path = gameState.assam.lastPath;
+        const pathJson = JSON.stringify(path);
+
+        // If we have a new walk path, animate it
+        if (path && path.length > 1 && lastPathRef.current !== pathJson) {
+            lastPathRef.current = pathJson;
+            isAnimatingRef.current = true;
+
+            let stepIndex = 0;
+            // Start from the beginning of the path
+            setDisplayAssam(path[0]);
+
+            const interval = setInterval(() => {
+                stepIndex++;
+                if (stepIndex >= path.length) {
+                    clearInterval(interval);
+                    isAnimatingRef.current = false;
+                    return;
+                }
+                setDisplayAssam(path[stepIndex]);
+            }, 600); // 1 second per cell
+
+            return () => {
+                clearInterval(interval);
+            };
+        } else if (!isAnimatingRef.current) {
+            // Only sync immediately if we are NOT currently in the middle of a walk animation
+            setDisplayAssam(gameState.assam);
+        }
+    }, [gameState.assam]);
+
     // 阿萨姆的旋转角度
     let assamRotation = 0;
-    if (gameState.assam) {
-        if (tempAssamDir !== undefined && tempAssamDir !== null) {
-            assamRotation = tempAssamDir * 90;
-        } else {
-            assamRotation = gameState.assam.direction * 90;
-        }
+    if (displayAssam) {
+        // Use temp selection only if in the specific turn phase, otherwise follow the displayAssam (animation or state)
+        const showTemp = tempAssamDir !== null && tempAssamDir !== undefined && gameState.phase === 'MOVE_ASSAM_TURN';
+        const effectiveDir = showTemp ? tempAssamDir : displayAssam.direction;
+        assamRotation = effectiveDir * 90;
     }
 
     return (
@@ -127,7 +171,7 @@ export function GridBoard({ gameState, playerId, isMyTurn, inGameSelection, onCe
             {/* Assam Direction indicator - Positioned to the Left Side (Horizontal Layout) */}
             {gameState.assam && (
                 <div className="absolute right-full mr-4 sm:mr-6 md:mr-3 top-8 z-50 flex flex-col items-center animate-in fade-in slide-in-from-right-4 duration-1000">
-                    <div className="flex flex-row items-center gap-4 bg-white/65 backdrop-blur-md pl-3 pr-5 py-3 rounded-full border border-white/45 shadow-xl shadow-amber-900/5 group transition-all hover:bg-white/80">
+                    <div className="flex flex-row items-center gap-4 bg-white/65 backdrop-blur-md pl-3 pr-5 py-2 rounded-full border border-white/45 shadow-xl shadow-amber-900/5 group transition-all hover:bg-white/80">
                         {/* Compact compass circle (Left Side) */}
                         <div className="w-12 h-12 rounded-full bg-[#92400E] flex items-center justify-center shadow-lg border-2 border-[#D97706]/30 overflow-hidden relative flex-shrink-0 transition-transform duration-500 group-hover:rotate-[15deg]">
                             {/* Background scale marks */}
@@ -176,50 +220,55 @@ export function GridBoard({ gameState, playerId, isMyTurn, inGameSelection, onCe
                 {/* ------ 轨道拓扑 SVG 绘制层 ------ */}
                 <svg className="absolute inset-0 w-full h-full pointer-events-none overflow-visible" viewBox="0 0 700 700" style={{ zIndex: 0 }}>
                     <defs>
-                        {/* 摩洛哥风格的拖鞋箭头 */}
-                        <g id="slipperMarker" transform="scale(0.8) translate(-10, -10)">
-                            {/* Shadow */}
-                            <path d="M5,10 C5,0 15,0 15,10 C15,20 20,25 20,25 L0,25 C0,25 5,20 5,10 Z" fill="rgba(0,0,0,0.3)" transform="translate(2, 2)" />
-                            {/* Shoe Body */}
-                            <path d="M5,10 C5,0 15,0 15,10 C15,20 20,25 20,25 L0,25 C0,25 5,20 5,10 Z" fill="#D97706" />
-                            {/* Inner Shoe */}
-                            <path d="M7,12 C7,5 13,5 13,12 C13,16 11,20 10,23 C9,20 7,16 7,12 Z" fill="#78350F" />
-                        </g>
-
-                        <marker id="slipperHeadReflex" markerWidth="30" markerHeight="30" refX="28" refY="15" orient="auto-start-reverse">
-                            <use href="#slipperMarker" transform="rotate(90, 15, 15) translate(5, 5)" />
+                        {/* Minimalist dot marker */}
+                        <marker id="dotMarker" markerWidth="8" markerHeight="8" refX="4" refY="4" orient="auto">
+                            <circle cx="4" cy="4" r="2.5" fill="#D97706" />
+                            <circle cx="4" cy="4" r="4" fill="#D97706" opacity="0.2" />
                         </marker>
+
+                        {/* Subtle glow filter */}
+                        <filter id="pathGlow" x="-20%" y="-20%" width="140%" height="140%">
+                            <feGaussianBlur stdDeviation="2" result="blur" />
+                            <feComposite in="SourceGraphic" in2="blur" operator="over" />
+                        </filter>
+
+                        <linearGradient id="pathGradient" x1="0%" y1="0%" x2="100%" y2="0%">
+                            <stop offset="0%" stopColor="#D97706" stopOpacity="0.8" />
+                            <stop offset="50%" stopColor="#D97706" stopOpacity="0.3" />
+                            <stop offset="100%" stopColor="#D97706" stopOpacity="0.8" />
+                        </linearGradient>
                     </defs>
 
                     {/* 轨道路线变得更顺滑 */}
-                    <g fill="none" stroke="#D97706" strokeWidth="3" strokeDasharray="6,4" opacity="0.6" markerEnd="url(#slipperHeadReflex)" markerStart="url(#slipperHeadReflex)">
+                    <g fill="none" stroke="url(#pathGradient)" strokeWidth="2.5" filter="url(#pathGlow)" markerEnd="url(#dotMarker)" markerStart="url(#dotMarker)">
 
                         {/* === TOP U-turns === */}
-                        <path d="M 50,0 C 50,-60  150,-60 150,0" />
-                        <path d="M 250,0 C 250,-60 350,-60 350,0" />
-                        <path d="M 450,0 C 450,-60 550,-60 550,0" />
+                        <path d="M 50,0 C 50,-50  150,-50 150,0" />
+                        <path d="M 250,0 C 250,-50 350,-50 350,0" />
+                        <path d="M 450,0 C 450,-50 550,-50 550,0" />
 
                         {/* === LEFT U-turns === */}
-                        <path d="M 0,50 C -60,50 -60,150 0,150" />
-                        <path d="M 0,250 C -60,250 -60,350 0,350" />
-                        <path d="M 0,450 C -60,450 -60,550 0,550" />
+                        <path d="M 0,50 C -50,50 -50,150 0,150" />
+                        <path d="M 0,250 C -50,250 -50,350 0,350" />
+                        <path d="M 0,450 C -50,450 -50,550 0,550" />
 
                         {/* === RIGHT U-turns === */}
-                        <path d="M 700,150 C 760,150 760,250 700,250" />
-                        <path d="M 700,350 C 760,350 760,450 700,450" />
-                        <path d="M 700,550 C 760,550 760,650 700,650" />
+                        <path d="M 700,150 C 750,150 750,250 700,250" />
+                        <path d="M 700,350 C 750,350 750,450 700,450" />
+                        <path d="M 700,550 C 750,550 750,650 700,650" />
 
                         {/* === BOTTOM U-turns === */}
-                        <path d="M 150,700 C 150,760 250,760 250,700" />
-                        <path d="M 350,700 C 350,760 450,760 450,700" />
-                        <path d="M 550,700 C 550,760 650,760 650,700" />
+                        <path d="M 150,700 C 150,750 250,750 250,700" />
+                        <path d="M 350,700 C 350,750 450,750 450,700" />
+                        <path d="M 550,700 C 550,750 650,750 650,700" />
 
                         {/* === CORNER CROSSOVERS === */}
-                        <path d="M 650,0 C 650,-60 760,-60 700,50" />
-                        <path d="M 50,700 C 50,760 -60,760 0,650" />
+                        <path d="M 650,0 C 650,-50 750,-50 750,0 S 700,50 700,50" />
+                        <path d="M 50,700 C 50,750 -50,750 -50,700 S 0,650 0,650" />
 
                     </g>
                 </svg>
+
 
                 {/* ------ 真实的 7x7 热区及棋盘面 ------ */}
                 <div className={cn("relative w-full h-full grid grid-cols-7 grid-rows-7 rounded-lg", THEME.boardBorder, THEME.boardSpace)} style={{ zIndex: 1 }}>
@@ -265,12 +314,12 @@ export function GridBoard({ gameState, playerId, isMyTurn, inGameSelection, onCe
                     </div>
 
                     {/* 阿萨姆 */}
-                    {gameState.assam && (
+                    {displayAssam && (
                         <div
-                            className="absolute pointer-events-none transition-all duration-500 ease-in-out flex items-center justify-center"
+                            className="absolute pointer-events-none flex items-center justify-center transition-all ease-in-out duration-500"
                             style={{
-                                top: `${(gameState.assam.r / 7) * 100}%`,
-                                left: `${(gameState.assam.c / 7) * 100}%`,
+                                top: `${(displayAssam.r / 7) * 100}%`,
+                                left: `${(displayAssam.c / 7) * 100}%`,
                                 width: `${(1 / 7) * 100}%`,
                                 height: `${(1 / 7) * 100}%`,
                                 zIndex: 30
@@ -278,6 +327,54 @@ export function GridBoard({ gameState, playerId, isMyTurn, inGameSelection, onCe
                         >
                             {/* Drop shadow container that doesn't rotate with the wood */}
                             <div className="absolute w-[80%] h-[80%] bg-black/40 rounded-full blur-[4px] translate-y-[6px] translate-x-[4px]"></div>
+
+                            {/* Rotation Halo (Only visible during turn selection phase) */}
+                            {gameState.phase === 'MOVE_ASSAM_TURN' && isMyTurn && (
+                                <div className="absolute w-[280%] h-[280%] z-40 pointer-events-auto flex items-center justify-center">
+                                    {/* Halo Background Ring */}
+                                    <div className="absolute inset-0 rounded-full border-4 border-dashed border-amber-600/30 animate-[spin_12s_linear_infinite] opacity-50"></div>
+                                    <div className="absolute inset-4 rounded-full border border-amber-600/10 scale-100 animate-pulse"></div>
+
+                                    {/* Directional Action Indicators */}
+                                    {[
+                                        { offset: -90, label: 'L', dir: (gameState.assam.direction + 3) % 4 },
+                                        { offset: 0, label: 'S', dir: gameState.assam.direction },
+                                        { offset: 90, label: 'R', dir: (gameState.assam.direction + 1) % 4 }
+                                    ].map(({ offset, label, dir }) => {
+                                        const isSelected = tempAssamDir === dir;
+                                        // Calculate the button's position relative to Assam's CURRENT direction
+                                        const totalRotation = (gameState.assam.direction * 90) + offset;
+
+                                        return (
+                                            <button
+                                                key={label}
+                                                onClick={(e) => {
+                                                    e.stopPropagation();
+                                                    if (onSelectDir) onSelectDir(dir);
+                                                }}
+                                                className={cn(
+                                                    "absolute w-12 h-12 rounded-full border-2 transition-all flex items-center justify-center group shadow-md",
+                                                    isSelected
+                                                        ? "bg-amber-500 border-amber-300 text-white scale-110 shadow-lg shadow-amber-500/50"
+                                                        : "bg-white/80 border-amber-200 text-amber-700 hover:bg-amber-100 hover:scale-105 active:scale-95"
+                                                )}
+                                                style={{
+                                                    transform: `rotate(${totalRotation}deg) translateY(-70px) rotate(${-totalRotation}deg)`
+                                                }}
+                                            >
+                                                <svg
+                                                    viewBox="0 0 24 24"
+                                                    className="w-6 h-6 transition-transform duration-300"
+                                                    fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"
+                                                    style={{ transform: `rotate(${totalRotation}deg)`, transformOrigin: 'center' }}
+                                                >
+                                                    <path d="M6 15l6-6 6 6" />
+                                                </svg>
+                                            </button>
+                                        );
+                                    })}
+                                </div>
+                            )}
 
                             {/* 2.5D Wooden Assam Model */}
                             <div

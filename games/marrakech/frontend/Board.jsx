@@ -135,6 +135,7 @@ export default function MarrakechBoard({ gameDef, initialRoomData, initialGameSt
                         inGameSelection={inGameSelection} 
                         onCellClick={handleCellClick} 
                         tempAssamDir={tempAssamDir}
+                        onSelectDir={setTempAssamDir}
                     />
                 </>
             }

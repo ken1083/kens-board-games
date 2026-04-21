@@ -126,6 +126,8 @@ class Marrakech {
         gameState.latestDiceRoll = steps;
 
         // 2. 移动与出界处理
+        const path = [{ r: gameState.assam.r, c: gameState.assam.c, direction: gameState.assam.direction }];
+
         for (let i = 0; i < steps; i++) {
             let nr = gameState.assam.r;
             let nc = gameState.assam.c;
@@ -145,9 +147,11 @@ class Marrakech {
                 gameState.assam.r = nr;
                 gameState.assam.c = nc;
             }
+            path.push({ r: gameState.assam.r, c: gameState.assam.c, direction: gameState.assam.direction });
         }
 
-        gameState.message = `${currentPlayer.name} 掷出了 ${steps} 点，阿萨姆移动到了 (${gameState.assam.r}, ${gameState.assam.c})。`;
+        gameState.assam.lastPath = path;
+        gameState.message = `${currentPlayer.name} 掷出了 ${steps} 点，阿萨姆开始了它的移动。`;
 
         // 3. 结算税金
         const currentCell = gameState.board[gameState.assam.r][gameState.assam.c];
