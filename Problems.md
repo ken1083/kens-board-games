@@ -6,10 +6,7 @@
 
 # 🟠 High Priority - Essential Gameplay
 
-- ~~**2 Player rule for marrakech**~~ (Resolved in backend)
-    - ~~In the two-player game, each player receives 24 rugs, in two different colours.~~
-    - ~~These are shuffled into a single draw pile, and each turn, a player will be playing a rug of a random colour.~~
-    - ~~The two colours remain separate for calculating payments: an area of mixed yellow and red rugs is not counted as a single area for scoring, even though they are owned by the same player.~~
+1. **Room Leaving Bug** - When a player leave a room (hard leave), the gameMenu UI shows that the player has an active room (the room he/she just left), but when he/she click the button to rejoin, error shows that he/she is not in the room or the room is no longer exist (in fact, it still exists)
 
 ---
 

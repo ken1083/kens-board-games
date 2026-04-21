@@ -124,6 +124,53 @@ export function GridBoard({ gameState, playerId, isMyTurn, inGameSelection, onCe
 
     return (
         <div className="pt-8 pb-8 px-8 sm:px-12 w-full max-w-[550px] mx-auto select-none relative">
+            {/* Assam Direction indicator - Positioned to the Left Side (Horizontal Layout) */}
+            {gameState.assam && (
+                <div className="absolute right-full mr-4 sm:mr-6 md:mr-3 top-8 z-50 flex flex-col items-center animate-in fade-in slide-in-from-right-4 duration-1000">
+                    <div className="flex flex-row items-center gap-4 bg-white/65 backdrop-blur-md pl-3 pr-5 py-3 rounded-full border border-white/45 shadow-xl shadow-amber-900/5 group transition-all hover:bg-white/80">
+                        {/* Compact compass circle (Left Side) */}
+                        <div className="w-12 h-12 rounded-full bg-[#92400E] flex items-center justify-center shadow-lg border-2 border-[#D97706]/30 overflow-hidden relative flex-shrink-0 transition-transform duration-500 group-hover:rotate-[15deg]">
+                            {/* Background scale marks */}
+                            <div className="absolute inset-0 opacity-20">
+                                {[0, 90, 180, 270].map(deg => (
+                                    <div key={deg} className="absolute inset-0 flex items-start justify-center" style={{ transform: `rotate(${deg}deg)` }}>
+                                        <div className="w-[1.5px] h-2 bg-white"></div>
+                                    </div>
+                                ))}
+                            </div>
+                            {/* Rotating needle */}
+                            <div
+                                className="transition-transform duration-700 ease-[cubic-bezier(0.34,1.56,0.64,1)] drop-shadow-md"
+                                style={{ transform: `rotate(${assamRotation}deg)` }}
+                            >
+                                <svg viewBox="0 0 24 24" className="w-7 h-7 text-white" fill="currentColor">
+                                    <path d="M12 4L17 19L12 16L7 19L12 4Z" />
+                                </svg>
+                            </div>
+                        </div>
+
+                        {/* Status Text (Right Side) */}
+                        <div className="flex flex-col items-start min-w-[70px]">
+                            <span className="text-[11px] font-black text-amber-900/50 uppercase tracking-[0.2em] leading-none mt-1.5 mb-1.5">
+                                {tempAssamDir !== null ? "预计" : "当前"}面向
+                            </span>
+                            <div className={cn(
+                                "px-2.5 py-0.5 rounded-md text-[16px] font-black transition-colors",
+                                tempAssamDir !== null ? "text-amber-600 animate-pulse" : "text-amber-900"
+                            )}>
+                                {assamRotation === 0 && "上方"}
+                                {assamRotation === 90 && "右方"}
+                                {assamRotation === 180 && "下方"}
+                                {assamRotation === 270 && "左方"}
+                            </div>
+                        </div>
+                    </div>
+
+                    {/* Subtle aesthetic element below compass */}
+                    <div className="w-1.5 h-8 bg-gradient-to-b from-amber-900/10 to-transparent rounded-full opacity-30 mt-2"></div>
+                </div>
+            )}
+
             <div className="relative aspect-square w-full">
 
                 {/* ------ 轨道拓扑 SVG 绘制层 ------ */}

@@ -17,13 +17,13 @@ class Marrakech {
 
         const numPlayers = players.length;
         const rugsPerPlayer = RUG_COUNTS[numPlayers] || 15;
-        
+
         let availableColors = [...MARRAKECH_COLORS];
 
         const gamePlayers = players.map((p, index) => {
             let playerRugs = [];
             let displayColor = availableColors[0]; // primary color for UI
-            
+
             let assignedColors = [];
             if (numPlayers === 2) {
                 // 2-player mode: each gets 2 colors, 12 each -> 24 total
@@ -31,7 +31,7 @@ class Marrakech {
                 let color2 = availableColors.shift() || MARRAKECH_COLORS[1];
                 displayColor = color1;
                 assignedColors = [color1, color2];
-                for(let i = 0; i < 12; i++) {
+                for (let i = 0; i < 12; i++) {
                     playerRugs.push(color1);
                     playerRugs.push(color2);
                 }
@@ -40,9 +40,9 @@ class Marrakech {
                 let color = availableColors.shift() || MARRAKECH_COLORS[index];
                 displayColor = color;
                 assignedColors = [color];
-                for(let i = 0; i < rugsPerPlayer; i++) playerRugs.push(color);
+                for (let i = 0; i < rugsPerPlayer; i++) playerRugs.push(color);
             }
-            
+
             // Shuffle their draw pile
             playerRugs.sort(() => Math.random() - 0.5);
             let firstRugColor = playerRugs.pop();
@@ -166,7 +166,7 @@ class Marrakech {
                         amount: taxAmount,
                         receiverId: ownerId
                     };
-                    gameState.message += ` 哎呀！踩到了 ${ownerPlayer.name} 的地毯，需要支付 ${taxAmount} 迪拉姆！`;
+                    gameState.message += `\n哎呀！踩到了 ${ownerPlayer.name} 的地毯，需要支付 ${taxAmount} 迪拉姆！`;
                     return { success: true };
                 }
             }
@@ -184,7 +184,7 @@ class Marrakech {
         if (!pending) return { error: "没有待支付的税金" };
 
         const ownerPlayer = gameState.players.find(p => p.id === pending.receiverId);
-        
+
         if (ownerPlayer) {
             const taxAmount = pending.amount;
             const actualPaid = Math.min(currentPlayer.dirhams, taxAmount);
@@ -202,7 +202,7 @@ class Marrakech {
 
         gameState.pendingTax = null;
         this.proceedToPlaceRugOrNextTurn(gameState, currentPlayer);
-        
+
         return { success: true };
     }
 
@@ -222,7 +222,7 @@ class Marrakech {
 
         // 如果游戏继续，进入铺设地毯阶段
         gameState.phase = GAME_PHASES.PLACE_RUG;
-        gameState.message += ` 请 ${currentPlayer.name} 在阿萨姆旁铺设一张地毯。`;
+        gameState.message += `\n请 ${currentPlayer.name} 在阿萨姆旁铺设一张地毯。`;
     }
 
     handlePlaceRug(gameState, action, currentPlayer) {
@@ -242,11 +242,11 @@ class Marrakech {
         if (rugC1.r === rugC2.r) {
             // Horizontal
             if (rugC1.c < rugC2.c) { pos1 = 'left'; pos2 = 'right'; }
-            else                   { pos1 = 'right'; pos2 = 'left'; }
+            else { pos1 = 'right'; pos2 = 'left'; }
         } else {
             // Vertical
             if (rugC1.r < rugC2.r) { pos1 = 'up'; pos2 = 'down'; }
-            else                   { pos1 = 'down'; pos2 = 'up'; }
+            else { pos1 = 'down'; pos2 = 'up'; }
         }
 
         const rugData = {
@@ -256,7 +256,7 @@ class Marrakech {
             cells: [
                 { r: rugC1.r, c: rugC1.c, pos: pos1 },
                 { r: rugC2.r, c: rugC2.c, pos: pos2 }
-            ] 
+            ]
         };
 
         gameState.board[rugC1.r][rugC1.c] = rugData;
