@@ -1,0 +1,75 @@
+import { XCircle, Home, RotateCcw } from 'lucide-react';
+import { useDialog } from '@core/contexts/DialogContext';
+
+export function GameTopNav({ gameDef, roomId, isHost, onEndGame, onRestartGame, onBackToLobby }) {
+    const { confirm } = useDialog();
+
+    const handleEndGame = async () => {
+        if (await confirm("确定要终止游戏吗？")) {
+            onEndGame && onEndGame();
+        }
+    };
+
+    const handleRestartGame = async () => {
+        if (await confirm("确定要重开吗？当前游戏进度将丢失。")) {
+            onRestartGame && onRestartGame();
+        }
+    };
+
+    const handleHome = async () => {
+        if (await confirm("确定要回到大厅吗？（游戏不会停止）")) {
+            onBackToLobby && onBackToLobby();
+        }
+    };
+
+    return (
+        <>
+            {/* Mobile Top Nav */}
+            <div className="lg:hidden h-16 flex justify-between items-center px-4 shrink-0 border-b border-[#e3d7c1]/50 bg-white/50 backdrop-blur-md z-10 w-full mb-1">
+                <div className="flex items-center gap-3">
+                    <span className="text-2xl drop-shadow-sm">{gameDef?.icon || '🎮'}</span>
+                    <div className="font-black text-[#8d7c67]/60 tracking-widest uppercase text-[10px] pt-1">
+                        // Room {roomId}
+                    </div>
+                </div>
+                <div className="flex gap-2">
+                    {isHost && <button onClick={handleEndGame} className="p-2 text-red-500 bg-red-50 hover:bg-red-100 rounded-xl transition-colors"><XCircle size={18} /></button>}
+                    <button onClick={handleHome} className="p-2 text-[#a89574] bg-[#f4ebd8] hover:bg-[#eadecc] rounded-xl transition-colors"><Home size={18} /></button>
+                </div>
+            </div>
+
+            {/* Desktop Top Nav */}
+            <div className="hidden lg:flex h-20 justify-between items-center px-6 shrink-0 border-b border-[#e3d7c1]/50 bg-white/50 backdrop-blur-md z-10 w-full">
+                <div className="flex items-center gap-6">
+                    <div className="flex items-center gap-3">
+                        <span className="text-3xl drop-shadow-sm">{gameDef?.icon || '🎮'}</span>
+                        <div>
+                            <h1 className="text-xl font-black text-[#5D4037] tracking-tight leading-none mt-3.5 mb-1">
+                                {gameDef?.name_ch || 'In Game'}
+                            </h1>
+                            <div className="text-[10px] text-[#8d7c67] font-black uppercase tracking-widest">{gameDef?.name_en || ''}</div>
+                        </div>
+                    </div>
+                    <div className="font-black text-[#8d7c67]/75 tracking-[0.1em] uppercase text-xs -mt-0.5 pl-2">
+                        Room // {roomId}
+                    </div>
+                </div>
+                <div className="flex items-center gap-3">
+                    {isHost && (
+                        <>
+                            <button onClick={handleRestartGame} className="flex items-center gap-1.5 px-4 py-2.5 bg-emerald-50 hover:bg-emerald-100 text-emerald-600 rounded-xl font-bold text-sm transition-all border border-emerald-200 shadow-sm hover:shadow-md hover:-translate-y-0.5">
+                                <RotateCcw size={16} /> 重开一局
+                            </button>
+                            <button onClick={handleEndGame} className="flex items-center gap-1.5 px-4 py-2.5 bg-red-50 hover:bg-red-100 text-red-600 rounded-xl font-bold text-sm transition-all border border-red-200 shadow-sm hover:shadow-md hover:-translate-y-0.5">
+                                <XCircle size={16} /> 终止游戏
+                            </button>
+                        </>
+                    )}
+                    <button onClick={handleHome} className="p-2.5 text-[#8d7c67] hover:text-[#5D4037] transition-all bg-[#f4ebd8] hover:bg-[#eadecc] rounded-xl border border-[#e3d7c1] shadow-sm hover:shadow-md hover:-translate-y-0.5" title="返回大厅">
+                        <Home size={20} />
+                    </button>
+                </div>
+            </div>
+        </>
+    );
+}
