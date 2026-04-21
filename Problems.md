@@ -6,7 +6,10 @@
 
 # 🟠 High Priority - Essential Gameplay
 
-***Currently no issue***
+- ~~**2 Player rule for marrakech**~~ (Resolved in backend)
+    - ~~In the two-player game, each player receives 24 rugs, in two different colours.~~
+    - ~~These are shuffled into a single draw pile, and each turn, a player will be playing a rug of a random colour.~~
+    - ~~The two colours remain separate for calculating payments: an area of mixed yellow and red rugs is not counted as a single area for scoring, even though they are owned by the same player.~~
 
 ---
 

@@ -1,0 +1,103 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" width="200" height="200">
+  <defs>
+    <pattern id="fp" x="0" y="0" width="10" height="16" patternUnits="userSpaceOnUse">
+      <rect width="10" height="16" fill="#F0E8B0"/>
+      <rect x="0" y="0" width="6" height="16" fill="#C8A020" opacity="0.75"/>
+    </pattern>
+    <clipPath id="clip">
+      <rect x="0" y="0" width="200" height="200"/>
+    </clipPath>
+    <pattern id="weave" x="0" y="0" width="6" height="6" patternUnits="userSpaceOnUse">
+      <rect width="6" height="6" fill="#1A3D2B"/>
+      <rect x="0" y="0" width="3" height="3" fill="#14321F" opacity="0.45"/>
+      <rect x="3" y="3" width="3" height="3" fill="#14321F" opacity="0.45"/>
+    </pattern>
+  </defs>
+
+  <!-- Field -->
+  <rect width="200" height="200" fill="url(#weave)"/>
+
+  <!-- Fringes -->
+  <rect x="8" y="0" width="184" height="16" fill="url(#fp)"/>
+  <rect x="8" y="12" width="184" height="4" fill="#C8A020" opacity="0.65"/>
+
+  <!-- Gold outer border -->
+  <rect x="0" y="16" width="200" height="10" fill="#C8A020"/>
+  <rect x="0"   y="16" width="10" height="184" fill="#C8A020"/>
+  <rect x="190" y="16" width="10" height="184" fill="#C8A020"/>
+
+  <!-- Cream inner border -->
+  <rect x="10"    y="26" width="180" height="1.5" fill="#F0E8B0" opacity="0.8"/>
+  <rect x="10"    y="26" width="1.5"  height="174" fill="#F0E8B0" opacity="0.8"/>
+  <rect x="188.5" y="26" width="1.5"  height="174" fill="#F0E8B0" opacity="0.8"/>
+
+  <!-- Second inner frame -->
+  <rect x="14"  y="30" width="172" height="1"   fill="#C8A020" opacity="0.4"/>
+  <rect x="14"  y="30" width="1"   height="170" fill="#C8A020" opacity="0.4"/>
+  <rect x="185" y="30" width="1"   height="170" fill="#C8A020" opacity="0.4"/>
+
+  <!-- Field decor: floral rosette -->
+  <g transform="translate(100,75)">
+    <!-- 8 petals via ellipses -->
+    <ellipse rx="7" ry="22" fill="#C8A020" opacity="0.45" transform="rotate(0)"/>
+    <ellipse rx="7" ry="22" fill="#C8A020" opacity="0.45" transform="rotate(45)"/>
+    <ellipse rx="7" ry="22" fill="#C8A020" opacity="0.45" transform="rotate(90)"/>
+    <ellipse rx="7" ry="22" fill="#C8A020" opacity="0.45" transform="rotate(135)"/>
+    <!-- Petal outlines -->
+    <ellipse rx="7" ry="22" fill="none" stroke="#F0E8B0" stroke-width="0.8" opacity="0.5" transform="rotate(0)"/>
+    <ellipse rx="7" ry="22" fill="none" stroke="#F0E8B0" stroke-width="0.8" opacity="0.5" transform="rotate(45)"/>
+    <ellipse rx="7" ry="22" fill="none" stroke="#F0E8B0" stroke-width="0.8" opacity="0.5" transform="rotate(90)"/>
+    <ellipse rx="7" ry="22" fill="none" stroke="#F0E8B0" stroke-width="0.8" opacity="0.5" transform="rotate(135)"/>
+    <circle r="11" fill="#1A3D2B" stroke="#F0E8B0" stroke-width="1.5"/>
+    <circle r="6"  fill="#C8A020"/>
+    <circle r="2.5" fill="#F0E8B0"/>
+  </g>
+
+  <!-- Corner ornaments -->
+  <g transform="translate(36,52)">
+    <ellipse rx="4" ry="11" fill="#C8A020" opacity="0.4"/>
+    <ellipse rx="11" ry="4" fill="#C8A020" opacity="0.4"/>
+    <circle r="4"   fill="#F0E8B0" opacity="0.65"/>
+    <circle r="1.8" fill="#1A3D2B"/>
+  </g>
+  <g transform="translate(164,52)">
+    <ellipse rx="4" ry="11" fill="#C8A020" opacity="0.4"/>
+    <ellipse rx="11" ry="4" fill="#C8A020" opacity="0.4"/>
+    <circle r="4"   fill="#F0E8B0" opacity="0.65"/>
+    <circle r="1.8" fill="#1A3D2B"/>
+  </g>
+
+  <!-- Small accent flowers -->
+  <circle cx="100" cy="40" r="3.5" fill="#C8A020" opacity="0.5"/>
+  <circle cx="100" cy="40" r="1.8" fill="#F0E8B0" opacity="0.8"/>
+  <circle cx=" 62" cy=" 60" r="3"   fill="#C8A020" opacity="0.4"/>
+  <circle cx="138" cy=" 60" r="3"   fill="#C8A020" opacity="0.4"/>
+  <circle cx=" 62" cy="  60" r="1.5" fill="#F0E8B0" opacity="0.5"/>
+  <circle cx="138" cy="  60" r="1.5" fill="#F0E8B0" opacity="0.5"/>
+  <circle cx=" 62" cy=" 90" r="2"   fill="#F0E8B0" opacity="0.3"/>
+  <circle cx="138" cy=" 90" r="2"   fill="#F0E8B0" opacity="0.3"/>
+
+  <!-- Half-medallion: floral at bottom -->
+  <g clip-path="url(#clip)" transform="translate(100,200)">
+    <!-- 8 large petals -->
+    <ellipse rx="14" ry="52" fill="#C8A020" opacity="0.55" stroke="#F0E8B0" stroke-width="0.8" transform="rotate(0)"/>
+    <ellipse rx="14" ry="52" fill="#C8A020" opacity="0.55" stroke="#F0E8B0" stroke-width="0.8" transform="rotate(45)"/>
+    <ellipse rx="14" ry="52" fill="#C8A020" opacity="0.55" stroke="#F0E8B0" stroke-width="0.8" transform="rotate(90)"/>
+    <ellipse rx="14" ry="52" fill="#C8A020" opacity="0.55" stroke="#F0E8B0" stroke-width="0.8" transform="rotate(135)"/>
+    <!-- Outer ring -->
+    <circle r="40" fill="none" stroke="#F0E8B0" stroke-width="1.2" opacity="0.45"/>
+    <!-- Inner filled circle -->
+    <circle r="26" fill="#1A3D2B" stroke="#C8A020" stroke-width="1.5"/>
+    <circle r="17" fill="#C8A020" stroke="#F0E8B0" stroke-width="1.5"/>
+    <circle r="10" fill="#1A3D2B"/>
+    <circle r="5.5" fill="#F0E8B0" opacity="0.9"/>
+    <circle r="2"   fill="#C8A020"/>
+    <!-- Spokes -->
+    <line x1="0" y1="-52" x2="0" y2="-67" stroke="#F0E8B0" stroke-width="1.5" opacity="0.6"/>
+    <circle cx="0" cy="-71" r="5" fill="#C8A020"/>
+    <line x1="-37" y1="-37" x2="-46" y2="-46" stroke="#F0E8B0" stroke-width="1.2" opacity="0.5"/>
+    <line x1=" 37" y1="-37" x2=" 46" y2="-46" stroke="#F0E8B0" stroke-width="1.2" opacity="0.5"/>
+    <circle cx="-50" cy="-50" r="4" fill="#C8A020" opacity="0.65"/>
+    <circle cx=" 50" cy="-50" r="4" fill="#C8A020" opacity="0.65"/>
+  </g>
+</svg>

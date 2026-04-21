@@ -5,6 +5,7 @@ import battleLineSpec from '../games/battle-line/gameSpec.json' with { type: 'js
 import { rules as battleLineRules } from '../games/battle-line/shared/rules.js';
 
 import marrakechSpec from '../games/marrakech/gameSpec.json' with { type: 'json' };
+import { rules as marrakechRules } from '../games/marrakech/shared/rules.js';
 
 export const GAME_REGISTRY = [
     {
@@ -24,7 +25,17 @@ export const GAME_REGISTRY = [
     },
     {
         ...marrakechSpec,
-        enabled: false,
+        enabled: true,
+
+        backend: {
+            enginePath: '../games/marrakech/backend/engine.js'
+        },
+
+        frontend: {
+            componentPath: () => import('../games/marrakech/frontend/index.js')
+        },
+
+        rules: marrakechRules,
     },
     {
         ...battleLineSpec,

@@ -1,0 +1,87 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" width="200" height="200">
+  <defs>
+    <pattern id="fp" x="0" y="0" width="10" height="16" patternUnits="userSpaceOnUse">
+      <rect width="10" height="16" fill="#F0E0A0"/>
+      <rect x="0" y="0" width="6" height="16" fill="#D4A520" opacity="0.75"/>
+    </pattern>
+    <clipPath id="clip">
+      <rect x="0" y="0" width="200" height="200"/>
+    </clipPath>
+    <pattern id="weave" x="0" y="0" width="6" height="6" patternUnits="userSpaceOnUse">
+      <rect width="6" height="6" fill="#8B1A1A"/>
+      <rect x="0" y="0" width="3" height="3" fill="#6E1212" opacity="0.45"/>
+      <rect x="3" y="3" width="3" height="3" fill="#6E1212" opacity="0.45"/>
+    </pattern>
+  </defs>
+
+  <!-- Field -->
+  <rect width="200" height="200" fill="url(#weave)"/>
+
+  <!-- Fringes -->
+  <rect x="8" y="0" width="184" height="16" fill="url(#fp)"/>
+  <rect x="8" y="12" width="184" height="4" fill="#D4A520" opacity="0.65"/>
+
+  <!-- Gold outer border -->
+  <rect x="0" y="16" width="200" height="10" fill="#D4A520"/>
+  <rect x="0"   y="16" width="10" height="184" fill="#D4A520"/>
+  <rect x="190" y="16" width="10" height="184" fill="#D4A520"/>
+
+  <!-- Cream inner border line -->
+  <rect x="10"    y="26" width="180" height="1.5" fill="#F0E0A0" opacity="0.8"/>
+  <rect x="10"    y="26" width="1.5"  height="174" fill="#F0E0A0" opacity="0.8"/>
+  <rect x="188.5" y="26" width="1.5"  height="174" fill="#F0E0A0" opacity="0.8"/>
+
+  <!-- Second inner frame line -->
+  <rect x="14"    y="30" width="172" height="1"   fill="#D4A520" opacity="0.4"/>
+  <rect x="14"    y="30" width="1"   height="170" fill="#D4A520" opacity="0.4"/>
+  <rect x="185"   y="30" width="1"   height="170" fill="#D4A520" opacity="0.4"/>
+
+  <!-- Field decor: central diamond motif -->
+  <g transform="translate(100,75)">
+    <polygon points="0,-32, 32,0, 0,32, -32,0"
+             fill="none" stroke="#F0E0A0" stroke-width="1.5" opacity="0.65"/>
+    <polygon points="0,-20, 20,0, 0,20, -20,0"
+             fill="#D4A520" opacity="0.45" stroke="#F0E0A0" stroke-width="1"/>
+    <line x1="-32" y1="0" x2="-40" y2="0" stroke="#F0E0A0" stroke-width="1.2" opacity="0.5"/>
+    <line x1="32"  y1="0" x2="40"  y2="0" stroke="#F0E0A0" stroke-width="1.2" opacity="0.5"/>
+    <line x1="0" y1="-32" x2="0" y2="-40" stroke="#F0E0A0" stroke-width="1.2" opacity="0.5"/>
+    <circle r="10" fill="#F0E0A0" opacity="0.7"/>
+    <circle r="5"  fill="#8B1A1A"/>
+    <circle r="2"  fill="#D4A520"/>
+  </g>
+
+  <!-- Corner ornaments -->
+  <g transform="translate(35,52)">
+    <polygon points="0,-9, 9,0, 0,9, -9,0" fill="#D4A520" opacity="0.7"/>
+    <circle r="3.5" fill="#F0E0A0" opacity="0.8"/>
+  </g>
+  <g transform="translate(165,52)">
+    <polygon points="0,-9, 9,0, 0,9, -9,0" fill="#D4A520" opacity="0.7"/>
+    <circle r="3.5" fill="#F0E0A0" opacity="0.8"/>
+  </g>
+
+  <!-- Small accent diamonds -->
+  <polygon points="100,40, 104,46, 100,52, 96,46" fill="#F0E0A0" opacity="0.35"/>
+  <polygon points=" 60,64,  64,70,  60,76,  56,70" fill="#F0E0A0" opacity="0.3"/>
+  <polygon points="140,64, 144,70, 140,76, 136,70" fill="#F0E0A0" opacity="0.3"/>
+
+  <!-- Half-medallion: 8-point star -->
+  <g clip-path="url(#clip)" transform="translate(100,200)">
+    <polygon points="0,-68, 17,-17, 68,0, 17,17, 0,68, -17,17, -68,0, -17,-17"
+             fill="#D4A520" stroke="#F0E0A0" stroke-width="1.5"/>
+    <polygon points="0,-46, 33,-33, 46,0, 33,33, 0,46, -33,33, -46,0, -33,-33"
+             fill="none" stroke="#F0E0A0" stroke-width="1" opacity="0.55"/>
+    <polygon points="0,-30, 9,-9, 30,0, 9,9, 0,30, -9,9, -30,0, -9,-9"
+             fill="#8B1A1A" stroke="#D4A520" stroke-width="1.2"/>
+    <circle r="20" fill="#D4A520" stroke="#F0E0A0" stroke-width="1.5"/>
+    <circle r="13" fill="#8B1A1A"/>
+    <circle r="7"  fill="#F0E0A0" opacity="0.9"/>
+    <circle r="3"  fill="#D4A520"/>
+    <line x1="0" y1="-68" x2="0" y2="-84" stroke="#F0E0A0" stroke-width="1.5" opacity="0.6"/>
+    <circle cx="0" cy="-88" r="5" fill="#D4A520"/>
+    <line x1="-48" y1="-48" x2="-58" y2="-58" stroke="#F0E0A0" stroke-width="1.2" opacity="0.5"/>
+    <line x1=" 48" y1="-48" x2=" 58" y2="-58" stroke="#F0E0A0" stroke-width="1.2" opacity="0.5"/>
+    <circle cx="-62" cy="-62" r="4" fill="#D4A520" opacity="0.7"/>
+    <circle cx=" 62" cy="-62" r="4" fill="#D4A520" opacity="0.7"/>
+  </g>
+</svg>

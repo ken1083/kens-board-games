@@ -1,0 +1,377 @@
+import {
+    BOARD_SIZE,
+    EDGE_MAPPING,
+    INITIAL_DIRHAMS,
+    DIRECTIONS,
+    MOVE_DICE_FACES,
+    RUG_COUNTS,
+    GAME_PHASES,
+    MARRAKECH_COLORS
+} from '../shared/constants.js';
+import { isValidAssamTurn, isValidRugPlacement, isOutOfBounds } from '../shared/validator.js';
+
+class Marrakech {
+    initializeGame(players) {
+        // 创建 7x7 棋盘
+        const board = Array(BOARD_SIZE).fill(null).map(() => Array(BOARD_SIZE).fill(null));
+
+        const numPlayers = players.length;
+        const rugsPerPlayer = RUG_COUNTS[numPlayers] || 15;
+        
+        let availableColors = [...MARRAKECH_COLORS];
+
+        const gamePlayers = players.map((p, index) => {
+            let playerRugs = [];
+            let displayColor = availableColors[0]; // primary color for UI
+            
+            let assignedColors = [];
+            if (numPlayers === 2) {
+                // 2-player mode: each gets 2 colors, 12 each -> 24 total
+                let color1 = availableColors.shift() || MARRAKECH_COLORS[0];
+                let color2 = availableColors.shift() || MARRAKECH_COLORS[1];
+                displayColor = color1;
+                assignedColors = [color1, color2];
+                for(let i = 0; i < 12; i++) {
+                    playerRugs.push(color1);
+                    playerRugs.push(color2);
+                }
+            } else {
+                // 3/4-player mode: each gets 1 color
+                let color = availableColors.shift() || MARRAKECH_COLORS[index];
+                displayColor = color;
+                assignedColors = [color];
+                for(let i = 0; i < rugsPerPlayer; i++) playerRugs.push(color);
+            }
+            
+            // Shuffle their draw pile
+            playerRugs.sort(() => Math.random() - 0.5);
+            let firstRugColor = playerRugs.pop();
+
+            return {
+                id: p.playerId,
+                name: p.name,
+                color: displayColor,
+                assignedColors,
+                dirhams: INITIAL_DIRHAMS,
+                rugInventory: playerRugs,
+                currentRugColor: firstRugColor,
+                rugsRemaining: playerRugs.length + 1,
+                isBankrupt: false
+            };
+        });
+
+        // 阿萨姆初始在中央 (3,3)，朝上
+        const center = Math.floor(BOARD_SIZE / 2);
+        const assam = {
+            r: center,
+            c: center,
+            direction: DIRECTIONS.UP
+        };
+
+        return {
+            board,
+            players: gamePlayers,
+            assam,
+            phase: GAME_PHASES.MOVE_ASSAM_TURN,
+            turnIndex: 0,
+            winner: null,
+            latestDiceRoll: null, // 记录刚才掷出的色子点数
+            message: `游戏开始！请 ${gamePlayers[0].name} 选择阿萨姆的移动方向。`
+        };
+    }
+
+    processAction(gameState, socketId, action) {
+        if (gameState.winner) return { error: "游戏已结束！" };
+
+        const currentPlayer = gameState.players[gameState.turnIndex];
+        if (currentPlayer.id !== socketId) {
+            return { error: "现在不是你的回合！" };
+        }
+
+        switch (gameState.phase) {
+            case GAME_PHASES.MOVE_ASSAM_TURN:
+                return this.handleAssamTurn(gameState, action, currentPlayer);
+            case GAME_PHASES.MOVE_ASSAM_ROLL:
+                return this.handleAssamRollAndMove(gameState, action, currentPlayer);
+            case GAME_PHASES.PAY_TAX:
+                return this.handlePayTax(gameState, action, currentPlayer);
+            case GAME_PHASES.PLACE_RUG:
+                return this.handlePlaceRug(gameState, action, currentPlayer);
+            default:
+                return { error: `未知的游戏阶段: ${gameState.phase}` };
+        }
+    }
+
+    handleAssamTurn(gameState, action, currentPlayer) {
+        if (action.type !== 'TURN_ASSAM') return { error: "当前应该选择阿萨姆的转向" };
+
+        const newDirection = action.payload.direction;
+
+        if (!isValidAssamTurn(gameState.assam.direction, newDirection)) {
+            return { error: "不能 180 度调头。" };
+        }
+
+        gameState.assam.direction = newDirection;
+        gameState.phase = GAME_PHASES.MOVE_ASSAM_ROLL;
+        gameState.message = `${currentPlayer.name} 确定了方向，请掷骰子。`;
+
+        return { success: true };
+    }
+
+    handleAssamRollAndMove(gameState, action, currentPlayer) {
+        if (action.type !== 'ROLL_DICE') return { error: "当前应该掷骰子" };
+
+        // 1. 掷骰子
+        const steps = MOVE_DICE_FACES[Math.floor(Math.random() * MOVE_DICE_FACES.length)];
+        gameState.latestDiceRoll = steps;
+
+        // 2. 移动与出界处理
+        for (let i = 0; i < steps; i++) {
+            let nr = gameState.assam.r;
+            let nc = gameState.assam.c;
+
+            if (gameState.assam.direction === DIRECTIONS.UP) nr--;
+            else if (gameState.assam.direction === DIRECTIONS.DOWN) nr++;
+            else if (gameState.assam.direction === DIRECTIONS.LEFT) nc--;
+            else if (gameState.assam.direction === DIRECTIONS.RIGHT) nc++;
+
+            if (isOutOfBounds(nr, nc)) {
+                // 出界回绕路由映射
+                const wrap = EDGE_MAPPING[`${nr},${nc}`];
+                gameState.assam.r = wrap.r;
+                gameState.assam.c = wrap.c;
+                gameState.assam.direction = wrap.dir;
+            } else {
+                gameState.assam.r = nr;
+                gameState.assam.c = nc;
+            }
+        }
+
+        gameState.message = `${currentPlayer.name} 掷出了 ${steps} 点，阿萨姆移动到了 (${gameState.assam.r}, ${gameState.assam.c})。`;
+
+        // 3. 结算税金
+        const currentCell = gameState.board[gameState.assam.r][gameState.assam.c];
+
+        // 踩到了别人的地毯
+        if (currentCell !== null && currentCell.ownerId !== currentPlayer.id) {
+            const ownerId = currentCell.ownerId;
+            const ownerPlayer = gameState.players.find(p => p.id === ownerId);
+
+            // 对方未破产且地毯非中立
+            if (ownerPlayer && !ownerPlayer.isBankrupt) {
+                const taxAmount = this.calculateTaxBFS(gameState.board, gameState.assam.r, gameState.assam.c);
+                if (taxAmount > 0) {
+                    gameState.phase = GAME_PHASES.PAY_TAX;
+                    gameState.pendingTax = {
+                        amount: taxAmount,
+                        receiverId: ownerId
+                    };
+                    gameState.message += ` 哎呀！踩到了 ${ownerPlayer.name} 的地毯，需要支付 ${taxAmount} 迪拉姆！`;
+                    return { success: true };
+                }
+            }
+        }
+
+        // 如果没有踩到别人的地毯，或者不需要交税，直接进入铺地毯阶段
+        this.proceedToPlaceRugOrNextTurn(gameState, currentPlayer);
+        return { success: true };
+    }
+
+    handlePayTax(gameState, action, currentPlayer) {
+        if (action.type !== 'CONFIRM_PAYMENT') return { error: "当前应该完成支付" };
+
+        const pending = gameState.pendingTax;
+        if (!pending) return { error: "没有待支付的税金" };
+
+        const ownerPlayer = gameState.players.find(p => p.id === pending.receiverId);
+        
+        if (ownerPlayer) {
+            const taxAmount = pending.amount;
+            const actualPaid = Math.min(currentPlayer.dirhams, taxAmount);
+
+            currentPlayer.dirhams -= actualPaid;
+            ownerPlayer.dirhams += actualPaid;
+
+            if (currentPlayer.dirhams === 0 && actualPaid < taxAmount) {
+                currentPlayer.isBankrupt = true;
+                gameState.message = `${currentPlayer.name} 支付了 ${actualPaid} 迪拉姆给 ${ownerPlayer.name}，但现金不足而破产！其地毯沦为中立区。`;
+            } else {
+                gameState.message = `${currentPlayer.name} 支付了 ${actualPaid} 迪拉姆给 ${ownerPlayer.name}。`;
+            }
+        }
+
+        gameState.pendingTax = null;
+        this.proceedToPlaceRugOrNextTurn(gameState, currentPlayer);
+        
+        return { success: true };
+    }
+
+    proceedToPlaceRugOrNextTurn(gameState, currentPlayer) {
+        // 检查是否有玩家因破产而出局，导致只剩一人
+        const activePlayers = gameState.players.filter(p => !p.isBankrupt);
+        if (activePlayers.length === 1) {
+            this.setWinner(gameState, activePlayers[0], "其他所有人均已破产！");
+            return;
+        }
+
+        // 如果轮到当前玩家破产了，跳过铺地毯，直接下一回合
+        if (currentPlayer.isBankrupt) {
+            this.nextTurn(gameState);
+            return;
+        }
+
+        // 如果游戏继续，进入铺设地毯阶段
+        gameState.phase = GAME_PHASES.PLACE_RUG;
+        gameState.message += ` 请 ${currentPlayer.name} 在阿萨姆旁铺设一张地毯。`;
+    }
+
+    handlePlaceRug(gameState, action, currentPlayer) {
+        if (action.type !== 'PLACE_RUG') return { error: "当前应该铺设地毯" };
+
+        const { rugC1, rugC2 } = action.payload;
+
+        const validation = isValidRugPlacement(gameState.board, gameState.assam, rugC1, rugC2);
+        if (!validation.valid) {
+            return { error: validation.error };
+        }
+
+        // 进行铺设
+        const rugId = `${currentPlayer.id}-rug-${currentPlayer.rugsRemaining}`;
+        // Determine orientation labels for both cells
+        let pos1, pos2;
+        if (rugC1.r === rugC2.r) {
+            // Horizontal
+            if (rugC1.c < rugC2.c) { pos1 = 'left'; pos2 = 'right'; }
+            else                   { pos1 = 'right'; pos2 = 'left'; }
+        } else {
+            // Vertical
+            if (rugC1.r < rugC2.r) { pos1 = 'up'; pos2 = 'down'; }
+            else                   { pos1 = 'down'; pos2 = 'up'; }
+        }
+
+        const rugData = {
+            id: rugId,
+            color: currentPlayer.currentRugColor,
+            ownerId: currentPlayer.id,
+            cells: [
+                { r: rugC1.r, c: rugC1.c, pos: pos1 },
+                { r: rugC2.r, c: rugC2.c, pos: pos2 }
+            ] 
+        };
+
+        gameState.board[rugC1.r][rugC1.c] = rugData;
+        gameState.board[rugC2.r][rugC2.c] = rugData;
+
+        currentPlayer.rugsRemaining--;
+        currentPlayer.currentRugColor = currentPlayer.rugInventory.length > 0 ? currentPlayer.rugInventory.pop() : null;
+
+        // 检查是否所有人的地毯都铺设完毕（即游戏结束）
+        const allFinished = gameState.players.filter(p => !p.isBankrupt).every(p => p.rugsRemaining === 0);
+        if (allFinished) {
+            this.calculateFinalScoresAndWin(gameState);
+            return { success: true };
+        }
+
+        this.nextTurn(gameState);
+        return { success: true };
+    }
+
+    // BFS 查找所有相连的同色连续块
+    calculateTaxBFS(board, startR, startC) {
+        const targetColor = board[startR][startC].color;
+        const queue = [{ r: startR, c: startC }];
+        const visited = new Set();
+        visited.add(`${startR},${startC}`);
+
+        let count = 0;
+
+        const dirs = [[-1, 0], [1, 0], [0, -1], [0, 1]];
+
+        while (queue.length > 0) {
+            const { r, c } = queue.shift();
+            count++;
+
+            for (let [dr, dc] of dirs) {
+                const nr = r + dr;
+                const nc = c + dc;
+
+                if (!isOutOfBounds(nr, nc) && !visited.has(`${nr},${nc}`)) {
+                    const cell = board[nr][nc];
+                    if (cell !== null && cell.color === targetColor) {
+                        visited.add(`${nr},${nc}`);
+                        queue.push({ r: nr, c: nc });
+                    }
+                }
+            }
+        }
+
+        return count;
+    }
+
+    nextTurn(gameState) {
+        do {
+            gameState.turnIndex = (gameState.turnIndex + 1) % gameState.players.length;
+        } while (gameState.players[gameState.turnIndex].isBankrupt);
+
+        const nextPlayer = gameState.players[gameState.turnIndex];
+        gameState.phase = GAME_PHASES.MOVE_ASSAM_TURN;
+        gameState.message = `轮到 ${nextPlayer.name} 行动，请选择阿萨姆的转向。`;
+    }
+
+    // 终局计分结算
+    calculateFinalScoresAndWin(gameState) {
+        // 计算每个玩家的版面地毯格子数
+        const rugCellsCount = {};
+        gameState.players.forEach(p => rugCellsCount[p.id] = 0);
+
+        for (let r = 0; r < BOARD_SIZE; r++) {
+            for (let c = 0; c < BOARD_SIZE; c++) {
+                const cell = gameState.board[r][c];
+                if (cell && cell.ownerId) {
+                    rugCellsCount[cell.ownerId]++;
+                }
+            }
+        }
+
+        // 整理每个玩家的最终分数
+        const scores = gameState.players.filter(p => !p.isBankrupt).map(p => {
+            const points = p.dirhams + rugCellsCount[p.id];
+            return {
+                player: p,
+                points: points,
+                dirhams: p.dirhams,
+                rugCells: rugCellsCount[p.id]
+            };
+        });
+
+        // 排序规则: points降序 -> dirhams降序
+        scores.sort((a, b) => {
+            if (b.points !== a.points) return b.points - a.points;
+            return b.dirhams - a.dirhams;
+        });
+
+        const topScore = scores[0];
+
+        // 检查平局
+        const winners = scores.filter(s => s.points === topScore.points && s.dirhams === topScore.dirhams);
+
+        let finalMsgs = scores.map(s => `${s.player.name}: ${s.points}分(${s.dirhams}钱+${s.rugCells}地毯)`).join(' | ');
+
+        if (winners.length === 1) {
+            this.setWinner(gameState, winners[0].player, `游戏结束！最终得分：${finalMsgs}`);
+        } else {
+            const winnerNames = winners.map(w => w.player.name).join(' 和 ');
+            gameState.winner = winnerNames;
+            gameState.phase = GAME_PHASES.GAME_OVER;
+            gameState.message = `游戏结束！共同胜利者是 ${winnerNames}！最终得分：${finalMsgs}`;
+        }
+    }
+
+    setWinner(gameState, player, extraDesc) {
+        gameState.winner = player.name;
+        gameState.phase = GAME_PHASES.GAME_OVER;
+        gameState.message = `🏆 恭喜 ${player.name} 获得了胜利！ ${extraDesc}`;
+    }
+}
+
+export default new Marrakech();

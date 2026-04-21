@@ -1,0 +1,100 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" width="200" height="200">
+  <defs>
+    <!-- Fringe strands pattern -->
+    <pattern id="fp" x="0" y="0" width="10" height="16" patternUnits="userSpaceOnUse">
+      <rect width="10" height="16" fill="white"/>
+      <rect x="0" y="0" width="6" height="16" fill="#333" opacity="0.62"/>
+    </pattern>
+
+    <!-- Clip to SVG bounds (for half-medallion) -->
+    <clipPath id="clip200">
+      <rect x="0" y="0" width="200" height="200"/>
+    </clipPath>
+
+    <!-- Weave fill for the field -->
+    <pattern id="weave" x="0" y="0" width="6" height="6" patternUnits="userSpaceOnUse">
+      <rect width="6" height="6" fill="white"/>
+      <rect x="0" y="0" width="3" height="3" fill="#f2f2f2"/>
+      <rect x="3" y="3" width="3" height="3" fill="#f2f2f2"/>
+    </pattern>
+  </defs>
+
+  <!-- =========================
+       WHITE BASE (field)
+       ========================= -->
+  <rect width="200" height="200" fill="url(#weave)"/>
+
+  <!-- =========================
+       FRINGES (top edge, y 0-16)
+       ========================= -->
+  <rect x="8" y="0" width="184" height="16" fill="url(#fp)"/>
+  <!-- Solid fringe anchor band -->
+  <rect x="8" y="12" width="184" height="4" fill="#222" opacity="0.35"/>
+
+  <!-- =========================
+       OUTER BORDER
+       ========================= -->
+  <!-- Top border band (just below fringes) -->
+  <rect x="0" y="16" width="200" height="9" fill="#222" opacity="0.42"/>
+  <!-- Left strip (full height from 16 to 200) -->
+  <rect x="0"   y="16" width="8" height="184" fill="#222" opacity="0.42"/>
+  <!-- Right strip -->
+  <rect x="192" y="16" width="8" height="184" fill="#222" opacity="0.42"/>
+
+  <!-- =========================
+       INNER BORDER LINE
+       ========================= -->
+  <!-- Horizontal inner line (below top band) -->
+  <rect x="8" y="25" width="184" height="1.5" fill="#444" opacity="0.3"/>
+  <!-- Vertical inner lines -->
+  <rect x="8"   y="25" width="1.5" height="175" fill="#444" opacity="0.25"/>
+  <rect x="190" y="25" width="1.5" height="175" fill="#444" opacity="0.25"/>
+
+  <!-- =========================
+       FIELD DECORATIONS
+       ========================= -->
+  <!-- Centre diamond accent in upper half of field -->
+  <g transform="translate(100, 78)">
+    <polygon points="0,-20, 20,0, 0,20, -20,0"
+             fill="#bbb" opacity="0.38" stroke="#333" stroke-width="1.2"/>
+    <circle r="10" fill="#ccc" opacity="0.42"/>
+    <circle r="5"  fill="#444" opacity="0.55"/>
+  </g>
+  <!-- Flanking corner circles -->
+  <circle cx="38"  cy="78" r="7" fill="none" stroke="#444" stroke-width="1.5" opacity="0.32"/>
+  <circle cx="38"  cy="78" r="3" fill="#555" opacity="0.32"/>
+  <circle cx="162" cy="78" r="7" fill="none" stroke="#444" stroke-width="1.5" opacity="0.32"/>
+  <circle cx="162" cy="78" r="3" fill="#555" opacity="0.32"/>
+
+  <!-- Small diamond border accents (top inner corners) -->
+  <polygon points="28,38, 36,46, 28,54, 20,46" fill="#aaa" opacity="0.3" stroke="#333" stroke-width="0.8"/>
+  <polygon points="172,38, 180,46, 172,54, 164,46" fill="#aaa" opacity="0.3" stroke="#333" stroke-width="0.8"/>
+
+  <!-- =========================
+       HALF-MEDALLION
+       (centered at 100,200 so only top half is visible)
+       ========================= -->
+  <g clip-path="url(#clip200)" transform="translate(100,200)">
+    <!-- Outer 8-point star -->
+    <polygon points="0,-65, 15,-15, 65,0, 15,15, 0,65, -15,15, -65,0, -15,-15"
+             fill="#c0c0c0" opacity="0.42" stroke="#333" stroke-width="1.2"/>
+    <!-- Middle octagon ring -->
+    <polygon points="0,-44, 31,-31, 44,0, 31,31, 0,44, -31,31, -44,0, -31,-31"
+             fill="none" stroke="#555" stroke-width="1" opacity="0.28"/>
+    <!-- Inner star -->
+    <polygon points="0,-28, 8,-8, 28,0, 8,8, 0,28, -8,8, -28,0, -8,-8"
+             fill="#c8c8c8" opacity="0.38" stroke="#333" stroke-width="0.8"/>
+    <!-- Centre rings -->
+    <circle r="17" fill="#ddd" opacity="0.48" stroke="#333" stroke-width="1.5"/>
+    <circle r="10" fill="#aaa" opacity="0.52"/>
+    <circle r="5"  fill="#333" opacity="0.62"/>
+    <!-- Upward spoke + tip -->
+    <line x1="0" y1="-65" x2="0" y2="-80" stroke="#333" stroke-width="1.5" opacity="0.45"/>
+    <circle cx="0" cy="-83" r="5.5" fill="#888" opacity="0.48"/>
+    <!-- Diagonal spoke tips (upper quadrant, NW + NE) -->
+    <line x1="-46" y1="-46" x2="-56" y2="-56" stroke="#333" stroke-width="1.5" opacity="0.38"/>
+    <line x1="46"  y1="-46" x2="56"  y2="-56" stroke="#333" stroke-width="1.5" opacity="0.38"/>
+    <circle cx="-59" cy="-59" r="4.5" fill="#888" opacity="0.42"/>
+    <circle cx="59"  cy="-59" r="4.5" fill="#888" opacity="0.42"/>
+  </g>
+</svg>

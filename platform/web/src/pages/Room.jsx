@@ -401,7 +401,7 @@ export default function Room() {
                                     disabled={!isMeHost}  // 只有主持人可以修改
                                     className="w-full bg-neutral-50 px-4 py-3 rounded-xl border border-neutral-200 focus:outline-none focus:ring-2 focus:ring-blue-500/20 font-medium appearance-none disabled:opacity-60"
                                 >
-                                    <option value="normal">Treasure Hunt Classic</option>
+                                    <option value="normal">Classic</option>
                                 </select>
                             </div>
 

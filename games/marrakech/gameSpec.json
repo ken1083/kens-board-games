@@ -3,7 +3,7 @@
     "name_ch": "地毯商人",
     "name_en": "Marrakech",
     "icon": "🏺",
-    "description": "2-4人策略棋盘游戏：铺设地毯、移动商人Assam并尽可能多地收税。",
+    "description": "2-4人回合制棋盘策略游戏",
     "version": "1.0.0",
     "author": "Ken",
     "gamePlay": {
