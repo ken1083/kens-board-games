@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useState, useEffect } from 'react';
+import React, { createContext, useContext, useState, useEffect, useCallback } from 'react';
 import { socket } from '../services/socket';
 
 const RoomContext = createContext();
@@ -43,15 +43,15 @@ export const RoomProvider = ({ children }) => {
         };
     }, []);
 
-    const getActiveRoomByGame = (gameId) => {
+    const getActiveRoomByGame = useCallback((gameId) => {
         return activeRooms.find(r => r.gameType === gameId);
-    };
+    }, [activeRooms]);
 
-    const removeActiveRoom = (roomId) => {
+    const removeActiveRoom = useCallback((roomId) => {
         setActiveRooms(prev => prev.filter(r => r.id !== roomId));
-    };
+    }, []);
 
-    const updateActiveRoom = (updatedRoom) => {
+    const updateActiveRoom = useCallback((updatedRoom) => {
         setActiveRooms(prev => {
             const index = prev.findIndex(r => r.id === updatedRoom.id);
             if (index !== -1) {
@@ -62,7 +62,7 @@ export const RoomProvider = ({ children }) => {
                 return [...prev, updatedRoom];
             }
         });
-    };
+    }, []);
 
     const value = {
         activeRooms,

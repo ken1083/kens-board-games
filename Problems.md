@@ -1,15 +1,13 @@
 # 🔴 Critical Priority - Fix Immediately
 
 1. **Marrakech board rendering**
-    - Assam should move out of the board following the arrow
     - rug中间的gap要消掉
-    - 2p变体的时候，应该要显示2种颜色的地毯分别剩下多少for each player。另外，也要显示出玩家当前的地毯颜色。（since each player gets 2 colour of rug during 2p game）
 
 ---
 
 # 🟠 High Priority - Essential Gameplay
 
-1. **Room Leaving Bug** - When a player leave a room (hard leave), the gameMenu UI shows that the player has an active room (the room he/she just left), but when he/she click the button to rejoin, error shows that he/she is not in the room or the room is no longer exist (in fact, it still exists)
+***Currently no issue***
 
 ---
 

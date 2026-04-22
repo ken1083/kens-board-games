@@ -192,7 +192,7 @@ export default function Room() {
                             className="flex items-center gap-2 text-sm font-bold justify-center text-red-500 hover:text-red-700 bg-white border border-red-200 hover:border-red-400 hover:shadow-sm px-4 h-11 rounded-xl transition-all"
                         >
                             <LogOut size={20} />
-                            <span className="hidden sm:inline">Leave</span>
+                            Leave
                         </button>
                         {/* 返回主大厅按钮 (Soft Leave) */}
                         <button
@@ -201,7 +201,7 @@ export default function Room() {
                             className="flex items-center gap-2 text-sm font-bold justify-center text-neutral-500 hover:text-neutral-900 bg-white border border-neutral-200 hover:border-neutral-400 hover:shadow-sm px-4 h-11 rounded-xl transition-all"
                         >
                             <Home size={20} />
-                            Lobby
+                            <span className="hidden sm:inline">Lobby</span>
                         </button>
                         {/* 房间号展示卡片 */}
                         <div className="bg-white px-5 h-11 flex items-center rounded-xl shadow-sm border border-neutral-200 ml-2">
@@ -241,7 +241,8 @@ export default function Room() {
                                             key={p.socketId}
                                             // 三元运算符：自己的卡片用蓝色背景高亮
                                             className={cn(
-                                                "flex items-center justify-between p-4 rounded-2xl transition-all",
+                                                "flex justify-between p-4 rounded-2xl transition-all",
+                                                isMe && isRenaming ? "flex-col items-start gap-4" : "flex-row items-center",
                                                 isMe ? "bg-blue-50/50 border border-blue-100" : "bg-neutral-50"
                                             )}
                                         >
@@ -306,7 +307,7 @@ export default function Room() {
                                                         */}
                                                     {isRenaming ? (
                                                         // 编辑模式：输入框 + 保存按钮
-                                                        <div className="space-y-1.5">
+                                                        <div className="space-y-1.5 w-full sm:w-auto">
                                                             <div className="flex items-center gap-2">
                                                                 <input
                                                                     type="text"
@@ -318,7 +319,7 @@ export default function Room() {
                                                                         if (e.target.value.trim()) setRenameError('');  // 用户开始输入后清除错误
                                                                     }}
                                                                     className={cn(
-                                                                        "px-3 py-1.5 bg-white border rounded-lg text-sm focus:outline-none focus:ring-2 w-28",
+                                                                        "px-3 py-1.5 bg-white border rounded-lg text-sm focus:outline-none focus:ring-2 flex-grow sm:flex-initial sm:w-28",
                                                                         renameError ? "border-red-400 focus:ring-red-500" : "border-neutral-300 focus:ring-blue-500"
                                                                     )}
                                                                     placeholder={p.name}

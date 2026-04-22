@@ -128,24 +128,24 @@ export default function GameMenu() {
 
     return (
         // Flex布局：左侧1/3 + 右侧2/3的两栏设计
-        <div className="flex flex-col md:flex-row h-screen overflow-hidden font-sans max-w-[1400px] mx-auto">
+        <div className="flex flex-col md:flex-row min-h-screen md:h-screen md:overflow-hidden font-sans max-w-[1400px] mx-auto overflow-y-auto md:overflow-y-hidden">
 
             {/* ═══════════════════════════════════════════════════════════════════════════ */}
             {/* 左侧1/3：返回按钮 + 游戏信息 + 加入/创建房间表单 */}
             {/* ═══════════════════════════════════════════════════════════════════════════ */}
-            <div className="w-full md:w-1/3 bg-white px-14 py-12 flex flex-col border-r border-neutral-100 overflow-y-auto">
+            <div className="w-full md:w-1/3 bg-white px-6 py-8 md:px-14 md:py-12 flex flex-col border-r border-neutral-100 md:overflow-y-auto">
                 {/* 返回按钮：调用父组件(App.jsx)传来的onBack回调 */}
                 <button
                     onClick={() => navigate('/')}
-                    className="flex items-center gap-2 text-sm font-medium text-neutral-400 hover:text-neutral-900 transition-colors self-start mb-12"
+                    className="flex items-center gap-2 text-sm font-medium text-neutral-400 hover:text-neutral-900 transition-colors self-start mb-6 md:mb-12"
                 >
                     <ArrowLeft size={16} />
                     返回
                 </button>
 
                 {/* 游戏信息区 */}
-                <header className="mb-10">
-                    <div className="text-5xl mb-4 text-center">{gameDef.icon}</div>
+                <header className="mb-6 md:mb-10">
+                    <div className="text-4xl md:text-5xl mb-2 md:mb-4 text-center">{gameDef.icon}</div>
                     <h1 className="text-3xl font-bold text-neutral-900 text-center">{gameDef.name_ch}</h1>
                     <h1 className="text-3xl font-bold text-neutral-900 text-center">{gameDef.name_en}</h1>
                     {/*
@@ -157,7 +157,7 @@ export default function GameMenu() {
                     )}
                 </header>
 
-                <h2 className="text-center text-2xl font-bold text-neutral-900 mt-4 mb-3">房间通行证</h2>
+                <h2 className="text-center text-2xl font-bold text-neutral-900 mt-2 md:mt-4 mb-2 md:mb-3">房间通行证</h2>
 
                 {/*
           表单元素：form标签
@@ -282,9 +282,9 @@ export default function GameMenu() {
             {/* ═══════════════════════════════════════════════════════════════════════════ */}
             {/* 右侧2/3：游戏规则展示区 */}
             {/* ═══════════════════════════════════════════════════════════════════════════ */}
-            <div className="w-full md:w-2/3 bg-neutral-50 px-14 py-12 flex flex-col overflow-y-auto">
+            <div className="w-full md:w-2/3 bg-neutral-50 px-6 py-8 md:px-14 md:py-12 flex flex-col md:overflow-y-auto">
                 {/* 规则区标题 */}
-                <h2 className="flex items-center gap-2 text-neutral-800 font-bold text-lg mb-8 pb-4 border-b border-neutral-200">
+                <h2 className="flex items-center gap-2 text-neutral-800 font-bold text-lg mb-4 md:mb-8 pb-2 md:pb-4 border-b border-neutral-200">
                     <BookOpen size={20} className="text-blue-600" />
                     游戏介绍 / 规则
                 </h2>

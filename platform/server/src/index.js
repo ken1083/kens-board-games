@@ -38,11 +38,9 @@ io.on('connection', (socket) => {
     }
     else {
         console.log('Player connected:', playerId);
-        // 发送玩家当前参与的所有房间信息
+        // 发送玩家当前参与的所有房间信息 (总是发送，空列表用于同步清除前端过时的状态)
         const playerRooms = roomManager.findRoomsByPlayerId(playerId);
-        if (playerRooms.length > 0) {
-            socket.emit('ACTIVE_ROOMS_INFO', playerRooms);
-        }
+        socket.emit('ACTIVE_ROOMS_INFO', playerRooms);
     }
 
     socket.on('JOIN_OR_CREATE_ROOM', ({ roomId, playerName, gameType }, callback) => {
@@ -63,6 +61,8 @@ io.on('connection', (socket) => {
             if (leaveResult && !leaveResult.destroyed) {
                 io.to(sameTypeRoom.id).emit('ROOM_UPDATED', leaveResult.room);
             }
+            // 强制离开后，更新该玩家的房间列表
+            socket.emit('ACTIVE_ROOMS_INFO', roomManager.findRoomsByPlayerId(playerId));
         }
 
         if (!roomId) {
@@ -259,6 +259,9 @@ io.on('connection', (socket) => {
             if (result && !result.destroyed) {
                 io.to(session.roomId).emit('ROOM_UPDATED', result.room);
             }
+            
+            // 主动离开后，更新该玩家的房间列表 (会发送空列表给前端以清除状态)
+            socket.emit('ACTIVE_ROOMS_INFO', roomManager.findRoomsByPlayerId(playerId));
         }
     });
 

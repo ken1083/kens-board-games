@@ -3,6 +3,7 @@ import { socket } from '@services/socket';
 import { GAME_PHASES } from '../../shared/constants';
 import { cn } from '@utils/utils';
 import { Dice } from './Dice';
+import { THEME } from '../theme';
 
 export function PlayerAction({ gameState, playerId, isMyTurn, currentPlayer, inGameSelection, setInGameSelection, tempAssamDir, setTempAssamDir }) {
     const [isRolling, setIsRolling] = useState(false);
@@ -172,6 +173,7 @@ export function PlayerAction({ gameState, playerId, isMyTurn, currentPlayer, inG
         if (!isMyTurn || gameState.phase !== GAME_PHASES.PLACE_RUG) return null;
 
         const selectedCount = Array.isArray(inGameSelection) ? inGameSelection.length : 0;
+        const currentRugColor = currentPlayer?.currentRugColor;
 
         return (
             <div className="flex w-full items-center justify-between px-6">
@@ -180,11 +182,36 @@ export function PlayerAction({ gameState, playerId, isMyTurn, currentPlayer, inG
                     {renderDice()}
                 </div>
 
-                <div className="flex flex-col items-center justify-center flex-grow p-4">
-                    <div className="text-amber-900 font-bold text-lg mb-2 px-4 rounded-xl">
-                        {selectedCount === 0 && "请在棋盘上选择铺设地毯的第一个格子"}
-                        {selectedCount === 1 && "请在棋盘上选择相邻的第二个格子"}
-                        {selectedCount === 2 && "已选择地毯位置，请确认铺设"}
+                <div className="flex flex-col items-center justify-center flex-grow p-4 gap-3">
+                    {/* Next Rug Preview */}
+                    {currentRugColor && THEME.rugAssets[currentRugColor] && (
+                        <div className="flex items-center gap-2 animate-in fade-in slide-in-from-bottom-2">
+                            <span className="text-[10px] font-black text-amber-800/40 uppercase tracking-widest">铺设颜色</span>
+                            <div className="w-12 h-6 rounded shadow-md overflow-hidden flex flex-shrink-0 gap-0">
+                                <div
+                                    className="w-1/2 h-full"
+                                    style={{
+                                        backgroundImage: `url('${THEME.rugAssets[currentRugColor]}')`,
+                                        backgroundSize: '100% 100%',
+                                        transform: 'rotate(-90deg)'
+                                    }}
+                                />
+                                <div
+                                    className="w-1/2 h-full -ml-[0.5px]"
+                                    style={{
+                                        backgroundImage: `url('${THEME.rugAssets[currentRugColor]}')`,
+                                        backgroundSize: '100% 100%',
+                                        transform: 'rotate(90deg)'
+                                    }}
+                                />
+                            </div>
+                        </div>
+                    )}
+
+                    <div className="text-amber-900 font-bold text-lg mb-2 px-4 rounded-xl text-center">
+                        {selectedCount === 0 && "请在棋盘上选择开始位置"}
+                        {selectedCount === 1 && "请点击相邻空格完成放置"}
+                        {selectedCount === 2 && "已选择地毯位置，请确认"}
                     </div>
 
                     {selectedCount === 2 ? (
@@ -202,7 +229,7 @@ export function PlayerAction({ gameState, playerId, isMyTurn, currentPlayer, inG
                 </div>
 
                 {/* Empty block on the right to keep center content perfectly centered */}
-                <div className="flex-shrink-0 w-16"></div>
+                <div className="flex-shrink-0 w-24"></div>
             </div>
         );
     };

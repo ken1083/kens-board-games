@@ -64,31 +64,58 @@ export function PlayerIntel({ gameState, playerId, initialRoomData }) {
                                     </div>
                                 </div>
 
-                                <div className="text-orange-700 flex items-center justify-start gap-2 px-0.5 col-span-2">
-                                    <Layers size={14} className="text-orange-600" strokeWidth={2.5} />
-                                    <span className="text-[12px] font-black">地毯：{p.rugsRemaining}</span>
-                                    {/* Rug Pattern Previews (Symmetric 1x2 representation) */}
-                                    <div className="flex gap-1.5 overflow-x-auto">
-                                        {(p.assignedColors || [p.color]).map((c, cIdx) => THEME.rugAssets[c] && (
-                                            <div key={cIdx} className="w-7 h-3.5 rounded-sm shadow-sm overflow-hidden flex flex-shrink-0 gap-0">
-                                                <div
-                                                    className="w-1/2 h-full"
-                                                    style={{
-                                                        backgroundImage: `url('${THEME.rugAssets[c]}')`,
-                                                        backgroundSize: '100% 100%',
-                                                        transform: 'rotate(-90deg)'
-                                                    }}
-                                                />
-                                                <div
-                                                    className="w-1/2 h-full -ml-[0.5px]"
-                                                    style={{
-                                                        backgroundImage: `url('${THEME.rugAssets[c]}')`,
-                                                        backgroundSize: '100% 100%',
-                                                        transform: 'rotate(90deg)'
-                                                    }}
-                                                />
-                                            </div>
-                                        ))}
+                                <div className="text-orange-700 flex flex-col gap-2 px-0.5 col-span-2 border-t border-amber-500/10 pt-3 mt-1">
+                                    <div className="flex items-center justify-between">
+                                        <div className="flex items-center gap-2">
+                                            <Layers size={14} className="text-orange-600" strokeWidth={2.5} />
+                                            <span className="text-[11px] font-black uppercase tracking-wider text-orange-800/60">剩余地毯：</span>
+                                        </div>
+                                        <span className="text-[10px] font-bold text-orange-600/50 bg-orange-50 px-1.5 py-0.5 rounded-md">总计 {p.rugsRemaining}</span>
+                                    </div>
+                                    <div className="flex flex-wrap gap-2.5">
+                                        {(p.assignedColors || [p.color]).map((c, cIdx) => {
+                                            const colorCount = (p.currentRugColor === c ? 1 : 0) + (p.rugInventory ? p.rugInventory.filter(rugC => rugC === c).length : 0);
+                                            const isCurrent = p.currentRugColor === c && gameState.turnIndex === idx;
+
+                                            return THEME.rugAssets[c] && (
+                                                <div key={cIdx} className={cn(
+                                                    "flex items-center gap-2 p-1.5 rounded-xl transition-all",
+                                                    isCurrent
+                                                        ? "bg-amber-100 border-amber-300 shadow-sm scale-105"
+                                                        : ""
+                                                )}>
+                                                    <div className={cn(
+                                                        "w-8 h-4 rounded-sm overflow-hidden flex flex-shrink-0 gap-0",
+                                                        isCurrent ? "border-amber-400" : ""
+                                                    )}>
+                                                        <div
+                                                            className="w-1/2 h-full"
+                                                            style={{
+                                                                backgroundImage: `url('${THEME.rugAssets[c]}')`,
+                                                                backgroundSize: '100% 100%',
+                                                                transform: 'rotate(-90deg)'
+                                                            }}
+                                                        />
+                                                        <div
+                                                            className="w-1/2 h-full -ml-[0.5px]"
+                                                            style={{
+                                                                backgroundImage: `url('${THEME.rugAssets[c]}')`,
+                                                                backgroundSize: '100% 100%',
+                                                                transform: 'rotate(90deg)'
+                                                            }}
+                                                        />
+                                                    </div>
+                                                    <div className="flex flex-col items-center justify-center leading-none min-w-[12px]">
+                                                        <span className={cn("text-[13px] font-black", isCurrent ? "text-amber-800" : "text-neutral-700")}>
+                                                            {colorCount}
+                                                        </span>
+                                                        {isCurrent && (
+                                                            <span className="text-[7px] font-black text-amber-600 mt-0.5 animate-pulse">NEXT</span>
+                                                        )}
+                                                    </div>
+                                                </div>
+                                            );
+                                        })}
                                     </div>
                                 </div>
                             </div>
