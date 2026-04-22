@@ -167,11 +167,11 @@ export function GridBoard({ gameState, playerId, isMyTurn, inGameSelection, onCe
     }
 
     return (
-        <div className="pt-8 pb-8 px-8 sm:px-12 w-full max-w-[550px] mx-auto select-none relative">
-            {/* Assam Direction indicator - Positioned to the Left Side (Horizontal Layout) */}
+        <div className="pt-0 sm:pt-4 pb-4 sm:pb-8 px-4 sm:px-12 w-full max-w-[550px] mx-auto select-none relative flex flex-col items-center">
+            {/* Assam Direction indicator */}
             {gameState.assam && (
-                <div className="absolute right-full mr-4 sm:mr-6 md:mr-3 top-8 z-50 flex flex-col items-center animate-in fade-in slide-in-from-right-4 duration-1000">
-                    <div className="flex flex-row items-center gap-4 bg-white/65 backdrop-blur-md pl-3 pr-5 py-2 rounded-full border border-white/45 shadow-xl shadow-amber-900/5 group transition-all hover:bg-white/80">
+                <div className="relative mb-0 lg:mb-0 lg:absolute lg:right-full lg:mr-4 lg:top-8 z-50 flex flex-col items-center animate-in fade-in slide-in-from-right-4 duration-1000 scale-[0.6] sm:scale-100">
+                    <div className="flex flex-row items-center gap-3 bg-white/75 backdrop-blur-md pl-2 pr-4 py-1.5 rounded-full border border-white/45 shadow-xl shadow-amber-900/5 group transition-all hover:bg-white/90">
                         {/* Compact compass circle (Left Side) */}
                         <div className="w-12 h-12 rounded-full bg-[#92400E] flex items-center justify-center shadow-lg border-2 border-[#D97706]/30 overflow-hidden relative flex-shrink-0 transition-transform duration-500 group-hover:rotate-[15deg]">
                             {/* Background scale marks */}
@@ -194,12 +194,12 @@ export function GridBoard({ gameState, playerId, isMyTurn, inGameSelection, onCe
                         </div>
 
                         {/* Status Text (Right Side) */}
-                        <div className="flex flex-col items-start min-w-[70px]">
-                            <span className="text-[11px] font-black text-amber-900/50 uppercase tracking-[0.2em] leading-none mt-1.5 mb-1.5">
+                        <div className="flex flex-col items-start min-w-[60px]">
+                            <span className="text-[9px] font-black text-amber-900/50 uppercase tracking-[0.2em] leading-none mt-1 mb-1">
                                 {tempAssamDir !== null ? "预计" : "当前"}面向
                             </span>
                             <div className={cn(
-                                "px-2.5 py-0.5 rounded-md text-[16px] font-black transition-colors",
+                                "px-2 py-0.5 rounded-md text-[14px] font-black transition-colors",
                                 tempAssamDir !== null ? "text-amber-600 animate-pulse" : "text-amber-900"
                             )}>
                                 {assamRotation === 0 && "上方"}

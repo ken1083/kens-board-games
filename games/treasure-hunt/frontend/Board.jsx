@@ -25,6 +25,7 @@ export default function TreasureHuntBoard({ gameDef, initialRoomData, initialGam
         sendChat
     } = useGameState({
         roomId,
+        gameId: gameDef.id,
         initialGameState,
         onBackToLobby,
         onBackToRoom

@@ -3,6 +3,7 @@ import { GameTopNav } from './GameTopNav';
 import { GameHub } from './GameHub';
 import { GameErrorBanner } from './GameErrorBanner';
 import { cn } from '@utils/utils';
+import { X, Users } from 'lucide-react';
 
 export function GameLayout({
     gameDef,
@@ -29,6 +30,7 @@ export function GameLayout({
     intelTitle = 'Player Intel',
 }) {
     const [mobileModalOpen, setMobileModalOpen] = useState(false);
+    const [isMobileIntelOpen, setIsMobileIntelOpen] = useState(false);
 
     // Compute dynamic column layout based on configuration
     const desktopGridCols = cn(
@@ -66,9 +68,11 @@ export function GameLayout({
                     onEndGame={onEndGame}
                     onRestartGame={onRestartGame}
                     onBackToLobby={onBackToLobby}
+                    onToggleIntel={() => setIsMobileIntelOpen(true)}
+                    isIntelOpen={isMobileIntelOpen}
                 />
 
-                <div className="flex-1 overflow-y-auto p-4 md:p-6 flex flex-col items-center relative w-full h-full">
+                <div className="flex-1 overflow-y-auto px-4 py-2 md:p-6 flex flex-col items-center relative w-full h-full">
                     {boardSlot}
                     {actionSlot}
                 </div>
@@ -84,6 +88,41 @@ export function GameLayout({
                     isMobileModalOpen={mobileModalOpen}
                     setMobileModalOpen={setMobileModalOpen}
                 />
+            )}
+
+            {/* MOBILE INTEL DRAWER (Bottom Sheet) */}
+            {!hideIntel && isMobileIntelOpen && (
+                <div className="lg:hidden fixed inset-0 z-[60] flex flex-col justify-end transition-all duration-300">
+                    <div 
+                        className="absolute inset-0 bg-black/30 backdrop-blur-sm animate-in fade-in duration-300"
+                        onClick={() => setIsMobileIntelOpen(false)}
+                    />
+                    <div className="relative w-full max-h-[85vh] bg-white rounded-t-[32px] shadow-[0_-8px_40px_rgba(0,0,0,0.15)] flex flex-col overflow-hidden animate-in slide-in-from-bottom duration-500 ease-out border-t border-neutral-100">
+                        {/* Drag Handle Decoration */}
+                        <div className="w-full flex justify-center py-3 shrink-0">
+                            <div className="w-12 h-1.5 bg-neutral-200 rounded-full" />
+                        </div>
+                        
+                        <div className="flex items-center justify-between px-8 py-2 shrink-0">
+                            <div className="flex items-center gap-3">
+                                <div className="p-2 bg-blue-50 text-blue-600 rounded-xl">
+                                    <Users size={20} />
+                                </div>
+                                <span className="font-bold text-xl text-neutral-800">{intelTitle}</span>
+                            </div>
+                            <button 
+                                onClick={() => setIsMobileIntelOpen(false)}
+                                className="p-2 hover:bg-neutral-100 rounded-full transition-colors text-neutral-400 hover:text-neutral-600"
+                            >
+                                <X size={24} />
+                            </button>
+                        </div>
+
+                        <div className="flex-1 overflow-y-auto px-6 py-4 pb-12 custom-scrollbar">
+                            {intelSlot}
+                        </div>
+                    </div>
+                </div>
             )}
         </div>
     );

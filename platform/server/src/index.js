@@ -66,10 +66,10 @@ io.on('connection', (socket) => {
         }
 
         if (!roomId) {
-            // 创建新房间
             const room = roomManager.createRoom(playerId, socket.id, playerName, gameType);
-            socket.join(room.id);
-            socketToSession.set(socket.id, { roomId: room.id, playerId });
+            const compositeRoomId = `${gameType}:${room.id}`;
+            socket.join(compositeRoomId);
+            socketToSession.set(socket.id, { gameType, roomId: room.id, playerId });
             if (callback) callback({ success: true, room });
             return;
         }
@@ -85,28 +85,31 @@ io.on('connection', (socket) => {
             return;
         }
 
-        socket.join(result.room.id);
-        socketToSession.set(socket.id, { roomId: result.room.id, playerId });
+        const compositeRoomId = `${gameType}:${result.room.id}`;
+        socket.join(compositeRoomId);
+        socketToSession.set(socket.id, { gameType, roomId: result.room.id, playerId });
 
         // 广播
-        socket.to(result.room.id).emit('ROOM_UPDATED', result.room);
+        socket.to(compositeRoomId).emit('ROOM_UPDATED', result.room);
         if (callback) callback({ success: true, room: result.room });
     });
 
-    socket.on('REJOIN_ROOM', ({ roomId }) => {
-        if (!roomId) return;
+    socket.on('REJOIN_ROOM', ({ roomId, gameId }) => {
+        if (!roomId || !gameId) return;
         const normalizedRoomId = roomId.trim().toUpperCase();
+
+        const compositeRoomId = `${gameId}:${normalizedRoomId}`;
 
         // 先清理该 Socket 的其它房间订阅
         const currentRooms = Array.from(socket.rooms);
         currentRooms.forEach(r => {
-            if (r !== socket.id && r !== normalizedRoomId) socket.leave(r);
+            if (r !== socket.id && r !== compositeRoomId) socket.leave(r);
         });
 
-        const room = roomManager.rejoinRoom(normalizedRoomId, playerId, socket.id);
+        const room = roomManager.rejoinRoom(gameId, normalizedRoomId, playerId, socket.id);
         if (room) {
-            socket.join(room.id);
-            socketToSession.set(socket.id, { roomId: room.id, playerId });
+            socket.join(compositeRoomId);
+            socketToSession.set(socket.id, { gameType: gameId, roomId: room.id, playerId });
             socket.emit('ROOM_UPDATED', room);
             // 这里也可以发送 GAME_STARTED 如果状态是 playing
             if (room.status === 'playing') {
@@ -116,24 +119,26 @@ io.on('connection', (socket) => {
                     roomId: room.id
                 });
             }
-            socket.to(room.id).emit('ROOM_UPDATED', room);
+            socket.to(compositeRoomId).emit('ROOM_UPDATED', room);
         } else {
-            console.log(`[Rejoin Failed] Player ${playerId} tried to rejoin non-existent room ${normalizedRoomId}`);
+            console.log(`[Rejoin Failed] Player ${playerId} tried to rejoin non-existent room ${compositeRoomId}`);
             socket.emit('REJOIN_FAILED');
         }
     });
 
     socket.on('RENAME', (newName) => {
         const session = socketToSession.get(socket.id);
-        if (session && roomManager.renamePlayer(session.roomId, playerId, newName)) {
-            io.to(session.roomId).emit('ROOM_UPDATED', roomManager.getRoom(session.roomId));
+        if (session && roomManager.renamePlayer(session.gameType, session.roomId, playerId, newName)) {
+            const compositeRoomId = `${session.gameType}:${session.roomId}`;
+            io.to(compositeRoomId).emit('ROOM_UPDATED', roomManager.getRoom(session.gameType, session.roomId));
         }
     });
 
     socket.on('CHANGE_SETTINGS', (newSettings) => {
         const session = socketToSession.get(socket.id);
-        if (session && roomManager.updateSettings(session.roomId, playerId, newSettings)) {
-            io.to(session.roomId).emit('ROOM_UPDATED', roomManager.getRoom(session.roomId));
+        if (session && roomManager.updateSettings(session.gameType, session.roomId, playerId, newSettings)) {
+            const compositeRoomId = `${session.gameType}:${session.roomId}`;
+            io.to(compositeRoomId).emit('ROOM_UPDATED', roomManager.getRoom(session.gameType, session.roomId));
         }
     });
 
@@ -141,20 +146,22 @@ io.on('connection', (socket) => {
         // the payload parameter has a bit of legacy naming "playerSocketId", but we refactored it to be targetPlayerId in the frontend
         const targetPlayerId = playerSocketId;
         const session = socketToSession.get(socket.id);
-        if (session && roomManager.reorderPlayers(session.roomId, playerId, targetPlayerId, direction)) {
-            io.to(session.roomId).emit('ROOM_UPDATED', roomManager.getRoom(session.roomId));
+        if (session && roomManager.reorderPlayers(session.gameType, session.roomId, playerId, targetPlayerId, direction)) {
+            const compositeRoomId = `${session.gameType}:${session.roomId}`;
+            io.to(compositeRoomId).emit('ROOM_UPDATED', roomManager.getRoom(session.gameType, session.roomId));
         }
     });
 
     socket.on('START_GAME', ({ }, callback) => {
         const session = socketToSession.get(socket.id);
         if (!session) return;
-        const room = roomManager.getRoom(session.roomId);
+        const room = roomManager.getRoom(session.gameType, session.roomId);
 
         if (room && room.hostId === playerId && room.status === 'lobby') {
             room.status = 'playing';
             room.gameState = gameDispatcher.initializeGame(room.gameType, room.players);
-            io.to(session.roomId).emit('GAME_STARTED', {
+            const compositeRoomId = `${session.gameType}:${session.roomId}`;
+            io.to(compositeRoomId).emit('GAME_STARTED', {
                 room,
                 gameState: room.gameState,
                 roomId: session.roomId
@@ -166,7 +173,7 @@ io.on('connection', (socket) => {
     socket.on('GAME_ACTION', (actionData) => {
         const session = socketToSession.get(socket.id);
         if (!session) return;
-        const room = roomManager.getRoom(session.roomId);
+        const room = roomManager.getRoom(session.gameType, session.roomId);
 
         if (room && room.status === 'playing') {
             const res = gameDispatcher.processGameAction(
@@ -180,7 +187,8 @@ io.on('connection', (socket) => {
                 socket.emit('GAME_ERROR', res.error);
                 return;
             }
-            io.to(session.roomId).emit('GAME_STATE_UPDATED', {
+            const compositeRoomId = `${session.gameType}:${session.roomId}`;
+            io.to(compositeRoomId).emit('GAME_STATE_UPDATED', {
                 ...room.gameState,
                 roomId: session.roomId
             });
@@ -190,41 +198,44 @@ io.on('connection', (socket) => {
     socket.on('RESTART_GAME', () => {
         const session = socketToSession.get(socket.id);
         if (!session) return;
-        const room = roomManager.getRoom(session.roomId);
+        const room = roomManager.getRoom(session.gameType, session.roomId);
 
         if (room && room.hostId === playerId && room.status === 'playing') {
             room.gameState = gameDispatcher.initializeGame(room.gameType, room.players);
-            io.to(session.roomId).emit('GAME_STARTED', {
+            const compositeRoomId = `${session.gameType}:${session.roomId}`;
+            io.to(compositeRoomId).emit('GAME_STARTED', {
                 room,
                 gameState: room.gameState,
                 roomId: session.roomId
             });
-            io.to(session.roomId).emit('NEW_CHAT_MESSAGE', { sender: '系统', text: '房主重开了游戏', time: Date.now() });
+            io.to(compositeRoomId).emit('NEW_CHAT_MESSAGE', { sender: '系统', text: '房主重开了游戏', time: Date.now() });
         }
     });
 
     socket.on('END_GAME', () => {
         const session = socketToSession.get(socket.id);
         if (!session) return;
-        const room = roomManager.getRoom(session.roomId);
+        const room = roomManager.getRoom(session.gameType, session.roomId);
 
         if (room && room.hostId === playerId) {
             room.status = 'lobby';
             room.gameState = null;
-            io.to(session.roomId).emit('ROOM_UPDATED', room);
-            io.to(session.roomId).emit('FORCE_BACK_TO_ROOM', room);
+            const compositeRoomId = `${session.gameType}:${session.roomId}`;
+            io.to(compositeRoomId).emit('ROOM_UPDATED', room);
+            io.to(compositeRoomId).emit('FORCE_BACK_TO_ROOM', room);
         }
     });
 
     socket.on('PLAYER_REJOINED', () => {
         const session = socketToSession.get(socket.id);
         if (!session) return;
-        const room = roomManager.getRoom(session.roomId);
+        const room = roomManager.getRoom(session.gameType, session.roomId);
         if (!room) return;
 
         const player = room.players.find(p => p.playerId === playerId);
         if (player) {
-            io.to(session.roomId).emit('NEW_CHAT_MESSAGE', {
+            const compositeRoomId = `${session.gameType}:${session.roomId}`;
+            io.to(compositeRoomId).emit('NEW_CHAT_MESSAGE', {
                 sender: '系统',
                 text: `${player.name} 已重新进入游戏`,
                 time: Date.now()
@@ -235,12 +246,13 @@ io.on('connection', (socket) => {
     socket.on('CHAT_MESSAGE', (text) => {
         const session = socketToSession.get(socket.id);
         if (!session) return;
-        const room = roomManager.getRoom(session.roomId);
+        const room = roomManager.getRoom(session.gameType, session.roomId);
 
         if (room && text.trim()) {
             const p = room.players.find(p => p.playerId === playerId);
             if (p) {
-                io.to(session.roomId).emit('NEW_CHAT_MESSAGE', {
+                const compositeRoomId = `${session.gameType}:${session.roomId}`;
+                io.to(compositeRoomId).emit('NEW_CHAT_MESSAGE', {
                     sender: p.name,
                     text: text.substring(0, 100),
                     time: Date.now()
@@ -252,12 +264,13 @@ io.on('connection', (socket) => {
     socket.on('LEAVE_ROOM', () => {
         const session = socketToSession.get(socket.id);
         if (session) {
-            const result = roomManager.leaveRoom(session.roomId, playerId);
+            const result = roomManager.leaveRoom(session.gameType, session.roomId, playerId);
             socketToSession.delete(socket.id);
-            socket.leave(session.roomId);
+            const compositeRoomId = `${session.gameType}:${session.roomId}`;
+            socket.leave(compositeRoomId);
 
             if (result && !result.destroyed) {
-                io.to(session.roomId).emit('ROOM_UPDATED', result.room);
+                io.to(compositeRoomId).emit('ROOM_UPDATED', result.room);
             }
             
             // 主动离开后，更新该玩家的房间列表 (会发送空列表给前端以清除状态)
@@ -268,11 +281,12 @@ io.on('connection', (socket) => {
     socket.on('disconnect', () => {
         const session = socketToSession.get(socket.id);
         if (session) {
-            const room = roomManager.markPlayerOffline(session.roomId, playerId);
+            const room = roomManager.markPlayerOffline(session.gameType, session.roomId, playerId);
             socketToSession.delete(socket.id);
 
             if (room) {
-                io.to(session.roomId).emit('ROOM_UPDATED', room);
+                const compositeRoomId = `${session.gameType}:${session.roomId}`;
+                io.to(compositeRoomId).emit('ROOM_UPDATED', room);
             }
         }
     });

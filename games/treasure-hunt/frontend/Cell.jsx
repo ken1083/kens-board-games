@@ -78,7 +78,7 @@ export default function Cell({
 
         return (
             <div className={cn(
-                "aspect-square w-full flex items-center justify-center font-black text-md sm:text-md cursor-default",
+                "aspect-square w-full flex items-center justify-center font-black text-[10px] sm:text-base cursor-default leading-none",
                 labelColor
             )}>
                 {content}
@@ -166,11 +166,11 @@ export default function Cell({
             // cn()函数合并多个类名，处理冲突
             className={
                 cn(
-                    "aspect-square w-full rounded-md flex items-center justify-center font-bold text-xl sm:text-2xl relative box-border",
+                    "aspect-square w-full rounded-md flex items-center justify-center font-bold text-xs sm:text-2xl relative box-border overflow-hidden leading-none",
                     cellStyle,  // 基础样式（THEME.cell/THEME.perm/THEME.obst）
                     interactive ? THEME.activeCell : "",  // 如果可交互则添加悬停效果
-                    (isLatestBlock || isLatestMove) ? "border-[3px]" : "",
-                    isTempSelected ? "border-[3px] sm:border-4 border-[#a89574]" : "",
+                    (isLatestBlock || isLatestMove) ? "border-[2px] sm:border-[3px]" : "",
+                    isTempSelected ? "border-[2px] sm:border-4 border-[#a89574]" : "",
                 )
             }
             style={latestHighlightColor && !isTempSelected ? {
@@ -186,7 +186,7 @@ export default function Cell({
             {
                 visibleTreasures.length > 0 && (
                     <div
-                        className="absolute top-1 right-1 w-3 h-3 z-10 rounded-full border-2 border-white shadow-[0_0_8px_rgba(0,0,0,0.5)]"
+                        className="absolute top-0.5 right-0.5 w-1.5 h-1.5 sm:top-1 sm:right-1 sm:w-2.5 sm:h-2.5 z-10 rounded-full border-[1.5px] sm:border-2 border-white shadow-[0_0_8px_rgba(0,0,0,0.5)]"
                         style={{ backgroundColor: visibleTreasures[0].color }}
                         title={`${visibleTreasures[0].name}的藏宝点`}
                     ></div>

@@ -1,7 +1,7 @@
-import { XCircle, Home, RotateCcw } from 'lucide-react';
+import { XCircle, Home, RotateCcw, Users } from 'lucide-react';
 import { useDialog } from '@core/contexts/DialogContext';
 
-export function GameTopNav({ gameDef, roomId, isHost, onEndGame, onRestartGame, onBackToLobby }) {
+export function GameTopNav({ gameDef, roomId, isHost, onEndGame, onRestartGame, onBackToLobby, onToggleIntel }) {
     const { confirm } = useDialog();
 
     const handleEndGame = async () => {
@@ -26,14 +26,32 @@ export function GameTopNav({ gameDef, roomId, isHost, onEndGame, onRestartGame, 
         <>
             {/* Mobile Top Nav */}
             <div className="lg:hidden h-16 flex justify-between items-center px-4 shrink-0 border-b border-[#e3d7c1]/50 bg-white/50 backdrop-blur-md z-10 w-full mb-1">
-                <div className="flex items-center gap-3">
-                    <span className="text-2xl drop-shadow-sm">{gameDef?.icon || '🎮'}</span>
-                    <div className="font-black text-[#8d7c67]/60 tracking-widest uppercase text-[10px] pt-1">
-                        // Room {roomId}
+                <div className="flex items-center gap-2 overflow-hidden">
+                    <span className="text-2xl drop-shadow-sm shrink-0">{gameDef?.icon || '🎮'}</span>
+                    <div className="flex flex-col truncate">
+                        <h1 className="text-sm font-black text-[#5D4037] leading-tight truncate">
+                            {gameDef?.name_ch || '游戏进行中'}
+                        </h1>
+                        <div className="font-black text-[#8d7c67]/60 tracking-widest uppercase text-[8px] flex items-center gap-1.5 truncate">
+                            <span>{gameDef?.name_en || ''}</span>
+                            <span className="opacity-40">// Room {roomId}</span>
+                        </div>
                     </div>
                 </div>
                 <div className="flex gap-2">
-                    {isHost && <button onClick={handleEndGame} className="p-2 text-red-500 bg-red-50 hover:bg-red-100 rounded-xl transition-colors"><XCircle size={18} /></button>}
+                    <button 
+                        onClick={onToggleIntel}
+                        className="p-2 text-blue-600 bg-blue-50 hover:bg-blue-100 rounded-xl transition-all active:scale-95"
+                        title="玩家信息"
+                    >
+                        <Users size={18} />
+                    </button>
+                    {isHost && (
+                        <>
+                            <button onClick={handleRestartGame} className="p-2 text-emerald-600 bg-emerald-50 hover:bg-emerald-100 rounded-xl transition-colors" title="重开一局"><RotateCcw size={18} /></button>
+                            <button onClick={handleEndGame} className="p-2 text-red-500 bg-red-50 hover:bg-red-100 rounded-xl transition-colors" title="终止游戏"><XCircle size={18} /></button>
+                        </>
+                    )}
                     <button onClick={handleHome} className="p-2 text-[#a89574] bg-[#f4ebd8] hover:bg-[#eadecc] rounded-xl transition-colors"><Home size={18} /></button>
                 </div>
             </div>

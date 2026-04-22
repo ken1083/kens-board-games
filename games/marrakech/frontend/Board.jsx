@@ -25,6 +25,7 @@ export default function MarrakechBoard({ gameDef, initialRoomData, initialGameSt
         sendChat
     } = useGameState({
         roomId,
+        gameId: gameDef.id,
         initialGameState,
         onBackToLobby,
         onBackToRoom

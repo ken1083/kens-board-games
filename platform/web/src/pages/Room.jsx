@@ -70,7 +70,7 @@ export default function Room() {
         if (!socket.connected) socket.connect();
 
         // 尝试重连到房间
-        socket.emit('REJOIN_ROOM', { roomId: normalizedRoomId });
+        socket.emit('REJOIN_ROOM', { roomId: normalizedRoomId, gameId });
 
         const handleRoomUpdated = (updatedRoom) => {
             if (updatedRoom.id === normalizedRoomId) {
@@ -270,7 +270,7 @@ export default function Room() {
 
                                                 {/* 玩家头像圆圈：初始字母 */}
                                                 <div className={cn(
-                                                    "w-10 h-10 rounded-full flex items-center justify-center font-bold text-white shadow-md",
+                                                    "w-10 h-10 shrink-0 aspect-square rounded-full flex items-center justify-center font-bold text-white shadow-md",
                                                     isMe ? "bg-blue-600" : "bg-neutral-300"
                                                 )}>
                                                     {p.name.substring(0, 1).toUpperCase()}

@@ -25,5 +25,5 @@
 
 # 🔵 Low Priority - Future Enhancements
 
-1. **Mobile/responsive design** - 前端页面的设计完全没有考虑过移动设备（如电话），需要重新设计
+1. **Mobile/responsive design** - 前端页面的设计完全没有考虑过移动设备（如电话以及tablet），需要重新设计
    - Future redesign when mobile support needed

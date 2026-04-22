@@ -3,6 +3,7 @@ import { socket } from '@services/socket';
 
 export function useGameState({
     roomId,
+    gameId,
     initialGameState,
     onBackToLobby,
     onBackToRoom
@@ -59,7 +60,7 @@ export function useGameState({
         socket.on('FORCE_BACK_TO_ROOM', handleForceBack);
 
         if (!socket.connected) socket.connect();
-        socket.emit('REJOIN_ROOM', { roomId: roomId?.trim().toUpperCase() });
+        socket.emit('REJOIN_ROOM', { roomId: roomId?.trim().toUpperCase(), gameId });
 
         return () => {
             socket.off('GAME_STATE_UPDATED', handleUpdate);
@@ -68,7 +69,7 @@ export function useGameState({
             socket.off('NEW_CHAT_MESSAGE', handleChat);
             socket.off('FORCE_BACK_TO_ROOM', handleForceBack);
         };
-    }, [roomId, onBackToLobby, onBackToRoom]);
+    }, [roomId, gameId, onBackToLobby, onBackToRoom]);
 
     useEffect(() => {
         if (gameState?.message) {

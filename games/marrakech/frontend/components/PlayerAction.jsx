@@ -103,7 +103,10 @@ export function PlayerAction({ gameState, playerId, isMyTurn, currentPlayer, inG
                     isRolling={isRolling}
                     onClick={canRoll ? handleRollClick : undefined}
                     size={isDisplayOnly ? 'small' : 'large'}
-                    className={isDisplayOnly ? "shadow-lg" : "shadow-xl"}
+                    className={cn(
+                        isDisplayOnly ? "shadow-lg" : "shadow-xl",
+                        "scale-75 sm:scale-100"
+                    )}
                 />
 
                 {canRoll && !isRolling && (
@@ -133,7 +136,7 @@ export function PlayerAction({ gameState, playerId, isMyTurn, currentPlayer, inG
         };
 
         return (
-            <div className="flex w-full items-center justify-between px-6">
+            <div className="flex flex-col sm:flex-row w-full items-center justify-between px-4 sm:px-6 gap-4">
                 <div className="flex-shrink-0">
                     {renderDice()}
                 </div>
@@ -147,7 +150,7 @@ export function PlayerAction({ gameState, playerId, isMyTurn, currentPlayer, inG
                         确认支付
                     </button>
                 </div>
-                <div className="flex-shrink-0 w-16"></div>
+                <div className="hidden sm:block flex-shrink-0 w-16"></div>
             </div>
         );
     };
@@ -176,7 +179,7 @@ export function PlayerAction({ gameState, playerId, isMyTurn, currentPlayer, inG
         const currentRugColor = currentPlayer?.currentRugColor;
 
         return (
-            <div className="flex w-full items-center justify-between px-6">
+            <div className="flex flex-col sm:flex-row w-full items-center justify-between px-4 sm:px-6 gap-2 sm:gap-4">
                 {/* Visual indicator of previous roll on the left side */}
                 <div className="flex-shrink-0">
                     {renderDice()}
@@ -227,19 +230,19 @@ export function PlayerAction({ gameState, playerId, isMyTurn, currentPlayer, inG
                         <div className="h-[44px]"></div> // Placeholder spacer to avoid layout jump
                     )}
                 </div>
-
+ 
                 {/* Empty block on the right to keep center content perfectly centered */}
-                <div className="flex-shrink-0 w-24"></div>
+                <div className="hidden sm:block flex-shrink-0 w-24"></div>
             </div>
         );
     };
 
     return (
-        <div className="w-[800px] h-[180px] mt-3 flex items-center justify-center bg-[#fdf8f5] rounded-3xl border-4 border-amber-900/10 shadow-xl overflow-hidden relative">
+        <div className="w-full max-w-[800px] min-h-[120px] mt-3 flex flex-col items-center bg-[#fdf8f5] rounded-3xl border-4 border-amber-900/10 shadow-xl relative transition-all duration-300">
             {/* Ambient Background */}
             <div className="absolute inset-0 opacity-20 mix-blend-multiply bg-[url('data:image/svg+xml,%3Csvg viewBox=%220 0 200 200%22 xmlns=%22http://www.w3.org/2000/svg%22%3E%3Cfilter id=%22n%22%3E%3CfeTurbulence type=%22fractalNoise%22 baseFrequency=%220.3%22 numOctaves=%222%22/%3E%3C/filter%3E%3Crect width=%22100%25%22 height=%22100%25%22 filter=%22url(%23n)%22/%3E%3C/svg%3E')]"></div>
 
-            <div className="relative z-10 w-full flex items-center justify-center pointer-events-auto h-full px-2 py-4">
+            <div className="relative z-10 w-full flex flex-col items-center pointer-events-auto h-auto py-6 px-4">
                 {gameState.phase === GAME_PHASES.MOVE_ASSAM_ROLL && renderDice()}
                 {gameState.phase === GAME_PHASES.MOVE_ASSAM_TURN && isMyTurn ? renderTurnActions() : null}
                 {gameState.phase === GAME_PHASES.PAY_TAX && isMyTurn ? renderPayTaxActions() : null}

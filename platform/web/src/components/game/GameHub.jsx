@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { MessageSquare, ScrollText, X } from 'lucide-react';
 import { cn } from '@utils/utils';
 import { ChatPanel } from './ChatPanel';
@@ -13,6 +13,20 @@ export function GameHub({
     setMobileModalOpen 
 }) {
     const [activeTab, setActiveTab] = useState('chat');
+    const [lastSeenCount, setLastSeenCount] = useState(chatLog.length);
+    const [hasUnread, setHasUnread] = useState(false);
+
+    // Track unread messages
+    useEffect(() => {
+        if (isMobileModalOpen) {
+            setLastSeenCount(chatLog.length);
+            setHasUnread(false);
+        } else {
+            if (chatLog.length > lastSeenCount) {
+                setHasUnread(true);
+            }
+        }
+    }, [chatLog.length, isMobileModalOpen, lastSeenCount]);
 
     const renderContent = () => {
         if (activeTab === 'chat') {
@@ -53,12 +67,16 @@ export function GameHub({
 
             {/* Mobile FAB */}
             <button
-                className={cn("lg:hidden fixed bottom-6 right-6 w-14 h-14 bg-blue-600 border-[3px] border-white text-white rounded-full flex items-center justify-center shadow-[0_8px_24px_rgba(37,99,235,0.4)] z-40 hover:bg-blue-700 active:scale-95 transition-transform", !isMobileModalOpen && "animate-bounce")}
+                className={cn(
+                    "lg:hidden fixed bottom-6 right-6 w-14 h-14 bg-blue-600 border-[3px] border-white text-white rounded-full flex items-center justify-center shadow-[0_8px_24px_rgba(37,99,235,0.4)] z-40 hover:bg-blue-700 active:scale-95 transition-transform"
+                )}
                 onClick={() => setMobileModalOpen(true)}
             >
                 <div className="relative">
                     <MessageSquare size={24} />
-                    {/* Could add red dot here if unread msgs */}
+                    {hasUnread && (
+                        <div className="absolute -top-1 -right-1 w-4 h-4 bg-red-500 border-2 border-white rounded-full animate-in zoom-in duration-300" />
+                    )}
                 </div>
             </button>
 

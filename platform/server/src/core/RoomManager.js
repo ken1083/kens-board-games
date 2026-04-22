@@ -14,7 +14,7 @@ class RoomManager {
         }
     }
 
-    generateRoomId() {
+    generateRoomId(gameType) {
         const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ0123456789';
         let id;
         do {
@@ -22,13 +22,14 @@ class RoomManager {
             for (let i = 0; i < 4; i++) {
                 id += chars.charAt(Math.floor(Math.random() * chars.length));
             }
-        } while (this.rooms.has(id));
+        } while (this.rooms.has(`${gameType}:${id}`));
         return id;
     }
 
     // Support forced ID mapping and persistent playerId
-    createRoom(hostPlayerId, hostSocketId, hostName, gameType = 'treasure_hunt', forcedRoomId = null) {
-        const roomId = forcedRoomId ? forcedRoomId.toUpperCase() : this.generateRoomId();
+    createRoom(hostPlayerId, hostSocketId, hostName, gameType, forcedRoomId = null) {
+        const roomId = forcedRoomId ? forcedRoomId.toUpperCase() : this.generateRoomId(gameType);
+        const roomKey = `${gameType}:${roomId}`;
 
         // 从注册表中获取游戏配置
         const gameDef = this.gameRegistry.find(g => g.id === gameType);
@@ -45,12 +46,12 @@ class RoomManager {
             ],
             gameState: { counter: 0 } // For sync testing
         };
-        this.rooms.set(roomId, room);
+        this.rooms.set(roomKey, room);
         return room;
     }
 
-    getRoom(roomId) {
-        return this.rooms.get(roomId);
+    getRoom(gameType, roomId) {
+        return this.rooms.get(`${gameType}:${roomId}`);
     }
 
     findRoomsByPlayerId(playerId) {
@@ -64,11 +65,12 @@ class RoomManager {
     }
 
     joinRoom(roomId, playerId, socketId, playerName, gameType) {
-        let room = this.rooms.get(roomId);
+        const roomKey = `${gameType}:${roomId}`;
+        let room = this.rooms.get(roomKey);
 
         if (!room) {
-            console.log(`[+] 连进未建立的房间 ${roomId}，现已自动开创它。`);
-            room = this.createRoom(playerId, socketId, playerName, gameType || 'treasure_hunt', roomId);
+            console.log(`[+] 连进未建立的房间 ${roomId} (${gameType})，现已自动开创它。`);
+            room = this.createRoom(playerId, socketId, playerName, gameType, roomId);
             return { room, isNew: true };
         }
 
@@ -94,8 +96,8 @@ class RoomManager {
     }
 
     // Rejoin existing room without updating name
-    rejoinRoom(roomId, playerId, socketId) {
-        const room = this.rooms.get(roomId);
+    rejoinRoom(gameType, roomId, playerId, socketId) {
+        const room = this.rooms.get(`${gameType}:${roomId}`);
         if (!room) return null;
 
         const player = room.players.find(p => p.playerId === playerId);
@@ -108,8 +110,8 @@ class RoomManager {
     }
 
     // 标记玩家离线 (不断开房间)
-    markPlayerOffline(roomId, playerId) {
-        const room = this.rooms.get(roomId);
+    markPlayerOffline(gameType, roomId, playerId) {
+        const room = this.rooms.get(`${gameType}:${roomId}`);
         if (!room) return null;
 
         const player = room.players.find(p => p.playerId === playerId);
@@ -120,8 +122,8 @@ class RoomManager {
     }
 
     // 改名逻辑
-    renamePlayer(roomId, playerId, newName) {
-        const room = this.rooms.get(roomId);
+    renamePlayer(gameType, roomId, playerId, newName) {
+        const room = this.rooms.get(`${gameType}:${roomId}`);
         if (!room) return false;
 
         const player = room.players.find(p => p.playerId === playerId);
@@ -133,8 +135,8 @@ class RoomManager {
     }
 
     // 改配置逻辑
-    updateSettings(roomId, playerId, newSettings) {
-        const room = this.rooms.get(roomId);
+    updateSettings(gameType, roomId, playerId, newSettings) {
+        const room = this.rooms.get(`${gameType}:${roomId}`);
         if (!room) return false;
         if (room.hostId !== playerId) return false;
 
@@ -143,14 +145,14 @@ class RoomManager {
     }
 
     // 主动彻底离开房间
-    leaveRoom(roomId, playerId) {
-        const room = this.rooms.get(roomId);
+    leaveRoom(gameType, roomId, playerId) {
+        const room = this.rooms.get(`${gameType}:${roomId}`);
         if (!room) return null;
 
         room.players = room.players.filter(p => p.playerId !== playerId);
 
         if (room.players.length === 0) {
-            this.rooms.delete(roomId);
+            this.rooms.delete(`${gameType}:${roomId}`);
             return { destroyed: true };
         }
 
@@ -164,8 +166,8 @@ class RoomManager {
     }
 
     // 玩家排序逻辑 (仅房主)
-    reorderPlayers(roomId, hostPlayerId, targetPlayerId, direction) {
-        const room = this.rooms.get(roomId);
+    reorderPlayers(gameType, roomId, hostPlayerId, targetPlayerId, direction) {
+        const room = this.rooms.get(`${gameType}:${roomId}`);
         if (!room) return false;
         if (room.hostId !== hostPlayerId) return false;
         if (room.status !== 'lobby') return false;

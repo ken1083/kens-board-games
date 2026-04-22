@@ -36,8 +36,8 @@ export function PlayerIntel({ gameState, playerId, initialRoomData }) {
                             )}
                         >
                             <div className="flex items-center justify-between mb-2.5">
-                                <div className="flex items-center gap-2">
-                                    <div className="w-3.5 h-3.5 rounded-full shadow-sm" style={{ backgroundColor: p.color }}></div>
+                                <div className="flex items-center gap-2 overflow-hidden">
+                                    <div className="w-3.5 h-3.5 shrink-0 aspect-square rounded-full shadow-sm" style={{ backgroundColor: p.color }}></div>
                                     <span className={cn("font-bold text-sm text-neutral-800 truncate max-w-[100px]", isBankrupt && "line-through text-neutral-500")}>
                                         {p.name}
                                     </span>
