@@ -151,7 +151,7 @@ class Marrakech {
         }
 
         gameState.assam.lastPath = path;
-        gameState.message = `${currentPlayer.name} 掷出了 ${steps} 点，阿萨姆开始了它的移动。`;
+        gameState.message = `${currentPlayer.name} 掷出了 ${steps} 点。`;
 
         // 3. 结算税金
         const currentCell = gameState.board[gameState.assam.r][gameState.assam.c];
@@ -170,7 +170,7 @@ class Marrakech {
                         amount: taxAmount,
                         receiverId: ownerId
                     };
-                    gameState.message += `\n哎呀！踩到了 ${ownerPlayer.name} 的地毯，需要支付 ${taxAmount} 迪拉姆！`;
+                    gameState.message += `踩到了 ${ownerPlayer.name} 的地毯，需要支付 ${taxAmount} 迪拉姆！`;
                     return { success: true };
                 }
             }
@@ -226,7 +226,7 @@ class Marrakech {
 
         // 如果游戏继续，进入铺设地毯阶段
         gameState.phase = GAME_PHASES.PLACE_RUG;
-        gameState.message += `\n请 ${currentPlayer.name} 在阿萨姆旁铺设一张地毯。`;
+        gameState.message += `请 ${currentPlayer.name} 在阿萨姆旁铺设一张地毯。`;
     }
 
     handlePlaceRug(gameState, action, currentPlayer) {

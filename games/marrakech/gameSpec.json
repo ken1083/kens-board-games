@@ -8,7 +8,7 @@
     "author": "Ken",
     "gamePlay": {
         "maxPlayers": 4,
-        "minPlayers": 2,
+        "minPlayers": 1,
         "isTeamBased": false
     },
     "tags": [

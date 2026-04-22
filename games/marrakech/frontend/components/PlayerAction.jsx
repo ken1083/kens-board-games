@@ -30,7 +30,7 @@ export function PlayerAction({ gameState, playerId, isMyTurn, currentPlayer, inG
 
         return (
             <div className="flex flex-col items-center justify-center space-y-3">
-                <div className="text-amber-900 font-bold text-lg px-4 py-1 rounded-xl">
+                <div className="text-amber-900 font-bold text-md sm:text-lg px-4 py-0 sm:py-1 rounded-xl">
                     {currentPlayer.name}, 请选择阿萨姆的移动方向
                 </div>
 
@@ -44,7 +44,7 @@ export function PlayerAction({ gameState, playerId, isMyTurn, currentPlayer, inG
                             key={label}
                             onClick={() => setTempAssamDir(dir)}
                             className={cn(
-                                "border-2 font-bold py-2 px-6 rounded-xl transition-all active:scale-95",
+                                "border-2 font-bold py-2 px-6 text-sm sm:text-md rounded-xl transition-all active:scale-95",
                                 isSelected(dir)
                                     ? "bg-amber-100 border-amber-500 shadow-[0_0_10px_rgba(245,158,11,0.5)] text-amber-800 scale-105"
                                     : "bg-amber-50 border-amber-200 text-amber-600 hover:bg-amber-50 hover:border-amber-500"
@@ -64,7 +64,7 @@ export function PlayerAction({ gameState, playerId, isMyTurn, currentPlayer, inG
                                 setTempAssamDir(null);
                             }
                         }}
-                        className="bg-amber-500 hover:bg-amber-600 border border-amber-600 text-white font-bold py-2.5 px-9 rounded-xl shadow-lg shadow-amber-500/30 transition-all active:scale-95"
+                        className="bg-amber-500 hover:bg-amber-600 border border-amber-600 text-white text-sm sm:text-md font-bold py-2.5 px-8 sm:px-9 rounded-xl shadow-lg shadow-amber-500/30 transition-all active:scale-95"
                     >
                         确认方向
                     </button>
@@ -110,14 +110,14 @@ export function PlayerAction({ gameState, playerId, isMyTurn, currentPlayer, inG
                 />
 
                 {canRoll && !isRolling && (
-                    <div className="mt-8 flex flex-col items-center animate-in fade-in slide-in-from-top-2 duration-700">
-                        <div className="text-amber-800 font-bold text-sm uppercase tracking-wider animate-bounce">
+                    <div className="mt-5 sm:mt-8 flex flex-col items-center animate-in fade-in slide-in-from-top-2 duration-700">
+                        <div className="text-amber-800 font-bold text-xs sm:text-sm uppercase tracking-wider animate-bounce">
                             点击投掷骰子
                         </div>
                     </div>
                 )}
                 {isDisplayOnly && (
-                    <div className="mt-4 text-xs font-bold text-amber-700/80 tracking-wide uppercase whitespace-nowrap">
+                    <div className="mt-1 sm:mt-2 text-xs font-bold text-amber-700/80 tracking-wide uppercase whitespace-nowrap">
                         最近掷出
                     </div>
                 )}
@@ -136,17 +136,17 @@ export function PlayerAction({ gameState, playerId, isMyTurn, currentPlayer, inG
         };
 
         return (
-            <div className="flex flex-col sm:flex-row w-full items-center justify-between px-4 sm:px-6 gap-4">
-                <div className="flex-shrink-0">
+            <div className="flex flex-row w-full items-center justify-between px-2 sm:px-6 gap-2">
+                <div className="flex-shrink-0 mt-[-65px] sm:mt-0">
                     {renderDice()}
                 </div>
-                <div className="flex flex-col items-center justify-center flex-grow p-4">
-                    <div className="text-red-900 font-bold text-base md:text-lg mb-4 px-6 py-3 rounded-xl text-center">
+                <div className="flex flex-col items-center justify-center flex-grow p-0">
+                    <div className="text-red-900 font-bold text-sm sm:text-base md:text-lg mb-0 sm:mb-4 px-6 py-3 rounded-xl text-center">
                         {gameState.message.split('\n').map((line, index) => (
                             <div key={index}>{line}</div>
                         ))}
                     </div>
-                    <button onClick={handlePay} className="bg-red-500 hover:bg-red-700 border border-red-700 text-white font-bold py-2.5 px-9 rounded-2xl shadow-lg shadow-red-500/30 transition-all active:scale-95 text-lg">
+                    <button onClick={handlePay} className="bg-red-500 hover:bg-red-700 border border-red-700 text-white font-bold py-2.5 px-9 rounded-2xl shadow-lg shadow-red-500/30 transition-all active:scale-95 text-md sm:text-lg">
                         确认支付
                     </button>
                 </div>
@@ -179,13 +179,13 @@ export function PlayerAction({ gameState, playerId, isMyTurn, currentPlayer, inG
         const currentRugColor = currentPlayer?.currentRugColor;
 
         return (
-            <div className="flex flex-col sm:flex-row w-full items-center justify-between px-4 sm:px-6 gap-2 sm:gap-4">
+            <div className="flex flex-row w-full items-center justify-between px-4 sm:px-6 gap-2 sm:gap-4">
                 {/* Visual indicator of previous roll on the left side */}
-                <div className="flex-shrink-0">
+                <div className="flex-shrink-0 -mt-[25px] sm:mt-0">
                     {renderDice()}
                 </div>
 
-                <div className="flex flex-col items-center justify-center flex-grow p-4 gap-3">
+                <div className="flex flex-col items-center justify-center flex-grow p-2 sm:p-4 gap-3">
                     {/* Next Rug Preview */}
                     {currentRugColor && THEME.rugAssets[currentRugColor] && (
                         <div className="flex items-center gap-2 animate-in fade-in slide-in-from-bottom-2">
@@ -211,26 +211,24 @@ export function PlayerAction({ gameState, playerId, isMyTurn, currentPlayer, inG
                         </div>
                     )}
 
-                    <div className="text-amber-900 font-bold text-lg mb-2 px-4 rounded-xl text-center">
+                    <div className="text-amber-900 font-bold text-md sm:text-lg mb-2 px-4 rounded-xl text-center">
                         {selectedCount === 0 && "请在棋盘上选择开始位置"}
                         {selectedCount === 1 && "请点击相邻空格完成放置"}
                         {selectedCount === 2 && "已选择地毯位置，请确认"}
                     </div>
 
                     {selectedCount === 2 ? (
-                        <div className="flex gap-4 animate-in fade-in zoom-in duration-300">
-                            <button onClick={handleCancelRug} className="hover:scale-110 bg-white hover:bg-neutral-100 border-2 border-neutral-300 text-neutral-600 font-bold py-2 px-6 rounded-xl shadow-sm transition-all active:scale-95">
+                        <div className="flex gap-3 sm:gap-4 animate-in fade-in zoom-in duration-300">
+                            <button onClick={handleCancelRug} className="hover:scale-110 bg-white hover:bg-neutral-100 border-2 border-neutral-300 text-neutral-600 font-bold py-2 px-4 sm:px-8 rounded-xl shadow-sm transition-all active:scale-95">
                                 重新选择
                             </button>
-                            <button onClick={handleConfirmRug} className="hover:scale-110 bg-amber-500 hover:bg-amber-600 border border-amber-600 text-white font-bold py-2 px-8 rounded-xl shadow-lg shadow-amber-500/30 transition-all active:scale-95">
+                            <button onClick={handleConfirmRug} className="hover:scale-110 bg-amber-500 hover:bg-amber-600 border border-amber-600 text-white font-bold py-2 px-4 sm:px-8 rounded-xl shadow-lg shadow-amber-500/30 transition-all active:scale-95">
                                 确认铺设
                             </button>
                         </div>
-                    ) : (
-                        <div className="h-[44px]"></div> // Placeholder spacer to avoid layout jump
-                    )}
+                    ) : ("")}
                 </div>
- 
+
                 {/* Empty block on the right to keep center content perfectly centered */}
                 <div className="hidden sm:block flex-shrink-0 w-24"></div>
             </div>
@@ -238,7 +236,7 @@ export function PlayerAction({ gameState, playerId, isMyTurn, currentPlayer, inG
     };
 
     return (
-        <div className="w-full max-w-[800px] min-h-[120px] mt-3 flex flex-col items-center bg-[#fdf8f5] rounded-3xl border-4 border-amber-900/10 shadow-xl relative transition-all duration-300">
+        <div className="w-full max-w-[800px] h-fit min-h-[175px] sm:min-h-[110px] flex-shrink-0 mt-3 flex flex-col items-center bg-[#fdf8f5] rounded-3xl border-4 border-amber-900/10 shadow-xl relative transition-all duration-300">
             {/* Ambient Background */}
             <div className="absolute inset-0 opacity-20 mix-blend-multiply bg-[url('data:image/svg+xml,%3Csvg viewBox=%220 0 200 200%22 xmlns=%22http://www.w3.org/2000/svg%22%3E%3Cfilter id=%22n%22%3E%3CfeTurbulence type=%22fractalNoise%22 baseFrequency=%220.3%22 numOctaves=%222%22/%3E%3C/filter%3E%3Crect width=%22100%25%22 height=%22100%25%22 filter=%22url(%23n)%22/%3E%3C/svg%3E')]"></div>
 
@@ -250,14 +248,14 @@ export function PlayerAction({ gameState, playerId, isMyTurn, currentPlayer, inG
 
                 {/* Fallback View for Non-Active Players or other unhandled states / just viewing messages */}
                 {(!isMyTurn || (gameState.phase !== GAME_PHASES.MOVE_ASSAM_ROLL && gameState.phase !== GAME_PHASES.MOVE_ASSAM_TURN && gameState.phase !== GAME_PHASES.PLACE_RUG && gameState.phase !== GAME_PHASES.PAY_TAX)) && (
-                    <div className="flex w-full items-center justify-center px-8 relative">
+                    <div className="flex w-full items-center justify-center px-2 sm:px-8 relative">
                         {gameState.latestDiceRoll && gameState.phase !== GAME_PHASES.MOVE_ASSAM_ROLL && (
                             <div className="flex items-center h-full">
                                 {renderDice()}
                             </div>
                         )}
                         <div className="text-center backdrop-blur-sm px-6 py-4 rounded-xl ml-auto mr-auto">
-                            <div className="text-amber-900 font-bold text-lg">
+                            <div className="text-amber-900 font-bold text-sm sm:text-lg">
                                 {gameState.message.split('\n').map((line, index) => (
                                     <div key={index}>{line}</div>
                                 ))}

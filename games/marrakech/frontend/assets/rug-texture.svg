@@ -22,6 +22,7 @@
   <!-- =========================
        WHITE BASE (field)
        ========================= -->
+  <rect width="200" height="200" fill="white"/>
   <rect width="200" height="200" fill="url(#weave)"/>
 
   <!-- =========================

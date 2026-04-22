@@ -79,7 +79,7 @@ export function GridBoard({ gameState, playerId, isMyTurn, inGameSelection, onCe
                                 bottom: currentPos === 'up' ? bleed : '0',
                                 left: currentPos === 'right' ? bleed : '0',
                                 right: currentPos === 'left' ? bleed : '0',
-                                backgroundColor: THEME.rugAssets[cell.color] ? 'transparent' : theme.pattern,
+                                backgroundColor: theme.base || theme.pattern,
                                 boxShadow: 'inset 0 0 0 1px rgba(0,0,0,0.15)',
                             }}
                         >

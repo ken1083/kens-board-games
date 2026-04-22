@@ -15,6 +15,7 @@
   </defs>
 
   <!-- Field -->
+  <rect width="200" height="200" fill="#1A3D2B"/>
   <rect width="200" height="200" fill="url(#weave)"/>
 
   <!-- Fringes -->
