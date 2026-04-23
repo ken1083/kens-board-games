@@ -10,6 +10,17 @@ import {
 } from '../shared/constants.js';
 import { isValidAssamTurn, isValidRugPlacement, isOutOfBounds } from '../shared/validator.js';
 
+/**
+ * Fisher-Yates (Knuth) Shuffle algorithm for unbiased O(n) shuffling.
+ */
+function shuffle(array) {
+    for (let i = array.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [array[i], array[j]] = [array[j], array[i]];
+    }
+    return array;
+}
+
 class Marrakech {
     initializeGame(players) {
         // 创建 7x7 棋盘
@@ -44,7 +55,7 @@ class Marrakech {
             }
 
             // Shuffle their draw pile
-            playerRugs.sort(() => Math.random() - 0.5);
+            shuffle(playerRugs);
             let firstRugColor = playerRugs.pop();
 
             return {
@@ -359,15 +370,15 @@ class Marrakech {
         // 检查平局
         const winners = scores.filter(s => s.points === topScore.points && s.dirhams === topScore.dirhams);
 
-        let finalMsgs = scores.map(s => `${s.player.name}: ${s.points}分(${s.dirhams}钱+${s.rugCells}地毯)`).join(' | ');
+        let finalMsgs = scores.map(s => `${s.player.name}: ${s.points}分 (${s.dirhams}钱+${s.rugCells}地毯)`).join(' \n ');
 
         if (winners.length === 1) {
-            this.setWinner(gameState, winners[0].player, `游戏结束！最终得分：${finalMsgs}`);
+            this.setWinner(gameState, winners[0].player, `最终得分：\n${finalMsgs}`);
         } else {
             const winnerNames = winners.map(w => w.player.name).join(' 和 ');
             gameState.winner = winnerNames;
             gameState.phase = GAME_PHASES.GAME_OVER;
-            gameState.message = `游戏结束！共同胜利者是 ${winnerNames}！最终得分：${finalMsgs}`;
+            gameState.message = `共同胜利者是 ${winnerNames}！最终得分：\n${finalMsgs}`;
         }
     }
 

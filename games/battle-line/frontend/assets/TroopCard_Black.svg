@@ -1,0 +1,82 @@
+<svg width="76" height="106" viewBox="0 0 76 106" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <!-- BATTLE LINE CARD: Black 7 -->
+  <defs>
+    <!-- Background Gradient for the Black suit -->
+    <linearGradient id="bgGradient_Black" x1="38" y1="0" x2="38" y2="106" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#111827" />
+      <stop offset="100%" stop-color="#000000" />
+    </linearGradient>
+
+    <!-- Default Border: Silver/White -->
+    <linearGradient id="borderDefault" x1="0" y1="0" x2="76" y2="106" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFFFFF" />
+      <stop offset="50%" stop-color="#bebbbb" />
+      <stop offset="100%" stop-color="#9e9e9e" />
+    </linearGradient>
+
+    <!-- Selected Border: Rich Metallic Gold -->
+    <linearGradient id="borderSelected" x1="0" y1="0" x2="76" y2="106" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FDE68A" />
+      <stop offset="50%" stop-color="#F59E0B" />
+      <stop offset="100%" stop-color="#B45309" />
+    </linearGradient>
+
+    <!-- Filter used to create a subtle paper/linen texture overlay -->
+    <filter id="paperTexture" x="0" y="0" width="100%" height="100%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.04" numOctaves="5" result="noise" />
+      <feDiffuseLighting in="noise" lighting-color="#ffffff" surfaceScale="2">
+        <feDistantLight azimuth="45" elevation="60" />
+      </feDiffuseLighting>
+    </filter>
+
+    <!-- Mask to keep texture inside rounded corners -->
+    <mask id="cardShapeMask">
+      <rect x="1" y="1" width="74" height="104" rx="6" fill="white" />
+    </mask>
+
+    <style type="text/css">
+      <![CDATA[
+        /* Default border state */
+        .card-border { stroke: url(#borderDefault); stroke-width: 1.2; transition: all 0.2s; }
+        
+        /* Selected state: Triggered by adding 'selected' class to the <svg> */
+        .selected .card-border { stroke: url(#borderSelected); stroke-width: 2.5; }
+      ]]>
+    </style>
+  </defs>
+
+  <!-- Base Card Shape: Fallback stroke included for older viewers -->
+  <rect class="card-border" x="1" y="1" width="74" height="104" rx="6" fill="url(#bgGradient_Black)" stroke="url(#borderDefault)" stroke-width="1.2" />
+  
+  <!-- Texture overlay: Now uses a mask to perfectly follow the card's roundness -->
+  <rect x="1" y="1" width="74" height="104" rx="6" fill="white" fill-opacity="0.03" filter="url(#paperTexture)" mask="url(#cardShapeMask)" style="mix-blend-mode: overlay;" />
+  
+  <!-- Decorative inner border -->
+  <rect x="5" y="5" width="66" height="96" rx="3" fill="none" stroke="white" stroke-opacity="0.1" stroke-width="0.5" />
+
+  <!-- Central Watermark Icon (Suit specific) -->
+  <path d="M38 33L42 45H54L45 53L48 65L38 58L28 65L31 53L22 45H34L38 33Z" fill="white" fill-opacity="0.5" filter="drop-shadow(0px 2px 2px rgba(0,0,0,0.3))" />
+
+  <!-- Main numeric value -->
+  <text x="38" y="53" text-anchor="middle" dominant-baseline="middle" fill="white" font-family="Georgia, serif" font-weight="bold" font-size="42" filter="drop-shadow(0px 2px 2px rgba(0,0,0,0.4))">7</text>
+
+  <!-- Top-Left Number Bubble -->
+  <g transform="translate(5, 5)">
+    <text x="9" y="11" text-anchor="middle" dominant-baseline="middle" fill="white" font-family="Georgia, serif" font-weight="bold" font-size="21">7</text>
+  </g>
+
+  <!-- Top-Right Suit Bubble (Icon) -->
+  <g transform="translate(54, 4) scale(1.3)">
+    <path d="M7 4L8 8H11L9 10L10 13L7 11L4 13L5 10L3 8H6L7 4Z" fill="white" fill-opacity="0.9" filter="drop-shadow(0px 1px 1px rgba(0,0,0,0.4))" />
+  </g>
+
+  <!-- Bottom-Right Number Bubble (Inverted) -->
+  <g transform="translate(71, 101) rotate(180)">
+    <text x="9" y="11" text-anchor="middle" dominant-baseline="middle" fill="white" font-family="Georgia, serif" font-weight="bold" font-size="21">7</text>
+  </g>
+
+  <!-- Bottom-Left Suit Bubble (Icon Inverted) -->
+  <g transform="translate(22, 102) rotate(180) scale(1.3)">
+    <path d="M7 4L8 8H11L9 10L10 13L7 11L4 13L5 10L3 8H6L7 4Z" fill="white" fill-opacity="0.9" filter="drop-shadow(0px 1px 1px rgba(0,0,0,0.4))" />
+  </g>
+</svg>

@@ -1,7 +1,6 @@
 # 🔴 Critical Priority - Fix Immediately
 
-1. **Marrakech board rendering**
-    - rug中间的gap要消掉
+***Currently no issue***
 
 ---
 
@@ -25,5 +24,5 @@
 
 # 🔵 Low Priority - Future Enhancements
 
-1. **Mobile/responsive design** - 前端页面的设计完全没有考虑过移动设备（如电话以及tablet），需要重新设计
+1. **Mobile/responsive design** - 前端页面的设计完全没有考虑过移动设备（如tablet），需要重新设计
    - Future redesign when mobile support needed

@@ -1,16 +1,18 @@
 import { useState, useEffect } from 'react';
-import { MessageSquare, ScrollText, X } from 'lucide-react';
+import { MessageSquare, ScrollText, X, Menu } from 'lucide-react';
 import { cn } from '@utils/utils';
 import { ChatPanel } from './ChatPanel';
 import { RulesPanel } from './RulesPanel';
 
-export function GameHub({ 
-    chatLog, 
-    chatContainerRef, 
-    onSendChat, 
-    rules, 
-    isMobileModalOpen, 
-    setMobileModalOpen 
+export function GameHub({
+    chatLog,
+    chatContainerRef,
+    onSendChat,
+    rules,
+    isMobileModalOpen,
+    setMobileModalOpen,
+    isCollapsed,
+    setIsCollapsed
 }) {
     const [activeTab, setActiveTab] = useState('chat');
     const [lastSeenCount, setLastSeenCount] = useState(chatLog.length);
@@ -18,7 +20,9 @@ export function GameHub({
 
     // Track unread messages
     useEffect(() => {
-        if (isMobileModalOpen) {
+        const isFocusingChat = isMobileModalOpen || (!isCollapsed && activeTab === 'chat');
+
+        if (isFocusingChat) {
             setLastSeenCount(chatLog.length);
             setHasUnread(false);
         } else {
@@ -26,7 +30,7 @@ export function GameHub({
                 setHasUnread(true);
             }
         }
-    }, [chatLog.length, isMobileModalOpen, lastSeenCount]);
+    }, [chatLog.length, isMobileModalOpen, isCollapsed, activeTab, lastSeenCount]);
 
     const renderContent = () => {
         if (activeTab === 'chat') {
@@ -38,31 +42,76 @@ export function GameHub({
     return (
         <>
             {/* Desktop HUB */}
-            <div className="hidden lg:flex flex-col h-full overflow-hidden min-h-0 bg-white/50 backdrop-blur-md border-l border-[#e3d7c1]/50 z-10 shadow-[-4px_0_24px_rgba(0,0,0,0.03)]">
-                <div className="h-20 flex items-center justify-between px-6 shrink-0 border-b border-[#e3d7c1]/50 bg-white/30 gap-2">
-                    <span className="font-bold text-xl text-neutral-800 tracking-wide">
-                        {activeTab === 'chat' ? '通讯频道' : '游戏规则'}
-                    </span>
-                    <div className="flex bg-neutral-200/50 p-1 rounded-xl border border-neutral-200/50">
+            <div className={cn(
+                "hidden lg:flex flex-col h-full overflow-hidden min-h-0 bg-white/50 backdrop-blur-md border-l border-[#e3d7c1]/50 z-10 shadow-[-4px_0_24px_rgba(0,0,0,0.03)] transition-all duration-300 ease-in-out",
+                isCollapsed ? "w-20" : "w-full"
+            )}>
+                {/* Header / Toggle */}
+                <div className={cn(
+                    "h-20 flex items-center shrink-0 border-b border-[#e3d7c1]/50 bg-white/30 gap-3 px-6 transition-all duration-300",
+                    isCollapsed ? "justify-center" : "justify-start"
+                )}>
+                    <button
+                        onClick={() => setIsCollapsed(!isCollapsed)}
+                        className="hover:bg-neutral-200/50 rounded-lg text-neutral-500 hover:text-neutral-700 transition-colors shrink-0"
+                    >
+                        <Menu size={22} />
+                    </button>
+
+                    {!isCollapsed && (
+                        <div className="flex-1 flex items-center justify-between animate-in fade-in slide-in-from-left-2 duration-300 overflow-hidden">
+                            <span className="font-bold text-lg text-neutral-800 tracking-tight whitespace-nowrap">
+                                {activeTab === 'chat' ? '通讯频道' : '游戏规则'}
+                            </span>
+
+                            <div className="flex bg-neutral-200/50 p-1 rounded-xl border border-neutral-200/50 ml-1">
+                                <button
+                                    onClick={() => setActiveTab('chat')}
+                                    className={cn("p-1.5 px-2 rounded-lg transition-all", activeTab === 'chat' ? "bg-white shadow-sm text-blue-600" : "text-neutral-500 hover:text-neutral-700")}
+                                >
+                                    <MessageSquare size={16} />
+                                </button>
+                                <button
+                                    onClick={() => setActiveTab('rules')}
+                                    className={cn("p-1.5 px-2 rounded-lg transition-all", activeTab === 'rules' ? "bg-white shadow-sm text-[#a89574]" : "text-neutral-500 hover:text-neutral-700")}
+                                >
+                                    <ScrollText size={16} />
+                                </button>
+                            </div>
+                        </div>
+                    )}
+                </div>
+
+                {/* Collapsed Sidebar Icons */}
+                {isCollapsed ? (
+                    <div className="flex-1 flex flex-col items-center py-6 gap-6 animate-in slide-in-from-right duration-500">
                         <button
-                            onClick={() => setActiveTab('chat')}
-                            className={cn("p-2 px-3 rounded-lg transition-all", activeTab === 'chat' ? "bg-white shadow-sm text-blue-600" : "text-neutral-500 hover:text-neutral-700")}
-                            title="通讯频道"
+                            onClick={() => { setActiveTab('chat'); setIsCollapsed(false); }}
+                            className={cn(
+                                "relative p-3 rounded-2xl transition-all shadow-sm",
+                                activeTab === 'chat' ? "bg-blue-600 text-white shadow-blue-200" : "bg-white text-neutral-400 hover:text-neutral-600 hover:bg-neutral-50"
+                            )}
                         >
-                            <MessageSquare size={18} />
+                            <MessageSquare size={24} />
+                            {hasUnread && (
+                                <div className="absolute top-0 right-0 w-4 h-4 bg-red-500 border-2 border-white rounded-full animate-bounce" />
+                            )}
                         </button>
                         <button
-                            onClick={() => setActiveTab('rules')}
-                            className={cn("p-2 px-3 rounded-lg transition-all", activeTab === 'rules' ? "bg-white shadow-sm text-[#a89574]" : "text-neutral-500 hover:text-neutral-700")}
-                            title="游戏规则"
+                            onClick={() => { setActiveTab('rules'); setIsCollapsed(false); }}
+                            className={cn(
+                                "p-3 rounded-2xl transition-all shadow-sm",
+                                activeTab === 'rules' ? "bg-[#a89574] text-white shadow-stone-200" : "bg-white text-neutral-400 hover:text-neutral-600 hover:bg-neutral-50"
+                            )}
                         >
-                            <ScrollText size={18} />
+                            <ScrollText size={24} />
                         </button>
                     </div>
-                </div>
-                <div className="flex-1 overflow-hidden flex flex-col relative w-full h-full">
-                    {renderContent()}
-                </div>
+                ) : (
+                    <div className="flex-1 overflow-hidden flex flex-col relative w-full h-full animate-in fade-in duration-500">
+                        {renderContent()}
+                    </div>
+                )}
             </div>
 
             {/* Mobile FAB */}

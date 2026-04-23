@@ -31,17 +31,18 @@ export function GameLayout({
 }) {
     const [mobileModalOpen, setMobileModalOpen] = useState(false);
     const [isMobileIntelOpen, setIsMobileIntelOpen] = useState(false);
+    const [isHubCollapsed, setIsHubCollapsed] = useState(false);
 
     // Compute dynamic column layout based on configuration
     const desktopGridCols = cn(
-        !hideIntel && !hideHub ? "lg:grid-cols-[370px_1fr_370px]" : "",
-        hideIntel && !hideHub ? "lg:grid-cols-[1fr_370px]" : "",
+        !hideIntel && !hideHub ? (isHubCollapsed ? "lg:grid-cols-[370px_1fr_80px]" : "lg:grid-cols-[370px_1fr_370px]") : "",
+        hideIntel && !hideHub ? (isHubCollapsed ? "lg:grid-cols-[1fr_80px]" : "lg:grid-cols-[1fr_370px]") : "",
         !hideIntel && hideHub ? "lg:grid-cols-[370px_1fr]" : "",
         hideIntel && hideHub ? "lg:grid-cols-1" : ""
     );
 
     return (
-        <div className={`h-[100dvh] overflow-hidden flex flex-col lg:grid ${desktopGridCols} ${themeThemeBg || 'bg-white'} font-sans transition-colors duration-500`}>
+        <div className={`h-[100dvh] overflow-hidden flex flex-col lg:grid ${desktopGridCols} ${themeThemeBg || 'bg-white'} font-sans transition-all duration-500 ease-in-out`}>
             
             <GameErrorBanner errorMsg={errorMsg} />
 
@@ -87,6 +88,8 @@ export function GameLayout({
                     rules={rules}
                     isMobileModalOpen={mobileModalOpen}
                     setMobileModalOpen={setMobileModalOpen}
+                    isCollapsed={isHubCollapsed}
+                    setIsCollapsed={setIsHubCollapsed}
                 />
             )}
 

@@ -39,8 +39,17 @@ export const GAME_REGISTRY = [
     },
     {
         ...battleLineSpec,
-        enabled: false,
-        rules: battleLineRules
+        enabled: true,
+
+        backend: {
+            enginePath: '../games/battle-line/backend/engine.js'
+        },
+
+        frontend: {
+            componentPath: () => import('../games/battle-line/frontend/index.js')
+        },
+
+        rules: battleLineRules,
     }
 ];
 

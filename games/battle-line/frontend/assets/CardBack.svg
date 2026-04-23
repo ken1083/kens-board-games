@@ -1,0 +1,52 @@
+<svg width="76" height="106" viewBox="0 0 76 106" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <!-- CARD BACK: War Room Theme -->
+  <defs>
+    <!-- Deep Navy Background Gradient -->
+    <linearGradient id="backGradient" x1="38" y1="0" x2="38" y2="106" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#1E293B" />
+      <stop offset="100%" stop-color="#0F172A" />
+    </linearGradient>
+
+    <!-- Tapestry Pattern -->
+    <pattern id="cardPattern" x="0" y="0" width="10" height="10" patternUnits="userSpaceOnUse">
+      <path d="M5 1L6 4H9L7 6L8 9L5 7L2 9L3 6L1 4H4L5 1Z" fill="white" fill-opacity="0.04" />
+    </pattern>
+
+    <!-- Re-use texture filter from cards -->
+    <filter id="paperTexture" x="0" y="0" width="100%" height="100%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.04" numOctaves="5" result="noise" />
+      <feDiffuseLighting in="noise" lighting-color="#ffffff" surfaceScale="2">
+        <feDistantLight azimuth="45" elevation="60" />
+      </feDiffuseLighting>
+    </filter>
+
+    <!-- Reuse the mask for perfect corners -->
+    <mask id="cardShapeMaskBack">
+      <rect x="1" y="1" width="74" height="104" rx="6" fill="white" />
+    </mask>
+  </defs>
+
+  <!-- Base Card -->
+  <rect x="1" y="1" width="74" height="104" rx="6" fill="url(#backGradient)" stroke="#94A3B8" stroke-width="1.2" />
+  
+  <!-- Pattern Overlay -->
+  <rect x="1" y="1" width="74" height="104" rx="6" fill="url(#cardPattern)" mask="url(#cardShapeMaskBack)" />
+  
+  <!-- Texture Overlay -->
+  <rect x="1" y="1" width="74" height="104" rx="6" fill="white" fill-opacity="0.03" filter="url(#paperTexture)" mask="url(#cardShapeMaskBack)" style="mix-blend-mode: overlay;" />
+
+  <!-- Central Medallion -->
+  <circle cx="38" cy="53" r="22" fill="#1E293B" stroke="#94A3B8" stroke-width="0.8" />
+  <circle cx="38" cy="53" r="19" fill="none" stroke="#94A3B8" stroke-width="0.5" stroke-dasharray="2,2" />
+
+  <!-- Crossed Sabers Icon -->
+  <g transform="translate(28, 43) scale(0.4)" stroke="#94A3B8" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+     <!-- Sword 1 -->
+     <path d="M5 45L45 5" />
+     <path d="M10 45C10 45 5 40 5 35C5 30 10 30 10 30" />
+     <!-- Sword 2 -->
+     <path d="M45 45L5 5" />
+     <path d="M40 45C40 45 45 40 45 35C45 30 40 30 40 30" />
+  </g>
+
+</svg>

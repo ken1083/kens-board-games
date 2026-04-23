@@ -1,0 +1,33 @@
+<svg width="76" height="106" viewBox="0 0 76 106" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <!-- CARD SLOT: Player 1 (P1) -->
+  <defs>
+    <!-- Inner Glow Gradient for the Slot -->
+    <radialGradient id="slotGlow_P1" cx="38" cy="53" r="40" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#93C5FD" stop-opacity="0.2" />
+      <stop offset="100%" stop-color="#93C5FD" stop-opacity="0" />
+    </radialGradient>
+  </defs>
+
+  <!-- Background Base Slot: Subtle inset effect -->
+  <rect x="1" y="1" width="74" height="104" rx="7" fill="rgba(0,0,0,0.08)" />
+  <rect x="1" y="1" width="74" height="104" rx="7" fill="url(#slotGlow_P1)" />
+
+  <!-- Tactical Dashed Border -->
+  <rect x="1" y="1" width="74" height="104" rx="7" 
+    stroke="#93C5FD" stroke-width="1.5" stroke-dasharray="6,4" stroke-opacity="0.6" />
+
+  <!-- Center Tactical Crosshair: Premium placement zone icon -->
+  <g stroke="#93C5FD" stroke-width="2" stroke-linecap="round" stroke-opacity="0.5">
+    <!-- Vertical bits -->
+    <line x1="38" y1="46" x2="38" y2="49" />
+    <line x1="38" y1="57" x2="38" y2="60" />
+    <!-- Horizontal bits -->
+    <line x1="31" y1="53" x2="34" y2="53" />
+    <line x1="42" y1="53" x2="45" y2="53" />
+  </g>
+
+  <!-- Corner Brackets: Fine alignment marks -->
+  <rect x="8" y="8" width="60" height="90" rx="2" fill="none" 
+    stroke="#93C5FD" stroke-width="0.8" stroke-dasharray="2,20" stroke-opacity="0.3" />
+
+</svg>

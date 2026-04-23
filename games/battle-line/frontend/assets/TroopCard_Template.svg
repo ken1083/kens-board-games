@@ -1,0 +1,93 @@
+<svg width="76" height="106" viewBox="0 0 76 106" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <!-- 
+    SVG TROOP CARD TEMPLATE 
+    Dimensions: 76x106 units (scaled to pixels)
+    To modify colors: Look for "stop-color" attributes in the <defs> section.
+  -->
+  <defs>
+    <!-- Background Gradient: Modify 'stop-color' to change the card's main color scheme -->
+    <linearGradient id="bgGradient" x1="38" y1="0" x2="38" y2="106" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#BE123C" /> <!-- Primary/Top Color -->
+      <stop offset="100%" stop-color="#881337" /> <!-- Dark/Bottom Color -->
+    </linearGradient>
+
+    <!-- Default Border: Silver/White -->
+    <linearGradient id="borderDefault" x1="0" y1="0" x2="76" y2="106" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFFFFF" /> <!-- Highlight -->
+      <stop offset="50%" stop-color="#bebbbb" /> <!-- Base Gold -->
+      <stop offset="100%" stop-color="#9e9e9e" /> <!-- Shadow -->
+    </linearGradient>
+
+    <!-- Selected Border: Rich Metallic Gold -->
+    <linearGradient id="borderSelected" x1="0" y1="0" x2="76" y2="106" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FDE68A" />
+      <stop offset="50%" stop-color="#F59E0B" />
+      <stop offset="100%" stop-color="#B45309" />
+    </linearGradient>
+
+    <!-- Paper Texture: Uses fractal noise to create a subtle linen/parchment look -->
+    <filter id="paperTexture" x="0" y="0" width="100%" height="100%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.04" numOctaves="5" result="noise" />
+      <feDiffuseLighting in="noise" lighting-color="#ffffff" surfaceScale="2">
+        <feDistantLight azimuth="45" elevation="60" />
+      </feDiffuseLighting>
+    </filter>
+
+    <!-- Mask to keep texture inside rounded corners -->
+    <mask id="cardShapeMask">
+      <rect x="1" y="1" width="74" height="104" rx="6" fill="white" />
+    </mask>
+
+    <style type="text/css">
+      <![CDATA[
+        /* Default border state */
+        .card-border { stroke: url(#borderDefault); stroke-width: 1.2; transition: all 0.2s; }
+        
+        /* Selected state: Triggered by adding 'selected' class to the <svg> */
+        .selected .card-border { stroke: url(#borderSelected); stroke-width: 2.5; }
+      ]]>
+    </style>
+  </defs>
+
+  <!-- MAIN CARD BODY: use 'card-border' class for dynamic styling -->
+  <rect class="card-border" x="1" y="1" width="74" height="104" rx="6" fill="url(#bgGradient)" stroke="url(#borderDefault)" stroke-width="1.2" />
+  
+  <!-- TEXTURE OVERLAY: Applies the 'paperTexture' filter and mask for perfect rounding -->
+  <rect x="1" y="1" width="74" height="104" rx="6" fill="white" fill-opacity="0.03" filter="url(#paperTexture)" mask="url(#cardShapeMask)" style="mix-blend-mode: overlay;" />
+
+  <!-- DECORATIVE INNER BORDER: A very thin white line for a premium look -->
+  <rect x="5" y="5" width="66" height="96" rx="3" fill="none" stroke="white" stroke-opacity="0.1" stroke-width="0.5" />
+
+  <!-- WATERMARK: A large version of the suit shape (Diamond example) at low opacity -->
+  <!-- Change the 'd' attribute to change the path shape -->
+  <path d="M38 33L54 53L38 73L22 53L38 33Z" fill="white" fill-opacity="0.5" />
+
+  <!-- CENTER NUMBER: Main display value -->
+  <!-- font-size="42" controls size; font-family controls font style -->
+  <text x="38" y="53" text-anchor="middle" dominant-baseline="middle" 
+    fill="white" font-family="Georgia, serif" font-weight="bold" font-size="42" 
+    filter="drop-shadow(0px 2px 2px rgba(0,0,0,0.4))">7</text>
+
+  <!-- TOP-LEFT: Rank Bubble (Number) -->
+  <g transform="translate(5, 5)">
+    <text x="9" y="11" text-anchor="middle" dominant-baseline="middle" 
+      fill="white" font-family="Georgia, serif" font-weight="bold" font-size="21">7</text>
+  </g>
+
+  <!-- TOP-RIGHT: Suit Bubble (Icon) -->
+  <g transform="translate(54, 4) scale(1.3)">
+    <!-- Mini Diamond shape -->
+    <path d="M7 4L11 9L7 14L3 9L7 4Z" fill="white" fill-opacity="0.9" />
+  </g>
+
+  <!-- BOTTOM-RIGHT: Inverted Rank (For readability from both sides) -->
+  <g transform="translate(71, 101) rotate(180)">
+    <text x="9" y="11" text-anchor="middle" dominant-baseline="middle" 
+      fill="white" font-family="Georgia, serif" font-weight="bold" font-size="21">7</text>
+  </g>
+
+  <!-- BOTTOM-LEFT: Inverted Suit Icon -->
+  <g transform="translate(22, 102) rotate(180) scale(1.3)">
+    <path d="M7 4L11 9L7 14L3 9L7 4Z" fill="white" fill-opacity="0.9" />
+  </g>
+</svg>
