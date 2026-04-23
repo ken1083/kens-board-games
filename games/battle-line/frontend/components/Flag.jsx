@@ -24,27 +24,27 @@ export function Flag({ index, status, claimedBy, playerId, player1Id, onClick, i
         <div 
             onClick={onClick}
             className={`
-                relative w-12 h-20 flex flex-col items-center cursor-pointer transition-all duration-300
+                relative w-12 h-20 flex flex-col items-center cursor-pointer transition-all duration-500
                 ${isSelected ? 'scale-110 -translate-y-2' : 'hover:scale-105'}
             `}
         >
             <div 
-                className="w-full h-full relative"
+                className="w-full h-full relative z-10"
                 dangerouslySetInnerHTML={{ __html: processedSvg }}
             />
             
-            {/* Secured Text Overlay (Using DOM instead of SVG for better control) */}
+            {/* Secured Text Overlay - More subtle */}
             {!isUnclaimed && (
-                <div className="absolute inset-0 flex items-center justify-center animate-in fade-in zoom-in duration-500 pointer-events-none">
-                    <div className="w-10 h-10 border border-white/20 rounded-full flex items-center justify-center bg-white/5 backdrop-blur-[1px]">
-                         <span className="text-white font-black text-[5px] uppercase tracking-tighter opacity-80">SECURED</span>
-                    </div>
+                <div className="absolute inset-0 flex items-center justify-center animate-in fade-in zoom-in duration-700 pointer-events-none z-20">
+                     <div className="px-2 py-1 bg-[#2c261f]/10 backdrop-blur-[2px] rounded-sm transform -rotate-12 border border-[#2c261f]/5">
+                          <span className="text-[#2c261f] font-black text-[6px] uppercase tracking-widest opacity-40">CLAIMED</span>
+                     </div>
                 </div>
             )}
 
-            {/* Selection/Hover Glow */}
+            {/* Selection indicator - A soft shadow instead of a bright glow */}
             {isSelected && (
-                <div className="absolute inset-0 bg-blue-400/20 blur-xl rounded-full -z-10" />
+                <div className="absolute inset-x-0 -bottom-2 h-4 bg-[#8c7e6a]/20 blur-md rounded-full -z-10" />
             )}
         </div>
     );

@@ -39,7 +39,7 @@ export function GameTopNav({ gameDef, roomId, isHost, onEndGame, onRestartGame, 
                     </div>
                 </div>
                 <div className="flex gap-2">
-                    <button 
+                    <button
                         onClick={onToggleIntel}
                         className="p-2 text-blue-600 bg-blue-50 hover:bg-blue-100 rounded-xl transition-all active:scale-95"
                         title="玩家信息"

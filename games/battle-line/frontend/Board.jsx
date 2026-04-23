@@ -17,7 +17,7 @@ export default function BattleLineBoard({ gameDef, initialRoomData, initialGameS
     const { roomId } = useParams();
     const playerId = useIdentity();
     const isHost = initialRoomData?.hostId === playerId;
-    
+
     const {
         gameState,
         errorMsg,
@@ -64,11 +64,11 @@ export default function BattleLineBoard({ gameDef, initialRoomData, initialGameS
 
     const handleConfirmPlacement = () => {
         if (selectedCardIdx !== null && selectedFlagIdx !== null) {
-            socket.emit('GAME_ACTION', { 
+            socket.emit('GAME_ACTION', {
                 type: ACTION_TYPES.PLAY_CARD,
-                payload: { 
-                    cardIndex: selectedCardIdx, 
-                    flagIndex: selectedFlagIdx 
+                payload: {
+                    cardIndex: selectedCardIdx,
+                    flagIndex: selectedFlagIdx
                 }
             });
             setSelectedCardIdx(null);
@@ -77,7 +77,7 @@ export default function BattleLineBoard({ gameDef, initialRoomData, initialGameS
     };
 
     const handleClaim = (idx) => {
-        socket.emit('GAME_ACTION', { 
+        socket.emit('GAME_ACTION', {
             type: ACTION_TYPES.CLAIM_FLAG,
             payload: { flagIndex: idx }
         });
@@ -90,7 +90,7 @@ export default function BattleLineBoard({ gameDef, initialRoomData, initialGameS
                 .title-font { font-family: 'Cinzel', serif; }
                 .body-font { font-family: 'Outfit', sans-serif; }
             `}</style>
-            
+
             <GameLayout
                 gameDef={gameDef}
                 roomId={roomId}
@@ -102,21 +102,13 @@ export default function BattleLineBoard({ gameDef, initialRoomData, initialGameS
                 chatLog={chatLog}
                 chatContainerRef={chatContainerRef}
                 onSendChat={sendChat}
-                themeThemeBg="bg-[#f0eadd] text-[#2c261f]"
+                themeThemeBg="bg-[#f2efe4] text-[#4a3e2e]"
                 hideIntel={true}
-                
-                boardSlot={
-                    <div className="w-full flex flex-col items-center gap-8 py-4 animate-fade-in">
-                        {/* Game Status Banner */}
-                        <div className="flex flex-col items-center">
-                            <h1 className="title-font text-5xl font-black tracking-tighter text-[#4a3e2e] mb-2">BATTLE LINE</h1>
-                            <div className={`px-6 py-1.5 rounded-full text-[10px] font-black tracking-widest uppercase border transition-all duration-500 ${isMyTurn ? 'bg-appleGreen/10 border-appleGreen text-appleGreen shadow-[0_0_15px_rgba(52,199,89,0.2)]' : 'bg-neutral-200 border-neutral-300 text-neutral-500'}`}>
-                                {isMyTurn ? 'Your Strategic Move' : "Awaiting Opponent's Maneuver"}
-                            </div>
-                        </div>
 
-                        {/* Main Battlefield */}
-                        <Battlefield 
+                boardSlot={
+                    <div className="w-full h-full flex flex-col items-center gap-6 animate-fade-in overflow-y-auto">
+                        {/* Main Battlefield Area */}
+                        <Battlefield
                             gameState={gameState}
                             playerId={playerId}
                             opponentId={opponentId}
@@ -124,100 +116,96 @@ export default function BattleLineBoard({ gameDef, initialRoomData, initialGameS
                             selectedFlagIdx={selectedFlagIdx}
                             handleClaim={handleClaim}
                         />
-                    </div>
-                }
-                actionSlot={
-                    <div className="w-full max-w-6xl mx-auto flex flex-col items-center gap-4 pb-8">
-                        {/* Action Hint */}
-                        <div className="h-6 flex items-center">
-                            {isMyTurn && (
-                                <p className="text-[10px] font-black text-neutral-400 border-x border-neutral-300 px-4 uppercase tracking-[0.3em] animate-pulse">
-                                    {selectedCardIdx === null ? "Choose Operative" : (selectedFlagIdx === null ? "Target Deployment Zone" : "Awaiting Strategy")}
-                                </p>
-                            )}
-                        </div>
 
-                        <div className="w-full grid grid-cols-9 gap-4 px-6 items-end">
-                            {/* Player Identity (Column 1) */}
-                            <div className="col-span-1 flex flex-col items-center gap-2 pb-1 pr-4 border-r border-[#a89574]/20">
-                                {(() => {
-                                    const me = initialRoomData?.players?.find(p => p.playerId === playerId);
-                                    if (!me) return null;
-                                    
-                                    const playerIndices = Object.keys(gameState.players);
-                                    const isPlayer1 = playerId === playerIndices[0];
-                                    const teamColor = isPlayer1 ? '#3b82f6' : '#ef4444';
-                                    
-                                    return (
-                                        <>
-                                            <div className="relative group">
-                                                <div 
-                                                    className="w-14 h-14 rounded-full flex items-center justify-center font-black text-xl shadow-xl border-2 border-white"
-                                                    style={{ 
-                                                        backgroundColor: teamColor,
-                                                        color: 'white'
-                                                    }}
-                                                >
-                                                    {me.name.substring(0, 1).toUpperCase()}
-                                                </div>
-                                                {isMyTurn && (
-                                                    <div className="absolute -top-1 -right-1 w-5 h-5 bg-appleGreen rounded-full border-2 border-[#f0eadd] shadow-[0_0_10px_rgba(52,199,89,0.5)] flex items-center justify-center">
-                                                        <div className="w-2 h-2 rounded-full bg-white animate-ping" />
-                                                    </div>
-                                                )}
-                                            </div>
-                                            <span className="text-[10px] font-black uppercase tracking-[0.2em] text-[#4a3e2e] truncate max-w-[80px] text-center opacity-80 title-font">
-                                                {me.name}
-                                            </span>
-                                        </>
-                                    );
-                                })()}
-                            </div>
-
-                            {/* Player Hand (Spans 7 columns: 2-8) */}
-                            <div className="col-span-7 flex justify-center gap-3">
-                                {myPlayer?.hand.map((card, idx) => (
-                                    <div key={idx} className="transition-all duration-300">
-                                        <Card 
-                                            card={card}
-                                            isSelected={selectedCardIdx === idx}
-                                            onClick={() => handleSelectCard(idx)}
-                                        />
-                                    </div>
-                                ))}
-                            </div>
-
-                            {/* Deck (Beside the hand, in the 9th column) */}
-                            <div className="flex flex-col items-center gap-2">
-                                <div className="group relative w-16 h-24 hover:scale-105 transition-all duration-300 cursor-help">
-                                    <img src={cardBack} alt="Deck" className="w-full h-full object-contain filter drop-shadow-lg" />
-                                    <div className="absolute inset-0 flex items-center justify-center">
-                                        <span className="text-white font-serif font-black text-2xl drop-shadow-[0_2px_4px_rgba(0,0,0,0.8)]">
-                                            {gameState.deck.length}
-                                        </span>
-                                    </div>
-                                    {/* Tooltip */}
-                                    <div className="absolute -top-10 left-1/2 -translate-x-1/2 bg-neutral-900 text-white text-[8px] px-3 py-1.5 rounded-lg opacity-0 group-hover:opacity-100 transition-opacity whitespace-nowrap z-20 pointer-events-none shadow-xl border border-white/20 uppercase tracking-widest">
-                                        Strategic Reserves
-                                    </div>
-                                </div>
-                                <span className="text-[10px] font-black uppercase tracking-widest text-[#a89574] opacity-80">Pool</span>
-                            </div>
-                        </div>
-
-                        {/* Confirmation Button */}
-                        <div className="h-16 flex items-center mt-2">
+                        {/* Confirmation Dropzone Indicator (if needed) */}
+                        <div className="h-20 flex items-center">
                             {selectedCardIdx !== null && selectedFlagIdx !== null && (
-                                <button 
+                                <button
                                     onClick={handleConfirmPlacement}
-                                    className="px-12 py-4 bg-[#2c261f] text-[#f0eadd] font-bold rounded-2xl shadow-2xl hover:scale-110 active:scale-95 transition-all animate-in slide-in-from-bottom-4 duration-500 flex items-center gap-3 border border-[#a89574]/30"
+                                    className="px-16 py-4 bg-[#4a3e2e] text-[#f2efe4] font-bold rounded-2xl shadow-[0_15px_30px_rgba(74,62,46,0.3)] hover:scale-105 active:scale-95 transition-all animate-in fade-in slide-in-from-bottom-4 duration-500 flex items-center gap-4 group"
                                 >
-                                    <span className="uppercase tracking-[0.2em] font-black text-sm">Deploy Mission</span>
-                                    <div className="w-6 h-6 rounded-full bg-[#a89574]/20 flex items-center justify-center">
-                                        <div className="w-2 h-2 rounded-full bg-[#f0eadd] animate-ping" />
+                                    <span className="uppercase tracking-[0.3em] font-black text-sm">Deploy Mission</span>
+                                    <div className="w-6 h-6 rounded-full bg-white/20 flex items-center justify-center group-hover:rotate-45 transition-transform">
+                                        <div className="w-2 h-2 rounded-full bg-white" />
                                     </div>
                                 </button>
                             )}
+                        </div>
+                    </div>
+                }
+                actionSlot={
+                    <div className="w-full max-w-7xl mx-auto flex items-end justify-between px-12 pb-10">
+                        {/* Player Identity (Left) */}
+                        <div className="flex flex-col items-center gap-3 w-32">
+                            {(() => {
+                                const me = initialRoomData?.players?.find(p => p.playerId === playerId);
+                                if (!me) return null;
+
+                                const playerIndices = Object.keys(gameState.players);
+                                const isPlayer1 = playerId === playerIndices[0];
+                                const teamColor = isPlayer1 ? '#3b82f6' : '#ef4444';
+
+                                return (
+                                    <>
+                                        <div className="relative">
+                                            <div
+                                                className="w-16 h-16 rounded-full flex items-center justify-center font-black text-2xl 
+                                                           shadow-[0_10px_20px_rgba(0,0,0,0.1)] border-4 border-white
+                                                           overflow-hidden ring-1 ring-[#e3d7c1] mb-5"
+                                                style={{ backgroundColor: teamColor, color: 'white' }}
+                                            >
+                                                {me.name.substring(0, 1).toUpperCase()}
+                                            </div>
+                                            {isMyTurn && (
+                                                <div className="absolute top-1 right-0 w-4 h-4 bg-green-500 rounded-full 
+                                                                border-2 border-white shadow-lg flex items-center justify-center 
+                                                                animate-pulse">
+                                                </div>
+                                            )}
+                                        </div>
+                                        <div className="flex flex-col items-center">
+                                            <span className="text-[12px] font-black uppercase tracking-widest text-[#4a3e2e] opacity-90 title-font">
+                                                {me.name}
+                                            </span>
+                                            <span className="text-[9px] font-bold text-neutral-400 tracking-tighter uppercase">Operations Commander</span>
+                                        </div>
+                                    </>
+                                );
+                            })()}
+                        </div>
+
+                        {/* Player Hand (Center) */}
+                        <div className="flex items-end gap-2 bg-[#fcf9f2]/50 p-4 rounded-3xl border border-[#e3d7c1]/30 shadow-inner">
+                            {myPlayer?.hand.map((card, idx) => (
+                                <Card
+                                    key={idx}
+                                    card={card}
+                                    isSelected={selectedCardIdx === idx}
+                                    onClick={() => handleSelectCard(idx)}
+                                    className="transition-all duration-500"
+                                />
+                            ))}
+                        </div>
+
+                        {/* Deck (Right) */}
+                        <div className="flex flex-col items-center gap-3 w-32">
+                            <div className="group relative w-20 h-28 hover:scale-105 transition-all duration-500 cursor-help">
+                                <img src={cardBack} alt="Deck" className="w-full h-full object-contain filter drop-shadow-[0_15px_25px_rgba(0,0,0,0.2)]" />
+                                <div className="absolute inset-0 flex items-center justify-center">
+                                    <div className="w-12 h-12 rounded-full bg-[#2c261f]/80 backdrop-blur-sm border border-white/20 flex items-center justify-center">
+                                        <span className="text-white font-serif font-black text-2xl">
+                                            {gameState.deck.length}
+                                        </span>
+                                    </div>
+                                </div>
+                                <div className="absolute -top-12 left-1/2 -translate-x-1/2 bg-[#2c261f] text-white text-[9px] px-4 py-2 rounded-xl opacity-0 group-hover:opacity-100 transition-all duration-300 whitespace-nowrap shadow-xl border border-white/10 uppercase tracking-[0.2em]">
+                                    Strategic Reserves
+                                </div>
+                            </div>
+                            <div className="flex flex-col items-center">
+                                <span className="text-[12px] font-black uppercase tracking-widest text-[#4a3e2e] opacity-90 title-font">牌堆</span>
+                                <span className="text-[9px] font-bold text-neutral-400 tracking-tighter uppercase">Tactical Pool</span>
+                            </div>
                         </div>
                     </div>
                 }
