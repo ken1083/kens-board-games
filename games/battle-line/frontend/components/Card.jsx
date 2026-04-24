@@ -40,11 +40,11 @@ export function Card({ card, isSelected, isSmall, onClick, className = "" }) {
     }, [rawSvg, number, isSelected]);
 
     return (
-        <div 
+        <div
             onClick={onClick}
             className={`
                 relative cursor-pointer transition-all duration-300 transform-gpu
-                ${isSmall ? 'w-14 h-[78px]' : 'w-24 h-[134px]'}
+                ${isSmall ? 'w-[76px] h-[106px]' : 'w-[76px] h-[106px]'}
                 ${isSelected ? '-translate-y-4 filter drop-shadow-[0_20px_30px_rgba(0,0,0,0.5)] scale-110 z-10' : 'hover:-translate-y-2 hover:drop-shadow-xl'}
                 ${className}
             `}
@@ -55,14 +55,14 @@ export function Card({ card, isSelected, isSmall, onClick, className = "" }) {
 
 export function CardSlot({ isSelected, onClick, className = "", playerNumber = 1 }) {
     const rawSvg = SVG_ASSETS.slots[playerNumber] || SVG_ASSETS.slots[1];
-    
+
     // Slots might not need dynamic numbering but they can have opacity/glow
     return (
-        <div 
+        <div
             onClick={onClick}
             className={`
                 relative cursor-pointer transition-all duration-300 transform-gpu
-                w-14 h-[78px]
+                w-[76px] h-[10px]
                 ${isSelected ? 'scale-110 z-10 brightness-125 opacity-100' : 'hover:scale-[1.05] opacity-40'}
                 ${className}
             `}

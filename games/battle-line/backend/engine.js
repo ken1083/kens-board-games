@@ -1,4 +1,4 @@
-import { TROOP_SUITS, TROOP_VALUES, FORMATIONS, ACTION_TYPES, GAME_CONFIG, FLAG_STATUS } from '../shared/constants.js';
+import { TROOP_SUITS, TROOP_VALUES, FORMATIONS, ACTION_TYPES, GAME_CONFIG, FLAG_STATUS, PLAYER_COLORS } from '../shared/constants.js';
 import { evaluateFormation, compareFormations, getBestPossibleFormation } from '../shared/validators.js';
 
 class BattleLineEngine {
@@ -19,10 +19,11 @@ class BattleLineEngine {
 
         // Deal cards
         const gameStatePlayers = {};
-        players.forEach(p => {
+        players.forEach((p, index) => {
             gameStatePlayers[p.playerId] = {
                 id: p.playerId,
                 name: p.name,
+                color: PLAYER_COLORS[index % PLAYER_COLORS.length],
                 hand: deck.splice(0, GAME_CONFIG.HAND_SIZE),
                 claimedCount: 0
             };
@@ -103,7 +104,7 @@ class BattleLineEngine {
         // 4. Switch turn
         const playerIds = Object.keys(gameState.players);
         gameState.turn = playerIds.find(id => id !== socketId);
-        gameState.message = `${player.name} 在旗帜 ${flagIndex + 1} 部署了 ${playedCard.suit}${playedCard.value}。`;
+        gameState.message = `${player.name} 在旗帜 ${flagIndex + 1} 部署了 ${playedCard.suit} ${playedCard.value}。`;
 
         return { success: true };
     }

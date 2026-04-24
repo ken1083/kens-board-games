@@ -1,6 +1,10 @@
 # 🔴 Critical Priority - Fix Immediately
 
-***Currently no issue***
+1. **Punishment for wrongly claiming** - In battle-line, if a player wrongly claims a flag, they should be punished. For example, each player has 3 chances to claim a flag. If they successfully claim a flag, nothing happens. If they wrongly claim a flag, they lose one chance. If they run out of chances, they can't claim any more flags.
+
+2. **Field choosing** - In battle-line, if a player wants to choose a field to place card, they could click the card slot under the flag, or the placed card(s) on the field (currently, field is chosen by clicking the correspponding flag).
+
+3. **Flag claiming** - In battle-line, if a player wants to claim a flag, they could click the flag. After they click the flag, the button in the action slot will change from '确认摆放' to '确认申领'.
 
 ---
 

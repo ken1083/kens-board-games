@@ -2,8 +2,12 @@
  * BATTLE LINE CONSTANTS
  */
 
+import { PLAYER_COLORS } from '../../../shared/constants.js';
+
 export const TROOP_SUITS = ['Black', 'Green', 'Orange', 'Pink', 'Purple', 'Teal'];
 export const TROOP_VALUES = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
+
+export { PLAYER_COLORS };
 
 export const FORMATIONS = {
     WEDGE: { id: 'WEDGE', strength: 5, name: '楔形阵', desc: '同颜色连续数字' },

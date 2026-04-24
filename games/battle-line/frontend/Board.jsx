@@ -8,6 +8,7 @@ import { ACTION_TYPES, FLAG_STATUS } from '@games/battle-line/shared/constants';
 import { Battlefield } from './components/Battlefield';
 import { Card } from './components/Card';
 import cardBack from './assets/CardBack.svg';
+import { PLAYER_COLORS } from '@shared/constants';
 
 /**
  * BATTLE LINE - PREMIUM TABLETOP RE-IMAGINATION
@@ -40,7 +41,7 @@ export default function BattleLineBoard({ gameDef, initialRoomData, initialGameS
             <div className="min-h-screen bg-[#fdfaf6] flex items-center justify-center">
                 <div className="animate-pulse flex flex-col items-center">
                     <div className="w-16 h-16 border-4 border-appleBlue border-t-transparent rounded-full animate-spin mb-4" />
-                    <p className="text-neutral-500 font-bold uppercase tracking-widest text-sm">Synchronizing Frontlines...</p>
+                    <p className="text-neutral-500 font-bold uppercase tracking-widest text-sm">Loading...</p>
                 </div>
             </div>
         );
@@ -86,9 +87,30 @@ export default function BattleLineBoard({ gameDef, initialRoomData, initialGameS
     return (
         <>
             <style>{`
-                @import url('https://fonts.googleapis.com/css2?family=Cinzel:wght@700;900&family=Outfit:wght@400;700;900&display=swap');
+                @import url('https://fonts.googleapis.com/css2?family=Cinzel:wght@700;900&family=Outfit:wght@400;700;900&family=Brawler:wght@400;700&display=swap');
                 .title-font { font-family: 'Cinzel', serif; }
                 .body-font { font-family: 'Outfit', sans-serif; }
+
+                .action-slot-container {
+                    background: #5c1a1a;
+                    border-top: 2px solid #8c3030;
+                    box-shadow: 0 -25px 60px rgba(0,0,0,0.5);
+                    position: relative;
+                }
+
+                .hand-slot-inner {
+                    background: #3e0f0f;
+                    border-top: 2px solid #7a2020;
+                    border-left: 2px solid #7a2020;
+                    border-bottom: 2px solid #8c3030;
+                    border-right: 2px solid #8c3030;
+                    box-shadow: inset 0 10px 25px rgba(0,0,0,0.6);
+                    position: relative;
+                }
+
+                .wine-text {
+                    color: #c08060;
+                }
             `}</style>
 
             <GameLayout
@@ -117,94 +139,60 @@ export default function BattleLineBoard({ gameDef, initialRoomData, initialGameS
                             handleClaim={handleClaim}
                         />
 
-                        {/* Confirmation Dropzone Indicator (if needed) */}
-                        <div className="h-20 flex items-center">
-                            {selectedCardIdx !== null && selectedFlagIdx !== null && (
-                                <button
-                                    onClick={handleConfirmPlacement}
-                                    className="px-16 py-4 bg-[#4a3e2e] text-[#f2efe4] font-bold rounded-2xl shadow-[0_15px_30px_rgba(74,62,46,0.3)] hover:scale-105 active:scale-95 transition-all animate-in fade-in slide-in-from-bottom-4 duration-500 flex items-center gap-4 group"
-                                >
-                                    <span className="uppercase tracking-[0.3em] font-black text-sm">Deploy Mission</span>
-                                    <div className="w-6 h-6 rounded-full bg-white/20 flex items-center justify-center group-hover:rotate-45 transition-transform">
-                                        <div className="w-2 h-2 rounded-full bg-white" />
-                                    </div>
-                                </button>
-                            )}
-                        </div>
                     </div>
                 }
                 actionSlot={
-                    <div className="w-full max-w-7xl mx-auto flex items-end justify-between px-12 pb-10">
-                        {/* Player Identity (Left) */}
-                        <div className="flex flex-col items-center gap-3 w-32">
-                            {(() => {
-                                const me = initialRoomData?.players?.find(p => p.playerId === playerId);
-                                if (!me) return null;
-
-                                const playerIndices = Object.keys(gameState.players);
-                                const isPlayer1 = playerId === playerIndices[0];
-                                const teamColor = isPlayer1 ? '#3b82f6' : '#ef4444';
-
-                                return (
-                                    <>
-                                        <div className="relative">
-                                            <div
-                                                className="w-16 h-16 rounded-full flex items-center justify-center font-black text-2xl 
-                                                           shadow-[0_10px_20px_rgba(0,0,0,0.1)] border-4 border-white
-                                                           overflow-hidden ring-1 ring-[#e3d7c1] mb-5"
-                                                style={{ backgroundColor: teamColor, color: 'white' }}
-                                            >
-                                                {me.name.substring(0, 1).toUpperCase()}
-                                            </div>
-                                            {isMyTurn && (
-                                                <div className="absolute top-1 right-0 w-4 h-4 bg-green-500 rounded-full 
-                                                                border-2 border-white shadow-lg flex items-center justify-center 
-                                                                animate-pulse">
-                                                </div>
-                                            )}
-                                        </div>
-                                        <div className="flex flex-col items-center">
-                                            <span className="text-[12px] font-black uppercase tracking-widest text-[#4a3e2e] opacity-90 title-font">
-                                                {me.name}
-                                            </span>
-                                            <span className="text-[9px] font-bold text-neutral-400 tracking-tighter uppercase">Operations Commander</span>
-                                        </div>
-                                    </>
-                                );
-                            })()}
+                    <div className="w-full max-w-7xl mx-auto flex items-center px-12 py-3 action-slot-container rounded-t-[40px]">
+                        {/* Deck (Left) */}
+                        <div className="flex-1 flex justify-center">
+                            <div className="flex flex-col items-center gap-3 w-32 mr-8">
+                                <div className="group relative w-[76px] h-[106px] mt-3 hover:scale-105 transition-all duration-500 cursor-help">
+                                    <img
+                                        src={cardBack}
+                                        alt="Deck"
+                                        className="w-full h-full object-contain filter brightness-110 sepia-[0.4] hue-rotate-[-30deg] saturate-[1.5] contrast-[1.1] drop-shadow-[0_10px_20px_rgba(0,0,0,0.5)]"
+                                    />
+                                    <div className="absolute -top-[35px] left-1/2 -translate-x-1/2 bg-[#3e0f0f] text-[#e8c070] text-[9px] text-bold px-4 py-2 rounded-xl opacity-0 group-hover:opacity-100 transition-all duration-300 whitespace-nowrap shadow-xl border border-[#8c3030] uppercase tracking-[0.2em] title-font">
+                                        Card Deck
+                                    </div>
+                                </div>
+                                <div className="wine-text text-[15px] title-font uppercase tracking-[0.2em] font-bold">
+                                    {gameState.deck.length} LEFT
+                                </div>
+                            </div>
                         </div>
 
                         {/* Player Hand (Center) */}
-                        <div className="flex items-end gap-2 bg-[#fcf9f2]/50 p-4 rounded-3xl border border-[#e3d7c1]/30 shadow-inner">
+                        <div className="flex items-center justify-center gap-5 hand-slot-inner px-8 py-6 rounded-[32px] shrink-0">
                             {myPlayer?.hand.map((card, idx) => (
                                 <Card
                                     key={idx}
                                     card={card}
                                     isSelected={selectedCardIdx === idx}
                                     onClick={() => handleSelectCard(idx)}
-                                    className="transition-all duration-500"
+                                    className={`${selectedCardIdx === idx ? '-translate-y-2 selected' : ''}`}
                                 />
                             ))}
                         </div>
 
-                        {/* Deck (Right) */}
-                        <div className="flex flex-col items-center gap-3 w-32">
-                            <div className="group relative w-20 h-28 hover:scale-105 transition-all duration-500 cursor-help">
-                                <img src={cardBack} alt="Deck" className="w-full h-full object-contain filter drop-shadow-[0_15px_25px_rgba(0,0,0,0.2)]" />
-                                <div className="absolute inset-0 flex items-center justify-center">
-                                    <div className="w-12 h-12 rounded-full bg-[#2c261f]/80 backdrop-blur-sm border border-white/20 flex items-center justify-center">
-                                        <span className="text-white font-serif font-black text-2xl">
-                                            {gameState.deck.length}
-                                        </span>
-                                    </div>
+                        {/* Action Area (Right) */}
+                        <div className="flex-1 flex justify-end">
+                            <div className="flex flex-col items-center w-48 gap-3">
+                                <button
+                                    disabled={!isMyTurn || selectedCardIdx === null || selectedFlagIdx === null}
+                                    onClick={handleConfirmPlacement}
+                                    className={`w-full py-3.5 mt-6 rounded-xl font-bold title-font text-[16px] uppercase tracking-[0.2em] transition-all
+                                        ${(!isMyTurn || selectedCardIdx === null || selectedFlagIdx === null)
+                                            ? 'bg-black/20 text-white/20 border border-white/10 cursor-not-allowed'
+                                            : 'bg-[#e8c070] text-[#3e0f0f] shadow-lg border border-[#c09060] hover:scale-105 active:scale-95'
+                                        }`}
+                                >
+                                    确认摆放
+                                </button>
+
+                                <div className="text-[11px] font-bold uppercase tracking-[0.1em] wine-text title-font min-h-[1.5em]">
+                                    {isMyTurn ? selectedFlagIdx !== null && selectedCardIdx !== null ? `你已选择战场 ${selectedFlagIdx + 1}` : '请选择卡牌和战场' : '轮到对方行动'}
                                 </div>
-                                <div className="absolute -top-12 left-1/2 -translate-x-1/2 bg-[#2c261f] text-white text-[9px] px-4 py-2 rounded-xl opacity-0 group-hover:opacity-100 transition-all duration-300 whitespace-nowrap shadow-xl border border-white/10 uppercase tracking-[0.2em]">
-                                    Strategic Reserves
-                                </div>
-                            </div>
-                            <div className="flex flex-col items-center">
-                                <span className="text-[12px] font-black uppercase tracking-widest text-[#4a3e2e] opacity-90 title-font">牌堆</span>
-                                <span className="text-[9px] font-bold text-neutral-400 tracking-tighter uppercase">Tactical Pool</span>
                             </div>
                         </div>
                     </div>
