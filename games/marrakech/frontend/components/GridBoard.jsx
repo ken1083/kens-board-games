@@ -202,10 +202,10 @@ export function GridBoard({ gameState, playerId, isMyTurn, inGameSelection, onCe
                                 "px-2 py-0.5 rounded-md text-[14px] font-black transition-colors",
                                 tempAssamDir !== null ? "text-amber-600 animate-pulse" : "text-amber-900"
                             )}>
-                                {assamRotation === 0 && "上方"}
-                                {assamRotation === 90 && "右方"}
-                                {assamRotation === 180 && "下方"}
-                                {assamRotation === 270 && "左方"}
+                                {assamRotation === 0 && "北方"}
+                                {assamRotation === 90 && "东方"}
+                                {assamRotation === 180 && "南方"}
+                                {assamRotation === 270 && "西方"}
                             </div>
                         </div>
                     </div>

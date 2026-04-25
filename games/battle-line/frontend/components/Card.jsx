@@ -55,8 +55,17 @@ export function Card({ card, isSelected, isSmall, onClick, className = "" }) {
     );
 }
 
-export function CardSlot({ isSelected, onClick, className = "", playerNumber = 1 }) {
+export function CardSlot({ isSelected, onClick, className = "", playerNumber = 1, color }) {
     const rawSvg = SVG_ASSETS.slots[playerNumber] || SVG_ASSETS.slots[1];
+
+    const processedSvg = useMemo(() => {
+        if (!color) return rawSvg;
+        const targetColor = playerNumber === 1 ? '#93C5FD' : '#FCA5A5';
+        // Replace tactical colors in SVG
+        return rawSvg
+            .replaceAll(targetColor, color)
+            .replaceAll(targetColor.toLowerCase(), color);
+    }, [rawSvg, color, playerNumber]);
 
     // Slots might not need dynamic numbering but they can have opacity/glow
     return (
@@ -68,7 +77,7 @@ export function CardSlot({ isSelected, onClick, className = "", playerNumber = 1
                 ${isSelected ? 'scale-110 z-10 brightness-125 opacity-100' : 'hover:scale-[1.05] opacity-40'}
                 ${className}
             `}
-            dangerouslySetInnerHTML={{ __html: rawSvg }}
+            dangerouslySetInnerHTML={{ __html: processedSvg }}
         />
     );
 }

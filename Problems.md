@@ -1,12 +1,16 @@
 # 🔴 Critical Priority - Fix Immediately
 
-1. **Punishment for wrongly claiming** - In battle-line, if a player wrongly claims a flag, they should be punished. For example, each player has 3 chances to claim a flag. If they successfully claim a flag, nothing happens. If they wrongly claim a flag, they lose one chance. If they run out of chances, they can't claim any more flags.
+***Currently no issue***
 
 ---
 
 # 🟠 High Priority - Essential Gameplay
 
-***Currently no issue***
+1. 已经被申领的战场，我还能放牌吗？
+
+2. 若我已经没有战场可以放牌，会怎样？（还未出结果的战场已经放了3张，出了结果的又不能放牌了）
+
+3. 手牌要自动排序（数字小到大，数字一样则根据颜色来(alphabatically)）。还是可以自己拖动排序？
 
 ---
 

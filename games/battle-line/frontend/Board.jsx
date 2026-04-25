@@ -107,35 +107,47 @@ export default function BattleLineBoard({ gameDef, initialRoomData, initialGameS
                 @import url('https://fonts.googleapis.com/css2?family=Cinzel:wght@700;900&family=Outfit:wght@400;700;900&family=Brawler:wght@400;700&display=swap');
                 
                 :root {
-                    --bg-main: #1c1a18;
-                    --text-main: #e6d8c5;
-                    --text-secondary: #a89a85;
-                    --accent-gold: #e0b97a;
-                    --flag-neutral: #6b645c;
-                    --flag-red: #b13a3a;
-                    --flag-blue: #3a5ab1;
+                    --bg-main: #a67c52; /* Rich Desert Brown */
+                    --text-main: #2d241e; /* Deep Coffee */
+                    --text-secondary: #5d4a3a;
+                    --accent-gold: #3d0f0f; /* Using Wine as a dark accent */
+                    --flag-neutral: #8b6b4a;
+                    --flag-red: #8c2a2a;
+                    --flag-blue: #2a4a8c;
                 }
 
                 .title-font { font-family: 'Cinzel', serif; }
                 .body-font { font-family: 'Outfit', sans-serif; }
 
+                .bg-texture {
+                    background-image: radial-gradient(circle at 50% 50%, rgba(255, 255, 255, 0.1) 0%, transparent 100%),
+                                      url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noiseFilter'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.6' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noiseFilter)'/%3E%3C/svg%3E");
+                    opacity: 0.15;
+                    position: fixed;
+                    inset: 0;
+                    pointer-events: none;
+                    z-index: 1;
+                }
+
                 .action-slot-container {
-                    background: linear-gradient(#5c1a1a, #3a0f0f);
-                    border-top: 2px solid #8c3030;
-                    box-shadow: 0 -20px 60px rgba(0,0,0,0.7);
+                    background: linear-gradient(180deg, #5d4037 0%, #3e2b25 100%);
+                    border-top: 2px solid #7b5c3d;
+                    box-shadow: 0 -20px 80px rgba(0,0,0,0.3), inset 0 1px 0 rgba(255,255,255,0.05);
                     position: relative;
+                    z-index: 10;
                 }
 
                 .hand-slot-inner {
-                    background: #2a1a1a;
-                    border: 1px solid #7a2020;
-                    border-radius: 20px;
-                    box-shadow: inset 0 8px 20px rgba(0,0,0,0.6);
+                    background: #2d1e1a;
+                    border: 1px solid #4a332d;
+                    border-radius: 24px;
+                    box-shadow: inset 0 8px 32px rgba(0,0,0,0.6), 0 1px 0 rgba(255,255,255,0.05);
                     position: relative;
                 }
 
                 .wine-text {
-                    color: var(--text-secondary);
+                    color: #d4c4a8; /* Brighter Parchment for legibility */
+                    text-shadow: 0 2px 4px rgba(0,0,0,0.3);
                 }
 
                 .selected-card {
@@ -157,11 +169,12 @@ export default function BattleLineBoard({ gameDef, initialRoomData, initialGameS
                 chatContainerRef={chatContainerRef}
                 onSendChat={sendChat}
                 rules={gameDef.rules}
-                themeThemeBg="bg-[#1c1a18] text-[#e6d8c5]"
+                themeThemeBg="bg-[#a67c52] text-[#2d241e]"
                 hideIntel={true}
 
                 boardSlot={
-                    <div className="w-full h-full flex flex-col items-center gap-6 animate-fade-in overflow-y-auto">
+                    <div className="w-full h-full flex flex-col items-center gap-6 animate-fade-in overflow-y-auto relative z-10">
+                        <div className="bg-texture" />
                         {/* Winner Announcement Banner */}
                         {gameState.phase === 'FINISHED' && (
                             <div className="w-full flex items-center justify-center animate-in fade-in slide-in-from-top-6 duration-1000 shrink-0">
@@ -203,9 +216,9 @@ export default function BattleLineBoard({ gameDef, initialRoomData, initialGameS
                                     <img
                                         src={cardBack}
                                         alt="Deck"
-                                        className="w-full h-full object-contain filter brightness-110 sepia-[0.4] hue-rotate-[-30deg] saturate-[1.5] contrast-[1.1] drop-shadow-[0_10px_20px_rgba(0,0,0,0.5)]"
+                                        className="w-full h-full object-contain brightness-[1.02] contrast-[1.05] drop-shadow-[0_15px_30px_rgba(0,0,0,0.6)]"
                                     />
-                                    <div className="absolute -top-[35px] left-1/2 -translate-x-1/2 bg-[#3e0f0f] text-[#e8c070] text-[9px] text-bold px-4 py-2 rounded-xl opacity-0 group-hover:opacity-100 transition-all duration-300 whitespace-nowrap shadow-xl border border-[#8c3030] uppercase tracking-[0.2em] title-font">
+                                    <div className="absolute -top-[35px] left-1/2 -translate-x-1/2 bg-[#5d4037] text-[#e8c070] text-[9px] text-bold px-4 py-2 rounded-xl opacity-0 group-hover:opacity-100 transition-all duration-300 whitespace-nowrap shadow-xl border border-[#7b5c3d] uppercase tracking-[0.2em] title-font">
                                         Card Deck
                                     </div>
                                 </div>
@@ -245,8 +258,8 @@ export default function BattleLineBoard({ gameDef, initialRoomData, initialGameS
                                     }}
                                     className={`w-full py-3.5 mt-6 rounded-xl font-bold title-font text-[16px] uppercase tracking-[0.2em] transition-all
                                         ${(!isMyTurn || (gameState.subPhase === 'PLAYING' && (selectedCardIdx === null || selectedFlagIdx === null)))
-                                            ? 'bg-black/20 text-white/20 border border-white/10 cursor-not-allowed'
-                                            : 'bg-[#e8c070] text-[#3e0f0f] shadow-lg border border-[#c09060] hover:scale-105 active:scale-95'
+                                            ? 'bg-black/40 text-white/20 border border-white/5 cursor-not-allowed'
+                                            : 'bg-[#f0d090] text-[#2d1e1a] shadow-[0_4px_20px_rgba(0,0,0,0.4)] border border-[#b8860b] hover:bg-[#ffdf9f] hover:scale-105 active:scale-95'
                                         }`}
                                 >
                                     {claimingFlagIdx !== null
@@ -256,7 +269,7 @@ export default function BattleLineBoard({ gameDef, initialRoomData, initialGameS
                                             : '确认摆放'}
                                 </button>
 
-                                <div className="text-[11px] font-bold uppercase tracking-[0.1em] wine-text title-font min-h-[3em]">
+                                <div className="text-[12px] font-bold uppercase tracking-[0.12em] wine-text title-font min-h-[3em] text-center leading-relaxed max-w-[280px]">
                                     {gameState.phase === 'FINISHED'
                                         ? '游戏已结束'
                                         : !isMyTurn

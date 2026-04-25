@@ -28,7 +28,7 @@ export function Flag({ index, status, claimedBy, playerId, player1Id, onClick, i
             onClick={onClick}
             className={`
                 relative w-12 h-18 flex flex-col items-center cursor-pointer transition-all duration-500
-                ${isSelected ? 'scale-110 -translate-y-2' : 'hover:scale-105'}
+                ${isSelected ? 'scale-110 -translate-y-3 z-30' : 'hover:scale-110 z-10'}
             `}
         >
             <div
@@ -38,9 +38,9 @@ export function Flag({ index, status, claimedBy, playerId, player1Id, onClick, i
 
             {/* Capture Glow */}
             {!isUnclaimed && (
-                <div 
+                <div
                     className="absolute inset-0 blur-lg opacity-40 -z-10 rounded-full"
-                    style={{ 
+                    style={{
                         backgroundColor: claimedBy === player1Id ? '#b13a3a' : '#3a5ab1',
                         boxShadow: `0 0 20px ${claimedBy === player1Id ? 'rgba(177,58,58,0.6)' : 'rgba(58,90,177,0.6)'}`
                     }}
@@ -48,8 +48,9 @@ export function Flag({ index, status, claimedBy, playerId, player1Id, onClick, i
             )}
 
             {/* Selection indicator - A soft shadow instead of a bright glow */}
+            {/* Selection Glow */}
             {isSelected && (
-                <div className="absolute inset-x-0 -bottom-2 h-4 bg-[#e0b97a]/30 blur-md rounded-full -z-10" />
+                <div className="absolute inset-0 bg-[#e0b97a]/40 blur-xl rounded-full scale-150 animate-pulse -z-10 shadow-[0_0_40px_rgba(224,185,122,0.8)]" />
             )}
         </div>
     );

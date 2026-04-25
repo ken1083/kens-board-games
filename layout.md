@@ -1,227 +1,189 @@
-````md
-# Battle Line 前端 UI 统一设计指南（高级桌游风）
+# 🎮 Battle Line UI Redesign Guide
 
-## 1. 设计目标
+## Overview
 
-当前问题：
-- action slot（酒红）过重
-- 卡牌颜色高饱和（teal / pink / green / purple / orange）
-- battlefield 过于平淡（视觉缺失）
+This guide defines two viable visual directions for the battlefield UI:
 
-👉 导致：视觉重心失衡（底部过载，上方空洞）
+* **Option A (Recommended): Cool Neutral / Structured**
+* **Option B: Warm Neutral / Soft**
 
----
+Both fix the same core issue:
 
-## 2. 核心设计原则
-
-### 一句话原则
-> **中性战场 + 深色控制区 + 高饱和卡牌作为唯一视觉焦点**
+> The battlefield should be a **surface**, not a **void**.
 
 ---
 
-## 3. 色彩系统（最终推荐）
+# ✅ Option A — Cool Neutral (Recommended)
 
-### 3.1 全局背景
-```css
---bg-main: #1c1a18;
---text-main: #e6d8c5;
---text-secondary: #a89a85;
---accent-gold: #e0b97a;
-````
+## Design Intent
+
+* Prioritize **clarity + hierarchy**
+* Make battlefield the **primary stage**
+* Let cards visually “float” above a neutral board
 
 ---
 
-### 3.2 Battlefield（战场层）
+## 🎨 Color System
+
+### Battlefield
 
 ```css
-background: radial-gradient(circle at 50% 40%, #2a2622, #161412);
-border: 1px solid #3a342f;
-border-radius: 18px;
+--bg-top: #2f343c;
+--bg-bottom: #262a31;
 ```
 
-设计目的：
-
-* 提供空间层次
-* 承载 flag，不抢卡牌视觉
+* Very subtle gradient
+* No vignette, no glow
+* Cool-neutral (slightly blue)
 
 ---
 
-### 3.3 Action Slot（控制层）
+### Lanes (Flag Columns)
 
 ```css
-background: linear-gradient(#5c1a1a, #3a0f0f);
-border-top: 2px solid #8c3030;
-box-shadow: 0 -20px 60px rgba(0,0,0,0.7);
+--lane-divider: rgba(255,255,255,0.06);
+--lane-hover: rgba(255,255,255,0.04);
 ```
 
-说明：
-
-* 保留酒红主色
-* 增加深度（避免“平面UI感”）
+* Always visible but low contrast
+* On hover: slight lift, not highlight
 
 ---
 
-### 3.4 Hand 区（卡牌容器）
+### Cards (Elevation Focus)
 
 ```css
-background: #2a1a1a;
-border: 1px solid #7a2020;
-border-radius: 20px;
-box-shadow: inset 0 8px 20px rgba(0,0,0,0.6);
+--card-shadow: 0 6px 16px rgba(0,0,0,0.25);
+--card-highlight: rgba(255,255,255,0.12);
 ```
 
-说明：
-
-* 给卡牌“托底”
-* 避免卡牌直接贴在红色背景上
+* Cards carry depth, not the background
+* Add subtle top-edge highlight
 
 ---
 
-### 3.5 Flag 状态（统一规范）
+### Bottom Panel (Hand Area)
 
 ```css
---flag-neutral: #6b645c;
---flag-red: #b13a3a;
---flag-blue: #3a5ab1;
+--hand-bg: linear-gradient(#7a1f1f, #5a1414);
+--hand-glow: none;
 ```
 
-规则：
-
-* 未占领 → 中性灰（偏战争风，而不是UI灰）
-* 占领 → 使用阵营色（红 / 蓝）
-* 避免使用亮蓝（会破坏整体风格）
+* Reduce glow intensity
+* Slight desaturation recommended
 
 ---
 
-## 4. 视觉层级（非常关键）
+## 🧱 Layout System
 
-| 层级 | 元素          | 权重    |
-| -- | ----------- | ----- |
-| L1 | 卡牌          | ⭐⭐⭐⭐⭐ |
-| L2 | Action Slot | ⭐⭐⭐⭐  |
-| L3 | Battlefield | ⭐⭐    |
-| L4 | 背景          | ⭐     |
+### Vertical Hierarchy
 
-👉 卡牌必须始终是视觉焦点
-
----
-
-## 5. 布局结构
-
-```text
-┌──────────────────────────────┐
-│           Battlefield         │
-│   (radial gradient + flags)   │
-│                               │
-├──────── Action Slot ──────────┤
-│ Deck | Hand Area | Actions    │
-└──────────────────────────────┘
+```
+[ Top Player Area ]
+        ↓
+[ Battlefield (PRIMARY) ]
+        ↓
+[ Bottom Player Hand (SECONDARY) ]
 ```
 
 ---
 
-## 6. React 实际落地建议
+### Battlefield Grid
 
-### 6.1 替换主题背景
-
-```jsx
-themeThemeBg="bg-[#1c1a18] text-[#e6d8c5]"
-```
-
----
-
-### 6.2 Battlefield 容器
-
-```jsx
-<div className="rounded-[18px] border border-[#3a342f]"
-     style={{
-       background: 'radial-gradient(circle at 50% 40%, #2a2622, #161412)'
-     }}
->
-```
-
----
-
-### 6.3 Action Slot
+* 9 columns (flags)
+* Each column = a **lane**
+* Use consistent spacing:
 
 ```css
-.action-slot-container {
-    background: linear-gradient(#5c1a1a, #3a0f0f);
-    border-top: 2px solid #8c3030;
-    box-shadow: 0 -20px 60px rgba(0,0,0,0.7);
-}
+--lane-gap: 16px;
+--lane-width: fixed or responsive
 ```
 
 ---
 
-### 6.4 Hand 区
+### Lane Structure
+
+Each lane should visually include:
+
+1. Flag marker (top)
+2. Opponent cards
+3. Empty slot (dashed)
+4. Player cards
+
+---
+
+## ✨ Interaction States
+
+### Hover (Lane)
 
 ```css
-.hand-slot-inner {
-    background: #2a1a1a;
-    border: 1px solid #7a2020;
-    border-radius: 20px;
-    box-shadow: inset 0 8px 20px rgba(0,0,0,0.6);
-}
+background: var(--lane-hover);
+transform: translateY(-1px);
 ```
 
----
-
-## 7. 交互设计（建议但强烈推荐）
-
-### 7.1 卡牌选中
+### Active / Selected Lane
 
 ```css
-outline: 2px solid #e0b97a;
-box-shadow: 0 0 12px rgba(224,185,122,0.6);
-transform: translateY(-6px);
+outline: 1px solid rgba(255,255,255,0.15);
+background: rgba(255,255,255,0.06);
 ```
 
 ---
 
-### 7.2 Hover（统一规则）
+### Empty Slot
 
 ```css
-hover color: #e0b97a
+border: 1px dashed rgba(255,255,255,0.15);
+opacity: 0.6;
 ```
 
-❌ 避免：
-
-* 白色 glow
-* 蓝色 hover
-
----
-
-### 7.3 Flag 高亮
+Hover:
 
 ```css
-red: box-shadow: 0 0 10px rgba(177,58,58,0.6);
-blue: box-shadow: 0 0 10px rgba(58,90,177,0.6);
+opacity: 1;
+border-color: rgba(255,255,255,0.3);
 ```
 
 ---
 
-## 8. 常见错误（你当前已踩）
+## 🧠 Why Option A Works
 
-### ❌ 错误 1：Battlefield 太“白”
-
-→ 导致 UI 像未加载
-
-### ❌ 错误 2：高饱和色分布过多
-
-→ 卡牌 + UI 同时抢注意力
-
-### ❌ 错误 3：红色区域过平
-
-→ 像“色块”而不是“材质”
+* Clean separation of **structure vs interaction**
+* Cards become focal point
+* Scales well with complexity
+* Matches competitive/strategy tone
 
 ---
 
-## 9. 最终效果预期
+# 🟤 Option B — Warm Neutral
 
-* 整体风格：**沉浸式桌游 UI（接近实体桌游 + 数字质感）**
-* 视觉焦点：卡牌
-* 操作区：稳定、厚重、有权威感
-* 战场：有空间但不抢戏
+## Design Intent
+
+* Softer, more “tabletop” feel
+* Less contrast, more atmosphere
+* Slightly casual / cozy tone
 
 ---
+
+## 🎨 Color System
+
+### Battlefield
+
+```css
+--bg-top: #3a352f;
+--bg-bottom: #2f2a25;
+```
+
+* Warm gray / brown undertone
+* Mimics physical table surface
+
+---
+
+### Lanes
+
+```css
+--lane-divider: rgba(255,255,255,0.05);
+--lane-hover: rgba(255,255,255,0.03);
+```
+
+* Even softer than Option A
