@@ -336,6 +336,15 @@ export default function GameMenu() {
                                 </div>
                             </div>
                         ))}
+
+                        {rules.source && (
+                            <div className="mt-10 pt-8 border-t border-neutral-100 text-center">
+                                <p className="text-[10px] font-black tracking-[0.2em] text-neutral-400 uppercase mb-3">游戏来源说明</p>
+                                <p className="text-xs italic text-neutral-500 leading-relaxed px-6 font-medium">
+                                    {rules.source}
+                                </p>
+                            </div>
+                        )}
                     </div>
                 ) : (
                     // 如果没有规则，显示提示文本

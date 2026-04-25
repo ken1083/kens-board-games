@@ -19,7 +19,8 @@ export const FORMATIONS = {
 
 export const ACTION_TYPES = {
     PLAY_CARD: 'PLAY_CARD',
-    CLAIM_FLAG: 'CLAIM_FLAG'
+    CLAIM_FLAG: 'CLAIM_FLAG',
+    END_TURN: 'END_TURN'
 };
 
 export const GAME_CONFIG = {
@@ -27,7 +28,8 @@ export const GAME_CONFIG = {
     HAND_SIZE: 7,
     CARDS_PER_FLAG: 3,
     WIN_FLAGS_TOTAL: 5,
-    WIN_FLAGS_ADJACENT: 3
+    WIN_FLAGS_ADJACENT: 3,
+    CLAIM_CHANCES: 3
 };
 
 export const FLAG_STATUS = {

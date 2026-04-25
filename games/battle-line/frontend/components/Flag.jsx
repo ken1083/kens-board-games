@@ -13,8 +13,10 @@ export function Flag({ index, status, claimedBy, playerId, player1Id, onClick, i
         svg = svg.replace(/>5<\/text>/g, `>${index + 1}</text>`);
 
         // 2. Change color based on capture status
-        if (!isUnclaimed) {
-            const captureColor = claimedBy === player1Id ? PLAYER_COLORS[0] : PLAYER_COLORS[1];
+        if (isUnclaimed) {
+            svg = svg.replace(/fill="#94A3B8"/g, 'fill="#6b645c"');
+        } else {
+            const captureColor = claimedBy === player1Id ? '#b13a3a' : '#3a5ab1';
             svg = svg.replace(/fill="#94A3B8"/g, `fill="${captureColor}"`);
         }
 
@@ -34,9 +36,20 @@ export function Flag({ index, status, claimedBy, playerId, player1Id, onClick, i
                 dangerouslySetInnerHTML={{ __html: processedSvg }}
             />
 
+            {/* Capture Glow */}
+            {!isUnclaimed && (
+                <div 
+                    className="absolute inset-0 blur-lg opacity-40 -z-10 rounded-full"
+                    style={{ 
+                        backgroundColor: claimedBy === player1Id ? '#b13a3a' : '#3a5ab1',
+                        boxShadow: `0 0 20px ${claimedBy === player1Id ? 'rgba(177,58,58,0.6)' : 'rgba(58,90,177,0.6)'}`
+                    }}
+                />
+            )}
+
             {/* Selection indicator - A soft shadow instead of a bright glow */}
             {isSelected && (
-                <div className="absolute inset-x-0 -bottom-2 h-4 bg-[#8c7e6a]/20 blur-md rounded-full -z-10" />
+                <div className="absolute inset-x-0 -bottom-2 h-4 bg-[#e0b97a]/30 blur-md rounded-full -z-10" />
             )}
         </div>
     );

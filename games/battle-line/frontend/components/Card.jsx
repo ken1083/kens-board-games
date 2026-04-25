@@ -45,7 +45,9 @@ export function Card({ card, isSelected, isSmall, onClick, className = "" }) {
             className={`
                 relative cursor-pointer transition-all duration-300 transform-gpu
                 ${isSmall ? 'w-[76px] h-[106px]' : 'w-[76px] h-[106px]'}
-                ${isSelected ? '-translate-y-4 filter drop-shadow-[0_20px_30px_rgba(0,0,0,0.5)] scale-110 z-10' : 'hover:-translate-y-2 hover:drop-shadow-xl'}
+                ${isSelected
+                    ? 'outline outline-0 outline-[#e0b97a] shadow-[0_0_15px_rgba(224,185,122,0.6)] -translate-y-4 scale-110 z-10'
+                    : 'hover:-translate-y-2 hover:shadow-[0_10px_20px_rgba(0,0,0,0.4)]'}
                 ${className}
             `}
             dangerouslySetInnerHTML={{ __html: processedSvg }}
@@ -62,7 +64,7 @@ export function CardSlot({ isSelected, onClick, className = "", playerNumber = 1
             onClick={onClick}
             className={`
                 relative cursor-pointer transition-all duration-300 transform-gpu
-                w-[76px] h-[10px]
+                w-[76px] h-[106px]
                 ${isSelected ? 'scale-110 z-10 brightness-125 opacity-100' : 'hover:scale-[1.05] opacity-40'}
                 ${className}
             `}

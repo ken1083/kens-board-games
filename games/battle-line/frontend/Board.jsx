@@ -35,6 +35,7 @@ export default function BattleLineBoard({ gameDef, initialRoomData, initialGameS
 
     const [selectedCardIdx, setSelectedCardIdx] = useState(null);
     const [selectedFlagIdx, setSelectedFlagIdx] = useState(null);
+    const [claimingFlagIdx, setClaimingFlagIdx] = useState(null);
 
     if (!gameState || !gameState.flags || !gameState.players) {
         return (
@@ -53,14 +54,24 @@ export default function BattleLineBoard({ gameDef, initialRoomData, initialGameS
 
     // --- Action Handlers ---
     const handleSelectCard = (idx) => {
-        if (!isMyTurn) return;
+        if (!isMyTurn || gameState.subPhase !== 'PLAYING') return;
+        setClaimingFlagIdx(null);
         setSelectedCardIdx(idx === selectedCardIdx ? null : idx);
     };
 
-    const handleSelectFlag = (idx) => {
-        if (!isMyTurn) return;
+    const handleSelectForPlacement = (idx) => {
+        if (!isMyTurn || gameState.subPhase !== 'PLAYING') return;
         if (gameState.flags[idx].status !== FLAG_STATUS.UNCLAIMED) return;
+        setClaimingFlagIdx(null);
         setSelectedFlagIdx(idx === selectedFlagIdx ? null : idx);
+    };
+
+    const handleSelectForClaim = (idx) => {
+        if (!isMyTurn || gameState.subPhase !== 'CLAIMING') return;
+        if (gameState.flags[idx].status !== FLAG_STATUS.UNCLAIMED) return;
+        setSelectedCardIdx(null);
+        setSelectedFlagIdx(null);
+        setClaimingFlagIdx(idx === claimingFlagIdx ? null : idx);
     };
 
     const handleConfirmPlacement = () => {
@@ -84,32 +95,53 @@ export default function BattleLineBoard({ gameDef, initialRoomData, initialGameS
         });
     };
 
+    const handleEndTurn = () => {
+        socket.emit('GAME_ACTION', {
+            type: ACTION_TYPES.END_TURN
+        });
+    };
+
     return (
         <>
             <style>{`
                 @import url('https://fonts.googleapis.com/css2?family=Cinzel:wght@700;900&family=Outfit:wght@400;700;900&family=Brawler:wght@400;700&display=swap');
+                
+                :root {
+                    --bg-main: #1c1a18;
+                    --text-main: #e6d8c5;
+                    --text-secondary: #a89a85;
+                    --accent-gold: #e0b97a;
+                    --flag-neutral: #6b645c;
+                    --flag-red: #b13a3a;
+                    --flag-blue: #3a5ab1;
+                }
+
                 .title-font { font-family: 'Cinzel', serif; }
                 .body-font { font-family: 'Outfit', sans-serif; }
 
                 .action-slot-container {
-                    background: #5c1a1a;
+                    background: linear-gradient(#5c1a1a, #3a0f0f);
                     border-top: 2px solid #8c3030;
-                    box-shadow: 0 -25px 60px rgba(0,0,0,0.5);
+                    box-shadow: 0 -20px 60px rgba(0,0,0,0.7);
                     position: relative;
                 }
 
                 .hand-slot-inner {
-                    background: #3e0f0f;
-                    border-top: 2px solid #7a2020;
-                    border-left: 2px solid #7a2020;
-                    border-bottom: 2px solid #8c3030;
-                    border-right: 2px solid #8c3030;
-                    box-shadow: inset 0 10px 25px rgba(0,0,0,0.6);
+                    background: #2a1a1a;
+                    border: 1px solid #7a2020;
+                    border-radius: 20px;
+                    box-shadow: inset 0 8px 20px rgba(0,0,0,0.6);
                     position: relative;
                 }
 
                 .wine-text {
-                    color: #c08060;
+                    color: var(--text-secondary);
+                }
+
+                .selected-card {
+                    outline: 2px solid var(--accent-gold);
+                    box-shadow: 0 0 12px rgba(224,185,122,0.6);
+                    transform: translateY(-6px);
                 }
             `}</style>
 
@@ -124,25 +156,46 @@ export default function BattleLineBoard({ gameDef, initialRoomData, initialGameS
                 chatLog={chatLog}
                 chatContainerRef={chatContainerRef}
                 onSendChat={sendChat}
-                themeThemeBg="bg-[#f2efe4] text-[#4a3e2e]"
+                rules={gameDef.rules}
+                themeThemeBg="bg-[#1c1a18] text-[#e6d8c5]"
                 hideIntel={true}
 
                 boardSlot={
                     <div className="w-full h-full flex flex-col items-center gap-6 animate-fade-in overflow-y-auto">
-                        {/* Main Battlefield Area */}
-                        <Battlefield
-                            gameState={gameState}
-                            playerId={playerId}
-                            opponentId={opponentId}
-                            onSelectFlag={handleSelectFlag}
-                            selectedFlagIdx={selectedFlagIdx}
-                            handleClaim={handleClaim}
-                        />
+                        {/* Winner Announcement Banner */}
+                        {gameState.phase === 'FINISHED' && (
+                            <div className="w-full flex items-center justify-center animate-in fade-in slide-in-from-top-6 duration-1000 shrink-0">
+                                <div className="flex flex-col items-center gap-2 px-8 py-5 rounded-[24px] border border-[#e8c070]/20 bg-[#1c1a18]/80 shadow-[0_10px_40px_rgba(0,0,0,0.5)] backdrop-blur-lg relative overflow-hidden">
+                                    <div className="absolute inset-0 bg-[radial-gradient(circle_at_50%_0%,rgba(232,192,112,0.1),transparent)]" />
+                                    <div className="flex items-center">
+                                        <div style={{ fontSize: '18px' }}>⚔️</div>
+                                        <div className="w-12 h-[1px] bg-gradient-to-r from-transparent to-[#e8c070]/30" />
+                                        <div className="text-[15px] text-[#e6d8c5] title-font uppercase tracking-[0.3em] font-bold">
+                                            {gameState.players[gameState.winner]?.name} 赢得了战争
+                                        </div>
+                                        <div className="w-12 h-[1px] bg-gradient-to-l from-transparent to-[#e8c070]/30" />
+                                        <div style={{ fontSize: '18px' }}>⚔️</div>
+                                    </div>
+                                </div>
+                            </div>
+                        )}
 
+                        {/* Main Battlefield Area */}
+                        <div className="w-full relative">
+                            <Battlefield
+                                gameState={gameState}
+                                playerId={playerId}
+                                opponentId={opponentId}
+                                onSelectForPlacement={handleSelectForPlacement}
+                                onSelectForClaim={handleSelectForClaim}
+                                selectedPlacementIdx={selectedFlagIdx}
+                                selectedClaimIdx={claimingFlagIdx}
+                            />
+                        </div>
                     </div>
                 }
                 actionSlot={
-                    <div className="w-full max-w-7xl mx-auto flex items-center px-12 py-3 action-slot-container rounded-t-[40px]">
+                    <div className="w-full max-w-7xl mx-auto flex items-center px-12 py-3 translate-y-5 action-slot-container rounded-t-[40px]">
                         {/* Deck (Left) */}
                         <div className="flex-1 flex justify-center">
                             <div className="flex flex-col items-center gap-3 w-32 mr-8">
@@ -179,19 +232,43 @@ export default function BattleLineBoard({ gameDef, initialRoomData, initialGameS
                         <div className="flex-1 flex justify-end">
                             <div className="flex flex-col items-center w-48 gap-3">
                                 <button
-                                    disabled={!isMyTurn || selectedCardIdx === null || selectedFlagIdx === null}
-                                    onClick={handleConfirmPlacement}
+                                    disabled={!isMyTurn || (gameState.subPhase === 'PLAYING' && (selectedCardIdx === null || selectedFlagIdx === null))}
+                                    onClick={() => {
+                                        if (claimingFlagIdx !== null) {
+                                            handleClaim(claimingFlagIdx);
+                                            setClaimingFlagIdx(null);
+                                        } else if (gameState.subPhase === 'CLAIMING') {
+                                            handleEndTurn();
+                                        } else {
+                                            handleConfirmPlacement();
+                                        }
+                                    }}
                                     className={`w-full py-3.5 mt-6 rounded-xl font-bold title-font text-[16px] uppercase tracking-[0.2em] transition-all
-                                        ${(!isMyTurn || selectedCardIdx === null || selectedFlagIdx === null)
+                                        ${(!isMyTurn || (gameState.subPhase === 'PLAYING' && (selectedCardIdx === null || selectedFlagIdx === null)))
                                             ? 'bg-black/20 text-white/20 border border-white/10 cursor-not-allowed'
                                             : 'bg-[#e8c070] text-[#3e0f0f] shadow-lg border border-[#c09060] hover:scale-105 active:scale-95'
                                         }`}
                                 >
-                                    确认摆放
+                                    {claimingFlagIdx !== null
+                                        ? '确认申领'
+                                        : gameState.subPhase === 'CLAIMING'
+                                            ? '结束回合'
+                                            : '确认摆放'}
                                 </button>
 
-                                <div className="text-[11px] font-bold uppercase tracking-[0.1em] wine-text title-font min-h-[1.5em]">
-                                    {isMyTurn ? selectedFlagIdx !== null && selectedCardIdx !== null ? `你已选择战场 ${selectedFlagIdx + 1}` : '请选择卡牌和战场' : '轮到对方行动'}
+                                <div className="text-[11px] font-bold uppercase tracking-[0.1em] wine-text title-font min-h-[3em]">
+                                    {gameState.phase === 'FINISHED'
+                                        ? '游戏已结束'
+                                        : !isMyTurn
+                                            ? '轮到对方行动'
+                                            : claimingFlagIdx !== null
+                                                ? `你已选择战场 ${claimingFlagIdx + 1}`
+                                                : gameState.subPhase === 'CLAIMING'
+                                                    ? '选择旗帜进行申领，或结束回合'
+                                                    : selectedFlagIdx !== null && selectedCardIdx !== null
+                                                        ? `你已选择战场 ${selectedFlagIdx + 1}`
+                                                        : `请选择卡牌和战场进行摆放`
+                                    }
                                 </div>
                             </div>
                         </div>

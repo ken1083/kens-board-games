@@ -1,5 +1,6 @@
 export const rules = {
     brief: '2-4人的策略棋盘游戏。在撒马尔罕的市场中铺设地毯，通过移动阿萨姆 (Assam) 向对手收取税金。',
+    source: 'Marrakech (马拉喀什) 由 Dominique Ehrhard 设计，并于 2008 年获得德国年度游戏奖 (Spiel des Jahres) 提名。',
 
     sections: [
         {

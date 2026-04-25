@@ -92,6 +92,7 @@ class RoomManager {
         }
 
         room.players.push({ playerId, socketId, name: finalName, isHost: false, online: true });
+        console.log(`[+] 玩家 ${playerId} 用名字 ${finalName} 加入房间 ${roomId} (${gameType})`);
         return { room, isNew: false, isRejoin: false };
     }
 

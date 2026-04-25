@@ -25,6 +25,15 @@ export function RulesPanel({ rules }) {
                     </div>
                 </div>
             ))}
+
+            {rules.source && (
+                <div className="mt-8 pt-6 border-t border-[#e3d7c1]/50 text-center pb-4">
+                    <div className="text-[10px] font-black tracking-[0.2em] text-[#a89574] uppercase mb-2">游戏来源说明</div>
+                    <div className="text-[11px] italic text-[#7d6b55] leading-relaxed px-4 font-medium">
+                        {rules.source}
+                    </div>
+                </div>
+            )}
         </div>
     );
 }

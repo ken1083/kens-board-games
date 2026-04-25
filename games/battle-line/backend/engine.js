@@ -1,5 +1,5 @@
 import { TROOP_SUITS, TROOP_VALUES, FORMATIONS, ACTION_TYPES, GAME_CONFIG, FLAG_STATUS, PLAYER_COLORS } from '../shared/constants.js';
-import { evaluateFormation, compareFormations, getBestPossibleFormation } from '../shared/validators.js';
+import { evaluateFormation, compareFormations, getBestPossibleFormation, getAllCards, formatCards } from '../shared/validators.js';
 
 class BattleLineEngine {
     /**
@@ -7,12 +7,7 @@ class BattleLineEngine {
      */
     initializeGame(players) {
         // Create deck
-        const deck = [];
-        TROOP_SUITS.forEach(suit => {
-            TROOP_VALUES.forEach(value => {
-                deck.push({ suit, value, id: `${suit}_${value}` });
-            });
-        });
+        const deck = getAllCards();
 
         // Shuffle deck
         this.shuffle(deck);
@@ -25,7 +20,8 @@ class BattleLineEngine {
                 name: p.name,
                 color: PLAYER_COLORS[index % PLAYER_COLORS.length],
                 hand: deck.splice(0, GAME_CONFIG.HAND_SIZE),
-                claimedCount: 0
+                claimedCount: 0,
+                claimChances: GAME_CONFIG.CLAIM_CHANCES
             };
         });
 
@@ -45,6 +41,7 @@ class BattleLineEngine {
 
         return {
             phase: 'PLAYING',
+            subPhase: 'PLAYING',
             turn: players[startingPlayerIndex].playerId,
             deck,
             flags,
@@ -59,15 +56,22 @@ class BattleLineEngine {
      */
     processAction(gameState, socketId, action) {
         if (gameState.phase !== 'PLAYING') return { error: '游戏已结束' };
-        if (gameState.turn !== socketId && action.type !== ACTION_TYPES.CLAIM_FLAG) {
+
+        // Strict turn check as requested: "if isMyTurn ... else wait"
+        if (gameState.turn !== socketId) {
             return { error: '不是你的回合' };
         }
 
         switch (action.type) {
             case ACTION_TYPES.PLAY_CARD:
+                if (gameState.subPhase !== 'PLAYING') return { error: '本回合已出牌' };
                 return this.handlePlayCard(gameState, socketId, action.payload);
             case ACTION_TYPES.CLAIM_FLAG:
+                if (gameState.subPhase !== 'CLAIMING') return { error: '请先出牌后再申领旗帜' };
                 return this.handleClaimFlag(gameState, socketId, action.payload);
+            case ACTION_TYPES.END_TURN:
+                if (gameState.subPhase !== 'CLAIMING') return { error: '请先出牌后再结束回合' };
+                return this.handleEndTurn(gameState, socketId);
             default:
                 return { error: '未知操作' };
         }
@@ -90,6 +94,12 @@ class BattleLineEngine {
         const playedCard = player.hand.splice(cardIndex, 1)[0];
         flag.cards[socketId].push(playedCard);
 
+        // Sort cards: value first, then suit (alphabetical: Black, Green, Orange, Pink, Purple, Teal)
+        flag.cards[socketId].sort((a, b) => {
+            if (a.value !== b.value) return a.value - b.value;
+            return TROOP_SUITS.indexOf(a.suit) - TROOP_SUITS.indexOf(b.suit);
+        });
+
         // 2. Track completion order
         if (flag.cards[socketId].length === GAME_CONFIG.CARDS_PER_FLAG) {
             flag.completedOrder.push(socketId);
@@ -101,10 +111,52 @@ class BattleLineEngine {
             player.hand.push(drawnCard);
         }
 
-        // 4. Switch turn
+        // 4. Check for automatic claim if both sides are full
+        const opponentId = Object.keys(gameState.players).find(id => id !== socketId);
+        let autoClaimed = false;
+        if (flag.cards[socketId].length === GAME_CONFIG.CARDS_PER_FLAG &&
+            flag.cards[opponentId].length === GAME_CONFIG.CARDS_PER_FLAG) {
+
+            const myFormation = evaluateFormation(flag.cards[socketId]);
+            const oppFormation = evaluateFormation(flag.cards[opponentId]);
+
+            // Add playerId for tie-breaking
+            myFormation.playerId = socketId;
+            oppFormation.playerId = opponentId;
+
+            const result = compareFormations(myFormation, oppFormation, flag.completedOrder);
+            const winnerId = result > 0 ? socketId : opponentId;
+
+            const winner = gameState.players[winnerId];
+            const loserId = winnerId === socketId ? opponentId : socketId;
+            const loser = gameState.players[loserId];
+            const winnerForm = winnerId === socketId ? myFormation : oppFormation;
+            const loserForm = winnerId === socketId ? oppFormation : myFormation;
+
+            const detailMsg = `${winner.name} 拥有 ${formatCards(winnerForm.cards)} (${winnerForm.type.name})，而 ${loser.name} 拥有 ${formatCards(loserForm.cards)} (${loserForm.type.name})。${winner.name} 成功夺取旗帜 ${flagIndex + 1}！`;
+
+            this.applyClaim(gameState, flagIndex, winnerId, detailMsg);
+            autoClaimed = true;
+        }
+
+        // 5. Transition to claiming phase
+        gameState.subPhase = 'CLAIMING';
+        const deployMsg = `${player.name} 在战场 ${flagIndex + 1} 部署了 ${playedCard.suit} ${playedCard.value}。`;
+        if (!autoClaimed) {
+            gameState.message = `${player.name} 在战场 ${flagIndex + 1} 部署了 ${playedCard.suit} ${playedCard.value}。现在可以申领旗帜或结束回合。`;
+        }
+
+        return { success: true };
+    }
+
+    /**
+     * Handle ending the turn
+     */
+    handleEndTurn(gameState, socketId) {
         const playerIds = Object.keys(gameState.players);
         gameState.turn = playerIds.find(id => id !== socketId);
-        gameState.message = `${player.name} 在旗帜 ${flagIndex + 1} 部署了 ${playedCard.suit} ${playedCard.value}。`;
+        gameState.subPhase = 'PLAYING';
+        gameState.message = `轮到 ${gameState.players[gameState.turn].name} 行动。`;
 
         return { success: true };
     }
@@ -114,14 +166,13 @@ class BattleLineEngine {
      * payload: { flagIndex }
      */
     handleClaimFlag(gameState, socketId, { flagIndex }) {
+        const player = gameState.players[socketId];
+        if (!player || player.claimChances <= 0) return { error: '你的申领机会已用完' };
+
         const flag = gameState.flags[flagIndex];
         if (!flag || flag.status !== FLAG_STATUS.UNCLAIMED) return { error: '旗帜已申领' };
 
         const opponentId = Object.keys(gameState.players).find(id => id !== socketId);
-
-        // Simple claim check:
-        // Case 1: Both sides have 3 cards.
-        // Case 2: One side has 3, the other doesn't, but can't win even with best potential.
 
         const myCards = flag.cards[socketId];
         const oppCards = flag.cards[opponentId];
@@ -129,46 +180,68 @@ class BattleLineEngine {
         if (myCards.length < GAME_CONFIG.CARDS_PER_FLAG) return { error: '未完成阵型，无法申领' };
 
         const myFormation = evaluateFormation(myCards);
+        myFormation.playerId = socketId; // Add for tie-breaker
+        const me = gameState.players[socketId];
+        const opp = gameState.players[opponentId];
+        let claimMsg = "";
         let canClaim = false;
 
         if (oppCards.length === GAME_CONFIG.CARDS_PER_FLAG) {
             // Both full, direct comparison
             const oppFormation = evaluateFormation(oppCards);
+            oppFormation.playerId = opponentId; // Fix: Add playerId for tie-breaker
             const result = compareFormations(myFormation, oppFormation, flag.completedOrder);
-            if (result > 0) canClaim = true;
+            if (result > 0) {
+                canClaim = true;
+                claimMsg = `${me.name} 拥有 ${formatCards(myFormation.cards)} (${myFormation.type.name})，而 ${opp.name} 拥有 ${formatCards(oppFormation.cards)} (${oppFormation.type.name})。${me.name} 成功申领了旗帜 ${flagIndex + 1}！`;
+            }
         } else {
-            // Proof logic (Simplified):
-            // Check if opponent can ever form a 3-card set that beats myFormation.
-            // We consider cards on the board and in current player's hand as "unusable" for opponent.
-            const unusableCards = this.getVisibleCards(gameState, socketId);
+            // Proof logic
+            const unusableCards = this.getVisibleCards(gameState);
             const bestPossibleOpp = getBestPossibleFormation(oppCards, unusableCards);
+            bestPossibleOpp.playerId = opponentId; // Fix: Add playerId for tie-breaker
 
-            // To be safe, if we can't beat their *best* possible, we can't claim yet.
-            // Note: in proof logic, the tie-breaker "first-to-complete" favors the claimant if the opponent 
-            // hasn't finished, because even if they reach the same strength/sum, the claimant finished first.
+            // Result > 0 means myFormation beats bestPossibleOpp
             const result = compareFormations(myFormation, bestPossibleOpp, [...flag.completedOrder, opponentId]);
-            if (result > 0) canClaim = true;
+            if (result > 0) {
+                canClaim = true;
+                claimMsg = `${me.name} 拥有 ${formatCards(myFormation.cards)} (${myFormation.type.name})，而 ${opp.name} 最佳可能阵型为 ${formatCards(bestPossibleOpp.cards)} (${bestPossibleOpp.type.name})。${me.name} 成功申领了旗帜 ${flagIndex + 1}！`;
+            }
         }
 
         if (canClaim) {
-            flag.status = socketId === Object.keys(gameState.players)[0] ? FLAG_STATUS.P1_CLAIMED : FLAG_STATUS.P2_CLAIMED;
-            flag.claimedBy = socketId;
-            gameState.players[socketId].claimedCount++;
-            gameState.message = `${gameState.players[socketId].name} 成功夺取旗帜 ${flagIndex + 1}！`;
-
-            this.checkWinCondition(gameState);
+            this.applyClaim(gameState, flagIndex, socketId, claimMsg);
             return { success: true };
         }
 
-        return { error: '无法证明已获胜，请继续博弈' };
+        // Punishment for wrong claim
+        player.claimChances--;
+        const failMsg = `申领失败！${player.name} 试图申领旗帜 ${flagIndex + 1} 失败并损失了一次机会。剩余机会: ${player.claimChances}`;
+        gameState.message = failMsg;
+
+        return { success: true }; // Return success to ensure state broadcast (punishment and chat message)
     }
 
-    getVisibleCards(gameState, socketId) {
+    /**
+     * Internal helper to apply flag claim state updates
+     */
+    applyClaim(gameState, flagIndex, winnerId, customMessage) {
+        const flag = gameState.flags[flagIndex];
+        const playerIds = Object.keys(gameState.players);
+
+        flag.status = winnerId === playerIds[0] ? FLAG_STATUS.P1_CLAIMED : FLAG_STATUS.P2_CLAIMED;
+        flag.claimedBy = winnerId;
+        gameState.players[winnerId].claimedCount++;
+        gameState.message = customMessage || `${gameState.players[winnerId].name} 成功夺取旗帜 ${flagIndex + 1}！`;
+
+        this.checkWinCondition(gameState);
+    }
+
+    getVisibleCards(gameState) {
         const visible = [];
         gameState.flags.forEach(f => {
             Object.values(f.cards).forEach(clist => visible.push(...clist));
         });
-        visible.push(...gameState.players[socketId].hand);
         return visible;
     }
 
