@@ -19,6 +19,7 @@ export const FORMATIONS = {
 
 export const ACTION_TYPES = {
     PLAY_CARD: 'PLAY_CARD',
+    DISCARD_CARD: 'DISCARD_CARD',
     CLAIM_FLAG: 'CLAIM_FLAG',
     END_TURN: 'END_TURN'
 };

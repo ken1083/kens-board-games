@@ -1,0 +1,11 @@
+{
+  "watch": [
+    "src",
+    "../../shared",
+    "../../games"
+  ],
+  "ext": "js,json",
+  "ignore": [
+    "../../games/*/frontend/**"
+  ]
+}

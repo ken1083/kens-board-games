@@ -2,7 +2,7 @@ import React from 'react';
 import { Card, CardSlot } from './Card';
 import { Flag } from './Flag';
 import { FLAG_STATUS, GAME_CONFIG } from '@games/battle-line/shared/constants';
-import { Swords, Sword, Shield } from 'lucide-react';
+import { Swords, Trash } from 'lucide-react';
 import cardBack from '../assets/CardBack.svg';
 
 function PlayerBadge({ player, isCurrentTurn }) {
@@ -95,12 +95,15 @@ export function Battlefield({
     opponentId,
     onSelectForPlacement,
     onSelectForClaim,
+    onSelectForDiscard,
     selectedPlacementIdx,
-    selectedClaimIdx
+    selectedClaimIdx,
+    isDiscardSelected
 }) {
     const me = gameState.players[playerId];
     const opponent = gameState.players[opponentId];
     const isMyTurn = gameState.turn === playerId;
+    const discardPile = gameState.discardPile || [];
 
     return (
         <div className="w-full max-w-7xl mx-auto flex flex-col items-center relative group/battlefield">
@@ -112,8 +115,8 @@ export function Battlefield({
                 />
             </div>
 
-            {/* 9 Individual Battlefields (Lanes) */}
-            <div className="w-full grid grid-cols-9 gap-1 px-2 relative z-10">
+            {/* 9 Individual Battlefields (Lanes) + Discard Pile */}
+            <div className="w-full grid grid-cols-10 gap-1 px-2 relative z-10">
                 {gameState.flags.map((flag, idx) => {
                     const myCards = flag.cards[playerId] || [];
                     const opponentCards = flag.cards[opponentId] || [];
@@ -199,10 +202,48 @@ export function Battlefield({
                         </div>
                     );
                 })}
+
+                {/* Discard Pile (10th column) */}
+                <div
+                    className={`
+                        flex flex-col items-center gap-4 relative py-3 px-1
+                        transition-all duration-500 rounded-2xl
+                        border-2 border-dashed
+                        ${isDiscardSelected
+                            ? 'z-30 border-[#7b5c3d]/90 shadow-[0_0_20px_rgba(148,163,184,0.1)]'
+                            : 'z-10 border-[#7b5c3d]/50'}
+                        bg-black/[0.02]
+                        hover:bg-red-900/5 hover:border-[#7b5c3d]
+                        cursor-pointer
+                    `}
+                    onClick={() => onSelectForDiscard()}
+                >
+                    <div className="relative group z-20 flex flex-col items-center gap-1">
+                        <div className={`
+                            w-10 h-10 rounded-full border-2 flex items-center justify-center transition-all duration-300
+                            ${isDiscardSelected ? 'border-stone-600 scale-110 shadow-[0_0_15px_rgba(148,163,184,0.3)]' : 'border-[#7b5c3d]'}
+                            bg-black/20
+                        `}>
+                            <Trash size={20} className={isDiscardSelected ? 'text-stone-600' : 'text-[#7b5c3d]'} />
+                        </div>
+                        <span className="text-[13px] font-bold uppercase tracking-widest title-font text-[#7b5c3d] my-1 opacity-80">弃牌堆</span>
+                    </div>
+
+                    <div className="flex flex-col items-center h-[140px] justify-start overflow-visible">
+                        {discardPile.map((card, slotIdx) => (
+                            <div
+                                key={slotIdx}
+                                className="h-7 transition-all translate-y-[-10px] hover:translate-y-[-14px]"
+                            >
+                                <Card card={card} isSmall />
+                            </div>
+                        ))}
+                    </div>
+                </div>
             </div>
 
             {/* Our Frontline Badge */}
-            <div className="z-20 w-full px-4 mt-1">
+            <div className="z-20 w-full px-4 mt-2">
                 <PlayerBadge
                     player={me}
                     isCurrentTurn={isMyTurn}

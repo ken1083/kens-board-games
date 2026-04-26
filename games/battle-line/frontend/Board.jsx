@@ -1,10 +1,10 @@
-import React, { useState } from 'react';
+import React, { useState, useMemo } from 'react';
 import { useParams } from 'react-router-dom';
 import { socket } from '@services/socket';
 import { useIdentity } from '@hooks/useIdentity';
 import { useGameState } from '@hooks/useGameState';
 import { GameLayout } from '@/components/game/GameLayout';
-import { ACTION_TYPES, FLAG_STATUS } from '@games/battle-line/shared/constants';
+import { ACTION_TYPES, FLAG_STATUS, TROOP_SUITS } from '@games/battle-line/shared/constants';
 import { Battlefield } from './components/Battlefield';
 import { Card } from './components/Card';
 import cardBack from './assets/CardBack.svg';
@@ -35,6 +35,7 @@ export default function BattleLineBoard({ gameDef, initialRoomData, initialGameS
 
     const [selectedCardIdx, setSelectedCardIdx] = useState(null);
     const [selectedFlagIdx, setSelectedFlagIdx] = useState(null);
+    const [isDiscardSelected, setIsDiscardSelected] = useState(false);
     const [claimingFlagIdx, setClaimingFlagIdx] = useState(null);
 
     if (!gameState || !gameState.flags || !gameState.players) {
@@ -51,6 +52,17 @@ export default function BattleLineBoard({ gameDef, initialRoomData, initialGameS
     const isMyTurn = gameState.turn === playerId;
     const myPlayer = gameState.players[playerId];
     const opponentId = Object.keys(gameState.players).find(id => id !== playerId);
+    
+    // --- Sorting Logic ---
+    const sortedHand = useMemo(() => {
+        if (!myPlayer?.hand) return [];
+        return myPlayer.hand
+            .map((card, originalIndex) => ({ ...card, originalIndex }))
+            .sort((a, b) => {
+                if (a.value !== b.value) return a.value - b.value;
+                return TROOP_SUITS.indexOf(a.suit) - TROOP_SUITS.indexOf(b.suit);
+            });
+    }, [myPlayer?.hand]);
 
     // --- Action Handlers ---
     const handleSelectCard = (idx) => {
@@ -63,7 +75,15 @@ export default function BattleLineBoard({ gameDef, initialRoomData, initialGameS
         if (!isMyTurn || gameState.subPhase !== 'PLAYING') return;
         if (gameState.flags[idx].status !== FLAG_STATUS.UNCLAIMED) return;
         setClaimingFlagIdx(null);
+        setIsDiscardSelected(false);
         setSelectedFlagIdx(idx === selectedFlagIdx ? null : idx);
+    };
+
+    const handleSelectForDiscard = () => {
+        if (!isMyTurn || gameState.subPhase !== 'PLAYING') return;
+        setClaimingFlagIdx(null);
+        setSelectedFlagIdx(null);
+        setIsDiscardSelected(!isDiscardSelected);
     };
 
     const handleSelectForClaim = (idx) => {
@@ -71,6 +91,7 @@ export default function BattleLineBoard({ gameDef, initialRoomData, initialGameS
         if (gameState.flags[idx].status !== FLAG_STATUS.UNCLAIMED) return;
         setSelectedCardIdx(null);
         setSelectedFlagIdx(null);
+        setIsDiscardSelected(false);
         setClaimingFlagIdx(idx === claimingFlagIdx ? null : idx);
     };
 
@@ -85,6 +106,15 @@ export default function BattleLineBoard({ gameDef, initialRoomData, initialGameS
             });
             setSelectedCardIdx(null);
             setSelectedFlagIdx(null);
+        } else if (selectedCardIdx !== null && isDiscardSelected) {
+            socket.emit('GAME_ACTION', {
+                type: ACTION_TYPES.DISCARD_CARD,
+                payload: {
+                    cardIndex: selectedCardIdx
+                }
+            });
+            setSelectedCardIdx(null);
+            setIsDiscardSelected(false);
         }
     };
 
@@ -201,8 +231,10 @@ export default function BattleLineBoard({ gameDef, initialRoomData, initialGameS
                                 opponentId={opponentId}
                                 onSelectForPlacement={handleSelectForPlacement}
                                 onSelectForClaim={handleSelectForClaim}
+                                onSelectForDiscard={handleSelectForDiscard}
                                 selectedPlacementIdx={selectedFlagIdx}
                                 selectedClaimIdx={claimingFlagIdx}
+                                isDiscardSelected={isDiscardSelected}
                             />
                         </div>
                     </div>
@@ -230,13 +262,13 @@ export default function BattleLineBoard({ gameDef, initialRoomData, initialGameS
 
                         {/* Player Hand (Center) */}
                         <div className="flex items-center justify-center gap-5 hand-slot-inner px-8 py-6 rounded-[32px] shrink-0">
-                            {myPlayer?.hand.map((card, idx) => (
+                            {sortedHand.map((card) => (
                                 <Card
-                                    key={idx}
+                                    key={card.originalIndex}
                                     card={card}
-                                    isSelected={selectedCardIdx === idx}
-                                    onClick={() => handleSelectCard(idx)}
-                                    className={`${selectedCardIdx === idx ? '-translate-y-2 selected' : ''}`}
+                                    isSelected={selectedCardIdx === card.originalIndex}
+                                    onClick={() => handleSelectCard(card.originalIndex)}
+                                    className={`${selectedCardIdx === card.originalIndex ? '-translate-y-2 selected' : ''}`}
                                 />
                             ))}
                         </div>
@@ -245,7 +277,7 @@ export default function BattleLineBoard({ gameDef, initialRoomData, initialGameS
                         <div className="flex-1 flex justify-end">
                             <div className="flex flex-col items-center w-48 gap-3">
                                 <button
-                                    disabled={!isMyTurn || (gameState.subPhase === 'PLAYING' && (selectedCardIdx === null || selectedFlagIdx === null))}
+                                    disabled={!isMyTurn || (gameState.subPhase === 'PLAYING' && (selectedCardIdx === null || (selectedFlagIdx === null && !isDiscardSelected)))}
                                     onClick={() => {
                                         if (claimingFlagIdx !== null) {
                                             handleClaim(claimingFlagIdx);
@@ -257,16 +289,18 @@ export default function BattleLineBoard({ gameDef, initialRoomData, initialGameS
                                         }
                                     }}
                                     className={`w-full py-3.5 mt-6 rounded-xl font-bold title-font text-[16px] uppercase tracking-[0.2em] transition-all
-                                        ${(!isMyTurn || (gameState.subPhase === 'PLAYING' && (selectedCardIdx === null || selectedFlagIdx === null)))
+                                        ${(!isMyTurn || (gameState.subPhase === 'PLAYING' && (selectedCardIdx === null || (selectedFlagIdx === null && !isDiscardSelected))))
                                             ? 'bg-black/40 text-white/20 border border-white/5 cursor-not-allowed'
                                             : 'bg-[#f0d090] text-[#2d1e1a] shadow-[0_4px_20px_rgba(0,0,0,0.4)] border border-[#b8860b] hover:bg-[#ffdf9f] hover:scale-105 active:scale-95'
                                         }`}
                                 >
                                     {claimingFlagIdx !== null
                                         ? '确认申领'
-                                        : gameState.subPhase === 'CLAIMING'
-                                            ? '结束回合'
-                                            : '确认摆放'}
+                                        : isDiscardSelected
+                                            ? '确认弃牌'
+                                            : gameState.subPhase === 'CLAIMING'
+                                                ? '结束回合'
+                                                : '确认摆放'}
                                 </button>
 
                                 <div className="text-[12px] font-bold uppercase tracking-[0.12em] wine-text title-font min-h-[3em] text-center leading-relaxed max-w-[280px]">
@@ -276,11 +310,13 @@ export default function BattleLineBoard({ gameDef, initialRoomData, initialGameS
                                             ? '轮到对方行动'
                                             : claimingFlagIdx !== null
                                                 ? `你已选择战场 ${claimingFlagIdx + 1}`
-                                                : gameState.subPhase === 'CLAIMING'
-                                                    ? '选择旗帜进行申领，或结束回合'
-                                                    : selectedFlagIdx !== null && selectedCardIdx !== null
-                                                        ? `你已选择战场 ${selectedFlagIdx + 1}`
-                                                        : `请选择卡牌和战场进行摆放`
+                                                : isDiscardSelected
+                                                    ? '你已选择弃牌堆'
+                                                    : gameState.subPhase === 'CLAIMING'
+                                                        ? '选择旗帜进行申领，或结束回合'
+                                                        : selectedFlagIdx !== null && selectedCardIdx !== null
+                                                            ? `你已选择战场 ${selectedFlagIdx + 1}`
+                                                            : `请选择卡牌和战场进行摆放`
                                     }
                                 </div>
                             </div>

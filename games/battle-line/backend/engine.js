@@ -46,6 +46,7 @@ class BattleLineEngine {
             deck,
             flags,
             players: gameStatePlayers,
+            discardPile: [],
             winner: null,
             message: "游戏开始！"
         };
@@ -66,6 +67,9 @@ class BattleLineEngine {
             case ACTION_TYPES.PLAY_CARD:
                 if (gameState.subPhase !== 'PLAYING') return { error: '本回合已出牌' };
                 return this.handlePlayCard(gameState, socketId, action.payload);
+            case ACTION_TYPES.DISCARD_CARD:
+                if (gameState.subPhase !== 'PLAYING') return { error: '本回合已出牌' };
+                return this.handleDiscardCard(gameState, socketId, action.payload);
             case ACTION_TYPES.CLAIM_FLAG:
                 if (gameState.subPhase !== 'CLAIMING') return { error: '请先出牌后再申领旗帜' };
                 return this.handleClaimFlag(gameState, socketId, action.payload);
@@ -145,6 +149,48 @@ class BattleLineEngine {
         if (!autoClaimed) {
             gameState.message = `${player.name} 在战场 ${flagIndex + 1} 部署了 ${playedCard.suit} ${playedCard.value}。现在可以申领旗帜或结束回合。`;
         }
+
+        return { success: true };
+    }
+
+    /**
+     * Check if a player has any legal moves to play a card
+     */
+    canPlayerPlay(gameState, socketId) {
+        return gameState.flags.some((flag, index) => {
+            return flag.status === FLAG_STATUS.UNCLAIMED &&
+                flag.cards[socketId].length < GAME_CONFIG.CARDS_PER_FLAG;
+        });
+    }
+
+    /**
+     * Handle discarding a card (only allowed if no legal moves)
+     * payload: { cardIndex }
+     */
+    handleDiscardCard(gameState, socketId, { cardIndex }) {
+        const player = gameState.players[socketId];
+
+        // 1. Validation
+        if (!player || !player.hand[cardIndex]) return { error: '无效卡牌' };
+
+        // Only allowed if NO legal moves available on flags
+        if (this.canPlayerPlay(gameState, socketId)) {
+            return { error: '你还有合法的战场可以放牌，不能丢弃。' };
+        }
+
+        // 2. Move card to discard pile
+        const discardedCard = player.hand.splice(cardIndex, 1)[0];
+        gameState.discardPile.push(discardedCard);
+
+        // 3. Draw a card if available
+        if (gameState.deck.length > 0) {
+            const drawnCard = gameState.deck.pop();
+            player.hand.push(drawnCard);
+        }
+
+        // 4. Transition to claiming phase
+        gameState.subPhase = 'CLAIMING';
+        gameState.message = `${player.name} 因无法放牌，丢弃了 ${discardedCard.suit} ${discardedCard.value} 到弃牌堆。现在可以申领旗帜或结束回合。`;
 
         return { success: true };
     }
@@ -238,7 +284,7 @@ class BattleLineEngine {
     }
 
     getVisibleCards(gameState) {
-        const visible = [];
+        const visible = [...(gameState.discardPile || [])];
         gameState.flags.forEach(f => {
             Object.values(f.cards).forEach(clist => visible.push(...clist));
         });
