@@ -8,6 +8,7 @@ import { ACTION_TYPES, FLAG_STATUS, TROOP_SUITS } from '@games/battle-line/share
 import { Battlefield } from './components/Battlefield';
 import { Card } from './components/Card';
 import cardBack from './assets/CardBack.svg';
+import tacticsCardBack from './assets/TacticsCardBack.svg';
 import { PLAYER_COLORS } from '@shared/constants';
 
 /**
@@ -22,6 +23,7 @@ export default function BattleLineBoard({ gameDef, initialRoomData, initialGameS
     const {
         gameState,
         errorMsg,
+        setErrorMsg,
         chatLog,
         chatContainerRef,
         sendChat
@@ -37,6 +39,7 @@ export default function BattleLineBoard({ gameDef, initialRoomData, initialGameS
     const [selectedFlagIdx, setSelectedFlagIdx] = useState(null);
     const [isDiscardSelected, setIsDiscardSelected] = useState(false);
     const [claimingFlagIdx, setClaimingFlagIdx] = useState(null);
+    const [selectedDeck, setSelectedDeck] = useState(null); // 'TROOP' | 'TACTICS' | null
 
     if (!gameState || !gameState.flags || !gameState.players) {
         return (
@@ -49,10 +52,12 @@ export default function BattleLineBoard({ gameDef, initialRoomData, initialGameS
         );
     }
 
+    const isTacticsMode = initialRoomData?.settings?.mode === 'TACTICS';
     const isMyTurn = gameState.turn === playerId;
+    const isDrawingPhase = gameState.subPhase === 'DRAWING' && isMyTurn;
     const myPlayer = gameState.players[playerId];
     const opponentId = Object.keys(gameState.players).find(id => id !== playerId);
-    
+
     // --- Sorting Logic ---
     const sortedHand = useMemo(() => {
         if (!myPlayer?.hand) return [];
@@ -65,6 +70,28 @@ export default function BattleLineBoard({ gameDef, initialRoomData, initialGameS
     }, [myPlayer?.hand]);
 
     // --- Action Handlers ---
+    const handleBackToRoom = () => {
+        onBackToRoom && onBackToRoom();
+    };
+
+    const handleDraw = (deckType) => {
+        if (!isDrawingPhase) return;
+        setSelectedDeck(deckType === selectedDeck ? null : deckType);
+    };
+
+    const confirmDraw = () => {
+        if (!isDrawingPhase) return;
+        if (!selectedDeck) {
+            setErrorMsg('请先选择一个牌库（部队牌或技能牌）进行抽牌。');
+            return;
+        }
+        socket.emit('GAME_ACTION', {
+            type: ACTION_TYPES.DRAW_CARD,
+            payload: { deckType: selectedDeck }
+        });
+        setSelectedDeck(null);
+    };
+
     const handleSelectCard = (idx) => {
         if (!isMyTurn || gameState.subPhase !== 'PLAYING') return;
         setClaimingFlagIdx(null);
@@ -185,6 +212,30 @@ export default function BattleLineBoard({ gameDef, initialRoomData, initialGameS
                     box-shadow: 0 0 12px rgba(224,185,122,0.6);
                     transform: translateY(-6px);
                 }
+
+                .is-active-turn {
+                    box-shadow: inset 0 8px 32px rgba(0,0,0,0.6), 0 0 20px rgba(224,185,122,0.15);
+                    border-color: #fbbf24 !important;
+                    background: linear-gradient(180deg, #3a2823 0%, #2d1e1a 100%) !important;
+                }
+
+                .is-active-turn::after {
+                    content: '';
+                    position: absolute;
+                    inset: -2px;
+                    border-radius: 26px;
+                    background: linear-gradient(180deg, #fbbf24, transparent);
+                    pointer-events: none;
+                    z-index: -1;
+                    opacity: 0.8;
+                    animation: pulse-glow 2s infinite ease-in-out;
+                }
+
+                @keyframes pulse-glow {
+                    0% { opacity: 0.5; filter: blur(4px); }
+                    50% { opacity: 1.0; filter: blur(8px); }
+                    100% { opacity: 0.5; filter: blur(4px); }
+                }
             `}</style>
 
             <GameLayout
@@ -201,6 +252,7 @@ export default function BattleLineBoard({ gameDef, initialRoomData, initialGameS
                 rules={gameDef.rules}
                 themeThemeBg="bg-[#a67c52] text-[#2d241e]"
                 hideIntel={true}
+                gameModeLabel={isTacticsMode ? "TACTICS" : "CLASSIC"}
 
                 boardSlot={
                     <div className="w-full h-full flex flex-col items-center gap-6 animate-fade-in overflow-y-auto relative z-10">
@@ -243,25 +295,50 @@ export default function BattleLineBoard({ gameDef, initialRoomData, initialGameS
                     <div className="w-full max-w-7xl mx-auto flex items-center px-12 py-3 translate-y-5 action-slot-container rounded-t-[40px]">
                         {/* Deck (Left) */}
                         <div className="flex-1 flex justify-center">
-                            <div className="flex flex-col items-center gap-3 w-32 mr-8">
-                                <div className="group relative w-[76px] h-[106px] mt-3 hover:scale-105 transition-all duration-500 cursor-help">
-                                    <img
-                                        src={cardBack}
-                                        alt="Deck"
-                                        className="w-full h-full object-contain brightness-[1.02] contrast-[1.05] drop-shadow-[0_15px_30px_rgba(0,0,0,0.6)]"
-                                    />
-                                    <div className="absolute -top-[35px] left-1/2 -translate-x-1/2 bg-[#5d4037] text-[#e8c070] text-[9px] text-bold px-4 py-2 rounded-xl opacity-0 group-hover:opacity-100 transition-all duration-300 whitespace-nowrap shadow-xl border border-[#7b5c3d] uppercase tracking-[0.2em] title-font">
-                                        Card Deck
+                            <div className="flex items-center mr-6">
+                                <div className="flex flex-col items-center gap-3 w-28">
+                                    <div
+                                        className={`group relative w-[76px] h-[106px] mt-3 transition-all duration-500 ${isDrawingPhase && gameState.troopDeck?.length > 0 ? (selectedDeck === 'TROOP' ? 'cursor-pointer scale-110 ring-4 ring-amber-400 ring-offset-4 ring-offset-[#a67c52] rounded-lg shadow-[0_0_20px_rgba(251,191,36,1)] brightness-125' : 'cursor-pointer scale-105 ring-2 ring-amber-400/50 ring-offset-2 ring-offset-[#a67c52] rounded-lg shadow-[0_0_15px_rgba(251,191,36,0.6)] animate-pulse') : 'cursor-help hover:scale-105'}`}
+                                        onClick={() => handleDraw('TROOP')}
+                                    >
+                                        <img
+                                            src={cardBack}
+                                            alt="Troop Deck"
+                                            className="w-full h-full object-contain brightness-[1.02] contrast-[1.05] drop-shadow-[0_15px_30px_rgba(0,0,0,0.6)]"
+                                        />
+                                        <div className="absolute -top-[35px] left-1/2 -translate-x-1/2 bg-[#5d4037] text-[#e8c070] text-[9px] text-bold px-4 py-2 rounded-xl opacity-0 group-hover:opacity-100 transition-all duration-300 whitespace-nowrap shadow-xl border border-[#7b5c3d] uppercase tracking-[0.2em] title-font z-50">
+                                            {isDrawingPhase ? (selectedDeck === 'TROOP' ? '已选择' : '点击选择部队牌库') : 'Troop Deck'}
+                                        </div>
+                                    </div>
+                                    <div className="wine-text text-[15px] title-font uppercase tracking-[0.2em] font-bold">
+                                        {gameState.deck !== undefined ? gameState.deck.length : (gameState.troopDeck?.length || 0)} LEFT
                                     </div>
                                 </div>
-                                <div className="wine-text text-[15px] title-font uppercase tracking-[0.2em] font-bold">
-                                    {gameState.deck.length} LEFT
-                                </div>
+                                {isTacticsMode && (
+                                    <div className="flex flex-col items-center gap-3 w-28">
+                                        <div
+                                            className={`group relative w-[76px] h-[106px] mt-3 transition-all duration-500 ${isDrawingPhase && gameState.tacticsDeck?.length > 0 ? (selectedDeck === 'TACTICS' ? 'cursor-pointer scale-110 ring-4 ring-purple-500 ring-offset-4 ring-offset-[#a67c52] rounded-lg shadow-[0_0_20px_rgba(168,85,247,1)] brightness-125' : 'cursor-pointer scale-105 ring-2 ring-purple-500/50 ring-offset-2 ring-offset-[#a67c52] rounded-lg shadow-[0_0_15px_rgba(168,85,247,0.6)] animate-pulse') : 'cursor-help hover:scale-105'}`}
+                                            onClick={() => handleDraw('TACTICS')}
+                                        >
+                                            <img
+                                                src={tacticsCardBack}
+                                                alt="Tactics Deck"
+                                                className="w-full h-full object-contain brightness-[1.02] contrast-[1.05] drop-shadow-[0_15px_30px_rgba(0,0,0,0.6)]"
+                                            />
+                                            <div className="absolute -top-[35px] left-1/2 -translate-x-1/2 bg-[#36173d] text-[#e8c070] text-[9px] text-bold px-4 py-2 rounded-xl opacity-0 group-hover:opacity-100 transition-all duration-300 whitespace-nowrap shadow-xl border border-[#5c2e5c] uppercase tracking-[0.2em] title-font z-50">
+                                                {isDrawingPhase ? (selectedDeck === 'TACTICS' ? '已选择' : '点击选择技能牌库') : 'Tactics Deck'}
+                                            </div>
+                                        </div>
+                                        <div className="text-[#a080b0] text-[15px] title-font uppercase tracking-[0.2em] font-bold drop-shadow-md">
+                                            {gameState.tacticsDeck ? gameState.tacticsDeck.length : 10} LEFT
+                                        </div>
+                                    </div>
+                                )}
                             </div>
                         </div>
 
                         {/* Player Hand (Center) */}
-                        <div className="flex items-center justify-center gap-5 hand-slot-inner px-8 py-6 rounded-[32px] shrink-0">
+                        <div className={`flex items-center justify-center gap-5 hand-slot-inner px-8 py-6 rounded-[32px] shrink-0 transition-all duration-700 ${isMyTurn ? 'is-active-turn' : 'opacity-80'}`}>
                             {sortedHand.map((card) => (
                                 <Card
                                     key={card.originalIndex}
@@ -277,13 +354,16 @@ export default function BattleLineBoard({ gameDef, initialRoomData, initialGameS
                         <div className="flex-1 flex justify-end">
                             <div className="flex flex-col items-center w-48 gap-3">
                                 <button
-                                    disabled={!isMyTurn || (gameState.subPhase === 'PLAYING' && (selectedCardIdx === null || (selectedFlagIdx === null && !isDiscardSelected)))}
+                                    disabled={!isMyTurn ||
+                                        (gameState.subPhase === 'PLAYING' && (selectedCardIdx === null || (selectedFlagIdx === null && !isDiscardSelected)))}
                                     onClick={() => {
                                         if (claimingFlagIdx !== null) {
                                             handleClaim(claimingFlagIdx);
                                             setClaimingFlagIdx(null);
                                         } else if (gameState.subPhase === 'CLAIMING') {
                                             handleEndTurn();
+                                        } else if (gameState.subPhase === 'DRAWING') {
+                                            confirmDraw();
                                         } else {
                                             handleConfirmPlacement();
                                         }
@@ -300,7 +380,9 @@ export default function BattleLineBoard({ gameDef, initialRoomData, initialGameS
                                             ? '确认弃牌'
                                             : gameState.subPhase === 'CLAIMING'
                                                 ? '结束回合'
-                                                : '确认摆放'}
+                                                : gameState.subPhase === 'DRAWING'
+                                                    ? '确认抽牌'
+                                                    : '确认摆放'}
                                 </button>
 
                                 <div className="text-[12px] font-bold uppercase tracking-[0.12em] wine-text title-font min-h-[3em] text-center leading-relaxed max-w-[280px]">
@@ -314,9 +396,15 @@ export default function BattleLineBoard({ gameDef, initialRoomData, initialGameS
                                                     ? '你已选择弃牌堆'
                                                     : gameState.subPhase === 'CLAIMING'
                                                         ? '选择旗帜进行申领，或结束回合'
-                                                        : selectedFlagIdx !== null && selectedCardIdx !== null
-                                                            ? `你已选择战场 ${selectedFlagIdx + 1}`
-                                                            : `请选择卡牌和战场进行摆放`
+                                                        : gameState.subPhase === 'DRAWING'
+                                                            ? selectedDeck === 'TROOP'
+                                                                ? '你已选择部队牌库'
+                                                                : selectedDeck === 'TACTICS'
+                                                                    ? '你已选择技能牌库'
+                                                                    : '请选择一个牌库补牌'
+                                                            : selectedFlagIdx !== null && selectedCardIdx !== null
+                                                                ? `你已选择战场 ${selectedFlagIdx + 1}`
+                                                                : `请选择卡牌和战场进行摆放`
                                     }
                                 </div>
                             </div>

@@ -1,0 +1,13 @@
+{
+    "id": "catan",
+    "name_ch": "卡坦岛",
+    "name_en": "Catan",
+    "icon": "⛰️",
+    "description": "2-4人回合制卡牌策略游戏",
+    "version": "1.0.0",
+    "author": "Ken",
+    "gamePlay": {
+        "maxPlayers": 4,
+        "minPlayers": 2
+    }
+}

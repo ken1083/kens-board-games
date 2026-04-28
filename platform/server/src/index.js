@@ -159,7 +159,7 @@ io.on('connection', (socket) => {
 
         if (room && room.hostId === playerId && room.status === 'lobby') {
             room.status = 'playing';
-            room.gameState = gameDispatcher.initializeGame(room.gameType, room.players);
+            room.gameState = gameDispatcher.initializeGame(room.gameType, room.players, room);
             const compositeRoomId = `${session.gameType}:${session.roomId}`;
             io.to(compositeRoomId).emit('GAME_STARTED', {
                 room,
@@ -201,7 +201,7 @@ io.on('connection', (socket) => {
         const room = roomManager.getRoom(session.gameType, session.roomId);
 
         if (room && room.hostId === playerId && room.status === 'playing') {
-            room.gameState = gameDispatcher.initializeGame(room.gameType, room.players);
+            room.gameState = gameDispatcher.initializeGame(room.gameType, room.players, room);
             const compositeRoomId = `${session.gameType}:${session.roomId}`;
             io.to(compositeRoomId).emit('GAME_STARTED', {
                 room,

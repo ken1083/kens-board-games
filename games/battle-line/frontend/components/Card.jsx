@@ -7,6 +7,7 @@ import troopOrangeSvg from '../assets/TroopCard_Orange.svg?raw';
 import troopPinkSvg from '../assets/TroopCard_Pink.svg?raw';
 import troopPurpleSvg from '../assets/TroopCard_Purple.svg?raw';
 import troopTealSvg from '../assets/TroopCard_Teal.svg?raw';
+import tacticsTemplateSvg from '../assets/TacticsCard_Template.svg?raw';
 
 import slotP1Svg from '../assets/CardSlot_P1.svg?raw';
 import slotP2Svg from '../assets/CardSlot_P2.svg?raw';
@@ -23,21 +24,42 @@ const SVG_ASSETS = {
     slots: {
         1: slotP1Svg,
         2: slotP2Svg
-    }
+    },
+    tactics: tacticsTemplateSvg
 };
 
 export function Card({ card, isSelected, isSmall, onClick, className = "" }) {
     if (!card) return null;
 
-    const rawSvg = SVG_ASSETS.troops[card.suit] || SVG_ASSETS.troops.Black;
-    const number = card.value;
+    const isTactics = !!card.type && !card.suit;
+    const rawSvg = isTactics ? SVG_ASSETS.tactics : (SVG_ASSETS.troops[card.suit] || SVG_ASSETS.troops.Black);
 
-    // Dynamically replace the example "7" with the real number
+    // Dynamically replace placeholders
     const processedSvg = useMemo(() => {
-        return rawSvg
-            .replace(/>7<\/text>/g, `>${number}</text>`) // Replace all instances of example number
-            .replace(/class="card-border"/g, isSelected ? 'class="card-border selected"' : 'class="card-border"'); // Handle selected class if asset supports it
-    }, [rawSvg, number, isSelected]);
+        let result = rawSvg;
+
+        if (isTactics) {
+            result = result
+                .replace('NAME', card.name || 'Unknown')
+                .replace('NUM', card.roman || '')
+                .replace('TYPE', card.type || 'Tactics');
+
+            // // Customize icon based on type if needed
+            // if (card.type === 'MORALE') {
+            //     result = result.replace('M-4 -4L0 4L4 -4', 'M-5 0L0 -5L5 0L0 5Z'); // Diamond for Morale
+            // } else if (card.type === 'ENVIRONMENT') {
+            //     result = result.replace('M-4 -4L0 4L4 -4', 'M-6 0C-6 -3.31371 -3.31371 -6 0 -6C3.31371 -6 6 -3.31371 6 0C6 3.31371 3.31371 6 0 6C-3.31371 6 -6 3.31371 -6 0Z'); // Circle for Environment
+            // } else if (card.type === 'GUILE') {
+            //     result = result.replace('M-4 -4L0 4L4 -4', 'M-4 -4L4 4M4 -4L-4 4'); // X for Guile
+            // }
+        } else {
+            const number = card.value;
+            result = result.replace(/>7<\/text>/g, `>${number}</text>`);
+        }
+
+        return result.replace(/class="card-border"/g, isSelected ? 'class="card-border selected"' : 'class="card-border"')
+            .replace(/class="t-border"/g, isSelected ? 'class="t-border selected"' : 'class="t-border"');
+    }, [rawSvg, card, isSelected, isTactics]);
 
     return (
         <div

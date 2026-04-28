@@ -1,20 +1,111 @@
-import { FORMATIONS, TROOP_SUITS, TROOP_VALUES } from './constants.js';
+import { FORMATIONS, TROOP_SUITS, TROOP_VALUES, GAME_CONFIG } from './constants.js';
 
 /**
- * Evaluate a 3-card formation
+ * Evaluate a formation (3 or 4 cards depending on Mud)
+ * @param {Array} cards - Current cards at the flag
+ * @param {string} flagEnv - Environment (FOG, MUD, etc.)
  */
-export function evaluateFormation(cards) {
-    if (cards.length !== 3) return { type: FORMATIONS.RUBBLE, sum: 0 }; // 杂牌
+export function evaluateFormation(cards, flagEnv = 'NONE') {
+    const requiredSize = flagEnv === 'MUD' ? 4 : 3;
 
+    // If not full, it's garbage
+    if (cards.length < requiredSize) {
+        return { type: FORMATIONS.RUBBLE, sum: sumValues(cards.map(c => c.value || 0)), cards };
+    }
+
+    // Handle Wildcards (Morale Cards) — must resolve before any evaluation, including FOG
+    const wildcards = cards.filter(c => !!c.type);
+    if (wildcards.length > 0) {
+        return getBestWildcardCombo(cards, flagEnv);
+    }
+
+    // Fog: Only sum matters (no wildcards at this point)
+    if (flagEnv === 'FOG') {
+        const sum = sumValues(cards.map(c => c.value || 0));
+        return { type: FORMATIONS.RUBBLE, sum, cards, isFog: true };
+    }
+
+    // Standard logic
+    return calculateBasicType(cards);
+}
+
+/**
+ * Get the strongest combination by recursively assigning values to wildcards
+ */
+function getBestWildcardCombo(cards, flagEnv) {
+    const troops = cards.filter(c => !c.type);
+    const wildcards = cards.filter(c => !!c.type);
+
+    let best = { type: FORMATIONS.RUBBLE, sum: 0, cards };
+
+    const solve = (remainingWilds, currentAssignments) => {
+        if (remainingWilds.length === 0) {
+            const finalCards = [...troops, ...currentAssignments];
+
+            // FOG: only sum matters, skip formation calculation
+            let result;
+            if (flagEnv === 'FOG') {
+                const sum = sumValues(finalCards.map(c => c.value));
+                result = { type: FORMATIONS.RUBBLE, sum, cards: finalCards, isFog: true };
+            } else {
+                result = calculateBasicType(finalCards);
+            }
+
+            if (!best.type || result.type.strength > best.type.strength || (result.type.strength === best.type.strength && result.sum > best.sum)) {
+                best = { ...result, cards: finalCards };
+            }
+            return;
+        }
+
+        const wild = remainingWilds[0];
+        const nextWilds = remainingWilds.slice(1);
+
+        // Define valid options for this wildcard type
+        let validValues = TROOP_VALUES;
+        let validSuits = TROOP_SUITS;
+
+        if (wild.id === 'COMPANION_CAVALRY') {
+            validValues = [8]; // companion cavalry can only be 8
+        } else if (wild.id === 'SHIELD_BEARERS') {
+            validValues = [1, 2, 3]; // shield bearers can only be 1, 2, 3
+        }
+
+        // Wildcards may represent any valid troop identity, including
+        // one that duplicates an existing card (per official rules).
+        for (const v of validValues) {
+            for (const s of validSuits) {
+                solve(nextWilds, [...currentAssignments, { ...wild, value: v, suit: s }]);
+            }
+        }
+    };
+
+    solve(wildcards, []);
+    return best;
+}
+
+
+/**
+ * Basic non-wildcard formation calculation
+ */
+function calculateBasicType(cards) {
     const values = cards.map(c => c.value).sort((a, b) => a - b);
     const suits = cards.map(c => c.suit);
 
     const isSameSuit = suits.every(s => s === suits[0]); // 同花
-    const isSequence = (values[1] === values[0] + 1 && values[2] === values[1] + 1); // 顺子
-    const isSameValue = (values[0] === values[1] && values[1] === values[2]); // 三条
+
+    // Sequence check (supports 3 or 4 cards)
+    let isSequence = true; // 顺子
+    for (let i = 0; i < values.length - 1; i++) {
+        if (values[i + 1] !== values[i] + 1) {
+            isSequence = false;
+            break;
+        }
+    }
+
+    const isSameValue = values.every(v => v === values[0]); // 三条/四条
 
     if (isSameSuit && isSequence) return { type: FORMATIONS.WEDGE, sum: sumValues(values), cards }; // 同花顺
-    if (isSameValue) return { type: FORMATIONS.PHALANX, sum: sumValues(values), cards }; // 三条
+    if (isSameValue) return { type: FORMATIONS.PHALANX, sum: sumValues(values), cards }; // 三条/四条
     if (isSameSuit) return { type: FORMATIONS.BATTALION, sum: sumValues(values), cards }; // 同花
     if (isSequence) return { type: FORMATIONS.SKIRMISH, sum: sumValues(values), cards }; // 顺子
 
@@ -35,6 +126,7 @@ export function compareFormations(f1, f2, completedOrder) {
 
     // Tie-breaker: first to complete
     // In practice, this needs to be checked against the completedOrder array
+    // if f1 complete first, f1Index is smaller than f2Index
     const f1Index = completedOrder.indexOf(f1.playerId);
     const f2Index = completedOrder.indexOf(f2.playerId);
     return f2Index - f1Index;
@@ -43,108 +135,263 @@ export function compareFormations(f1, f2, completedOrder) {
 /**
  * Calculate the best possible formation an opponent can make
  * given their current cards and the pool of cards not in the deck.
+ * NOTE: Unplayed Tactic cards are ignored for proof logic per user request.
+ * 
+ * @param {Array} currentCards - The cards currently held by the opponent
+ * @param {Array} unusableCards - The cards that are not in the deck (played or discarded)
+ * @param {string} flagEnv - The environment of the flag
+ * @returns {Object} The best possible formation the opponent can make
  */
-export function getBestPossibleFormation(currentCards, unusableCards) {
-    if (currentCards.length >= 3) return evaluateFormation(currentCards);
+export function getBestPossibleFormation(currentCards, unusableCards, flagEnv = 'NONE') {
+    const requiredSize = flagEnv === 'MUD' ? GAME_CONFIG.CARDS_PER_FLAG_MUD : GAME_CONFIG.CARDS_PER_FLAG;
+    if (currentCards.length >= requiredSize) return evaluateFormation(currentCards, flagEnv);
 
-    const allCards = getAllCards();
+    // Filter out any Tactics cards from unusable pool to get pure Troop pool
+    const visibleTroops = unusableCards.filter(c => !c.type);
 
-    const unusableIds = new Set(unusableCards.map(c => c.id));
+    const allTroops = getAllCards(); // generate all troops
+    const unusableIds = new Set(visibleTroops.map(c => c.id));
     const currentIds = new Set(currentCards.map(c => c.id));
-    const available = allCards.filter(c => !unusableIds.has(c.id) && !currentIds.has(c.id));
 
-    // Internal helper to compare results
-    let best = { type: FORMATIONS.RUBBLE, sum: 0 };
-    const updateBest = (candidate) => {
-        if (compareFormations(candidate, best, []) > 0) {
-            best = candidate;
-        }
-    };
+    // Only Troops can be used for simulation
+    const availableTroops = allTroops.filter(c => !unusableIds.has(c.id) && !currentIds.has(c.id));
 
-    // 2. Exhaustive search based on missing cards
-    if (currentCards.length === 2) {
-        for (const c1 of available) {
-            updateBest(evaluateFormation([...currentCards, c1]));
-        }
-    } else if (currentCards.length === 1) {
-        for (let i = 0; i < available.length; i++) {
-            for (let j = i + 1; j < available.length; j++) {
-                updateBest(evaluateFormation([...currentCards, available[i], available[j]]));
+    const needed = requiredSize - currentCards.length;
+
+    // needed === 1 or 2: brute-force is fast enough
+    if (needed <= 2) {
+        let best = { type: FORMATIONS.RUBBLE, sum: 0 };
+        const updateBest = (candidate) => {
+            if (!best.type || compareFormations(candidate, best, []) > 0) best = candidate;
+        };
+
+        if (needed === 1) {
+            for (const c of availableTroops) {
+                updateBest(evaluateFormation([...currentCards, c], flagEnv));
             }
-        }
-    } else if (currentCards.length === 0) {
-        // Optimized check for empty slot:
-        // Strength 5: Wedge
-        for (let v = 10; v >= 3; v--) {
-            for (const suit of TROOP_SUITS) {
-                const id1 = `${suit}_${v}`, id2 = `${suit}_${v - 1}`, id3 = `${suit}_${v - 2}`;
-                if (!unusableIds.has(id1) && !unusableIds.has(id2) && !unusableIds.has(id3)) {
-                    return { 
-                        type: FORMATIONS.WEDGE, 
-                        sum: v + v - 1 + v - 2,
-                        cards: [
-                            { suit, value: v, id: id1 },
-                            { suit, value: v - 1, id: id2 },
-                            { suit, value: v - 2, id: id3 }
-                        ]
-                    };
+        } else {
+            for (let i = 0; i < availableTroops.length; i++) {
+                for (let j = i + 1; j < availableTroops.length; j++) {
+                    updateBest(evaluateFormation([...currentCards, availableTroops[i], availableTroops[j]], flagEnv));
                 }
             }
         }
-        // Strength 4: Phalanx
-        for (let v = 10; v >= 1; v--) {
-            const availableSuits = TROOP_SUITS.filter(suit => !unusableIds.has(`${suit}_${v}`));
-            if (availableSuits.length >= 3) {
-                return { 
-                    type: FORMATIONS.PHALANX, 
-                    sum: v * 3,
-                    cards: availableSuits.slice(0, 3).map(suit => ({ suit, value: v, id: `${suit}_${v}` }))
-                };
-            }
-        }
-        // Strength 3: Battalion
-        for (const suit of TROOP_SUITS) {
-            const suitAvailable = available.filter(c => c.suit === suit).sort((a, b) => b.value - a.value);
-            if (suitAvailable.length >= 3) {
-                updateBest({ 
-                    type: FORMATIONS.BATTALION, 
-                    sum: suitAvailable[0].value + suitAvailable[1].value + suitAvailable[2].value,
-                    cards: suitAvailable.slice(0, 3)
-                });
-            }
-        }
-        if (best.type.strength === FORMATIONS.BATTALION.strength) return best;
+        return best;
+    }
 
-        // Strength 2: Skirmish
-        for (let v = 10; v >= 3; v--) {
-            const s1 = TROOP_SUITS.find(s => !unusableIds.has(`${s}_${v}`));
-            const s2 = TROOP_SUITS.find(s => !unusableIds.has(`${s}_${v - 1}`));
-            const s3 = TROOP_SUITS.find(s => !unusableIds.has(`${s}_${v - 2}`));
-            
-            if (s1 && s2 && s3) {
-                return { 
-                    type: FORMATIONS.SKIRMISH, 
-                    sum: v + v - 1 + v - 2,
-                    cards: [
-                        { suit: s1, value: v, id: `${s1}_${v}` },
-                        { suit: s2, value: v - 1, id: `${s2}_${v - 1}` },
-                        { suit: s3, value: v - 2, id: `${s3}_${v - 2}` }
-                    ]
-                };
+    // needed >= 3 (normal empty flag, or MUD with 0-1 cards): use smart search
+    return findBestFromPool(currentCards, availableTroops, requiredSize, flagEnv);
+}
+
+/**
+ * Smart formation-priority search for large `needed` values (>= 3).
+ * Checks from strongest to weakest formation type, avoiding O(n^3+) brute-force.
+ *
+ * @param {Array} currentCards - Existing cards at the flag (may include wildcards)
+ * @param {Array} available - Pool of available troop cards to pick from
+ * @param {number} size - Required formation size (3 or 4)
+ * @param {string} env - Flag environment
+ */
+function findBestFromPool(currentCards, available, size, env) {
+    const needed = size - currentCards.length;
+
+    if (available.length < needed) {
+        return { type: FORMATIONS.RUBBLE, sum: 0, cards: [] };
+    }
+
+    // FOG: only sum matters — just pick highest values
+    if (env === 'FOG') {
+        const sorted = [...available].sort((a, b) => b.value - a.value);
+        const picked = sorted.slice(0, needed);
+        const all = [...currentCards, ...picked];
+        return { type: FORMATIONS.RUBBLE, sum: sumValues(all.map(c => c.value || 0)), cards: all, isFog: true };
+    }
+
+    // Separate existing troop cards from wildcards (morale cards)
+    const existingTroops = currentCards.filter(c => !c.type);
+    const numWilds = currentCards.length - existingTroops.length;
+
+    // Build indexes
+    const availBySuit = {};
+    for (const s of TROOP_SUITS) availBySuit[s] = new Set();
+    for (const c of available) availBySuit[c.suit].add(c.value);
+
+    // 1. WEDGE (straight flush) — check highest sum first
+    const wedge = findBestTypedFormation('WEDGE', existingTroops, numWilds, needed, availBySuit, size);
+    if (wedge) return wedge;
+
+    // 2. PHALANX (N of a kind)
+    const phalanx = findBestPhalanx(existingTroops, numWilds, needed, available, size);
+    if (phalanx) return phalanx;
+
+    // 3. BATTALION (flush)
+    const battalion = findBestTypedFormation('BATTALION', existingTroops, numWilds, needed, availBySuit, size);
+    if (battalion) return battalion;
+
+    // 4. SKIRMISH (straight)
+    const skirmish = findBestTypedFormation('SKIRMISH', existingTroops, numWilds, needed, availBySuit, size);
+    if (skirmish) return skirmish;
+
+    // 5. RUBBLE — pick highest value cards
+    const sorted = [...available].sort((a, b) => b.value - a.value);
+    const picked = sorted.slice(0, needed);
+    const all = [...currentCards, ...picked];
+    return { type: FORMATIONS.RUBBLE, sum: sumValues(all.map(c => c.value)), cards: all };
+}
+
+/**
+ * Check if a WEDGE, BATTALION, or SKIRMISH can be formed.
+ * - WEDGE: same suit + consecutive values
+ * - BATTALION: same suit + any values (maximize sum)
+ * - SKIRMISH: any suits + consecutive values
+ */
+function findBestTypedFormation(type, existingTroops, numWilds, needed, availBySuit, size) {
+    const needSameSuit = (type === 'WEDGE' || type === 'BATTALION');
+    const needConsecutive = (type === 'WEDGE' || type === 'SKIRMISH');
+
+    // If same-suit required and existing troops have mixed suits → impossible
+    if (needSameSuit && existingTroops.length > 1) {
+        const s = existingTroops[0].suit;
+        if (existingTroops.some(c => c.suit !== s)) return null;
+    }
+
+    // Determine which suits to try
+    const suitsToTry = (needSameSuit && existingTroops.length > 0)
+        ? [existingTroops[0].suit]
+        : TROOP_SUITS;
+
+    const existingVals = existingTroops.map(c => c.value);
+    let bestSum = -1;
+    let bestCards = null;
+
+    if (needConsecutive) {
+        // Try every consecutive window of `size` values
+        for (let start = 1; start <= 11 - size; start++) {
+            const window = [];
+            for (let v = start; v < start + size; v++) window.push(v);
+
+            // All existing troop values must fall within this window
+            if (existingVals.some(v => v < start || v >= start + size)) continue;
+
+            const existingSet = new Set(existingVals);
+            const gaps = window.filter(v => !existingSet.has(v));
+            // gaps.length = values we need to fill with wildcards + picks
+
+            if (needSameSuit) {
+                // WEDGE: each suit independently
+                for (const suit of suitsToTry) {
+                    const availInSuit = gaps.filter(v => availBySuit[suit].has(v)).length;
+                    const unavail = gaps.length - availInSuit;
+                    // Wildcards cover unavailable values; picks cover available values
+                    if (unavail > numWilds) continue;
+                    const picksNeeded = gaps.length - numWilds;
+                    if (picksNeeded > needed) continue;
+                    if (picksNeeded > availInSuit) continue;
+
+                    const sum = window.reduce((a, b) => a + b, 0);
+                    if (sum > bestSum) {
+                        bestSum = sum;
+                        bestCards = window.map(v => ({ suit, value: v }));
+                    }
+                }
+            } else {
+                // SKIRMISH: any suit per value, just need the values to exist somewhere
+                let fillable = 0;
+                for (const v of gaps) {
+                    const hasSuit = TROOP_SUITS.some(s => availBySuit[s].has(v));
+                    if (hasSuit) fillable++;
+                }
+                const unavail = gaps.length - fillable;
+                if (unavail > numWilds) continue;
+                const picksNeeded = gaps.length - numWilds;
+                if (picksNeeded > needed || picksNeeded > fillable) continue;
+
+                const sum = window.reduce((a, b) => a + b, 0);
+                if (sum > bestSum) {
+                    bestSum = sum;
+                    bestCards = window.map(v => ({ value: v }));
+                }
             }
         }
-        // Strength 1: Rubble
-        if (available.length >= 3) {
-            available.sort((a, b) => b.value - a.value);
-            return { 
-                type: FORMATIONS.RUBBLE, 
-                sum: available[0].value + available[1].value + available[2].value,
-                cards: available.slice(0, 3)
-            };
+    } else {
+        // BATTALION: same suit, any values — maximize sum
+        for (const suit of suitsToTry) {
+            // Existing troops of wrong suit can't be overridden
+            if (existingTroops.some(c => c.suit !== suit)) continue;
+
+            // Collect all values we can use in this suit: existing + available
+            const existValsInSuit = existingTroops.filter(c => c.suit === suit).map(c => c.value);
+            const availValsInSuit = [...availBySuit[suit]];
+
+            // Total cards of this suit we can place = existing troops + available picks + wildcards
+            const totalAvailValues = [...new Set([...existValsInSuit, ...availValsInSuit])];
+            totalAvailValues.sort((a, b) => b - a); // descending
+
+            if (totalAvailValues.length < size - numWilds) continue;
+            // With wildcards assigned max value (10), pick top values
+            const topVals = totalAvailValues.slice(0, size);
+            // Fill remaining with wildcard max values
+            while (topVals.length < size) topVals.push(10);
+            topVals.sort((a, b) => b - a);
+
+            // Verify: picks from available ≤ needed
+            const picksUsed = topVals.filter(v => !existValsInSuit.includes(v) && availValsInSuit.includes(v)).length;
+            if (picksUsed > needed) continue;
+
+            const sum = topVals.reduce((a, b) => a + b, 0);
+            if (sum > bestSum) {
+                bestSum = sum;
+                bestCards = topVals.map(v => ({ suit, value: v }));
+            }
         }
     }
 
-    return best;
+    if (bestCards) {
+        const formationType = type === 'WEDGE' ? FORMATIONS.WEDGE
+            : type === 'BATTALION' ? FORMATIONS.BATTALION
+                : FORMATIONS.SKIRMISH;
+        return { type: formationType, sum: bestSum, cards: bestCards };
+    }
+    return null;
+}
+
+/**
+ * Check if PHALANX (N of a kind) can be formed.
+ */
+function findBestPhalanx(existingTroops, numWilds, needed, available, size) {
+    // All existing troops must have the same value
+    if (existingTroops.length > 1) {
+        const v = existingTroops[0].value;
+        if (existingTroops.some(c => c.value !== v)) return null;
+    }
+
+    const lockedValue = existingTroops.length > 0 ? existingTroops[0].value : null;
+    const valuesToTry = lockedValue !== null ? [lockedValue] : TROOP_VALUES;
+
+    let bestSum = -1;
+    let bestCards = null;
+
+    for (const val of valuesToTry) {
+        const availCount = available.filter(c => c.value === val).length;
+        const existCount = existingTroops.filter(c => c.value === val).length;
+        const total = existCount + availCount + numWilds;
+
+        if (total < size) continue;
+
+        const picksNeeded = size - existCount - numWilds;
+        if (picksNeeded > needed || picksNeeded > availCount) continue;
+
+        const sum = val * size;
+        if (sum > bestSum) {
+            bestSum = sum;
+            bestCards = Array(size).fill(null).map(() => ({ value: val }));
+        }
+    }
+
+    if (bestCards) {
+        return { type: FORMATIONS.PHALANX, sum: bestSum, cards: bestCards };
+    }
+    return null;
 }
 
 /**
@@ -172,6 +419,8 @@ export function getAllCards() {
  */
 export function formatCard(card) {
     if (!card) return "NULL";
+    // Tactics cards have .name but no .suit/.value
+    if (card.type) return card.name || card.id;
     return `${card.suit} ${card.value}`;
 }
 

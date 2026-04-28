@@ -1,7 +1,7 @@
 import { XCircle, Home, RotateCcw, Users } from 'lucide-react';
 import { useDialog } from '@core/contexts/DialogContext';
 
-export function GameTopNav({ gameDef, roomId, isHost, onEndGame, onRestartGame, onBackToLobby, onToggleIntel }) {
+export function GameTopNav({ gameDef, roomId, isHost, onEndGame, onRestartGame, onBackToLobby, onToggleIntel, gameModeLabel }) {
     const { confirm } = useDialog();
 
     const handleEndGame = async () => {
@@ -34,6 +34,7 @@ export function GameTopNav({ gameDef, roomId, isHost, onEndGame, onRestartGame, 
                         </h1>
                         <div className="font-black text-[#8d7c67]/60 tracking-widest uppercase text-[8px] flex items-center gap-1.5 truncate">
                             <span>{gameDef?.name_en || ''}</span>
+                            {gameModeLabel && <span className="text-amber-600/80"> // {gameModeLabel}</span>}
                             <span className="opacity-40">// Room {roomId}</span>
                         </div>
                     </div>
@@ -68,7 +69,8 @@ export function GameTopNav({ gameDef, roomId, isHost, onEndGame, onRestartGame, 
                             <div className="text-[10px] text-[#8d7c67] font-black uppercase tracking-widest">{gameDef?.name_en || ''}</div>
                         </div>
                     </div>
-                    <div className="font-black text-[#8d7c67]/75 tracking-[0.1em] uppercase text-xs -mt-0.5 pl-2">
+                    <div className="font-black text-[#8d7c67]/75 tracking-[0.1em] uppercase text-xs -mt-0.5 pl-2 flex items-center">
+                        {gameModeLabel && <span className="text-amber-700/80 mr-2 flex items-center bg-[#f4ebd8] px-2 py-0.5 rounded shadow-sm border border-[#e8c070]/50">{gameModeLabel}</span>}
                         Room // {roomId}
                     </div>
                 </div>

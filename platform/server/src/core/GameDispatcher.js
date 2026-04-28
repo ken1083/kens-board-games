@@ -61,13 +61,13 @@ class GameDispatcher {
     //   - players: 参与游戏的玩家数组
     // 返回值：gameState - 游戏状态对象
     // ═══════════════════════════════════════════════════════════════════════════════════
-    initializeGame(gameType, players) {
+    initializeGame(gameType, players, roomData) {
         const engine = this.getGameEngine(gameType);
         if (!engine) {
             throw new Error(`Unknown game type: ${gameType}`);
         }
         // 调用引擎的 initializeGame 方法，返回初始化后的游戏状态
-        return engine.initializeGame(players);
+        return engine.initializeGame(players, roomData);
     }
 
     // ═══════════════════════════════════════════════════════════════════════════════════

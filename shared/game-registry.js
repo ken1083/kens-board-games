@@ -7,6 +7,9 @@ import { rules as battleLineRules } from '../games/battle-line/shared/rules.js';
 import marrakechSpec from '../games/marrakech/gameSpec.json' with { type: 'json' };
 import { rules as marrakechRules } from '../games/marrakech/shared/rules.js';
 
+import catanSpec from '../games/catan/gameSpec.json' with { type: 'json' };
+import { rules as catanRules } from '../games/catan/shared/rules.js';
+
 export const GAME_REGISTRY = [
     {
         // 展开基础信息与参数
@@ -50,6 +53,20 @@ export const GAME_REGISTRY = [
         },
 
         rules: battleLineRules,
+    },
+    {
+        ...catanSpec,
+        enabled: false,
+
+        backend: {
+            enginePath: '../games/catan/backend/engine.js'
+        },
+
+        frontend: {
+            componentPath: () => import('../games/catan/frontend/index.js')
+        },
+
+        rules: catanRules,
     }
 ];
 

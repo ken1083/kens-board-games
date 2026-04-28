@@ -68,6 +68,21 @@ function PlayerBadge({ player, isCurrentTurn }) {
                         </div>
                     ))}
                 </div>
+
+                {/* Tactics count indicator */}
+                {player.tacticsPlayed !== undefined && (
+                    <>
+                        {/* Vertical Divider */}
+                        <div className="w-[2px] h-8 bg-gradient-to-b from-transparent via-white/20 to-transparent" />
+
+                        <div className="flex flex-col items-center px-2 py-[2px]" style={{ color: player.color }}>
+                            <div className="text-[9px] font-bold uppercase tracking-widest leading-none mb-1 shadow-sm">Tactics</div>
+                            <div className="text-[12px] font-extrabold drop-shadow-[0_0_8px_rgba(98,41,159,0.4)] leading-none">
+                                {player.tacticsPlayed}
+                            </div>
+                        </div>
+                    </>
+                )}
             </div>
 
             {/* Right Expansion Line */}
@@ -146,11 +161,10 @@ export function Battlefield({
                                             />
                                         </div>
                                     ) : (
-                                        opponentCards.slice().reverse().map((card, slotIdx) => (
+                                        opponentCards.slice().map((card, slotIdx) => (
                                             <div
                                                 key={slotIdx}
-                                                className="h-7 transition-all translate-y-[-65px] hover:translate-y-[-64px]"
-                                                style={{ zIndex: 10 + slotIdx }}
+                                                className="h-7 transition-all translate-y-[-65px] hover:z-10"
                                             >
                                                 <Card card={card} isSmall />
                                             </div>
@@ -161,6 +175,15 @@ export function Battlefield({
 
                             {/* The Objective (Flag) - Center of the Line */}
                             <div className="relative group z-20 py-2">
+                                {flag.environment && flag.environment !== 'NONE' && (
+                                    <div className="absolute -top-12 left-1/2 -translate-x-1/2 z-30 animate-in fade-in zoom-in slide-in-from-top-4 duration-500 pointer-events-none">
+                                        <Card
+                                            card={{ type: 'ENVIRONMENT', id: flag.environment, name: flag.environment === 'FOG' ? '大雾' : '泥潭', roman: flag.environment === 'FOG' ? 'V' : 'VI' }}
+                                            isSmall
+                                            className="scale-[0.55] shadow-2xl ring-2 ring-purple-500/80 rounded-lg brightness-110"
+                                        />
+                                    </div>
+                                )}
                                 <Flag
                                     index={idx}
                                     status={flag.status}
@@ -190,8 +213,7 @@ export function Battlefield({
                                         myCards.map((card, slotIdx) => (
                                             <div
                                                 key={slotIdx}
-                                                className="h-7 transition-all translate-y-[-10px] hover:translate-y-[-14px]"
-                                                style={{ zIndex: 10 + slotIdx }}
+                                                className="h-7 transition-all translate-y-[-10px] hover:z-10"
                                             >
                                                 <Card card={card} isSmall />
                                             </div>

@@ -144,9 +144,9 @@ export default function Room() {
         setNewName('');
     };
 
-    const changeMaxPlayers = (maxPlayers) => {
+    const changeSetting = (key, value) => {
         if (isMeHost) {
-            socket.emit('CHANGE_SETTINGS', { maxPlayers: parseInt(maxPlayers) });
+            socket.emit('CHANGE_SETTINGS', { [key]: value });
         }
     };
 
@@ -379,7 +379,7 @@ export default function Room() {
                                 <select
                                     disabled={!isMeHost}  // 只有主持人可以修改
                                     value={room.settings.maxPlayers}
-                                    onChange={(e) => changeMaxPlayers(e.target.value)}
+                                    onChange={(e) => changeSetting('maxPlayers', parseInt(e.target.value))}
                                     className="w-full bg-neutral-50 px-4 py-3 rounded-xl border border-neutral-200 focus:outline-none focus:ring-2 focus:ring-blue-500/20 font-medium appearance-none disabled:opacity-60"
                                 >
                                     {/* 动态根据 gameSpec.json 生成可选人数范围 */}
@@ -400,9 +400,12 @@ export default function Room() {
                                 <label className="block text-sm font-bold text-neutral-700 mb-2">Game Mode</label>
                                 <select
                                     disabled={!isMeHost}  // 只有主持人可以修改
+                                    value={room.settings.mode || 'CLASSIC'}
+                                    onChange={(e) => changeSetting('mode', e.target.value)}
                                     className="w-full bg-neutral-50 px-4 py-3 rounded-xl border border-neutral-200 focus:outline-none focus:ring-2 focus:ring-blue-500/20 font-medium appearance-none disabled:opacity-60"
                                 >
-                                    <option value="normal">Classic</option>
+                                    <option value="CLASSIC">Classic Mode (经典)</option>
+                                    {gameDef?.id === 'battle_line' && <option value="TACTICS">Tactics Mode (包含技能卡)</option>}
                                 </select>
                             </div>
 

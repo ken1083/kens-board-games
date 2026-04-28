@@ -18,6 +18,7 @@ export function GameLayout({
     onSendChat,
     rules,
     themeThemeBg, // e.g. "bg-[#fdfaf6] text-[#5D4037]"
+    gameModeLabel, // New prop to display the mode
     
     // Configurable slots
     intelSlot,
@@ -71,6 +72,7 @@ export function GameLayout({
                     onBackToLobby={onBackToLobby}
                     onToggleIntel={() => setIsMobileIntelOpen(true)}
                     isIntelOpen={isMobileIntelOpen}
+                    gameModeLabel={gameModeLabel}
                 />
 
                 <div className="flex-1 overflow-y-auto px-4 py-2 md:p-6 flex flex-col items-center relative w-full h-full">
