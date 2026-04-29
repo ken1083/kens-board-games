@@ -14,7 +14,7 @@ export function evaluateFormation(cards, flagEnv = 'NONE') {
     }
 
     // Handle Wildcards (Morale Cards) — must resolve before any evaluation, including FOG
-    const wildcards = cards.filter(c => !!c.type);
+    const wildcards = cards.filter(c => c.type === 'MORALE');
     if (wildcards.length > 0) {
         return getBestWildcardCombo(cards, flagEnv);
     }
@@ -34,7 +34,19 @@ export function evaluateFormation(cards, flagEnv = 'NONE') {
  */
 function getBestWildcardCombo(cards, flagEnv) {
     const troops = cards.filter(c => !c.type);
-    const wildcards = cards.filter(c => !!c.type);
+    const wildcards = cards.filter(c => c.type === 'MORALE');
+
+    // FOG fast-path: just assign max value each wild can take
+    if (flagEnv === 'FOG') {
+        const maxedCards = cards.map(c => {
+            if (!c.type) return c;
+            if (c.id === 'COMPANION_CAVALRY') return { ...c, value: 8 };
+            if (c.id === 'SHIELD_BEARERS') return { ...c, value: 3 };
+            return { ...c, value: 10 }; // Alexander / Darius
+        });
+        const sum = sumValues(maxedCards.map(c => c.value));
+        return { type: FORMATIONS.RUBBLE, sum, cards: maxedCards, isFog: true };
+    }
 
     let best = { type: FORMATIONS.RUBBLE, sum: 0, cards };
 
@@ -51,7 +63,7 @@ function getBestWildcardCombo(cards, flagEnv) {
                 result = calculateBasicType(finalCards);
             }
 
-            if (!best.type || result.type.strength > best.type.strength || (result.type.strength === best.type.strength && result.sum > best.sum)) {
+            if (result.type.strength > best.type.strength || (result.type.strength === best.type.strength && result.sum > best.sum)) {
                 best = { ...result, cards: finalCards };
             }
             return;
@@ -125,10 +137,12 @@ export function compareFormations(f1, f2, completedOrder) {
     }
 
     // Tie-breaker: first to complete
-    // In practice, this needs to be checked against the completedOrder array
     // if f1 complete first, f1Index is smaller than f2Index
     const f1Index = completedOrder.indexOf(f1.playerId);
     const f2Index = completedOrder.indexOf(f2.playerId);
+    if (f1Index === -1 && f2Index === -1) return 0;
+    if (f1Index === -1) return -1; // f1 not completed, f2 wins
+    if (f2Index === -1) return 1;  // f2 not completed, f1 wins
     return f2Index - f1Index;
 }
 
@@ -209,7 +223,7 @@ function findBestFromPool(currentCards, available, size, env) {
 
     // Separate existing troop cards from wildcards (morale cards)
     const existingTroops = currentCards.filter(c => !c.type);
-    const numWilds = currentCards.length - existingTroops.length;
+    const wildcards = currentCards.filter(c => c.type === 'MORALE');
 
     // Build indexes
     const availBySuit = {};
@@ -217,19 +231,19 @@ function findBestFromPool(currentCards, available, size, env) {
     for (const c of available) availBySuit[c.suit].add(c.value);
 
     // 1. WEDGE (straight flush) — check highest sum first
-    const wedge = findBestTypedFormation('WEDGE', existingTroops, numWilds, needed, availBySuit, size);
+    const wedge = findBestTypedFormation('WEDGE', existingTroops, wildcards, needed, availBySuit, size);
     if (wedge) return wedge;
 
     // 2. PHALANX (N of a kind)
-    const phalanx = findBestPhalanx(existingTroops, numWilds, needed, available, size);
+    const phalanx = findBestPhalanx(existingTroops, wildcards, needed, available, size);
     if (phalanx) return phalanx;
 
     // 3. BATTALION (flush)
-    const battalion = findBestTypedFormation('BATTALION', existingTroops, numWilds, needed, availBySuit, size);
+    const battalion = findBestTypedFormation('BATTALION', existingTroops, wildcards, needed, availBySuit, size);
     if (battalion) return battalion;
 
     // 4. SKIRMISH (straight)
-    const skirmish = findBestTypedFormation('SKIRMISH', existingTroops, numWilds, needed, availBySuit, size);
+    const skirmish = findBestTypedFormation('SKIRMISH', existingTroops, wildcards, needed, availBySuit, size);
     if (skirmish) return skirmish;
 
     // 5. RUBBLE — pick highest value cards
@@ -240,12 +254,60 @@ function findBestFromPool(currentCards, available, size, env) {
 }
 
 /**
+ * Get valid values for a wildcard based on its identity.
+ */
+function getWildValidValues(wild) {
+    if (wild.id === 'COMPANION_CAVALRY') return [8];
+    if (wild.id === 'SHIELD_BEARERS') return [1, 2, 3];
+    return TROOP_VALUES; // Alexander, Darius — any value 1-10
+}
+
+/**
+ * Check if wildcards can cover all mandatory values (bipartite matching).
+ * With max 2 wildcards this is trivially small.
+ */
+function canWildsCoverAll(wildcards, values) {
+    if (values.length === 0) return true;
+    if (values.length > wildcards.length) return false;
+    // Try assigning first value to each capable wild, recurse
+    const [first, ...rest] = values;
+    for (let i = 0; i < wildcards.length; i++) {
+        // try to use i-th wild to cover the first value
+        if (getWildValidValues(wildcards[i]).includes(first)) {
+            // try to use remaining wilds to cover the rest of the values
+            const remaining = [...wildcards.slice(0, i), ...wildcards.slice(i + 1)];
+            if (canWildsCoverAll(remaining, rest)) return true;
+        }
+    }
+    return false;
+}
+
+/**
+ * Max number of gap values wildcards can cover (bipartite max-matching).
+ */
+function maxWildcardCoverage(wildcards, gapValues) {
+    if (wildcards.length === 0 || gapValues.length === 0) return 0;
+    const [wild, ...restWilds] = wildcards;
+    const validVals = getWildValidValues(wild);
+    // Option: skip this wild
+    let best = maxWildcardCoverage(restWilds, gapValues);
+    // Option: assign to each coverable gap
+    for (let i = 0; i < gapValues.length; i++) {
+        if (validVals.includes(gapValues[i])) {
+            const remaining = [...gapValues.slice(0, i), ...gapValues.slice(i + 1)];
+            best = Math.max(best, 1 + maxWildcardCoverage(restWilds, remaining));
+        }
+    }
+    return best;
+}
+
+/**
  * Check if a WEDGE, BATTALION, or SKIRMISH can be formed.
  * - WEDGE: same suit + consecutive values
  * - BATTALION: same suit + any values (maximize sum)
  * - SKIRMISH: any suits + consecutive values
  */
-function findBestTypedFormation(type, existingTroops, numWilds, needed, availBySuit, size) {
+function findBestTypedFormation(type, existingTroops, wildcards, needed, availBySuit, size) {
     const needSameSuit = (type === 'WEDGE' || type === 'BATTALION');
     const needConsecutive = (type === 'WEDGE' || type === 'SKIRMISH');
 
@@ -275,18 +337,20 @@ function findBestTypedFormation(type, existingTroops, numWilds, needed, availByS
 
             const existingSet = new Set(existingVals);
             const gaps = window.filter(v => !existingSet.has(v));
-            // gaps.length = values we need to fill with wildcards + picks
+            // gaps.length = values we need to fill with wildcards + picks to fulfill the formation
 
             if (needSameSuit) {
                 // WEDGE: each suit independently
                 for (const suit of suitsToTry) {
-                    const availInSuit = gaps.filter(v => availBySuit[suit].has(v)).length;
-                    const unavail = gaps.length - availInSuit;
-                    // Wildcards cover unavailable values; picks cover available values
-                    if (unavail > numWilds) continue;
-                    const picksNeeded = gaps.length - numWilds;
+                    const unavailGaps = gaps.filter(v => !availBySuit[suit].has(v));
+                    const availGaps = gaps.filter(v => availBySuit[suit].has(v));
+                    // All unavailable gaps must be coverable by wildcards
+                    if (!canWildsCoverAll(wildcards, unavailGaps)) continue;
+                    // Max gaps wildcards can cover (including avail ones)
+                    const wildsCovered = maxWildcardCoverage(wildcards, gaps);
+                    const picksNeeded = gaps.length - wildsCovered;
                     if (picksNeeded > needed) continue;
-                    if (picksNeeded > availInSuit) continue;
+                    if (picksNeeded > availGaps.length) continue;
 
                     const sum = window.reduce((a, b) => a + b, 0);
                     if (sum > bestSum) {
@@ -296,15 +360,12 @@ function findBestTypedFormation(type, existingTroops, numWilds, needed, availByS
                 }
             } else {
                 // SKIRMISH: any suit per value, just need the values to exist somewhere
-                let fillable = 0;
-                for (const v of gaps) {
-                    const hasSuit = TROOP_SUITS.some(s => availBySuit[s].has(v));
-                    if (hasSuit) fillable++;
-                }
-                const unavail = gaps.length - fillable;
-                if (unavail > numWilds) continue;
-                const picksNeeded = gaps.length - numWilds;
-                if (picksNeeded > needed || picksNeeded > fillable) continue;
+                const unavailGaps = gaps.filter(v => !TROOP_SUITS.some(s => availBySuit[s].has(v)));
+                const fillableGaps = gaps.filter(v => TROOP_SUITS.some(s => availBySuit[s].has(v)));
+                if (!canWildsCoverAll(wildcards, unavailGaps)) continue;
+                const wildsCovered = maxWildcardCoverage(wildcards, gaps);
+                const picksNeeded = gaps.length - wildsCovered;
+                if (picksNeeded > needed || picksNeeded > fillableGaps.length) continue;
 
                 const sum = window.reduce((a, b) => a + b, 0);
                 if (sum > bestSum) {
@@ -327,11 +388,20 @@ function findBestTypedFormation(type, existingTroops, numWilds, needed, availByS
             const totalAvailValues = [...new Set([...existValsInSuit, ...availValsInSuit])];
             totalAvailValues.sort((a, b) => b - a); // descending
 
-            if (totalAvailValues.length < size - numWilds) continue;
-            // With wildcards assigned max value (10), pick top values
+            // Wildcards fill remaining slots with their max possible values
+            const wildMaxVals = wildcards.map(w => {
+                const vals = getWildValidValues(w);
+                return vals[vals.length - 1]; // max value this wild can take
+            }).sort((a, b) => b - a);
+
+            if (totalAvailValues.length + wildMaxVals.length < size) continue;
             const topVals = totalAvailValues.slice(0, size);
-            // Fill remaining with wildcard max values
-            while (topVals.length < size) topVals.push(10);
+            // Fill remaining with actual wildcard max values
+            let wildIdx = 0;
+            while (topVals.length < size && wildIdx < wildMaxVals.length) {
+                topVals.push(wildMaxVals[wildIdx++]);
+            }
+            if (topVals.length < size) continue;
             topVals.sort((a, b) => b - a);
 
             // Verify: picks from available ≤ needed
@@ -358,7 +428,7 @@ function findBestTypedFormation(type, existingTroops, numWilds, needed, availByS
 /**
  * Check if PHALANX (N of a kind) can be formed.
  */
-function findBestPhalanx(existingTroops, numWilds, needed, available, size) {
+function findBestPhalanx(existingTroops, wildcards, needed, available, size) {
     // All existing troops must have the same value
     if (existingTroops.length > 1) {
         const v = existingTroops[0].value;
@@ -374,11 +444,13 @@ function findBestPhalanx(existingTroops, numWilds, needed, available, size) {
     for (const val of valuesToTry) {
         const availCount = available.filter(c => c.value === val).length;
         const existCount = existingTroops.filter(c => c.value === val).length;
-        const total = existCount + availCount + numWilds;
+        // Count only wildcards that can represent this value
+        const usableWilds = wildcards.filter(w => getWildValidValues(w).includes(val)).length;
+        const total = existCount + availCount + usableWilds;
 
         if (total < size) continue;
 
-        const picksNeeded = size - existCount - numWilds;
+        const picksNeeded = size - existCount - usableWilds;
         if (picksNeeded > needed || picksNeeded > availCount) continue;
 
         const sum = val * size;

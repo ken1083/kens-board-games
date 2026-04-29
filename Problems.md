@@ -6,7 +6,7 @@
 
 # 🟠 High Priority - Essential Gameplay
 
-***Currently no issue***
+1. for battle line game, when getting opponent best formation, for phalanx, it will return undefined for suit, for instance, "undefined 10, undefined 10, undefined 10". it doesn't look good. We should use the actual suit name instead.
 
 ---
 

@@ -42,7 +42,7 @@ class BattleLineEngine {
                 [players[1].playerId]: []
             },
             claimedBy: null,
-            completedOrder: [] // Tracks who finished their 3-card formation first
+            completedOrder: [] // Tracks who finished their formation first (3 or 4 cards)
         }));
 
         // Random starting player
@@ -87,6 +87,11 @@ class BattleLineEngine {
             case ACTION_TYPES.CLAIM_FLAG:
                 if (gameState.subPhase !== 'CLAIMING') return { error: '请先出牌后再申领旗帜' };
                 return this.handleClaimFlag(gameState, socketId, action.payload);
+            case ACTION_TYPES.PLAY_GUILE:
+                if (gameState.subPhase !== 'PLAYING') return { error: '本回合已出牌' };
+                return this.handlePlayGuile(gameState, socketId, action.payload);
+            case ACTION_TYPES.RESOLVE_GUILE:
+                return this.handleResolveGuile(gameState, socketId, action.payload);
             case ACTION_TYPES.END_TURN:
                 if (gameState.subPhase !== 'CLAIMING') return { error: '请先出牌后再结束回合' };
                 return this.handleEndTurn(gameState, socketId);
@@ -111,8 +116,12 @@ class BattleLineEngine {
         const isTactics = !!playedCard.type;
         const isLeader = playedCard.id === 'ALEXANDER' || playedCard.id === 'DARIUS';
         const isEnvironment = playedCard.type === TACTICS_TYPES.ENVIRONMENT;
+        const isGuile = playedCard.type === TACTICS_TYPES.GUILE;
 
-        if (!isEnvironment && flag.cards[socketId].length >= GAME_CONFIG.CARDS_PER_FLAG) {
+        if (isGuile) return { error: '请使用正确的操作类型打出诡计卡' };
+
+        const currentLimit = this.getEffectiveEnv(flag) === FLAG_ENVIRONMENT.MUD ? GAME_CONFIG.CARDS_PER_FLAG_MUD : GAME_CONFIG.CARDS_PER_FLAG;
+        if (!isEnvironment && flag.cards[socketId].length >= currentLimit) {
             return { error: '该旗帜已满' };
         }
 
@@ -129,7 +138,7 @@ class BattleLineEngine {
         }
 
         // Environment placement rule
-        if (isEnvironment && flag.environment !== 'NONE') {
+        if (isEnvironment && this.getEffectiveEnv(flag) !== FLAG_ENVIRONMENT.NONE) {
             return { error: '该战场已存在环境效果，无法叠加。' };
         }
 
@@ -138,6 +147,10 @@ class BattleLineEngine {
 
         if (isEnvironment) {
             flag.environment = playedCard.id;
+            // If MUD is played, existing 3-card completions are no longer valid
+            if (this.getEffectiveEnv(flag) === FLAG_ENVIRONMENT.MUD) {
+                flag.completedOrder = [];
+            }
         } else {
             flag.cards[socketId].push(playedCard);
         }
@@ -172,7 +185,8 @@ class BattleLineEngine {
         }
 
         // 2. Track completion order
-        if (flag.cards[socketId].length === GAME_CONFIG.CARDS_PER_FLAG) {
+        const completionSize = this.getEffectiveEnv(flag) === FLAG_ENVIRONMENT.MUD ? GAME_CONFIG.CARDS_PER_FLAG_MUD : GAME_CONFIG.CARDS_PER_FLAG;
+        if (flag.cards[socketId].length === completionSize && !flag.completedOrder.includes(socketId)) {
             flag.completedOrder.push(socketId);
         }
 
@@ -181,10 +195,10 @@ class BattleLineEngine {
         // 4. Check for automatic claim if both sides are full
         let autoClaimed = false;
         if (!isEnvironment &&
-            flag.cards[socketId].length === GAME_CONFIG.CARDS_PER_FLAG &&
-            flag.cards[opponentId].length === GAME_CONFIG.CARDS_PER_FLAG) {
+            flag.cards[socketId].length === completionSize &&
+            flag.cards[opponentId].length === completionSize) {
 
-            const flagEnv = flag.environment ? (flag.environment.includes('FOG') ? 'FOG' : (flag.environment.includes('MUD') ? 'MUD' : 'NONE')) : 'NONE';
+            const flagEnv = this.getEffectiveEnv(flag);
             const myFormation = evaluateFormation(flag.cards[socketId], flagEnv);
             const oppFormation = evaluateFormation(flag.cards[opponentId], flagEnv);
 
@@ -208,10 +222,11 @@ class BattleLineEngine {
         }
 
         // 5. Transition to claiming phase or drawing phase
-        const hasCardsToDraw = (gameState.troopDeck.length > 0) || (gameState.tacticsDeck?.length > 0);
+        const troopCount = gameState.troopDeck?.length || 0;
+        const tacticsCount = gameState.tacticsDeck?.length || 0;
         const deployMsg = `${player.name} 在战场 ${flagIndex + 1} 部署了 ${playedCard.suit ? playedCard.suit + ' ' + playedCard.value : playedCard.name}。`;
 
-        if (gameState.mode === GAME_MODES.CLASSIC && gameState.troopDeck.length > 0) {
+        if (gameState.mode === GAME_MODES.CLASSIC && troopCount > 0) {
             // Auto-draw for Classic mode
             const drawnCard = gameState.troopDeck.pop();
             player.hand.push(drawnCard);
@@ -219,12 +234,23 @@ class BattleLineEngine {
             if (!autoClaimed) {
                 gameState.message = `${deployMsg}。现在可以申领旗帜或结束回合。`;
             }
-        } else if (hasCardsToDraw) {
+        } else if (troopCount > 0 && tacticsCount > 0) {
+            // Both decks available, let player choose
             gameState.subPhase = 'DRAWING';
             if (!autoClaimed) {
                 gameState.message = `${deployMsg}请选择一个牌库补充一张手牌。`;
             }
+        } else if (troopCount > 0 || tacticsCount > 0) {
+            // Only one deck available, auto-draw
+            const deck = troopCount > 0 ? gameState.troopDeck : gameState.tacticsDeck;
+            const deckName = troopCount > 0 ? '部队牌库' : '技能牌库';
+            player.hand.push(deck.pop());
+            gameState.subPhase = 'CLAIMING';
+            if (!autoClaimed) {
+                gameState.message = `${deployMsg}${player.name} 从${deckName}自动补充了手牌。现在可以申领旗帜或结束回合。`;
+            }
         } else {
+            // Both decks empty
             gameState.subPhase = 'CLAIMING';
             if (!autoClaimed) {
                 gameState.message = `${deployMsg}牌库已空。现在可以申领旗帜或结束回合。`;
@@ -257,10 +283,169 @@ class BattleLineEngine {
      * Check if a player has any legal moves to play a card
      */
     canPlayerPlay(gameState, socketId) {
-        return gameState.flags.some((flag, index) => {
-            return flag.status === FLAG_STATUS.UNCLAIMED &&
-                flag.cards[socketId].length < GAME_CONFIG.CARDS_PER_FLAG;
+        const player = gameState.players[socketId];
+        const opponentId = Object.keys(gameState.players).find(id => id !== socketId);
+        const opponent = gameState.players[opponentId];
+
+        const hasEnvCard = player.hand.some(c => c.type === TACTICS_TYPES.ENVIRONMENT);
+        const hasGuileCard = player.hand.some(c => c.type === TACTICS_TYPES.GUILE);
+        const hasTroopOrMorale = player.hand.some(c => !c.type || c.type === TACTICS_TYPES.MORALE);
+        const canPlayTactics = player.tacticsPlayed <= opponent.tacticsPlayed;
+
+        // 1. Can play Guile cards?
+        if (canPlayTactics && hasGuileCard) return true;
+
+        // 2. Can play placement cards?
+        return gameState.flags.some((flag) => {
+            if (flag.status !== FLAG_STATUS.UNCLAIMED) return false;
+
+            const env = this.getEffectiveEnv(flag);
+            const limit = env === FLAG_ENVIRONMENT.MUD ? GAME_CONFIG.CARDS_PER_FLAG_MUD : GAME_CONFIG.CARDS_PER_FLAG;
+
+            // Room for troop/morale
+            if (hasTroopOrMorale) {
+                // If the troop-forming cards are wildcards, they must follow tactics limit and single-leader rule
+                const hasNormalTroop = player.hand.some(c => !c.type);
+                const playableMorale = player.hand.some(c => {
+                    if (c.type !== TACTICS_TYPES.MORALE) return false;
+                    const isLeader = c.id === 'ALEXANDER' || c.id === 'DARIUS';
+                    return canPlayTactics && !(isLeader && player.usedLeader);
+                });
+
+                if (flag.cards[socketId].length < limit) {
+                    if (hasNormalTroop || playableMorale) return true;
+                }
+            }
+
+            // Room for environment
+            if (canPlayTactics && hasEnvCard && env === FLAG_ENVIRONMENT.NONE) return true;
+
+            return false;
         });
+    }
+
+    /**
+     * Handle playing a guile tactic card
+     */
+    handlePlayGuile(gameState, socketId, { cardIndex }) {
+        const player = gameState.players[socketId];
+        const playedCard = player.hand[cardIndex];
+
+        if (!playedCard || playedCard.type !== TACTICS_TYPES.GUILE) {
+            return { error: '无效卡牌' };
+        }
+
+        // Tactics Limitation Rule
+        const opponentId = Object.keys(gameState.players).find(id => id !== socketId);
+        const opponent = gameState.players[opponentId];
+        if (player.tacticsPlayed > opponent.tacticsPlayed) {
+            return { error: '你打出的技能卡数量不能超过对手 1 张以上。' };
+        }
+
+        // Remove card from hand
+        player.hand.splice(cardIndex, 1);
+        player.tacticsPlayed++;
+
+        const deployMsg = `${player.name} 使用了诡计卡：${playedCard.name}。`;
+
+        if (playedCard.id === 'SCOUT') {
+            gameState.subPhase = 'RESOLVING_GUILE';
+            gameState.guileAction = {
+                type: 'SCOUT',
+                step: 'DRAWING',
+                drawn: []
+            };
+            gameState.message = `${deployMsg} 请从任意牌库中抽取共 3 张牌。`;
+            return { success: true };
+        }
+
+        return { error: '该功能暂未开放' };
+    }
+
+    /**
+     * Handle resolution steps for guile cards (e.g. Scout drawing/returning)
+     */
+    handleResolveGuile(gameState, socketId, payload) {
+        if (gameState.subPhase !== 'RESOLVING_GUILE') return { error: '当前不在结算诡计卡过程中' };
+        if (gameState.turn !== socketId) return { error: '不是你的回合' };
+
+        const action = gameState.guileAction;
+        if (!action) return { error: '没有正在进行的诡计卡结算' };
+
+        if (action.type === 'SCOUT') {
+            return this.handleScoutResolution(gameState, socketId, payload);
+        }
+
+        return { error: '未知的诡计卡结算类型' };
+    }
+
+    handleScoutResolution(gameState, socketId, payload) {
+        const player = gameState.players[socketId];
+        const action = gameState.guileAction;
+
+        if (action.step === 'DRAWING') {
+            const { troop: troopCount, tactics: tacticsCount } = payload.drawSet || {};
+
+            if (troopCount === undefined || tacticsCount === undefined) return { error: '抽牌方案无效' };
+            if (troopCount + tacticsCount === 0) return { error: '请选择抽牌方案' };
+
+            // Draw Troops
+            for (let i = 0; i < troopCount; i++) {
+                if (gameState.troopDeck.length > 0) {
+                    action.drawn.push(gameState.troopDeck.pop());
+                }
+            }
+
+            // Draw Tactics
+            for (let i = 0; i < tacticsCount; i++) {
+                if (gameState.tacticsDeck && gameState.tacticsDeck.length > 0) {
+                    action.drawn.push(gameState.tacticsDeck.pop());
+                }
+            }
+
+            action.step = 'KEEPING';
+            gameState.message = `侦查：请 ${player.name} 从抽到的 ${action.drawn.length} 张牌中选择 1 张保留。`;
+            return { success: true };
+        }
+
+        if (action.step === 'KEEPING') {
+            const { keepIndex } = payload;
+            const keptCard = action.drawn[keepIndex];
+
+            if (!keptCard) return { error: '选择无效' };
+
+            // Add kept card to hand
+            player.hand.push(keptCard);
+
+            // Put others back to top of respective decks
+            // Important: iterate in reverse to preserve original relative order
+            for (let i = action.drawn.length - 1; i >= 0; i--) {
+                if (i === keepIndex) continue;
+
+                const card = action.drawn[i];
+                // If it has a suit, it's a troop card
+                if (card.suit) {
+                    gameState.troopDeck.push(card);
+                } else {
+                    gameState.tacticsDeck.push(card);
+                }
+            }
+
+            // Finish guile resolution
+            gameState.subPhase = 'CLAIMING';
+            delete gameState.guileAction;
+            gameState.message = `${player.name} 完成了侦查。现在可以申领旗帜或结束回合。`;
+            return { success: true };
+        }
+
+        return { error: '无效的侦查步骤' };
+    }
+
+    getEffectiveEnv(flag) {
+        if (!flag.environment || flag.environment === FLAG_ENVIRONMENT.NONE) return FLAG_ENVIRONMENT.NONE;
+        if (flag.environment.includes(FLAG_ENVIRONMENT.FOG)) return FLAG_ENVIRONMENT.FOG;
+        if (flag.environment.includes(FLAG_ENVIRONMENT.MUD)) return FLAG_ENVIRONMENT.MUD;
+        return FLAG_ENVIRONMENT.NONE;
     }
 
     /**
@@ -282,21 +467,31 @@ class BattleLineEngine {
         const discardedCard = player.hand.splice(cardIndex, 1)[0];
         gameState.discardPile.push(discardedCard);
 
-        // 3. Draw a card - now handled in drawing phase
-        const hasCardsToDraw = (gameState.troopDeck.length > 0) || (gameState.tacticsDeck?.length > 0);
+        // 3. Draw a card
+        const troopCount = gameState.troopDeck?.length || 0;
+        const tacticsCount = gameState.tacticsDeck?.length || 0;
+        const discardMsg = `${player.name} 因无法放牌，丢弃了 ${discardedCard.suit ? discardedCard.suit + ' ' + discardedCard.value : discardedCard.name} 到弃牌堆。`;
 
-        if (gameState.mode === GAME_MODES.CLASSIC && gameState.troopDeck.length > 0) {
+        if (gameState.mode === GAME_MODES.CLASSIC && troopCount > 0) {
             // Auto-draw for Classic mode
-            const drawnCard = gameState.troopDeck.pop();
-            player.hand.push(drawnCard);
+            player.hand.push(gameState.troopDeck.pop());
             gameState.subPhase = 'CLAIMING';
-            gameState.message = `${player.name} 因无法放牌，丢弃了 ${discardedCard.suit ? discardedCard.suit + ' ' + discardedCard.value : discardedCard.name} 到弃牌堆。现在可以申领旗帜或结束回合。`;
-        } else if (hasCardsToDraw) {
+            gameState.message = `${discardMsg}现在可以申领旗帜或结束回合。`;
+        } else if (troopCount > 0 && tacticsCount > 0) {
+            // Both decks available
             gameState.subPhase = 'DRAWING';
-            gameState.message = `${player.name} 因无法放牌，丢弃了 ${discardedCard.suit ? discardedCard.suit + ' ' + discardedCard.value : discardedCard.name} 到弃牌堆。请补充一张手牌。`;
-        } else {
+            gameState.message = `${discardMsg}请从任意牌库补一张牌。`;
+        } else if (troopCount > 0 || tacticsCount > 0) {
+            // Only one deck available
+            const deck = troopCount > 0 ? gameState.troopDeck : gameState.tacticsDeck;
+            const deckName = troopCount > 0 ? '部队' : '技能';
+            player.hand.push(deck.pop());
             gameState.subPhase = 'CLAIMING';
-            gameState.message = `${player.name} 因无法放牌，丢弃了 ${discardedCard.suit ? discardedCard.suit + ' ' + discardedCard.value : discardedCard.name} 到弃牌堆。现在可以申领旗帜或结束回合。`;
+            gameState.message = `${discardMsg}已自动从${deckName}牌库补全手牌。现在可以申领旗帜或结束回合。`;
+        } else {
+            // Both decks empty
+            gameState.subPhase = 'CLAIMING';
+            gameState.message = `${discardMsg}牌库已空。现在可以申领旗帜或结束回合。`;
         }
 
         return { success: true };
@@ -327,7 +522,7 @@ class BattleLineEngine {
 
         const opponentId = Object.keys(gameState.players).find(id => id !== socketId);
 
-        const flagEnv = flag.environment ? (flag.environment.includes('FOG') ? 'FOG' : (flag.environment.includes('MUD') ? 'MUD' : 'NONE')) : 'NONE';
+        const flagEnv = this.getEffectiveEnv(flag);
 
         const myCards = flag.cards[socketId];
         const oppCards = flag.cards[opponentId];

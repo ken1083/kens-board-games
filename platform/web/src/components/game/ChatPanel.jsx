@@ -9,6 +9,12 @@ export function ChatPanel({ chatLog, chatContainerRef, onSendChat }) {
         if (chatInput.trim()) {
             onSendChat(chatInput);
             setChatInput('');
+            // Reset height for the textarea
+            const container = e.target.closest('div');
+            const textarea = container?.querySelector('textarea');
+            if (textarea) {
+                textarea.style.height = '42px';
+            }
         }
     };
 
@@ -28,16 +34,38 @@ export function ChatPanel({ chatLog, chatContainerRef, onSendChat }) {
                         ) : (
                             <div className="bg-neutral-50 border border-neutral-100 rounded-2xl p-3 shadow-sm">
                                 <div className="text-xs font-bold text-neutral-500 mb-1">{msg.sender}</div>
-                                <div className="text-neutral-700 text-sm leading-relaxed">{msg.text}</div>
+                                <div className="text-neutral-700 text-sm leading-relaxed whitespace-pre-wrap">{msg.text}</div>
                             </div>
                         )}
                     </div>
                 ))}
             </div>
-            <form onSubmit={sendChat} className="flex gap-2 p-4 pt-1 border-t border-neutral-100/60 shrink-0">
-                <input type="text" value={chatInput} onChange={(e) => setChatInput(e.target.value)} placeholder="输入消息..." className="flex-1 px-3 py-2.5 bg-white border border-neutral-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500/20 text-sm shadow-sm" />
-                <button type="submit" className="p-2.5 bg-blue-600 text-white rounded-xl hover:bg-blue-700 shadow-sm transition-colors"><Send size={18} /></button>
-            </form>
+            <div className="flex items-end gap-2 p-4 pt-1 border-t border-neutral-100/60 shrink-0">
+                <textarea
+                    value={chatInput}
+                    onChange={(e) => setChatInput(e.target.value)}
+                    onKeyDown={(e) => {
+                        if (e.key === 'Enter' && !e.shiftKey) {
+                            e.preventDefault();
+                            sendChat(e);
+                        }
+                    }}
+                    onInput={(e) => {
+                        e.target.style.height = 'auto';
+                        e.target.style.height = `${Math.min(e.target.scrollHeight, 100)}px`;
+                    }}
+                    placeholder="输入消息..."
+                    rows={1}
+                    style={{ height: '42px' }}
+                    className="flex-1 px-3 py-2.5 bg-white border border-neutral-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500/20 text-sm shadow-sm resize-none max-h-[135px] overflow-y-auto transition-[height] duration-200"
+                />
+                <button
+                    onClick={sendChat}
+                    className="p-2.5 bg-blue-600 text-white rounded-xl hover:bg-blue-700 shadow-sm transition-colors"
+                >
+                    <Send size={18} />
+                </button>
+            </div>
         </div>
     );
 }
