@@ -5,7 +5,7 @@ import { FLAG_STATUS, GAME_CONFIG } from '@games/battle-line/shared/constants';
 import { Swords, Trash } from 'lucide-react';
 import cardBack from '../assets/CardBack.svg';
 
-function PlayerBadge({ player, isCurrentTurn }) {
+function PlayerBadge({ player, isCurrentTurn, isTacticsMode }) {
     const totalChances = GAME_CONFIG.CLAIM_CHANCES || 3;
     const chances = player.claimChances;
 
@@ -70,7 +70,7 @@ function PlayerBadge({ player, isCurrentTurn }) {
                 </div>
 
                 {/* Tactics count indicator */}
-                {player.tacticsPlayed !== undefined && (
+                {isTacticsMode && player.tacticsPlayed !== undefined && (
                     <>
                         {/* Vertical Divider */}
                         <div className="w-[2px] h-8 bg-gradient-to-b from-transparent via-white/20 to-transparent" />
@@ -106,14 +106,18 @@ function PlayerBadge({ player, isCurrentTurn }) {
 
 export function Battlefield({
     gameState,
+    isTacticsMode,
     playerId,
     opponentId,
     onSelectForPlacement,
     onSelectForClaim,
     onSelectForDiscard,
+    onSelectCardOnField,
     selectedPlacementIdx,
     selectedClaimIdx,
-    isDiscardSelected
+    isDiscardSelected,
+    guileAction,
+    redeployPendingSource
 }) {
     const me = gameState.players[playerId];
     const opponent = gameState.players[opponentId];
@@ -127,6 +131,7 @@ export function Battlefield({
                 <PlayerBadge
                     player={opponent}
                     isCurrentTurn={gameState.turn === opponentId}
+                    isTacticsMode={isTacticsMode}
                 />
             </div>
 
@@ -197,27 +202,61 @@ export function Battlefield({
 
                             {/* My Deployment */}
                             <div
-                                onClick={() => onSelectForPlacement(idx)}
-                                className={`flex flex-col items-center h-[140px] justify-start transition-all duration-300 cursor-pointer group/me`}
+                                className={`flex flex-col items-center h-[140px] justify-start transition-all duration-300 group/me ${guileAction?.step === 'SELECT_SOURCE' ? 'cursor-default' : 'cursor-pointer'}`}
+                                onClick={() => {
+                                    if (guileAction?.step === 'SELECT_SOURCE') return;
+                                    onSelectForPlacement(idx);
+                                }}
                             >
                                 <div className="flex flex-col items-center">
                                     {myCards.length === 0 ? (
                                         <div className="h-[106px] translate-y-[-10px]">
                                             <CardSlot
                                                 isSelected={selectedPlacementIdx === idx}
+                                                isDestination={guileAction?.type === 'REDEPLOY' && guileAction?.step === 'SELECT_DESTINATION' && guileAction.source.flagIndex !== idx}
                                                 playerNumber={playerId === Object.keys(gameState.players)[0] ? 1 : 2}
                                                 color={me.color}
                                             />
                                         </div>
                                     ) : (
-                                        myCards.map((card, slotIdx) => (
-                                            <div
-                                                key={slotIdx}
-                                                className="h-7 transition-all translate-y-[-10px] hover:z-10"
-                                            >
-                                                <Card card={card} isSmall />
-                                            </div>
-                                        ))
+                                        myCards.map((card, slotIdx) => {
+                                            const isSelectableSource = isMyTurn &&
+                                                guileAction?.type === 'REDEPLOY' &&
+                                                guileAction?.step === 'SELECT_SOURCE' &&
+                                                flag.status === FLAG_STATUS.UNCLAIMED;
+
+                                            // Either locally pending or already confirmed on server
+                                            const isSelectedSource = (guileAction?.type === 'REDEPLOY' &&
+                                                guileAction?.step === 'SELECT_DESTINATION' &&
+                                                guileAction.source.flagIndex === idx &&
+                                                guileAction.source.cardIndex === slotIdx) ||
+                                                (redeployPendingSource?.flagIndex === idx &&
+                                                    redeployPendingSource?.cardIndex === slotIdx);
+
+                                            return (
+                                                <div
+                                                    key={slotIdx}
+                                                    onClick={(e) => {
+                                                        if (isSelectableSource) {
+                                                            e.stopPropagation();
+                                                            onSelectCardOnField(idx, slotIdx);
+                                                        }
+                                                    }}
+                                                    className={`
+                                                        h-7 transition-all translate-y-[-10px] 
+                                                        ${isSelectableSource ? 'cursor-pointer hover:z-20 hover:-translate-y-4 filter drop-shadow-[0_0_8px_rgba(251,191,36,0.6)]' : 'hover:z-10'}
+                                                        ${isSelectedSource && guileAction?.step === 'SELECT_SOURCE' ? 'z-30' : ''}
+                                                    `}
+                                                >
+                                                    <Card
+                                                        card={card}
+                                                        isSmall
+                                                        isSelected={isSelectedSource}
+                                                        className={isSelectableSource ? 'animate-pulse brightness-110' : ''}
+                                                    />
+                                                </div>
+                                            );
+                                        })
                                     )}
                                 </div>
                             </div>
@@ -269,9 +308,9 @@ export function Battlefield({
                 <PlayerBadge
                     player={me}
                     isCurrentTurn={isMyTurn}
+                    isTacticsMode={isTacticsMode}
                 />
             </div>
         </div>
     );
 }
-

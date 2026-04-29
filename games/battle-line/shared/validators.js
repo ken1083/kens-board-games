@@ -370,7 +370,16 @@ function findBestTypedFormation(type, existingTroops, wildcards, needed, availBy
                 const sum = window.reduce((a, b) => a + b, 0);
                 if (sum > bestSum) {
                     bestSum = sum;
-                    bestCards = window.map(v => ({ value: v }));
+                    bestCards = window.map(v => {
+                        const existing = existingTroops.find(c => c.value === v);
+                        if (existing) return existing;
+                        // Try to find any suit that has this value in availBySuit
+                        for (const s of TROOP_SUITS) {
+                            if (availBySuit[s].has(v)) return { suit: s, value: v };
+                        }
+                        // Fallback to first suit if it's covered by a wildcard
+                        return { suit: TROOP_SUITS[0], value: v };
+                    });
                 }
             }
         }
@@ -442,21 +451,33 @@ function findBestPhalanx(existingTroops, wildcards, needed, available, size) {
     let bestCards = null;
 
     for (const val of valuesToTry) {
-        const availCount = available.filter(c => c.value === val).length;
-        const existCount = existingTroops.filter(c => c.value === val).length;
-        // Count only wildcards that can represent this value
-        const usableWilds = wildcards.filter(w => getWildValidValues(w).includes(val)).length;
-        const total = existCount + availCount + usableWilds;
+        const matchingAvailable = available.filter(c => c.value === val);
+        const matchingExisting = existingTroops.filter(c => c.value === val);
+        const matchingUsableWilds = wildcards.filter(w => getWildValidValues(w).includes(val));
+        
+        const totalPossible = matchingExisting.length + matchingAvailable.length + matchingUsableWilds.length;
+        if (totalPossible < size) continue;
 
-        if (total < size) continue;
-
-        const picksNeeded = size - existCount - usableWilds;
-        if (picksNeeded > needed || picksNeeded > availCount) continue;
+        // How many we MUST take from available pool to reach 'size' (accounting for wildcards)
+        const neededFromAvail = Math.max(0, size - matchingExisting.length - matchingUsableWilds.length);
+        if (neededFromAvail > needed || neededFromAvail > matchingAvailable.length) continue;
 
         const sum = val * size;
         if (sum > bestSum) {
             bestSum = sum;
-            bestCards = Array(size).fill(null).map(() => ({ value: val }));
+            // Build real cards for display
+            bestCards = [...matchingExisting];
+            for (let i = 0; i < neededFromAvail; i++) {
+                bestCards.push(matchingAvailable[i]);
+            }
+            // Fill remaining with assignment-mocked wildcards
+            let wildIdx = 0;
+            while (bestCards.length < size && wildIdx < matchingUsableWilds.length) {
+                const wild = matchingUsableWilds[wildIdx++];
+                const usedSuits = new Set(bestCards.map(c => c.suit));
+                const freeSuit = TROOP_SUITS.find(s => !usedSuits.has(s)) || TROOP_SUITS[0];
+                bestCards.push({ ...wild, value: val, suit: freeSuit });
+            }
         }
     }
 

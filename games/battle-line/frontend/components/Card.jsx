@@ -77,7 +77,7 @@ export function Card({ card, isSelected, isSmall, onClick, className = "" }) {
     );
 }
 
-export function CardSlot({ isSelected, onClick, className = "", playerNumber = 1, color }) {
+export function CardSlot({ isSelected, isDestination, onClick, className = "", playerNumber = 1, color }) {
     const rawSvg = SVG_ASSETS.slots[playerNumber] || SVG_ASSETS.slots[1];
 
     const processedSvg = useMemo(() => {
@@ -96,7 +96,7 @@ export function CardSlot({ isSelected, onClick, className = "", playerNumber = 1
             className={`
                 relative cursor-pointer transition-all duration-300 transform-gpu
                 w-[76px] h-[106px]
-                ${isSelected ? 'scale-110 z-10 brightness-125 opacity-100' : 'hover:scale-[1.05] opacity-40'}
+                ${isSelected ? 'scale-110 z-10 brightness-125 opacity-100' : isDestination ? 'scale-105 opacity-80 brightness-110 ring-2 ring-yellow-400/50 rounded-lg animate-pulse' : 'hover:scale-[1.05] opacity-40'}
                 ${className}
             `}
             dangerouslySetInnerHTML={{ __html: processedSvg }}
