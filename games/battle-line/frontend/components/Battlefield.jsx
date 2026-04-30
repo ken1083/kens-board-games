@@ -113,11 +113,14 @@ export function Battlefield({
     onSelectForClaim,
     onSelectForDiscard,
     onSelectCardOnField,
+    onSelectOpponentCardOnField,
     selectedPlacementIdx,
     selectedClaimIdx,
     isDiscardSelected,
     guileAction,
-    redeployPendingSource
+    redeployPendingSource,
+    deserterPendingTarget,
+    traitorPendingSource
 }) {
     const me = gameState.players[playerId];
     const opponent = gameState.players[opponentId];
@@ -166,15 +169,45 @@ export function Battlefield({
                                             />
                                         </div>
                                     ) : (
-                                        opponentCards.slice().map((card, slotIdx) => (
-                                            <div
-                                                key={slotIdx}
-                                                className="h-7 transition-all translate-y-[-65px] hover:z-10"
-                                            >
-                                                <Card card={card} isSmall />
-                                            </div>
-                                        ))
-                                    )}
+                                         opponentCards.slice().map((card, slotIdx) => {
+                                             const isSelectableTarget = isMyTurn &&
+                                                 ((guileAction?.type === 'DESERTER' &&
+                                                 guileAction?.step === 'SELECT_TARGET') || 
+                                                 (guileAction?.type === 'TRAITOR' &&
+                                                 guileAction?.step === 'SELECT_SOURCE' &&
+                                                 card.type === undefined)) && // Only troop cards for traitor
+                                                 flag.status === FLAG_STATUS.UNCLAIMED;
+
+                                             const isSelectedTarget = (deserterPendingTarget?.flagIndex === idx &&
+                                                 deserterPendingTarget?.cardIndex === slotIdx) || 
+                                                 (traitorPendingSource?.flagIndex === idx && 
+                                                 traitorPendingSource?.cardIndex === slotIdx);
+
+                                             return (
+                                                 <div
+                                                     key={slotIdx}
+                                                     onClick={(e) => {
+                                                         if (isSelectableTarget) {
+                                                             e.stopPropagation();
+                                                             onSelectOpponentCardOnField(idx, slotIdx);
+                                                         }
+                                                     }}
+                                                     className={`
+                                                         h-7 transition-all translate-y-[-65px] 
+                                                         ${isSelectableTarget ? 'cursor-pointer hover:z-20 hover:-translate-y-[70px] filter drop-shadow-[0_0_8px_rgba(251,191,36,0.6)]' : 'hover:z-10'}
+                                                         ${isSelectedTarget ? 'z-30' : ''}
+                                                     `}
+                                                 >
+                                                     <Card
+                                                         card={card}
+                                                         isSmall
+                                                         isSelected={isSelectedTarget}
+                                                         className={isSelectableTarget ? 'animate-pulse brightness-110' : ''}
+                                                     />
+                                                 </div>
+                                             );
+                                         })
+                                     )}
                                 </div>
                             </div>
 
@@ -213,7 +246,7 @@ export function Battlefield({
                                         <div className="h-[106px] translate-y-[-10px]">
                                             <CardSlot
                                                 isSelected={selectedPlacementIdx === idx}
-                                                isDestination={guileAction?.type === 'REDEPLOY' && guileAction?.step === 'SELECT_DESTINATION' && guileAction.source.flagIndex !== idx}
+                                                isDestination={(guileAction?.type === 'REDEPLOY' && guileAction?.step === 'SELECT_DESTINATION' && guileAction.source.flagIndex !== idx) || (guileAction?.type === 'TRAITOR' && guileAction?.step === 'SELECT_DESTINATION')}
                                                 playerNumber={playerId === Object.keys(gameState.players)[0] ? 1 : 2}
                                                 color={me.color}
                                             />

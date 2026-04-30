@@ -45,6 +45,9 @@ export default function BattleLineBoard({ gameDef, initialRoomData, initialGameS
     const [scoutKeepIdx, setScoutKeepIdx] = useState(null);
     const [redeployTarget, setRedeployTarget] = useState(null); // { type: 'FLAG'|'DISCARD', index?: number }
     const [pendingRedeploySource, setPendingRedeploySource] = useState(null); // { flagIndex, cardIndex }
+    const [pendingDeserterTarget, setPendingDeserterTarget] = useState(null); // { flagIndex, cardIndex }
+    const [pendingTraitorSource, setPendingTraitorSource] = useState(null); // { flagIndex, cardIndex }
+    const [traitorTarget, setTraitorTarget] = useState(null); // { type: 'FLAG', index: number }
 
     const isTacticsMode = initialRoomData?.settings?.mode === 'TACTICS';
     const isMyTurn = gameState?.turn === playerId;
@@ -52,6 +55,8 @@ export default function BattleLineBoard({ gameDef, initialRoomData, initialGameS
     const isGuileResolving = gameState?.subPhase === 'RESOLVING_GUILE' && isMyTurn;
     const scoutAction = isGuileResolving && gameState?.guileAction?.type === 'SCOUT' ? gameState?.guileAction : null;
     const redeployAction = isGuileResolving && gameState?.guileAction?.type === 'REDEPLOY' ? gameState?.guileAction : null;
+    const deserterAction = isGuileResolving && gameState?.guileAction?.type === 'DESERTER' ? gameState?.guileAction : null;
+    const traitorAction = isGuileResolving && gameState?.guileAction?.type === 'TRAITOR' ? gameState?.guileAction : null;
 
     const myPlayer = gameState?.players?.[playerId];
 
@@ -63,14 +68,162 @@ export default function BattleLineBoard({ gameDef, initialRoomData, initialGameS
             setRedeployTarget(null);
             setPendingRedeploySource(null);
         }
+        if (!deserterAction) {
+            setPendingDeserterTarget(null);
+        }
+        if (!traitorAction) {
+            setPendingTraitorSource(null);
+            setTraitorTarget(null);
+        }
         if (redeployAction?.step === 'SELECT_DESTINATION') {
             setPendingRedeploySource(null);
         }
-    }, [scoutAction?.step, redeployAction]);
+        if (traitorAction?.step === 'SELECT_DESTINATION') {
+            setPendingTraitorSource(null);
+        }
+    }, [scoutAction?.step, redeployAction, deserterAction, traitorAction]);
 
     const opponentId = gameState?.players ? Object.keys(gameState.players).find(id => id !== playerId) : null;
     const selectedCard = selectedCardIdx !== null ? myPlayer?.hand?.[selectedCardIdx] : null;
     const isGuileSelected = selectedCard?.type === TACTICS_TYPES.GUILE;
+
+    // --- Core Action Handlers (Moved up for scoping) ---
+
+    const confirmScoutDraw = () => {
+        socket.emit('GAME_ACTION', {
+            type: ACTION_TYPES.RESOLVE_GUILE,
+            payload: { drawSet: scoutDrawCounts }
+        });
+        setScoutDrawCounts({ troop: 0, tactics: 0 });
+    };
+
+    const handleResolveScout = (keepIndex) => {
+        socket.emit('GAME_ACTION', {
+            type: ACTION_TYPES.RESOLVE_GUILE,
+            payload: { keepIndex }
+        });
+        setScoutKeepIdx(null);
+    };
+
+    const confirmDeserterTarget = () => {
+        if (!pendingDeserterTarget) return;
+        socket.emit('GAME_ACTION', {
+            type: ACTION_TYPES.RESOLVE_GUILE,
+            payload: { flagIndex: pendingDeserterTarget.flagIndex, cardIndex: pendingDeserterTarget.cardIndex }
+        });
+        setPendingDeserterTarget(null);
+    };
+
+    const confirmRedeploySource = () => {
+        if (!pendingRedeploySource) return;
+        socket.emit('GAME_ACTION', {
+            type: ACTION_TYPES.RESOLVE_GUILE,
+            payload: { flagIndex: pendingRedeploySource.flagIndex, cardIndex: pendingRedeploySource.cardIndex }
+        });
+        setPendingRedeploySource(null);
+    };
+
+    const confirmTraitorSource = () => {
+        if (!pendingTraitorSource) return;
+        socket.emit('GAME_ACTION', {
+            type: ACTION_TYPES.RESOLVE_GUILE,
+            payload: { flagIndex: pendingTraitorSource.flagIndex, cardIndex: pendingTraitorSource.cardIndex }
+        });
+        setPendingTraitorSource(null);
+    };
+
+    const handleTraitorMove = (targetIdx) => {
+        if (!isMyTurn || traitorAction?.step !== 'SELECT_DESTINATION') return;
+        socket.emit('GAME_ACTION', {
+            type: ACTION_TYPES.RESOLVE_GUILE,
+            payload: { destinationFlagIndex: targetIdx }
+        });
+        setTraitorTarget(null);
+    };
+
+    const handleRedeployMove = (targetIdx) => {
+        if (!isMyTurn || redeployAction?.step !== 'SELECT_DESTINATION') return;
+        socket.emit('GAME_ACTION', {
+            type: ACTION_TYPES.RESOLVE_GUILE,
+            payload: { destinationFlagIndex: targetIdx }
+        });
+    };
+
+    const handleRedeployDiscard = () => {
+        if (!isMyTurn || redeployAction?.step !== 'SELECT_DESTINATION') return;
+        socket.emit('GAME_ACTION', {
+            type: ACTION_TYPES.RESOLVE_GUILE,
+            payload: { isDiscard: true }
+        });
+    };
+
+    const confirmDraw = () => {
+        if (!isDrawingPhase) return;
+        if (!selectedDeck) {
+            setErrorMsg('请先选择一个牌库（部队牌或技能牌）进行抽牌。');
+            return;
+        }
+        socket.emit('GAME_ACTION', {
+            type: ACTION_TYPES.DRAW_CARD,
+            payload: { deckType: selectedDeck }
+        });
+        setSelectedDeck(null);
+    };
+
+    const handleClaim = (idx) => {
+        socket.emit('GAME_ACTION', {
+            type: ACTION_TYPES.CLAIM_FLAG,
+            payload: { flagIndex: idx }
+        });
+    };
+
+    const handleEndTurn = () => {
+        socket.emit('GAME_ACTION', {
+            type: ACTION_TYPES.END_TURN
+        });
+    };
+
+    const handleConfirmPlacement = () => {
+        if (selectedCardIdx !== null && selectedFlagIdx !== null) {
+            const card = myPlayer?.hand[selectedCardIdx];
+            if (card?.type === TACTICS_TYPES.GUILE) {
+                socket.emit('GAME_ACTION', {
+                    type: ACTION_TYPES.PLAY_GUILE,
+                    payload: { cardIndex: selectedCardIdx }
+                });
+                setSelectedCardIdx(null);
+                setSelectedFlagIdx(null);
+                return;
+            }
+            socket.emit('GAME_ACTION', {
+                type: ACTION_TYPES.PLAY_CARD,
+                payload: {
+                    cardIndex: selectedCardIdx,
+                    flagIndex: selectedFlagIdx
+                }
+            });
+            setSelectedCardIdx(null);
+            setSelectedFlagIdx(null);
+        } else if (selectedCardIdx !== null && isDiscardSelected) {
+            socket.emit('GAME_ACTION', {
+                type: ACTION_TYPES.DISCARD_CARD,
+                payload: {
+                    cardIndex: selectedCardIdx
+                }
+            });
+            setSelectedCardIdx(null);
+            setIsDiscardSelected(false);
+        } else if (selectedCardIdx !== null) {
+            const card = myPlayer?.hand[selectedCardIdx];
+            if (card?.type === TACTICS_TYPES.GUILE) {
+                socket.emit('GAME_ACTION', {
+                    type: ACTION_TYPES.PLAY_GUILE,
+                    payload: { cardIndex: selectedCardIdx }
+                });
+                setSelectedCardIdx(null);
+            }
+        }
+    };
 
     const handleMainAction = React.useCallback(() => {
         if (!isMyTurn) return;
@@ -91,6 +244,15 @@ export default function BattleLineBoard({ gameDef, initialRoomData, initialGameS
             } else {
                 handleRedeployMove(redeployTarget.index);
             }
+        } else if (deserterAction?.step === 'SELECT_TARGET') {
+            if (pendingDeserterTarget === null) return;
+            confirmDeserterTarget();
+        } else if (traitorAction?.step === 'SELECT_SOURCE') {
+            if (pendingTraitorSource === null) return;
+            confirmTraitorSource();
+        } else if (traitorAction?.step === 'SELECT_DESTINATION') {
+            if (!traitorTarget) return;
+            handleTraitorMove(traitorTarget.index);
         } else if (claimingFlagIdx !== null) {
             handleClaim(claimingFlagIdx);
             setClaimingFlagIdx(null);
@@ -103,7 +265,7 @@ export default function BattleLineBoard({ gameDef, initialRoomData, initialGameS
             if (selectedCardIdx === null || (selectedFlagIdx === null && !isDiscardSelected && !isGuileSelected)) return;
             handleConfirmPlacement();
         }
-    }, [isMyTurn, scoutAction, scoutDrawCounts, gameState, scoutKeepIdx, redeployAction, redeployTarget, pendingRedeploySource, claimingFlagIdx, selectedDeck, selectedCardIdx, selectedFlagIdx, isDiscardSelected, isGuileSelected]);
+    }, [isMyTurn, scoutAction, scoutDrawCounts, gameState, scoutKeepIdx, redeployAction, redeployTarget, pendingRedeploySource, deserterAction, pendingDeserterTarget, traitorAction, pendingTraitorSource, traitorTarget, claimingFlagIdx, selectedDeck, selectedCardIdx, selectedFlagIdx, isDiscardSelected, isGuileSelected, handleTraitorMove, handleRedeployMove, handleRedeployDiscard, confirmTraitorSource, confirmRedeploySource, confirmDeserterTarget, handleResolveScout, confirmScoutDraw, confirmDraw, handleClaim, handleEndTurn, handleConfirmPlacement]);
 
     const getStatusText = () => {
         if (gameState.phase === 'FINISHED') return '游戏已结束';
@@ -133,6 +295,32 @@ export default function BattleLineBoard({ gameDef, initialRoomData, initialGameS
             }
             const cardName = redeployAction.source.card.suit ? `${redeployAction.source.card.suit} ${redeployAction.source.card.value}` : redeployAction.source.card.name;
             return `已选: ${cardName}。请选择目标。`;
+        }
+
+        if (deserterAction?.step === 'SELECT_TARGET') {
+            if (pendingDeserterTarget) {
+                const card = gameState.flags[pendingDeserterTarget.flagIndex].cards[opponentId][pendingDeserterTarget.cardIndex];
+                const cardName = card.suit ? `${card.suit} ${card.value}` : card.name;
+                return `已选: ${cardName}`;
+            }
+            return '选择对方场上的卡牌进行弃置';
+        }
+
+        if (traitorAction?.step === 'SELECT_SOURCE') {
+            if (pendingTraitorSource) {
+                const card = gameState.flags[pendingTraitorSource.flagIndex].cards[opponentId][pendingTraitorSource.cardIndex];
+                const cardName = card.suit ? `${card.suit} ${card.value}` : card.name;
+                return `策反: ${cardName}`;
+            }
+            return '选择对方场上的一张部队卡';
+        }
+
+        if (traitorAction?.step === 'SELECT_DESTINATION') {
+            if (traitorTarget) {
+                return `已选择战场 ${traitorTarget.index + 1}`;
+            }
+            const cardName = traitorAction.source.card.suit ? `${traitorAction.source.card.suit} ${traitorAction.source.card.value}` : traitorAction.source.card.name;
+            return `已选 ${cardName}\n请选择放置目标`;
         }
 
         if (!isMyTurn) return '轮到对方行动';
@@ -236,26 +424,6 @@ export default function BattleLineBoard({ gameDef, initialRoomData, initialGameS
         }
     };
 
-    const confirmScoutDraw = () => {
-        socket.emit('GAME_ACTION', {
-            type: ACTION_TYPES.RESOLVE_GUILE,
-            payload: { drawSet: scoutDrawCounts }
-        });
-        setScoutDrawCounts({ troop: 0, tactics: 0 });
-    };
-
-    const confirmDraw = () => {
-        if (!isDrawingPhase) return;
-        if (!selectedDeck) {
-            setErrorMsg('请先选择一个牌库（部队牌或技能牌）进行抽牌。');
-            return;
-        }
-        socket.emit('GAME_ACTION', {
-            type: ACTION_TYPES.DRAW_CARD,
-            payload: { deckType: selectedDeck }
-        });
-        setSelectedDeck(null);
-    };
 
     const handleSelectCard = (idx) => {
         if (!isMyTurn || gameState.subPhase !== 'PLAYING') return;
@@ -285,6 +453,22 @@ export default function BattleLineBoard({ gameDef, initialRoomData, initialGameS
             return;
         }
 
+        if (traitorAction?.step === 'SELECT_DESTINATION') {
+            if (gameState.flags[idx].status !== FLAG_STATUS.UNCLAIMED) {
+                setErrorMsg('目标旗帜必须是未完成的。');
+                return;
+            }
+
+            const limit = gameState.flags[idx].environment === 'MUD' ? GAME_CONFIG.CARDS_PER_FLAG_MUD : GAME_CONFIG.CARDS_PER_FLAG;
+            if (gameState.flags[idx].cards[playerId].length >= limit) {
+                setErrorMsg('目标旗帜已满。');
+                return;
+            }
+
+            setTraitorTarget({ type: 'FLAG', index: idx });
+            return;
+        }
+
         if (gameState.subPhase !== 'PLAYING') return;
         if (gameState.flags[idx].status !== FLAG_STATUS.UNCLAIMED) return;
         setClaimingFlagIdx(null);
@@ -301,30 +485,23 @@ export default function BattleLineBoard({ gameDef, initialRoomData, initialGameS
         }
     };
 
-    const confirmRedeploySource = () => {
-        if (!pendingRedeploySource) return;
-        socket.emit('GAME_ACTION', {
-            type: ACTION_TYPES.RESOLVE_GUILE,
-            payload: { flagIndex: pendingRedeploySource.flagIndex, cardIndex: pendingRedeploySource.cardIndex }
-        });
-        setPendingRedeploySource(null);
+    const handleSelectOpponentCardOnField = (flagIndex, cardIndex) => {
+        if (!isMyTurn) return;
+        if (deserterAction?.step === 'SELECT_TARGET') {
+            if (pendingDeserterTarget?.flagIndex === flagIndex && pendingDeserterTarget?.cardIndex === cardIndex) {
+                setPendingDeserterTarget(null);
+            } else {
+                setPendingDeserterTarget({ flagIndex, cardIndex });
+            }
+        } else if (traitorAction?.step === 'SELECT_SOURCE') {
+            if (pendingTraitorSource?.flagIndex === flagIndex && pendingTraitorSource?.cardIndex === cardIndex) {
+                setPendingTraitorSource(null);
+            } else {
+                setPendingTraitorSource({ flagIndex, cardIndex });
+            }
+        }
     };
 
-    const handleRedeployMove = (targetIdx) => {
-        if (!isMyTurn || redeployAction?.step !== 'SELECT_DESTINATION') return;
-        socket.emit('GAME_ACTION', {
-            type: ACTION_TYPES.RESOLVE_GUILE,
-            payload: { destinationFlagIndex: targetIdx }
-        });
-    };
-
-    const handleRedeployDiscard = () => {
-        if (!isMyTurn || redeployAction?.step !== 'SELECT_DESTINATION') return;
-        socket.emit('GAME_ACTION', {
-            type: ACTION_TYPES.RESOLVE_GUILE,
-            payload: { isDiscard: true }
-        });
-    };
 
     const handleSelectForDiscard = () => {
         if (!isMyTurn) return;
@@ -347,68 +524,7 @@ export default function BattleLineBoard({ gameDef, initialRoomData, initialGameS
         setClaimingFlagIdx(idx === claimingFlagIdx ? null : idx);
     };
 
-    const handleConfirmPlacement = () => {
-        if (selectedCardIdx !== null && selectedFlagIdx !== null) {
-            const card = myPlayer?.hand[selectedCardIdx];
-            if (card?.type === TACTICS_TYPES.GUILE) {
-                socket.emit('GAME_ACTION', {
-                    type: ACTION_TYPES.PLAY_GUILE,
-                    payload: { cardIndex: selectedCardIdx }
-                });
-                setSelectedCardIdx(null);
-                setSelectedFlagIdx(null);
-                return;
-            }
-            socket.emit('GAME_ACTION', {
-                type: ACTION_TYPES.PLAY_CARD,
-                payload: {
-                    cardIndex: selectedCardIdx,
-                    flagIndex: selectedFlagIdx
-                }
-            });
-            setSelectedCardIdx(null);
-            setSelectedFlagIdx(null);
-        } else if (selectedCardIdx !== null && isDiscardSelected) {
-            socket.emit('GAME_ACTION', {
-                type: ACTION_TYPES.DISCARD_CARD,
-                payload: {
-                    cardIndex: selectedCardIdx
-                }
-            });
-            setSelectedCardIdx(null);
-            setIsDiscardSelected(false);
-        } else if (selectedCardIdx !== null) {
-            const card = myPlayer?.hand[selectedCardIdx];
-            if (card?.type === TACTICS_TYPES.GUILE) {
-                socket.emit('GAME_ACTION', {
-                    type: ACTION_TYPES.PLAY_GUILE,
-                    payload: { cardIndex: selectedCardIdx }
-                });
-                setSelectedCardIdx(null);
-            }
-        }
-    };
 
-    const handleResolveScout = (keepIndex) => {
-        socket.emit('GAME_ACTION', {
-            type: ACTION_TYPES.RESOLVE_GUILE,
-            payload: { keepIndex }
-        });
-        setScoutKeepIdx(null);
-    };
-
-    const handleClaim = (idx) => {
-        socket.emit('GAME_ACTION', {
-            type: ACTION_TYPES.CLAIM_FLAG,
-            payload: { flagIndex: idx }
-        });
-    };
-
-    const handleEndTurn = () => {
-        socket.emit('GAME_ACTION', {
-            type: ACTION_TYPES.END_TURN
-        });
-    };
 
     return (
         <>
@@ -538,11 +654,17 @@ export default function BattleLineBoard({ gameDef, initialRoomData, initialGameS
                                 onSelectForClaim={handleSelectForClaim}
                                 onSelectForDiscard={handleSelectForDiscard}
                                 onSelectCardOnField={handleSelectCardOnField}
-                                selectedPlacementIdx={redeployTarget?.type === 'FLAG' ? redeployTarget.index : selectedFlagIdx}
+                                onSelectOpponentCardOnField={handleSelectOpponentCardOnField}
+                                selectedPlacementIdx={
+                                    redeployTarget?.type === 'FLAG' ? redeployTarget.index :
+                                        traitorTarget?.type === 'FLAG' ? traitorTarget.index : selectedFlagIdx
+                                }
                                 selectedClaimIdx={claimingFlagIdx}
                                 isDiscardSelected={redeployTarget?.type === 'DISCARD' || isDiscardSelected}
                                 guileAction={gameState?.guileAction}
                                 redeployPendingSource={pendingRedeploySource}
+                                deserterPendingTarget={pendingDeserterTarget}
+                                traitorPendingSource={pendingTraitorSource}
                             />
                         </div>
                     </div>
@@ -630,40 +752,51 @@ export default function BattleLineBoard({ gameDef, initialRoomData, initialGameS
                                             scoutDrawCounts.troop + scoutDrawCounts.tactics < Math.min(3, (gameState.troopDeck?.length || 0) + (gameState.tacticsDeck?.length || 0))) ||
                                         (scoutAction?.step === 'KEEPING' && scoutKeepIdx === null) ||
                                         (redeployAction?.step === 'SELECT_SOURCE' && pendingRedeploySource === null) ||
-                                        (redeployAction?.step === 'SELECT_DESTINATION' && !redeployTarget)}
+                                        (deserterAction?.step === 'SELECT_TARGET' && pendingDeserterTarget === null) ||
+                                        (redeployAction?.step === 'SELECT_DESTINATION' && !redeployTarget) ||
+                                        (traitorAction?.step === 'SELECT_SOURCE' && pendingTraitorSource === null) ||
+                                        (traitorAction?.step === 'SELECT_DESTINATION' && !traitorTarget)}
                                     onClick={handleMainAction}
                                     className={`w-full py-3.5 rounded-xl font-bold title-font text-[16px] uppercase tracking-[0.2em] transition-all
-                                        ${(scoutAction?.step === 'KEEPING' || redeployAction?.step === 'SELECT_DESTINATION' || (redeployAction?.step === 'SELECT_SOURCE' && pendingRedeploySource)) ? 'mt-0' : 'mt-6'}
-                                        ${(!isMyTurn || (gameState.subPhase === 'PLAYING' && (selectedCardIdx === null || (selectedFlagIdx === null && !isDiscardSelected && !isGuileSelected))) || (scoutAction?.step === 'DRAWING' && scoutDrawCounts.troop + scoutDrawCounts.tactics < 3) || (scoutAction?.step === 'KEEPING' && scoutKeepIdx === null) || (redeployAction?.step === 'SELECT_SOURCE' && pendingRedeploySource === null) || (redeployAction?.step === 'SELECT_DESTINATION' && !redeployTarget))
+                                        ${(scoutAction?.step === 'KEEPING' || redeployAction?.step === 'SELECT_DESTINATION' || (redeployAction?.step === 'SELECT_SOURCE' && pendingRedeploySource) || traitorAction?.step === 'SELECT_DESTINATION' || (traitorAction?.step === 'SELECT_SOURCE' && pendingTraitorSource)) ? 'mt-0' : 'mt-6'}
+                                        ${(!isMyTurn || (gameState.subPhase === 'PLAYING' && (selectedCardIdx === null || (selectedFlagIdx === null && !isDiscardSelected && !isGuileSelected))) || (scoutAction?.step === 'DRAWING' && scoutDrawCounts.troop + scoutDrawCounts.tactics < 3) || (scoutAction?.step === 'KEEPING' && scoutKeepIdx === null) || (redeployAction?.step === 'SELECT_SOURCE' && pendingRedeploySource === null) || (deserterAction?.step === 'SELECT_TARGET' && pendingDeserterTarget === null) || (redeployAction?.step === 'SELECT_DESTINATION' && !redeployTarget) || (traitorAction?.step === 'SELECT_SOURCE' && pendingTraitorSource === null) || (traitorAction?.step === 'SELECT_DESTINATION' && !traitorTarget))
                                             ? 'bg-black/40 text-white/20 border border-white/5 cursor-not-allowed text-opacity-20'
                                             : 'bg-[#f0d090] text-[#2d1e1a] shadow-[0_4px_20px_rgba(0,0,0,0.4)] border border-[#b8860b] hover:bg-[#ffdf9f] hover:scale-105 active:scale-95'
                                         }`}
                                 >
                                     {redeployAction?.step === 'SELECT_SOURCE'
                                         ? pendingRedeploySource ? '确认选择' : '请选择卡牌'
-                                        : redeployAction?.step === 'SELECT_DESTINATION'
-                                            ? redeployTarget?.type === 'DISCARD' ? '确认丢弃' : '确认部署'
-                                            : claimingFlagIdx !== null
-                                                ? '确认申领'
-                                                : isDiscardSelected
-                                                    ? '确认弃牌'
-                                                    : gameState.phase === 'FINISHED'
-                                                        ? '游戏已结束'
-                                                        : scoutAction?.step === 'DRAWING'
-                                                            ? '确认抽卡'
-                                                            : scoutAction?.step === 'KEEPING'
-                                                                ? '确认保留'
-                                                                : gameState.subPhase === 'CLAIMING'
-                                                                    ? '结束回合'
-                                                                    : gameState.subPhase === 'DRAWING'
-                                                                        ? '确认抽牌'
-                                                                        : (selectedCardIdx !== null && myPlayer?.hand?.[selectedCardIdx]?.type === TACTICS_TYPES.GUILE)
-                                                                            ? '确认使用'
-                                                                            : '确认摆放'}
+                                        : deserterAction?.step === 'SELECT_TARGET'
+                                            ? pendingDeserterTarget ? '确认弃置' : '请选择卡牌'
+                                            : redeployAction?.step === 'SELECT_DESTINATION'
+                                                ? redeployTarget?.type === 'DISCARD' ? '确认丢弃' : '确认部署'
+                                                : traitorAction?.step === 'SELECT_SOURCE'
+                                                    ? pendingTraitorSource ? '确认策反' : '请选择部队牌'
+                                                    : traitorAction?.step === 'SELECT_DESTINATION'
+                                                        ? traitorTarget ? '确认部署' : '请选择战场'
+                                                        : claimingFlagIdx !== null
+                                                            ? '确认申领'
+                                                            : isDiscardSelected
+                                                                ? '确认弃牌'
+                                                                : gameState.phase === 'FINISHED'
+                                                                    ? '游戏已结束'
+                                                                    : scoutAction?.step === 'DRAWING'
+                                                                        ? '确认抽卡'
+                                                                        : scoutAction?.step === 'KEEPING'
+                                                                            ? '确认保留'
+                                                                            : gameState.subPhase === 'CLAIMING'
+                                                                                ? '结束回合'
+                                                                                : gameState.subPhase === 'DRAWING'
+                                                                                    ? '确认抽牌'
+                                                                                    : (selectedCardIdx !== null && myPlayer?.hand?.[selectedCardIdx]?.type === TACTICS_TYPES.GUILE)
+                                                                                        ? '确认使用'
+                                                                                        : '确认摆放'}
                                 </button>
 
                                 <div className="text-[12px] font-bold uppercase tracking-[0.12em] wine-text title-font min-h-[3em] text-center leading-relaxed max-w-[280px]">
-                                    {getStatusText()}
+                                    {getStatusText().split('\n').map((line, index) => (
+                                        <div key={index}>{line}</div>
+                                    ))}
                                 </div>
                             </div>
                         </div>

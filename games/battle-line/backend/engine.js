@@ -205,36 +205,7 @@ class BattleLineEngine {
         const tacticsCount = gameState.tacticsDeck?.length || 0;
         const deployMsg = `${player.name} 在战场 ${flagIndex + 1} 部署了 ${playedCard.suit ? playedCard.suit + ' ' + playedCard.value : playedCard.name}。`;
 
-        if (gameState.mode === GAME_MODES.CLASSIC && troopCount > 0) {
-            // Auto-draw for Classic mode
-            const drawnCard = gameState.troopDeck.pop();
-            player.hand.push(drawnCard);
-            gameState.subPhase = 'CLAIMING';
-            if (!autoClaimed) {
-                gameState.message = `${deployMsg}现在可以申领旗帜或结束回合。`;
-            }
-        } else if (troopCount > 0 && tacticsCount > 0) {
-            // Both decks available, let player choose
-            gameState.subPhase = 'DRAWING';
-            if (!autoClaimed) {
-                gameState.message = `${deployMsg}请选择一个牌库补充一张手牌。`;
-            }
-        } else if (troopCount > 0 || tacticsCount > 0) {
-            // Only one deck available, auto-draw
-            const deck = troopCount > 0 ? gameState.troopDeck : gameState.tacticsDeck;
-            const deckName = troopCount > 0 ? '部队牌库' : '技能牌库';
-            player.hand.push(deck.pop());
-            gameState.subPhase = 'CLAIMING';
-            if (!autoClaimed) {
-                gameState.message = `${deployMsg}${player.name} 从${deckName}自动补充了手牌。现在可以申领旗帜或结束回合。`;
-            }
-        } else {
-            // Both decks empty
-            gameState.subPhase = 'CLAIMING';
-            if (!autoClaimed) {
-                gameState.message = `${deployMsg}牌库已空。现在可以申领旗帜或结束回合。`;
-            }
-        }
+        this.finalizeTurnPhase(gameState, socketId, deployMsg, autoClaimed);
 
         return { success: true };
     }
@@ -334,54 +305,114 @@ class BattleLineEngine {
     /**
      * Handle playing a guile tactic card
      */
+    finalizeTurnPhase(gameState, socketId, prefixMsg, alreadyClaimed = false) {
+        const player = gameState.players[socketId];
+        const troopCount = gameState.troopDeck?.length || 0;
+        const tacticsCount = gameState.tacticsDeck?.length || 0;
+
+        if (gameState.mode === GAME_MODES.CLASSIC && troopCount > 0) {
+            // Auto-draw for Classic mode
+            const drawnCard = gameState.troopDeck.pop();
+            player.hand.push(drawnCard);
+            gameState.subPhase = 'CLAIMING';
+            if (!alreadyClaimed) {
+                gameState.message = `${prefixMsg}现在可以申领旗帜或结束回合。`;
+            }
+        } else if (troopCount > 0 && tacticsCount > 0) {
+            // Both decks available, let player choose
+            gameState.subPhase = 'DRAWING';
+            if (!alreadyClaimed) {
+                gameState.message = `${prefixMsg}请选择一个牌库补充一张手牌。`;
+            }
+        } else if (troopCount > 0 || tacticsCount > 0) {
+            // Only one deck available, auto-draw
+            const deck = troopCount > 0 ? gameState.troopDeck : gameState.tacticsDeck;
+            const deckName = troopCount > 0 ? '部队牌库' : '技能牌库';
+            player.hand.push(deck.pop());
+            gameState.subPhase = 'CLAIMING';
+            if (!alreadyClaimed) {
+                gameState.message = `${prefixMsg}${player.name} 从${deckName}自动补充了手牌。现在可以申领旗帜或结束回合。`;
+            }
+        } else {
+            // Both decks empty
+            gameState.subPhase = 'CLAIMING';
+            if (!alreadyClaimed) {
+                gameState.message = `${prefixMsg}牌库已空。现在可以申领旗帜或结束回合。`;
+            }
+        }
+    }
+
     handlePlayGuile(gameState, socketId, { cardIndex }) {
         const player = gameState.players[socketId];
         const playedCard = player.hand[cardIndex];
 
+        // 1. Generic Validations
         if (!playedCard || playedCard.type !== TACTICS_TYPES.GUILE) {
             return { error: '无效卡牌' };
         }
 
-        // Tactics Limitation Rule
         const opponentId = Object.keys(gameState.players).find(id => id !== socketId);
         const opponent = gameState.players[opponentId];
         if (player.tacticsPlayed > opponent.tacticsPlayed) {
             return { error: '你打出的技能卡数量不能超过对手 1 张以上。' };
         }
 
-        // Remove card from hand
+        // 2. Card Specific Validations
+        if (playedCard.id === 'REDEPLOY') {
+            const hasCardsOnField = gameState.flags.some(f =>
+                f.status === FLAG_STATUS.UNCLAIMED && f.cards[socketId].length > 0
+            );
+            if (!hasCardsOnField) return { error: '战场上没有你可以重新部署的卡牌。' };
+        } else if (playedCard.id === 'DESERTER') {
+            const hasOpponentCards = gameState.flags.some(f =>
+                f.status === FLAG_STATUS.UNCLAIMED && f.cards[opponentId].length > 0
+            );
+            if (!hasOpponentCards) return { error: '对手在未完成旗帜上没有可以弃置的卡牌。' };
+        } else if (playedCard.id === 'TRAITOR') {
+            const hasOpponentTroopCards = gameState.flags.some(f =>
+                f.status === FLAG_STATUS.UNCLAIMED &&
+                f.cards[opponentId].some(c => c.type === undefined)
+            );
+            if (!hasOpponentTroopCards) return { error: '对手在未完成旗帜上没有可以策反的部队牌。' };
+        } else if (playedCard.id !== 'SCOUT') {
+            return { error: '目前还不支持该诡计卡。' };
+        }
+
+        // 3. State Mutation (All validations passed)
         player.hand.splice(cardIndex, 1);
         player.tacticsPlayed++;
 
         const deployMsg = `${player.name} 使用了诡计卡：${playedCard.name}。`;
+        gameState.subPhase = 'RESOLVING_GUILE';
 
         if (playedCard.id === 'SCOUT') {
-            gameState.subPhase = 'RESOLVING_GUILE';
             gameState.guileAction = {
                 type: 'SCOUT',
                 step: 'DRAWING',
                 drawn: []
             };
             gameState.message = `${deployMsg} 请从任意牌库中抽取共 3 张牌。`;
-            return { success: true };
-        }
-
-        if (playedCard.id === 'REDEPLOY') {
-            const hasCardsOnField = gameState.flags.some(f =>
-                f.status === FLAG_STATUS.UNCLAIMED && f.cards[socketId].length > 0
-            );
-            if (!hasCardsOnField) return { error: '战场上没有你可以重新部署的卡牌。' };
-
-            gameState.subPhase = 'RESOLVING_GUILE';
+        } else if (playedCard.id === 'REDEPLOY') {
             gameState.guileAction = {
                 type: 'REDEPLOY',
                 step: 'SELECT_SOURCE'
             };
             gameState.message = `${deployMsg} 请选择己方在未完成旗帜上的一张牌进行重新部署。`;
-            return { success: true };
+        } else if (playedCard.id === 'DESERTER') {
+            gameState.guileAction = {
+                type: 'DESERTER',
+                step: 'SELECT_TARGET'
+            };
+            gameState.message = `${deployMsg} 请选择对方在未完成旗帜上的一张牌进行弃置。`;
+        } else if (playedCard.id === 'TRAITOR') {
+            gameState.guileAction = {
+                type: 'TRAITOR',
+                step: 'SELECT_SOURCE'
+            };
+            gameState.message = `${deployMsg} 请选择对方在未完成旗帜上的一张部队牌进行策反。`;
         }
 
-        return { error: '未知的诡计卡类型' };
+        return { success: true };
     }
 
     /**
@@ -402,7 +433,93 @@ class BattleLineEngine {
             return this.handleRedeployResolution(gameState, socketId, payload);
         }
 
+        if (action.type === 'DESERTER') {
+            return this.handleDeserterResolution(gameState, socketId, payload);
+        }
+
+        if (action.type === 'TRAITOR') {
+            return this.handleTraitorResolution(gameState, socketId, payload);
+        }
+
         return { error: '未知的诡计卡类型' };
+    }
+
+    handleDeserterResolution(gameState, socketId, payload) {
+        const player = gameState.players[socketId];
+        const opponentId = Object.keys(gameState.players).find(id => id !== socketId);
+        const { flagIndex, cardIndex } = payload;
+
+        const flag = gameState.flags[flagIndex];
+        if (!flag || flag.status !== FLAG_STATUS.UNCLAIMED) {
+            return { error: '请选择对手场上未完成旗帜上的卡牌。' };
+        }
+
+        const card = flag.cards[opponentId][cardIndex];
+        if (!card) return { error: '无效的卡牌选择。' };
+
+        const cardName = card.suit ? `${card.suit} ${card.value}` : card.name;
+
+        // Remove card from opponent's side and add to discard pile
+        flag.cards[opponentId].splice(cardIndex, 1);
+        gameState.discardPile.push(card);
+
+        const resolutionMsg = `${player.name} 弃置了对手在旗帜 ${flagIndex + 1} 上的 ${cardName}。`;
+
+        delete gameState.guileAction;
+        this.finalizeTurnPhase(gameState, socketId, resolutionMsg);
+        return { success: true };
+    }
+
+    handleTraitorResolution(gameState, socketId, payload) {
+        const player = gameState.players[socketId];
+        const opponentId = Object.keys(gameState.players).find(id => id !== socketId);
+        const action = gameState.guileAction;
+
+        if (action.step === 'SELECT_SOURCE') {
+            const { flagIndex, cardIndex } = payload;
+            const flag = gameState.flags[flagIndex];
+
+            if (!flag || flag.status !== FLAG_STATUS.UNCLAIMED) {
+                return { error: '请选择对手场上未完成旗帜上的部队牌。' };
+            }
+
+            const card = flag.cards[opponentId][cardIndex];
+            if (!card) return { error: '无效的卡牌选择。' };
+            if (card.type !== undefined) return { error: '只能策反部队牌。' };
+
+            action.source = { flagIndex, cardIndex, card };
+            action.step = 'SELECT_DESTINATION';
+            gameState.message = `策反：请选择目标旗帜以放置该部队牌。`;
+            return { success: true };
+        }
+
+        if (action.step === 'SELECT_DESTINATION') {
+            const { destinationFlagIndex } = payload;
+            const { flagIndex: sourceFlagIndex, cardIndex: sourceCardIndex, card } = action.source;
+            const cardName = card.suit ? card.suit + ' ' + card.value : card.name;
+
+            const destFlag = gameState.flags[destinationFlagIndex];
+            if (!destFlag || destFlag.status !== FLAG_STATUS.UNCLAIMED) {
+                return { error: '目标旗帜必须是未完成的。' };
+            }
+
+            const limit = this.getEffectiveEnv(destFlag) === FLAG_ENVIRONMENT.MUD ? GAME_CONFIG.CARDS_PER_FLAG_MUD : GAME_CONFIG.CARDS_PER_FLAG;
+            if (destFlag.cards[socketId].length >= limit) {
+                return { error: '目标旗帜已满。' };
+            }
+
+            // Remove from source and add to destination
+            gameState.flags[sourceFlagIndex].cards[opponentId].splice(sourceCardIndex, 1);
+            destFlag.cards[socketId].push(card);
+
+            gameState.message = `${player.name} 策反了对手第${sourceFlagIndex + 1}面旗帜上的 ${cardName} 并加入到己方第${destinationFlagIndex + 1}面旗帜。`;
+
+            delete gameState.guileAction;
+            this.finalizeTurnPhase(gameState, socketId, gameState.message);
+            return { success: true };
+        }
+
+        return { error: '无效的阶段' };
     }
 
     handleRedeployResolution(gameState, socketId, payload) {
@@ -429,12 +546,13 @@ class BattleLineEngine {
         if (action.step === 'SELECT_DESTINATION') {
             const { destinationFlagIndex, isDiscard } = payload;
             const { flagIndex: sourceFlagIndex, cardIndex: sourceCardIndex, card } = action.source;
+            const cardName = card.suit ? card.suit + ' ' + card.value : card.name;
 
             if (isDiscard) {
                 // Remove from source and add to discard pile
                 gameState.flags[sourceFlagIndex].cards[socketId].splice(sourceCardIndex, 1);
                 gameState.discardPile.push(card);
-                gameState.message = `${player.name} 弃置了 ${card.name} 并完成了重新部署。`;
+                gameState.message = `${player.name} 弃置了 ${cardName} 并完成了重新部署。`;
             } else {
                 if (destinationFlagIndex === sourceFlagIndex) {
                     return { error: '目标旗帜不能与源旗帜相同。' };
@@ -463,12 +581,16 @@ class BattleLineEngine {
                     destFlag.completedOrder.push(socketId);
                 }
 
-                gameState.message = `${player.name} 将 ${card.name} 移动到旗帜 ${destinationFlagIndex + 1} 并完成了重新部署。`;
+                gameState.message = `${player.name} 将 ${cardName} 移动到旗帜 ${destinationFlagIndex + 1} 并完成了重新部署。`;
             }
 
             // Finish resolution
-            gameState.subPhase = 'CLAIMING';
+            const resolutionMsg = isDiscard
+                ? `${player.name} 弃置了 ${cardName} 并完成了重新部署。`
+                : `${player.name} 将 ${cardName} 移动到旗帜 ${destinationFlagIndex + 1} 并完成了重新部署。`;
+
             delete gameState.guileAction;
+            this.finalizeTurnPhase(gameState, socketId, resolutionMsg);
             return { success: true };
         }
 

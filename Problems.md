@@ -1,6 +1,6 @@
 # 🔴 Critical Priority - Fix Immediately
 
-***Currently no issue***
+1. for battle line game, after playing scout, will the player be able to go on to drawing phase and draw a card? This will make the player has 8 cards in hand.
 
 ---
 
