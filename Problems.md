@@ -1,12 +1,12 @@
 # 🔴 Critical Priority - Fix Immediately
 
-1. for battle line game, after playing scout, will the player be able to go on to drawing phase and draw a card? This will make the player has 8 cards in hand.
+***No issue***
 
 ---
 
 # 🟠 High Priority - Essential Gameplay
 
-1. for battle line game, when getting opponent best formation, for phalanx, it will return undefined for suit, for instance, "undefined 10, undefined 10, undefined 10". it doesn't look good. We should use the actual suit name instead.
+***No issue***
 
 ---
 

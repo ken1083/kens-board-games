@@ -147,6 +147,7 @@ class BattleLineEngine {
 
         if (isEnvironment) {
             flag.environment = playedCard.id;
+            gameState.discardPile.push(playedCard);
             // If MUD is played, existing 3-card completions are no longer valid
             if (this.getEffectiveEnv(flag) === FLAG_ENVIRONMENT.MUD) {
                 flag.completedOrder = [];

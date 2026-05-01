@@ -149,12 +149,13 @@ export function Battlefield({
                             key={idx}
                             className={`
                                 flex flex-col items-center gap-4 relative py-4 px-1
-                                transition-all duration-500 rounded-2xl
+                                transition-all duration-1000 rounded-2xl
                                 border border-transparent
                                 hover:bg-black/[0.03]
                                 ${selectedPlacementIdx === idx || selectedClaimIdx === idx ? 'z-30' : 'z-10'}
                             `}
                         >
+
                             {/* Opponent Deployment */}
                             <div
                                 onClick={() => onSelectForPlacement(idx)}
@@ -240,10 +241,7 @@ export function Battlefield({
 
                                 {flag.environment === 'FOG' && (
                                     <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[120px] h-[120px] z-30 pointer-events-none flex items-center justify-center transition-all duration-[800ms] ease-out group-hover:scale-125 group-hover:opacity-80">
-                                        {/* Core flag desaturation and blur filter */}
-                                        <div className="absolute w-[60px] h-[60px] rounded-full backdrop-saturate-0 backdrop-blur-[3px] bg-slate-200/10 transition-all duration-[600ms] group-hover:backdrop-blur-[0px] group-hover:backdrop-saturate-100" />
-
-                                        {/* Volumetric mist clouds */}
+                                        {/* Volumetric mist clouds (Desaturation mask removed so claimed flag color remains clear) */}
                                         <div className="absolute w-[90px] h-[50px] rounded-full bg-slate-100/70 blur-[12px] animate-pulse [animation-duration:5s]" />
                                         <div className="absolute w-[60px] h-[80px] rounded-[50%] bg-white/60 blur-[14px] animate-pulse [animation-duration:7s] -translate-x-3 translate-y-2" />
                                         <div className="absolute w-[80px] h-[60px] rounded-[50%] bg-slate-200/60 blur-[12px] animate-pulse [animation-duration:4s] translate-x-4 -translate-y-2" />
