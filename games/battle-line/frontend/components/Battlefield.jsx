@@ -169,57 +169,87 @@ export function Battlefield({
                                             />
                                         </div>
                                     ) : (
-                                         opponentCards.slice().map((card, slotIdx) => {
-                                             const isSelectableTarget = isMyTurn &&
-                                                 ((guileAction?.type === 'DESERTER' &&
-                                                 guileAction?.step === 'SELECT_TARGET') || 
-                                                 (guileAction?.type === 'TRAITOR' &&
-                                                 guileAction?.step === 'SELECT_SOURCE' &&
-                                                 card.type === undefined)) && // Only troop cards for traitor
-                                                 flag.status === FLAG_STATUS.UNCLAIMED;
+                                        opponentCards.slice().map((card, slotIdx) => {
+                                            const isSelectableTarget = isMyTurn &&
+                                                ((guileAction?.type === 'DESERTER' &&
+                                                    guileAction?.step === 'SELECT_TARGET') ||
+                                                    (guileAction?.type === 'TRAITOR' &&
+                                                        guileAction?.step === 'SELECT_SOURCE' &&
+                                                        card.type === undefined)) && // Only troop cards for traitor
+                                                flag.status === FLAG_STATUS.UNCLAIMED;
 
-                                             const isSelectedTarget = (deserterPendingTarget?.flagIndex === idx &&
-                                                 deserterPendingTarget?.cardIndex === slotIdx) || 
-                                                 (traitorPendingSource?.flagIndex === idx && 
-                                                 traitorPendingSource?.cardIndex === slotIdx);
+                                            const isSelectedTarget = (deserterPendingTarget?.flagIndex === idx &&
+                                                deserterPendingTarget?.cardIndex === slotIdx) ||
+                                                (traitorPendingSource?.flagIndex === idx &&
+                                                    traitorPendingSource?.cardIndex === slotIdx);
 
-                                             return (
-                                                 <div
-                                                     key={slotIdx}
-                                                     onClick={(e) => {
-                                                         if (isSelectableTarget) {
-                                                             e.stopPropagation();
-                                                             onSelectOpponentCardOnField(idx, slotIdx);
-                                                         }
-                                                     }}
-                                                     className={`
+                                            return (
+                                                <div
+                                                    key={slotIdx}
+                                                    onClick={(e) => {
+                                                        if (isSelectableTarget) {
+                                                            e.stopPropagation();
+                                                            onSelectOpponentCardOnField(idx, slotIdx);
+                                                        }
+                                                    }}
+                                                    className={`
+                                                         relative z-10 
                                                          h-7 transition-all translate-y-[-65px] 
-                                                         ${isSelectableTarget ? 'cursor-pointer hover:z-20 hover:-translate-y-[70px] filter drop-shadow-[0_0_8px_rgba(251,191,36,0.6)]' : 'hover:z-10'}
-                                                         ${isSelectedTarget ? 'z-30' : ''}
+                                                         ${isSelectableTarget ? 'cursor-pointer hover:z-[25] hover:-translate-y-[70px] filter drop-shadow-[0_0_8px_rgba(251,191,36,0.6)]' : 'hover:z-[25] hover:-translate-y-[68px]'}
+                                                         ${isSelectedTarget ? '!z-30' : ''}
                                                      `}
-                                                 >
-                                                     <Card
-                                                         card={card}
-                                                         isSmall
-                                                         isSelected={isSelectedTarget}
-                                                         className={isSelectableTarget ? 'animate-pulse brightness-110' : ''}
-                                                     />
-                                                 </div>
-                                             );
-                                         })
-                                     )}
+                                                >
+                                                    <Card
+                                                        card={card}
+                                                        isSmall
+                                                        isSelected={isSelectedTarget}
+                                                        className={isSelectableTarget ? 'animate-pulse brightness-110' : ''}
+                                                    />
+                                                </div>
+                                            );
+                                        })
+                                    )}
                                 </div>
                             </div>
 
                             {/* The Objective (Flag) - Center of the Line */}
                             <div className="relative group z-20 py-2">
-                                {flag.environment && flag.environment !== 'NONE' && (
-                                    <div className="absolute -top-12 left-1/2 -translate-x-1/2 z-30 animate-in fade-in zoom-in slide-in-from-top-4 duration-500 pointer-events-none">
-                                        <Card
-                                            card={{ type: 'ENVIRONMENT', id: flag.environment, name: flag.environment === 'FOG' ? '大雾' : '泥潭', roman: flag.environment === 'FOG' ? 'V' : 'VI' }}
-                                            isSmall
-                                            className="scale-[0.55] shadow-2xl ring-2 ring-purple-500/80 rounded-lg brightness-110"
-                                        />
+                                {/* MUD Puddle (Beneath the Flag) */}
+                                {flag.environment === 'MUD' && (
+                                    <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[140px] h-[140px] z-0 pointer-events-none flex items-center justify-center">
+                                        {/* Dense mud puddle at base - realistic thick dark ground mud colors */}
+                                        <div className="absolute w-[90px] h-[40px] rounded-[50%] bg-[#2a1f16] blur-[2px] translate-y-7" />
+                                        <div className="absolute w-[60px] h-[30px] rounded-[50%] bg-[#382a1d] blur-[2px] -translate-x-5 translate-y-6" />
+                                        <div className="absolute w-[65px] h-[35px] rounded-[50%] bg-[#423326]/90 blur-[3px] translate-x-5 translate-y-8" />
+
+                                        {/* Wet specular highlights pooling in the mud tracks */}
+                                        <div className="absolute w-[35px] h-[8px] rounded-[50%] bg-white/10 blur-[1px] translate-x-2 translate-y-9 mix-blend-overlay animate-pulse [animation-duration:3s]" />
+                                        <div className="absolute w-[15px] h-[6px] rounded-[50%] bg-white/5 blur-[0px] -translate-x-6 translate-y-7 mix-blend-overlay animate-pulse [animation-duration:4s] delay-300" />
+                                    </div>
+                                )}
+
+                                {/* MUD Dirt Filter (Over the Flag) */}
+                                {flag.environment === 'MUD' && (
+                                    <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[70px] h-[70px] z-30 pointer-events-none flex items-center justify-center transition-all duration-[600ms] group-hover:opacity-80">
+                                        {/* Splatter encrusting the flag cloth/pole */}
+                                        <div className="absolute w-[18px] h-[18px] rounded-full bg-[#2a1f16]/90 blur-[1px] translate-x-3 -translate-y-2 mix-blend-multiply" />
+                                        <div className="absolute w-[14px] h-[14px] rounded-full bg-[#382a1d]/80 blur-[1px] -translate-x-2 translate-y-2 mix-blend-multiply" />
+                                        <div className="absolute w-[10px] h-[10px] rounded-full bg-[#1b140f] blur-[1px] -translate-x-3 -translate-y-3 mix-blend-multiply" />
+                                    </div>
+                                )}
+
+                                {flag.environment === 'FOG' && (
+                                    <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[120px] h-[120px] z-30 pointer-events-none flex items-center justify-center transition-all duration-[800ms] ease-out group-hover:scale-125 group-hover:opacity-80">
+                                        {/* Core flag desaturation and blur filter */}
+                                        <div className="absolute w-[60px] h-[60px] rounded-full backdrop-saturate-0 backdrop-blur-[3px] bg-slate-200/10 transition-all duration-[600ms] group-hover:backdrop-blur-[0px] group-hover:backdrop-saturate-100" />
+
+                                        {/* Volumetric mist clouds */}
+                                        <div className="absolute w-[90px] h-[50px] rounded-full bg-slate-100/70 blur-[12px] animate-pulse [animation-duration:5s]" />
+                                        <div className="absolute w-[60px] h-[80px] rounded-[50%] bg-white/60 blur-[14px] animate-pulse [animation-duration:7s] -translate-x-3 translate-y-2" />
+                                        <div className="absolute w-[80px] h-[60px] rounded-[50%] bg-slate-200/60 blur-[12px] animate-pulse [animation-duration:4s] translate-x-4 -translate-y-2" />
+
+                                        {/* Drifting wisp */}
+                                        <div className="absolute w-[110px] h-[30px] bg-white/50 rounded-full blur-[8px] -skew-x-12 translate-y-5 animate-pulse [animation-duration:6s]" />
                                     </div>
                                 )}
                                 <Flag
@@ -276,9 +306,10 @@ export function Battlefield({
                                                         }
                                                     }}
                                                     className={`
+                                                        relative z-10
                                                         h-7 transition-all translate-y-[-10px] 
-                                                        ${isSelectableSource ? 'cursor-pointer hover:z-20 hover:-translate-y-4 filter drop-shadow-[0_0_8px_rgba(251,191,36,0.6)]' : 'hover:z-10'}
-                                                        ${isSelectedSource && guileAction?.step === 'SELECT_SOURCE' ? 'z-30' : ''}
+                                                        ${isSelectableSource ? 'cursor-pointer hover:z-[25] hover:-translate-y-[14px] filter drop-shadow-[0_0_8px_rgba(251,191,36,0.6)]' : 'hover:z-[25] hover:-translate-y-[12px]'}
+                                                        ${isSelectedSource && guileAction?.step === 'SELECT_SOURCE' ? '!z-30' : ''}
                                                     `}
                                                 >
                                                     <Card
