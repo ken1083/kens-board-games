@@ -539,7 +539,52 @@ export default function BattleLineBoard({ gameDef, initialRoomData, initialGameS
                     --flag-neutral: #8b6b4a;
                     --flag-red: #8c2a2a;
                     --flag-blue: #2a4a8c;
+
+                    /* Card geometry — desktop defaults. Scaling happens via media query below. */
+                    --card-w: 76px;
+                    --card-h: 106px;
+                    --card-stack-gap: 28px;            /* visible portion of each stacked card (was h-7) */
+                    --opp-card-y: -65px;
+                    --opp-card-hover-y: -68px;
+                    --opp-card-hover-active-y: -70px;  /* extra lift when selectable target */
+                    --my-card-y: -10px;
+                    --my-card-hover-y: -12px;
+                    --my-card-hover-active-y: -14px;
+                    --card-zone-h: 140px;              /* deployment zone height per side */
                 }
+
+                @media (max-width: 767px) {
+                    :root {
+                        --card-w: 56px;
+                        --card-h: 78px;
+                        --card-stack-gap: 21px;
+                        --opp-card-y: -48px;
+                        --opp-card-hover-y: -50px;
+                        --opp-card-hover-active-y: -52px;
+                        --my-card-y: -8px;
+                        --my-card-hover-y: -9px;
+                        --my-card-hover-active-y: -10px;
+                        --card-zone-h: 104px;
+                    }
+                }
+
+                .bl-stack-slot { height: var(--card-stack-gap); }
+                .bl-empty-slot { height: var(--card-h); }
+                .bl-zone { height: var(--card-zone-h); }
+
+                .bl-stack-opp {
+                    transform: translateY(var(--opp-card-y));
+                    transition: transform 300ms;
+                }
+                .bl-stack-opp:hover { transform: translateY(var(--opp-card-hover-y)); }
+                .bl-stack-opp.is-active:hover { transform: translateY(var(--opp-card-hover-active-y)); }
+
+                .bl-stack-my {
+                    transform: translateY(var(--my-card-y));
+                    transition: transform 300ms;
+                }
+                .bl-stack-my:hover { transform: translateY(var(--my-card-hover-y)); }
+                .bl-stack-my.is-active:hover { transform: translateY(var(--my-card-hover-active-y)); }
 
                 .title-font { font-family: 'Cinzel', serif; }
                 .body-font { font-family: 'Outfit', sans-serif; }
@@ -670,13 +715,14 @@ export default function BattleLineBoard({ gameDef, initialRoomData, initialGameS
                     </div>
                 }
                 actionSlot={
-                    <div className="w-full max-w-7xl mx-auto flex items-center px-12 py-3 translate-y-5 action-slot-container rounded-t-[40px]">
-                        {/* Deck (Left) */}
-                        <div className="flex-1 flex justify-center">
-                            <div className="flex items-center mr-6">
-                                <div className="flex flex-col items-center gap-3 w-28">
+                    <div className="w-full max-w-7xl mx-auto flex flex-col md:flex-row md:items-center gap-3 md:gap-0 px-3 md:px-12 py-3 translate-y-5 action-slot-container rounded-t-[40px]">
+                        {/* Deck (Left on desktop, top-row on mobile alongside action button) */}
+                        <div className="md:flex-1 flex justify-center order-2 md:order-none">
+                            <div className="flex items-center mr-2 md:mr-6 gap-2 md:gap-0">
+                                <div className="flex flex-col items-center gap-1 md:gap-3 w-16 md:w-28">
                                     <div
-                                        className={`group relative w-[76px] h-[106px] mt-3 transition-all duration-500 ${((isDrawingPhase || scoutAction?.step === 'DRAWING') && gameState.troopDeck?.length > 0) ? (selectedDeck === 'TROOP' ? 'cursor-pointer scale-110 ring-4 ring-amber-400 ring-offset-4 ring-offset-[#a67c52] rounded-lg shadow-[0_0_20px_rgba(251,191,36,1)] brightness-125' : 'cursor-pointer scale-105 ring-2 ring-amber-400/50 ring-offset-2 ring-offset-[#a67c52] rounded-lg shadow-[0_0_15px_rgba(251,191,36,0.6)] animate-pulse') : 'cursor-help hover:scale-105'}`}
+                                        style={{ width: 'var(--card-w)', height: 'var(--card-h)' }}
+                                        className={`group relative mt-1 md:mt-3 transition-all duration-500 ${((isDrawingPhase || scoutAction?.step === 'DRAWING') && gameState.troopDeck?.length > 0) ? (selectedDeck === 'TROOP' ? 'cursor-pointer scale-110 ring-4 ring-amber-400 ring-offset-4 ring-offset-[#a67c52] rounded-lg shadow-[0_0_20px_rgba(251,191,36,1)] brightness-125' : 'cursor-pointer scale-105 ring-2 ring-amber-400/50 ring-offset-2 ring-offset-[#a67c52] rounded-lg shadow-[0_0_15px_rgba(251,191,36,0.6)] animate-pulse') : 'cursor-help hover:scale-105'}`}
                                         onClick={() => handleDraw('TROOP')}
                                     >
                                         <img
@@ -688,14 +734,15 @@ export default function BattleLineBoard({ gameDef, initialRoomData, initialGameS
                                             {isDrawingPhase ? (selectedDeck === 'TROOP' ? '已选择' : '点击选择部队牌库') : 'Troop Deck'}
                                         </div>
                                     </div>
-                                    <div className="wine-text text-[15px] title-font uppercase tracking-[0.2em] font-bold">
+                                    <div className="wine-text text-[10px] md:text-[15px] title-font uppercase tracking-[0.15em] md:tracking-[0.2em] font-bold">
                                         {gameState.deck !== undefined ? gameState.deck.length : (gameState.troopDeck?.length || 0)} LEFT
                                     </div>
                                 </div>
                                 {isTacticsMode && (
-                                    <div className="flex flex-col items-center gap-3 w-28">
+                                    <div className="flex flex-col items-center gap-1 md:gap-3 w-16 md:w-28">
                                         <div
-                                            className={`group relative w-[76px] h-[106px] mt-3 transition-all duration-500 ${((isDrawingPhase || scoutAction?.step === 'DRAWING') && gameState.tacticsDeck?.length > 0) ? (selectedDeck === 'TACTICS' ? 'cursor-pointer scale-110 ring-4 ring-purple-500 ring-offset-4 ring-offset-[#a67c52] rounded-lg shadow-[0_0_20px_rgba(168,85,247,1)] brightness-125' : 'cursor-pointer scale-105 ring-2 ring-purple-500/50 ring-offset-2 ring-offset-[#a67c52] rounded-lg shadow-[0_0_15px_rgba(168,85,247,0.6)] animate-pulse') : 'cursor-help hover:scale-105'}`}
+                                            style={{ width: 'var(--card-w)', height: 'var(--card-h)' }}
+                                            className={`group relative mt-1 md:mt-3 transition-all duration-500 ${((isDrawingPhase || scoutAction?.step === 'DRAWING') && gameState.tacticsDeck?.length > 0) ? (selectedDeck === 'TACTICS' ? 'cursor-pointer scale-110 ring-4 ring-purple-500 ring-offset-4 ring-offset-[#a67c52] rounded-lg shadow-[0_0_20px_rgba(168,85,247,1)] brightness-125' : 'cursor-pointer scale-105 ring-2 ring-purple-500/50 ring-offset-2 ring-offset-[#a67c52] rounded-lg shadow-[0_0_15px_rgba(168,85,247,0.6)] animate-pulse') : 'cursor-help hover:scale-105'}`}
                                             onClick={() => handleDraw('TACTICS')}
                                         >
                                             <img
@@ -707,7 +754,7 @@ export default function BattleLineBoard({ gameDef, initialRoomData, initialGameS
                                                 {isDrawingPhase ? (selectedDeck === 'TACTICS' ? '已选择' : '点击选择技能牌库') : 'Tactics Deck'}
                                             </div>
                                         </div>
-                                        <div className="text-[#a080b0] text-[15px] title-font uppercase tracking-[0.2em] font-bold drop-shadow-md">
+                                        <div className="text-[#a080b0] text-[10px] md:text-[15px] title-font uppercase tracking-[0.15em] md:tracking-[0.2em] font-bold drop-shadow-md">
                                             {gameState.tacticsDeck ? gameState.tacticsDeck.length : 10} LEFT
                                         </div>
                                     </div>
@@ -715,22 +762,23 @@ export default function BattleLineBoard({ gameDef, initialRoomData, initialGameS
                             </div>
                         </div>
 
-                        {/* Player Hand (Center) */}
-                        <div className={`flex items-center justify-center gap-5 hand-slot-inner px-8 py-6 rounded-[32px] shrink-0 transition-all duration-700 ${isMyTurn ? 'is-active-turn' : 'opacity-80'}`}>
+                        {/* Player Hand (Center) — full-width scroll strip on mobile, fixed pill on desktop */}
+                        <div className={`flex items-center justify-start md:justify-center gap-2 md:gap-5 hand-slot-inner px-3 md:px-8 py-3 md:py-6 rounded-[24px] md:rounded-[32px] w-full md:w-auto md:shrink-0 order-1 md:order-none overflow-x-auto md:overflow-visible snap-x snap-mandatory md:snap-none transition-all duration-700 ${isMyTurn ? 'is-active-turn' : 'opacity-80'}`}>
                             {sortedHand.map((card) => (
-                                <Card
-                                    key={card.originalIndex}
-                                    card={card}
-                                    isSelected={selectedCardIdx === card.originalIndex}
-                                    onClick={() => handleSelectCard(card.originalIndex)}
-                                    className={`${selectedCardIdx === card.originalIndex ? '-translate-y-2 selected' : ''}`}
-                                />
+                                <div key={card.originalIndex} className="snap-center md:snap-align-none shrink-0">
+                                    <Card
+                                        card={card}
+                                        isSelected={selectedCardIdx === card.originalIndex}
+                                        onClick={() => handleSelectCard(card.originalIndex)}
+                                        className={`${selectedCardIdx === card.originalIndex ? '-translate-y-2 selected' : ''}`}
+                                    />
+                                </div>
                             ))}
                         </div>
 
-                        {/* Action Area (Right) */}
-                        <div className="flex-1 flex justify-end">
-                            <div className={`flex flex-col items-center gap-3 transition-all duration-700 ${scoutAction?.step === 'KEEPING' ? 'w-[320px] px-6' : 'w-48'}`}>
+                        {/* Action Area (Right on desktop, second row on mobile) */}
+                        <div className="md:flex-1 flex justify-end order-3 md:order-none w-full md:w-auto">
+                            <div className={`flex flex-col items-center gap-2 md:gap-3 transition-all duration-700 w-full ${scoutAction?.step === 'KEEPING' ? 'md:w-[320px] md:px-6' : 'md:w-48'}`}>
                                 {scoutAction?.step === 'KEEPING' && (
                                     <div className="flex animate-in slide-in-from-right-10 duration-700">
                                         {scoutAction.drawn.map((card, idx) => (

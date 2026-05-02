@@ -64,9 +64,9 @@ export function Card({ card, isSelected, isSmall, onClick, className = "" }) {
     return (
         <div
             onClick={onClick}
+            style={{ width: 'var(--card-w)', height: 'var(--card-h)' }}
             className={`
                 relative cursor-pointer transition-all duration-300 transform-gpu
-                ${isSmall ? 'w-[76px] h-[106px]' : 'w-[76px] h-[106px]'}
                 ${isSelected
                     ? 'outline outline-0 outline-[#e0b97a] shadow-[0_0_15px_rgba(224,185,122,0.6)] -translate-y-4 scale-110 z-10'
                     : 'hover:-translate-y-2 hover:shadow-[0_10px_20px_rgba(0,0,0,0.4)]'}
@@ -93,9 +93,9 @@ export function CardSlot({ isSelected, isDestination, onClick, className = "", p
     return (
         <div
             onClick={onClick}
+            style={{ width: 'var(--card-w)', height: 'var(--card-h)' }}
             className={`
                 relative cursor-pointer transition-all duration-300 transform-gpu
-                w-[76px] h-[106px]
                 ${isSelected ? 'scale-110 z-10 brightness-125 opacity-100' : isDestination ? 'scale-105 opacity-80 brightness-110 ring-2 ring-yellow-400/50 rounded-lg animate-pulse' : 'hover:scale-[1.05] opacity-40'}
                 ${className}
             `}
