@@ -364,8 +364,7 @@ class BattleLineEngine {
         if (playedCard.id === 'SCOUT') {
             gameState.guileAction = {
                 type: 'SCOUT',
-                step: 'DRAWING',
-                drawn: []
+                step: 'DRAWING'
             };
             gameState.message = `${deployMsg} 请从任意牌库中抽取共 3 张牌。`;
         } else if (playedCard.id === 'REDEPLOY') {
@@ -593,20 +592,18 @@ class BattleLineEngine {
             if (troopCount === undefined || tacticsCount === undefined) return { error: '抽牌方案无效' };
             if (troopCount + tacticsCount === 0) return { error: '请选择抽牌方案' };
 
-            // Draw Troops
             let actualTroop = 0;
             for (let i = 0; i < troopCount; i++) {
                 if (gameState.troopDeck.length > 0) {
-                    action.drawn.push(gameState.troopDeck.pop());
+                    player.hand.push(gameState.troopDeck.pop());
                     actualTroop++;
                 }
             }
 
-            // Draw Tactics
             let actualTactics = 0;
             for (let i = 0; i < tacticsCount; i++) {
                 if (gameState.tacticsDeck && gameState.tacticsDeck.length > 0) {
-                    action.drawn.push(gameState.tacticsDeck.pop());
+                    player.hand.push(gameState.tacticsDeck.pop());
                     actualTactics++;
                 }
             }
@@ -616,38 +613,33 @@ class BattleLineEngine {
             if (actualTactics > 0) breakdownParts.push(`${actualTactics} 张技能牌`);
             const breakdown = breakdownParts.join(' + ');
 
-            action.step = 'KEEPING';
-            gameState.message = `${player.name} 通过侦查抽取了 ${breakdown}，请从中选择 1 张保留。`;
+            action.step = 'RETURNING_FIRST';
+            gameState.message = `${player.name} 通过侦查抽取了 ${breakdown} 进入手牌。请从手牌中选择第 1 张放回牌库顶。`;
             return { success: true };
         }
 
-        if (action.step === 'KEEPING') {
-            const { keepIndex } = payload;
-            const keptCard = action.drawn[keepIndex];
+        if (action.step === 'RETURNING_FIRST' || action.step === 'RETURNING_SECOND') {
+            const { handIndex } = payload;
+            const card = player.hand[handIndex];
+            if (!card) return { error: '无效的卡牌选择' };
 
-            if (!keptCard) return { error: '选择无效' };
+            const isTactics = !!card.type;
+            const deck = isTactics ? gameState.tacticsDeck : gameState.troopDeck;
+            const deckName = isTactics ? '技能牌库' : '部队牌库';
+            const cardName = card.suit ? `${card.suit} ${card.value}` : card.name;
 
-            // Add kept card to hand
-            player.hand.push(keptCard);
+            player.hand.splice(handIndex, 1);
+            deck.push(card);
 
-            // Put others back to top of respective decks
-            // Important: iterate in reverse to preserve original relative order
-            for (let i = action.drawn.length - 1; i >= 0; i--) {
-                if (i === keepIndex) continue;
-
-                const card = action.drawn[i];
-                // If it has a suit, it's a troop card
-                if (card.suit) {
-                    gameState.troopDeck.push(card);
-                } else {
-                    gameState.tacticsDeck.push(card);
-                }
+            if (action.step === 'RETURNING_FIRST') {
+                action.step = 'RETURNING_SECOND';
+                gameState.message = `${player.name} 已将 ${cardName} 放回${deckName}顶。请选择第 2 张放回牌库顶。`;
+                return { success: true };
             }
 
-            // Finish guile resolution
-            gameState.subPhase = 'CLAIMING';
             delete gameState.guileAction;
-            gameState.message = `${player.name} 完成了侦查。现在可以申领旗帜或结束回合。`;
+            gameState.subPhase = 'CLAIMING';
+            gameState.message = `${player.name} 完成了侦查（最后将 ${cardName} 放回${deckName}顶）。现在可以申领旗帜或结束回合。`;
             return { success: true };
         }
 

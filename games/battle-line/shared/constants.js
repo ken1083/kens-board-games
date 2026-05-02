@@ -27,7 +27,7 @@ export const TACTICS_CARDS = {
     SHIELD_BEARERS: { id: 'SHIELD_BEARERS', type: TACTICS_TYPES.MORALE, name: 'SHIELD', roman: 'IV', desc: '代替任意颜色的 1、2 或 3' },
     FOG: { id: 'FOG', type: TACTICS_TYPES.ENVIRONMENT, name: 'FOG', roman: 'V', desc: '该旗帜无视阵型，仅比拼卡牌数值总和' },
     MUD: { id: 'MUD', type: TACTICS_TYPES.ENVIRONMENT, name: 'MUD', roman: 'VI', desc: '该旗帜的满阵型要求增加至 4 张牌' },
-    SCOUT: { id: 'SCOUT', type: TACTICS_TYPES.GUILE, name: 'SCOUT', roman: 'VII', desc: '从两个牌库中抽取 3 张牌，然后选择 2 张放回对应牌库顶' },
+    SCOUT: { id: 'SCOUT', type: TACTICS_TYPES.GUILE, name: 'SCOUT', roman: 'VII', desc: '从两个牌库抽取共 3 张牌进入手牌，然后从手牌中选择 2 张放回对应牌库顶' },
     REDEPLOY: { id: 'REDEPLOY', type: TACTICS_TYPES.GUILE, name: 'REDEPLOY', roman: 'VIII', desc: '将己方在未完成旗帜上的一张牌移动到其他未完成旗帜，或弃置' },
     DESERTER: { id: 'DESERTER', type: TACTICS_TYPES.GUILE, name: 'DESERTER', roman: 'IX', desc: '弃置对手未完成旗帜上的一张牌' },
     TRAITOR: { id: 'TRAITOR', type: TACTICS_TYPES.GUILE, name: 'TRAITOR', roman: 'X', desc: '将对手未完成旗帜上的一张部队牌移动到己方未完成旗帜上' }
