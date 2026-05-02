@@ -1,9 +1,43 @@
-import React from 'react';
+import React, { useRef } from 'react';
 import { Card, CardSlot } from './Card';
 import { Flag } from './Flag';
 import { FLAG_STATUS, GAME_CONFIG } from '@games/battle-line/shared/constants';
 import { Swords, Trash } from 'lucide-react';
 import cardBack from '../assets/CardBack.svg';
+
+function FlagMiniMap({ flags, player1Id, playerId, opponentId, onJump }) {
+    return (
+        <div className="md:hidden w-full px-2 mb-2 z-30">
+            <div className="flex items-stretch justify-between gap-1 px-2 py-2 rounded-xl bg-black/15 border border-[#7b5c3d]/40 shadow-inner">
+                {flags.map((flag, idx) => {
+                    const myCount = (flag.cards[playerId] || []).length;
+                    const oppCount = (flag.cards[opponentId] || []).length;
+                    const isUnclaimed = flag.status === FLAG_STATUS.UNCLAIMED;
+                    const claimColor = !isUnclaimed
+                        ? (flag.claimedBy === player1Id ? '#b13a3a' : '#3a5ab1')
+                        : '#6b645c';
+                    return (
+                        <button
+                            key={idx}
+                            onClick={() => onJump(idx)}
+                            className="flex-1 flex flex-col items-center gap-0.5 py-1 rounded-md transition-all active:scale-95 hover:bg-white/5"
+                            style={{ minWidth: 0 }}
+                        >
+                            <span className="text-[8px] font-bold text-[#d4c4a8]/70 leading-none">{oppCount}</span>
+                            <span
+                                className="w-4 h-4 rounded-sm border border-black/30 flex items-center justify-center text-[8px] font-black title-font text-white/90 shadow-sm"
+                                style={{ backgroundColor: claimColor }}
+                            >
+                                {idx + 1}
+                            </span>
+                            <span className="text-[8px] font-bold text-[#d4c4a8]/70 leading-none">{myCount}</span>
+                        </button>
+                    );
+                })}
+            </div>
+        </div>
+    );
+}
 
 function PlayerBadge({ player, isCurrentTurn, isTacticsMode }) {
     const totalChances = GAME_CONFIG.CLAIM_CHANCES || 3;
@@ -29,7 +63,7 @@ function PlayerBadge({ player, isCurrentTurn, isTacticsMode }) {
 
             {/* Central Badge */}
             <div className={`
-                relative flex items-center gap-6 px-8
+                relative flex items-center gap-3 md:gap-6 px-3 md:px-8
                 transition-all duration-700 z-10
                 ${isCurrentTurn ? 'scale-105' : 'scale-100'}
             `}>
@@ -52,7 +86,7 @@ function PlayerBadge({ player, isCurrentTurn, isTacticsMode }) {
                 <div className="w-[2px] h-8 bg-gradient-to-b from-transparent via-white/20 to-transparent" />
 
                 {/* Claim Chances (Pips) */}
-                <div className="flex items-center gap-3">
+                <div className="flex items-center gap-2 md:gap-3">
                     {Array.from({ length: totalChances }).map((_, i) => (
                         <div key={i} className="relative group/pip">
                             <Swords
@@ -126,6 +160,20 @@ export function Battlefield({
     const opponent = gameState.players[opponentId];
     const isMyTurn = gameState.turn === playerId;
     const discardPile = gameState.discardPile || [];
+    const player1Id = Object.keys(gameState.players)[0];
+    const lanesRef = useRef(null);
+
+    const handleJumpToLane = (idx) => {
+        const container = lanesRef.current;
+        if (!container) return;
+        const lane = container.children[idx];
+        if (!lane) return;
+        // Center the lane within the scroll container without scrolling the page.
+        const containerRect = container.getBoundingClientRect();
+        const laneRect = lane.getBoundingClientRect();
+        const delta = (laneRect.left - containerRect.left) - (containerRect.width - laneRect.width) / 2;
+        container.scrollBy({ left: delta, behavior: 'smooth' });
+    };
 
     return (
         <div className="w-full max-w-7xl mx-auto flex flex-col items-center relative group/battlefield">
@@ -138,8 +186,20 @@ export function Battlefield({
                 />
             </div>
 
+            {/* Mobile-only flag mini-map for whole-line overview + quick jump */}
+            <FlagMiniMap
+                flags={gameState.flags}
+                player1Id={player1Id}
+                playerId={playerId}
+                opponentId={opponentId}
+                onJump={handleJumpToLane}
+            />
+
             {/* 9 Individual Battlefields (Lanes) + Discard Pile */}
-            <div className="w-full grid grid-cols-10 gap-1 px-2 relative z-10">
+            <div
+                ref={lanesRef}
+                className="w-full flex md:grid md:grid-cols-10 gap-1 px-2 relative z-10 overflow-x-auto md:overflow-visible snap-x snap-mandatory md:snap-none scroll-smooth scrollbar-thin"
+            >
                 {gameState.flags.map((flag, idx) => {
                     const myCards = flag.cards[playerId] || [];
                     const opponentCards = flag.cards[opponentId] || [];
@@ -149,6 +209,7 @@ export function Battlefield({
                             key={idx}
                             className={`
                                 flex flex-col items-center gap-4 relative py-4 px-1
+                                shrink-0 snap-center min-w-[88px] md:min-w-0 md:shrink
                                 transition-all duration-1000 rounded-2xl
                                 border border-transparent
                                 hover:bg-black/[0.03]
@@ -159,11 +220,11 @@ export function Battlefield({
                             {/* Opponent Deployment */}
                             <div
                                 onClick={() => onSelectForPlacement(idx)}
-                                className="flex flex-col items-center h-[140px] justify-end cursor-pointer group/opp"
+                                className="flex flex-col items-center bl-zone justify-end cursor-pointer group/opp"
                             >
                                 <div className="flex flex-col items-center">
                                     {opponentCards.length === 0 ? (
-                                        <div className="h-[106px] opacity-0 group-hover/opp:opacity-10 transition-opacity">
+                                        <div className="bl-empty-slot opacity-0 group-hover/opp:opacity-10 transition-opacity">
                                             <CardSlot
                                                 playerNumber={playerId === Object.keys(gameState.players)[0] ? 2 : 1}
                                                 color={opponent.color}
@@ -194,9 +255,9 @@ export function Battlefield({
                                                         }
                                                     }}
                                                     className={`
-                                                         relative z-10 
-                                                         h-7 transition-all translate-y-[-65px] 
-                                                         ${isSelectableTarget ? 'cursor-pointer hover:z-[25] hover:-translate-y-[70px] filter drop-shadow-[0_0_8px_rgba(251,191,36,0.6)]' : 'hover:z-[25] hover:-translate-y-[68px]'}
+                                                         relative z-10
+                                                         bl-stack-slot bl-stack-opp hover:z-[25]
+                                                         ${isSelectableTarget ? 'is-active cursor-pointer filter drop-shadow-[0_0_8px_rgba(251,191,36,0.6)]' : ''}
                                                          ${isSelectedTarget ? '!z-30' : ''}
                                                      `}
                                                 >
@@ -263,7 +324,7 @@ export function Battlefield({
 
                             {/* My Deployment */}
                             <div
-                                className={`flex flex-col items-center h-[140px] justify-start transition-all duration-300 group/me ${guileAction?.step === 'SELECT_SOURCE' ? 'cursor-default' : 'cursor-pointer'}`}
+                                className={`flex flex-col items-center bl-zone justify-start transition-all duration-300 group/me ${guileAction?.step === 'SELECT_SOURCE' ? 'cursor-default' : 'cursor-pointer'}`}
                                 onClick={() => {
                                     if (guileAction?.step === 'SELECT_SOURCE') return;
                                     onSelectForPlacement(idx);
@@ -271,7 +332,7 @@ export function Battlefield({
                             >
                                 <div className="flex flex-col items-center">
                                     {myCards.length === 0 ? (
-                                        <div className="h-[106px] translate-y-[-10px]">
+                                        <div className="bl-empty-slot" style={{ transform: 'translateY(var(--my-card-y))' }}>
                                             <CardSlot
                                                 isSelected={selectedPlacementIdx === idx}
                                                 isDestination={(guileAction?.type === 'REDEPLOY' && guileAction?.step === 'SELECT_DESTINATION' && guileAction.source.flagIndex !== idx) || (guileAction?.type === 'TRAITOR' && guileAction?.step === 'SELECT_DESTINATION')}
@@ -305,8 +366,8 @@ export function Battlefield({
                                                     }}
                                                     className={`
                                                         relative z-10
-                                                        h-7 transition-all translate-y-[-10px] 
-                                                        ${isSelectableSource ? 'cursor-pointer hover:z-[25] hover:-translate-y-[14px] filter drop-shadow-[0_0_8px_rgba(251,191,36,0.6)]' : 'hover:z-[25] hover:-translate-y-[12px]'}
+                                                        bl-stack-slot bl-stack-my hover:z-[25]
+                                                        ${isSelectableSource ? 'is-active cursor-pointer filter drop-shadow-[0_0_8px_rgba(251,191,36,0.6)]' : ''}
                                                         ${isSelectedSource && guileAction?.step === 'SELECT_SOURCE' ? '!z-30' : ''}
                                                     `}
                                                 >
@@ -330,6 +391,7 @@ export function Battlefield({
                 <div
                     className={`
                         flex flex-col items-center gap-4 relative py-3 px-1
+                        shrink-0 snap-center min-w-[88px] md:min-w-0 md:shrink
                         transition-all duration-500 rounded-2xl
                         border-2 border-dashed
                         ${isDiscardSelected
@@ -352,11 +414,11 @@ export function Battlefield({
                         <span className="text-[13px] font-bold uppercase tracking-widest title-font text-[#7b5c3d] my-1 opacity-80">弃牌堆</span>
                     </div>
 
-                    <div className="flex flex-col items-center h-[140px] justify-start overflow-visible">
+                    <div className="flex flex-col items-center bl-zone justify-start overflow-visible">
                         {discardPile.map((card, slotIdx) => (
                             <div
                                 key={slotIdx}
-                                className="h-7 transition-all translate-y-[-10px] hover:translate-y-[-14px]"
+                                className="relative bl-stack-slot bl-stack-my hover:z-[25]"
                             >
                                 <Card card={card} isSmall />
                             </div>
