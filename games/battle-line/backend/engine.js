@@ -173,33 +173,7 @@ class BattleLineEngine {
         // 3. Draw a card - now handled in drawing phase
 
         // 4. Check for automatic claim if both sides are full
-        let autoClaimed = false;
-        if (!isEnvironment &&
-            flag.cards[socketId].length === completionSize &&
-            flag.cards[opponentId].length === completionSize) {
-
-            const flagEnv = this.getEffectiveEnv(flag);
-            const myFormation = evaluateFormation(flag.cards[socketId], flagEnv);
-            const oppFormation = evaluateFormation(flag.cards[opponentId], flagEnv);
-
-            // Add playerId for tie-breaking
-            myFormation.playerId = socketId;
-            oppFormation.playerId = opponentId;
-
-            const result = compareFormations(myFormation, oppFormation, flag.completedOrder);
-            const winnerId = result > 0 ? socketId : opponentId;
-
-            const winner = gameState.players[winnerId];
-            const loserId = winnerId === socketId ? opponentId : socketId;
-            const loser = gameState.players[loserId];
-            const winnerForm = winnerId === socketId ? myFormation : oppFormation;
-            const loserForm = winnerId === socketId ? oppFormation : myFormation;
-
-            const detailMsg = `${winner.name} 拥有 ${formatCards(winnerForm.cards)} (${winnerForm.type.name})，而 ${loser.name} 拥有 ${formatCards(loserForm.cards)} (${loserForm.type.name})。${winner.name} 成功夺取旗帜 ${flagIndex + 1}！`;
-
-            this.applyClaim(gameState, flagIndex, winnerId, detailMsg);
-            autoClaimed = true;
-        }
+        const autoClaimed = !isEnvironment && this.tryAutoClaim(gameState, flagIndex);
 
         // 5. Transition to claiming phase or drawing phase
         const troopCount = gameState.troopDeck?.length || 0;
@@ -381,6 +355,7 @@ class BattleLineEngine {
 
         // 3. State Mutation (All validations passed)
         player.hand.splice(cardIndex, 1);
+        gameState.discardPile.push(playedCard);
         player.tacticsPlayed++;
 
         const deployMsg = `${player.name} 使用了诡计卡：${playedCard.name}。`;
@@ -513,10 +488,20 @@ class BattleLineEngine {
             gameState.flags[sourceFlagIndex].cards[opponentId].splice(sourceCardIndex, 1);
             destFlag.cards[socketId].push(card);
 
-            gameState.message = `${player.name} 策反了对手第${sourceFlagIndex + 1}面旗帜上的 ${cardName} 并加入到己方第${destinationFlagIndex + 1}面旗帜。`;
+            // Sort and check completion for the destination flag
+            this.sortFlagCards(gameState, destinationFlagIndex, socketId);
+            const completionSize = this.getEffectiveEnv(destFlag) === FLAG_ENVIRONMENT.MUD ? GAME_CONFIG.CARDS_PER_FLAG_MUD : GAME_CONFIG.CARDS_PER_FLAG;
+            if (destFlag.cards[socketId].length === completionSize && !destFlag.completedOrder.includes(socketId)) {
+                destFlag.completedOrder.push(socketId);
+            }
+
+            const traitorMsg = `${player.name} 策反了对手第${sourceFlagIndex + 1}面旗帜上的 ${cardName} 并加入到己方第${destinationFlagIndex + 1}面旗帜。`;
+            gameState.message = traitorMsg;
+
+            const autoClaimed = this.tryAutoClaim(gameState, destinationFlagIndex);
 
             delete gameState.guileAction;
-            this.finalizeTurnPhase(gameState, socketId, gameState.message);
+            this.finalizeTurnPhase(gameState, socketId, traitorMsg, autoClaimed);
             return { success: true };
         }
 
@@ -609,21 +594,30 @@ class BattleLineEngine {
             if (troopCount + tacticsCount === 0) return { error: '请选择抽牌方案' };
 
             // Draw Troops
+            let actualTroop = 0;
             for (let i = 0; i < troopCount; i++) {
                 if (gameState.troopDeck.length > 0) {
                     action.drawn.push(gameState.troopDeck.pop());
+                    actualTroop++;
                 }
             }
 
             // Draw Tactics
+            let actualTactics = 0;
             for (let i = 0; i < tacticsCount; i++) {
                 if (gameState.tacticsDeck && gameState.tacticsDeck.length > 0) {
                     action.drawn.push(gameState.tacticsDeck.pop());
+                    actualTactics++;
                 }
             }
 
+            const breakdownParts = [];
+            if (actualTroop > 0) breakdownParts.push(`${actualTroop} 张部队牌`);
+            if (actualTactics > 0) breakdownParts.push(`${actualTactics} 张技能牌`);
+            const breakdown = breakdownParts.join(' + ');
+
             action.step = 'KEEPING';
-            gameState.message = `侦查：请 ${player.name} 从抽到的 ${action.drawn.length} 张牌中选择 1 张保留。`;
+            gameState.message = `${player.name} 通过侦查抽取了 ${breakdown}，请从中选择 1 张保留。`;
             return { success: true };
         }
 
@@ -796,6 +790,42 @@ class BattleLineEngine {
         gameState.message = formationMsg + failMsg;
 
         return { success: true }; // Return success to ensure state broadcast (punishment and chat message)
+    }
+
+    /**
+     * Auto-claim a flag when both players have full formations.
+     * Returns true if the flag was claimed, false otherwise.
+     */
+    tryAutoClaim(gameState, flagIndex) {
+        const flag = gameState.flags[flagIndex];
+        if (!flag || flag.status !== FLAG_STATUS.UNCLAIMED) return false;
+
+        const playerIds = Object.keys(gameState.players);
+        const [p1, p2] = playerIds;
+        const flagEnv = this.getEffectiveEnv(flag);
+        const completionSize = flagEnv === FLAG_ENVIRONMENT.MUD ? GAME_CONFIG.CARDS_PER_FLAG_MUD : GAME_CONFIG.CARDS_PER_FLAG;
+
+        if (flag.cards[p1].length !== completionSize || flag.cards[p2].length !== completionSize) {
+            return false;
+        }
+
+        const f1 = evaluateFormation(flag.cards[p1], flagEnv);
+        const f2 = evaluateFormation(flag.cards[p2], flagEnv);
+        f1.playerId = p1;
+        f2.playerId = p2;
+
+        const result = compareFormations(f1, f2, flag.completedOrder);
+        const winnerId = result > 0 ? p1 : p2;
+        const loserId = winnerId === p1 ? p2 : p1;
+        const winnerForm = winnerId === p1 ? f1 : f2;
+        const loserForm = winnerId === p1 ? f2 : f1;
+        const winner = gameState.players[winnerId];
+        const loser = gameState.players[loserId];
+
+        const detailMsg = `${winner.name} 拥有 ${formatCards(winnerForm.cards)} (${winnerForm.type.name})，而 ${loser.name} 拥有 ${formatCards(loserForm.cards)} (${loserForm.type.name})。${winner.name} 成功夺取旗帜 ${flagIndex + 1}！`;
+
+        this.applyClaim(gameState, flagIndex, winnerId, detailMsg);
+        return true;
     }
 
     /**
