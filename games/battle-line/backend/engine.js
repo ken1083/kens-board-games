@@ -574,8 +574,10 @@ class BattleLineEngine {
                 ? `${player.name} 弃置了 ${cardName} 并完成了重新部署。`
                 : `${player.name} 将 ${cardName} 移动到旗帜 ${destinationFlagIndex + 1} 并完成了重新部署。`;
 
+            const autoClaimed = !isDiscard && this.tryAutoClaim(gameState, destinationFlagIndex);
+
             delete gameState.guileAction;
-            this.finalizeTurnPhase(gameState, socketId, resolutionMsg);
+            this.finalizeTurnPhase(gameState, socketId, resolutionMsg, autoClaimed);
             return { success: true };
         }
 
