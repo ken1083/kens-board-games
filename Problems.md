@@ -6,7 +6,9 @@
 
 # 🟠 High Priority - Essential Gameplay
 
-***No issue***
+1. **Card effect for opponent player bug** - When a player plays "redeploy" tactics card in battle-line game, the opponent player's card effect should not be triggered.
+
+2. **Add timestamp for console logs** - Add timestamp for console logs to make it easier to track the order of events. Use a format like "YYYY-MM-DD HH:MM:SS". Use a function to initialize the output format with timestamp when the game starts.
 
 ---
 

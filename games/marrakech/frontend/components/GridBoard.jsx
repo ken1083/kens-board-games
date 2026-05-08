@@ -178,7 +178,8 @@ export function GridBoard({ gameState, playerId, isMyTurn, inGameSelection, onCe
                             <div className="absolute inset-0 opacity-20">
                                 {[0, 90, 180, 270].map(deg => (
                                     <div key={deg} className="absolute inset-0 flex items-start justify-center" style={{ transform: `rotate(${deg}deg)` }}>
-                                        <div className="w-[1.5px] h-2 bg-white"></div>
+                                        <div className="w-[1.5px] h-2 bg-white">
+                                        </div>
                                     </div>
                                 ))}
                             </div>

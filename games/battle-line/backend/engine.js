@@ -628,20 +628,19 @@ class BattleLineEngine {
             const isTactics = !!card.type;
             const deck = isTactics ? gameState.tacticsDeck : gameState.troopDeck;
             const deckName = isTactics ? '技能牌库' : '部队牌库';
-            const cardName = card.suit ? `${card.suit} ${card.value}` : card.name;
 
             player.hand.splice(handIndex, 1);
             deck.push(card);
 
             if (action.step === 'RETURNING_FIRST') {
                 action.step = 'RETURNING_SECOND';
-                gameState.message = `${player.name} 已将 ${cardName} 放回${deckName}顶。请选择第 2 张放回牌库顶。`;
+                gameState.message = `${player.name} 已将1张手牌放回${deckName}顶。请选择第 2 张放回牌库顶。`;
                 return { success: true };
             }
 
             delete gameState.guileAction;
             gameState.subPhase = 'CLAIMING';
-            gameState.message = `${player.name} 完成了侦查（最后将 ${cardName} 放回${deckName}顶）。现在可以申领旗帜或结束回合。`;
+            gameState.message = `${player.name} 将另1张手牌放回${deckName}顶，完成了侦察。现在可以申领旗帜或结束回合。`;
             return { success: true };
         }
 
