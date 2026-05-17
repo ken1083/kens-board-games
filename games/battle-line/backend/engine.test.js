@@ -120,11 +120,10 @@ describe('canPlayerPlay', () => {
         expect(engine.canPlayerPlay(state, 'A')).toBe(false);
     });
 
-    // H2 (PENDING — not in C1-C6 redaction scope; tracked separately).
-    // canPlayerPlay must verify Guile cards have a valid target, not just that
-    // they exist in hand — otherwise the player gets stuck (canPlayerPlay says
-    // "true" but handlePlayGuile rejects). Skipping until the H2 PR lands.
-    it.skip('returns false when only Guile in hand is an orphan DESERTER (H2)', () => {
+    // H2 (FIXED): canPlayerPlay verifies Guile cards have a valid target, not
+    // just that they exist in hand — otherwise the player gets stuck
+    // (canPlayerPlay says "true" but handlePlayGuile rejects).
+    it('returns false when only Guile in hand is an orphan DESERTER (H2)', () => {
         const state = makeState();
         state.players.A.hand = [morale('DESERTER')];
         state.players.B.hand = [];
@@ -133,7 +132,7 @@ describe('canPlayerPlay', () => {
         expect(engine.canPlayerPlay(state, 'A')).toBe(false);
     });
 
-    it.skip('returns false when only Guile in hand is an orphan REDEPLOY (H2)', () => {
+    it('returns false when only Guile in hand is an orphan REDEPLOY (H2)', () => {
         const state = makeState();
         state.players.A.hand = [morale('REDEPLOY')];
         state.flags.forEach(f => { f.cards = { A: [], B: [] }; });
@@ -141,7 +140,7 @@ describe('canPlayerPlay', () => {
         expect(engine.canPlayerPlay(state, 'A')).toBe(false);
     });
 
-    it.skip('returns false when only Guile in hand is an orphan TRAITOR (H2)', () => {
+    it('returns false when only Guile in hand is an orphan TRAITOR (H2)', () => {
         const state = makeState();
         state.players.A.hand = [morale('TRAITOR')];
         // Opponent has only tactics cards on field — no troops to steal.
