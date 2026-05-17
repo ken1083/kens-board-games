@@ -9,7 +9,9 @@
     "gamePlay": {
         "maxPlayers": 2,
         "minPlayers": 2,
-        "isTeamBased": false
+        "isTeamBased": false,
+        "gameModes": ["CLASSIC", "TACTICS"],
+        "defaultMode": "CLASSIC"
     },
     "tags": [
         "strategy",

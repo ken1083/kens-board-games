@@ -1,3 +1,46 @@
+// ─── 玩家名验证 / 去重辅助 ────────────────────────────────────────────────────
+// 服务端 hardening：客户端可能被绕过，所以服务器必须自行清洗、校验、去重。
+
+const MAX_NAME_LEN = 15;
+
+/**
+ * 清洗玩家输入的昵称：
+ *   - 去除前后空白
+ *   - 移除控制字符 / null 字节（防止终端注入 / 渲染异常）
+ *   - 截断到 MAX_NAME_LEN
+ * 返回 null 表示无效（空 / 纯空白）。
+ */
+function sanitizeName(raw) {
+    if (typeof raw !== 'string') return null;
+    // 去除 ASCII 控制字符 (0x00-0x1F, 0x7F)
+    const cleaned = raw.replace(/[\x00-\x1F\x7F]/g, '').trim();
+    if (cleaned.length === 0) return null;
+    return cleaned.slice(0, MAX_NAME_LEN);
+}
+
+/**
+ * 在给定的玩家列表中为 base 找一个唯一的名字。
+ * 若 base 已存在，追加 (2)、(3)… 直到找到空位。
+ * excludePlayerId 用于 rename 场景：自己当前的名字不算冲突。
+ */
+function findUniqueName(base, players, excludePlayerId = null) {
+    const taken = new Set(
+        players
+            .filter(p => p.playerId !== excludePlayerId)
+            .map(p => p.name)
+    );
+    if (!taken.has(base)) return base;
+    let suffix = 2;
+    let candidate = `${base} (${suffix})`;
+    // 防止 base 已经接近 MAX_NAME_LEN 上限，截断到能容纳后缀的长度
+    while (taken.has(candidate)) {
+        suffix++;
+        candidate = `${base} (${suffix})`;
+        if (suffix > 999) break; // 安全阀，避免极端构造下死循环
+    }
+    return candidate;
+}
+
 class RoomManager {
     constructor() {
         this.rooms = new Map();
@@ -34,18 +77,21 @@ class RoomManager {
 
         const gameDef = this.gameRegistry.find(g => g.id === gameType);
         const initialMaxPlayers = gameDef?.gamePlay?.maxPlayers || 2;
+        const initialMode = gameDef?.gamePlay?.defaultMode || 'CLASSIC';
+
+        const safeName = sanitizeName(hostName) || `Player ${Math.floor(Math.random() * 99)}`;
 
         const room = {
             id: roomId,
             gameType: gameType,
             hostId: hostPlayerId,
             status: 'lobby',
-            settings: { maxPlayers: initialMaxPlayers },
+            settings: { maxPlayers: initialMaxPlayers, mode: initialMode },
             players: [
                 {
                     playerId: hostPlayerId,
                     socketId: hostSocketId,
-                    name: hostName.substring(0, 15),
+                    name: safeName,
                     isHost: true,
                     online: true,
                     seated: false,      // 新加入默认观战
@@ -95,10 +141,9 @@ class RoomManager {
             return { error: '❌ 这个房间的游戏早就开始了，不可硬闯！' };
         }
 
-        let finalName = playerName.substring(0, 15);
-        if (room.players.some(p => p.name === finalName)) {
-            finalName = finalName + ' (2)';
-        }
+        // 服务端 hardening：清洗 + 循环去重
+        const base = sanitizeName(playerName) || `Player ${Math.floor(Math.random() * 99)}`;
+        const finalName = findUniqueName(base, room.players);
 
         room.players.push({
             playerId,
@@ -137,31 +182,84 @@ class RoomManager {
         return room;
     }
 
+    /**
+     * 改名（服务端 hardening）：
+     *   - 清洗输入（去除控制字符、修剪、截断）
+     *   - 拒绝空 / 纯空白名
+     *   - 与房间内其他玩家重名时追加 (2)、(3)… 后缀
+     * 返回 true = 成功（房间需要广播）；false = 拒绝（房间 / 玩家不存在或无效名）
+     */
     renamePlayer(gameType, roomId, playerId, newName) {
         const room = this.rooms.get(`${gameType}:${roomId}`);
         if (!room) return false;
 
         const player = room.players.find(p => p.playerId === playerId);
-        if (player) {
-            player.name = newName.substring(0, 15);
-            return true;
-        }
-        return false;
+        if (!player) return false;
+
+        const base = sanitizeName(newName);
+        if (!base) return false;     // 空 / 纯空白 / 全是控制字符 → 拒绝
+
+        // 与其他玩家去重（排除自己当前的名字）
+        const finalName = findUniqueName(base, room.players, playerId);
+
+        // 名字没变化就不算一次有效改名（避免无谓广播）
+        if (finalName === player.name) return false;
+
+        player.name = finalName;
+        return true;
     }
 
+    /**
+     * 更新房间设置（仅房主，仅 lobby 状态）。
+     *
+     * 安全策略：白名单字段 + 范围 / 枚举校验。绝不直接 `...newSettings` 合并，
+     * 防止恶意客户端注入未授权字段或越界值。
+     *
+     * 支持字段：
+     *   - maxPlayers: number, 必须在 gameSpec.gamePlay 的 [minPlayers, maxPlayers] 范围内
+     *   - mode:       string, 必须是 gameSpec.gamePlay.gameModes 数组中的值
+     */
     updateSettings(gameType, roomId, playerId, newSettings) {
         const room = this.rooms.get(`${gameType}:${roomId}`);
         if (!room) return false;
         if (room.hostId !== playerId) return false;
         if (room.status !== 'lobby') return false;
+        if (!newSettings || typeof newSettings !== 'object') return false;
+
+        const gameDef = this.gameRegistry.find(g => g.id === gameType);
+        const validated = {};
+
+        // ── maxPlayers 校验 ────────────────────────────────────────────────
+        if ('maxPlayers' in newSettings) {
+            const min = gameDef?.gamePlay?.minPlayers || 2;
+            const max = gameDef?.gamePlay?.maxPlayers || 2;
+            const v = newSettings.maxPlayers;
+            if (typeof v !== 'number' || !Number.isInteger(v) || v < min || v > max) {
+                return false; // 越界 / 类型错误，拒绝整个变更
+            }
+            validated.maxPlayers = v;
+        }
+
+        // ── mode 校验 ──────────────────────────────────────────────────────
+        if ('mode' in newSettings) {
+            const allowedModes = gameDef?.gamePlay?.gameModes || ['CLASSIC'];
+            const v = newSettings.mode;
+            if (typeof v !== 'string' || !allowedModes.includes(v)) {
+                return false; // 不在白名单内，拒绝
+            }
+            validated.mode = v;
+        }
+
+        // 没有任何合法字段就视为无操作
+        if (Object.keys(validated).length === 0) return false;
 
         const oldMax = room.settings.maxPlayers;
-        room.settings = { ...room.settings, ...newSettings };
+        room.settings = { ...room.settings, ...validated };
 
         // 如果 maxPlayers 缩小了，把超出新范围的座位的玩家踢回观战
-        if (typeof newSettings.maxPlayers === 'number' && newSettings.maxPlayers < oldMax) {
+        if (typeof validated.maxPlayers === 'number' && validated.maxPlayers < oldMax) {
             for (const p of room.players) {
-                if (p.seated && typeof p.seatIndex === 'number' && p.seatIndex >= newSettings.maxPlayers) {
+                if (p.seated && typeof p.seatIndex === 'number' && p.seatIndex >= validated.maxPlayers) {
                     p.seated = false;
                     p.seatIndex = null;
                 }

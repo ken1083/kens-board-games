@@ -8,6 +8,8 @@
     "author": "Ken",
     "gamePlay": {
         "maxPlayers": 4,
-        "minPlayers": 2
+        "minPlayers": 2,
+        "gameModes": ["CLASSIC"],
+        "defaultMode": "CLASSIC"
     }
 }
