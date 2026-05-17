@@ -81,6 +81,16 @@ io.on('connection', (socket) => {
     }
 
     socket.on('JOIN_OR_CREATE_ROOM', ({ roomId, playerName, gameType }, callback) => {
+        // H5: validate gameType against the registry before any side effects.
+        // Without this, a malicious / buggy client can create rooms with arbitrary
+        // gameType strings, which break downstream code (engine lookup fails →
+        // START_GAME crashes; settings init uses fallback defaults silently).
+        if (!gameType || typeof gameType !== 'string' ||
+            !roomManager.gameRegistry.find(g => g.id === gameType)) {
+            if (callback) callback({ success: false, error: '❌ 未知或缺失的游戏类型' });
+            return;
+        }
+
         roomId = roomId ? roomId.toUpperCase() : null;
 
         const currentRooms = Array.from(socket.rooms);

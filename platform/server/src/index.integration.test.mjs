@@ -194,6 +194,49 @@ describe('H4: malformed GAME_ACTION yields GAME_ERROR without disconnect', () =>
 });
 
 // ═════════════════════════════════════════════════════════════════════════
+// H5 regression — JOIN_OR_CREATE_ROOM validates gameType against registry
+// ═════════════════════════════════════════════════════════════════════════
+describe('H5: JOIN_OR_CREATE_ROOM rejects unknown gameType', () => {
+    it('rejects a bogus gameType string', async () => {
+        const a = await connect('pA');
+        const ack = await emitAck(a, 'JOIN_OR_CREATE_ROOM', {
+            roomId: null,
+            playerName: 'Alice',
+            gameType: 'definitely_not_a_game',
+        });
+        expect(ack.success).toBe(false);
+        expect(typeof ack.error).toBe('string');
+        // No room was created server-side
+        expect(roomManager.findRoomsByPlayerId('pA')).toEqual([]);
+    });
+
+    it('rejects a missing gameType', async () => {
+        const a = await connect('pA');
+        const ack = await emitAck(a, 'JOIN_OR_CREATE_ROOM', { roomId: null, playerName: 'Alice' });
+        expect(ack.success).toBe(false);
+        expect(roomManager.findRoomsByPlayerId('pA')).toEqual([]);
+    });
+
+    it('rejects a non-string gameType (e.g. number)', async () => {
+        const a = await connect('pA');
+        const ack = await emitAck(a, 'JOIN_OR_CREATE_ROOM', {
+            roomId: null, playerName: 'Alice', gameType: 42,
+        });
+        expect(ack.success).toBe(false);
+        expect(roomManager.findRoomsByPlayerId('pA')).toEqual([]);
+    });
+
+    it('accepts a known gameType (sanity check)', async () => {
+        const a = await connect('pA');
+        const ack = await emitAck(a, 'JOIN_OR_CREATE_ROOM', {
+            roomId: null, playerName: 'Alice', gameType: 'battle_line',
+        });
+        expect(ack.success).toBe(true);
+        expect(ack.room.gameType).toBe('battle_line');
+    });
+});
+
+// ═════════════════════════════════════════════════════════════════════════
 // C2 + C3 regression — "one game per room" enforcement reaches occupants
 // ═════════════════════════════════════════════════════════════════════════
 describe('C2 + C3: switching rooms tears down the previous room AND notifies its occupants', () => {
