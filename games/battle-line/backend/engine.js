@@ -882,6 +882,48 @@ class BattleLineEngine {
             [array[i], array[j]] = [array[j], array[i]];
         }
     }
+
+    /**
+     * getStateForPlayer (C1: hidden-info redaction)
+     * ─────────────────────────────────────────────────────────────────────────
+     * Returns a per-player view of gameState. Opponents' hand contents and the
+     * troop/tactics deck contents are replaced with `{ hidden: true }` placeholders
+     * — lengths preserved so the UI can still render card-count indicators.
+     *
+     * Why mask but keep length:
+     *   - hand length: leaks to UI as "opponent has N cards" — already public info
+     *     by game design (you can count them on the table mentally).
+     *   - deck length: same — both decks have publicly-known counts.
+     *   - card identity (suit/value): private; that's what we hide.
+     *
+     * The returned state is a shallow-cloned wrapper around fresh players/deck
+     * arrays — original gameState is not mutated. Non-secret top-level fields
+     * (flags, turn, phase, message, …) are passed through unchanged via spread.
+     */
+    getStateForPlayer(state, viewerPlayerId) {
+        if (!state || !state.players) return state;
+
+        const playersOut = {};
+        for (const [pid, p] of Object.entries(state.players)) {
+            const handLen = Array.isArray(p.hand) ? p.hand.length : 0;
+            playersOut[pid] = {
+                ...p,
+                hand: pid === viewerPlayerId
+                    ? p.hand
+                    : Array.from({ length: handLen }, () => ({ hidden: true })),
+            };
+        }
+
+        const troopLen = Array.isArray(state.troopDeck) ? state.troopDeck.length : 0;
+        const tacticsLen = Array.isArray(state.tacticsDeck) ? state.tacticsDeck.length : 0;
+
+        return {
+            ...state,
+            players: playersOut,
+            troopDeck: Array.from({ length: troopLen }, () => ({ hidden: true })),
+            tacticsDeck: Array.from({ length: tacticsLen }, () => ({ hidden: true })),
+        };
+    }
 }
 
 export default new BattleLineEngine();

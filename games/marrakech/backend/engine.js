@@ -58,13 +58,23 @@ class Marrakech {
             shuffle(playerRugs);
             let firstRugColor = playerRugs.pop();
 
+            // C5: Public per-color counter mirroring what's left in rugInventory.
+            // The shuffled inventory order is private (it would let opponents
+            // see your future rug colors), but the count per color is public —
+            // PlayerIntel UI reads from here instead of filtering the array.
+            // Invariant: sum(rugCountsRemaining) === rugInventory.length
+            const rugCountsRemaining = {};
+            for (const c of assignedColors) rugCountsRemaining[c] = 0;
+            for (const c of playerRugs) rugCountsRemaining[c] = (rugCountsRemaining[c] || 0) + 1;
+
             return {
                 id: p.playerId,
                 name: p.name,
                 color: displayColor,
                 assignedColors,
                 dirhams: INITIAL_DIRHAMS,
-                rugInventory: playerRugs,
+                rugInventory: playerRugs,           // private — redacted on the wire (C5)
+                rugCountsRemaining,                  // public — replaces the count-by-filtering pattern
                 currentRugColor: firstRugColor,
                 rugsRemaining: playerRugs.length + 1,
                 isBankrupt: false
@@ -278,7 +288,14 @@ class Marrakech {
         gameState.board[rugC2.r][rugC2.c] = rugData;
 
         currentPlayer.rugsRemaining--;
-        currentPlayer.currentRugColor = currentPlayer.rugInventory.length > 0 ? currentPlayer.rugInventory.pop() : null;
+        // Pop next color from the private inventory AND keep the public counter in sync (C5).
+        if (currentPlayer.rugInventory.length > 0) {
+            const next = currentPlayer.rugInventory.pop();
+            currentPlayer.currentRugColor = next;
+            currentPlayer.rugCountsRemaining[next] = (currentPlayer.rugCountsRemaining[next] || 0) - 1;
+        } else {
+            currentPlayer.currentRugColor = null;
+        }
 
         // 检查是否所有人的地毯都铺设完毕（即游戏结束）
         const allFinished = gameState.players.filter(p => !p.isBankrupt).every(p => p.rugsRemaining === 0);
@@ -386,6 +403,33 @@ class Marrakech {
         gameState.winner = player.name;
         gameState.phase = GAME_PHASES.GAME_OVER;
         gameState.message = `🏆 恭喜 ${player.name} 获得了胜利！ ${extraDesc}`;
+    }
+
+    /**
+     * getStateForPlayer (C5: rugInventory redaction)
+     * ─────────────────────────────────────────────────────────────────────────
+     * Strips every player's `rugInventory` (the shuffled future-draw order)
+     * from every player record — including the viewer's own. The inventory
+     * order is privileged info that should never travel the wire (it would let
+     * opponents see your future colors via DevTools → WS frames).
+     *
+     * `rugCountsRemaining` (public per-color counter) carries everything the
+     * UI needs to render "X red, Y blue left". Symmetric for all viewers.
+     *
+     * Note: `rugInventory` is OMITTED (not placeholdered to []) because no
+     * frontend reads it after the C5 fix — leaving the key absent is cleaner
+     * than shipping an empty array that no one consumes.
+     */
+    getStateForPlayer(state, viewerPlayerId) {
+        if (!state) return state;
+        if (!Array.isArray(state.players)) return state;
+
+        const players = state.players.map(p => {
+            const { rugInventory, ...publicFields } = p;
+            return publicFields;
+        });
+
+        return { ...state, players };
     }
 }
 
