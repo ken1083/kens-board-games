@@ -207,16 +207,21 @@ class RoomManager {
 
         const player = room.players.find(p => p.playerId === playerId);
         if (!player) return { success: false, error: '❌ 你不在这个房间里' };
-        if (player.seated) return { success: false, error: '❌ 你已经入座了' };
 
-        // 该座位是否被别人占了？
+        // 该座位已被占了？
         const occupant = room.players.find(p => p.seated && p.seatIndex === seatIndex);
-        if (occupant) return { success: false, error: '❌ 该座位已被占用' };
+        if (occupant) {
+            // 自己点自己的座位 — no-op 成功
+            if (occupant.playerId === playerId) return { success: true, room };
+            return { success: false, error: '❌ 该座位已被占用' };
+        }
 
+        // 入座 / 换座：直接覆写 seatIndex (原来未入座时 player.seated === false)
         player.seated = true;
         player.seatIndex = seatIndex;
         return { success: true, room };
     }
+
 
     /**
      * 离座 (回到观战)

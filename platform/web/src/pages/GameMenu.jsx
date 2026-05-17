@@ -79,10 +79,10 @@ export default function GameMenu() {
     // ═══════════════════════════════════════════════════════════════════════════
 
     const FormSection = (
-        <form onSubmit={handleJoin} className="space-y-4">
+        <form onSubmit={handleJoin} className="space-y-5">
             {/* 玩家昵称 */}
-            <div className="space-y-1.5">
-                <label className="text-xs font-semibold text-neutral-700 dark:text-neutral-300 ml-1 block">您的名称 (Nickname)</label>
+            <div className="space-y-2">
+                <label className="text-sm font-semibold text-neutral-700 dark:text-neutral-300 ml-1 block">您的名称 (Nickname)</label>
                 <div className="relative">
                     <User className="absolute left-3 top-1/2 -translate-y-1/2 text-neutral-400 dark:text-neutral-500" size={16} />
                     <input
@@ -97,8 +97,8 @@ export default function GameMenu() {
             </div>
 
             {/* 房间号 */}
-            <div className="space-y-1.5">
-                <label className="text-xs font-semibold text-neutral-700 dark:text-neutral-300 ml-1 block">房间号码 (Room Code)</label>
+            <div className="space-y-2">
+                <label className="text-sm font-semibold text-neutral-700 dark:text-neutral-300 ml-1 block">房间号码 (Room Code)</label>
                 <div className="relative">
                     <Hash className="absolute left-3 top-1/2 -translate-y-1/2 text-neutral-400 dark:text-neutral-500" size={16} />
                     <input
@@ -110,7 +110,7 @@ export default function GameMenu() {
                             setRoomCode(filtered);
                         }}
                         placeholder="留空 = 创建新房间"
-                        className="w-full pl-10 pr-4 py-3 bg-neutral-50 dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500/30 focus:border-blue-500 transition-all font-bold text-neutral-900 dark:text-neutral-100 placeholder:text-neutral-400 dark:placeholder:text-neutral-600 uppercase tracking-widest text-center"
+                        className="w-full pl-10 pr-4 py-3 bg-neutral-50 dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500/30 focus:border-blue-500 transition-all font-medium text-sm text-neutral-900 dark:text-neutral-100 placeholder:text-neutral-400 dark:placeholder:text-neutral-600"
                     />
                 </div>
                 {roomCode.length > 0 && (
@@ -204,7 +204,7 @@ export default function GameMenu() {
     return (
         <div className="min-h-screen bg-neutral-100 dark:bg-neutral-950 font-sans transition-colors">
             {/* ── 桌面布局 (lg+)：左右两栏 ── */}
-            <div className="hidden lg:flex lg:flex-row lg:min-h-screen max-w-[1400px] mx-auto">
+            <div className="hidden lg:flex lg:flex-row lg:h-screen max-w-[1400px] mx-auto">
                 {/* 左栏：返回 + 游戏信息 + 表单 */}
                 <div className="w-[38%] min-w-[340px] max-w-[460px] bg-white dark:bg-neutral-900 px-10 py-10 flex flex-col border-r border-neutral-100 dark:border-neutral-800 overflow-y-auto">
                     <div className="flex items-center justify-between mb-8">
@@ -221,10 +221,12 @@ export default function GameMenu() {
                         <div className="text-5xl mb-3">{gameDef.icon}</div>
                         <h1 className="text-2xl font-bold text-neutral-900 dark:text-neutral-50">{gameDef.name_ch}</h1>
                         <p className="text-base font-medium text-neutral-500 dark:text-neutral-400 mb-1">{gameDef.name_en}</p>
-                        <p className="text-xs text-neutral-500 dark:text-neutral-400 leading-relaxed text-justify mt-2">{gameDef.description}</p>
+                        {rules?.brief && (
+                            <p className="text-sm text-neutral-500 leading-relaxed text-justify mt-3">{rules.brief}</p>
+                        )}
                     </header>
 
-                    <h2 className="text-center text-lg font-bold text-neutral-900 dark:text-neutral-100 mb-4">房间通行证</h2>
+                    {/* <h2 className="text-center text-lg font-bold text-neutral-900 dark:text-neutral-100 mb-4">房间通行证</h2> */}
                     {FormSection}
                 </div>
 
@@ -253,38 +255,45 @@ export default function GameMenu() {
                     </div>
 
                     {/* 游戏头部 */}
-                    <div className="flex items-center gap-4 py-2 mb-5">
+                    <div className="flex items-center gap-4 py-2 mb-2">
                         <span className="text-4xl">{gameDef.icon}</span>
                         <div className="min-w-0">
                             <h1 className="text-xl font-bold text-neutral-900 dark:text-neutral-50">{gameDef.name_ch}</h1>
                             <p className="text-sm text-neutral-500 dark:text-neutral-400 font-medium">{gameDef.name_en}</p>
                         </div>
+                    </div><div>
+                        {rules?.brief && (
+                            <p className="text-sm text-neutral-500 leading-relaxed text-justify mb-5">{rules.brief}</p>
+                        )}
                     </div>
 
                     {/* Tab 切换 */}
-                    <div className="flex gap-1 bg-neutral-200/70 dark:bg-neutral-900 rounded-xl p-1 mb-5">
-                        <button
-                            onClick={() => setTab('join')}
-                            className={cn(
-                                "flex-1 py-2.5 rounded-lg text-sm font-semibold transition-all",
-                                tab === 'join'
-                                    ? "bg-white text-neutral-900 shadow-sm dark:bg-neutral-800 dark:text-neutral-50"
-                                    : "text-neutral-500 dark:text-neutral-400"
-                            )}
-                        >
-                            加入 / 创建
-                        </button>
-                        <button
-                            onClick={() => setTab('rules')}
-                            className={cn(
-                                "flex-1 py-2.5 rounded-lg text-sm font-semibold transition-all",
-                                tab === 'rules'
-                                    ? "bg-white text-neutral-900 shadow-sm dark:bg-neutral-800 dark:text-neutral-50"
-                                    : "text-neutral-500 dark:text-neutral-400"
-                            )}
-                        >
-                            游戏规则
-                        </button>
+                    <div className="sticky top-0 z-10 bg-neutral-100 dark:bg-neutral-950 py-3 mb-5">
+                        <div className="flex gap-1 bg-neutral-200/70 dark:bg-neutral-900 rounded-xl p-1 backdrop-blur">
+                            {/* <div className="flex gap-1 bg-neutral-200/70 dark:bg-neutral-900 rounded-xl p-1 mb-5"> */}
+                            <button
+                                onClick={() => setTab('join')}
+                                className={cn(
+                                    "flex-1 py-2.5 rounded-lg text-sm font-semibold transition-all",
+                                    tab === 'join'
+                                        ? "bg-white text-neutral-900 shadow-sm dark:bg-neutral-800 dark:text-neutral-50"
+                                        : "text-neutral-500 dark:text-neutral-400"
+                                )}
+                            >
+                                加入 / 创建
+                            </button>
+                            <button
+                                onClick={() => setTab('rules')}
+                                className={cn(
+                                    "flex-1 py-2.5 rounded-lg text-sm font-semibold transition-all",
+                                    tab === 'rules'
+                                        ? "bg-white text-neutral-900 shadow-sm dark:bg-neutral-800 dark:text-neutral-50"
+                                        : "text-neutral-500 dark:text-neutral-400"
+                                )}
+                            >
+                                游戏规则
+                            </button>
+                        </div>
                     </div>
 
                     {tab === 'join' ? (
@@ -296,6 +305,6 @@ export default function GameMenu() {
                     )}
                 </div>
             </div>
-        </div>
+        </div >
     );
 }

@@ -3,35 +3,27 @@
  * 
  * 设计要点：
  * 1. 玩家加入房间时 默认是观战 (seated: false)
- * 2. 点击空座位即可入座；已入座的玩家会出现在顶部的头像圈中
+ * 2. 点击空座位即可入座；已入座的玩家也可点击其他空座位换座
  * 3. 观战中的自己 (未入座) 显示在头像圈下方的提示卡片中，可改名 / 入座
  * 4. 房主在所有座位都坐满后可开始游戏
  * 5. 主题切换 (亮 / 暗) 支持
+ * 6. 顶部栏：[离开] [大厅]  ·  [ROOM CODE] [Theme]
  */
 
 import { useState, useEffect, useMemo } from 'react';
 import { socket } from '../core/services/socket';
 import { cn } from '../lib/utils';
 import {
-    Crown, Settings, Play, Pencil, Home, LogOut, ArrowLeft, Info, Copy, Check,
-    UserPlus, Eye, X
+    Crown, Play, Pencil, Home, LogOut, ArrowLeft, Copy, Check,
+    UserPlus, Eye, Settings2
 } from 'lucide-react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { getEnabledGames } from '@shared/game-registry';
+import { PLAYER_COLORS } from '@shared/constants';
 import { useDialog } from '../core/contexts/DialogContext';
 import { useIdentity } from '@hooks/useIdentity';
 import { useRoom } from '../core/contexts/RoomContext';
 import ThemeToggle from '../components/ThemeToggle';
-
-// 座位颜色 (每座一种颜色)
-const SEAT_COLORS = [
-    'bg-blue-500',     // 0
-    'bg-orange-500',   // 1
-    'bg-emerald-500',  // 2
-    'bg-pink-500',     // 3
-    'bg-purple-500',   // 4
-    'bg-cyan-500',     // 5
-];
 
 export default function Room() {
     const { gameId, roomId } = useParams();
@@ -112,6 +104,7 @@ export default function Room() {
     );
     const isSeated = !!myPlayer?.seated;
     const myName = myPlayer?.name || '';
+    const mySeatIndex = myPlayer?.seatIndex;
 
     // 构建 N 个座位 (index 0..maxSeats-1)，每个要么有玩家要么是空座
     const seats = useMemo(() => {
@@ -144,9 +137,10 @@ export default function Room() {
         });
     };
 
+    // 入座 / 换座：已入座的玩家点击其他空座位即可换座
     const handleTakeSeat = (seatIndex) => {
-        if (isSeated) return;
         if (room?.status !== 'lobby') return;
+        if (isSeated && mySeatIndex === seatIndex) return; // 点的是自己的座位，no-op
         socket.emit('TAKE_SEAT', { seatIndex }, (res) => {
             if (!res?.success) showToast(res?.error || "入座失败", "error");
         });
@@ -159,15 +153,36 @@ export default function Room() {
         });
     };
 
+    // 改名：进入编辑时预填当前名字；提交空 / 未改动则不发送，直接关闭
+    const handleStartRename = () => {
+        setNewName(myName);
+        setRenameError('');
+        setIsRenaming(true);
+    };
+
     const handleRename = () => {
-        if (!newName.trim()) {
+        const trimmed = newName.trim();
+        if (!trimmed) {
             setRenameError('❌ 昵称不能为空');
             return;
         }
+        // 未改动 → 直接关闭，不发请求
+        if (trimmed === myName) {
+            setIsRenaming(false);
+            setNewName('');
+            setRenameError('');
+            return;
+        }
         setRenameError('');
-        socket.emit('RENAME', newName.trim());
+        socket.emit('RENAME', trimmed);
         setIsRenaming(false);
         setNewName('');
+    };
+
+    const handleCancelRename = () => {
+        setIsRenaming(false);
+        setNewName('');
+        setRenameError('');
     };
 
     const changeSetting = (key, value) => {
@@ -215,23 +230,38 @@ export default function Room() {
     return (
         <div className="min-h-screen bg-neutral-100 dark:bg-neutral-950 font-sans transition-colors">
             <div className="max-w-xl mx-auto px-5 pb-12">
-                {/* 顶部栏 */}
-                <div className="py-4 flex items-center justify-between gap-3">
+                {/* 顶部栏：[← 返回]   [离开] [大厅] [ROOM CODE] [Theme] */}
+                <div className="py-4 flex items-center justify-between gap-2">
                     <button
-                        onClick={handleLeaveToLobby}
+                        onClick={() => navigate(`/${gameId}`)}
+                        title="返回游戏菜单"
                         className="flex items-center gap-1.5 text-sm font-medium text-neutral-500 dark:text-neutral-400 hover:text-neutral-900 dark:hover:text-neutral-100 transition-colors"
                     >
                         <ArrowLeft size={15} /> 返回
                     </button>
-                    <div className="flex items-center gap-2">
+                    <div className="flex items-center gap-1.5">
+                        <button
+                            onClick={handleHardLeaveRoom}
+                            title="离开房间"
+                            className="h-9 flex items-center gap-1.5 px-3 rounded-xl border border-red-200 dark:border-red-950/60 bg-white dark:bg-neutral-900 text-red-500 dark:text-red-400 text-xs font-bold hover:border-red-400 dark:hover:border-red-800 transition-colors"
+                        >
+                            <LogOut size={13} /> 离开
+                        </button>
+                        <button
+                            onClick={handleLeaveToLobby}
+                            title="回到大厅"
+                            className="h-9 flex items-center gap-1.5 px-3 rounded-xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-neutral-900 text-neutral-600 dark:text-neutral-400 text-xs font-bold hover:border-neutral-400 dark:hover:border-neutral-700 transition-colors"
+                        >
+                            <Home size={13} /> 大厅
+                        </button>
                         <button
                             onClick={handleCopyRoomCode}
                             title="复制房间号"
-                            className="flex items-center gap-1.5 bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 px-3 py-1.5 rounded-xl shadow-sm hover:shadow-md transition-shadow"
+                            className="h-9 flex items-center gap-1.5 bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 px-3 rounded-xl shadow-sm hover:shadow-md transition-shadow"
                         >
                             <span className="text-[10px] font-bold text-neutral-400 dark:text-neutral-500 uppercase tracking-widest">ROOM</span>
                             <span className="text-base font-black text-blue-600 dark:text-blue-400 tracking-widest">{room.id}</span>
-                            <span className="text-neutral-400 dark:text-neutral-500 ml-0.5">
+                            <span className="text-neutral-400 dark:text-neutral-500">
                                 {copied ? <Check size={13} className="text-emerald-500" /> : <Copy size={13} />}
                             </span>
                         </button>
@@ -250,7 +280,9 @@ export default function Room() {
                 <div className="flex justify-center gap-5 flex-wrap mb-4">
                     {seats.map((seat, i) => {
                         if (!seat) {
-                            const disabled = isSeated || room.status !== 'lobby';
+                            // 空座 — 任何人 (观战 or 已入座想换座) 都可在 lobby 状态下点击
+                            const disabled = room.status !== 'lobby';
+                            const hint = isSeated ? '点击换座' : '点击入座';
                             return (
                                 <button
                                     key={`seat-${i}`}
@@ -260,7 +292,7 @@ export default function Room() {
                                         "flex flex-col items-center gap-1.5 transition-all p-0 bg-transparent border-0",
                                         disabled ? "opacity-40 cursor-not-allowed" : "cursor-pointer hover:scale-105 active:scale-95"
                                     )}
-                                    title={disabled ? '' : '点击入座'}
+                                    title={disabled ? '' : hint}
                                 >
                                     <div className="w-14 h-14 rounded-full border-2 border-dashed border-neutral-300 dark:border-neutral-700 bg-white dark:bg-neutral-900 flex items-center justify-center text-neutral-400 dark:text-neutral-600">
                                         <UserPlus size={20} />
@@ -271,19 +303,26 @@ export default function Room() {
                             );
                         }
                         const isMe = seat.playerId === myPlayerId;
-                        const colorClass = SEAT_COLORS[i % SEAT_COLORS.length];
+                        const seatColor = PLAYER_COLORS[i % PLAYER_COLORS.length];
                         return (
                             <div key={seat.playerId} className="flex flex-col items-center gap-1.5">
-                                <div className={cn(
-                                    "w-14 h-14 rounded-full flex items-center justify-center text-xl font-bold text-white shadow-md transition-all",
-                                    colorClass,
-                                    seat.isHost && "ring-2 ring-amber-400 ring-offset-2 ring-offset-neutral-100 dark:ring-offset-neutral-950",
-                                    isMe && "ring-2 ring-offset-2 ring-offset-neutral-100 dark:ring-offset-neutral-950 ring-blue-500 dark:ring-blue-400",
-                                    !seat.online && "opacity-60 grayscale"
-                                )}>
+                                <div
+                                    className={cn(
+                                        "w-14 h-14 rounded-full flex items-center justify-center text-xl font-bold text-white shadow-md transition-all",
+                                        // 所有已入座玩家：内圈 = 玩家颜色 (由 --tw-ring-color 注入)
+                                        "ring-2 ring-offset-2 ring-offset-neutral-100 dark:ring-offset-neutral-950",
+                                        // 房主：外圈 amber outline (与内圈形成双层)
+                                        seat.isHost && "outline outline-2 outline-amber-400 outline-offset-[6px]",
+                                        // 我自己且不是房主：外圈 dashed blue outline
+                                        isMe && !seat.isHost && "outline outline-2 outline-dashed outline-blue-500 dark:outline-blue-400 outline-offset-[6px]",
+                                        !seat.online && "opacity-60 grayscale"
+                                    )}
+                                    style={{ backgroundColor: seatColor, '--tw-ring-color': seatColor }}
+                                    title={seat.name}
+                                >
                                     {seat.name?.[0]?.toUpperCase() || '?'}
                                 </div>
-                                <div className="text-xs font-semibold text-neutral-900 dark:text-neutral-100 max-w-[80px] truncate">{seat.name}</div>
+                                <div className="text-xs font-semibold text-neutral-900 dark:text-neutral-100 max-w-[80px] truncate" title={seat.name}>{seat.name}</div>
                                 <div className="flex gap-1 min-h-[18px]">
                                     {seat.isHost && (
                                         <span className="text-[9px] font-extrabold px-1.5 py-0.5 rounded bg-amber-100 text-amber-700 dark:bg-amber-950/60 dark:text-amber-400 flex items-center gap-0.5">
@@ -320,7 +359,10 @@ export default function Room() {
                                             setNewName(e.target.value);
                                             if (e.target.value.trim()) setRenameError('');
                                         }}
-                                        onKeyDown={e => e.key === 'Enter' && handleRename()}
+                                        onKeyDown={e => {
+                                            if (e.key === 'Enter') handleRename();
+                                            if (e.key === 'Escape') handleCancelRename();
+                                        }}
                                         placeholder={myName}
                                         className={cn(
                                             "px-3 py-2 rounded-lg text-sm font-semibold text-center w-36",
@@ -338,7 +380,7 @@ export default function Room() {
                                         保存
                                     </button>
                                     <button
-                                        onClick={() => { setIsRenaming(false); setNewName(''); setRenameError(''); }}
+                                        onClick={handleCancelRename}
                                         className="bg-neutral-100 hover:bg-neutral-200 dark:bg-neutral-800 dark:hover:bg-neutral-700 text-neutral-600 dark:text-neutral-300 px-3 py-2 rounded-lg text-sm font-semibold transition-colors"
                                     >
                                         取消
@@ -352,7 +394,7 @@ export default function Room() {
                             <div className="flex items-center justify-center gap-2">
                                 <span className="text-base font-bold text-neutral-900 dark:text-neutral-100">{myName}</span>
                                 <button
-                                    onClick={() => { setIsRenaming(true); setNewName(''); setRenameError(''); }}
+                                    onClick={handleStartRename}
                                     className="p-1.5 text-neutral-400 hover:text-blue-600 dark:hover:text-blue-400 hover:bg-neutral-50 dark:hover:bg-neutral-800 rounded-md transition-colors"
                                     title="修改昵称"
                                 >
@@ -398,46 +440,61 @@ export default function Room() {
                     </div>
                 )}
 
-                {/* 状态卡片：人数 + 模式 */}
-                <div className="grid grid-cols-2 gap-3 mb-4">
-                    <div className="bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 rounded-2xl p-4">
-                        <div className="text-[10px] font-bold text-neutral-400 dark:text-neutral-500 uppercase tracking-widest mb-1">座位</div>
-                        <div className="flex items-baseline gap-1">
-                            <span className="text-xl font-extrabold text-neutral-900 dark:text-neutral-100">{seatedCount}</span>
-                            <span className="text-sm text-neutral-400 dark:text-neutral-500">/ {maxSeats}</span>
+                {/* 房间设置面板：所有设置统一显示 (面板内 row-per-setting，方便扩展) */}
+                <div className="bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 rounded-2xl mb-4 overflow-hidden">
+                    {/* 面板头部 */}
+                    <div className="px-4 py-3 border-b border-neutral-100 dark:border-neutral-800 flex items-center justify-between">
+                        <div className="flex items-center gap-1.5">
+                            <Settings2 size={13} className="text-neutral-400 dark:text-neutral-500" />
+                            <span className="text-[10px] font-bold text-neutral-400 dark:text-neutral-500 uppercase tracking-widest">房间设置</span>
                         </div>
-                        {isMeHost && room.status === 'lobby' && (
-                            <select
-                                value={maxSeats}
-                                onChange={(e) => changeSetting('maxPlayers', parseInt(e.target.value))}
-                                className="mt-2 w-full bg-neutral-50 dark:bg-neutral-800 text-xs font-semibold text-neutral-700 dark:text-neutral-300 px-2 py-1 rounded-md border border-neutral-200 dark:border-neutral-700 focus:outline-none focus:ring-2 focus:ring-blue-500/30"
-                            >
-                                {(() => {
-                                    const min = gameDef?.gamePlay?.minPlayers || 2;
-                                    const max = gameDef?.gamePlay?.maxPlayers || 2;
-                                    const opts = [];
-                                    for (let i = min; i <= max; i++) opts.push(<option key={i} value={i}>{i} 人</option>);
-                                    return opts;
-                                })()}
-                            </select>
-                        )}
+                        <span className="text-[10px] font-semibold text-neutral-400 dark:text-neutral-500">
+                            {seatedCount}/{maxSeats} 就座
+                        </span>
                     </div>
-                    <div className="bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 rounded-2xl p-4">
-                        <div className="text-[10px] font-bold text-neutral-400 dark:text-neutral-500 uppercase tracking-widest mb-1">模式</div>
-                        {isMeHost && room.status === 'lobby' ? (
-                            <select
-                                value={room.settings?.mode || 'CLASSIC'}
-                                onChange={(e) => changeSetting('mode', e.target.value)}
-                                className="w-full bg-transparent text-base font-extrabold text-neutral-900 dark:text-neutral-100 -ml-0.5 appearance-none focus:outline-none cursor-pointer"
-                            >
-                                <option value="CLASSIC">Classic</option>
-                                {gameDef?.id === 'battle_line' && <option value="TACTICS">Tactics</option>}
-                            </select>
-                        ) : (
-                            <div className="text-base font-extrabold text-neutral-900 dark:text-neutral-100">
-                                {room.settings?.mode === 'TACTICS' ? 'Tactics' : 'Classic'}
-                            </div>
-                        )}
+
+                    {/* 设置行 */}
+                    <div className="divide-y divide-neutral-100 dark:divide-neutral-800">
+                        {/* 玩家人数 */}
+                        <SettingRow
+                            label="玩家人数"
+                            hint="Players"
+                            value={`${maxSeats} 人`}
+                            canEdit={isMeHost && room.status === 'lobby'}
+                            editor={
+                                <select
+                                    value={maxSeats}
+                                    onChange={(e) => changeSetting('maxPlayers', parseInt(e.target.value))}
+                                    className="bg-neutral-50 dark:bg-neutral-800 text-sm font-semibold text-neutral-900 dark:text-neutral-100 px-2.5 py-1.5 rounded-lg border border-neutral-200 dark:border-neutral-700 focus:outline-none focus:ring-2 focus:ring-blue-500/30"
+                                >
+                                    {(() => {
+                                        const min = gameDef?.gamePlay?.minPlayers || 2;
+                                        const max = gameDef?.gamePlay?.maxPlayers || 2;
+                                        const opts = [];
+                                        for (let i = min; i <= max; i++) opts.push(<option key={i} value={i}>{i} 人</option>);
+                                        return opts;
+                                    })()}
+                                </select>
+                            }
+                        />
+                        {/* 游戏模式 */}
+                        <SettingRow
+                            label="游戏模式"
+                            hint="Mode"
+                            value={room.settings?.mode === 'TACTICS' ? 'Tactics' : 'Classic'}
+                            canEdit={isMeHost && room.status === 'lobby'}
+                            editor={
+                                <select
+                                    value={room.settings?.mode || 'CLASSIC'}
+                                    onChange={(e) => changeSetting('mode', e.target.value)}
+                                    className="bg-neutral-50 dark:bg-neutral-800 text-sm font-semibold text-neutral-900 dark:text-neutral-100 px-2.5 py-1.5 rounded-lg border border-neutral-200 dark:border-neutral-700 focus:outline-none focus:ring-2 focus:ring-blue-500/30"
+                                >
+                                    <option value="CLASSIC">Classic</option>
+                                    {gameDef?.id === 'battle_line' && <option value="TACTICS">Tactics</option>}
+                                </select>
+                            }
+                        />
+                        {/* 未来扩展位：在此添加更多 <SettingRow ... /> 即可，无需改动整体布局 */}
                     </div>
                 </div>
 
@@ -482,22 +539,31 @@ export default function Room() {
                         )}
                     </>
                 )}
+            </div>
+        </div>
+    );
+}
 
-                {/* 底部操作：离开 / 回大厅 */}
-                <div className="flex gap-2 mt-4">
-                    <button
-                        onClick={handleHardLeaveRoom}
-                        className="flex-1 py-3 rounded-xl border border-red-200 dark:border-red-950 bg-white dark:bg-neutral-900 text-red-500 dark:text-red-400 text-sm font-bold flex items-center justify-center gap-1.5 hover:border-red-400 dark:hover:border-red-800 transition-colors"
-                    >
-                        <LogOut size={14} /> 离开房间
-                    </button>
-                    <button
-                        onClick={handleLeaveToLobby}
-                        className="flex-1 py-3 rounded-xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-neutral-900 text-neutral-600 dark:text-neutral-400 text-sm font-bold flex items-center justify-center gap-1.5 hover:border-neutral-400 dark:hover:border-neutral-700 transition-colors"
-                    >
-                        <Home size={14} /> 回到大厅
-                    </button>
-                </div>
+// ═══════════════════════════════════════════════════════════════════════════
+// SettingRow - 房间设置面板的单行组件
+//   props:
+//     label   - 中文显示
+//     hint    - 英文/小字提示
+//     value   - 非房主时显示的只读值
+//     canEdit - 是否可编辑 (一般为 isMeHost && room.status === 'lobby')
+//     editor  - 可编辑状态下渲染的元素 (一般是 <select> / <input> / <Toggle>)
+// ═══════════════════════════════════════════════════════════════════════════
+function SettingRow({ label, hint, value, canEdit, editor }) {
+    return (
+        <div className="flex items-center justify-between gap-3 px-4 py-3">
+            <div className="min-w-0">
+                <div className="text-sm font-semibold text-neutral-900 dark:text-neutral-100">{label}</div>
+                <div className="text-[11px] font-medium text-neutral-400 dark:text-neutral-500 uppercase tracking-wider">{hint}</div>
+            </div>
+            <div className="shrink-0">
+                {canEdit ? editor : (
+                    <span className="text-sm font-bold text-neutral-700 dark:text-neutral-300">{value}</span>
+                )}
             </div>
         </div>
     );

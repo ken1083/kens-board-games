@@ -1,6 +1,8 @@
 # 🔴 Critical Priority - Fix Immediately
 
-***No issue***
+1. **Spectator can join the game** - Currently, in room, spectator cannot join the game. This problem becomes more serious when the spectator is the host, because only the host can end/restart a game. (The host can start a game as a spectator, but cannot join it now)
+
+2. **Combine settings into a panel** - In room, the default settings (player number, game mode) are displayed separately. To make it more scalable for future settings (there might be more than 2 settings for a game), we should combine them into a panel.
 
 ---
 
