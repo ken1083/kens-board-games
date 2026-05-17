@@ -36,3 +36,7 @@ coverage/
 # Draw.io
 *.drawio
 *.drawio.png
+
+# Claude Code workspace metadata + worktrees (never commit; worktrees are
+# local sandboxes that GitHub interprets as broken submodule pointers)
+.claude/
