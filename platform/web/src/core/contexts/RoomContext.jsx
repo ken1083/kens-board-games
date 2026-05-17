@@ -15,13 +15,13 @@ export const RoomProvider = ({ children }) => {
     const [activeRooms, setActiveRooms] = useState([]);
 
     useEffect(() => {
-        // Listen for initial room info from server
-        socket.on('ACTIVE_ROOMS_INFO', (rooms) => {
+        // ⚠️ 必须用命名函数引用，否则 socket.off('event') 会移除该事件的所有监听器
+        // (包括 Room.jsx 等其他组件注册的)，导致他们静默失效。
+        const handleActiveRoomsInfo = (rooms) => {
             setActiveRooms(rooms);
-        });
+        };
 
-        // Listen for room updates
-        socket.on('ROOM_UPDATED', (updatedRoom) => {
+        const handleRoomUpdated = (updatedRoom) => {
             setActiveRooms(prev => {
                 const index = prev.findIndex(r => r.id === updatedRoom.id);
                 if (index !== -1) {
@@ -32,14 +32,15 @@ export const RoomProvider = ({ children }) => {
                     return [...prev, updatedRoom];
                 }
             });
-        });
+        };
 
-        // Handle case where room is destroyed or player leaves
-        // (Note: We might need a specific 'ROOM_LEFT' or similar if leave isn't captured by ROOM_UPDATED)
-        
+        socket.on('ACTIVE_ROOMS_INFO', handleActiveRoomsInfo);
+        socket.on('ROOM_UPDATED', handleRoomUpdated);
+
         return () => {
-            socket.off('ACTIVE_ROOMS_INFO');
-            socket.off('ROOM_UPDATED');
+            // 只移除自己注册的监听器，不影响其他组件
+            socket.off('ACTIVE_ROOMS_INFO', handleActiveRoomsInfo);
+            socket.off('ROOM_UPDATED', handleRoomUpdated);
         };
     }, []);
 
