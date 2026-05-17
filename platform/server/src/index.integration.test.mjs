@@ -1,0 +1,369 @@
+import { describe, it, expect, beforeAll, afterAll, beforeEach, afterEach } from 'vitest';
+import { io as ioc } from 'socket.io-client';
+
+// Bring up the real server on an ephemeral port. index.js exports `start` and
+// only auto-listens when run directly (require.main === module), so importing
+// it here does not start a second listener.
+// Import roomManager from index.js (not directly) so we get the SAME singleton
+// instance the server uses. Importing './core/RoomManager.js' separately would
+// give Vitest a different module record than the CJS `require` the server uses.
+const { start, stop, server, io: serverIo, roomManager } = await import('./index.js');
+
+let port;
+
+beforeAll(async () => {
+    await start(0); // 0 = OS-assigned free port
+    port = server.address().port;
+});
+
+afterAll(async () => {
+    // stop() clears the H5 sweep interval and closes io + server.
+    await stop();
+});
+
+beforeEach(() => {
+    roomManager.rooms.clear();
+});
+
+// Track clients made during a test so afterEach can clean up even on failure.
+const liveClients = new Set();
+afterEach(() => {
+    for (const c of liveClients) {
+        try { c.removeAllListeners(); c.disconnect(); } catch { /* noop */ }
+    }
+    liveClients.clear();
+});
+
+// ─── helpers ─────────────────────────────────────────────────────────────
+function connect(playerId) {
+    const client = ioc(`http://localhost:${port}`, {
+        auth: { playerId },
+        transports: ['websocket'],
+        forceNew: true,
+        reconnection: false,
+    });
+    liveClients.add(client);
+    return new Promise((resolve, reject) => {
+        const t = setTimeout(() => reject(new Error(`Connect timeout for ${playerId}`)), 2000);
+        client.once('connect', () => { clearTimeout(t); resolve(client); });
+        client.once('connect_error', (e) => { clearTimeout(t); reject(e); });
+    });
+}
+
+function waitFor(socket, eventName, timeoutMs = 2000) {
+    return new Promise((resolve, reject) => {
+        const t = setTimeout(
+            () => reject(new Error(`Timeout waiting for ${eventName}`)),
+            timeoutMs
+        );
+        socket.once(eventName, (data) => { clearTimeout(t); resolve(data); });
+    });
+}
+
+function emitAck(socket, event, payload) {
+    return new Promise((resolve, reject) => {
+        const t = setTimeout(() => reject(new Error(`Ack timeout for ${event}`)), 2000);
+        socket.emit(event, payload, (resp) => { clearTimeout(t); resolve(resp); });
+    });
+}
+
+async function joinRoom(client, { roomId, playerName, gameType }) {
+    return emitAck(client, 'JOIN_OR_CREATE_ROOM', { roomId, playerName, gameType });
+}
+
+// Helper: have a list of clients each take their assigned seat (0-indexed in
+// `clients` order). Current server model requires every seat to be taken
+// before START_GAME accepts. Use this in tests that want to drive a started game.
+async function seatAll(clients) {
+    for (let i = 0; i < clients.length; i++) {
+        const ack = await emitAck(clients[i], 'TAKE_SEAT', { seatIndex: i });
+        if (!ack.success) throw new Error(`TAKE_SEAT failed for client ${i}: ${ack.error}`);
+    }
+}
+
+// Helper: host emits CHANGE_SETTINGS with maxPlayers. Fire-and-forget since
+// CHANGE_SETTINGS has no ack — wait briefly via a ROOM_UPDATED round-trip.
+function setMaxPlayers(hostClient, maxPlayers) {
+    return new Promise((resolve) => {
+        hostClient.once('ROOM_UPDATED', () => resolve());
+        hostClient.emit('CHANGE_SETTINGS', { maxPlayers });
+    });
+}
+
+// ═════════════════════════════════════════════════════════════════════════
+// C1 regression — hidden-info redaction at the wire
+// ═════════════════════════════════════════════════════════════════════════
+describe('C1: GAME_STARTED redacts opponent hand and deck contents', () => {
+    it("client A's GAME_STARTED payload hides B's hand and the decks", async () => {
+        const [a, b] = await Promise.all([connect('pA'), connect('pB')]);
+
+        // A creates room
+        const createResp = await joinRoom(a, { roomId: null, playerName: 'Alice', gameType: 'battle_line' });
+        expect(createResp.success).toBe(true);
+        const roomId = createResp.room.id;
+
+        // B joins; wait for A's broadcast (proves the room is shared)
+        const aRoomUpdated = waitFor(a, 'ROOM_UPDATED');
+        const joinResp = await joinRoom(b, { roomId, playerName: 'Bob', gameType: 'battle_line' });
+        expect(joinResp.success).toBe(true);
+        await aRoomUpdated;
+
+        // Take seats before starting — current server requires all maxPlayers seats occupied.
+        await seatAll([a, b]);
+
+        // A is host — start the game. Both must receive GAME_STARTED.
+        const aStarted = waitFor(a, 'GAME_STARTED', 3000);
+        const bStarted = waitFor(b, 'GAME_STARTED', 3000);
+        const startAck = await emitAck(a, 'START_GAME', {});
+        expect(startAck.success).toBe(true);
+
+        const aPayload = await aStarted;
+        const bPayload = await bStarted;
+
+        // A sees own hand intact, B's hand redacted
+        expect(aPayload.gameState.players.pA.hand.length).toBe(7);
+        expect(aPayload.gameState.players.pA.hand.every(c => typeof c.suit === 'string')).toBe(true);
+        expect(aPayload.gameState.players.pB.hand.length).toBe(7);
+        expect(aPayload.gameState.players.pB.hand.every(c => c.hidden === true)).toBe(true);
+        expect(aPayload.gameState.players.pB.hand.every(c => c.suit === undefined)).toBe(true);
+
+        // Symmetric for B
+        expect(bPayload.gameState.players.pB.hand.every(c => typeof c.suit === 'string')).toBe(true);
+        expect(bPayload.gameState.players.pA.hand.every(c => c.hidden === true)).toBe(true);
+
+        // Decks are masked but lengths preserved (60 - 14 dealt = 46)
+        expect(aPayload.gameState.troopDeck.length).toBe(46);
+        expect(aPayload.gameState.troopDeck.every(c => c.hidden === true)).toBe(true);
+        expect(bPayload.gameState.troopDeck.length).toBe(46);
+        expect(bPayload.gameState.troopDeck.every(c => c.hidden === true)).toBe(true);
+    });
+});
+
+// ═════════════════════════════════════════════════════════════════════════
+// H4 regression — engine exceptions don't kill the socket
+// ═════════════════════════════════════════════════════════════════════════
+describe('H4: malformed GAME_ACTION yields GAME_ERROR without disconnect', () => {
+    it('sends GAME_ERROR for a bogus action type and the socket stays connected', async () => {
+        const [a, b] = await Promise.all([connect('pA'), connect('pB')]);
+
+        const createResp = await joinRoom(a, { roomId: null, playerName: 'Alice', gameType: 'battle_line' });
+        const roomId = createResp.room.id;
+        await joinRoom(b, { roomId, playerName: 'Bob', gameType: 'battle_line' });
+        await seatAll([a, b]);
+
+        await Promise.all([
+            waitFor(a, 'GAME_STARTED', 3000),
+            waitFor(b, 'GAME_STARTED', 3000),
+            emitAck(a, 'START_GAME', {}),
+        ]);
+
+        // Unknown action type → engine returns { error: '未知操作' }, server forwards as GAME_ERROR
+        const errorPromise = waitFor(a, 'GAME_ERROR', 2000);
+        a.emit('GAME_ACTION', { type: 'NOT_A_REAL_ACTION', payload: {} });
+        const errorMsg = await errorPromise;
+        expect(typeof errorMsg).toBe('string');
+        expect(a.connected).toBe(true);
+    });
+
+    it('engine throwing on a malformed payload is trapped, not propagated', async () => {
+        const [a, b] = await Promise.all([connect('pA'), connect('pB')]);
+        const createResp = await joinRoom(a, { roomId: null, playerName: 'Alice', gameType: 'battle_line' });
+        const roomId = createResp.room.id;
+        await joinRoom(b, { roomId, playerName: 'Bob', gameType: 'battle_line' });
+        await seatAll([a, b]);
+        await Promise.all([
+            waitFor(a, 'GAME_STARTED', 3000),
+            waitFor(b, 'GAME_STARTED', 3000),
+            emitAck(a, 'START_GAME', {}),
+        ]);
+
+        // Send something the engine will choke on: missing `type` entirely.
+        // The dispatcher path will throw (action.type undefined).
+        const errPromise = waitFor(a, 'GAME_ERROR', 2000);
+        a.emit('GAME_ACTION', null);
+        const err = await errPromise;
+        expect(typeof err).toBe('string');
+        expect(a.connected).toBe(true);
+
+        // Socket is still usable for further events
+        const chatPromise = waitFor(b, 'NEW_CHAT_MESSAGE', 2000);
+        a.emit('CHAT_MESSAGE', 'still here');
+        const msg = await chatPromise;
+        expect(msg.text).toBe('still here');
+    });
+});
+
+// ═════════════════════════════════════════════════════════════════════════
+// C2 + C3 regression — "one game per room" enforcement reaches occupants
+// ═════════════════════════════════════════════════════════════════════════
+describe('C2 + C3: switching rooms tears down the previous room AND notifies its occupants', () => {
+    it('when A leaves room1 to join room2, B (in room1) receives ROOM_UPDATED', async () => {
+        const [a, b] = await Promise.all([connect('pA'), connect('pB')]);
+
+        // A creates AAAA, B joins
+        const create1 = await joinRoom(a, { roomId: null, playerName: 'Alice', gameType: 'battle_line' });
+        const room1Id = create1.room.id;
+        // Drain A's join-related event
+        const aGotJoin = waitFor(a, 'ROOM_UPDATED', 2000);
+        await joinRoom(b, { roomId: room1Id, playerName: 'Bob', gameType: 'battle_line' });
+        await aGotJoin;
+
+        // B must receive ROOM_UPDATED for room1 reflecting A's departure (C3 fix:
+        // emit must go to the composite room key / per-player socket, not bare ID)
+        const bSeesAleave = waitFor(b, 'ROOM_UPDATED', 2000);
+
+        // A creates a NEW room of the same gameType — this triggers the "one game per
+        // room" enforcement that calls leaveRoom internally (C2 fix: correct 3-arg call)
+        const create2 = await joinRoom(a, { roomId: null, playerName: 'Alice', gameType: 'battle_line' });
+        expect(create2.success).toBe(true);
+        expect(create2.room.id).not.toBe(room1Id);
+
+        const updatedRoom1 = await bSeesAleave;
+        expect(updatedRoom1.id).toBe(room1Id);
+        // A is gone; only B remains; B is now host
+        expect(updatedRoom1.players).toHaveLength(1);
+        expect(updatedRoom1.players[0].playerId).toBe('pB');
+        expect(updatedRoom1.hostId).toBe('pB');
+
+        // Server-side state agrees: room1 still exists with only B
+        const room1OnServer = roomManager.getRoom('battle_line', room1Id);
+        expect(room1OnServer).toBeDefined();
+        expect(room1OnServer.players.map(p => p.playerId)).toEqual(['pB']);
+    });
+});
+
+// ═════════════════════════════════════════════════════════════════════════
+// E2E smoke — happy path: create, join, start, play one card, state syncs
+// ═════════════════════════════════════════════════════════════════════════
+describe('E2E happy path', () => {
+    it('two clients can create, join, start a game and receive synced state', async () => {
+        const [a, b] = await Promise.all([connect('pA'), connect('pB')]);
+
+        const createResp = await joinRoom(a, { roomId: null, playerName: 'Alice', gameType: 'battle_line' });
+        const roomId = createResp.room.id;
+        await joinRoom(b, { roomId, playerName: 'Bob', gameType: 'battle_line' });
+        await seatAll([a, b]);
+
+        const [aStart, bStart] = await Promise.all([
+            waitFor(a, 'GAME_STARTED', 3000),
+            waitFor(b, 'GAME_STARTED', 3000),
+            emitAck(a, 'START_GAME', {}),
+        ]);
+
+        // Identify the active player from either payload — turn is randomized
+        expect(['pA', 'pB']).toContain(aStart.gameState.turn);
+        expect(aStart.gameState.turn).toBe(bStart.gameState.turn);
+
+        const activeId = aStart.gameState.turn;
+        const activeClient = activeId === 'pA' ? a : b;
+        const otherClient = activeId === 'pA' ? b : a;
+
+        // Play card 0 onto flag 0
+        const [updA, updB] = await Promise.all([
+            waitFor(activeClient, 'GAME_STATE_UPDATED', 2000),
+            waitFor(otherClient, 'GAME_STATE_UPDATED', 2000),
+            (async () => activeClient.emit('GAME_ACTION', {
+                type: 'PLAY_CARD',
+                payload: { cardIndex: 0, flagIndex: 0 },
+            }))(),
+        ]);
+
+        // Both clients receive an update for the same room
+        expect(updA.roomId).toBe(roomId);
+        expect(updB.roomId).toBe(roomId);
+        // The flag now has exactly one card from the active player
+        expect(updA.flags[0].cards[activeId].length).toBe(1);
+        expect(updB.flags[0].cards[activeId].length).toBe(1);
+        // And — locked in once more — opponent hand is redacted in each view
+        const opponentId = activeId === 'pA' ? 'pB' : 'pA';
+        expect(updA.players[opponentId].hand.every(c => c.hidden === true)).toBe(true);
+        expect(updB.players[activeId === 'pA' ? 'pB' : 'pA']).toBeDefined();
+    });
+});
+
+// ═════════════════════════════════════════════════════════════════════════
+// C6 regression — Treasure Hunt target redaction at the wire
+// ═════════════════════════════════════════════════════════════════════════
+describe('C6: Treasure Hunt targetPos / setupTempSelection redaction at the wire', () => {
+    it('GAME_STARTED for TH: setupTempSelection only contains the viewer\'s own key', async () => {
+        const [a, b] = await Promise.all([connect('pA'), connect('pB')]);
+
+        const createResp = await joinRoom(a, { roomId: null, playerName: 'Alice', gameType: 'treasure_hunt' });
+        const roomId = createResp.room.id;
+
+        const aRoomUpdated = waitFor(a, 'ROOM_UPDATED');
+        await joinRoom(b, { roomId, playerName: 'Bob', gameType: 'treasure_hunt' });
+        await aRoomUpdated;
+        await setMaxPlayers(a, 2); // TH default is 3; bring it down to match our 2 clients
+        await seatAll([a, b]);
+
+        const aStarted = waitFor(a, 'GAME_STARTED', 3000);
+        const bStarted = waitFor(b, 'GAME_STARTED', 3000);
+        const startAck = await emitAck(a, 'START_GAME', {});
+        expect(startAck.success).toBe(true);
+
+        const aPayload = await aStarted;
+        const bPayload = await bStarted;
+
+        // setupTempSelection on the wire contains only the viewer's own key
+        // (it's an empty object at init, but the redaction layer guarantees no other
+        // playerId keys would leak).
+        expect(aPayload.gameState.setupTempSelection).toEqual({});
+        expect(bPayload.gameState.setupTempSelection).toEqual({});
+
+        // Pre-configure (init): all targets are still null, so this is mostly a sanity
+        // check that the structure is intact and per-player views are produced.
+        for (const payload of [aPayload, bPayload]) {
+            expect(Array.isArray(payload.gameState.players)).toBe(true);
+            for (const p of payload.gameState.players) {
+                // targetPos is null pre-setup; targetName is '???'
+                expect(p.targetPos).toBeNull();
+                expect(p.targetName).toBe('???');
+            }
+        }
+    });
+});
+
+// ═════════════════════════════════════════════════════════════════════════
+// C5 regression — Marrakech rugInventory redaction at the wire
+// ═════════════════════════════════════════════════════════════════════════
+describe('C5: Marrakech rugInventory redaction at the wire', () => {
+    it('GAME_STARTED payload has no rugInventory on any player, and rugCountsRemaining is present', async () => {
+        const [a, b] = await Promise.all([connect('pA'), connect('pB')]);
+
+        const createResp = await joinRoom(a, { roomId: null, playerName: 'Alice', gameType: 'marrakech' });
+        expect(createResp.success).toBe(true);
+        const roomId = createResp.room.id;
+
+        const aRoomUpdated = waitFor(a, 'ROOM_UPDATED');
+        const joinResp = await joinRoom(b, { roomId, playerName: 'Bob', gameType: 'marrakech' });
+        expect(joinResp.success).toBe(true);
+        await aRoomUpdated;
+        await setMaxPlayers(a, 2); // Marrakech default is 4; bring it down to match our 2 clients
+        await seatAll([a, b]);
+
+        const aStarted = waitFor(a, 'GAME_STARTED', 3000);
+        const bStarted = waitFor(b, 'GAME_STARTED', 3000);
+        const startAck = await emitAck(a, 'START_GAME', {});
+        expect(startAck.success).toBe(true);
+
+        const aPayload = await aStarted;
+        const bPayload = await bStarted;
+
+        for (const payload of [aPayload, bPayload]) {
+            expect(Array.isArray(payload.gameState.players)).toBe(true);
+            for (const p of payload.gameState.players) {
+                // The whole point of C5: rugInventory must not be on the wire.
+                expect(p.rugInventory).toBeUndefined();
+                // Public counter must be present so the UI can render counts.
+                expect(typeof p.rugCountsRemaining).toBe('object');
+                expect(p.rugCountsRemaining).not.toBeNull();
+                // Counter values sum to rugsRemaining - 1 (currentRugColor accounts for the +1)
+                const counterSum = Object.values(p.rugCountsRemaining).reduce((s, v) => s + v, 0);
+                expect(counterSum).toBe(p.rugsRemaining - 1);
+                // Sanity: currentRugColor still on the wire (intentional public info)
+                expect(typeof p.currentRugColor).toBe('string');
+            }
+        }
+    });
+});
