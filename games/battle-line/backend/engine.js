@@ -235,18 +235,56 @@ class BattleLineEngine {
         });
     }
 
+    /**
+     * H2: Returns true if the given Guile card can actually be played right now
+     * — i.e., a valid target exists on the board. Without this check, the player
+     * may be stuck: canPlayerPlay reports true but every Guile placement gets
+     * rejected, so the game cannot advance.
+     *
+     * Per card:
+     *   - SCOUT:    always playable (when canPlayTactics holds); no target needed.
+     *   - REDEPLOY: needs ≥1 of the player's OWN cards on an UNCLAIMED flag.
+     *   - DESERTER: needs ≥1 OPPONENT card on an UNCLAIMED flag.
+     *   - TRAITOR:  needs ≥1 OPPONENT TROOP (no .type field) on an UNCLAIMED flag.
+     *               Morale / tactics cards on the field do not count.
+     */
+    canPlayGuileCard(gameState, socketId, card) {
+        if (card.id === 'SCOUT') return true;
+
+        const opponentId = Object.keys(gameState.players).find(id => id !== socketId);
+        const unclaimedFlags = gameState.flags.filter(f => f.status === FLAG_STATUS.UNCLAIMED);
+
+        if (card.id === 'REDEPLOY') {
+            return unclaimedFlags.some(f => (f.cards[socketId]?.length || 0) > 0);
+        }
+        if (card.id === 'DESERTER') {
+            return unclaimedFlags.some(f => (f.cards[opponentId]?.length || 0) > 0);
+        }
+        if (card.id === 'TRAITOR') {
+            return unclaimedFlags.some(f =>
+                (f.cards[opponentId] || []).some(c => !c.type) // troops have no .type field
+            );
+        }
+        // Unknown Guile — fail closed so we don't unstick a misconfigured card.
+        return false;
+    }
+
     canPlayerPlay(gameState, socketId) {
         const player = gameState.players[socketId];
         const opponentId = Object.keys(gameState.players).find(id => id !== socketId);
         const opponent = gameState.players[opponentId];
 
         const hasEnvCard = player.hand.some(c => c.type === TACTICS_TYPES.ENVIRONMENT);
-        const hasGuileCard = player.hand.some(c => c.type === TACTICS_TYPES.GUILE);
         const hasTroopOrMorale = player.hand.some(c => !c.type || c.type === TACTICS_TYPES.MORALE);
         const canPlayTactics = player.tacticsPlayed <= opponent.tacticsPlayed;
 
-        // 1. Can play Guile cards?
-        if (canPlayTactics && hasGuileCard) return true;
+        // 1. Can play any Guile card? (H2: each one must also have a valid target)
+        if (canPlayTactics) {
+            const hasPlayableGuile = player.hand.some(c =>
+                c.type === TACTICS_TYPES.GUILE && this.canPlayGuileCard(gameState, socketId, c)
+            );
+            if (hasPlayableGuile) return true;
+        }
 
         // 2. Can play placement cards?
         return gameState.flags.some((flag) => {
