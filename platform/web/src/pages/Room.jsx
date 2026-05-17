@@ -1,75 +1,65 @@
 /**
- * Room.jsx - 房间大厅：等待游戏开始的页面
+ * Room.jsx - 房间大厅：座位 / 观战制
  * 
- * 职责：
- * 1. 显示房间中的所有玩家列表
- * 2. 显示和修改房间设置（max players、game mode）
- * 3. 监听Socket事件：房间更新、游戏开始
- * 4. 主持人可以启动游戏；普通玩家只能查看和改昵称
- * 
- * React概念说明：
- * - useEffect：在组件挂载时注册Socket事件监听器，卸载时清除监听
- * - 依赖数组[]：指定useEffect仅在组件首次挂载时运行
- * - cleanup函数(return中的函数)：防止内存泄漏和重复监听
- * - Socket事件监听与状态同步
- * - 条件渲染：根据isMe、isMeHost等条件显示/隐藏功能
+ * 设计要点：
+ * 1. 玩家加入房间时 默认是观战 (seated: false)
+ * 2. 点击空座位即可入座；已入座的玩家会出现在顶部的头像圈中
+ * 3. 观战中的自己 (未入座) 显示在头像圈下方的提示卡片中，可改名 / 入座
+ * 4. 房主在所有座位都坐满后可开始游戏
+ * 5. 主题切换 (亮 / 暗) 支持
  */
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useMemo } from 'react';
 import { socket } from '../core/services/socket';
 import { cn } from '../lib/utils';
-import { Crown, Users, Settings, Play, Pencil, Home, LogOut, ChevronUp, ChevronDown, ArrowLeft } from 'lucide-react';
+import {
+    Crown, Settings, Play, Pencil, Home, LogOut, ArrowLeft, Info, Copy, Check,
+    UserPlus, Eye, X
+} from 'lucide-react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { getEnabledGames } from '@shared/game-registry';
 import { useDialog } from '../core/contexts/DialogContext';
 import { useIdentity } from '@hooks/useIdentity';
 import { useRoom } from '../core/contexts/RoomContext';
+import ThemeToggle from '../components/ThemeToggle';
+
+// 座位颜色 (每座一种颜色)
+const SEAT_COLORS = [
+    'bg-blue-500',     // 0
+    'bg-orange-500',   // 1
+    'bg-emerald-500',  // 2
+    'bg-pink-500',     // 3
+    'bg-purple-500',   // 4
+    'bg-cyan-500',     // 5
+];
 
 export default function Room() {
     const { gameId, roomId } = useParams();
     const navigate = useNavigate();
     const { removeActiveRoom, updateActiveRoom } = useRoom();
     const gameDef = getEnabledGames().find(g => g.id === gameId);
-
-    // ═══════════════════════════════════════════════════════════════════════════════
-    // 状态管理
-    // ═══════════════════════════════════════════════════════════════════════════════
-
-    /**
-     * 房间数据：从服务器通过 REJOIN_ROOM 获取
-     */
-    const [room, setRoom] = useState(null);
     const { showToast } = useDialog();
+    const myPlayerId = useIdentity();
 
-    /**
-     * 重命名模式开关：true时显示输入框，false时显示昵称
-     */
+    // ═══════════════════════════════════════════════════════════════════════════
+    // 状态
+    // ═══════════════════════════════════════════════════════════════════════════
+
+    const [room, setRoom] = useState(null);
     const [isRenaming, setIsRenaming] = useState(false);
-
-
-    /**
-     * 新昵称输入框的值
-     */
     const [newName, setNewName] = useState('');
-
-    /**
-     * 重命名错误消息：为空时显示
-     */
     const [renameError, setRenameError] = useState('');
+    const [copied, setCopied] = useState(false);
 
-    // ═══════════════════════════════════════════════════════════════════════════════
-    // useEffect：初始化Socket事件监听
-    // ═══════════════════════════════════════════════════════════════════════════════
+    // ═══════════════════════════════════════════════════════════════════════════
+    // Socket 事件订阅
+    // ═══════════════════════════════════════════════════════════════════════════
 
     useEffect(() => {
-        // 规范化房间 ID
         const normalizedRoomId = roomId?.trim().toUpperCase();
         if (!normalizedRoomId) return;
 
-        // 如果断开连接则连接
         if (!socket.connected) socket.connect();
-
-        // 尝试重连到房间
         socket.emit('REJOIN_ROOM', { roomId: normalizedRoomId, gameId });
 
         const handleRoomUpdated = (updatedRoom) => {
@@ -78,7 +68,6 @@ export default function Room() {
                 updateActiveRoom(updatedRoom);
             }
         };
-
         const handleActiveRooms = (rooms) => {
             const currentRoom = rooms.find(r => r.id === normalizedRoomId);
             if (currentRoom) {
@@ -86,15 +75,12 @@ export default function Room() {
                 updateActiveRoom(currentRoom);
             }
         };
-
         const handleGameStarted = (data) => {
-            // 只有当收到的房间 ID 与当前页面一致时才跳转
             const targetRoomId = data.room?.id || data.roomId || data.id;
             if (targetRoomId === normalizedRoomId) {
                 navigate(`/${gameId}/${normalizedRoomId}/play`, { state: { gameState: data.gameState, room: data.room || room } });
             }
         };
-
         const handleRejoinFailed = () => {
             showToast("房间不存在或您不在该房间中", "error");
             navigate(`/${gameId}`);
@@ -113,24 +99,64 @@ export default function Room() {
         };
     }, [roomId, gameId, navigate, showToast, updateActiveRoom]);
 
-    // ═══════════════════════════════════════════════════════════════════════════════
-    // 辅助状态计算
-    // ═══════════════════════════════════════════════════════════════════════════════
-    const myPlayerId = useIdentity();
-    const isMeHost = room?.hostId === myPlayerId;
+    // ═══════════════════════════════════════════════════════════════════════════
+    // 状态派生
+    // ═══════════════════════════════════════════════════════════════════════════
 
-    // ═══════════════════════════════════════════════════════════════════════════════
-    // 事件处理函数
-    // ═══════════════════════════════════════════════════════════════════════════════
+    const isMeHost = room?.hostId === myPlayerId;
+    const maxSeats = room?.settings?.maxPlayers || 2;
+
+    const myPlayer = useMemo(
+        () => room?.players?.find(p => p.playerId === myPlayerId),
+        [room, myPlayerId]
+    );
+    const isSeated = !!myPlayer?.seated;
+    const myName = myPlayer?.name || '';
+
+    // 构建 N 个座位 (index 0..maxSeats-1)，每个要么有玩家要么是空座
+    const seats = useMemo(() => {
+        if (!room) return [];
+        const arr = Array.from({ length: maxSeats }, () => null);
+        for (const p of room.players) {
+            if (p.seated && typeof p.seatIndex === 'number' && p.seatIndex >= 0 && p.seatIndex < maxSeats) {
+                arr[p.seatIndex] = p;
+            }
+        }
+        return arr;
+    }, [room, maxSeats]);
+
+    // 观战玩家 (未入座)
+    const spectators = useMemo(
+        () => (room?.players || []).filter(p => !p.seated),
+        [room]
+    );
+
+    const seatedCount = seats.filter(s => s !== null).length;
+    const canStart = isMeHost && seatedCount === maxSeats;
+
+    // ═══════════════════════════════════════════════════════════════════════════
+    // 操作
+    // ═══════════════════════════════════════════════════════════════════════════
 
     const handleStartGame = () => {
         socket.emit('START_GAME', {}, (res) => {
-            if (!res.success) showToast("Failed to start game.", "error");
+            if (!res?.success) showToast(res?.error || "无法开始游戏", "error");
         });
     };
 
-    const handleReorder = (playerSocketId, direction) => {
-        socket.emit('REORDER_PLAYERS', { playerSocketId, direction });
+    const handleTakeSeat = (seatIndex) => {
+        if (isSeated) return;
+        if (room?.status !== 'lobby') return;
+        socket.emit('TAKE_SEAT', { seatIndex }, (res) => {
+            if (!res?.success) showToast(res?.error || "入座失败", "error");
+        });
+    };
+
+    const handleLeaveSeat = () => {
+        if (!isSeated) return;
+        socket.emit('LEAVE_SEAT', {}, (res) => {
+            if (!res?.success) showToast(res?.error || "离座失败", "error");
+        });
     };
 
     const handleRename = () => {
@@ -145,315 +171,332 @@ export default function Room() {
     };
 
     const changeSetting = (key, value) => {
-        if (isMeHost) {
-            socket.emit('CHANGE_SETTINGS', { [key]: value });
-        }
+        if (isMeHost) socket.emit('CHANGE_SETTINGS', { [key]: value });
     };
 
-    const handleLeaveToLobby = () => {
-        // Soft leave
-        navigate('/');
-    };
+    const handleLeaveToLobby = () => navigate('/');
 
     const handleHardLeaveRoom = () => {
-        // Hard leave
         socket.emit('LEAVE_ROOM');
         removeActiveRoom(roomId);
         navigate(`/${gameId}`);
     };
 
-    // 如果还没有房间数据，显示加载状态
+    const handleCopyRoomCode = async () => {
+        if (!room?.id) return;
+        try {
+            await navigator.clipboard.writeText(room.id);
+            setCopied(true);
+            setTimeout(() => setCopied(false), 1500);
+        } catch (e) {
+            showToast('复制失败，请手动复制', 'error');
+        }
+    };
+
+    // ═══════════════════════════════════════════════════════════════════════════
+    // 渲染：加载中
+    // ═══════════════════════════════════════════════════════════════════════════
+
     if (!room) {
         return (
-            <div className="min-h-screen flex items-center justify-center bg-neutral-100">
+            <div className="min-h-screen flex items-center justify-center bg-neutral-100 dark:bg-neutral-950">
                 <div className="text-center">
-                    <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600 mx-auto mb-4"></div>
-                    <p className="text-neutral-600 font-medium">正在进入房间...</p>
+                    <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600 dark:border-blue-400 mx-auto mb-4"></div>
+                    <p className="text-neutral-600 dark:text-neutral-400 font-medium">正在进入房间...</p>
                 </div>
             </div>
         );
     }
 
+    // ═══════════════════════════════════════════════════════════════════════════
+    // 渲染：主界面
+    // ═══════════════════════════════════════════════════════════════════════════
+
     return (
-        <div className="min-h-screen bg-neutral-100 p-4 sm:p-6 md:p-12 font-sans">
-            <div className="w-full max-w-4xl mx-auto flex flex-col">
-                {/* 页面头部：标题和房间号 */}
-                <header className="mb-8 flex flex-col sm:flex-row items-start sm:items-end justify-between gap-4">
-                    <div>
-                        <h1 className="text-3xl font-extrabold text-neutral-900 tracking-tight flex items-center gap-8">
-                            {gameDef ? gameDef.icon : <Play size={24} />} {gameDef ? gameDef.name_ch : '等待大厅'} {gameDef ? gameDef.name_en : 'Waiting Room'}
-                        </h1>
-                    </div>
-                    <div className="flex items-center gap-3">
-                        {/* 退出房间按钮 (Hard Leave) */}
+        <div className="min-h-screen bg-neutral-100 dark:bg-neutral-950 font-sans transition-colors">
+            <div className="max-w-xl mx-auto px-5 pb-12">
+                {/* 顶部栏 */}
+                <div className="py-4 flex items-center justify-between gap-3">
+                    <button
+                        onClick={handleLeaveToLobby}
+                        className="flex items-center gap-1.5 text-sm font-medium text-neutral-500 dark:text-neutral-400 hover:text-neutral-900 dark:hover:text-neutral-100 transition-colors"
+                    >
+                        <ArrowLeft size={15} /> 返回
+                    </button>
+                    <div className="flex items-center gap-2">
                         <button
-                            onClick={handleHardLeaveRoom}
-                            title="Leave Room"
-                            className="flex items-center gap-2 text-sm font-bold justify-center text-red-500 hover:text-red-700 bg-white border border-red-200 hover:border-red-400 hover:shadow-sm px-4 h-11 rounded-xl transition-all"
+                            onClick={handleCopyRoomCode}
+                            title="复制房间号"
+                            className="flex items-center gap-1.5 bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 px-3 py-1.5 rounded-xl shadow-sm hover:shadow-md transition-shadow"
                         >
-                            <LogOut size={20} />
-                            Leave
+                            <span className="text-[10px] font-bold text-neutral-400 dark:text-neutral-500 uppercase tracking-widest">ROOM</span>
+                            <span className="text-base font-black text-blue-600 dark:text-blue-400 tracking-widest">{room.id}</span>
+                            <span className="text-neutral-400 dark:text-neutral-500 ml-0.5">
+                                {copied ? <Check size={13} className="text-emerald-500" /> : <Copy size={13} />}
+                            </span>
                         </button>
-                        {/* 返回主大厅按钮 (Soft Leave) */}
-                        <button
-                            onClick={handleLeaveToLobby}
-                            title="Back to Lobby"
-                            className="flex items-center gap-2 text-sm font-bold justify-center text-neutral-500 hover:text-neutral-900 bg-white border border-neutral-200 hover:border-neutral-400 hover:shadow-sm px-4 h-11 rounded-xl transition-all"
-                        >
-                            <Home size={20} />
-                            <span className="hidden sm:inline">Lobby</span>
-                        </button>
-                        {/* 房间号展示卡片 */}
-                        <div className="bg-white px-5 h-11 flex items-center rounded-xl shadow-sm border border-neutral-200 ml-2">
-                            <span className="text-sm font-semibold text-neutral-400">ROOM: </span>
-                            <span className="ml-2 text-xl font-black text-blue-600 tracking-widest">{room.id}</span>
-                        </div>
+                        <ThemeToggle />
                     </div>
-                </header>
+                </div>
 
-                {/* 两栏布局：左侧玩家列表 + 右侧房间设置 */}
-                <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+                {/* 游戏头部 */}
+                <div className="text-center pt-3 pb-7">
+                    <span className="text-5xl">{gameDef?.icon || '🎮'}</span>
+                    <h1 className="text-2xl font-bold mt-2 text-neutral-900 dark:text-neutral-50">{gameDef?.name_ch || '等待大厅'}</h1>
+                    <p className="text-sm text-neutral-500 dark:text-neutral-400 font-medium">{gameDef?.name_en || 'Waiting Room'}</p>
+                </div>
 
-                    {/* ═══════════════════════════════════════════════════════════════════════════ */}
-                    {/* 左侧2/3：玩家列表 */}
-                    {/* ═══════════════════════════════════════════════════════════════════════════ */}
-                    <div className="md:col-span-2 space-y-4">
-                        {/* 玩家列表标题 */}
-                        <h2 className="text-lg font-bold flex items-center gap-2 text-neutral-800">
-                            <Users size={20} className="text-neutral-400" />
-                            Players ({room.players.length}/{room.settings.maxPlayers || 3})
-                        </h2>
+                {/* 头像圈 (座位) */}
+                <div className="flex justify-center gap-5 flex-wrap mb-4">
+                    {seats.map((seat, i) => {
+                        if (!seat) {
+                            const disabled = isSeated || room.status !== 'lobby';
+                            return (
+                                <button
+                                    key={`seat-${i}`}
+                                    onClick={() => handleTakeSeat(i)}
+                                    disabled={disabled}
+                                    className={cn(
+                                        "flex flex-col items-center gap-1.5 transition-all p-0 bg-transparent border-0",
+                                        disabled ? "opacity-40 cursor-not-allowed" : "cursor-pointer hover:scale-105 active:scale-95"
+                                    )}
+                                    title={disabled ? '' : '点击入座'}
+                                >
+                                    <div className="w-14 h-14 rounded-full border-2 border-dashed border-neutral-300 dark:border-neutral-700 bg-white dark:bg-neutral-900 flex items-center justify-center text-neutral-400 dark:text-neutral-600">
+                                        <UserPlus size={20} />
+                                    </div>
+                                    <div className="text-[11px] font-medium text-neutral-500 dark:text-neutral-500">空位</div>
+                                    <div className="h-[18px]"></div>
+                                </button>
+                            );
+                        }
+                        const isMe = seat.playerId === myPlayerId;
+                        const colorClass = SEAT_COLORS[i % SEAT_COLORS.length];
+                        return (
+                            <div key={seat.playerId} className="flex flex-col items-center gap-1.5">
+                                <div className={cn(
+                                    "w-14 h-14 rounded-full flex items-center justify-center text-xl font-bold text-white shadow-md transition-all",
+                                    colorClass,
+                                    seat.isHost && "ring-2 ring-amber-400 ring-offset-2 ring-offset-neutral-100 dark:ring-offset-neutral-950",
+                                    isMe && "ring-2 ring-offset-2 ring-offset-neutral-100 dark:ring-offset-neutral-950 ring-blue-500 dark:ring-blue-400",
+                                    !seat.online && "opacity-60 grayscale"
+                                )}>
+                                    {seat.name?.[0]?.toUpperCase() || '?'}
+                                </div>
+                                <div className="text-xs font-semibold text-neutral-900 dark:text-neutral-100 max-w-[80px] truncate">{seat.name}</div>
+                                <div className="flex gap-1 min-h-[18px]">
+                                    {seat.isHost && (
+                                        <span className="text-[9px] font-extrabold px-1.5 py-0.5 rounded bg-amber-100 text-amber-700 dark:bg-amber-950/60 dark:text-amber-400 flex items-center gap-0.5">
+                                            <Crown size={9} /> HOST
+                                        </span>
+                                    )}
+                                    {isMe && (
+                                        <span className="text-[9px] font-extrabold px-1.5 py-0.5 rounded bg-blue-100 text-blue-700 dark:bg-blue-950/60 dark:text-blue-400">YOU</span>
+                                    )}
+                                </div>
+                            </div>
+                        );
+                    })}
+                </div>
 
-                        {/* 玩家卡片列表容器 */}
-                        <div className="bg-white rounded-3xl shadow-[0_4px_20px_rgba(0,0,0,0.03)] p-4 border border-neutral-100">
-                            {/*
-              map()函数遍历room.players数组
-              每个玩家对象包含：socketId, name, isHost等属性
-            */}
-                            <ul className="space-y-3">
-                                {room.players.map((p, idx) => {
-                                    // 判断当前遍历的玩家是否是自己
-                                    const isMe = p.playerId === myPlayerId;
-
-                                    return (
-                                        // 每个玩家卡片
-                                        <li
-                                            key={p.socketId}
-                                            // 三元运算符：自己的卡片用蓝色背景高亮
-                                            className={cn(
-                                                "flex justify-between p-4 rounded-2xl transition-all",
-                                                isMe && isRenaming ? "flex-col items-start gap-4" : "flex-row items-center",
-                                                isMe ? "bg-blue-50/50 border border-blue-100" : "bg-neutral-50"
-                                            )}
-                                        >
-                                            {/* 左侧：玩家头像和信息 */}
-                                            <div className="flex items-center gap-3">
-                                                {/* 房主可见的排序按钮 */}
-                                                {isMeHost && (
-                                                    <div className="flex flex-col gap-0.5">
-                                                        <button
-                                                            disabled={idx === 0}
-                                                            onClick={() => handleReorder(p.playerId, -1)}
-                                                            className="p-0.5 text-neutral-400 hover:text-blue-600 disabled:opacity-20 transition-colors"
-                                                        >
-                                                            <ChevronUp size={16} />
-                                                        </button>
-                                                        <button
-                                                            disabled={idx === room.players.length - 1}
-                                                            onClick={() => handleReorder(p.playerId, 1)}
-                                                            className="p-0.5 text-neutral-400 hover:text-blue-600 disabled:opacity-20 transition-colors"
-                                                        >
-                                                            <ChevronDown size={16} />
-                                                        </button>
-                                                    </div>
-                                                )}
-
-                                                {/* 玩家头像圆圈：初始字母 */}
-                                                <div className={cn(
-                                                    "w-10 h-10 shrink-0 aspect-square rounded-full flex items-center justify-center font-bold text-white shadow-md",
-                                                    isMe ? "bg-blue-600" : "bg-neutral-300"
-                                                )}>
-                                                    {p.name.substring(0, 1).toUpperCase()}
-                                                </div>
-
-                                                {/* 玩家名称和角色标签 */}
-                                                <div>
-                                                    <div className="flex items-center gap-2">
-                                                        <span className="font-bold text-neutral-900">{p.name}</span>
-                                                        {/*
-                                                            条件渲染 &&：只有主持人才显示HOST标签
-                                                            p.isHost ? 显示标签 : 不显示
-                                                          */}
-                                                        {p.isHost && (
-                                                            <span className="bg-amber-100 text-amber-700 text-xs font-black px-2 py-0.5 rounded-md flex items-center gap-1">
-                                                                <Crown size={12} /> HOST
-                                                            </span>
-                                                        )}
-                                                    </div>
-                                                    {/* 玩家身份提示 */}
-                                                    <div className="text-xs font-medium text-neutral-400 mt-0.5">
-                                                        {isMe ? 'This is you' : 'Other player'}
-                                                    </div>
-                                                </div>
-                                            </div>
-
-                                            {/* 右侧：修改昵称功能（仅自己可用） */}
-                                            {isMe && (
-                                                <div>
-                                                    {/*
-                                                          三元运算符：根据isRenaming状态显示不同的UI
-                                                          true: 显示输入框和保存按钮
-                                                          false: 显示编辑按钮（铅笔icon）
-                                                        */}
-                                                    {isRenaming ? (
-                                                        // 编辑模式：输入框 + 保存按钮
-                                                        <div className="space-y-1.5 w-full sm:w-auto">
-                                                            <div className="flex items-center gap-2">
-                                                                <input
-                                                                    type="text"
-                                                                    maxLength={15}
-                                                                    autoFocus  // 自动获得焦点，方便用户立即开始输入
-                                                                    value={newName}
-                                                                    onChange={(e) => {
-                                                                        setNewName(e.target.value);
-                                                                        if (e.target.value.trim()) setRenameError('');  // 用户开始输入后清除错误
-                                                                    }}
-                                                                    className={cn(
-                                                                        "px-3 py-1.5 bg-white border rounded-lg text-sm focus:outline-none focus:ring-2 flex-grow sm:flex-initial sm:w-28",
-                                                                        renameError ? "border-red-400 focus:ring-red-500" : "border-neutral-300 focus:ring-blue-500"
-                                                                    )}
-                                                                    placeholder={p.name}
-                                                                />
-                                                                <button
-                                                                    onClick={handleRename}
-                                                                    className="bg-blue-600 text-white px-3 py-1.5 rounded-lg text-sm font-bold shadow-sm hover:bg-blue-700"
-                                                                >
-                                                                    Save
-                                                                </button>
-                                                            </div>
-                                                            {/* 错误提示 */}
-                                                            {renameError && (
-                                                                <p className="text-xs text-red-500 font-semibold">{renameError}</p>
-                                                            )}
-                                                        </div>
-                                                    ) : (
-                                                        // 查看模式：编辑按钮
-                                                        <button
-                                                            onClick={() => {
-                                                                setIsRenaming(true);
-                                                                setNewName('');  // 打开编辑时清空输入框
-                                                                setRenameError('');  // 清除之前的错误提示
-                                                            }}
-                                                            className="p-2 text-neutral-400 hover:text-blue-600 hover:bg-white rounded-lg transition-colors"
-                                                        >
-                                                            <Pencil size={18} />
-                                                        </button>
-                                                    )}
-                                                </div>
-                                            )}
-                                        </li>
-                                    );
-                                })}
-
-                            </ul>
+                {/* 观战中（未入座）的我：改名 + 入座提示 */}
+                {!isSeated && room.status === 'lobby' && (
+                    <div className="bg-white dark:bg-neutral-900 rounded-2xl p-4 border-2 border-blue-100 dark:border-blue-950 mb-4 text-center">
+                        <div className="flex items-center justify-center gap-1.5 mb-3 text-blue-700 dark:text-blue-400">
+                            <Eye size={14} />
+                            <span className="text-xs font-semibold">你正在观战中 — 点击上方空位入座</span>
                         </div>
-                    </div>
 
-                    {/* ═══════════════════════════════════════════════════════════════════════════ */}
-                    {/* 右侧1/3：房间设置 */}
-                    {/* ═══════════════════════════════════════════════════════════════════════════ */}
-                    <div className="space-y-4">
-                        {/* 设置区标题 */}
-                        <h2 className="text-lg font-bold flex items-center gap-2 text-neutral-800">
-                            <Settings size={20} className="text-neutral-400" />
-                            Settings
-                        </h2>
-
-                        {/* 设置卡片 */}
-                        <div className="bg-white rounded-3xl shadow-[0_4px_20px_rgba(0,0,0,0.03)] p-6 border border-neutral-100 space-y-6">
-
-                            {/* 玩家人数设置（仅适用于寻宝游戏：2或3人） */}
-                            <div>
-                                <label className="block text-sm font-bold text-neutral-700 mb-2">Required Players</label>
-                                <p className="text-xs text-neutral-500 mb-2">房间内的实际玩家数必须与设定值相同</p>
-                                <select
-                                    disabled={!isMeHost}  // 只有主持人可以修改
-                                    value={room.settings.maxPlayers}
-                                    onChange={(e) => changeSetting('maxPlayers', parseInt(e.target.value))}
-                                    className="w-full bg-neutral-50 px-4 py-3 rounded-xl border border-neutral-200 focus:outline-none focus:ring-2 focus:ring-blue-500/20 font-medium appearance-none disabled:opacity-60"
-                                >
-                                    {/* 动态根据 gameSpec.json 生成可选人数范围 */}
-                                    {(() => {
-                                        const min = gameDef?.gamePlay?.minPlayers || 2;
-                                        const max = gameDef?.gamePlay?.maxPlayers || 2;
-                                        const options = [];
-                                        for (let i = min; i <= max; i++) {
-                                            options.push(<option key={i} value={i}>{i} Players</option>);
-                                        }
-                                        return options;
-                                    })()}
-                                </select>
-                            </div>
-
-                            {/* 游戏模式选择 */}
-                            <div>
-                                <label className="block text-sm font-bold text-neutral-700 mb-2">Game Mode</label>
-                                <select
-                                    disabled={!isMeHost}  // 只有主持人可以修改
-                                    value={room.settings.mode || 'CLASSIC'}
-                                    onChange={(e) => changeSetting('mode', e.target.value)}
-                                    className="w-full bg-neutral-50 px-4 py-3 rounded-xl border border-neutral-200 focus:outline-none focus:ring-2 focus:ring-blue-500/20 font-medium appearance-none disabled:opacity-60"
-                                >
-                                    <option value="CLASSIC">Classic Mode (经典)</option>
-                                    {gameDef?.id === 'battle_line' && <option value="TACTICS">Tactics Mode (包含技能卡)</option>}
-                                </select>
-                            </div>
-
-                            {/* 启动游戏按钮 */}
-                            <div className="pt-4 border-t border-neutral-100">
-                                {room.status === 'playing' ? (
-                                    <button
-                                        onClick={() => {
-                                            navigate(`/${gameId}/${roomId}/play`, { state: { gameState: room.gameState, room } });
+                        {/* 名称编辑 */}
+                        {isRenaming ? (
+                            <div className="space-y-2">
+                                <div className="flex items-center justify-center gap-2 flex-wrap">
+                                    <input
+                                        type="text"
+                                        autoFocus
+                                        maxLength={15}
+                                        value={newName}
+                                        onChange={e => {
+                                            setNewName(e.target.value);
+                                            if (e.target.value.trim()) setRenameError('');
                                         }}
-                                        className="w-full py-4 rounded-xl font-black text-lg flex items-center justify-center gap-2 transition-all bg-blue-600 hover:bg-blue-700 text-white shadow-lg shadow-blue-500/30 animate-pulse"
+                                        onKeyDown={e => e.key === 'Enter' && handleRename()}
+                                        placeholder={myName}
+                                        className={cn(
+                                            "px-3 py-2 rounded-lg text-sm font-semibold text-center w-36",
+                                            "bg-neutral-50 dark:bg-neutral-800 text-neutral-900 dark:text-neutral-100",
+                                            "border focus:outline-none focus:ring-2",
+                                            renameError
+                                                ? "border-red-400 focus:ring-red-500/30"
+                                                : "border-neutral-200 dark:border-neutral-700 focus:ring-blue-500/30"
+                                        )}
+                                    />
+                                    <button
+                                        onClick={handleRename}
+                                        className="bg-blue-600 hover:bg-blue-700 dark:bg-blue-500 dark:hover:bg-blue-600 text-white px-3 py-2 rounded-lg text-sm font-bold transition-colors"
                                     >
-                                        <Play size={20} className="fill-white" />
-                                        REJOIN GAME
+                                        保存
                                     </button>
-                                ) : (
-                                    <>
-                                        <button
-                                            onClick={handleStartGame}
-                                            // 禁用条件：不是主持人 或 实际人数不等于设定人数
-                                            disabled={!isMeHost || room.players.length !== room.settings.maxPlayers}
-                                            className={cn(
-                                                "w-full py-4 rounded-xl font-black text-lg flex items-center justify-center gap-2 transition-all",
-                                                isMeHost && room.players.length === room.settings.maxPlayers
-                                                    ? "bg-emerald-500 hover:bg-emerald-600 text-white shadow-lg shadow-emerald-500/30"
-                                                    : "bg-neutral-200 text-neutral-400 cursor-not-allowed"
-                                            )}
-                                        >
-                                            <Play size={20} className={isMeHost && room.players.length === room.settings.maxPlayers ? "fill-white" : "fill-neutral-400"} />
-                                            START GAME
-                                        </button>
-
-                                        {/* 非主持人提示 */}
-                                        {!isMeHost && (
-                                            <p className="text-center text-xs font-semibold text-neutral-400 mt-3">You are not the Host.</p>
-                                        )}
-
-                                        {/* 人数不符提示 */}
-                                        {isMeHost && room.players.length !== room.settings.maxPlayers && (
-                                            <p className="text-center text-xs font-semibold text-amber-500 mt-3">
-                                                需要 {room.settings.maxPlayers} 人（当前 {room.players.length} 人）
-                                            </p>
-                                        )}
-                                    </>
+                                    <button
+                                        onClick={() => { setIsRenaming(false); setNewName(''); setRenameError(''); }}
+                                        className="bg-neutral-100 hover:bg-neutral-200 dark:bg-neutral-800 dark:hover:bg-neutral-700 text-neutral-600 dark:text-neutral-300 px-3 py-2 rounded-lg text-sm font-semibold transition-colors"
+                                    >
+                                        取消
+                                    </button>
+                                </div>
+                                {renameError && (
+                                    <p className="text-xs text-red-500 font-semibold">{renameError}</p>
                                 )}
                             </div>
+                        ) : (
+                            <div className="flex items-center justify-center gap-2">
+                                <span className="text-base font-bold text-neutral-900 dark:text-neutral-100">{myName}</span>
+                                <button
+                                    onClick={() => { setIsRenaming(true); setNewName(''); setRenameError(''); }}
+                                    className="p-1.5 text-neutral-400 hover:text-blue-600 dark:hover:text-blue-400 hover:bg-neutral-50 dark:hover:bg-neutral-800 rounded-md transition-colors"
+                                    title="修改昵称"
+                                >
+                                    <Pencil size={15} />
+                                </button>
+                            </div>
+                        )}
+                    </div>
+                )}
+
+                {/* 已入座：离座按钮 */}
+                {isSeated && room.status === 'lobby' && (
+                    <div className="text-center mb-4">
+                        <button
+                            onClick={handleLeaveSeat}
+                            className="text-xs font-semibold text-amber-600 dark:text-amber-400 hover:text-amber-700 dark:hover:text-amber-300 px-3 py-1 transition-colors"
+                        >
+                            离开座位 (回到观战)
+                        </button>
+                    </div>
+                )}
+
+                {/* 观战玩家列表 (其他观战的人) */}
+                {spectators.length > 0 && spectators.some(p => p.playerId !== myPlayerId) && (
+                    <div className="bg-white/60 dark:bg-neutral-900/60 rounded-xl p-3 border border-neutral-200 dark:border-neutral-800 mb-4">
+                        <div className="text-[10px] font-bold text-neutral-400 dark:text-neutral-500 uppercase tracking-widest mb-2 flex items-center gap-1.5">
+                            <Eye size={11} /> 观战中 ({spectators.length})
+                        </div>
+                        <div className="flex flex-wrap gap-2">
+                            {spectators.map(p => (
+                                <span
+                                    key={p.playerId}
+                                    className={cn(
+                                        "text-xs font-semibold px-2.5 py-1 rounded-md",
+                                        "bg-neutral-100 text-neutral-600 dark:bg-neutral-800 dark:text-neutral-400",
+                                        !p.online && "opacity-50"
+                                    )}
+                                >
+                                    {p.name}{p.playerId === myPlayerId && ' (你)'}
+                                </span>
+                            ))}
                         </div>
                     </div>
+                )}
+
+                {/* 状态卡片：人数 + 模式 */}
+                <div className="grid grid-cols-2 gap-3 mb-4">
+                    <div className="bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 rounded-2xl p-4">
+                        <div className="text-[10px] font-bold text-neutral-400 dark:text-neutral-500 uppercase tracking-widest mb-1">座位</div>
+                        <div className="flex items-baseline gap-1">
+                            <span className="text-xl font-extrabold text-neutral-900 dark:text-neutral-100">{seatedCount}</span>
+                            <span className="text-sm text-neutral-400 dark:text-neutral-500">/ {maxSeats}</span>
+                        </div>
+                        {isMeHost && room.status === 'lobby' && (
+                            <select
+                                value={maxSeats}
+                                onChange={(e) => changeSetting('maxPlayers', parseInt(e.target.value))}
+                                className="mt-2 w-full bg-neutral-50 dark:bg-neutral-800 text-xs font-semibold text-neutral-700 dark:text-neutral-300 px-2 py-1 rounded-md border border-neutral-200 dark:border-neutral-700 focus:outline-none focus:ring-2 focus:ring-blue-500/30"
+                            >
+                                {(() => {
+                                    const min = gameDef?.gamePlay?.minPlayers || 2;
+                                    const max = gameDef?.gamePlay?.maxPlayers || 2;
+                                    const opts = [];
+                                    for (let i = min; i <= max; i++) opts.push(<option key={i} value={i}>{i} 人</option>);
+                                    return opts;
+                                })()}
+                            </select>
+                        )}
+                    </div>
+                    <div className="bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 rounded-2xl p-4">
+                        <div className="text-[10px] font-bold text-neutral-400 dark:text-neutral-500 uppercase tracking-widest mb-1">模式</div>
+                        {isMeHost && room.status === 'lobby' ? (
+                            <select
+                                value={room.settings?.mode || 'CLASSIC'}
+                                onChange={(e) => changeSetting('mode', e.target.value)}
+                                className="w-full bg-transparent text-base font-extrabold text-neutral-900 dark:text-neutral-100 -ml-0.5 appearance-none focus:outline-none cursor-pointer"
+                            >
+                                <option value="CLASSIC">Classic</option>
+                                {gameDef?.id === 'battle_line' && <option value="TACTICS">Tactics</option>}
+                            </select>
+                        ) : (
+                            <div className="text-base font-extrabold text-neutral-900 dark:text-neutral-100">
+                                {room.settings?.mode === 'TACTICS' ? 'Tactics' : 'Classic'}
+                            </div>
+                        )}
+                    </div>
+                </div>
+
+                {/* 开始游戏 / 重连游戏 */}
+                {room.status === 'playing' ? (
+                    isSeated ? (
+                        <button
+                            onClick={() => navigate(`/${gameId}/${roomId}/play`, { state: { gameState: room.gameState, room } })}
+                            className="w-full py-3.5 rounded-2xl font-black text-base flex items-center justify-center gap-2 bg-blue-600 hover:bg-blue-700 dark:bg-blue-500 dark:hover:bg-blue-600 text-white shadow-lg shadow-blue-500/30 animate-pulse"
+                        >
+                            <Play size={18} className="fill-white" /> 回到游戏
+                        </button>
+                    ) : (
+                        <div className="w-full py-3.5 rounded-2xl font-semibold text-sm text-center bg-neutral-200 dark:bg-neutral-800 text-neutral-600 dark:text-neutral-400 flex items-center justify-center gap-2">
+                            <Eye size={14} /> 游戏进行中 — 你在观战
+                        </div>
+                    )
+                ) : (
+                    <>
+                        <button
+                            onClick={handleStartGame}
+                            disabled={!canStart}
+                            className={cn(
+                                "w-full py-3.5 rounded-2xl font-black text-base flex items-center justify-center gap-2 transition-all",
+                                canStart
+                                    ? "bg-emerald-500 hover:bg-emerald-600 text-white shadow-lg shadow-emerald-500/30"
+                                    : "bg-neutral-200 text-neutral-400 dark:bg-neutral-800 dark:text-neutral-600 cursor-not-allowed"
+                            )}
+                        >
+                            <Play size={18} className={canStart ? "fill-white" : ""} />
+                            START GAME
+                        </button>
+                        {!isMeHost && (
+                            <p className="text-center text-xs font-semibold text-neutral-400 dark:text-neutral-500 mt-2">
+                                {isSeated ? '等待房主开始游戏...' : '入座后等待房主开始游戏'}
+                            </p>
+                        )}
+                        {isMeHost && seatedCount !== maxSeats && (
+                            <p className="text-center text-xs font-semibold text-amber-600 dark:text-amber-400 mt-2">
+                                需要 {maxSeats} 人就座 (当前 {seatedCount} 人)
+                            </p>
+                        )}
+                    </>
+                )}
+
+                {/* 底部操作：离开 / 回大厅 */}
+                <div className="flex gap-2 mt-4">
+                    <button
+                        onClick={handleHardLeaveRoom}
+                        className="flex-1 py-3 rounded-xl border border-red-200 dark:border-red-950 bg-white dark:bg-neutral-900 text-red-500 dark:text-red-400 text-sm font-bold flex items-center justify-center gap-1.5 hover:border-red-400 dark:hover:border-red-800 transition-colors"
+                    >
+                        <LogOut size={14} /> 离开房间
+                    </button>
+                    <button
+                        onClick={handleLeaveToLobby}
+                        className="flex-1 py-3 rounded-xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-neutral-900 text-neutral-600 dark:text-neutral-400 text-sm font-bold flex items-center justify-center gap-1.5 hover:border-neutral-400 dark:hover:border-neutral-700 transition-colors"
+                    >
+                        <Home size={14} /> 回到大厅
+                    </button>
                 </div>
             </div>
         </div>

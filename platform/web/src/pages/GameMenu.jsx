@@ -5,14 +5,10 @@
  * 1. 显示游戏详情和规则
  * 2. 提供玩家输入表单（昵称、房间号）
  * 3. 处理加入/创建房间的Socket通讯
- * 4. 处理错误状态和加载状态
  * 
- * React概念说明：
- * - 监听受控输入：name和roomCode通过value={xxx}和onChange={(e) => setState(e.target.value)}实现React的"受控组件"
- * - 表单处理：onSubmit触发handleJoin，通过e.preventDefault()阻止默认表单提交
- * - Socket.io异步通讯：socket.emit()发送请求，回调函数处理响应
- * - 条件渲染：三元运算符和&&操作符
- * - 条件样式：disabled状态和按钮文本根据roomCode长度动态变化
+ * 响应式：
+ *   手机/平板 (< lg)：tabbed 布局 — 加入 vs 规则
+ *   桌面 (≥ lg)：左右两栏布局 — 表单 + 规则
  */
 
 import { useState } from 'react';
@@ -21,16 +17,15 @@ import { socket } from '../core/services/socket';
 import { cn } from '../lib/utils';
 import { User, Hash, ArrowLeft, BookOpen, Info, ArrowRight } from 'lucide-react';
 import { isValidRoomId } from '../../../../shared/validators';
-
 import { getEnabledGames } from '@shared/game-registry';
 import { useParams, useNavigate } from 'react-router-dom';
+import ThemeToggle from '../components/ThemeToggle';
 
 export default function GameMenu() {
     const { gameId } = useParams();
     const navigate = useNavigate();
     const gameDef = getEnabledGames().find(g => g.id === gameId);
 
-    // Redirect to home if game is not found
     if (!gameDef) {
         navigate('/');
         return null;
@@ -39,319 +34,268 @@ export default function GameMenu() {
     const { getActiveRoomByGame, updateActiveRoom } = useRoom();
     const activeRoomData = getActiveRoomByGame(gameId);
 
-    // ═══════════════════════════════════════════════════════════════════════════════
-    // 状态管理：表单输入和加载状态
-    // ═══════════════════════════════════════════════════════════════════════════════
-
-    /**
-     * name状态：玩家输入的昵称
-     * React受控组件原理：value={name}和onChange={(e) => setName(e.target.value)}
-     * - input的值来自React state（不是DOM决定值）
-     * - 用户每次打字都触发onChange，更新state，React重新渲染input的value
-     */
     const [name, setName] = useState('');
-
-    /**
-     * roomCode状态：房间号
-     * maxLength=4表示最多输入4个字符
-     */
     const [roomCode, setRoomCode] = useState('');
-
-    /**
-     * error状态：错误消息（比如房间不存在、名称重复等）
-     */
     const [error, setError] = useState('');
-
-    /**
-     * isLoading状态：是否正在等待Socket响应
-     * 用于禁用提交按钮，防止重复提交
-     */
     const [isLoading, setIsLoading] = useState(false);
+    // 手机/平板：tab 切换
+    const [tab, setTab] = useState('join'); // 'join' | 'rules'
 
-    // ═══════════════════════════════════════════════════════════════════════════════
-    // 事件处理：表单提交
-    // ═══════════════════════════════════════════════════════════════════════════════
-
-    /**
-     * 处理表单提交事件
-     * @param {Event} e 表单事件
-     */
     const handleJoin = (e) => {
-        // e.preventDefault()：阻止浏览器默认的表单提交行为（POST请求）
-        // 我们使用Socket.io替代传统HTTP请求
         e.preventDefault();
-
         setError('');
 
-        // 验证房间ID：如果用户输入了房间号，必须符合格式要求
         if (roomCode.trim().length > 0 && !isValidRoomId(roomCode.trim())) {
             setError('房间号必须是4个字符，仅能包含字母和数字 (A-Z, 0-9)');
             return;
         }
 
         setIsLoading(true);
-
-        // 如果玩家未输入昵称，则自动生成一个
         const finalName = name.trim() || `Player ${Math.floor(Math.random() * 99)}`;
 
-        /**
-         * Socket.io异步通讯模式
-         * socket.emit(事件名, 数据, 回调函数)
-         * 后端收到'JOIN_OR_CREATE_ROOM'事件，处理后调用回调函数返回结果
-         */
         socket.emit(
             'JOIN_OR_CREATE_ROOM',
             {
-                roomId: roomCode.trim(),        // 留空则服务器自动生成新房间
+                roomId: roomCode.trim(),
                 playerName: finalName,
-                gameType: gameDef.id            // 游戏类型ID
+                gameType: gameDef.id
             },
-            // 这是一个回调函数，服务器会用响应数据调用它
             (res) => {
                 setIsLoading(false);
-
-                // 如果成功，调用父组件(App.jsx)传来的onJoined回调
                 if (res.success) {
-                    // 更新全局房间上下文
                     updateActiveRoom(res.room);
                     navigate(`/${gameId}/${res.room.id}`);
                 } else {
-                    // 否则显示错误消息
                     setError(res.error || 'Failed to join room');
                 }
             }
         );
     };
 
-    // 从注册表中获取当前游戏的规则定义
     const rules = gameDef.rules;
 
-    return (
-        // Flex布局：左侧1/3 + 右侧2/3的两栏设计
-        <div className="flex flex-col md:flex-row min-h-screen md:h-screen md:overflow-hidden font-sans max-w-[1400px] mx-auto overflow-y-auto md:overflow-y-hidden">
+    // ═══════════════════════════════════════════════════════════════════════════
+    // 复用渲染：表单 + 规则（在两种布局中复用）
+    // ═══════════════════════════════════════════════════════════════════════════
 
-            {/* ═══════════════════════════════════════════════════════════════════════════ */}
-            {/* 左侧1/3：返回按钮 + 游戏信息 + 加入/创建房间表单 */}
-            {/* ═══════════════════════════════════════════════════════════════════════════ */}
-            <div className="w-full md:w-1/3 bg-white px-6 py-8 md:px-14 md:py-12 flex flex-col border-r border-neutral-100 md:overflow-y-auto">
-                {/* 返回按钮：调用父组件(App.jsx)传来的onBack回调 */}
-                <button
-                    onClick={() => navigate('/')}
-                    className="flex items-center gap-2 text-sm font-medium text-neutral-400 hover:text-neutral-900 transition-colors self-start mb-6 md:mb-12"
-                >
-                    <ArrowLeft size={16} />
-                    返回
-                </button>
-
-                {/* 游戏信息区 */}
-                <header className="mb-6 md:mb-10">
-                    <div className="text-4xl md:text-5xl mb-2 md:mb-4 text-center">{gameDef.icon}</div>
-                    <h1 className="text-3xl font-bold text-neutral-900 text-center">{gameDef.name_ch}</h1>
-                    <h1 className="text-3xl font-bold text-neutral-900 text-center">{gameDef.name_en}</h1>
-                    {/*
-            条件渲染 &&：只有当rules存在且有brief属性时才渲染
-            rules?.brief是可选链操作符，意思是如果rules为null/undefined则rules?.brief为undefined
-          */}
-                    {rules?.brief && (
-                        <p className="text-sm text-neutral-500 leading-relaxed text-justify mt-3">{rules.brief}</p>
-                    )}
-                </header>
-
-                <h2 className="text-center text-2xl font-bold text-neutral-900 mt-2 md:mt-4 mb-2 md:mb-3">房间通行证</h2>
-
-                {/*
-          表单元素：form标签
-          onSubmit={(e) => handleJoin(e) 在用户点击提交按钮或按Enter时触发
-        */}
-                <form onSubmit={handleJoin} className="space-y-5">
-                    {/* 玩家昵称输入字段 */}
-                    <div className="space-y-2">
-                        <label className="text-sm font-semibold text-neutral-700 ml-1">您的名称 (Nickname)</label>
-                        <div className="relative">
-                            {/* lucide-react icon：用户头像icon */}
-                            <User className="absolute left-3 top-1/2 -translate-y-1/2 text-neutral-400" size={18} />
-                            {/*
-                受控输入（Controlled Input）解释：
-                1. value={name} - input的值始终等于name state
-                2. onChange={(e) => setName(e.target.value)} - 用户输入时更新state
-                3. React会根据新state重新渲染input
-                
-                这形成了一个"单向数据流"：用户输入 → onChange触发 → setName更新state → React重新渲染input
-                
-                maxLength={15}：限制最多15个字符
-              */}
-                            <input
-                                type="text"
-                                maxLength={15}
-                                value={name}
-                                onChange={(e) => setName(e.target.value)}
-                                placeholder="不填则随机生成"
-                                className="w-full pl-10 pr-4 py-3.5 bg-neutral-50 border border-neutral-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-all font-medium text-neutral-900 placeholder:text-neutral-400"
-                            />
-                        </div>
-                    </div>
-
-                    {/* 房间号码输入字段 */}
-                    <div className="space-y-2">
-                        <label className="text-sm font-semibold text-neutral-700 ml-1">房间号码 (Room Code)</label>
-                        <div className="relative">
-                            {/* lucide-react icon：# 符号 */}
-                            <Hash className="absolute left-3 top-1/2 -translate-y-1/2 text-neutral-400" size={18} />
-                            {/*
-                受控输入：与name类似
-                maxLength={4}：最多4个字符
-                onChange中调用.toUpperCase()：确保输入的房间号码是大写
-                仅允许 A-Z 和 0-9
-                
-                注意：不能直接在JSX中修改e.target.value，必须通过setRoomCode更新state
-                错误 ❌：e.target.value = e.target.value.toUpperCase()
-                正确 ✅：setRoomCode(e.target.value.toUpperCase())
-              */}
-                            <input
-                                type="text"
-                                maxLength={4}
-                                value={roomCode}
-                                onChange={(e) => {
-                                    const upperVal = e.target.value.toUpperCase();
-                                    // 只允许字母和数字
-                                    const filtered = upperVal.replace(/[^A-Z0-9]/g, '');
-                                    setRoomCode(filtered);
-                                }}
-                                placeholder="留空即为创建新房间"
-                                className="w-full pl-10 pr-4 py-3.5 bg-neutral-50 border border-neutral-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-all font-bold text-neutral-900 placeholder:text-neutral-400 uppercase tracking-widest"
-                            />
-                        </div>
-                        {/* 房间号验证反馈 */}
-                        {roomCode.length > 0 && (
-                            <div className={`text-xs font-semibold ml-1 ${roomCode.length === 4 ? 'text-green-600' : 'text-amber-600'
-                                }`}>
-                                {roomCode.length === 4 ? '✓ 房间号有效' : '⚠ 共需要4个字母/数字'}
-                            </div>
-                        )}
-
-                        {/* 活动房间提醒 */}
-                        {activeRoomData && activeRoomData.gameType === gameDef.id && (
-                            <div className="mt-2 p-3 bg-blue-50 text-blue-700 text-sm font-semibold rounded-xl flex items-center justify-between gap-2 border border-blue-100">
-                                <div className="flex items-center gap-2">
-                                    <Info className="shrink-0" size={16} />
-                                    <span>你有一个进行中的房间 (Room {activeRoomData.id})</span>
-                                </div>
-                                <button
-                                    type="button"
-                                    onClick={(e) => {
-                                        e.preventDefault();
-                                        navigate(`/${gameId}/${activeRoomData.id}`);
-                                    }}
-                                    className="bg-blue-600 text-white px-3 py-1.5 rounded-md text-xs hover:bg-blue-700 transition-colors"
-                                >
-                                    <ArrowRight size={18} />
-                                </button>
-                            </div>
-                        )}
-                    </div>
-
-                    {/*
-            错误消息显示：条件渲染 &&
-            只有当error不为空字符串时才显示
-          */}
-                    {error && (
-                        <div className="p-3 bg-red-50 text-red-600 text-sm font-semibold rounded-xl text-center">
-                            {error}
-                        </div>
-                    )}
-
-                    {/*
-            提交按钮：form类型
-            type="submit"会触发form的onSubmit事件处理器
-            disabled={isLoading}：等待响应时禁用按钮，防止重复提交
-          */}
-                    <button
-                        type="submit"
-                        disabled={isLoading || (roomCode.length > 0 && !isValidRoomId(roomCode))}
-                        className="w-full bg-neutral-900 hover:bg-black text-white font-bold py-4 rounded-xl transition-all shadow-lg shadow-black/10 flex items-center justify-center gap-2 mt-4 disabled:opacity-50 disabled:cursor-not-allowed"
-                    >
-                        {/*
-              三元运算符：根据roomCode长度显示不同文案
-              roomCode.length > 0 ? "进入房间" : "创建房间"
-            */}
-                        {roomCode.length > 0 ? "进入房间" : "创建房间"}
-                    </button>
-                </form>
+    const FormSection = (
+        <form onSubmit={handleJoin} className="space-y-4">
+            {/* 玩家昵称 */}
+            <div className="space-y-1.5">
+                <label className="text-xs font-semibold text-neutral-700 dark:text-neutral-300 ml-1 block">您的名称 (Nickname)</label>
+                <div className="relative">
+                    <User className="absolute left-3 top-1/2 -translate-y-1/2 text-neutral-400 dark:text-neutral-500" size={16} />
+                    <input
+                        type="text"
+                        maxLength={15}
+                        value={name}
+                        onChange={(e) => setName(e.target.value)}
+                        placeholder="不填则随机生成"
+                        className="w-full pl-10 pr-4 py-3 bg-neutral-50 dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500/30 focus:border-blue-500 transition-all font-medium text-sm text-neutral-900 dark:text-neutral-100 placeholder:text-neutral-400 dark:placeholder:text-neutral-600"
+                    />
+                </div>
             </div>
 
-            {/* ═══════════════════════════════════════════════════════════════════════════ */}
-            {/* 右侧2/3：游戏规则展示区 */}
-            {/* ═══════════════════════════════════════════════════════════════════════════ */}
-            <div className="w-full md:w-2/3 bg-neutral-50 px-6 py-8 md:px-14 md:py-12 flex flex-col md:overflow-y-auto">
-                {/* 规则区标题 */}
-                <h2 className="flex items-center gap-2 text-neutral-800 font-bold text-lg mb-4 md:mb-8 pb-2 md:pb-4 border-b border-neutral-200">
-                    <BookOpen size={20} className="text-blue-600" />
-                    游戏介绍 / 规则
-                </h2>
-
-                {/*
-          条件渲染：检查rules是否存在且有sections
-          rules?.sections?.length > 0 ? (显示规则) : (显示"暂无")
-          
-          可选链操作符 ?.：
-          - rules?.sections：如果rules为null/undefined，则整个表达式返回undefined
-          - rules?.sections?.length：如果sections为null/undefined，则返回undefined
-          这避免了"TypeError: Cannot read property of null"的错误
-        */}
-                {rules?.sections?.length > 0 ? (
-                    <div className="space-y-5">
-                        {/*
-              map()函数：遍历rules.sections数组，为每个step创建一个规则卡片
-              (step, i) => (...) 其中i是索引
-              key={i}：使用索引作为key（注意：这不是最佳实践，理想情况下应有唯一的id）
-            */}
-                        {rules.sections.map((step, i) => (
-                            <div key={i} className="bg-white rounded-2xl border border-neutral-100 p-6 flex gap-5 shadow-sm">
-                                {/* 规则emoji图标 */}
-                                <div className="shrink-0 w-12 h-12 rounded-xl bg-neutral-100 flex items-center justify-center text-2xl">
-                                    {step.emoji}
-                                </div>
-
-                                {/* 规则文本内容 */}
-                                <div className="text-sm text-neutral-600 leading-relaxed">
-                                    {/* 步骤标签：如"第1步"、"规则" */}
-                                    <p className="text-xs font-bold text-neutral-400 uppercase tracking-widest mb-1">{step.label}</p>
-
-                                    {/* 步骤标题 */}
-                                    <p className="font-bold text-neutral-800 text-base mb-1.5">{step.title}</p>
-
-                                    {/* 步骤详细描述 */}
-                                    {/* <p className="whitespace-pre-line">{step.body}</p> */}
-                                    <div className="space-y-2">
-                                        <p>{step.body}</p>
-
-                                        {step.list && (
-                                            <ol className="list-decimal list-inside ml-2 space-y-1">
-                                                {step.list.map((item, i) => (
-                                                    <li key={i}>{item}</li>
-                                                ))}
-                                            </ol>
-                                        )}
-                                    </div>
-                                </div>
-                            </div>
-                        ))}
-
-                        {rules.source && (
-                            <div className="mt-10 pt-8 border-t border-neutral-100 text-center">
-                                <p className="text-[10px] font-black tracking-[0.2em] text-neutral-400 uppercase mb-3">游戏来源说明</p>
-                                <p className="text-xs italic text-neutral-500 leading-relaxed px-6 font-medium">
-                                    {rules.source}
-                                </p>
-                            </div>
-                        )}
+            {/* 房间号 */}
+            <div className="space-y-1.5">
+                <label className="text-xs font-semibold text-neutral-700 dark:text-neutral-300 ml-1 block">房间号码 (Room Code)</label>
+                <div className="relative">
+                    <Hash className="absolute left-3 top-1/2 -translate-y-1/2 text-neutral-400 dark:text-neutral-500" size={16} />
+                    <input
+                        type="text"
+                        maxLength={4}
+                        value={roomCode}
+                        onChange={(e) => {
+                            const filtered = e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, '');
+                            setRoomCode(filtered);
+                        }}
+                        placeholder="留空 = 创建新房间"
+                        className="w-full pl-10 pr-4 py-3 bg-neutral-50 dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500/30 focus:border-blue-500 transition-all font-bold text-neutral-900 dark:text-neutral-100 placeholder:text-neutral-400 dark:placeholder:text-neutral-600 uppercase tracking-widest text-center"
+                    />
+                </div>
+                {roomCode.length > 0 && (
+                    <div className={cn(
+                        "text-xs font-semibold ml-1",
+                        roomCode.length === 4 ? 'text-emerald-600 dark:text-emerald-400' : 'text-amber-600 dark:text-amber-400'
+                    )}>
+                        {roomCode.length === 4 ? '✓ 房间号有效' : '⚠ 共需要4个字母/数字'}
                     </div>
-                ) : (
-                    // 如果没有规则，显示提示文本
-                    <p className="text-sm text-neutral-400">暂无介绍。</p>
+                )}
+
+                {/* 活动房间提醒 */}
+                {activeRoomData && activeRoomData.gameType === gameDef.id && (
+                    <div className="mt-2 p-3 bg-blue-50 dark:bg-blue-950/40 text-blue-700 dark:text-blue-300 text-xs font-semibold rounded-xl flex items-center justify-between gap-2 border border-blue-100 dark:border-blue-900">
+                        <div className="flex items-center gap-2 min-w-0">
+                            <Info className="shrink-0" size={14} />
+                            <span className="truncate">你有一个进行中的房间 (Room {activeRoomData.id})</span>
+                        </div>
+                        <button
+                            type="button"
+                            onClick={(e) => {
+                                e.preventDefault();
+                                navigate(`/${gameId}/${activeRoomData.id}`);
+                            }}
+                            className="shrink-0 bg-blue-600 hover:bg-blue-700 dark:bg-blue-500 dark:hover:bg-blue-600 text-white px-2.5 py-1 rounded-md text-xs transition-colors flex items-center"
+                            aria-label="回到房间"
+                        >
+                            <ArrowRight size={14} />
+                        </button>
+                    </div>
                 )}
             </div>
 
+            {error && (
+                <div className="p-3 bg-red-50 dark:bg-red-950/40 text-red-600 dark:text-red-400 text-sm font-semibold rounded-xl text-center border border-red-100 dark:border-red-900">
+                    {error}
+                </div>
+            )}
+
+            <button
+                type="submit"
+                disabled={isLoading || (roomCode.length > 0 && !isValidRoomId(roomCode))}
+                className="w-full bg-neutral-900 hover:bg-black text-white dark:bg-neutral-100 dark:hover:bg-white dark:text-neutral-900 font-bold py-3.5 rounded-xl transition-all shadow-lg shadow-black/10 dark:shadow-black/40 flex items-center justify-center gap-2 mt-2 disabled:opacity-50 disabled:cursor-not-allowed"
+            >
+                {roomCode.length > 0 ? '进入房间' : '创建房间'}
+            </button>
+        </form>
+    );
+
+    const RulesSection = (
+        rules?.sections?.length > 0 ? (
+            <div className="space-y-3 sm:space-y-4">
+                {rules.brief && (
+                    <p className="text-xs sm:text-sm text-neutral-500 dark:text-neutral-400 leading-relaxed px-1">{rules.brief}</p>
+                )}
+                {rules.sections.map((step, i) => (
+                    <div key={i} className="bg-white dark:bg-neutral-900 rounded-2xl border border-neutral-100 dark:border-neutral-800 p-4 sm:p-5 flex gap-3 sm:gap-4 shadow-sm">
+                        <div className="shrink-0 w-10 h-10 sm:w-11 sm:h-11 rounded-xl bg-neutral-100 dark:bg-neutral-800 flex items-center justify-center text-xl sm:text-2xl">
+                            {step.emoji}
+                        </div>
+                        <div className="text-sm text-neutral-600 dark:text-neutral-400 leading-relaxed min-w-0">
+                            <p className="text-[10px] font-bold text-neutral-400 dark:text-neutral-500 uppercase tracking-widest mb-1">{step.label}</p>
+                            <p className="font-bold text-neutral-800 dark:text-neutral-200 text-sm sm:text-base mb-1.5">{step.title}</p>
+                            <div className="space-y-2">
+                                <p className="text-xs sm:text-sm">{step.body}</p>
+                                {step.list && (
+                                    <ol className="list-decimal list-inside ml-2 space-y-1 text-xs sm:text-sm">
+                                        {step.list.map((item, j) => <li key={j}>{item}</li>)}
+                                    </ol>
+                                )}
+                            </div>
+                        </div>
+                    </div>
+                ))}
+                {rules.source && (
+                    <div className="mt-6 pt-6 border-t border-neutral-100 dark:border-neutral-800 text-center">
+                        <p className="text-[10px] font-black tracking-[0.2em] text-neutral-400 dark:text-neutral-500 uppercase mb-2">游戏来源说明</p>
+                        <p className="text-xs italic text-neutral-500 dark:text-neutral-400 leading-relaxed px-4 font-medium">{rules.source}</p>
+                    </div>
+                )}
+            </div>
+        ) : (
+            <p className="text-sm text-neutral-400 dark:text-neutral-600">暂无介绍。</p>
+        )
+    );
+
+    // ═══════════════════════════════════════════════════════════════════════════
+    // 主渲染
+    // ═══════════════════════════════════════════════════════════════════════════
+
+    return (
+        <div className="min-h-screen bg-neutral-100 dark:bg-neutral-950 font-sans transition-colors">
+            {/* ── 桌面布局 (lg+)：左右两栏 ── */}
+            <div className="hidden lg:flex lg:flex-row lg:min-h-screen max-w-[1400px] mx-auto">
+                {/* 左栏：返回 + 游戏信息 + 表单 */}
+                <div className="w-[38%] min-w-[340px] max-w-[460px] bg-white dark:bg-neutral-900 px-10 py-10 flex flex-col border-r border-neutral-100 dark:border-neutral-800 overflow-y-auto">
+                    <div className="flex items-center justify-between mb-8">
+                        <button
+                            onClick={() => navigate('/')}
+                            className="flex items-center gap-1.5 text-sm font-medium text-neutral-500 hover:text-neutral-900 dark:text-neutral-400 dark:hover:text-neutral-100 transition-colors"
+                        >
+                            <ArrowLeft size={15} /> 返回
+                        </button>
+                        <ThemeToggle />
+                    </div>
+
+                    <header className="mb-8 text-center">
+                        <div className="text-5xl mb-3">{gameDef.icon}</div>
+                        <h1 className="text-2xl font-bold text-neutral-900 dark:text-neutral-50">{gameDef.name_ch}</h1>
+                        <p className="text-base font-medium text-neutral-500 dark:text-neutral-400 mb-1">{gameDef.name_en}</p>
+                        <p className="text-xs text-neutral-500 dark:text-neutral-400 leading-relaxed text-justify mt-2">{gameDef.description}</p>
+                    </header>
+
+                    <h2 className="text-center text-lg font-bold text-neutral-900 dark:text-neutral-100 mb-4">房间通行证</h2>
+                    {FormSection}
+                </div>
+
+                {/* 右栏：规则 */}
+                <div className="flex-1 bg-neutral-50 dark:bg-neutral-950/50 px-10 py-10 overflow-y-auto">
+                    <h2 className="flex items-center gap-2 text-neutral-800 dark:text-neutral-200 font-bold text-base mb-6 pb-3 border-b border-neutral-200 dark:border-neutral-800">
+                        <BookOpen size={18} className="text-blue-600 dark:text-blue-400" />
+                        游戏介绍 / 规则
+                    </h2>
+                    {RulesSection}
+                </div>
+            </div>
+
+            {/* ── 手机/平板布局 (< lg)：Tab 切换 ── */}
+            <div className="lg:hidden">
+                <div className="max-w-[480px] mx-auto px-5 pb-12">
+                    {/* 顶部栏 */}
+                    <div className="py-4 flex items-center justify-between">
+                        <button
+                            onClick={() => navigate('/')}
+                            className="flex items-center gap-1.5 text-sm font-medium text-neutral-500 dark:text-neutral-400 hover:text-neutral-900 dark:hover:text-neutral-100 transition-colors"
+                        >
+                            <ArrowLeft size={15} /> 返回
+                        </button>
+                        <ThemeToggle />
+                    </div>
+
+                    {/* 游戏头部 */}
+                    <div className="flex items-center gap-4 py-2 mb-5">
+                        <span className="text-4xl">{gameDef.icon}</span>
+                        <div className="min-w-0">
+                            <h1 className="text-xl font-bold text-neutral-900 dark:text-neutral-50">{gameDef.name_ch}</h1>
+                            <p className="text-sm text-neutral-500 dark:text-neutral-400 font-medium">{gameDef.name_en}</p>
+                        </div>
+                    </div>
+
+                    {/* Tab 切换 */}
+                    <div className="flex gap-1 bg-neutral-200/70 dark:bg-neutral-900 rounded-xl p-1 mb-5">
+                        <button
+                            onClick={() => setTab('join')}
+                            className={cn(
+                                "flex-1 py-2.5 rounded-lg text-sm font-semibold transition-all",
+                                tab === 'join'
+                                    ? "bg-white text-neutral-900 shadow-sm dark:bg-neutral-800 dark:text-neutral-50"
+                                    : "text-neutral-500 dark:text-neutral-400"
+                            )}
+                        >
+                            加入 / 创建
+                        </button>
+                        <button
+                            onClick={() => setTab('rules')}
+                            className={cn(
+                                "flex-1 py-2.5 rounded-lg text-sm font-semibold transition-all",
+                                tab === 'rules'
+                                    ? "bg-white text-neutral-900 shadow-sm dark:bg-neutral-800 dark:text-neutral-50"
+                                    : "text-neutral-500 dark:text-neutral-400"
+                            )}
+                        >
+                            游戏规则
+                        </button>
+                    </div>
+
+                    {tab === 'join' ? (
+                        <div className="bg-white dark:bg-neutral-900 rounded-2xl p-5 border border-neutral-200 dark:border-neutral-800">
+                            {FormSection}
+                        </div>
+                    ) : (
+                        RulesSection
+                    )}
+                </div>
+            </div>
         </div>
     );
 }

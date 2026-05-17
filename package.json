@@ -12,6 +12,7 @@
     "start:lan": "npm run build --workspace platform/web && node platform/server/src/index.js"
   },
   "devDependencies": {
-    "concurrently": "^9.2.1"
+    "concurrently": "^9.2.1",
+    "vitest": "^4.1.6"
   }
 }

@@ -1,91 +1,82 @@
 /**
- * Lobby.jsx - 游戏大厅：游戏选择页面（使用动态注册表版本）
+ * Lobby.jsx - 游戏大厅：游戏选择页面
  * 
  * 职责：
- * 1. 从 game-registry 导入所有可用游戏
- * 2. 显示启用的游戏卡片
- * 3. 处理用户的游戏选择
- * 
- * 改进说明：
- * - 从 shared/game-registry.js 动态获取游戏列表
- * - 新游戏只需在 game-registry 中注册，自动显示在大厅
- * - 无需修改此文件即可添加新游戏
- * 
- * React概念说明：
- * - map()：将游戏数组转换为卡片 JSX
- * - onClick：卡片点击时触发 onSelectGame 回调
- * - cn()：条件类名合并
+ * 1. 从 game-registry 动态导入所有可用游戏
+ * 2. 自适应卡片网格 (手机 1 列 / 平板及桌面 2 列)
+ * 3. 主题切换按钮 (亮 / 暗)
  */
 
 import { cn } from '@utils/utils';
 import { getEnabledGames, GAME_REGISTRY } from '@shared/game-registry';
-import { Gamepad2, ArrowRight, Lock, LucideDoorOpen } from 'lucide-react';
+import { Gamepad2, ArrowRight, Lock } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
+import ThemeToggle from '../components/ThemeToggle';
 
 export default function Lobby() {
     const navigate = useNavigate();
-    // 从 game-registry 动态获取已启用的游戏列表
     const enabledGames = getEnabledGames();
-    // 获取注册表中的所有游戏
     const allGames = GAME_REGISTRY;
 
     return (
-        <div className="flex flex-col min-h-screen bg-neutral-100 p-4 sm:p-8 font-sans">
-            <div className="w-full max-w-2xl mx-auto flex flex-col">
+        <div className="flex flex-col min-h-screen bg-neutral-100 dark:bg-neutral-950 p-4 sm:p-8 font-sans transition-colors">
+            <div className="w-full max-w-3xl mx-auto flex flex-col flex-1">
+                {/* 顶部工具栏：主题切换 */}
+                <div className="flex justify-end mb-2">
+                    <ThemeToggle />
+                </div>
+
                 {/* 页面头部 */}
-                <header className="mb-10 flex flex-col items-center text-center">
-                    <div className="inline-flex items-center justify-center w-20 h-20 rounded-2xl bg-blue-50 text-blue-600 mb-4">
-                        <Gamepad2 size={50} />
+                <header className="mb-8 sm:mb-10 flex flex-col items-center text-center">
+                    <div className="inline-flex items-center justify-center w-16 h-16 sm:w-20 sm:h-20 rounded-2xl bg-blue-50 text-blue-600 dark:bg-blue-950/50 dark:text-blue-400 mb-4">
+                        <Gamepad2 className="w-10 h-10 sm:w-12 sm:h-12" />
                     </div>
-                    <h1 className="text-4xl font-extrabold text-neutral-900 mb-3">游戏大厅</h1>
-                    <p className="text-neutral-500 font-medium">Ken's Board Games · 选择一款你想玩的游戏</p>
+                    <h1 className="text-3xl sm:text-4xl font-extrabold text-neutral-900 dark:text-neutral-50 mb-2 tracking-tight">游戏大厅</h1>
+                    <p className="text-sm sm:text-base text-neutral-500 dark:text-neutral-400 font-medium">Ken's Board Games · 选择一款你想玩的游戏</p>
                 </header>
 
-                {/* 游戏卡片网格 */}
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                {/* 游戏卡片网格：手机1列，平板+ 2列 */}
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
                     {allGames.map((game) => {
                         const isEnabled = enabledGames.some(g => g.id === game.id);
 
                         return (
-                            <div
+                            <button
                                 key={game.id}
-                                onClick={() => {
-                                    if (isEnabled) {
-                                        navigate(`/${game.id}`);
-                                    }
-                                }}
+                                onClick={() => { if (isEnabled) navigate(`/${game.id}`); }}
+                                disabled={!isEnabled}
                                 className={cn(
-                                    "px-5 py-4 rounded-2xl border-2 transition-all group flex items-center justify-between gap-4",
+                                    "px-4 py-4 sm:px-5 sm:py-5 rounded-2xl border-2 transition-all group flex items-center justify-between gap-3 sm:gap-4 text-left",
                                     isEnabled
-                                        ? "border-neutral-200 bg-white hover:border-blue-500 hover:shadow-lg hover:shadow-blue-500/10 cursor-pointer"
-                                        : "border-neutral-100 bg-neutral-50 opacity-60 cursor-not-allowed"
+                                        ? "border-neutral-200 bg-white hover:border-blue-500 hover:shadow-lg hover:shadow-blue-500/10 cursor-pointer dark:border-neutral-800 dark:bg-neutral-900 dark:hover:border-blue-400 dark:hover:shadow-blue-400/10"
+                                        : "border-neutral-100 bg-neutral-50 opacity-60 cursor-not-allowed dark:border-neutral-900 dark:bg-neutral-900/40"
                                 )}
                             >
-                                {/* 卡片左侧：图标和信息 */}
-                                <div className="flex gap-4 items-center">
-                                    <span className="text-4xl">{game.icon}</span>
-                                    <div className="flex-1">
-                                        <div className="flex items-center gap-2">
-                                            <h3 className="font-bold text-xl text-neutral-900">{game.name_ch}</h3>
+                                {/* 左侧：图标 + 信息 */}
+                                <div className="flex gap-3 sm:gap-4 items-center min-w-0">
+                                    <span className="text-3xl sm:text-4xl shrink-0">{game.icon}</span>
+                                    <div className="min-w-0">
+                                        <div className="flex items-center gap-2 flex-wrap">
+                                            <h3 className="font-bold text-lg sm:text-xl text-neutral-900 dark:text-neutral-50">{game.name_ch}</h3>
                                             {!isEnabled && (
-                                                <div className="flex items-center gap-1 text-xs font-medium px-2 py-1 rounded-md bg-neutral-300 text-neutral-600">
-                                                    <Lock size={12} />
+                                                <span className="flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-md bg-neutral-200 text-neutral-500 dark:bg-neutral-800 dark:text-neutral-500">
+                                                    <Lock size={10} />
                                                     待开放
-                                                </div>
+                                                </span>
                                             )}
                                         </div>
-                                        <p className="text-md font-medium text-neutral-500 mb-2">{game.name_en}</p>
-                                        <p className="text-sm text-neutral-600">{game.description}</p>
+                                        <p className="text-sm font-medium text-neutral-500 dark:text-neutral-400">{game.name_en}</p>
+                                        <p className="text-xs sm:text-sm text-neutral-600 dark:text-neutral-500 mt-1 leading-snug">{game.description}</p>
                                     </div>
                                 </div>
 
-                                {/* 卡片右侧：箭头图标 */}
+                                {/* 右侧：箭头 */}
                                 {isEnabled && (
-                                    <div className="flex items-center gap-2 text-neutral-500 group-hover:text-blue-500">
+                                    <div className="shrink-0 text-neutral-400 group-hover:text-blue-500 dark:text-neutral-500 dark:group-hover:text-blue-400 transition-colors">
                                         <ArrowRight size={20} />
                                     </div>
                                 )}
-                            </div>
+                            </button>
                         );
                     })}
                 </div>

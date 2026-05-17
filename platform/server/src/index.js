@@ -38,7 +38,6 @@ io.on('connection', (socket) => {
     }
     else {
         console.log('Player connected:', playerId);
-        // 发送玩家当前参与的所有房间信息 (总是发送，空列表用于同步清除前端过时的状态)
         const playerRooms = roomManager.findRoomsByPlayerId(playerId);
         socket.emit('ACTIVE_ROOMS_INFO', playerRooms);
     }
@@ -46,22 +45,19 @@ io.on('connection', (socket) => {
     socket.on('JOIN_OR_CREATE_ROOM', ({ roomId, playerName, gameType }, callback) => {
         roomId = roomId ? roomId.toUpperCase() : null;
 
-        // 彻底清理：在进入新房间前，让当前 Socket 离开其它所有 Socket.io 房间
-        // 这样可以防止“软离开”导致的旧房间消息仍然推送到这个 Socket
         const currentRooms = Array.from(socket.rooms);
         currentRooms.forEach(r => {
             if (r !== socket.id) socket.leave(r);
         });
 
-        // 强制“一游一房”限制：如果在该游戏类型下已有其它房间，先离开。
+        // 强制“一游一房”限制
         const existingRooms = roomManager.findRoomsByPlayerId(playerId);
         const sameTypeRoom = existingRooms.find(r => r.gameType === gameType && r.id !== roomId);
         if (sameTypeRoom) {
-            const leaveResult = roomManager.leaveRoom(sameTypeRoom.id, playerId);
+            const leaveResult = roomManager.leaveRoom(sameTypeRoom.gameType, sameTypeRoom.id, playerId);
             if (leaveResult && !leaveResult.destroyed) {
-                io.to(sameTypeRoom.id).emit('ROOM_UPDATED', leaveResult.room);
+                io.to(`${sameTypeRoom.gameType}:${sameTypeRoom.id}`).emit('ROOM_UPDATED', leaveResult.room);
             }
-            // 强制离开后，更新该玩家的房间列表
             socket.emit('ACTIVE_ROOMS_INFO', roomManager.findRoomsByPlayerId(playerId));
         }
 
@@ -89,7 +85,6 @@ io.on('connection', (socket) => {
         socket.join(compositeRoomId);
         socketToSession.set(socket.id, { gameType, roomId: result.room.id, playerId });
 
-        // 广播
         socket.to(compositeRoomId).emit('ROOM_UPDATED', result.room);
         if (callback) callback({ success: true, room: result.room });
     });
@@ -100,7 +95,6 @@ io.on('connection', (socket) => {
 
         const compositeRoomId = `${gameId}:${normalizedRoomId}`;
 
-        // 先清理该 Socket 的其它房间订阅
         const currentRooms = Array.from(socket.rooms);
         currentRooms.forEach(r => {
             if (r !== socket.id && r !== compositeRoomId) socket.leave(r);
@@ -111,7 +105,6 @@ io.on('connection', (socket) => {
             socket.join(compositeRoomId);
             socketToSession.set(socket.id, { gameType: gameId, roomId: room.id, playerId });
             socket.emit('ROOM_UPDATED', room);
-            // 这里也可以发送 GAME_STARTED 如果状态是 playing
             if (room.status === 'playing') {
                 socket.emit('GAME_STARTED', {
                     room,
@@ -142,32 +135,79 @@ io.on('connection', (socket) => {
         }
     });
 
-    socket.on('REORDER_PLAYERS', ({ playerSocketId, direction }) => {
-        // the payload parameter has a bit of legacy naming "playerSocketId", but we refactored it to be targetPlayerId in the frontend
-        const targetPlayerId = playerSocketId;
+    // ── 座位 / 观战事件 ──────────────────────────────────────────────────────
+
+    socket.on('TAKE_SEAT', ({ seatIndex }, callback) => {
         const session = socketToSession.get(socket.id);
-        if (session && roomManager.reorderPlayers(session.gameType, session.roomId, playerId, targetPlayerId, direction)) {
+        if (!session) {
+            if (callback) callback({ success: false, error: '❌ 未连接到房间' });
+            return;
+        }
+        const result = roomManager.takeSeat(session.gameType, session.roomId, playerId, seatIndex);
+        if (result.success) {
             const compositeRoomId = `${session.gameType}:${session.roomId}`;
-            io.to(compositeRoomId).emit('ROOM_UPDATED', roomManager.getRoom(session.gameType, session.roomId));
+            io.to(compositeRoomId).emit('ROOM_UPDATED', result.room);
+            if (callback) callback({ success: true });
+        } else {
+            if (callback) callback({ success: false, error: result.error });
         }
     });
 
-    socket.on('START_GAME', ({ }, callback) => {
+    socket.on('LEAVE_SEAT', (_, callback) => {
         const session = socketToSession.get(socket.id);
-        if (!session) return;
-        const room = roomManager.getRoom(session.gameType, session.roomId);
-
-        if (room && room.hostId === playerId && room.status === 'lobby') {
-            room.status = 'playing';
-            room.gameState = gameDispatcher.initializeGame(room.gameType, room.players, room);
-            const compositeRoomId = `${session.gameType}:${session.roomId}`;
-            io.to(compositeRoomId).emit('GAME_STARTED', {
-                room,
-                gameState: room.gameState,
-                roomId: session.roomId
-            });
-            if (callback) callback({ success: true });
+        if (!session) {
+            if (callback) callback({ success: false, error: '❌ 未连接到房间' });
+            return;
         }
+        const result = roomManager.leaveSeat(session.gameType, session.roomId, playerId);
+        if (result.success) {
+            const compositeRoomId = `${session.gameType}:${session.roomId}`;
+            io.to(compositeRoomId).emit('ROOM_UPDATED', result.room);
+            if (callback) callback({ success: true });
+        } else {
+            if (callback) callback({ success: false, error: result.error });
+        }
+    });
+
+    socket.on('START_GAME', ({ } = {}, callback) => {
+        const session = socketToSession.get(socket.id);
+        if (!session) {
+            if (callback) callback({ success: false, error: '❌ 未连接到房间' });
+            return;
+        }
+        const room = roomManager.getRoom(session.gameType, session.roomId);
+        if (!room) {
+            if (callback) callback({ success: false, error: '❌ 房间不存在' });
+            return;
+        }
+        if (room.hostId !== playerId) {
+            if (callback) callback({ success: false, error: '❌ 只有房主可以开始游戏' });
+            return;
+        }
+        if (room.status !== 'lobby') {
+            if (callback) callback({ success: false, error: '❌ 游戏已经在进行中' });
+            return;
+        }
+
+        // 仅以已入座的玩家作为游戏参与者
+        const seatedPlayers = roomManager.getSeatedPlayers(room);
+        if (seatedPlayers.length !== room.settings.maxPlayers) {
+            if (callback) callback({
+                success: false,
+                error: `❌ 需要 ${room.settings.maxPlayers} 人就座 (当前 ${seatedPlayers.length} 人)`
+            });
+            return;
+        }
+
+        room.status = 'playing';
+        room.gameState = gameDispatcher.initializeGame(room.gameType, seatedPlayers, room);
+        const compositeRoomId = `${session.gameType}:${session.roomId}`;
+        io.to(compositeRoomId).emit('GAME_STARTED', {
+            room,
+            gameState: room.gameState,
+            roomId: session.roomId
+        });
+        if (callback) callback({ success: true });
     });
 
     socket.on('GAME_ACTION', (actionData) => {
@@ -179,7 +219,7 @@ io.on('connection', (socket) => {
             const res = gameDispatcher.processGameAction(
                 room.gameType,
                 room.gameState,
-                playerId, // Use playerId to identify who's taking action!
+                playerId,
                 actionData
             );
 
@@ -201,7 +241,8 @@ io.on('connection', (socket) => {
         const room = roomManager.getRoom(session.gameType, session.roomId);
 
         if (room && room.hostId === playerId && room.status === 'playing') {
-            room.gameState = gameDispatcher.initializeGame(room.gameType, room.players, room);
+            const seatedPlayers = roomManager.getSeatedPlayers(room);
+            room.gameState = gameDispatcher.initializeGame(room.gameType, seatedPlayers, room);
             const compositeRoomId = `${session.gameType}:${session.roomId}`;
             io.to(compositeRoomId).emit('GAME_STARTED', {
                 room,
@@ -220,6 +261,11 @@ io.on('connection', (socket) => {
         if (room && room.hostId === playerId) {
             room.status = 'lobby';
             room.gameState = null;
+            // 终止游戏时让所有玩家回到观战状态，需要重新入座
+            for (const p of room.players) {
+                p.seated = false;
+                p.seatIndex = null;
+            }
             const compositeRoomId = `${session.gameType}:${session.roomId}`;
             io.to(compositeRoomId).emit('ROOM_UPDATED', room);
             io.to(compositeRoomId).emit('FORCE_BACK_TO_ROOM', room);
@@ -272,8 +318,7 @@ io.on('connection', (socket) => {
             if (result && !result.destroyed) {
                 io.to(compositeRoomId).emit('ROOM_UPDATED', result.room);
             }
-            
-            // 主动离开后，更新该玩家的房间列表 (会发送空列表给前端以清除状态)
+
             socket.emit('ACTIVE_ROOMS_INFO', roomManager.findRoomsByPlayerId(playerId));
         }
     });
