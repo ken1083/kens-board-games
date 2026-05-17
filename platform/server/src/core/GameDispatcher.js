@@ -10,6 +10,7 @@
 // ═══════════════════════════════════════════════════════════════════════════════════
 
 const path = require('path');
+const logger = require('../utils/logger');
 
 class GameDispatcher {
     // 构造函数：初始化游戏引擎映射表
@@ -32,14 +33,14 @@ class GameDispatcher {
                         const engineModule = await import(`file://${fullPath}`);
                         const engine = engineModule.default || engineModule;
                         this.engines[game.id] = engine;
-                        console.log(`✅ 已加载游戏引擎: ${game.id}`);
+                        logger.info(`✅ 已加载游戏引擎: ${game.id}`);
                     } catch (error) {
-                        console.error(`❌ 加载游戏引擎失败: ${game.id}`, error);
+                        logger.error(`❌ 加载游戏引擎失败: ${game.id}`, error);
                     }
                 }
             }
         } catch (err) {
-            console.error('❌ 无法读取注册表', err);
+            logger.error('❌ 无法读取注册表', err);
         }
     }
 

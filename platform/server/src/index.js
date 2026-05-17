@@ -5,6 +5,7 @@ const cors = require('cors');
 const path = require('path');
 const roomManager = require('./core/RoomManager');
 const gameDispatcher = require('./core/GameDispatcher');
+const logger = require('./utils/logger');
 const { isValidRoomId } = require('../../../shared/validators');
 
 const app = express();
@@ -34,10 +35,10 @@ const socketToSession = new Map();
 io.on('connection', (socket) => {
     const { playerId } = socket.handshake.auth;
     if (!playerId) {
-        console.warn('Player connected without playerId');
+        logger.warn('Player connected without playerId');
     }
     else {
-        console.log('Player connected:', playerId);
+        logger.info('Player connected:', playerId);
         const playerRooms = roomManager.findRoomsByPlayerId(playerId);
         socket.emit('ACTIVE_ROOMS_INFO', playerRooms);
     }
@@ -116,7 +117,7 @@ io.on('connection', (socket) => {
             }
             socket.to(compositeRoomId).emit('ROOM_UPDATED', room);
         } else {
-            console.log(`[Rejoin Failed] Player ${playerId} tried to rejoin non-existent room ${compositeRoomId}`);
+            logger.info(`[Rejoin Failed] Player ${playerId} tried to rejoin non-existent room ${compositeRoomId}`);
             socket.emit('REJOIN_FAILED');
         }
     });
@@ -339,9 +340,56 @@ io.on('connection', (socket) => {
     });
 });
 
-const PORT = process.env.PORT || 3000;
-server.listen(PORT, async () => {
+// ─────────────────────────────────────────────────────────────────────────
+// Lifecycle: start() / stop()
+// Exporting these lets integration tests start and tear down the server
+// cleanly (no leaked sweep timer / open sockets between test files).
+// ─────────────────────────────────────────────────────────────────────────
+
+let sweepIntervalHandle = null;
+
+async function start(port = process.env.PORT || 3000) {
     await roomManager.initialize();
     await gameDispatcher.initialize();
-    console.log(`Server Board Engines are FULLY LOADED on port ${PORT}`);
-});
+    await new Promise((resolve) => {
+        server.listen(port, () => {
+            logger.info(`Server Board Engines are FULLY LOADED on port ${server.address().port}`);
+            resolve();
+        });
+    });
+
+    // H5: 周期性扫描，销毁所有玩家都长时间离线的房间。
+    // 默认阈值 24h、扫描间隔 1h — 友好对待长会话（朋友局开几个小时是正常）。
+    // 测试或本地调试可通过 env var 缩短。
+    const threshold = Number(process.env.ROOM_OFFLINE_TIMEOUT_MS) || 24 * 60 * 60 * 1000;
+    const interval  = Number(process.env.ROOM_SWEEP_INTERVAL_MS)  || 60 * 60 * 1000;
+    sweepIntervalHandle = setInterval(() => {
+        const destroyed = roomManager.sweepInactiveRooms(threshold);
+        if (destroyed.length > 0) {
+            logger.info(`Swept ${destroyed.length} inactive room(s):`, destroyed);
+        }
+    }, interval);
+    // 守护进程定时器：在 Node 单线程退出时不阻塞进程结束（无活跃句柄即可退出）
+    if (sweepIntervalHandle.unref) sweepIntervalHandle.unref();
+
+    return server;
+}
+
+async function stop() {
+    if (sweepIntervalHandle) {
+        clearInterval(sweepIntervalHandle);
+        sweepIntervalHandle = null;
+    }
+    await new Promise((resolve) => io.close(() => resolve()));
+    await new Promise((resolve) => {
+        if (!server.listening) return resolve();
+        server.close(() => resolve());
+    });
+}
+
+// 仅在直接 `node index.js` 启动时自启；被 require/import (测试) 时不自启。
+if (require.main === module) {
+    start();
+}
+
+module.exports = { app, server, io, start, stop, roomManager, gameDispatcher };

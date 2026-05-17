@@ -19,6 +19,22 @@ import {
 
 import { isOutOfBounds } from '../shared/validator.js';
 
+// Inline timestamp helper — engine is ESM and the server's logger is CJS, so we
+// duplicate the format here for the rare engine-side log. Output matches the
+// server logger: "YYYY-MM-DD HH:MM:SS UTC±N".
+function formatTimestamp(d = new Date()) {
+    const pad = (n) => String(n).padStart(2, '0');
+    const datePart = `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+    const timePart = `${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`;
+    const offsetMin = -d.getTimezoneOffset();
+    const sign = offsetMin >= 0 ? '+' : '-';
+    const absMin = Math.abs(offsetMin);
+    const offH = Math.floor(absMin / 60);
+    const offM = absMin % 60;
+    const tz = offM === 0 ? `UTC${sign}${offH}` : `UTC${sign}${offH}:${pad(offM)}`;
+    return `${datePart} ${timePart} ${tz}`;
+}
+
 // ═══════════════════════════════════════════════════════════════════════════════════
 // TreasureHunt 游戏引擎类
 // ═══════════════════════════════════════════════════════════════════════════════════
@@ -358,7 +374,7 @@ class TreasureHunt {
         // 找出执行者在玩家列表中的索引
         const executorIdx = gameState.players.findIndex(p => p.id === socketId);
         if (executorIdx === -1) {
-            console.error(`[TreasureHunt] Player ID mismatch: ${socketId} not in ${JSON.stringify(gameState.players.map(p => p.id))}`);
+            console.error(`[${formatTimestamp()}] [ERROR] [TreasureHunt] Player ID mismatch: ${socketId} not in ${JSON.stringify(gameState.players.map(p => p.id))}`);
             return { error: "你不在游戏中！" };
         }
 

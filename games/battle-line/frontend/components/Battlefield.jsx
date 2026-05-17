@@ -335,7 +335,10 @@ export function Battlefield({
                                         <div className="bl-empty-slot" style={{ transform: 'translateY(var(--my-card-y))' }}>
                                             <CardSlot
                                                 isSelected={selectedPlacementIdx === idx}
-                                                isDestination={(guileAction?.type === 'REDEPLOY' && guileAction?.step === 'SELECT_DESTINATION' && guileAction.source.flagIndex !== idx) || (guileAction?.type === 'TRAITOR' && guileAction?.step === 'SELECT_DESTINATION')}
+                                                // Bug fix: gate destination highlight on isMyTurn so the
+                                                // opponent doesn't see their own lanes lit up as "destination"
+                                                // when the turn player is in REDEPLOY/TRAITOR SELECT_DESTINATION.
+                                                isDestination={isMyTurn && ((guileAction?.type === 'REDEPLOY' && guileAction?.step === 'SELECT_DESTINATION' && guileAction.source.flagIndex !== idx) || (guileAction?.type === 'TRAITOR' && guileAction?.step === 'SELECT_DESTINATION'))}
                                                 playerNumber={playerId === Object.keys(gameState.players)[0] ? 1 : 2}
                                                 color={me.color}
                                             />
@@ -347,8 +350,13 @@ export function Battlefield({
                                                 guileAction?.step === 'SELECT_SOURCE' &&
                                                 flag.status === FLAG_STATUS.UNCLAIMED;
 
-                                            // Either locally pending or already confirmed on server
-                                            const isSelectedSource = (guileAction?.type === 'REDEPLOY' &&
+                                            // Either locally pending or already confirmed on server.
+                                            // Bug fix: gate the server-confirmed branch on isMyTurn so the
+                                            // opponent doesn't see their own matching-index card highlighted
+                                            // when the turn player picks a REDEPLOY source. The local-pending
+                                            // branch is naturally safe (pending state is null on the non-turn
+                                            // client because the click handler in Board.jsx requires isMyTurn).
+                                            const isSelectedSource = (isMyTurn && guileAction?.type === 'REDEPLOY' &&
                                                 guileAction?.step === 'SELECT_DESTINATION' &&
                                                 guileAction.source.flagIndex === idx &&
                                                 guileAction.source.cardIndex === slotIdx) ||

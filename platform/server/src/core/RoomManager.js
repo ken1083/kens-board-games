@@ -1,6 +1,8 @@
 // ─── 玩家名验证 / 去重辅助 ────────────────────────────────────────────────────
 // 服务端 hardening：客户端可能被绕过，所以服务器必须自行清洗、校验、去重。
 
+const logger = require('../utils/logger');
+
 const MAX_NAME_LEN = 15;
 
 /**
@@ -51,9 +53,9 @@ class RoomManager {
         try {
             const registryModule = await import('../../../../shared/game-registry.js');
             this.gameRegistry = registryModule.GAME_REGISTRY;
-            console.log('✅ RoomManager registry loaded');
+            logger.info('✅ RoomManager registry loaded');
         } catch (error) {
-            console.error('❌ RoomManager failed to load registry:', error);
+            logger.error('❌ RoomManager failed to load registry:', error);
         }
     }
 
@@ -94,6 +96,7 @@ class RoomManager {
                     name: safeName,
                     isHost: true,
                     online: true,
+                    offlineSince: null, // H5: 用于 sweepInactiveRooms 判断
                     seated: false,      // 新加入默认观战
                     seatIndex: null
                 }
@@ -123,7 +126,7 @@ class RoomManager {
         let room = this.rooms.get(roomKey);
 
         if (!room) {
-            console.log(`[+] 连进未建立的房间 ${roomId} (${gameType})，现已自动开创它。`);
+            logger.info(`[+] 连进未建立的房间 ${roomId} (${gameType})，现已自动开创它。`);
             room = this.createRoom(playerId, socketId, playerName, gameType, roomId);
             return { room, isNew: true };
         }
@@ -132,6 +135,7 @@ class RoomManager {
         if (existingPlayer) {
             existingPlayer.socketId = socketId;
             existingPlayer.online = true;
+            existingPlayer.offlineSince = null; // H5
             return { room, isNew: false, isRejoin: true };
         }
 
@@ -151,10 +155,11 @@ class RoomManager {
             name: finalName,
             isHost: false,
             online: true,
+            offlineSince: null, // H5
             seated: false,      // 新加入默认观战
             seatIndex: null
         });
-        console.log(`[+] 玩家 ${playerId} 用名字 ${finalName} 加入房间 ${roomId} (${gameType}) 作为观战者`);
+        logger.info(`[+] 玩家 ${playerId} 用名字 ${finalName} 加入房间 ${roomId} (${gameType}) 作为观战者`);
         return { room, isNew: false, isRejoin: false };
     }
 
@@ -166,6 +171,7 @@ class RoomManager {
         if (player) {
             player.socketId = socketId;
             player.online = true;
+            player.offlineSince = null; // H5
             return room;
         }
         return null;
@@ -178,8 +184,37 @@ class RoomManager {
         const player = room.players.find(p => p.playerId === playerId);
         if (player) {
             player.online = false;
+            player.offlineSince = Date.now(); // H5
         }
         return room;
+    }
+
+    /**
+     * sweepInactiveRooms (H5)
+     * 销毁所有玩家都离线、且"最近一个掉线者"已离线超过 maxOfflineMs 毫秒的房间。
+     * 返回被销毁的 [{gameType, roomId}] 列表，便于调用方记录。
+     *
+     * `now` 参数化是为了让测试可以注入固定时间戳。
+     *
+     * 注意：使用 newestOffline (最近的掉线时间) 而非 oldestOffline，
+     * 语义是"所有人都已离开超过 N 毫秒"——最严格的解读，避免还有人在
+     * 短暂断线重连窗口内就把房间清掉。
+     */
+    sweepInactiveRooms(maxOfflineMs, now = Date.now()) {
+        const destroyed = [];
+        for (const [key, room] of this.rooms.entries()) {
+            const players = room.players;
+            if (!players || players.length === 0) continue;
+            const allOffline = players.every(p => p.online === false && typeof p.offlineSince === 'number');
+            if (!allOffline) continue;
+            const newestOffline = Math.max(...players.map(p => p.offlineSince));
+            if (now - newestOffline > maxOfflineMs) {
+                const [gameType, roomId] = key.split(':');
+                this.rooms.delete(key);
+                destroyed.push({ gameType, roomId });
+            }
+        }
+        return destroyed;
     }
 
     /**
