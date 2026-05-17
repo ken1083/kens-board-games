@@ -1,6 +1,8 @@
 // ─── 玩家名验证 / 去重辅助 ────────────────────────────────────────────────────
 // 服务端 hardening：客户端可能被绕过，所以服务器必须自行清洗、校验、去重。
 
+const logger = require('../utils/logger');
+
 const MAX_NAME_LEN = 15;
 
 /**
@@ -51,9 +53,9 @@ class RoomManager {
         try {
             const registryModule = await import('../../../../shared/game-registry.js');
             this.gameRegistry = registryModule.GAME_REGISTRY;
-            console.log('✅ RoomManager registry loaded');
+            logger.info('✅ RoomManager registry loaded');
         } catch (error) {
-            console.error('❌ RoomManager failed to load registry:', error);
+            logger.error('❌ RoomManager failed to load registry:', error);
         }
     }
 
@@ -123,7 +125,7 @@ class RoomManager {
         let room = this.rooms.get(roomKey);
 
         if (!room) {
-            console.log(`[+] 连进未建立的房间 ${roomId} (${gameType})，现已自动开创它。`);
+            logger.info(`[+] 连进未建立的房间 ${roomId} (${gameType})，现已自动开创它。`);
             room = this.createRoom(playerId, socketId, playerName, gameType, roomId);
             return { room, isNew: true };
         }
@@ -154,7 +156,7 @@ class RoomManager {
             seated: false,      // 新加入默认观战
             seatIndex: null
         });
-        console.log(`[+] 玩家 ${playerId} 用名字 ${finalName} 加入房间 ${roomId} (${gameType}) 作为观战者`);
+        logger.info(`[+] 玩家 ${playerId} 用名字 ${finalName} 加入房间 ${roomId} (${gameType}) 作为观战者`);
         return { room, isNew: false, isRejoin: false };
     }
 

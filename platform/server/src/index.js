@@ -5,6 +5,7 @@ const cors = require('cors');
 const path = require('path');
 const roomManager = require('./core/RoomManager');
 const gameDispatcher = require('./core/GameDispatcher');
+const logger = require('./utils/logger');
 const { isValidRoomId } = require('../../../shared/validators');
 
 const app = express();
@@ -34,10 +35,10 @@ const socketToSession = new Map();
 io.on('connection', (socket) => {
     const { playerId } = socket.handshake.auth;
     if (!playerId) {
-        console.warn('Player connected without playerId');
+        logger.warn('Player connected without playerId');
     }
     else {
-        console.log('Player connected:', playerId);
+        logger.info('Player connected:', playerId);
         const playerRooms = roomManager.findRoomsByPlayerId(playerId);
         socket.emit('ACTIVE_ROOMS_INFO', playerRooms);
     }
@@ -116,7 +117,7 @@ io.on('connection', (socket) => {
             }
             socket.to(compositeRoomId).emit('ROOM_UPDATED', room);
         } else {
-            console.log(`[Rejoin Failed] Player ${playerId} tried to rejoin non-existent room ${compositeRoomId}`);
+            logger.info(`[Rejoin Failed] Player ${playerId} tried to rejoin non-existent room ${compositeRoomId}`);
             socket.emit('REJOIN_FAILED');
         }
     });
@@ -343,5 +344,5 @@ const PORT = process.env.PORT || 3000;
 server.listen(PORT, async () => {
     await roomManager.initialize();
     await gameDispatcher.initialize();
-    console.log(`Server Board Engines are FULLY LOADED on port ${PORT}`);
+    logger.info(`Server Board Engines are FULLY LOADED on port ${PORT}`);
 });
