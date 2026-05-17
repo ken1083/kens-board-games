@@ -11,8 +11,9 @@
  *   桌面 (≥ lg)：左右两栏布局 — 表单 + 规则
  */
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useRoom } from '../core/contexts/RoomContext';
+import { useDialog } from '../core/contexts/DialogContext';
 import { socket } from '../core/services/socket';
 import { cn } from '../lib/utils';
 import { User, Hash, ArrowLeft, BookOpen, Info, ArrowRight } from 'lucide-react';
@@ -26,13 +27,11 @@ export default function GameMenu() {
     const navigate = useNavigate();
     const gameDef = getEnabledGames().find(g => g.id === gameId);
 
-    if (!gameDef) {
-        navigate('/');
-        return null;
-    }
-
+    // ⚠️ Rules of Hooks: ALL hooks must be called unconditionally on every render.
+    // Don't early-return before hooks. Use useEffect for side-effects like navigate().
     const { getActiveRoomByGame, updateActiveRoom } = useRoom();
-    const activeRoomData = getActiveRoomByGame(gameId);
+    const { showToast } = useDialog();
+    const activeRoomData = gameDef ? getActiveRoomByGame(gameId) : null;
 
     const [name, setName] = useState('');
     const [roomCode, setRoomCode] = useState('');
@@ -40,6 +39,13 @@ export default function GameMenu() {
     const [isLoading, setIsLoading] = useState(false);
     // 手机/平板：tab 切换
     const [tab, setTab] = useState('join'); // 'join' | 'rules'
+
+    // 如果 gameDef 找不到，安全地在 effect 中跳回首页（不要在 render 期间 navigate）
+    useEffect(() => {
+        if (!gameDef) navigate('/');
+    }, [gameDef, navigate]);
+
+    if (!gameDef) return null;
 
     const handleJoin = (e) => {
         e.preventDefault();
@@ -53,10 +59,11 @@ export default function GameMenu() {
         setIsLoading(true);
         const finalName = name.trim() || `Player ${Math.floor(Math.random() * 99)}`;
 
+        const userTypedCode = roomCode.trim();
         socket.emit(
             'JOIN_OR_CREATE_ROOM',
             {
-                roomId: roomCode.trim(),
+                roomId: userTypedCode,
                 playerName: finalName,
                 gameType: gameDef.id
             },
@@ -64,6 +71,14 @@ export default function GameMenu() {
                 setIsLoading(false);
                 if (res.success) {
                     updateActiveRoom(res.room);
+                    // 用户输入了一个不存在的房间号 → 服务器自动创建了它。
+                    // 提示用户他们现在是新房间的房主，避免 "为什么我变成了房主" 的困惑。
+                    if (res.isNew && userTypedCode.length > 0) {
+                        showToast(
+                            `房间 ${res.room.id} 不存在，已为你创建一个新房间`,
+                            'info'
+                        );
+                    }
                     navigate(`/${gameId}/${res.room.id}`);
                 } else {
                     setError(res.error || 'Failed to join room');

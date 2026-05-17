@@ -477,23 +477,26 @@ export default function Room() {
                                 </select>
                             }
                         />
-                        {/* 游戏模式 */}
-                        <SettingRow
-                            label="游戏模式"
-                            hint="Mode"
-                            value={room.settings?.mode === 'TACTICS' ? 'Tactics' : 'Classic'}
-                            canEdit={isMeHost && room.status === 'lobby'}
-                            editor={
-                                <select
-                                    value={room.settings?.mode || 'CLASSIC'}
-                                    onChange={(e) => changeSetting('mode', e.target.value)}
-                                    className="bg-neutral-50 dark:bg-neutral-800 text-sm font-semibold text-neutral-900 dark:text-neutral-100 px-2.5 py-1.5 rounded-lg border border-neutral-200 dark:border-neutral-700 focus:outline-none focus:ring-2 focus:ring-blue-500/30"
-                                >
-                                    <option value="CLASSIC">Classic</option>
-                                    {gameDef?.id === 'battle_line' && <option value="TACTICS">Tactics</option>}
-                                </select>
-                            }
-                        />
+                        {/* 游戏模式 — 仅在游戏支持多种模式时显示 */}
+                        {(gameDef?.gamePlay?.gameModes?.length || 0) > 1 && (
+                            <SettingRow
+                                label="游戏模式"
+                                hint="Mode"
+                                value={formatModeLabel(room.settings?.mode)}
+                                canEdit={isMeHost && room.status === 'lobby'}
+                                editor={
+                                    <select
+                                        value={room.settings?.mode || gameDef?.gamePlay?.defaultMode || 'CLASSIC'}
+                                        onChange={(e) => changeSetting('mode', e.target.value)}
+                                        className="bg-neutral-50 dark:bg-neutral-800 text-sm font-semibold text-neutral-900 dark:text-neutral-100 px-2.5 py-1.5 rounded-lg border border-neutral-200 dark:border-neutral-700 focus:outline-none focus:ring-2 focus:ring-blue-500/30"
+                                    >
+                                        {gameDef.gamePlay.gameModes.map(mode => (
+                                            <option key={mode} value={mode}>{formatModeLabel(mode)}</option>
+                                        ))}
+                                    </select>
+                                }
+                            />
+                        )}
                         {/* 未来扩展位：在此添加更多 <SettingRow ... /> 即可，无需改动整体布局 */}
                     </div>
                 </div>
@@ -542,6 +545,15 @@ export default function Room() {
             </div>
         </div>
     );
+}
+
+// ═══════════════════════════════════════════════════════════════════════════
+// formatModeLabel - 把后端的 mode 枚举值 (CLASSIC / TACTICS) 转成显示文字
+// ═══════════════════════════════════════════════════════════════════════════
+function formatModeLabel(mode) {
+    if (!mode) return 'Classic';
+    // 简单的 Title Case 转换：CLASSIC → Classic, TACTICS → Tactics
+    return mode.charAt(0) + mode.slice(1).toLowerCase();
 }
 
 // ═══════════════════════════════════════════════════════════════════════════

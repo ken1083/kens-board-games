@@ -86,7 +86,9 @@ io.on('connection', (socket) => {
         socketToSession.set(socket.id, { gameType, roomId: result.room.id, playerId });
 
         socket.to(compositeRoomId).emit('ROOM_UPDATED', result.room);
-        if (callback) callback({ success: true, room: result.room });
+        // isNew=true 表示客户端用一个不存在的房间号 join，服务器自动创建了它。
+        // 前端据此显示 "Room not found, created new one" 提示。
+        if (callback) callback({ success: true, room: result.room, isNew: !!result.isNew });
     });
 
     socket.on('REJOIN_ROOM', ({ roomId, gameId }) => {
