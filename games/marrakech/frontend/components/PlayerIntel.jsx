@@ -74,7 +74,10 @@ export function PlayerIntel({ gameState, playerId, initialRoomData }) {
                                     </div>
                                     <div className="flex flex-wrap gap-2.5">
                                         {(p.assignedColors || [p.color]).map((c, cIdx) => {
-                                            const colorCount = (p.currentRugColor === c ? 1 : 0) + (p.rugInventory ? p.rugInventory.filter(rugC => rugC === c).length : 0);
+                                            // C5: rugInventory no longer travels the wire — read counts from the public
+                                            // per-color counter rugCountsRemaining (kept in sync by the engine).
+                                            const inInventory = p.rugCountsRemaining?.[c] ?? 0;
+                                            const colorCount = (p.currentRugColor === c ? 1 : 0) + inInventory;
                                             const isCurrent = p.currentRugColor === c && gameState.turnIndex === idx;
 
                                             return THEME.rugAssets[c] && (

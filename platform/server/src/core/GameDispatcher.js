@@ -91,7 +91,26 @@ class GameDispatcher {
     }
 
     // ═══════════════════════════════════════════════════════════════════════════════════
-    // 【方法4】registerGameEngine(gameType, engine) - 注册新游戏引擎(未来扩展)
+    // 【方法4】getStateForPlayer(gameType, gameState, viewerPlayerId) - 按玩家视角的状态视图
+    // 目的：C1-C6 修复 — 防止把对手隐藏信息(手牌/牌库/目标/库存)广播给所有玩家
+    // 行为：若引擎实现了 getStateForPlayer，则委派；否则原样返回 (向后兼容已有引擎)
+    // 参数：
+    //   - gameType: 游戏类型
+    //   - gameState: 原始（"完整"）游戏状态
+    //   - viewerPlayerId: 视角属于哪个玩家 (null = spectator)
+    // 返回值：可能 redacted 过的 state（结构与原状态兼容）
+    // ═══════════════════════════════════════════════════════════════════════════════════
+    getStateForPlayer(gameType, gameState, viewerPlayerId) {
+        if (!gameState) return gameState;
+        const engine = this.getGameEngine(gameType);
+        if (engine && typeof engine.getStateForPlayer === 'function') {
+            return engine.getStateForPlayer(gameState, viewerPlayerId);
+        }
+        return gameState;
+    }
+
+    // ═══════════════════════════════════════════════════════════════════════════════════
+    // 【方法5】registerGameEngine(gameType, engine) - 注册新游戏引擎(未来扩展)
     // 目的：动态注册新的游戏引擎，支持游戏插件化
     // 参数：
     //   - gameType: 新游戏的类型标识符

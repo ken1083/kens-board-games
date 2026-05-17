@@ -654,6 +654,54 @@ class TreasureHunt {
         gameState.message = `${curPlayerName} 已移动到 (${r}, ${c})！现在轮到 ${gameState.players[gameState.turnIndex].name} 行动。`;
         return { success: true };
     }
+
+    /**
+     * getStateForPlayer (C6: per-viewer redaction)
+     * ─────────────────────────────────────────────────────────────────────────
+     * Hidden info per game design:
+     *   - players[i].targetPos / targetName: visible ONLY to the configurer of i
+     *     i.e., the player at index (i - 1 + N) % N. NEVER to player i themselves
+     *     — that's the whole game (you guess where YOUR target is, others know).
+     *   - setupTempSelection[viewerId]: each player previewing their pick should
+     *     only see their own preview, never anyone else's.
+     *
+     * Once the game ends (winner set), all targets become public so the final
+     * reveal renders correctly — matches the frontend's existing
+     * `(isMyNext || gameState.winner) ? targetName : '???'` UX.
+     *
+     * Spectators (not in players[]) see no targets and an empty preview map.
+     */
+    getStateForPlayer(state, viewerPlayerId) {
+        if (!state || !Array.isArray(state.players)) return state;
+
+        // Endgame: full reveal to everyone.
+        if (state.winner) return state;
+
+        const N = state.players.length;
+        const viewerIdx = state.players.findIndex(p => p.id === viewerPlayerId);
+
+        // Spectator (not in the game): no targets, no preview leak.
+        if (viewerIdx === -1) {
+            const players = state.players.map(p => ({ ...p, targetPos: null, targetName: '???' }));
+            return { ...state, players, setupTempSelection: {} };
+        }
+
+        // The viewer is the configurer of player at (viewerIdx + 1) % N.
+        const configuredByMeIdx = (viewerIdx + 1) % N;
+
+        const players = state.players.map((p, i) => {
+            if (i === configuredByMeIdx) return p; // viewer set this player's target → visible
+            return { ...p, targetPos: null, targetName: '???' };
+        });
+
+        // Keep only the viewer's own pending preview (drop null entries cleanly).
+        const setupTempSelection = {};
+        if (state.setupTempSelection && state.setupTempSelection[viewerPlayerId]) {
+            setupTempSelection[viewerPlayerId] = state.setupTempSelection[viewerPlayerId];
+        }
+
+        return { ...state, players, setupTempSelection };
+    }
 }
 
 // ═══════════════════════════════════════════════════════════════════════════════════
