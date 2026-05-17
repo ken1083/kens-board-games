@@ -491,6 +491,135 @@ describe('RoomManager — markPlayerOffline / rejoinRoom', () => {
         const result = roomManager.rejoinRoom('battle_line', 'AAAA', 'unknown', 's-new');
         expect(result).toBeNull();
     });
+
+    // ─── H5: offlineSince lifecycle ─────────────────────────────────────────
+    it('createRoom initializes offlineSince=null on the host', () => {
+        const room = roomManager.createRoom('p1', 's1', 'Alice', 'battle_line', 'AAAA');
+        expect(room.players[0].offlineSince).toBeNull();
+    });
+
+    it('joinRoom initializes offlineSince=null on new players', () => {
+        roomManager.createRoom('p1', 's1', 'Alice', 'battle_line', 'AAAA');
+        const { room } = roomManager.joinRoom('AAAA', 'p2', 's2', 'Bob', 'battle_line');
+        const bob = room.players.find(p => p.playerId === 'p2');
+        expect(bob.offlineSince).toBeNull();
+    });
+
+    it('markPlayerOffline sets offlineSince to a numeric timestamp', () => {
+        roomManager.createRoom('p1', 's1', 'Alice', 'battle_line', 'AAAA');
+        const before = Date.now();
+        const room = roomManager.markPlayerOffline('battle_line', 'AAAA', 'p1');
+        const after = Date.now();
+        expect(room.players[0].online).toBe(false);
+        expect(typeof room.players[0].offlineSince).toBe('number');
+        expect(room.players[0].offlineSince).toBeGreaterThanOrEqual(before);
+        expect(room.players[0].offlineSince).toBeLessThanOrEqual(after);
+    });
+
+    it('rejoinRoom clears offlineSince back to null', () => {
+        roomManager.createRoom('p1', 's1', 'Alice', 'battle_line', 'AAAA');
+        roomManager.markPlayerOffline('battle_line', 'AAAA', 'p1');
+        const room = roomManager.rejoinRoom('battle_line', 'AAAA', 'p1', 's2');
+        expect(room.players[0].offlineSince).toBeNull();
+    });
+
+    it('joinRoom existing-player rejoin path clears offlineSince', () => {
+        roomManager.createRoom('p1', 's1', 'Alice', 'battle_line', 'AAAA');
+        roomManager.markPlayerOffline('battle_line', 'AAAA', 'p1');
+        const { room, isRejoin } = roomManager.joinRoom('AAAA', 'p1', 's-new', 'Alice', 'battle_line');
+        expect(isRejoin).toBe(true);
+        expect(room.players[0].online).toBe(true);
+        expect(room.players[0].offlineSince).toBeNull();
+    });
+});
+
+// ═══════════════════════════════════════════════════════════════════════════
+// sweepInactiveRooms (H5)
+// ═══════════════════════════════════════════════════════════════════════════
+describe('RoomManager — sweepInactiveRooms (H5)', () => {
+    it('destroys a room where all players have been offline beyond threshold', () => {
+        roomManager.createRoom('p1', 's1', 'Alice', 'battle_line', 'AAAA');
+        roomManager.joinRoom('AAAA', 'p2', 's2', 'Bob', 'battle_line');
+        roomManager.markPlayerOffline('battle_line', 'AAAA', 'p1');
+        roomManager.markPlayerOffline('battle_line', 'AAAA', 'p2');
+
+        const room = roomManager.getRoom('battle_line', 'AAAA');
+        // 由 markPlayerOffline 设置时间戳，取最近的 (newest)
+        const newestOffline = Math.max(...room.players.map(p => p.offlineSince));
+
+        // Inject `now` 大于 newestOffline + 1000ms (阈值 1000ms)
+        const destroyed = roomManager.sweepInactiveRooms(1000, newestOffline + 1001);
+        expect(destroyed).toEqual([{ gameType: 'battle_line', roomId: 'AAAA' }]);
+        expect(roomManager.getRoom('battle_line', 'AAAA')).toBeUndefined();
+    });
+
+    it('keeps a room if any player is still online', () => {
+        roomManager.createRoom('p1', 's1', 'Alice', 'battle_line', 'AAAA');
+        roomManager.joinRoom('AAAA', 'p2', 's2', 'Bob', 'battle_line');
+        // 只让 p1 下线，p2 还在线
+        roomManager.markPlayerOffline('battle_line', 'AAAA', 'p1');
+
+        const room = roomManager.getRoom('battle_line', 'AAAA');
+        const destroyed = roomManager.sweepInactiveRooms(1000, room.players[0].offlineSince + 999999);
+        expect(destroyed).toEqual([]);
+        expect(roomManager.getRoom('battle_line', 'AAAA')).toBeDefined();
+    });
+
+    it('keeps a room if even one player went offline recently (newestOffline semantics)', () => {
+        // 两人房：A 早就掉线，B 刚刚才掉线 — 应保留 (因为 B 还在断线重连窗口内)
+        roomManager.createRoom('pA', 'sA', 'Alice', 'battle_line', 'AAAA');
+        roomManager.joinRoom('AAAA', 'pB', 'sB', 'Bob', 'battle_line');
+
+        const room = roomManager.getRoom('battle_line', 'AAAA');
+        // 手动注入：A 已经离线 10000ms 之前，B 才离线 100ms 前
+        const now = 1_000_000;
+        const a = room.players.find(p => p.playerId === 'pA');
+        const b = room.players.find(p => p.playerId === 'pB');
+        a.online = false; a.offlineSince = now - 10000;
+        b.online = false; b.offlineSince = now - 100;
+
+        // 阈值 5000ms — 比 A 老但比 B 新，仍应保留（取 newestOffline = B 的）
+        const destroyed = roomManager.sweepInactiveRooms(5000, now);
+        expect(destroyed).toEqual([]);
+        expect(roomManager.getRoom('battle_line', 'AAAA')).toBeDefined();
+    });
+
+    it('keeps a room if any player has online=false but no numeric offlineSince', () => {
+        // 防御性检查：异常状态下 (e.g. 直接 mutate state) 不应误删
+        roomManager.createRoom('p1', 's1', 'Alice', 'battle_line', 'AAAA');
+        const room = roomManager.getRoom('battle_line', 'AAAA');
+        room.players[0].online = false;
+        room.players[0].offlineSince = null;
+
+        const destroyed = roomManager.sweepInactiveRooms(1000, Date.now() + 999999);
+        expect(destroyed).toEqual([]);
+        expect(roomManager.getRoom('battle_line', 'AAAA')).toBeDefined();
+    });
+
+    it('is a no-op when the rooms map is empty', () => {
+        const destroyed = roomManager.sweepInactiveRooms(1000);
+        expect(destroyed).toEqual([]);
+    });
+
+    it('destroys multiple eligible rooms in one sweep, returns all', () => {
+        roomManager.createRoom('p1', 's1', 'Alice', 'battle_line', 'AAAA');
+        roomManager.createRoom('p2', 's2', 'Bob', 'treasure_hunt', 'BBBB');
+        roomManager.markPlayerOffline('battle_line', 'AAAA', 'p1');
+        roomManager.markPlayerOffline('treasure_hunt', 'BBBB', 'p2');
+
+        const newest = Math.max(
+            roomManager.getRoom('battle_line', 'AAAA').players[0].offlineSince,
+            roomManager.getRoom('treasure_hunt', 'BBBB').players[0].offlineSince
+        );
+        const destroyed = roomManager.sweepInactiveRooms(0, newest + 1);
+        // 两个房间都被销毁，顺序不固定 (Map 迭代顺序按插入序，所以是 [AAAA, BBBB])
+        expect(destroyed).toHaveLength(2);
+        expect(destroyed).toEqual(expect.arrayContaining([
+            { gameType: 'battle_line', roomId: 'AAAA' },
+            { gameType: 'treasure_hunt', roomId: 'BBBB' },
+        ]));
+        expect(roomManager.rooms.size).toBe(0);
+    });
 });
 
 // ═══════════════════════════════════════════════════════════════════════════
