@@ -492,4 +492,34 @@ describe('Session resilience: refresh keeps player connected', () => {
         // socketA must receive SESSION_TAKEOVER.
         await takeoverOnA;
     });
+
+    it('the normal refresh path does NOT emit SESSION_TAKEOVER', async () => {
+        const a = await connect('pW');
+        const createResp = await joinRoom(a, {
+            roomId: null, playerName: 'W', gameType: 'battle_line'
+        });
+        expect(createResp.success).toBe(true);
+        const roomId = createResp.room.id;
+
+        // Simulate refresh: socketA disconnects FIRST, then socketB connects.
+        a.disconnect();
+        liveClients.delete(a);
+        // Let the server process the disconnect handler.
+        await new Promise(r => setTimeout(r, 50));
+
+        const b = await connect('pW');
+
+        // Listen for SESSION_TAKEOVER on socketB; the bug would manifest as
+        // ANY socket receiving this event during the refresh path. We expect
+        // a timeout (no event) which we treat as the success case.
+        let takeoverFired = false;
+        b.once('SESSION_TAKEOVER', () => { takeoverFired = true; });
+
+        b.emit('REJOIN_ROOM', { roomId, gameId: 'battle_line' });
+        await waitFor(b, 'ROOM_UPDATED');
+        // Brief drain — TAKEOVER, if emitted, would have arrived by now.
+        await new Promise(r => setTimeout(r, 50));
+
+        expect(takeoverFired).toBe(false);
+    });
 });
