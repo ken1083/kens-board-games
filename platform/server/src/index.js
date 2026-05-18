@@ -387,19 +387,22 @@ io.on('connection', (socket) => {
 
     socket.on('LEAVE_ROOM', () => {
         const session = playerSessions.get(playerId);
-        if (session) {
-            const result = roomManager.leaveRoom(session.gameType, session.roomId, playerId);
-            playerSessions.delete(playerId);
-            const compositeRoomId = `${session.gameType}:${session.roomId}`;
-            socket.leave(compositeRoomId);
+        if (!session) return;
+        // Stale-socket guard (same reasoning as `disconnect`): a LEAVE_ROOM
+        // from a superseded socket must not remove the live player.
+        if (session.socketId !== socket.id) return;
 
-            if (result && !result.destroyed) {
-                emitPerPlayer(result.room, 'ROOM_UPDATED', v => v);
-            }
+        const result = roomManager.leaveRoom(session.gameType, session.roomId, playerId);
+        playerSessions.delete(playerId);
+        const compositeRoomId = `${session.gameType}:${session.roomId}`;
+        socket.leave(compositeRoomId);
 
-            const playerRooms = roomManager.findRoomsByPlayerId(playerId);
-            socket.emit('ACTIVE_ROOMS_INFO', playerRooms.map(r => viewRoomForPlayer(r, playerId)));
+        if (result && !result.destroyed) {
+            emitPerPlayer(result.room, 'ROOM_UPDATED', v => v);
         }
+
+        const playerRooms = roomManager.findRoomsByPlayerId(playerId);
+        socket.emit('ACTIVE_ROOMS_INFO', playerRooms.map(r => viewRoomForPlayer(r, playerId)));
     });
 
     socket.on('disconnect', () => {
