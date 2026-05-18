@@ -46,6 +46,24 @@ const io = new Server(server, {
 const playerSessions = new Map();
 
 // ─────────────────────────────────────────────────────────────────────────
+// Duplicate-tab takeover: if a player already has a session bound to a
+// different socket AND that socket is still connected, notify it that it is
+// being superseded. The receiving client uses this to render an "inactive
+// tab" overlay. The refresh case (old socket already disconnected) is a
+// no-op because either (a) the session entry has already been cleared by
+// the disconnect handler, or (b) `oldSocket` won't be `.connected` anymore.
+// ─────────────────────────────────────────────────────────────────────────
+function notifyTakeover(playerId, currentSocket) {
+    const prev = playerSessions.get(playerId);
+    if (!prev) return;
+    if (prev.socketId === currentSocket.id) return;
+    const oldSocket = io.sockets.sockets.get(prev.socketId);
+    if (oldSocket && oldSocket.connected) {
+        oldSocket.emit('SESSION_TAKEOVER');
+    }
+}
+
+// ─────────────────────────────────────────────────────────────────────────
 // Per-player view helpers (C1-C6 fix)
 // Strip opponents' hidden info (hands, deck contents, targets, inventory)
 // before sending any state over the wire.
@@ -127,6 +145,7 @@ io.on('connection', (socket) => {
             const room = roomManager.createRoom(playerId, socket.id, playerName, gameType);
             const compositeRoomId = `${gameType}:${room.id}`;
             socket.join(compositeRoomId);
+            notifyTakeover(playerId, socket);
             playerSessions.set(playerId, { gameType, roomId: room.id, socketId: socket.id });
             if (callback) callback({ success: true, room: viewRoomForPlayer(room, playerId) });
             return;
@@ -145,6 +164,7 @@ io.on('connection', (socket) => {
 
         const compositeRoomId = `${gameType}:${result.room.id}`;
         socket.join(compositeRoomId);
+        notifyTakeover(playerId, socket);
         playerSessions.set(playerId, { gameType, roomId: result.room.id, socketId: socket.id });
 
         // 广播给其他人(per-player redaction); 自己通过 callback 拿到
@@ -168,6 +188,7 @@ io.on('connection', (socket) => {
         const room = roomManager.rejoinRoom(gameId, normalizedRoomId, playerId, socket.id);
         if (room) {
             socket.join(compositeRoomId);
+            notifyTakeover(playerId, socket);
             playerSessions.set(playerId, { gameType: gameId, roomId: room.id, socketId: socket.id });
 
             const selfView = viewRoomForPlayer(room, playerId);
