@@ -9,8 +9,12 @@
 //   3. 封装游戏调用逻辑
 // ═══════════════════════════════════════════════════════════════════════════════════
 
-const path = require('path');
-const logger = require('../utils/logger');
+import path from 'path';
+import { fileURLToPath, pathToFileURL } from 'url';
+import logger from '../utils/logger.js';
+import { GAME_REGISTRY } from '../../../../shared/game-registry.js';
+
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
 class GameDispatcher {
     // 构造函数：初始化游戏引擎映射表
@@ -19,28 +23,24 @@ class GameDispatcher {
     }
     
     async initialize() {
-        try {
-            // 自动从 ESM 注册表中扫描并加载已启用的游戏引擎
-            const registryModule = await import('../../../../shared/game-registry.js');
-            const GAME_REGISTRY = registryModule.GAME_REGISTRY;
-            
-            for (const game of GAME_REGISTRY) {
-                if (game.enabled && game.backend && game.backend.enginePath) {
-                    try {
-                        // enginePath 是相对于 shared/ 目录的，用拼装路径解析
-                        const sharedDir = path.resolve(__dirname, '../../../../shared');
-                        const fullPath = path.resolve(sharedDir, game.backend.enginePath);
-                        const engineModule = await import(`file://${fullPath}`);
-                        const engine = engineModule.default || engineModule;
-                        this.engines[game.id] = engine;
-                        logger.info(`✅ 已加载游戏引擎: ${game.id}`);
-                    } catch (error) {
-                        logger.error(`❌ 加载游戏引擎失败: ${game.id}`, error);
-                    }
+        // GAME_REGISTRY is now a static import (ESM); engines are still loaded
+        // dynamically because their paths are data-driven.
+        for (const game of GAME_REGISTRY) {
+            if (game.enabled && game.backend && game.backend.enginePath) {
+                try {
+                    // enginePath 是相对于 shared/ 目录的，用拼装路径解析
+                    const sharedDir = path.resolve(__dirname, '../../../../shared');
+                    const fullPath = path.resolve(sharedDir, game.backend.enginePath);
+                    // pathToFileURL handles Windows drive letters correctly
+                    // (file:///D:/... vs the malformed file://D:/...).
+                    const engineModule = await import(pathToFileURL(fullPath).href);
+                    const engine = engineModule.default || engineModule;
+                    this.engines[game.id] = engine;
+                    logger.info(`✅ 已加载游戏引擎: ${game.id}`);
+                } catch (error) {
+                    logger.error(`❌ 加载游戏引擎失败: ${game.id}`, error);
                 }
             }
-        } catch (err) {
-            logger.error('❌ 无法读取注册表', err);
         }
     }
 
@@ -126,4 +126,4 @@ class GameDispatcher {
 // 导出 GameDispatcher 的单例实例
 // 整个应用共享一个 GameDispatcher 实例用于路由所有游戏请求
 // ═══════════════════════════════════════════════════════════════════════════════════
-module.exports = new GameDispatcher();
+export default new GameDispatcher();

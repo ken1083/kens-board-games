@@ -10,13 +10,14 @@ class SocketError extends Error {
     }
 }
 
-module.exports = {
-    SocketError,
-    ERRORS: {
-        ROOM_NOT_FOUND: 'ROOM_NOT_FOUND',
-        ROOM_FULL: 'ROOM_FULL',
-        INVALID_MOVE: 'INVALID_MOVE',
-        NOT_YOUR_TURN: 'NOT_YOUR_TURN',
-        GAME_NOT_STARTED: 'GAME_NOT_STARTED'
-    }
+export const ERRORS = {
+    ROOM_NOT_FOUND: 'ROOM_NOT_FOUND',
+    ROOM_FULL: 'ROOM_FULL',
+    INVALID_MOVE: 'INVALID_MOVE',
+    NOT_YOUR_TURN: 'NOT_YOUR_TURN',
+    GAME_NOT_STARTED: 'GAME_NOT_STARTED'
 };
+
+export { SocketError };
+
+export default { SocketError, ERRORS };

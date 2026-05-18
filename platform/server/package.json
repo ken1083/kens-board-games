@@ -2,10 +2,11 @@
   "name": "onlinegame-server",
   "version": "1.0.0",
   "description": "In-memory WebSocket server for boardgames",
+  "type": "module",
   "main": "src/index.js",
   "scripts": {
-    "start": "node src/index.js",
-    "dev": "nodemon src/index.js",
+    "start": "node src/start.cjs",
+    "dev": "nodemon src/start.cjs",
     "test": "vitest run",
     "test:watch": "vitest"
   },

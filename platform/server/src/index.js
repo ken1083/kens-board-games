@@ -1,24 +1,21 @@
-// Catch MODULE_NOT_FOUND from the requires below with a clearer hint.
-// Most common cause: `node_modules` is gitignored and `npm install` hasn't
-// been run since the last clone/rebase (see commit 52272cb).
-process.on('uncaughtException', (err) => {
-    if (err && err.code === 'MODULE_NOT_FOUND') {
-        console.error('\n❌ Missing server dependency: ' + err.message);
-        console.error('   Run `npm install` at the repository root, then retry.\n');
-        process.exit(1);
-    }
-    throw err;
-});
+// MODULE_NOT_FOUND hint lives in start.cjs (npm scripts entry point). It can
+// only run before imports if it's in a CJS file that dynamic-imports this one;
+// ESM static imports are hoisted above any in-file top-level code, so a
+// `process.on` here would register too late to catch import-time failures.
 
-const express = require('express');
-const http = require('http');
-const { Server } = require('socket.io');
-const cors = require('cors');
-const path = require('path');
-const roomManager = require('./core/RoomManager');
-const gameDispatcher = require('./core/GameDispatcher');
-const logger = require('./utils/logger');
-const { isValidRoomId } = require('../../../shared/validators');
+import express from 'express';
+import http from 'http';
+import { Server } from 'socket.io';
+import cors from 'cors';
+import path from 'path';
+import { fileURLToPath, pathToFileURL } from 'url';
+import roomManager from './core/RoomManager.js';
+import gameDispatcher from './core/GameDispatcher.js';
+import logger from './utils/logger.js';
+import { isValidRoomId } from '../../../shared/validators.js';
+
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
 
 const app = express();
 app.use(cors());
@@ -503,8 +500,12 @@ async function stop() {
 }
 
 // 仅在直接 `node index.js` 启动时自启；被 require/import (测试) 时不自启。
-if (require.main === module) {
+// In ESM, the equivalent of `require.main === module` is comparing
+// `import.meta.url` with the URL form of the entry script. start.cjs uses
+// dynamic import('./index.js'), so this branch evaluates false there too —
+// start.cjs handles invoking start() explicitly.
+if (import.meta.url === pathToFileURL(process.argv[1]).href) {
     start();
 }
 
-module.exports = { app, server, io, start, stop, roomManager, gameDispatcher };
+export { app, server, io, start, stop, roomManager, gameDispatcher };

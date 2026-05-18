@@ -410,3 +410,71 @@ describe('C5: Marrakech rugInventory redaction at the wire', () => {
         }
     });
 });
+
+// ═════════════════════════════════════════════════════════════════════════
+// M1: stale-socket cleanup on rejoin (refresh-tab scenario)
+// ═════════════════════════════════════════════════════════════════════════
+describe('M1: refresh-tab cleanup', () => {
+    it('disconnect-then-reconnect: player ends up online, others see them online', async () => {
+        const alice1 = await connect('alice');
+        const bob = await connect('bob');
+
+        const createResp = await joinRoom(alice1, { roomId: null, playerName: 'Alice', gameType: 'battle_line' });
+        const roomId = createResp.room.id;
+        await joinRoom(bob, { roomId, playerName: 'Bob', gameType: 'battle_line' });
+
+        // Disconnect alice's socket (simulates browser refresh's WS close)
+        const bobSeesDisconnect = waitFor(bob, 'ROOM_UPDATED', 2000);
+        alice1.disconnect();
+        await bobSeesDisconnect;
+
+        // Server should reflect alice offline at this point
+        const midRoom = roomManager.getRoom('battle_line', roomId);
+        expect(midRoom.players.find(p => p.playerId === 'alice').online).toBe(false);
+
+        // New tab/socket comes up with same playerId; fires REJOIN_ROOM (Room.jsx behavior)
+        const alice2 = await connect('alice');
+        const aliceUpdated = waitFor(alice2, 'ROOM_UPDATED', 2000);
+        const bobSeesRejoin = waitFor(bob, 'ROOM_UPDATED', 2000);
+        alice2.emit('REJOIN_ROOM', { roomId, gameId: 'battle_line' });
+
+        const aliceView = await aliceUpdated;
+        const bobView = await bobSeesRejoin;
+        expect(aliceView.players.find(p => p.playerId === 'alice').online).toBe(true);
+        expect(bobView.players.find(p => p.playerId === 'alice').online).toBe(true);
+
+        const finalRoom = roomManager.getRoom('battle_line', roomId);
+        const aliceFinal = finalRoom.players.find(p => p.playerId === 'alice');
+        expect(aliceFinal.online).toBe(true);
+        expect(aliceFinal.offlineSince).toBeNull();
+    });
+
+    it('new socket connects before old disconnect fires: live player stays online', async () => {
+        // Race ordering: REJOIN_ROOM completes before the old socket's
+        // disconnect handler runs. The defense-in-depth guard in disconnect
+        // must skip markPlayerOffline for the stale socket.
+        const alice1 = await connect('alice');
+        const bob = await connect('bob');
+
+        const createResp = await joinRoom(alice1, { roomId: null, playerName: 'Alice', gameType: 'battle_line' });
+        const roomId = createResp.room.id;
+        await joinRoom(bob, { roomId, playerName: 'Bob', gameType: 'battle_line' });
+
+        // New socket connects WHILE old is still alive
+        const alice2 = await connect('alice');
+        const bobSeesRejoin = waitFor(bob, 'ROOM_UPDATED', 2000);
+        alice2.emit('REJOIN_ROOM', { roomId, gameId: 'battle_line' });
+        await waitFor(alice2, 'ROOM_UPDATED', 2000);
+        await bobSeesRejoin;
+
+        // cleanupStaleSocket force-disconnected alice1; let its disconnect
+        // handler run, then assert live player still online.
+        await new Promise(r => setTimeout(r, 100));
+
+        const room = roomManager.getRoom('battle_line', roomId);
+        const alice = room.players.find(p => p.playerId === 'alice');
+        expect(alice.online).toBe(true);
+        expect(alice.offlineSince).toBeNull();
+        expect(alice.socketId).toBe(alice2.id);
+    });
+});

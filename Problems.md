@@ -62,6 +62,8 @@ This file tracks fixed issues (with the PR that closed each) and remaining work,
 
 23. **Add `socket.io-client` to server devDependencies** — The integration test (`platform/server/src/index.integration.test.mjs`) imports `socket.io-client`, but the package was only declared in `platform/web/package.json`. Node's `node_modules` walk from the server couldn't find it, so the whole integration suite was silently skipping every session. Added to `platform/server/package.json` devDeps; suite now runs (test count 170 → 182).
 
+24. **[M7] Server migrated to ESM** — `platform/server/package.json` now has `"type": "module"`. All server `.js` files use `import`/`export`. `shared/game-registry.js` is loaded as a static import (no more `await import()` in `RoomManager.initialize` and `GameDispatcher.initialize`). `__dirname` is reconstructed from `import.meta.url` where needed; the self-start branch at the bottom of `index.js` switched from `require.main === module` to `import.meta.url === pathToFileURL(process.argv[1]).href`. New CJS bootstrap `platform/server/src/start.cjs` is the entry point for `npm start` / `npm run dev` / `npm run start:lan` — it registers the `MODULE_NOT_FOUND` hint *before* dynamically importing `index.js`, because ESM static imports are hoisted above any in-file top-level code (an in-file `process.on` would register too late to catch import-time failures). Engine dynamic imports now use `pathToFileURL(...)` so Windows drive letters produce valid `file:///D:/...` URLs. All 182 tests still pass.
+
 ---
 
 # 🟠 High Priority — Remaining
@@ -79,8 +81,6 @@ This file tracks fixed issues (with the PR that closed each) and remaining work,
 2. **Room password option** — 让房主在创建房间的时候选择是否需要密码加入房间。If yes, set password before creation; other players prompted on join. *(Original "Medium 2".)*
 
 3. **[M6] No `express.json()` body-size limit** — Non-issue today (no REST endpoints accept bodies) but worth setting before adding any REST API.
-
-4. **[M7] Mixed module systems** — Server uses CommonJS (`require`), `shared/` and engines use ESM (`import`). Works because of dynamic `import()`, but standardize on ESM everywhere to remove friction (and make `import.meta` patterns available on the server).
 
 ---
 

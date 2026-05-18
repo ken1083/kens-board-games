@@ -1,7 +1,8 @@
 // ─── 玩家名验证 / 去重辅助 ────────────────────────────────────────────────────
 // 服务端 hardening：客户端可能被绕过，所以服务器必须自行清洗、校验、去重。
 
-const logger = require('../utils/logger');
+import logger from '../utils/logger.js';
+import { GAME_REGISTRY } from '../../../../shared/game-registry.js';
 
 const MAX_NAME_LEN = 15;
 
@@ -46,17 +47,16 @@ function findUniqueName(base, players, excludePlayerId = null) {
 class RoomManager {
     constructor() {
         this.rooms = new Map();
-        this.gameRegistry = [];
+        // GAME_REGISTRY is now a static ESM import — available synchronously.
+        // Tests override this field with a synthetic registry; leaving it
+        // settable preserves that contract.
+        this.gameRegistry = GAME_REGISTRY;
     }
 
+    // Kept as an async no-op so existing callers (server start, tests)
+    // continue to work without changes after the ESM migration.
     async initialize() {
-        try {
-            const registryModule = await import('../../../../shared/game-registry.js');
-            this.gameRegistry = registryModule.GAME_REGISTRY;
-            logger.info('✅ RoomManager registry loaded');
-        } catch (error) {
-            logger.error('❌ RoomManager failed to load registry:', error);
-        }
+        logger.info('✅ RoomManager registry loaded');
     }
 
     generateRoomId(gameType) {
@@ -383,4 +383,4 @@ class RoomManager {
     }
 }
 
-module.exports = new RoomManager();
+export default new RoomManager();

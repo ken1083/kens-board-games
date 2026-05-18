@@ -169,7 +169,7 @@ Use `logger.info()`, `logger.warn()`, `logger.error()`, `logger.debug()`.
 
 - **Immutable room updates**: `RoomManager.updateSettings()` whitelists fields and validates ranges
 - **Game mode validation**: Server enforces that mode is in `gameSpec.gamePlay.gameModes`
-- **ESM modules**: All `.js` files in `shared/` and games are ESM (`import`/`export`); CommonJS in server (`require`)
+- **ESM everywhere**: Entire codebase uses ESM (`import`/`export`). `platform/server/package.json` has `"type": "module"`. The CJS bootstrap `platform/server/src/start.cjs` exists only to register a `MODULE_NOT_FOUND` hint before the ESM imports load (ESM imports are hoisted, so an in-file `process.on` would register too late).
 - **Room status flow**: `'lobby'` (players joining) → `'playing'` (game active) → `'closed'`
 - **Spectators**: Join as `seated: false`, can call `TAKE_SEAT` if seat available; `START_GAME` requires all seats filled
 
@@ -202,7 +202,7 @@ Check `platform/server/src/index.js` for event handlers. Common events:
 
 - **Vite proxy for Socket.io**: Configured in `vite.config.js`; dev server proxies `/socket.io` to `localhost:3000`
 - **Games can't have their own node_modules**: Path aliases in Vite force shared React/DOM from `platform/web/node_modules`
-- **ESM + CommonJS mismatch**: `shared/` is ESM; `platform/server/` is CommonJS. Use synthetic registries in tests to avoid interop pain
+- **Synthetic registry pattern in tests**: Tests inject a `TEST_REGISTRY` directly onto `roomManager.gameRegistry` rather than relying on the real `shared/game-registry.js` import — keeps test setup explicit and independent of game-list churn.
 
 ## Maintaining CLAUDE.md
 
