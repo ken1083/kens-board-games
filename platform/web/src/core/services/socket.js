@@ -31,3 +31,25 @@ export const socket = io(SERVER_URL, {
   autoConnect: true,
   auth: { playerId: getPlayerId() }
 });
+
+// ─────────────────────────────────────────────────────────────────────────
+// lastRoomContext: remembers which room the user is currently viewing so we
+// can re-emit REJOIN_ROOM on every (re)connect — including Socket.io's silent
+// auto-reconnect after a network blip / mobile resume, where no React effect
+// re-runs. Set by Room.jsx / useGameState.js on mount; cleared on unmount.
+// ─────────────────────────────────────────────────────────────────────────
+let lastRoomContext = null; // { roomId, gameId } | null
+
+export function setLastRoomContext(ctx) {
+  lastRoomContext = ctx;
+}
+
+export function clearLastRoomContext() {
+  lastRoomContext = null;
+}
+
+socket.on('connect', () => {
+  if (lastRoomContext) {
+    socket.emit('REJOIN_ROOM', lastRoomContext);
+  }
+});
