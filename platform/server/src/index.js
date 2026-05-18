@@ -41,23 +41,6 @@ const io = new Server(server, {
 // socketToSession 用于快速查找：Map { socketId → { roomId, playerId } }
 const socketToSession = new Map();
 
-/**
- * M1: When the same playerId rebinds to a new socket (browser refresh, second
- * tab, mobile resume), the old socket is orphaned — it still has a valid
- * socketToSession entry and can still emit events, but no broadcasts reach it.
- * Worse, when it eventually disconnects, markPlayerOffline flips the LIVE
- * player to offline because it looks up by playerId, not socketId.
- *
- * Call this whenever a rebind happens: it wipes the stale session entry and
- * force-disconnects the old socket so the client knows to stop talking.
- */
-function cleanupStaleSocket(prevSocketId, newSocketId) {
-    if (!prevSocketId || prevSocketId === newSocketId) return;
-    socketToSession.delete(prevSocketId);
-    const old = io.sockets.sockets.get(prevSocketId);
-    if (old) old.disconnect(true);
-}
-
 // ─────────────────────────────────────────────────────────────────────────
 // Per-player view helpers (C1-C6 fix)
 // Strip opponents' hidden info (hands, deck contents, targets, inventory)
@@ -150,11 +133,6 @@ io.on('connection', (socket) => {
             return;
         }
 
-        // M1: capture the previous socketId (if this player is already in the
-        // room) BEFORE joinRoom overwrites it, so we can clean it up after.
-        const existingRoomForRebind = roomManager.getRoom(gameType, roomId);
-        const prevSocketId = existingRoomForRebind?.players.find(p => p.playerId === playerId)?.socketId;
-
         const result = roomManager.joinRoom(roomId, playerId, socket.id, playerName, gameType);
         if (result.error) {
             if (callback) callback({ success: false, error: result.error });
@@ -164,9 +142,6 @@ io.on('connection', (socket) => {
         const compositeRoomId = `${gameType}:${result.room.id}`;
         socket.join(compositeRoomId);
         socketToSession.set(socket.id, { gameType, roomId: result.room.id, playerId });
-
-        // M1: if this was a rejoin, kill the orphan socket.
-        if (result.isRejoin) cleanupStaleSocket(prevSocketId, socket.id);
 
         // 广播给其他人(per-player redaction); 自己通过 callback 拿到
         emitPerPlayer(result.room, 'ROOM_UPDATED', v => v, socket.id);
@@ -186,13 +161,8 @@ io.on('connection', (socket) => {
             if (r !== socket.id && r !== compositeRoomId) socket.leave(r);
         });
 
-        // M1: capture the previous socketId before rejoinRoom rebinds it.
-        const existingRoom = roomManager.getRoom(gameId, normalizedRoomId);
-        const prevSocketId = existingRoom?.players.find(p => p.playerId === playerId)?.socketId;
-
         const room = roomManager.rejoinRoom(gameId, normalizedRoomId, playerId, socket.id);
         if (room) {
-            cleanupStaleSocket(prevSocketId, socket.id);
             socket.join(compositeRoomId);
             socketToSession.set(socket.id, { gameType: gameId, roomId: room.id, playerId });
 
@@ -431,17 +401,6 @@ io.on('connection', (socket) => {
     socket.on('disconnect', () => {
         const session = socketToSession.get(socket.id);
         if (session) {
-            // M1 defense-in-depth: if this socket is no longer the one bound
-            // to its player (because a newer socket rebound after rejoin and
-            // primary cleanup somehow missed), don't flip the LIVE player to
-            // offline. Just drop the stale session entry and bail.
-            const currentRoom = roomManager.getRoom(session.gameType, session.roomId);
-            const player = currentRoom?.players.find(p => p.playerId === playerId);
-            if (player && player.socketId !== socket.id) {
-                socketToSession.delete(socket.id);
-                return;
-            }
-
             const room = roomManager.markPlayerOffline(session.gameType, session.roomId, playerId);
             socketToSession.delete(socket.id);
 

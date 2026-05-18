@@ -245,14 +245,16 @@ export default function Room() {
                             title="离开房间"
                             className="h-9 flex items-center gap-1.5 px-3 rounded-xl border border-red-200 dark:border-red-950/60 bg-white dark:bg-neutral-900 text-red-500 dark:text-red-400 text-xs font-bold hover:border-red-400 dark:hover:border-red-800 transition-colors"
                         >
-                            <LogOut size={13} /> 离开
+                            <LogOut size={13} />
+                            <span className='hidden sm:inline'>离开</span>
                         </button>
                         <button
                             onClick={handleLeaveToLobby}
                             title="回到大厅"
                             className="h-9 flex items-center gap-1.5 px-3 rounded-xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-neutral-900 text-neutral-600 dark:text-neutral-400 text-xs font-bold hover:border-neutral-400 dark:hover:border-neutral-700 transition-colors"
                         >
-                            <Home size={13} /> 大厅
+                            <Home size={13} />
+                            <span className='hidden sm:inline'>大厅</span>
                         </button>
                         <button
                             onClick={handleCopyRoomCode}
@@ -340,7 +342,7 @@ export default function Room() {
 
                 {/* 观战中（未入座）的我：改名 + 入座提示 */}
                 {!isSeated && room.status === 'lobby' && (
-                    <div className="bg-white dark:bg-neutral-900 rounded-2xl p-4 border-2 border-blue-100 dark:border-blue-950 mb-4 text-center">
+                    <div className="bg-white dark:bg-neutral-900 rounded-2xl p-4 border-2 border-blue-100 dark:border-zinc-500 mb-4 text-center">
                         <div className="flex items-center justify-center gap-1.5 mb-3 text-blue-700 dark:text-blue-400">
                             <Eye size={14} />
                             <span className="text-xs font-semibold">你正在观战中 — 点击上方空位入座</span>
@@ -419,8 +421,8 @@ export default function Room() {
 
                 {/* 观战玩家列表 (其他观战的人) */}
                 {spectators.length > 0 && spectators.some(p => p.playerId !== myPlayerId) && (
-                    <div className="bg-white/60 dark:bg-neutral-900/60 rounded-xl p-3 border border-neutral-200 dark:border-neutral-800 mb-4">
-                        <div className="text-[10px] font-bold text-neutral-400 dark:text-neutral-500 uppercase tracking-widest mb-2 flex items-center gap-1.5">
+                    <div className="bg-white/60 dark:bg-neutral-900/60 rounded-xl p-3 border border-neutral-200 dark:border-zinc-500 mb-4">
+                        <div className="text-[10px] font-bold text-neutral-400 dark:text-neutral-300 uppercase tracking-widest mb-2 flex items-center gap-1.5">
                             <Eye size={11} /> 观战中 ({spectators.length})
                         </div>
                         <div className="flex flex-wrap gap-2">
@@ -428,7 +430,7 @@ export default function Room() {
                                 <span
                                     key={p.playerId}
                                     className={cn(
-                                        "text-xs font-semibold px-2.5 py-1 rounded-md",
+                                        "text-xs font-semibold px-2.5 py-1 rounded-md border-2 border-neutral-300 dark:border-zinc-500",
                                         "bg-neutral-100 text-neutral-600 dark:bg-neutral-800 dark:text-neutral-400",
                                         !p.online && "opacity-50"
                                     )}
@@ -441,14 +443,14 @@ export default function Room() {
                 )}
 
                 {/* 房间设置面板：所有设置统一显示 (面板内 row-per-setting，方便扩展) */}
-                <div className="bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 rounded-2xl mb-4 overflow-hidden">
+                <div className="bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-zinc-500 rounded-2xl mb-4 overflow-hidden">
                     {/* 面板头部 */}
                     <div className="px-4 py-3 border-b border-neutral-100 dark:border-neutral-800 flex items-center justify-between">
                         <div className="flex items-center gap-1.5">
                             <Settings2 size={13} className="text-neutral-400 dark:text-neutral-500" />
-                            <span className="text-[10px] font-bold text-neutral-400 dark:text-neutral-500 uppercase tracking-widest">房间设置</span>
+                            <span className="text-[10px] font-bold text-neutral-400 dark:text-neutral-300 uppercase tracking-widest">房间设置</span>
                         </div>
-                        <span className="text-[10px] font-semibold text-neutral-400 dark:text-neutral-500">
+                        <span className="text-[10px] font-semibold text-neutral-400 dark:text-neutral-300">
                             {seatedCount}/{maxSeats} 就座
                         </span>
                     </div>
