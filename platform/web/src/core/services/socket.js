@@ -49,7 +49,34 @@ export function clearLastRoomContext() {
 }
 
 socket.on('connect', () => {
+  if (isInactiveTab) return;
   if (lastRoomContext) {
     socket.emit('REJOIN_ROOM', lastRoomContext);
   }
+});
+
+// ─────────────────────────────────────────────────────────────────────────
+// isInactiveTab: set true when the server tells us this tab has been
+// superseded by a newer one (SESSION_TAKEOVER). While true, the connect
+// listener above does NOT re-emit REJOIN_ROOM — preventing the inactive tab
+// from ping-ponging the session back from the new active tab on every
+// auto-reconnect. The flag is cleared only by a full page reload (which
+// destroys this module's state along with the rest of the JS context).
+// ─────────────────────────────────────────────────────────────────────────
+let isInactiveTab = false;
+const inactiveListeners = new Set();
+
+export function isInactiveTabActive() {
+  return isInactiveTab;
+}
+
+export function subscribeInactiveTab(listener) {
+  inactiveListeners.add(listener);
+  return () => inactiveListeners.delete(listener);
+}
+
+socket.on('SESSION_TAKEOVER', () => {
+  if (isInactiveTab) return; // already inactive, no-op
+  isInactiveTab = true;
+  for (const l of inactiveListeners) l(true);
 });
