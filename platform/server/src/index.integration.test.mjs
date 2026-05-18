@@ -443,4 +443,32 @@ describe('Session resilience: refresh keeps player connected', () => {
         expect(player.online).toBe(true);
         expect(player.seated).toBe(true);
     });
+
+    it('a late disconnect from a superseded socket does NOT flip the live player offline', async () => {
+        // socketA: first connection, joins a room.
+        const a = await connect('pY');
+        const createResp = await joinRoom(a, {
+            roomId: null, playerName: 'Y', gameType: 'battle_line'
+        });
+        expect(createResp.success).toBe(true);
+        const roomId = createResp.room.id;
+
+        // socketB: same playerId connects (auto-reconnect race scenario) BEFORE
+        // socketA's disconnect arrives. Wait for the rejoin to be processed.
+        const b = await connect('pY');
+        b.emit('REJOIN_ROOM', { roomId, gameId: 'battle_line' });
+        await waitFor(b, 'ROOM_UPDATED');
+
+        // NOW socketA's disconnect lands (late). Under today's code this flips
+        // the live player offline. Under the fix it must be a no-op.
+        a.disconnect();
+        liveClients.delete(a);
+
+        // Allow event loop to drain the disconnect handler.
+        await new Promise(r => setTimeout(r, 50));
+
+        const room = roomManager.getRoom('battle_line', roomId);
+        const player = room.players.find(p => p.playerId === 'pY');
+        expect(player.online).toBe(true); // still online — guard kicked in
+    });
 });
