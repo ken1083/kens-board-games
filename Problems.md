@@ -50,11 +50,17 @@ This file tracks fixed issues (with the PR that closed each) and remaining work,
 
 18. **[H5] `JOIN_OR_CREATE_ROOM` validates gameType against registry** — A client could create rooms with arbitrary gameType strings. Downstream code either fell back to defaults silently (createRoom → `maxPlayers=2`) or crashed (START_GAME → null engine). After redaction layer landed, unknown gameType also bypassed redaction (security hole). Now: validate non-empty string AND present in `gameRegistry` at the top of the handler — before any side effects. 4 integration tests.
 
----
+## 2026-05-18 — M1 / M3 / M4 + dev-experience
 
-# 🔴 Critical Priority — Remaining
+19. **[M3] Rename `socketId` → `playerId` in Battle Line engine** — All 80 references in `games/battle-line/backend/engine.js` renamed. The dispatcher passes `playerId` (stable UUID, survives reconnect); the engine's parameter name now reflects reality. Removes a recurring reader trap that could lead future fixes to assume the identifier refreshes per connection. Pure rename — zero behavior change, all 170 tests still pass.
 
-1. **Combine settings into a panel** — In `Room.jsx`, settings (player count, game mode) are still rendered as separate rows. Would be nicer as a single collapsible panel that scales to more settings. *(Original "Critical 2".)*
+20. **[M4] `tryAutoClaim` ties are explicit** — `engine.js:849` previously did `result > 0 ? p1 : p2`, silently awarding the flag to p2 on `result === 0`. Now: `if (result === 0) return false` before the winner ternary. Tie path is unreachable in normal play (both players sit in `completedOrder` once both formations are full), but the explicit guard turns any future regression in `compareFormations` or completedOrder tracking from a silent mis-award into a no-op. New unit test in `engine.test.js` builds two identical BATTALION formations with empty `completedOrder` and asserts the flag stays unclaimed.
+
+21. **[M1] Stale-socket cleanup on rejoin** — When the same `playerId` rebound to a new socket (refresh, second tab, mobile resume), the old socket was orphaned: still had a `socketToSession` entry, still processed inbound events, and worst — when it eventually disconnected, `markPlayerOffline` (which looks up by `playerId`, not `socketId`) flipped the LIVE player to offline, falsely greying their avatar for everyone and feeding the room sweeper a bogus all-offline signal. New `cleanupStaleSocket(prev, new)` helper in `index.js` wipes the old session entry and force-disconnects the old socket. Wired into both `JOIN_OR_CREATE_ROOM` (rejoin branch via `result.isRejoin`) and `REJOIN_ROOM`. Defense-in-depth guard in the `disconnect` handler: if `player.socketId !== socket.id` at disconnect time, treat as stale and skip `markPlayerOffline`.
+
+22. **`MODULE_NOT_FOUND` startup hint** — After commit `52272cb` untracked `node_modules`, pulling fresh and running `npm run dev` produces an `ERR_CONNECTION_REFUSED` because the server crashes silently while Vite stays up. Added a top-of-file `process.on('uncaughtException')` in `platform/server/src/index.js` that catches `MODULE_NOT_FOUND`, prints `❌ Missing server dependency: ...` plus a `Run 'npm install'` hint, then exits cleanly.
+
+23. **Add `socket.io-client` to server devDependencies** — The integration test (`platform/server/src/index.integration.test.mjs`) imports `socket.io-client`, but the package was only declared in `platform/web/package.json`. Node's `node_modules` walk from the server couldn't find it, so the whole integration suite was silently skipping every session. Added to `platform/server/package.json` devDeps; suite now runs (test count 170 → 182).
 
 ---
 
@@ -72,17 +78,9 @@ This file tracks fixed issues (with the PR that closed each) and remaining work,
 
 2. **Room password option** — 让房主在创建房间的时候选择是否需要密码加入房间。If yes, set password before creation; other players prompted on join. *(Original "Medium 2".)*
 
-3. **[M1] Stale-socket cleanup on reconnect** — When the same `playerId` reconnects from a new socket, the old `socketToSession` entry and old Socket.io room subscription remain until the old socket disconnects. With two tabs open this can cause double-actions or duplicate broadcasts. **Fix:** on rejoin, look up any existing socket for `playerId` and force-disconnect it (or at least clean up its session-map entry).
+3. **[M6] No `express.json()` body-size limit** — Non-issue today (no REST endpoints accept bodies) but worth setting before adding any REST API.
 
-4. **[M3] Misleading parameter name `socketId` in Battle Line engine** — `games/battle-line/backend/engine.js` method signatures still say `socketId` but the value passed in is actually `playerId` (since the index.js refactor). Rename throughout for readability. No behavior change.
-
-5. **[M4] `tryAutoClaim` fragile tie handling** — `result > 0 ? p1 : p2` makes p2 win on a true tie. Tie path is currently unreachable in practice (both players' formations completed and present in `completedOrder`), but the code is fragile. Make ties explicit (e.g., return false and require manual claim).
-
-6. **[M5] `tryAutoClaim` only fires on the destination flag** — When environment plays change the effective completion size of other flags, those flags do not auto-claim until the next play touches them. **Fix:** iterate all flags on environment plays, or after any successful auto-claim.
-
-7. **[M6] No `express.json()` body-size limit** — Non-issue today (no REST endpoints accept bodies) but worth setting before adding any REST API.
-
-8. **[M7] Mixed module systems** — Server uses CommonJS (`require`), `shared/` and engines use ESM (`import`). Works because of dynamic `import()`, but standardize on ESM everywhere to remove friction (and make `import.meta` patterns available on the server).
+4. **[M7] Mixed module systems** — Server uses CommonJS (`require`), `shared/` and engines use ESM (`import`). Works because of dynamic `import()`, but standardize on ESM everywhere to remove friction (and make `import.meta` patterns available on the server).
 
 ---
 

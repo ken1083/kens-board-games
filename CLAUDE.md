@@ -106,9 +106,9 @@ Games are registered with backend engine path (ESM import) and frontend componen
 Every engine **must** export a default instance with:
 
 - `initializeGame(players)` → `{ gameState: {...} }`
-- `processAction(gameState, socketId, action)` → `{ success: true }` or `{ error: "reason" }`
+- `processAction(gameState, playerId, action)` → `{ success: true }` or `{ error: "reason" }`
 
-The engine is stateless; it mutates the `gameState` object passed to `processAction` and returns success/error.
+The engine is stateless; it mutates the `gameState` object passed to `processAction` and returns success/error. **`playerId` is the stable per-user UUID (survives reconnects), not a Socket.io socket ID.** The dispatcher passes `playerId` from `socket.handshake.auth.playerId`.
 
 ### Frontend Component Contract
 
@@ -116,7 +116,7 @@ Receives props injected by the platform:
 
 - `gameState` — Current game state from backend
 - `sendAction(type, payload)` — Send action to engine
-- `currentPlayerId` — Current user's socket.id
+- `currentPlayerId` — Current user's stable `playerId` (UUID from `localStorage`, not a Socket.io ID)
 - `players` — Array of players in the room
 
 ## Critical Architecture Decisions

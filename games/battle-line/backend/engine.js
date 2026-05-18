@@ -66,35 +66,35 @@ class BattleLineEngine {
     /**
      * Process player actions
      */
-    processAction(gameState, socketId, action) {
+    processAction(gameState, playerId, action) {
         if (gameState.phase !== 'PLAYING') return { error: '游戏已结束' };
 
         // Strict turn check as requested: "if isMyTurn ... else wait"
-        if (gameState.turn !== socketId) {
+        if (gameState.turn !== playerId) {
             return { error: '不是你的回合' };
         }
 
         switch (action.type) {
             case ACTION_TYPES.PLAY_CARD:
                 if (gameState.subPhase !== 'PLAYING') return { error: '本回合已出牌' };
-                return this.handlePlayCard(gameState, socketId, action.payload);
+                return this.handlePlayCard(gameState, playerId, action.payload);
             case ACTION_TYPES.DISCARD_CARD:
                 if (gameState.subPhase !== 'PLAYING') return { error: '本回合已出牌' };
-                return this.handleDiscardCard(gameState, socketId, action.payload);
+                return this.handleDiscardCard(gameState, playerId, action.payload);
             case ACTION_TYPES.DRAW_CARD:
                 if (gameState.subPhase !== 'DRAWING') return { error: '现不可补牌' };
-                return this.handleDrawCard(gameState, socketId, action.payload);
+                return this.handleDrawCard(gameState, playerId, action.payload);
             case ACTION_TYPES.CLAIM_FLAG:
                 if (gameState.subPhase !== 'CLAIMING') return { error: '请先出牌后再申领旗帜' };
-                return this.handleClaimFlag(gameState, socketId, action.payload);
+                return this.handleClaimFlag(gameState, playerId, action.payload);
             case ACTION_TYPES.PLAY_GUILE:
                 if (gameState.subPhase !== 'PLAYING') return { error: '本回合已出牌' };
-                return this.handlePlayGuile(gameState, socketId, action.payload);
+                return this.handlePlayGuile(gameState, playerId, action.payload);
             case ACTION_TYPES.RESOLVE_GUILE:
-                return this.handleResolveGuile(gameState, socketId, action.payload);
+                return this.handleResolveGuile(gameState, playerId, action.payload);
             case ACTION_TYPES.END_TURN:
                 if (gameState.subPhase !== 'CLAIMING') return { error: '请先出牌后再结束回合' };
-                return this.handleEndTurn(gameState, socketId);
+                return this.handleEndTurn(gameState, playerId);
             default:
                 return { error: '未知操作' };
         }
@@ -104,8 +104,8 @@ class BattleLineEngine {
      * Handle playing a card
      * payload: { cardIndex, flagIndex }
      */
-    handlePlayCard(gameState, socketId, { cardIndex, flagIndex }) {
-        const player = gameState.players[socketId];
+    handlePlayCard(gameState, playerId, { cardIndex, flagIndex }) {
+        const player = gameState.players[playerId];
         const playedCard = player.hand[cardIndex];
         const flag = gameState.flags[flagIndex];
 
@@ -121,12 +121,12 @@ class BattleLineEngine {
         if (isGuile) return { error: '请使用正确的操作类型打出诡计卡' };
 
         const currentLimit = this.getEffectiveEnv(flag) === FLAG_ENVIRONMENT.MUD ? GAME_CONFIG.CARDS_PER_FLAG_MUD : GAME_CONFIG.CARDS_PER_FLAG;
-        if (!isEnvironment && flag.cards[socketId].length >= currentLimit) {
+        if (!isEnvironment && flag.cards[playerId].length >= currentLimit) {
             return { error: '该旗帜已满' };
         }
 
         // Tactics Limitation Rule: Count cards in hand vs opponent
-        const opponentId = Object.keys(gameState.players).find(id => id !== socketId);
+        const opponentId = Object.keys(gameState.players).find(id => id !== playerId);
         const opponent = gameState.players[opponentId];
         if (isTactics && player.tacticsPlayed > opponent.tacticsPlayed) {
             return { error: '你打出的技能卡数量不能超过对手 1 张以上。' };
@@ -153,7 +153,7 @@ class BattleLineEngine {
                 flag.completedOrder = [];
             }
         } else {
-            flag.cards[socketId].push(playedCard);
+            flag.cards[playerId].push(playedCard);
         }
 
         if (isLeader) player.usedLeader = true;
@@ -161,13 +161,13 @@ class BattleLineEngine {
 
         // Sort cards (only for formations)
         if (!isEnvironment) {
-            this.sortFlagCards(gameState, flagIndex, socketId);
+            this.sortFlagCards(gameState, flagIndex, playerId);
         }
 
         // 2. Track completion order
         const completionSize = this.getEffectiveEnv(flag) === FLAG_ENVIRONMENT.MUD ? GAME_CONFIG.CARDS_PER_FLAG_MUD : GAME_CONFIG.CARDS_PER_FLAG;
-        if (flag.cards[socketId].length === completionSize && !flag.completedOrder.includes(socketId)) {
-            flag.completedOrder.push(socketId);
+        if (flag.cards[playerId].length === completionSize && !flag.completedOrder.includes(playerId)) {
+            flag.completedOrder.push(playerId);
         }
 
         // 3. Draw a card - now handled in drawing phase
@@ -180,13 +180,13 @@ class BattleLineEngine {
         const tacticsCount = gameState.tacticsDeck?.length || 0;
         const deployMsg = `${player.name} 在战场 ${flagIndex + 1} 部署了 ${playedCard.suit ? playedCard.suit + ' ' + playedCard.value : playedCard.name}。`;
 
-        this.finalizeTurnPhase(gameState, socketId, deployMsg, autoClaimed);
+        this.finalizeTurnPhase(gameState, playerId, deployMsg, autoClaimed);
 
         return { success: true };
     }
 
-    handleDrawCard(gameState, socketId, { deckType }) {
-        const player = gameState.players[socketId];
+    handleDrawCard(gameState, playerId, { deckType }) {
+        const player = gameState.players[playerId];
         let drawnCard = null;
 
         if (deckType === 'TROOP' && gameState.troopDeck && gameState.troopDeck.length > 0) {
@@ -209,11 +209,11 @@ class BattleLineEngine {
     /**
      * Check if a player has any legal moves to play a card
      */
-    sortFlagCards(gameState, flagIndex, socketId) {
+    sortFlagCards(gameState, flagIndex, playerId) {
         const flag = gameState.flags[flagIndex];
         const romanMap = { 'I': 1, 'II': 2, 'III': 3, 'IV': 4, 'V': 5, 'VI': 6, 'VII': 7, 'VIII': 8, 'IX': 9, 'X': 10 };
 
-        flag.cards[socketId].sort((a, b) => {
+        flag.cards[playerId].sort((a, b) => {
             const isATactics = !!a.type;
             const isBTactics = !!b.type;
 
@@ -248,14 +248,14 @@ class BattleLineEngine {
      *   - TRAITOR:  needs ≥1 OPPONENT TROOP (no .type field) on an UNCLAIMED flag.
      *               Morale / tactics cards on the field do not count.
      */
-    canPlayGuileCard(gameState, socketId, card) {
+    canPlayGuileCard(gameState, playerId, card) {
         if (card.id === 'SCOUT') return true;
 
-        const opponentId = Object.keys(gameState.players).find(id => id !== socketId);
+        const opponentId = Object.keys(gameState.players).find(id => id !== playerId);
         const unclaimedFlags = gameState.flags.filter(f => f.status === FLAG_STATUS.UNCLAIMED);
 
         if (card.id === 'REDEPLOY') {
-            return unclaimedFlags.some(f => (f.cards[socketId]?.length || 0) > 0);
+            return unclaimedFlags.some(f => (f.cards[playerId]?.length || 0) > 0);
         }
         if (card.id === 'DESERTER') {
             return unclaimedFlags.some(f => (f.cards[opponentId]?.length || 0) > 0);
@@ -269,9 +269,9 @@ class BattleLineEngine {
         return false;
     }
 
-    canPlayerPlay(gameState, socketId) {
-        const player = gameState.players[socketId];
-        const opponentId = Object.keys(gameState.players).find(id => id !== socketId);
+    canPlayerPlay(gameState, playerId) {
+        const player = gameState.players[playerId];
+        const opponentId = Object.keys(gameState.players).find(id => id !== playerId);
         const opponent = gameState.players[opponentId];
 
         const hasEnvCard = player.hand.some(c => c.type === TACTICS_TYPES.ENVIRONMENT);
@@ -281,7 +281,7 @@ class BattleLineEngine {
         // 1. Can play any Guile card? (H2: each one must also have a valid target)
         if (canPlayTactics) {
             const hasPlayableGuile = player.hand.some(c =>
-                c.type === TACTICS_TYPES.GUILE && this.canPlayGuileCard(gameState, socketId, c)
+                c.type === TACTICS_TYPES.GUILE && this.canPlayGuileCard(gameState, playerId, c)
             );
             if (hasPlayableGuile) return true;
         }
@@ -303,7 +303,7 @@ class BattleLineEngine {
                     return canPlayTactics && !(isLeader && player.usedLeader);
                 });
 
-                if (flag.cards[socketId].length < limit) {
+                if (flag.cards[playerId].length < limit) {
                     if (hasNormalTroop || playableMorale) return true;
                 }
             }
@@ -318,8 +318,8 @@ class BattleLineEngine {
     /**
      * Handle playing a guile tactic card
      */
-    finalizeTurnPhase(gameState, socketId, prefixMsg, alreadyClaimed = false) {
-        const player = gameState.players[socketId];
+    finalizeTurnPhase(gameState, playerId, prefixMsg, alreadyClaimed = false) {
+        const player = gameState.players[playerId];
         const troopCount = gameState.troopDeck?.length || 0;
         const tacticsCount = gameState.tacticsDeck?.length || 0;
 
@@ -355,8 +355,8 @@ class BattleLineEngine {
         }
     }
 
-    handlePlayGuile(gameState, socketId, { cardIndex }) {
-        const player = gameState.players[socketId];
+    handlePlayGuile(gameState, playerId, { cardIndex }) {
+        const player = gameState.players[playerId];
         const playedCard = player.hand[cardIndex];
 
         // 1. Generic Validations
@@ -364,7 +364,7 @@ class BattleLineEngine {
             return { error: '无效卡牌' };
         }
 
-        const opponentId = Object.keys(gameState.players).find(id => id !== socketId);
+        const opponentId = Object.keys(gameState.players).find(id => id !== playerId);
         const opponent = gameState.players[opponentId];
         if (player.tacticsPlayed > opponent.tacticsPlayed) {
             return { error: '你打出的技能卡数量不能超过对手 1 张以上。' };
@@ -373,7 +373,7 @@ class BattleLineEngine {
         // 2. Card Specific Validations
         if (playedCard.id === 'REDEPLOY') {
             const hasCardsOnField = gameState.flags.some(f =>
-                f.status === FLAG_STATUS.UNCLAIMED && f.cards[socketId].length > 0
+                f.status === FLAG_STATUS.UNCLAIMED && f.cards[playerId].length > 0
             );
             if (!hasCardsOnField) return { error: '战场上没有你可以重新部署的卡牌。' };
         } else if (playedCard.id === 'DESERTER') {
@@ -431,35 +431,35 @@ class BattleLineEngine {
     /**
      * Handle resolution steps for guile cards (e.g. Scout drawing/returning)
      */
-    handleResolveGuile(gameState, socketId, payload) {
+    handleResolveGuile(gameState, playerId, payload) {
         if (gameState.subPhase !== 'RESOLVING_GUILE') return { error: '当前不在结算诡计卡过程中' };
-        if (gameState.turn !== socketId) return { error: '不是你的回合' };
+        if (gameState.turn !== playerId) return { error: '不是你的回合' };
 
         const action = gameState.guileAction;
         if (!action) return { error: '没有正在进行的诡计卡结算' };
 
         if (action.type === 'SCOUT') {
-            return this.handleScoutResolution(gameState, socketId, payload);
+            return this.handleScoutResolution(gameState, playerId, payload);
         }
 
         if (action.type === 'REDEPLOY') {
-            return this.handleRedeployResolution(gameState, socketId, payload);
+            return this.handleRedeployResolution(gameState, playerId, payload);
         }
 
         if (action.type === 'DESERTER') {
-            return this.handleDeserterResolution(gameState, socketId, payload);
+            return this.handleDeserterResolution(gameState, playerId, payload);
         }
 
         if (action.type === 'TRAITOR') {
-            return this.handleTraitorResolution(gameState, socketId, payload);
+            return this.handleTraitorResolution(gameState, playerId, payload);
         }
 
         return { error: '未知的诡计卡类型' };
     }
 
-    handleDeserterResolution(gameState, socketId, payload) {
-        const player = gameState.players[socketId];
-        const opponentId = Object.keys(gameState.players).find(id => id !== socketId);
+    handleDeserterResolution(gameState, playerId, payload) {
+        const player = gameState.players[playerId];
+        const opponentId = Object.keys(gameState.players).find(id => id !== playerId);
         const { flagIndex, cardIndex } = payload;
 
         const flag = gameState.flags[flagIndex];
@@ -479,13 +479,13 @@ class BattleLineEngine {
         const resolutionMsg = `${player.name} 弃置了对手在旗帜 ${flagIndex + 1} 上的 ${cardName}。`;
 
         delete gameState.guileAction;
-        this.finalizeTurnPhase(gameState, socketId, resolutionMsg);
+        this.finalizeTurnPhase(gameState, playerId, resolutionMsg);
         return { success: true };
     }
 
-    handleTraitorResolution(gameState, socketId, payload) {
-        const player = gameState.players[socketId];
-        const opponentId = Object.keys(gameState.players).find(id => id !== socketId);
+    handleTraitorResolution(gameState, playerId, payload) {
+        const player = gameState.players[playerId];
+        const opponentId = Object.keys(gameState.players).find(id => id !== playerId);
         const action = gameState.guileAction;
 
         if (action.step === 'SELECT_SOURCE') {
@@ -517,19 +517,19 @@ class BattleLineEngine {
             }
 
             const limit = this.getEffectiveEnv(destFlag) === FLAG_ENVIRONMENT.MUD ? GAME_CONFIG.CARDS_PER_FLAG_MUD : GAME_CONFIG.CARDS_PER_FLAG;
-            if (destFlag.cards[socketId].length >= limit) {
+            if (destFlag.cards[playerId].length >= limit) {
                 return { error: '目标旗帜已满。' };
             }
 
             // Remove from source and add to destination
             gameState.flags[sourceFlagIndex].cards[opponentId].splice(sourceCardIndex, 1);
-            destFlag.cards[socketId].push(card);
+            destFlag.cards[playerId].push(card);
 
             // Sort and check completion for the destination flag
-            this.sortFlagCards(gameState, destinationFlagIndex, socketId);
+            this.sortFlagCards(gameState, destinationFlagIndex, playerId);
             const completionSize = this.getEffectiveEnv(destFlag) === FLAG_ENVIRONMENT.MUD ? GAME_CONFIG.CARDS_PER_FLAG_MUD : GAME_CONFIG.CARDS_PER_FLAG;
-            if (destFlag.cards[socketId].length === completionSize && !destFlag.completedOrder.includes(socketId)) {
-                destFlag.completedOrder.push(socketId);
+            if (destFlag.cards[playerId].length === completionSize && !destFlag.completedOrder.includes(playerId)) {
+                destFlag.completedOrder.push(playerId);
             }
 
             const traitorMsg = `${player.name} 策反了对手第${sourceFlagIndex + 1}面旗帜上的 ${cardName} 并加入到己方第${destinationFlagIndex + 1}面旗帜。`;
@@ -538,15 +538,15 @@ class BattleLineEngine {
             const autoClaimed = this.tryAutoClaim(gameState, destinationFlagIndex);
 
             delete gameState.guileAction;
-            this.finalizeTurnPhase(gameState, socketId, traitorMsg, autoClaimed);
+            this.finalizeTurnPhase(gameState, playerId, traitorMsg, autoClaimed);
             return { success: true };
         }
 
         return { error: '无效的阶段' };
     }
 
-    handleRedeployResolution(gameState, socketId, payload) {
-        const player = gameState.players[socketId];
+    handleRedeployResolution(gameState, playerId, payload) {
+        const player = gameState.players[playerId];
         const action = gameState.guileAction;
 
         if (action.step === 'SELECT_SOURCE') {
@@ -557,7 +557,7 @@ class BattleLineEngine {
                 return { error: '请选择未完成旗帜上的卡牌。' };
             }
 
-            const card = flag.cards[socketId][cardIndex];
+            const card = flag.cards[playerId][cardIndex];
             if (!card) return { error: '无效的卡牌选择。' };
 
             action.source = { flagIndex, cardIndex, card };
@@ -573,7 +573,7 @@ class BattleLineEngine {
 
             if (isDiscard) {
                 // Remove from source and add to discard pile
-                gameState.flags[sourceFlagIndex].cards[socketId].splice(sourceCardIndex, 1);
+                gameState.flags[sourceFlagIndex].cards[playerId].splice(sourceCardIndex, 1);
                 gameState.discardPile.push(card);
                 gameState.message = `${player.name} 弃置了 ${cardName} 并完成了重新部署。`;
             } else {
@@ -589,19 +589,19 @@ class BattleLineEngine {
                 const env = this.getEffectiveEnv(destFlag);
                 const limit = env === FLAG_ENVIRONMENT.MUD ? GAME_CONFIG.CARDS_PER_FLAG_MUD : GAME_CONFIG.CARDS_PER_FLAG;
 
-                if (destFlag.cards[socketId].length >= limit) {
+                if (destFlag.cards[playerId].length >= limit) {
                     return { error: '目标旗帜已满。' };
                 }
 
                 // Move card
-                gameState.flags[sourceFlagIndex].cards[socketId].splice(sourceCardIndex, 1);
-                destFlag.cards[socketId].push(card);
+                gameState.flags[sourceFlagIndex].cards[playerId].splice(sourceCardIndex, 1);
+                destFlag.cards[playerId].push(card);
 
                 // Sort and check completion for the destination flag
-                this.sortFlagCards(gameState, destinationFlagIndex, socketId);
+                this.sortFlagCards(gameState, destinationFlagIndex, playerId);
                 const completionSize = this.getEffectiveEnv(destFlag) === FLAG_ENVIRONMENT.MUD ? GAME_CONFIG.CARDS_PER_FLAG_MUD : GAME_CONFIG.CARDS_PER_FLAG;
-                if (destFlag.cards[socketId].length === completionSize && !destFlag.completedOrder.includes(socketId)) {
-                    destFlag.completedOrder.push(socketId);
+                if (destFlag.cards[playerId].length === completionSize && !destFlag.completedOrder.includes(playerId)) {
+                    destFlag.completedOrder.push(playerId);
                 }
 
                 gameState.message = `${player.name} 将 ${cardName} 移动到旗帜 ${destinationFlagIndex + 1} 并完成了重新部署。`;
@@ -615,15 +615,15 @@ class BattleLineEngine {
             const autoClaimed = !isDiscard && this.tryAutoClaim(gameState, destinationFlagIndex);
 
             delete gameState.guileAction;
-            this.finalizeTurnPhase(gameState, socketId, resolutionMsg, autoClaimed);
+            this.finalizeTurnPhase(gameState, playerId, resolutionMsg, autoClaimed);
             return { success: true };
         }
 
         return { error: '无效的重新部署步骤' };
     }
 
-    handleScoutResolution(gameState, socketId, payload) {
-        const player = gameState.players[socketId];
+    handleScoutResolution(gameState, playerId, payload) {
+        const player = gameState.players[playerId];
         const action = gameState.guileAction;
 
         if (action.step === 'DRAWING') {
@@ -696,14 +696,14 @@ class BattleLineEngine {
      * Handle discarding a card (only allowed if no legal moves)
      * payload: { cardIndex }
      */
-    handleDiscardCard(gameState, socketId, { cardIndex }) {
-        const player = gameState.players[socketId];
+    handleDiscardCard(gameState, playerId, { cardIndex }) {
+        const player = gameState.players[playerId];
 
         // 1. Validation
         if (!player || !player.hand[cardIndex]) return { error: '无效卡牌' };
 
         // Only allowed if NO legal moves available on flags
-        if (this.canPlayerPlay(gameState, socketId)) {
+        if (this.canPlayerPlay(gameState, playerId)) {
             return { error: '你还有合法的战场可以放牌，不能丢弃。' };
         }
 
@@ -744,9 +744,9 @@ class BattleLineEngine {
     /**
      * Handle ending the turn
      */
-    handleEndTurn(gameState, socketId) {
+    handleEndTurn(gameState, playerId) {
         const playerIds = Object.keys(gameState.players);
-        gameState.turn = playerIds.find(id => id !== socketId);
+        gameState.turn = playerIds.find(id => id !== playerId);
         gameState.subPhase = 'PLAYING';
         gameState.message = `轮到 ${gameState.players[gameState.turn].name} 行动。`;
 
@@ -757,26 +757,26 @@ class BattleLineEngine {
      * Handle claiming a flag
      * payload: { flagIndex }
      */
-    handleClaimFlag(gameState, socketId, { flagIndex }) {
-        const player = gameState.players[socketId];
+    handleClaimFlag(gameState, playerId, { flagIndex }) {
+        const player = gameState.players[playerId];
         if (!player || player.claimChances <= 0) return { error: '你的申领机会已用完' };
 
         const flag = gameState.flags[flagIndex];
         if (!flag || flag.status !== FLAG_STATUS.UNCLAIMED) return { error: '旗帜已申领' };
 
-        const opponentId = Object.keys(gameState.players).find(id => id !== socketId);
+        const opponentId = Object.keys(gameState.players).find(id => id !== playerId);
 
         const flagEnv = this.getEffectiveEnv(flag);
 
-        const myCards = flag.cards[socketId];
+        const myCards = flag.cards[playerId];
         const oppCards = flag.cards[opponentId];
 
         const requiredSize = flagEnv === 'MUD' ? GAME_CONFIG.CARDS_PER_FLAG_MUD : GAME_CONFIG.CARDS_PER_FLAG;
         if (myCards.length < requiredSize) return { error: '未完成阵型，无法申领' };
 
         const myFormation = evaluateFormation(myCards, flagEnv);
-        myFormation.playerId = socketId; // Add for tie-breaker
-        const me = gameState.players[socketId];
+        myFormation.playerId = playerId; // Add for tie-breaker
+        const me = gameState.players[playerId];
         const opp = gameState.players[opponentId];
         let claimMsg = "";
         let canClaim = false;
@@ -809,7 +809,7 @@ class BattleLineEngine {
         }
 
         if (canClaim) {
-            this.applyClaim(gameState, flagIndex, socketId, claimMsg);
+            this.applyClaim(gameState, flagIndex, playerId, claimMsg);
             return { success: true };
         }
 
@@ -846,6 +846,12 @@ class BattleLineEngine {
         f2.playerId = p2;
 
         const result = compareFormations(f1, f2, flag.completedOrder);
+        // M4: ties are unreachable in normal play (both players are in
+        // completedOrder once both formations are full, so compareFormations
+        // tie-breaks on completion order). Refuse to act on result === 0
+        // instead of silently awarding the flag to p2 — surfaces any future
+        // regression in compareFormations or in completedOrder tracking.
+        if (result === 0) return false;
         const winnerId = result > 0 ? p1 : p2;
         const loserId = winnerId === p1 ? p2 : p1;
         const winnerForm = winnerId === p1 ? f1 : f2;

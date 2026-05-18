@@ -200,6 +200,23 @@ describe('tryAutoClaim', () => {
         expect(state.flags[0].claimedBy).toBeNull();
     });
 
+    it('M4: returns false on a true tie instead of defaulting to p2', () => {
+        const state = makeState();
+        // Both sides build the same BATTALION (same-suit, same sum). Identical
+        // strength + identical sum. completedOrder left empty so the tie-breaker
+        // in compareFormations also returns 0 → result === 0.
+        state.flags[0].cards.A = [troop('Black', 1), troop('Black', 2), troop('Black', 4)];
+        state.flags[0].cards.B = [troop('Pink', 1), troop('Pink', 2), troop('Pink', 4)];
+        state.flags[0].completedOrder = [];
+
+        const claimed = engine.tryAutoClaim(state, 0);
+        expect(claimed).toBe(false);
+        expect(state.flags[0].claimedBy).toBeNull();
+        expect(state.flags[0].status).toBe(FLAG_STATUS.UNCLAIMED);
+        expect(state.players.A.claimedCount).toBe(0);
+        expect(state.players.B.claimedCount).toBe(0);
+    });
+
     it('respects MUD environment (requires 4 cards)', () => {
         const state = makeState();
         state.flags[0].environment = FLAG_ENVIRONMENT.MUD;
