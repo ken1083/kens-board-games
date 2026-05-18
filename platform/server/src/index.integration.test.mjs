@@ -410,3 +410,37 @@ describe('C5: Marrakech rugInventory redaction at the wire', () => {
         }
     });
 });
+
+// ═════════════════════════════════════════════════════════════════════════
+// Room session resilience — refresh + late-disconnect
+// ═════════════════════════════════════════════════════════════════════════
+describe('Session resilience: refresh keeps player connected', () => {
+    it('after disconnect+reconnect with REJOIN_ROOM, TAKE_SEAT still works', async () => {
+        // socketA: initial connection — host creates a room and is in it.
+        const a = await connect('pX');
+        const createResp = await joinRoom(a, {
+            roomId: null, playerName: 'X', gameType: 'battle_line'
+        });
+        expect(createResp.success).toBe(true);
+        const roomId = createResp.room.id;
+
+        // Simulate browser refresh: socketA dies, socketB takes over with same playerId.
+        a.disconnect();
+        liveClients.delete(a);
+
+        const b = await connect('pX');
+        b.emit('REJOIN_ROOM', { roomId, gameId: 'battle_line' });
+        // ROOM_UPDATED comes back on the rejoining socket itself; await it
+        // to be sure REJOIN_ROOM has been fully processed before we act.
+        await waitFor(b, 'ROOM_UPDATED');
+
+        // The whole point: an action from socketB must succeed (no 未连接到房间).
+        const seatAck = await emitAck(b, 'TAKE_SEAT', { seatIndex: 0 });
+        expect(seatAck.success).toBe(true);
+
+        const room = roomManager.getRoom('battle_line', roomId);
+        const player = room.players.find(p => p.playerId === 'pX');
+        expect(player.online).toBe(true);
+        expect(player.seated).toBe(true);
+    });
+});
