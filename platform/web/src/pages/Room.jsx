@@ -11,7 +11,7 @@
  */
 
 import { useState, useEffect, useMemo } from 'react';
-import { socket } from '../core/services/socket';
+import { socket, setLastRoomContext, clearLastRoomContext } from '../core/services/socket';
 import { cn } from '../lib/utils';
 import {
     Crown, Play, Pencil, Home, LogOut, ArrowLeft, Copy, Check,
@@ -53,6 +53,7 @@ export default function Room() {
 
         if (!socket.connected) socket.connect();
         socket.emit('REJOIN_ROOM', { roomId: normalizedRoomId, gameId });
+        setLastRoomContext({ roomId: normalizedRoomId, gameId });
 
         const handleRoomUpdated = (updatedRoom) => {
             if (updatedRoom.id === normalizedRoomId) {
@@ -88,6 +89,7 @@ export default function Room() {
             socket.off('ACTIVE_ROOMS_INFO', handleActiveRooms);
             socket.off('GAME_STARTED', handleGameStarted);
             socket.off('REJOIN_FAILED', handleRejoinFailed);
+            clearLastRoomContext();
         };
     }, [roomId, gameId, navigate, showToast, updateActiveRoom]);
 
