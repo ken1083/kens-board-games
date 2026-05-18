@@ -20,6 +20,8 @@ import { Suspense, lazy, useEffect } from 'react';
 import { getGameRegistry, getEnabledGames } from '@shared/game-registry';
 import { useParams, useLocation, useNavigate } from 'react-router-dom';
 import { socket } from '../core/services/socket';
+import InactiveTabOverlay from '../components/InactiveTabOverlay';
+import { useTabActive } from '@hooks/useTabActive';
 
 const LoadingScreen = () => (
     <div className="min-h-screen flex items-center justify-center bg-neutral-100">
@@ -49,6 +51,7 @@ export default function Game() {
     const { gameId, roomId } = useParams();
     const location = useLocation();
     const navigate = useNavigate();
+    const isTabActive = useTabActive();
 
     const gameDef = getEnabledGames().find(g => g.id === gameId);
 
@@ -79,14 +82,17 @@ export default function Game() {
 
     // 4. 使用 Suspense 包装，提供加载和错误界面
     return (
-        <Suspense fallback={<LoadingScreen />}>
-            <GameComponent
-                gameDef={gameDef}
-                initialRoomData={initialRoomData}
-                initialGameState={initialGameState}
-                onBackToLobby={() => navigate('/')}
-                onBackToRoom={() => navigate(`/${gameId}/${roomId}`)}
-            />
-        </Suspense>
+        <>
+            {!isTabActive && <InactiveTabOverlay />}
+            <Suspense fallback={<LoadingScreen />}>
+                <GameComponent
+                    gameDef={gameDef}
+                    initialRoomData={initialRoomData}
+                    initialGameState={initialGameState}
+                    onBackToLobby={() => navigate('/')}
+                    onBackToRoom={() => navigate(`/${gameId}/${roomId}`)}
+                />
+            </Suspense>
+        </>
     );
 }
