@@ -1,0 +1,228 @@
+# CLAUDE.md
+
+This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
+
+## Development Commands
+
+```bash
+# Install dependencies (NPM Workspaces - runs install for all workspaces)
+npm install
+
+# Start both frontend (Vite on :5173) and backend (Express + Socket.io on :3000) in dev mode
+npm run dev
+
+# Run development with LAN access (frontend --host, backend binds to 0.0.0.0)
+npm run dev:lan
+
+# Build frontend for production and run server from dist
+npm run start:lan
+
+# Run all tests once (vitest)
+npm test
+
+# Watch mode for tests (useful for TDD)
+npm run test:watch
+
+# Lint frontend code (ESLint)
+npm run lint --workspace platform/web
+```
+
+## Project Architecture
+
+### Plug-and-Play Framework
+
+This is a **monorepo monolith** with two distinct layers:
+
+- **Platform Layer** (`platform/`): Core WebSocket server, room management, lobby UI, game routing. Game-agnostic.
+- **Game Modules** (`games/`): Each game is self-contained (backend engine + frontend UI). Added without touching platform code.
+
+Games register once in `shared/game-registry.js` and are **lazily loaded** on both frontend (React) and backend (Node.js).
+
+### Directory Structure
+
+```
+OnlineGames/
+├── games/                           # Game modules (self-contained)
+│   ├── treasure-hunt/
+│   ├── battle-line/
+│   ├── marrakech/
+│   └── catan/                       # disabled
+├── shared/                          # Frontend + backend shared constants
+│   ├── game-registry.js             # Central game registration
+│   ├── constants.js, events.js
+│   └── validators.js, types.js
+├── platform/
+│   ├── server/
+│   │   ├── src/
+│   │   │   ├── index.js             # Express + Socket.io entrypoint
+│   │   │   ├── core/                # RoomManager, GameDispatcher
+│   │   │   ├── middlewares/
+│   │   │   └── utils/               # logger
+│   │   └── package.json
+│   └── web/
+│       ├── src/
+│       │   ├── pages/               # GameMenu, Room, etc
+│       │   ├── core/                # services (socket client)
+│       │   └── hooks/
+│       ├── vite.config.js           # Path aliases (@shared, @games, etc)
+│       └── package.json
+└── package.json                     # NPM Workspaces root
+```
+
+## How Games Work
+
+### Game Module Structure
+
+Each game at `games/[game-id]/` must provide:
+
+```
+games/[game-id]/
+├── gameSpec.json              # Metadata (id, name, icon, min/maxPlayers, etc)
+├── shared/
+│   ├── constants.js           # Game-specific events & constants (UPPER_SNAKE_CASE)
+│   └── rules.js               # Rules export (optional but recommended)
+├── backend/
+│   └── engine.js              # Default export: class instance with initializeGame(players), processAction(gameState, socketId, action)
+└── frontend/
+    ├── index.js               # Default export: React component
+    └── Board.jsx              # Actual game UI
+```
+
+### Game Registration (shared/game-registry.js)
+
+Games are registered with backend engine path (ESM import) and frontend component (dynamic import):
+
+```javascript
+{
+    ...gameSpec,
+    enabled: true,
+    backend: { enginePath: '../games/[id]/backend/engine.js' },
+    frontend: { componentPath: () => import('../games/[id]/frontend/index.js') }
+}
+```
+
+### Backend Game Engine Contract
+
+Every engine **must** export a default instance with:
+
+- `initializeGame(players)` → `{ gameState: {...} }`
+- `processAction(gameState, socketId, action)` → `{ success: true }` or `{ error: "reason" }`
+
+The engine is stateless; it mutates the `gameState` object passed to `processAction` and returns success/error.
+
+### Frontend Component Contract
+
+Receives props injected by the platform:
+
+- `gameState` — Current game state from backend
+- `sendAction(type, payload)` — Send action to engine
+- `currentPlayerId` — Current user's socket.id
+- `players` — Array of players in the room
+
+## Critical Architecture Decisions
+
+### Per-Player State Filtering (C1-C6 Fix)
+
+**Hidden information must be redacted before sending to clients.** The server runs `GameDispatcher.getStateForPlayer(gameState, viewerPlayerId)` before broadcasting, stripping opponent hands, deck contents, secret targets, etc.
+
+Failure to filter = information leak. Every game state sent over WebSocket is already filtered; backend engines should assume they work with the full state and not worry about filtering.
+
+### Name Sanitization & Collision Loop
+
+Player names are:
+1. Stripped of control characters (0x00–0x1F, 0x7F)
+2. Trimmed and truncated to 15 chars
+3. Collision-checked with `findUniqueName()` (appends `(2)`, `(3)`, … up to 999)
+
+Used in `createRoom`, `joinRoom`, `renamePlayer`. Do not bypass this.
+
+### Socket Event Listeners Must Use Named References
+
+Cleanup must call `socket.off(event, namedFunction)` with the same handler reference. Calling `socket.off(event)` with no handler **kills all listeners** for that event across all components (critical bug in PR #4).
+
+### Vite Path Aliases
+
+The frontend `vite.config.js` aliases games and shared code:
+- `@shared` → `../../shared` (constants, validators, registry)
+- `@games` → `../../games` (game components)
+- `react`, `react-dom`, `lucide-react` → Resolved from `platform/web/node_modules` so games don't need their own `node_modules`
+
+Games are never bundled; they're imported on-demand and must use these aliases or relative imports.
+
+## Testing
+
+- **Backend tests**: `vitest` in `platform/server/src/index.integration.test.mjs`
+- **Synthetic registry pattern**: Mock games registered in tests without ESM/CJS interop issues
+- Use `npm test` (once) or `npm run test:watch` (watch mode)
+
+## Logging
+
+`platform/server/src/utils/logger.js` emits timestamped logs with UTC offset:
+
+```
+[2026-05-18 14:30:42 UTC+8] [INFO] message
+```
+
+Use `logger.info()`, `logger.warn()`, `logger.error()`, `logger.debug()`.
+
+## Key Codebase Patterns
+
+- **Immutable room updates**: `RoomManager.updateSettings()` whitelists fields and validates ranges
+- **Game mode validation**: Server enforces that mode is in `gameSpec.gamePlay.gameModes`
+- **ESM modules**: All `.js` files in `shared/` and games are ESM (`import`/`export`); CommonJS in server (`require`)
+- **Room status flow**: `'lobby'` (players joining) → `'playing'` (game active) → `'closed'`
+- **Spectators**: Join as `seated: false`, can call `TAKE_SEAT` if seat available; `START_GAME` requires all seats filled
+
+## Common Workflows
+
+### Add a New Game
+
+1. Create `games/my-game/` with the structure above
+2. Implement `backend/engine.js` (class with `initializeGame`, `processAction`)
+3. Implement `frontend/index.js` (React component)
+4. Add to `shared/game-registry.js` with `enabled: true`
+5. Restart dev server
+
+### Fix a State Leak (Hidden Info)
+
+If opponent's hidden data appears on their screen:
+1. Check if `gameState` filtering is happening in `GameDispatcher.getStateForPlayer()`
+2. Add the field to the redaction logic before broadcast
+3. Write a test in `index.integration.test.mjs` to prevent regression
+
+### Debug Socket Events
+
+Check `platform/server/src/index.js` for event handlers. Common events:
+- `CONNECTION` / `DISCONNECT` — Session lifecycle
+- `CREATE_ROOM`, `JOIN_ROOM` — Room formation
+- `GAME_ACTION` — In-game moves
+- `ROOM_UPDATED` — Broadcast to all players in room
+
+## Known Issues & Workarounds
+
+- **Vite proxy for Socket.io**: Configured in `vite.config.js`; dev server proxies `/socket.io` to `localhost:3000`
+- **Games can't have their own node_modules**: Path aliases in Vite force shared React/DOM from `platform/web/node_modules`
+- **ESM + CommonJS mismatch**: `shared/` is ESM; `platform/server/` is CommonJS. Use synthetic registries in tests to avoid interop pain
+
+## Maintaining CLAUDE.md
+
+This file is **not automatically updated**. When should you refresh it?
+
+**Update when:**
+- **Architecture changes** — New layers, renamed directories, or reorganized modules
+- **Development commands change** — Added, removed, or modified npm scripts
+- **Workflow patterns change** — How games are registered, how state flows, how tests are structured
+- **New critical decisions** — Safety practices, validation rules, redaction requirements
+- **You resolve a bug involving misconception** — If a future Claude instance gets confused about something you had to clarify, add it here
+
+**Don't update for:**
+- Bug fixes that don't change the architecture
+- New games added (these follow the existing pattern)
+- Minor refactoring that doesn't affect workflows
+
+**Good signs it's stale:**
+- A future Claude asks the same question twice
+- Documented commands fail or have changed
+- The "Game Module Structure" no longer matches reality
+
+**Keep it in sync with:** `ADD_NEW_GAME.md` (if that changes, CLAUDE.md likely needs updating too)
