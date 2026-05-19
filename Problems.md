@@ -22,19 +22,7 @@ This file tracks fixed issues (with the PR that closed each) and remaining work,
 
 2. **Room password option** — 让房主在创建房间的时候选择是否需要密码加入房间。If yes, set password before creation; other players prompted on join. *(Original "Medium 2".)*
 
-3. **[M1] Stale-socket cleanup on rejoin** *(reopened — initial fix reverted 2026-05-18)*
-   When the same `playerId` rebinds to a new socket (refresh, duplicate tab, mobile resume), the old socket can become orphaned. Two failure modes observed:
-   - **Duplicate-tab**: old tab keeps its socket, but the player's `socketId` in the room is now the new tab's. Any action from the old tab fails the `socketToSession` lookup and returns `"❌ 未连接到房间"`. When old tab's user navigates away, only "leave + rejoin" recovers it (because Room.jsx's mount-time `REJOIN_ROOM` is the only thing that re-establishes the session — there is no `connect`-event hook re-firing it).
-   - **Refresh**: old socket's disconnect runs before/around the new socket's REJOIN_ROOM. Even after `rejoinRoom` flips `online=true`, the player appears stuck offline in the UI.
-
-   **First attempt (reverted)**: added `cleanupStaleSocket(prev, new)` that wiped the old session and `socket.disconnect(true)`d the old socket; added a `player.socketId !== socket.id` guard in the disconnect handler. Server-side integration tests passed (both timing orderings), but real-browser reproduction still showed the bug. Two reasons it didn't help and a hint at the real root cause:
-   - **Socket.io client auto-reconnects** by default. When the server force-disconnected the old tab, that tab's client opened a fresh socket *with the same `playerId`* but **no React-side `REJOIN_ROOM` re-emit**, so it ended up session-less in `socketToSession` — same zombie state, slightly different shape.
-   - The actual fix likely needs to live on the **client**: register a `socket.on('connect', ...)` handler that re-fires `REJOIN_ROOM` on every (re-)connection, not only on Room.jsx mount. Game pages use `useGameState.js` which also fires REJOIN_ROOM once on mount; same gap.
-   - StrictMode in `main.jsx` doubles the useEffect on mount, which may also be involved in the refresh symptom (double-emit + cleanup-between window). Worth confirming with the dev tools panel before pinning blame.
-
-   **Server-side context preserved** for the next attempt: `RoomManager.rejoinRoom` *does* correctly set `online=true` / `offlineSince=null` (`RoomManager.js:170-176`). `markPlayerOffline` (`RoomManager.js:180-190`) looks up by `playerId` not `socketId` — that's part of why a late old-socket disconnect can flip the LIVE player offline. Any future fix needs to address both halves (orphan socket can't act + late-disconnect-flips-live-player-offline) AND survive Socket.io's auto-reconnect.
-
-4. **[M6] No `express.json()` body-size limit** — Non-issue today (no REST endpoints accept bodies) but worth setting before adding any REST API.
+3. **[M6] No `express.json()` body-size limit** — Non-issue today (no REST endpoints accept bodies) but worth setting before adding any REST API.
 
 5. **Marrakech current rug color statement in play area during choosing assam direction**
 ---

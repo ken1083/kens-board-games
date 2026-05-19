@@ -24,6 +24,8 @@ import { useDialog } from '../core/contexts/DialogContext';
 import { useIdentity } from '@hooks/useIdentity';
 import { useRoom } from '../core/contexts/RoomContext';
 import ThemeToggle from '../components/ThemeToggle';
+import InactiveTabOverlay from '../components/InactiveTabOverlay';
+import { useTabActive } from '@hooks/useTabActive';
 
 export default function Room() {
     const { gameId, roomId } = useParams();
@@ -32,6 +34,7 @@ export default function Room() {
     const gameDef = getEnabledGames().find(g => g.id === gameId);
     const { showToast } = useDialog();
     const myPlayerId = useIdentity();
+    const isTabActive = useTabActive();
 
     // ═══════════════════════════════════════════════════════════════════════════
     // 状态
@@ -216,12 +219,15 @@ export default function Room() {
 
     if (!room) {
         return (
-            <div className="min-h-screen flex items-center justify-center bg-neutral-100 dark:bg-neutral-950">
-                <div className="text-center">
-                    <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600 dark:border-blue-400 mx-auto mb-4"></div>
-                    <p className="text-neutral-600 dark:text-neutral-400 font-medium">正在进入房间...</p>
+            <>
+                {!isTabActive && <InactiveTabOverlay />}
+                <div className="min-h-screen flex items-center justify-center bg-neutral-100 dark:bg-neutral-950">
+                    <div className="text-center">
+                        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600 dark:border-blue-400 mx-auto mb-4"></div>
+                        <p className="text-neutral-600 dark:text-neutral-400 font-medium">正在进入房间...</p>
+                    </div>
                 </div>
-            </div>
+            </>
         );
     }
 
@@ -230,7 +236,9 @@ export default function Room() {
     // ═══════════════════════════════════════════════════════════════════════════
 
     return (
-        <div className="min-h-screen bg-neutral-100 dark:bg-neutral-950 font-sans transition-colors">
+        <>
+            {!isTabActive && <InactiveTabOverlay />}
+            <div className="min-h-screen bg-neutral-100 dark:bg-neutral-950 font-sans transition-colors">
             <div className="max-w-xl mx-auto px-5 pb-12">
                 {/* 顶部栏：[← 返回]   [离开] [大厅] [ROOM CODE] [Theme] */}
                 <div className="py-4 flex items-center justify-between gap-2">
@@ -548,6 +556,7 @@ export default function Room() {
                 )}
             </div>
         </div>
+        </>
     );
 }
 

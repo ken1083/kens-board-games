@@ -412,9 +412,66 @@ describe('C5: Marrakech rugInventory redaction at the wire', () => {
 });
 
 // ═════════════════════════════════════════════════════════════════════════
-// Session resilience — duplicate tabs & reconnect handling
+// Room session resilience — refresh + late-disconnect
 // ═════════════════════════════════════════════════════════════════════════
 describe('Session resilience: refresh keeps player connected', () => {
+    it('after disconnect+reconnect with REJOIN_ROOM, TAKE_SEAT still works', async () => {
+        // socketA: initial connection — host creates a room and is in it.
+        const a = await connect('pX');
+        const createResp = await joinRoom(a, {
+            roomId: null, playerName: 'X', gameType: 'battle_line'
+        });
+        expect(createResp.success).toBe(true);
+        const roomId = createResp.room.id;
+
+        // Simulate browser refresh: socketA dies, socketB takes over with same playerId.
+        a.disconnect();
+        liveClients.delete(a);
+
+        const b = await connect('pX');
+        b.emit('REJOIN_ROOM', { roomId, gameId: 'battle_line' });
+        // ROOM_UPDATED comes back on the rejoining socket itself; await it
+        // to be sure REJOIN_ROOM has been fully processed before we act.
+        await waitFor(b, 'ROOM_UPDATED');
+
+        // The whole point: an action from socketB must succeed (no 未连接到房间).
+        const seatAck = await emitAck(b, 'TAKE_SEAT', { seatIndex: 0 });
+        expect(seatAck.success).toBe(true);
+
+        const room = roomManager.getRoom('battle_line', roomId);
+        const player = room.players.find(p => p.playerId === 'pX');
+        expect(player.online).toBe(true);
+        expect(player.seated).toBe(true);
+    });
+
+    it('a late disconnect from a superseded socket does NOT flip the live player offline', async () => {
+        // socketA: first connection, joins a room.
+        const a = await connect('pY');
+        const createResp = await joinRoom(a, {
+            roomId: null, playerName: 'Y', gameType: 'battle_line'
+        });
+        expect(createResp.success).toBe(true);
+        const roomId = createResp.room.id;
+
+        // socketB: same playerId connects (auto-reconnect race scenario) BEFORE
+        // socketA's disconnect arrives. Wait for the rejoin to be processed.
+        const b = await connect('pY');
+        b.emit('REJOIN_ROOM', { roomId, gameId: 'battle_line' });
+        await waitFor(b, 'ROOM_UPDATED');
+
+        // NOW socketA's disconnect lands (late). Under today's code this flips
+        // the live player offline. Under the fix it must be a no-op.
+        a.disconnect();
+        liveClients.delete(a);
+
+        // Allow event loop to drain the disconnect handler.
+        await new Promise(r => setTimeout(r, 50));
+
+        const room = roomManager.getRoom('battle_line', roomId);
+        const player = room.players.find(p => p.playerId === 'pY');
+        expect(player.online).toBe(true); // still online — guard kicked in
+    });
+
     it('a second socket with the same playerId triggers SESSION_TAKEOVER on the first', async () => {
         // socketA: first connection joins a room.
         const a = await connect('pZ');
@@ -434,5 +491,35 @@ describe('Session resilience: refresh keeps player connected', () => {
 
         // socketA must receive SESSION_TAKEOVER.
         await takeoverOnA;
+    });
+
+    it('the normal refresh path does NOT emit SESSION_TAKEOVER', async () => {
+        const a = await connect('pW');
+        const createResp = await joinRoom(a, {
+            roomId: null, playerName: 'W', gameType: 'battle_line'
+        });
+        expect(createResp.success).toBe(true);
+        const roomId = createResp.room.id;
+
+        // Simulate refresh: socketA disconnects FIRST, then socketB connects.
+        a.disconnect();
+        liveClients.delete(a);
+        // Let the server process the disconnect handler.
+        await new Promise(r => setTimeout(r, 50));
+
+        const b = await connect('pW');
+
+        // Listen for SESSION_TAKEOVER on socketB; the bug would manifest as
+        // ANY socket receiving this event during the refresh path. We expect
+        // a timeout (no event) which we treat as the success case.
+        let takeoverFired = false;
+        b.once('SESSION_TAKEOVER', () => { takeoverFired = true; });
+
+        b.emit('REJOIN_ROOM', { roomId, gameId: 'battle_line' });
+        await waitFor(b, 'ROOM_UPDATED');
+        // Brief drain — TAKEOVER, if emitted, would have arrived by now.
+        await new Promise(r => setTimeout(r, 50));
+
+        expect(takeoverFired).toBe(false);
     });
 });
