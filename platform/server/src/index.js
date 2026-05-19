@@ -38,8 +38,30 @@ const io = new Server(server, {
     }
 });
 
-// socketToSession 用于快速查找：Map { socketId → { roomId, playerId } }
-const socketToSession = new Map();
+// playerSessions: Map { playerId → { gameType, roomId, socketId } }
+// Keyed by stable playerId (not ephemeral socket.id) so refresh / auto-reconnect
+// keep the session intact. socketId is stored so the disconnect handler can
+// tell whether a disconnecting socket is the player's CURRENT socket or a
+// superseded one (stale-socket guard).
+const playerSessions = new Map();
+
+// ─────────────────────────────────────────────────────────────────────────
+// Duplicate-tab takeover: if a player already has a session bound to a
+// different socket AND that socket is still connected, notify it that it is
+// being superseded. The receiving client uses this to render an "inactive
+// tab" overlay. The refresh case (old socket already disconnected) is a
+// no-op because either (a) the session entry has already been cleared by
+// the disconnect handler, or (b) `oldSocket` won't be `.connected` anymore.
+// ─────────────────────────────────────────────────────────────────────────
+function notifyTakeover(playerId, currentSocket) {
+    const prev = playerSessions.get(playerId);
+    if (!prev) return;
+    if (prev.socketId === currentSocket.id) return;
+    const oldSocket = io.sockets.sockets.get(prev.socketId);
+    if (oldSocket && oldSocket.connected) {
+        oldSocket.emit('SESSION_TAKEOVER');
+    }
+}
 
 // ─────────────────────────────────────────────────────────────────────────
 // Per-player view helpers (C1-C6 fix)
@@ -123,7 +145,8 @@ io.on('connection', (socket) => {
             const room = roomManager.createRoom(playerId, socket.id, playerName, gameType);
             const compositeRoomId = `${gameType}:${room.id}`;
             socket.join(compositeRoomId);
-            socketToSession.set(socket.id, { gameType, roomId: room.id, playerId });
+            notifyTakeover(playerId, socket);
+            playerSessions.set(playerId, { gameType, roomId: room.id, socketId: socket.id });
             if (callback) callback({ success: true, room: viewRoomForPlayer(room, playerId) });
             return;
         }
@@ -141,7 +164,8 @@ io.on('connection', (socket) => {
 
         const compositeRoomId = `${gameType}:${result.room.id}`;
         socket.join(compositeRoomId);
-        socketToSession.set(socket.id, { gameType, roomId: result.room.id, playerId });
+        notifyTakeover(playerId, socket);
+        playerSessions.set(playerId, { gameType, roomId: result.room.id, socketId: socket.id });
 
         // 广播给其他人(per-player redaction); 自己通过 callback 拿到
         emitPerPlayer(result.room, 'ROOM_UPDATED', v => v, socket.id);
@@ -164,7 +188,8 @@ io.on('connection', (socket) => {
         const room = roomManager.rejoinRoom(gameId, normalizedRoomId, playerId, socket.id);
         if (room) {
             socket.join(compositeRoomId);
-            socketToSession.set(socket.id, { gameType: gameId, roomId: room.id, playerId });
+            notifyTakeover(playerId, socket);
+            playerSessions.set(playerId, { gameType: gameId, roomId: room.id, socketId: socket.id });
 
             const selfView = viewRoomForPlayer(room, playerId);
             socket.emit('ROOM_UPDATED', selfView);
@@ -184,7 +209,7 @@ io.on('connection', (socket) => {
     });
 
     socket.on('RENAME', (newName) => {
-        const session = socketToSession.get(socket.id);
+        const session = playerSessions.get(playerId);
         if (session && roomManager.renamePlayer(session.gameType, session.roomId, playerId, newName)) {
             const room = roomManager.getRoom(session.gameType, session.roomId);
             emitPerPlayer(room, 'ROOM_UPDATED', v => v);
@@ -192,7 +217,7 @@ io.on('connection', (socket) => {
     });
 
     socket.on('CHANGE_SETTINGS', (newSettings) => {
-        const session = socketToSession.get(socket.id);
+        const session = playerSessions.get(playerId);
         if (session && roomManager.updateSettings(session.gameType, session.roomId, playerId, newSettings)) {
             const room = roomManager.getRoom(session.gameType, session.roomId);
             emitPerPlayer(room, 'ROOM_UPDATED', v => v);
@@ -202,7 +227,7 @@ io.on('connection', (socket) => {
     // ── 座位 / 观战事件 ──────────────────────────────────────────────────────
 
     socket.on('TAKE_SEAT', ({ seatIndex }, callback) => {
-        const session = socketToSession.get(socket.id);
+        const session = playerSessions.get(playerId);
         if (!session) {
             if (callback) callback({ success: false, error: '❌ 未连接到房间' });
             return;
@@ -217,7 +242,7 @@ io.on('connection', (socket) => {
     });
 
     socket.on('LEAVE_SEAT', (_, callback) => {
-        const session = socketToSession.get(socket.id);
+        const session = playerSessions.get(playerId);
         if (!session) {
             if (callback) callback({ success: false, error: '❌ 未连接到房间' });
             return;
@@ -232,7 +257,7 @@ io.on('connection', (socket) => {
     });
 
     socket.on('START_GAME', ({ } = {}, callback) => {
-        const session = socketToSession.get(socket.id);
+        const session = playerSessions.get(playerId);
         if (!session) {
             if (callback) callback({ success: false, error: '❌ 未连接到房间' });
             return;
@@ -274,7 +299,7 @@ io.on('connection', (socket) => {
     });
 
     socket.on('GAME_ACTION', (actionData) => {
-        const session = socketToSession.get(socket.id);
+        const session = playerSessions.get(playerId);
         if (!session) return;
         const room = roomManager.getRoom(session.gameType, session.roomId);
 
@@ -309,7 +334,7 @@ io.on('connection', (socket) => {
     });
 
     socket.on('RESTART_GAME', () => {
-        const session = socketToSession.get(socket.id);
+        const session = playerSessions.get(playerId);
         if (!session) return;
         const room = roomManager.getRoom(session.gameType, session.roomId);
 
@@ -327,7 +352,7 @@ io.on('connection', (socket) => {
     });
 
     socket.on('END_GAME', () => {
-        const session = socketToSession.get(socket.id);
+        const session = playerSessions.get(playerId);
         if (!session) return;
         const room = roomManager.getRoom(session.gameType, session.roomId);
 
@@ -347,7 +372,7 @@ io.on('connection', (socket) => {
     });
 
     socket.on('PLAYER_REJOINED', () => {
-        const session = socketToSession.get(socket.id);
+        const session = playerSessions.get(playerId);
         if (!session) return;
         const room = roomManager.getRoom(session.gameType, session.roomId);
         if (!room) return;
@@ -364,7 +389,7 @@ io.on('connection', (socket) => {
     });
 
     socket.on('CHAT_MESSAGE', (text) => {
-        const session = socketToSession.get(socket.id);
+        const session = playerSessions.get(playerId);
         if (!session) return;
         const room = roomManager.getRoom(session.gameType, session.roomId);
 
@@ -382,31 +407,38 @@ io.on('connection', (socket) => {
     });
 
     socket.on('LEAVE_ROOM', () => {
-        const session = socketToSession.get(socket.id);
-        if (session) {
-            const result = roomManager.leaveRoom(session.gameType, session.roomId, playerId);
-            socketToSession.delete(socket.id);
-            const compositeRoomId = `${session.gameType}:${session.roomId}`;
-            socket.leave(compositeRoomId);
+        const session = playerSessions.get(playerId);
+        if (!session) return;
+        // Stale-socket guard (same reasoning as `disconnect`): a LEAVE_ROOM
+        // from a superseded socket must not remove the live player.
+        if (session.socketId !== socket.id) return;
 
-            if (result && !result.destroyed) {
-                emitPerPlayer(result.room, 'ROOM_UPDATED', v => v);
-            }
+        const result = roomManager.leaveRoom(session.gameType, session.roomId, playerId);
+        playerSessions.delete(playerId);
+        const compositeRoomId = `${session.gameType}:${session.roomId}`;
+        socket.leave(compositeRoomId);
 
-            const playerRooms = roomManager.findRoomsByPlayerId(playerId);
-            socket.emit('ACTIVE_ROOMS_INFO', playerRooms.map(r => viewRoomForPlayer(r, playerId)));
+        if (result && !result.destroyed) {
+            emitPerPlayer(result.room, 'ROOM_UPDATED', v => v);
         }
+
+        const playerRooms = roomManager.findRoomsByPlayerId(playerId);
+        socket.emit('ACTIVE_ROOMS_INFO', playerRooms.map(r => viewRoomForPlayer(r, playerId)));
     });
 
     socket.on('disconnect', () => {
-        const session = socketToSession.get(socket.id);
-        if (session) {
-            const room = roomManager.markPlayerOffline(session.gameType, session.roomId, playerId);
-            socketToSession.delete(socket.id);
+        const session = playerSessions.get(playerId);
+        if (!session) return;
+        // Stale-socket guard: a late disconnect from a superseded socket (the
+        // player already rejoined on a newer socket) must NOT flip the live
+        // player offline. Only act if this socket IS the player's current one.
+        if (session.socketId !== socket.id) return;
 
-            if (room) {
-                emitPerPlayer(room, 'ROOM_UPDATED', v => v);
-            }
+        const room = roomManager.markPlayerOffline(session.gameType, session.roomId, playerId);
+        playerSessions.delete(playerId);
+
+        if (room) {
+            emitPerPlayer(room, 'ROOM_UPDATED', v => v);
         }
     });
 });

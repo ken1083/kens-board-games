@@ -62,6 +62,17 @@ This file tracks fixed issues (with the PR that closed each) and remaining work,
 
 24. **[M7] Server migrated to ESM** — `platform/server/package.json` now has `"type": "module"`. All server `.js` files use `import`/`export`. `shared/game-registry.js` is loaded as a static import (no more `await import()` in `RoomManager.initialize` and `GameDispatcher.initialize`). `__dirname` is reconstructed from `import.meta.url` where needed; the self-start branch at the bottom of `index.js` switched from `require.main === module` to `import.meta.url === pathToFileURL(process.argv[1]).href`. New CJS bootstrap `platform/server/src/start.cjs` is the entry point for `npm start` / `npm run dev` / `npm run start:lan` — it registers the `MODULE_NOT_FOUND` hint *before* dynamically importing `index.js`, because ESM static imports are hoisted above any in-file top-level code (an in-file `process.on` would register too late to catch import-time failures). Engine dynamic imports now use `pathToFileURL(...)` so Windows drive letters produce valid `file:///D:/...` URLs. All 182 tests still pass.
 
+25. **[M1] Session resilience — refresh + auto-reconnect + duplicate-tab** *(closes the previously-reverted M1; landed on branch `claude/friendly-solomon-e5a50d`)*
+
+    **Two prongs.** The prior diagnosis was correct on both halves: the orphan-socket problem AND the late-disconnect-flips-live-player-offline problem had to be fixed together, and the fix had to survive Socket.io's silent auto-reconnect.
+
+    - **Server:** `socketToSession` (keyed by ephemeral `socket.id`) was replaced with `playerSessions` (keyed by stable `playerId`) in `platform/server/src/index.js`. Every action handler now resolves the session via `playerSessions.get(playerId)`. The stored `socketId` is used only for a stale-socket guard in `disconnect` and `LEAVE_ROOM`: both early-return if `session.socketId !== socket.id` — so a late disconnect from a superseded socket cannot clobber the live session.
+    - **Client:** `platform/web/src/core/services/socket.js` now registers a `socket.on('connect', ...)` listener that re-emits `REJOIN_ROOM` using a module-level `lastRoomContext`. `Room.jsx` and `useGameState.js` set/clear that context on mount/unmount. This closes the auto-reconnect gap that survived the previous attempt.
+    - **Duplicate-tab takeover:** Server-side `notifyTakeover(playerId, socket)` emits `SESSION_TAKEOVER` to a superseded socket only when that socket is still connected (refresh path is unaffected). On the client, `isInactiveTab` is set on receipt and gates the `connect` listener so the inactive tab cannot ping-pong the session back. A new `InactiveTabOverlay` component is mounted on Room and Game pages and shown when `useTabActive()` returns false. Recovery buttons: `window.location.reload()` (this tab becomes active again, the other gets the overlay) or `window.close()`.
+    - **Tests:** Four new integration tests in `platform/server/src/index.integration.test.mjs` cover (a) refresh restores session, (b) late-disconnect preserves online, (c) duplicate-tab emits TAKEOVER, (d) refresh path does NOT emit TAKEOVER. Total: 186 passing.
+
+    See `docs/superpowers/specs/2026-05-18-room-session-resilience-design.md` and `docs/superpowers/specs/2026-05-18-duplicate-tab-takeover-design.md` for the full design rationale.
+
 ---
 
 # 🟠 High Priority — Remaining
@@ -78,19 +89,7 @@ This file tracks fixed issues (with the PR that closed each) and remaining work,
 
 2. **Room password option** — 让房主在创建房间的时候选择是否需要密码加入房间。If yes, set password before creation; other players prompted on join. *(Original "Medium 2".)*
 
-3. **[M1] Stale-socket cleanup on rejoin** *(reopened — initial fix reverted 2026-05-18)*
-   When the same `playerId` rebinds to a new socket (refresh, duplicate tab, mobile resume), the old socket can become orphaned. Two failure modes observed:
-   - **Duplicate-tab**: old tab keeps its socket, but the player's `socketId` in the room is now the new tab's. Any action from the old tab fails the `socketToSession` lookup and returns `"❌ 未连接到房间"`. When old tab's user navigates away, only "leave + rejoin" recovers it (because Room.jsx's mount-time `REJOIN_ROOM` is the only thing that re-establishes the session — there is no `connect`-event hook re-firing it).
-   - **Refresh**: old socket's disconnect runs before/around the new socket's REJOIN_ROOM. Even after `rejoinRoom` flips `online=true`, the player appears stuck offline in the UI.
-
-   **First attempt (reverted)**: added `cleanupStaleSocket(prev, new)` that wiped the old session and `socket.disconnect(true)`d the old socket; added a `player.socketId !== socket.id` guard in the disconnect handler. Server-side integration tests passed (both timing orderings), but real-browser reproduction still showed the bug. Two reasons it didn't help and a hint at the real root cause:
-   - **Socket.io client auto-reconnects** by default. When the server force-disconnected the old tab, that tab's client opened a fresh socket *with the same `playerId`* but **no React-side `REJOIN_ROOM` re-emit**, so it ended up session-less in `socketToSession` — same zombie state, slightly different shape.
-   - The actual fix likely needs to live on the **client**: register a `socket.on('connect', ...)` handler that re-fires `REJOIN_ROOM` on every (re-)connection, not only on Room.jsx mount. Game pages use `useGameState.js` which also fires REJOIN_ROOM once on mount; same gap.
-   - StrictMode in `main.jsx` doubles the useEffect on mount, which may also be involved in the refresh symptom (double-emit + cleanup-between window). Worth confirming with the dev tools panel before pinning blame.
-
-   **Server-side context preserved** for the next attempt: `RoomManager.rejoinRoom` *does* correctly set `online=true` / `offlineSince=null` (`RoomManager.js:170-176`). `markPlayerOffline` (`RoomManager.js:180-190`) looks up by `playerId` not `socketId` — that's part of why a late old-socket disconnect can flip the LIVE player offline. Any future fix needs to address both halves (orphan socket can't act + late-disconnect-flips-live-player-offline) AND survive Socket.io's auto-reconnect.
-
-4. **[M6] No `express.json()` body-size limit** — Non-issue today (no REST endpoints accept bodies) but worth setting before adding any REST API.
+3. **[M6] No `express.json()` body-size limit** — Non-issue today (no REST endpoints accept bodies) but worth setting before adding any REST API.
 
 ---
 

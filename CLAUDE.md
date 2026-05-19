@@ -140,6 +140,16 @@ Used in `createRoom`, `joinRoom`, `renamePlayer`. Do not bypass this.
 
 Cleanup must call `socket.off(event, namedFunction)` with the same handler reference. Calling `socket.off(event)` with no handler **kills all listeners** for that event across all components (critical bug in PR #4).
 
+### Session Lifecycle (Refresh / Auto-Reconnect / Duplicate-Tab)
+
+**`playerSessions` is keyed by `playerId` (stable), not `socket.id` (ephemeral).** In `platform/server/src/index.js`, the map is `playerId → { gameType, roomId, socketId }`. Every action handler resolves the session via `playerSessions.get(playerId)`. The stored `socketId` exists only for the stale-socket guard — never use it as a lookup key.
+
+**Stale-socket guard in `disconnect` and `LEAVE_ROOM`.** Both handlers compare `session.socketId !== socket.id` and skip if they don't match. A late `disconnect` from a superseded socket (refresh race, duplicate-tab takeover) must never clobber a live session. Any new handler that *removes* a session must apply the same guard.
+
+**Client re-emits `REJOIN_ROOM` on every (re)connect.** `platform/web/src/core/services/socket.js` registers a `socket.on('connect', ...)` listener that re-emits REJOIN_ROOM using `lastRoomContext`. Mount-time emit alone misses the Socket.io auto-reconnect path. Any new page that holds an active session must call `setLastRoomContext({ roomId, gameId })` on mount and `clearLastRoomContext()` on unmount.
+
+**Duplicate-tab takeover (`SESSION_TAKEOVER`).** `notifyTakeover(playerId, socket)` in `index.js` emits `SESSION_TAKEOVER` to a superseded socket *only if that socket is still connected* (refresh path: old socket already gone → no-op). It's called from all three session-write sites: both branches of `JOIN_OR_CREATE_ROOM` and the `REJOIN_ROOM` success branch, immediately before `playerSessions.set`. On the client, the TAKEOVER listener sets `isInactiveTab = true`, which gates the `connect` listener so the inactive tab cannot ping-pong the session back. `InactiveTabOverlay` is mounted on Room and Game pages and rendered when `useTabActive()` returns false. New session-bearing pages must mount the overlay too.
+
 ### Vite Path Aliases
 
 The frontend `vite.config.js` aliases games and shared code:

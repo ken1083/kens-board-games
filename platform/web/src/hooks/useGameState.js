@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef } from 'react';
-import { socket } from '@services/socket';
+import { socket, setLastRoomContext, clearLastRoomContext } from '@services/socket';
 
 export function useGameState({
     roomId,
@@ -61,6 +61,7 @@ export function useGameState({
 
         if (!socket.connected) socket.connect();
         socket.emit('REJOIN_ROOM', { roomId: roomId?.trim().toUpperCase(), gameId });
+        setLastRoomContext({ roomId: roomId?.trim().toUpperCase(), gameId });
 
         return () => {
             socket.off('GAME_STATE_UPDATED', handleUpdate);
@@ -68,6 +69,7 @@ export function useGameState({
             socket.off('GAME_ERROR', handleError);
             socket.off('NEW_CHAT_MESSAGE', handleChat);
             socket.off('FORCE_BACK_TO_ROOM', handleForceBack);
+            clearLastRoomContext();
         };
     }, [roomId, gameId, onBackToLobby, onBackToRoom]);
 
