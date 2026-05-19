@@ -15,6 +15,35 @@ export function PlayerAction({ gameState, playerId, isMyTurn, currentPlayer, inG
         }
     }, [gameState.phase, setTempAssamDir]);
 
+    // Active player's upcoming rug color — shown across all turn phases
+    const renderRugPreview = () => {
+        const currentRugColor = currentPlayer?.currentRugColor;
+        if (!isMyTurn || !currentRugColor || !THEME.rugAssets[currentRugColor]) return null;
+        return (
+            <div className="flex items-center gap-2 animate-in fade-in slide-in-from-bottom-2">
+                <span className="text-[10px] font-black text-amber-800/40 uppercase tracking-widest">铺设颜色</span>
+                <div className="w-12 h-6 rounded shadow-md overflow-hidden flex flex-shrink-0 gap-0">
+                    <div
+                        className="w-1/2 h-full"
+                        style={{
+                            backgroundImage: `url('${THEME.rugAssets[currentRugColor]}')`,
+                            backgroundSize: '100% 100%',
+                            transform: 'rotate(-90deg)'
+                        }}
+                    />
+                    <div
+                        className="w-1/2 h-full -ml-[0.5px]"
+                        style={{
+                            backgroundImage: `url('${THEME.rugAssets[currentRugColor]}')`,
+                            backgroundSize: '100% 100%',
+                            transform: 'rotate(90deg)'
+                        }}
+                    />
+                </div>
+            </div>
+        );
+    };
+
     // ==========================================
     // Phase 1: Turn Assam
     // ==========================================
@@ -30,6 +59,7 @@ export function PlayerAction({ gameState, playerId, isMyTurn, currentPlayer, inG
 
         return (
             <div className="flex flex-col items-center justify-center space-y-3">
+                {renderRugPreview()}
                 <div className="text-amber-900 font-bold text-md sm:text-lg px-4 py-0 sm:py-1 rounded-xl">
                     {currentPlayer.name}, 请选择阿萨姆的移动方向
                 </div>
@@ -140,7 +170,8 @@ export function PlayerAction({ gameState, playerId, isMyTurn, currentPlayer, inG
                 <div className="flex-shrink-0 mt-[-65px] sm:mt-0">
                     {renderDice()}
                 </div>
-                <div className="flex flex-col items-center justify-center flex-grow p-0">
+                <div className="flex flex-col items-center justify-center flex-grow p-0 gap-2">
+                    {renderRugPreview()}
                     <div className="text-red-900 font-bold text-sm sm:text-base md:text-lg mb-0 sm:mb-4 px-6 py-3 rounded-xl text-center">
                         {gameState.message.split('\n').map((line, index) => (
                             <div key={index}>{line}</div>
@@ -176,7 +207,6 @@ export function PlayerAction({ gameState, playerId, isMyTurn, currentPlayer, inG
         if (!isMyTurn || gameState.phase !== GAME_PHASES.PLACE_RUG) return null;
 
         const selectedCount = Array.isArray(inGameSelection) ? inGameSelection.length : 0;
-        const currentRugColor = currentPlayer?.currentRugColor;
 
         return (
             <div className="flex flex-row w-full items-center justify-between px-4 sm:px-6 gap-2 sm:gap-4">
@@ -186,30 +216,7 @@ export function PlayerAction({ gameState, playerId, isMyTurn, currentPlayer, inG
                 </div>
 
                 <div className="flex flex-col items-center justify-center flex-grow p-2 sm:p-4 gap-3">
-                    {/* Next Rug Preview */}
-                    {currentRugColor && THEME.rugAssets[currentRugColor] && (
-                        <div className="flex items-center gap-2 animate-in fade-in slide-in-from-bottom-2">
-                            <span className="text-[10px] font-black text-amber-800/40 uppercase tracking-widest">铺设颜色</span>
-                            <div className="w-12 h-6 rounded shadow-md overflow-hidden flex flex-shrink-0 gap-0">
-                                <div
-                                    className="w-1/2 h-full"
-                                    style={{
-                                        backgroundImage: `url('${THEME.rugAssets[currentRugColor]}')`,
-                                        backgroundSize: '100% 100%',
-                                        transform: 'rotate(-90deg)'
-                                    }}
-                                />
-                                <div
-                                    className="w-1/2 h-full -ml-[0.5px]"
-                                    style={{
-                                        backgroundImage: `url('${THEME.rugAssets[currentRugColor]}')`,
-                                        backgroundSize: '100% 100%',
-                                        transform: 'rotate(90deg)'
-                                    }}
-                                />
-                            </div>
-                        </div>
-                    )}
+                    {renderRugPreview()}
 
                     <div className="text-amber-900 font-bold text-md sm:text-lg mb-2 px-4 rounded-xl text-center">
                         {selectedCount === 0 && "请在棋盘上选择开始位置"}
@@ -241,7 +248,12 @@ export function PlayerAction({ gameState, playerId, isMyTurn, currentPlayer, inG
             <div className="absolute inset-0 opacity-20 mix-blend-multiply bg-[url('data:image/svg+xml,%3Csvg viewBox=%220 0 200 200%22 xmlns=%22http://www.w3.org/2000/svg%22%3E%3Cfilter id=%22n%22%3E%3CfeTurbulence type=%22fractalNoise%22 baseFrequency=%220.3%22 numOctaves=%222%22/%3E%3C/filter%3E%3Crect width=%22100%25%22 height=%22100%25%22 filter=%22url(%23n)%22/%3E%3C/svg%3E')]"></div>
 
             <div className="relative z-10 w-full flex flex-col items-center pointer-events-auto h-auto py-6 px-4">
-                {gameState.phase === GAME_PHASES.MOVE_ASSAM_ROLL && renderDice()}
+                {gameState.phase === GAME_PHASES.MOVE_ASSAM_ROLL && (
+                    <div className="flex flex-col items-center gap-3">
+                        {renderRugPreview()}
+                        {renderDice()}
+                    </div>
+                )}
                 {gameState.phase === GAME_PHASES.MOVE_ASSAM_TURN && isMyTurn ? renderTurnActions() : null}
                 {gameState.phase === GAME_PHASES.PAY_TAX && isMyTurn ? renderPayTaxActions() : null}
                 {gameState.phase === GAME_PHASES.PLACE_RUG && isMyTurn ? renderPlaceRugActions() : null}
