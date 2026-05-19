@@ -31,3 +31,13 @@ export const socket = io(SERVER_URL, {
   autoConnect: true,
   auth: { playerId: getPlayerId() }
 });
+
+const LAST_ROOM_CONTEXT_KEY = 'lastRoomContext';
+
+export function setLastRoomContext(context) {
+  localStorage.setItem(LAST_ROOM_CONTEXT_KEY, JSON.stringify(context));
+}
+
+export function clearLastRoomContext() {
+  localStorage.removeItem(LAST_ROOM_CONTEXT_KEY);
+}

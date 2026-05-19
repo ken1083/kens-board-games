@@ -433,7 +433,7 @@ async function start(port = process.env.PORT || 3000) {
     // 默认阈值 24h、扫描间隔 1h — 友好对待长会话（朋友局开几个小时是正常）。
     // 测试或本地调试可通过 env var 缩短。
     const threshold = Number(process.env.ROOM_OFFLINE_TIMEOUT_MS) || 24 * 60 * 60 * 1000;
-    const interval  = Number(process.env.ROOM_SWEEP_INTERVAL_MS)  || 60 * 60 * 1000;
+    const interval = Number(process.env.ROOM_SWEEP_INTERVAL_MS) || 60 * 60 * 1000;
     sweepIntervalHandle = setInterval(() => {
         const destroyed = roomManager.sweepInactiveRooms(threshold);
         if (destroyed.length > 0) {

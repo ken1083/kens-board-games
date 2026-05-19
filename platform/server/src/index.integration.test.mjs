@@ -410,3 +410,29 @@ describe('C5: Marrakech rugInventory redaction at the wire', () => {
         }
     });
 });
+
+// ═════════════════════════════════════════════════════════════════════════
+// Session resilience — duplicate tabs & reconnect handling
+// ═════════════════════════════════════════════════════════════════════════
+describe('Session resilience: refresh keeps player connected', () => {
+    it('a second socket with the same playerId triggers SESSION_TAKEOVER on the first', async () => {
+        // socketA: first connection joins a room.
+        const a = await connect('pZ');
+        const createResp = await joinRoom(a, {
+            roomId: null, playerName: 'Z', gameType: 'battle_line'
+        });
+        expect(createResp.success).toBe(true);
+        const roomId = createResp.room.id;
+
+        // Listen for SESSION_TAKEOVER on socketA BEFORE socketB rejoins so
+        // we don't miss the event.
+        const takeoverOnA = waitFor(a, 'SESSION_TAKEOVER', 2000);
+
+        // socketB: open a "second tab" — same playerId, NOT disconnecting A.
+        const b = await connect('pZ');
+        b.emit('REJOIN_ROOM', { roomId, gameId: 'battle_line' });
+
+        // socketA must receive SESSION_TAKEOVER.
+        await takeoverOnA;
+    });
+});
