@@ -4,7 +4,9 @@
  * 职责：
  * 1. 创建Socket.io客户端实例
  * 2. 配置服务器连接地址（开发environment vs 生产environment）
- * 3. 导出socket实例供整个应用使用
+ * 3. 管理房间上下文（用于重连后重新加入房间）
+ * 4. 管理不活跃标签页状态（多标签页取代）
+ * 5. 导出socket实例供整个应用使用
  *
  * Preview 模式（仅开发使用）：
  *   通过 setPreviewMode(true) 启用后，所有 socket.emit(...) 调用变为 no-op。
@@ -43,4 +45,45 @@ export function setPreviewMode(value) {
 
 export function isPreviewMode() {
     return _previewMode;
+}
+
+// ─── Last room context: auto-rejoin on reconnect ──────────────────────────────
+// When the client reconnects (refresh, network blip, etc), we re-emit REJOIN_ROOM
+// using the lastRoomContext to restore the session.
+
+let _lastRoomContext = null;
+
+export function setLastRoomContext(context) {
+    _lastRoomContext = context;
+}
+
+export function clearLastRoomContext() {
+    _lastRoomContext = null;
+}
+
+socket.on('connect', () => {
+    if (_lastRoomContext && !_previewMode) {
+        socket.emit('REJOIN_ROOM', _lastRoomContext);
+    }
+});
+
+// ─── Inactive tab state: SESSION_TAKEOVER listener ───────────────────────────
+// When a newer tab takes over the session, this tab marks itself inactive and
+// does not ping-pong the session back via reconnect listeners.
+
+let _isInactiveTab = false;
+const _inactiveTabSubscribers = new Set();
+
+socket.on('SESSION_TAKEOVER', () => {
+    _isInactiveTab = true;
+    _inactiveTabSubscribers.forEach(cb => cb(true));
+});
+
+export function isInactiveTabActive() {
+    return _isInactiveTab;
+}
+
+export function subscribeInactiveTab(callback) {
+    _inactiveTabSubscribers.add(callback);
+    return () => _inactiveTabSubscribers.delete(callback);
 }

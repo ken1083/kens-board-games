@@ -22,9 +22,9 @@ This file tracks fixed issues (with the PR that closed each) and remaining work,
 
 2. **Room password option** — 让房主在创建房间的时候选择是否需要密码加入房间。If yes, set password before creation; other players prompted on join. *(Original "Medium 2".)*
 
-3. **[M6] No `express.json()` body-size limit** — Non-issue today (no REST endpoints accept bodies) but worth setting before adding any REST API.
+3. **No `express.json()` body-size limit** — Non-issue today (no REST endpoints accept bodies) but worth setting before adding any REST API.
 
-5. **Marrakech current rug color statement in play area during choosing assam direction**
+4. **Marrakech current rug color statement in play area during choosing assam direction**
 ---
 
 # 🔵 Low Priority — Remaining
