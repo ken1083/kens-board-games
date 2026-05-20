@@ -19,9 +19,7 @@
 import { Suspense, lazy, useEffect } from 'react';
 import { getGameRegistry, getEnabledGames } from '@shared/game-registry';
 import { useParams, useLocation, useNavigate } from 'react-router-dom';
-import { socket } from '../core/services/socket';
-import InactiveTabOverlay from '../components/InactiveTabOverlay';
-import { useTabActive } from '@hooks/useTabActive';
+import { socket, setPreviewMode } from '../core/services/socket';
 
 const LoadingScreen = () => (
     <div className="min-h-screen flex items-center justify-center bg-neutral-100">
@@ -51,13 +49,22 @@ export default function Game() {
     const { gameId, roomId } = useParams();
     const location = useLocation();
     const navigate = useNavigate();
-    const isTabActive = useTabActive();
 
     const gameDef = getEnabledGames().find(g => g.id === gameId);
 
-    // Initial state injected from Room.jsx navigation
+    // Initial state injected from Room.jsx navigation (or DevPreviewPanel for previews)
     const initialGameState = location.state?.gameState;
     const initialRoomData = location.state?.room;
+    const isPreview = !!location.state?.preview;
+
+    // Preview mode toggle (dev only): swallow all socket.emit calls so the server
+    // never sees REJOIN_ROOM, GAME_ACTION, etc. from this preview session.
+    // Active for the lifetime of the Game route — cleared on unmount or when the
+    // user navigates away (e.g., back to lobby, into a real room).
+    useEffect(() => {
+        setPreviewMode(isPreview);
+        return () => setPreviewMode(false);
+    }, [isPreview]);
 
     // 1. 验证游戏定义是否存在
     if (!gameDef) {
@@ -73,7 +80,7 @@ export default function Game() {
     // 2. 从注册表获取游戏配置
     const gameRegistry = getGameRegistry(gameDef.id);
     if (!gameRegistry || !gameRegistry.enabled) {
-        return <ErrorScreen onBackToLobby={onBackToLobby} />;
+        return <ErrorScreen onBackToLobby={() => navigate('/')} />;
     }
 
     // 3. 动态导入游戏组件
@@ -82,17 +89,15 @@ export default function Game() {
 
     // 4. 使用 Suspense 包装，提供加载和错误界面
     return (
-        <>
-            {!isTabActive && <InactiveTabOverlay />}
-            <Suspense fallback={<LoadingScreen />}>
-                <GameComponent
-                    gameDef={gameDef}
-                    initialRoomData={initialRoomData}
-                    initialGameState={initialGameState}
-                    onBackToLobby={() => navigate('/')}
-                    onBackToRoom={() => navigate(`/${gameId}/${roomId}`)}
-                />
-            </Suspense>
-        </>
+        <Suspense fallback={<LoadingScreen />}>
+            <GameComponent
+                gameDef={gameDef}
+                initialRoomData={initialRoomData}
+                initialGameState={initialGameState}
+                previewMode={isPreview}
+                onBackToLobby={() => navigate('/')}
+                onBackToRoom={() => navigate(`/${gameId}/${roomId}`)}
+            />
+        </Suspense>
     );
 }
