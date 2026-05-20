@@ -35,15 +35,57 @@ export const DEV_CARDS = {
     MONOPOLY: 'MONOPOLY'                // 垄断卡
 };
 
-// 游戏阶段(Phase)定义
+// ─────────────────────────────────────────────────────────────────────────
+// 游戏阶段 (Phase) — 引擎状态机
+// ─────────────────────────────────────────────────────────────────────────
+//
+// 主流程：
+//   SETUP_ROUND_1 → SETUP_ROUND_2 → TURN_START → MAIN_PHASE → END_TURN
+//                                          ↑                      ↓
+//                                          └── (next player) ─────┘
+//
+// 打断帧（interrupt frames）—— 由 7 点骰、骑士、或发展卡触发：
+//   ANY_PHASE ──(roll=7 或 play Knight)──> WAIT_DISCARD → MOVE_ROBBER → (return)
+//   MAIN_PHASE ──(play Road Building)────> ROAD_BUILDING → (return to MAIN_PHASE)
+//
+// 引擎在 gameState 中维护一个 `phaseStack`：进入打断时 push 当前 phase，
+// 打断结束时 pop 回上一个 phase。
+//
+// END_GAME 是终态，不可退出。
+
 export const PHASES = {
-    SETUP_ROUND_1: 'SETUP_ROUND_1',     // 第一轮起始布置位置
-    SETUP_ROUND_2: 'SETUP_ROUND_2',     // 第二轮逆序布置位置及首发资源发放
-    TURN_START: 'TURN_START',           // 回合初始阶段（在此阶段掷骰或释放特定发展卡）
-    WAIT_DISCARD: 'WAIT_DISCARD',       // 等待被强盗波及超卡的玩家完成弃牌动作
-    ROBBER_MOVE: 'ROBBER_MOVE',         // 掷出7或打出骑士卡后移动强盗点位阶段
-    MAIN_PHASE: 'MAIN_PHASE',           // 玩家主控阶段：建造、交易、兑换
-    END_GAME: 'END_GAME'                // 游戏结算
+    // ── 开局 ────────────────────────────────────────────────────────────
+    SETUP_ROUND_1: 'SETUP_ROUND_1',   // 正序：每人放第 1 个村庄 + 1 条路
+    SETUP_ROUND_2: 'SETUP_ROUND_2',   // 逆序：每人放第 2 个村庄 + 1 条路；按相邻 hex 发资源
+
+    // ── 正常回合 ────────────────────────────────────────────────────────
+    TURN_START: 'TURN_START',         // 掷骰前：可出 1 张骑士；然后必须掷骰
+    MAIN_PHASE: 'MAIN_PHASE',         // 掷骰后：建造 / 交易 / 买卡 / 出卡 / 结束回合
+
+    // ── 打断帧 ──────────────────────────────────────────────────────────
+    WAIT_DISCARD: 'WAIT_DISCARD',     // 骰出 7：手牌 > 7 的所有玩家并行弃 ⌊一半⌋
+    MOVE_ROBBER: 'MOVE_ROBBER',       // 弃牌完成或骑士触发：当前玩家移动强盗 + 偷牌
+    ROAD_BUILDING: 'ROAD_BUILDING',   // 修路卡：当前玩家依次放 0-2 条免费道路
+
+    // ── 终态 ────────────────────────────────────────────────────────────
+    END_GAME: 'END_GAME'              // 某玩家在自己回合内达到 10 VP
+};
+
+// 每个阶段允许的合法 action 列表（用于 processAction 入口校验）
+export const PHASE_ACTIONS = {
+    [PHASES.SETUP_ROUND_1]: ['PLACE_SETTLEMENT', 'PLACE_ROAD'],
+    [PHASES.SETUP_ROUND_2]: ['PLACE_SETTLEMENT', 'PLACE_ROAD'],
+    [PHASES.TURN_START]: ['ROLL_DICE', 'PLAY_DEV_CARD'],     // PLAY_DEV_CARD 仅限 KNIGHT
+    [PHASES.MAIN_PHASE]: [
+        'BUILD_ROAD', 'BUILD_SETTLEMENT', 'BUILD_CITY',
+        'BUY_DEV_CARD', 'PLAY_DEV_CARD',
+        'PROPOSE_TRADE', 'RESPOND_TRADE', 'TRADE_WITH_BANK',
+        'END_TURN'
+    ],
+    [PHASES.WAIT_DISCARD]: ['DISCARD_CARDS'],
+    [PHASES.MOVE_ROBBER]: ['MOVE_ROBBER'],
+    [PHASES.ROAD_BUILDING]: ['BUILD_ROAD'],                  // 但本阶段免费、不扣资源
+    [PHASES.END_GAME]: []
 };
 
 // 港口类型 (Trade Ports)
@@ -74,8 +116,17 @@ export const ACTIONS = {
 
 // 数据常数
 export const CONSTANTS = {
-    VP_TO_WIN: 10,                 // 获胜所需总分
+    // 获胜所需总分 —— 按玩家数差异化：
+    //   2 人变体（VP_TO_WIN=15）补偿对手数量少、骰子产出更集中的优势；
+    //   3-4 人为官方标准 10 分。
+    VP_TO_WIN: { 2: 15, 3: 10, 4: 10 },
+
     MAX_CARDS_BEFORE_DISCARD: 7,   // 触发弃牌惩罚的最大手牌数限值
     LONGEST_ROAD_MIN: 5,           // 获取最长道路的基础长度需求
     LARGEST_ARMY_MIN: 3            // 获取最大骑士团的基础卡牌使用需求
 };
+
+// 便捷函数：根据玩家数取胜利点目标
+export function getVpToWin(playerCount) {
+    return CONSTANTS.VP_TO_WIN[playerCount] ?? 10;
+}
