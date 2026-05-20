@@ -840,12 +840,12 @@ export default function BattleLineBoard({ gameDef, initialRoomData, initialGameS
                                                                             : scoutAction?.step === 'RETURNING_SECOND'
                                                                                 ? scoutReturnIdx !== null ? '确认放回（2/2）' : '请选择第 2 张'
                                                                                 : gameState.subPhase === 'CLAIMING'
-                                                                                ? '结束回合'
-                                                                                : gameState.subPhase === 'DRAWING'
-                                                                                    ? '确认抽牌'
-                                                                                    : (selectedCardIdx !== null && myPlayer?.hand?.[selectedCardIdx]?.type === TACTICS_TYPES.GUILE)
-                                                                                        ? '确认使用'
-                                                                                        : '确认摆放'}
+                                                                                    ? '结束回合'
+                                                                                    : gameState.subPhase === 'DRAWING'
+                                                                                        ? '确认抽牌'
+                                                                                        : (selectedCardIdx !== null && myPlayer?.hand?.[selectedCardIdx]?.type === TACTICS_TYPES.GUILE)
+                                                                                            ? '确认使用'
+                                                                                            : '确认摆放'}
                                 </button>
 
                                 <div className="text-[12px] font-bold uppercase tracking-[0.12em] wine-text title-font min-h-[3em] text-center leading-relaxed max-w-[280px]">
