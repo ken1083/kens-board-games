@@ -1,26 +1,308 @@
-# Catan (卡坦岛) Game Design & Plan
+# Catan (卡坦岛) — 实施计划
 
-## 1. 架构目标
-- 基础系统：基于现有联机的棋盘框架，纯后端驱动状态机同步至所有客户端。
-- 坐标引擎：基于原生 Hex 六边形的三轴（Cube / Axial）坐标系统及其交点寻址计算，以纯原生的 SVG `viewBox` 及 CSS 进行画面渲染。
-- 美术资产：不套用极简 Emoji，由 AI 在工作流中按步完成具体材质图案的绘制与生成植入。
-- 异步终端控制栈：对应复杂的“强盗惩罚/所有人丢弃行动”或“一对多交易询盘”，后端引人类似于打断帧的栈机制。
+> 本文件只列任务清单与每个任务的目标 / 范围 / 触达的文件。
+> 具体设计细节（数据结构、算法、UI 交互）留到对应 phase 启动时再讨论。
 
-## 2. 工程规划
+---
 
-### 第一阶段（当前阶段）
-- 初始化构建 `games/catan` 并搭建共用 `constants.js`（含材料、费用、卡牌定案）。
+## 0. 架构总则（贯穿所有任务）
 
-### 第二阶段
-- 生成资源图片 (木/农田/山林/开发卡等 UI elements)。
-- 配置并注册 `gameSpec.json`。
+- 纯后端驱动状态机；前端只渲染 `gameState` 并发 `sendAction`。
+- 六边形坐标采用 axial `(q, r)`，顶点 / 边用 `(q, r, idx)` 三元组寻址。
+- 隐藏信息（手牌、发展卡、发展卡牌堆）由 `GameDispatcher.getStateForPlayer` 在广播前过滤。
+- 异步打断（弃牌 / 交易询盘）使用阶段栈机制 —— 老阶段挂起，处理完再返回。
+- 美术资产全部使用 inline SVG，不引入 PNG / Emoji。
 
-### 第三阶段（核心后端解析）
-- 书写后端的开局随机地图算法及其校验。
-- 实现距离计算(邻角校验)、最长路动态重测逻辑。
-- 打通发牌器和建设操作校验。
+---
 
-### 第四阶段（界面连接与测试）
-- 基于 SVG 打造渲染层。
-- 连接前端 `ActionPanel` 以发起动作 (ROLL / BUILD / TRADE / PORT)。
-- 测试核心联机流转。
+## 1. 当前进度盘点
+
+- ✅ `gameSpec.json` —— 2-4 人，CLASSIC 模式
+- ✅ `shared/constants.js` —— 资源 / 费用 / 发展卡 / phase 状态机（含 `PHASE_ACTIONS` 白名单 + `phaseStack` 打断帧模型）
+- ✅ `shared/rules.js` —— 12 章节完整规则，含 2 人变体（15 VP）说明，并使用 inline-token `{{wood}}` 等图标
+- ✅ `getVpToWin(playerCount)` —— 按玩家数返回胜利点目标（2 人 = 15 / 3-4 人 = 10）
+- ✅ 跨游戏共用：`platform/web/src/components/game/InlineGlyph.jsx` + `RulesPanel.jsx` 内联 SVG token 解析器
+- ✅ 前端 SVG 渲染层（地形 / 海面 / 港口 / 数字标记 / 4 种棋子 / 强盗）
+- ⚠️ `backend/engine.js` 仅有地图随机生成；`processAction` 为空
+- ❌ 引擎规则全部缺位
+- ❌ 前端交互层（落子提示 / 操作面板 / 弹窗）
+- ❌ 测试
+- ❌ 注册表中仍为 `enabled: false`（Phase 12 才开启）
+
+---
+
+## 2. Phase 列表
+
+每个 Phase 是一个独立可交付单元，按依赖顺序排列。
+启动每个 Phase 前请单独开会确认细节再动手。
+
+---
+
+### Phase 1 · 坐标与几何工具层
+
+**目标** 提供六边形坐标系下所有"邻接 / 包含 / 端点"查询的纯函数库，
+后续所有规则校验都建立在此之上。
+
+**范围**
+- 顶点 / 边的规范化（同一顶点最多被 3 个 hex 引用，需要统一表示）。
+- 顶点的相邻顶点、相邻边、所属 hex 集合。
+- 边的两端点、相邻边、所属 hex 集合。
+- 距离判定（"两个顶点之间至少隔一条边"用于建造距离规则）。
+
+**触达文件**
+- 新增 `games/catan/shared/hexGeometry.js`
+- 单元测试 `games/catan/shared/hexGeometry.test.js`（可选）
+
+**交付物** 一组纯函数 + 测试；不改 engine、不改前端。
+
+---
+
+### Phase 2 · 地图与港口生成器
+
+**目标** 给 `initializeGame` 一个能产出合法、平衡的初始棋盘的生成器。
+
+**范围**
+- 19 个陆地 hex 随机洗牌（地形 + 数字标记）。
+- 平衡约束：相邻 hex 不能同时是 6 / 8（红字）。
+- 9 个港口在外圈海面 hex 上的位置 + 类型分配（4 个 3:1 + 5 个 2:1）。
+- 强盗初始置于沙漠。
+
+**触达文件**
+- `games/catan/backend/engine.js`（替换现有 `generateMap`）
+- 可能拆出 `games/catan/backend/mapGenerator.js`
+
+**交付物** `initializeGame` 返回的 `gameState` 含完整的 `map / seaMap / ports / robberHex`，
+前端默认 fallback 数据可被服务端真值替代。
+
+---
+
+### Phase 3 · 开局摆放阶段（Setup）
+
+**目标** 实现 `SETUP_ROUND_1` / `SETUP_ROUND_2` 两阶段的摆放流程。
+
+**范围**
+- 蛇形顺序（正序 → 逆序）。
+- 村庄距离规则（任意两个村庄之间至少隔一条边）。
+- 道路必须连接到刚放的村庄。
+- 第 2 个村庄相邻 hex 各发 1 张资源（沙漠除外）。
+- 第二轮结束后 `phase` 切到 `TURN_START`。
+
+**触达文件**
+- `games/catan/backend/engine.js`：`processAction` 增加 `PLACE_SETTLEMENT` / `PLACE_ROAD` 在 setup 下的分支
+- 共享：`ACTIONS` 已存在，必要时补充
+
+**交付物** 三人 / 四人对局能完整跑完开局摆放，进入回合阶段。
+
+---
+
+### Phase 4 · 回合主循环（掷骰 + 产出 + 强盗链）
+
+**目标** 实现 `TURN_START → ROLL → (产出 | 强盗链) → MAIN_PHASE → END_TURN` 的完整骨架。
+
+**范围**
+- `ROLL_DICE`：2d6，非 7 时按 hex 产出资源。
+- 银行耗尽规则：若某资源不够分发给所有应得方，则该资源本轮都不发。
+- 7 的强盗链：
+  - `WAIT_DISCARD`：手牌 > 7 的玩家各自弃 ⌊一半⌋。
+  - `ROBBER_MOVE`：当前玩家移动强盗 + 选择性偷牌（相邻有建筑的对手随机一张）。
+- `END_TURN`：推进到下一玩家，清除回合内 flag。
+
+**触达文件**
+- `games/catan/backend/engine.js`：`processAction` 大幅扩张
+- `games/catan/shared/constants.js`：可能补一些事件 / 错误码
+
+**交付物** 跑得动一个不涉及建造、不涉及发展卡的"骰子 + 强盗"对局。
+
+---
+
+### Phase 5 · 建造（路 / 村 / 城）
+
+**目标** 三种建造动作的校验、扣资源、改 `gameState`、更新分数。
+
+**范围**
+- 费用校验、库存校验。
+- 道路的连通性 / 不可穿越敌村规则。
+- 村庄的距离规则 + 必须挨着自己道路。
+- 城市必须升级自己已有村庄；村庄归还库存。
+- 计分实时刷新。
+
+**触达文件**
+- `games/catan/backend/engine.js`
+
+**交付物** 能在 `MAIN_PHASE` 自由建造，胜利条件先用"村+城分数"判定（最长路 / 最大军团之后接入）。
+
+---
+
+### Phase 6 · 最长路（Longest Road）
+
+**目标** 在每次道路 / 村庄变化后重算最长路归属。
+
+**范围**
+- DFS / BFS 求每位玩家最长连续路径长度。
+- 敌方在你道路内部交点新建村庄会切断你的连续路 —— 计算时排除。
+- 归属规则：首位 ≥ 5 的玩家拿牌；后续严格更长才能抢走，平手不动。
+- 计 2 VP，触发胜利重检。
+
+**触达文件**
+- `games/catan/backend/engine.js`（接入到建造 / 摆放后的钩子）
+- 可能拆出 `games/catan/backend/longestRoad.js`
+
+**交付物** 含切断、转移、平手等 case 的稳定算法 + 测试。
+
+---
+
+### Phase 7 · 发展卡系统
+
+**目标** 25 张发展卡的购买、抽取、出牌、限制。
+
+**范围**
+- 牌堆：14 骑士 + 5 VP + 2 修路 + 2 丰收 + 2 垄断；初始洗牌。
+- `BUY_DEV_CARD`：扣资源、抽顶张、本回合不能出（VP 除外）。
+- `PLAY_DEV_CARD`：一回合最多 1 张非 VP。
+  - 骑士：等同强盗链。可以在掷骰前出。
+  - 修路：免费 2 段路。
+  - 丰收：选 2 张资源。
+  - 垄断：指定资源，所有对手交出该种。
+- 最大军团（≥ 3 张已出骑士）的归属与转移规则。
+- VP 卡终局结算计入。
+
+**触达文件**
+- `games/catan/backend/engine.js`
+- 可能拆出 `games/catan/backend/devCards.js`
+
+**交付物** 全套发展卡可玩；最大军团能正确转移。
+
+---
+
+### Phase 8 · 交易系统
+
+**目标** 玩家间交易 + 银行 / 港口交易。
+
+**范围**
+- `PROPOSE_TRADE`：当前玩家发起 give / want；可定向单人或广播。
+- `RESPOND_TRADE`：被询盘方接受 / 拒绝；先接受先成交（或可设计成允许还价）。
+- `TRADE_WITH_BANK`：4:1 默认；3:1 / 2:1 需检查港口归属（顶点上有自己的村 / 城）。
+- 7 点骰后的强盗链中禁用交易。
+
+**触达文件**
+- `games/catan/backend/engine.js`
+- 视情况拆出 `games/catan/backend/trade.js`
+
+**交付物** 三人 / 四人能用所有合法手段换牌。
+
+---
+
+### Phase 9 · 隐藏信息过滤
+
+**目标** 把所有应私密的字段挡在广播之外。
+
+**范围**
+- `players[*].resources` → 对手只见 `cardCount`。
+- `players[*].devCards` → 对手只见未出 / 已出骑士数。
+- `devDeck` → 对手只见 `length`。
+- `pendingTrade` → 仅参与方可见。
+- 集成测试覆盖：从对手视角抓 `gameState`，断言敏感字段被脱敏。
+
+**触达文件**
+- `platform/server/src/core/GameDispatcher.js`（`getStateForPlayer` 增加 catan 分支）
+- 或者在 `games/catan/backend/engine.js` 暴露一个 `filterStateForPlayer(state, viewerId)` 钩子
+
+**交付物** 在 `index.integration.test.mjs` 中加一组泄漏断言并全绿。
+
+---
+
+### Phase 10 · 前端交互层
+
+**目标** 让 `Board.jsx` 可点 + 提供完整操作面板。
+
+**范围**
+- 落子提示层：根据 `phase` 与当前玩家合法位置高亮顶点 / 边。
+- 操作面板：掷骰按钮、建造选择、买 / 出发展卡、结束回合。
+- 手牌区：自己看具体牌，他人看张数。
+- 交易弹窗：发起 / 应答 / 银行兑换。
+- 弃牌弹窗：手牌 > 7 时强制弹出。
+- 强盗移动 + 偷牌目标选择 UI。
+- 顶部 HUD：当前阶段 / 当前玩家 / 比分 / 胜者结算。
+
+**触达文件**
+- `games/catan/frontend/Board.jsx`（增加点击层）
+- 新增 `games/catan/frontend/components/ActionPanel.jsx`、`Hand.jsx`、`TradeModal.jsx`、`DiscardModal.jsx`、`RobberPicker.jsx`、`Hud.jsx` 等
+- `games/catan/frontend/components/Pieces.jsx`、`Tokens.jsx` 视需要补 hover / 选中态
+
+**交付物** 完整跑得动一局 3-4 人对局，UI 可达成所有合法操作。
+
+---
+
+### Phase 11 · 缺失美术资产
+
+**目标** 补齐尚未画的 SVG 资产。
+
+**范围**
+- 5 种资源卡正面 + 卡背（手牌 / 交易 UI 用，注意与 `InlineGlyph` 的小图标设计协调）。
+- 5 种发展卡正面 + 卡背。
+- 2 颗骰子的 1-6 面 + 投掷动画。
+- 落子提示 / hover / 选中 overlay。
+- "最长路 / 最大军团"奖章图标。
+
+**触达文件**
+- `games/catan/frontend/components/`（新增多个组件）
+
+**已完成（前置）**
+- `platform/web/src/components/game/InlineGlyph.jsx` 已有 11 个 token：5 种资源 + `road / settlement / city / robber / knight / vp / dice`。规则面板内的小图标已就位；此 Phase 只需补卡面、骰面、overlay 等大型资产。
+
+**交付物** 全游戏视觉自洽，无占位符。
+
+---
+
+### Phase 12 · 集成测试 + 上线
+
+**目标** 在 `platform/server/src/index.integration.test.mjs` 加入 catan 用例，
+并把游戏在注册表中开启。
+
+**范围**
+- 合成 registry 模式注入 catan 引擎。
+- 覆盖：开局摆放、骰子产出、强盗链、建造、最长路转移、发展卡、胜利。
+- 隐藏信息脱敏断言。
+- 修正 `gameSpec.json` 的 `minPlayers`（设 3 或额外设计 2 人变体）。
+- 在 `shared/game-registry.js` 把 `enabled` 改为 `true`。
+- 把 `shared/rules.js` 写满规则文案。
+
+**触达文件**
+- `platform/server/src/index.integration.test.mjs`
+- `games/catan/gameSpec.json`
+- `games/catan/shared/rules.js`
+- `shared/game-registry.js`
+
+**交付物** `npm test` 全绿，从大厅能看到 Catan 并能完整开局。
+
+---
+
+## 3. 依赖图
+
+```
+P1 几何
+ ↓
+P2 地图  →  P3 摆放
+              ↓
+            P4 主循环  →  P5 建造  →  P6 最长路
+                            ↓             ↓
+                         P7 发展卡   ←────┘
+                            ↓
+                         P8 交易
+                            ↓
+                         P9 过滤  →  P10 前端  →  P11 美术  →  P12 上线
+```
+
+P1 / P2 可并行起步；P10 / P11 可与后端 phase 部分并行；其他基本串行。
+
+---
+
+## 4. 启动单个 Phase 时再讨论的事
+
+- 数据结构细节（顶点 / 边怎么 key）。
+- 算法实现选择（最长路用 DFS 还是迭代）。
+- UI 交互细节（点哪里高亮什么）。
+- 错误码和 message 文案。
+- 是否拆子文件 / 子目录。
+
+每个 Phase 启动前先用一句话确认目标，再讨论上述细节。
