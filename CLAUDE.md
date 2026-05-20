@@ -85,7 +85,8 @@ games/[game-id]/
 │   └── engine.js              # Default export: class instance with initializeGame(players), processAction(gameState, socketId, action)
 └── frontend/
     ├── index.js               # Default export: React component
-    └── Board.jsx              # Actual game UI
+    ├── Board.jsx              # Actual game UI
+    └── previewState.js        # (optional) Dev preview scenarios — see DEV_PREVIEW.md
 ```
 
 ### Game Registration (shared/game-registry.js)
@@ -182,6 +183,7 @@ Use `logger.info()`, `logger.warn()`, `logger.error()`, `logger.debug()`.
 - **ESM everywhere**: Entire codebase uses ESM (`import`/`export`). `platform/server/package.json` has `"type": "module"`. The CJS bootstrap `platform/server/src/start.cjs` exists only to register a `MODULE_NOT_FOUND` hint before the ESM imports load (ESM imports are hoisted, so an in-file `process.on` would register too late).
 - **Room status flow**: `'lobby'` (players joining) → `'playing'` (game active) → `'closed'`
 - **Spectators**: Join as `seated: false`, can call `TAKE_SEAT` if seat available; `START_GAME` requires all seats filled
+- **Dev Preview Panel**: A dev-only (`import.meta.env.DEV`) panel in the Lobby that renders static mid-game snapshots for any game that provides `games/[id]/frontend/previewState.js`. Server is never contacted; `socket.emit` is globally no-op'd via `setPreviewMode()` in `platform/web/src/core/services/socket.js`. Auto-discovered via Vite eager glob in `platform/web/src/lib/previewRegistry.js`. See `DEV_PREVIEW.md` for full details.
 
 ## Common Workflows
 
@@ -199,6 +201,10 @@ If opponent's hidden data appears on their screen:
 1. Check if `gameState` filtering is happening in `GameDispatcher.getStateForPlayer()`
 2. Add the field to the redaction logic before broadcast
 3. Write a test in `index.integration.test.mjs` to prevent regression
+
+### Add Preview Scenarios to a Game
+
+Create `games/[game-id]/frontend/previewState.js` exporting `getPreviewScenarios({ A, B })`. The panel auto-discovers it on next dev server start. See `DEV_PREVIEW.md` for the full contract, enable/disable controls, and existing scenarios.
 
 ### Debug Socket Events
 
@@ -235,4 +241,4 @@ This file is **not automatically updated**. When should you refresh it?
 - Documented commands fail or have changed
 - The "Game Module Structure" no longer matches reality
 
-**Keep it in sync with:** `ADD_NEW_GAME.md` (if that changes, CLAUDE.md likely needs updating too)
+**Keep it in sync with:** `ADD_NEW_GAME.md`, `DEV_PREVIEW.md` (if those change, CLAUDE.md likely needs updating too)
