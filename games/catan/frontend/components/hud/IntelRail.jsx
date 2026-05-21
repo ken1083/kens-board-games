@@ -7,7 +7,7 @@
 
 import React from 'react';
 import { HUD_PALETTE, PLAYER_COLORS } from '../theme.js';
-import { ResGlyph, RES_LIST, RES_COLORS } from '../resources.jsx';
+import { ResGlyph, RES_LIST, RES_COLORS, RES_LABEL_CH } from '../resources.jsx';
 import {
     getPlayerByColor, totalResources, calcVP,
 } from './playerHelpers.js';
@@ -27,7 +27,7 @@ function computeBank(gameState) {
     return bank;
 }
 
-export default function IntelRail({ gameState, currentPlayerId, playerSlotRefs }) {
+export default function IntelRail({ gameState, currentPlayerId, playerSlotRefs, hideBank = false }) {
     const bank = computeBank(gameState);
     const players = gameState?.players || [];
     const currentIdx = gameState?.currentPlayerIndex ?? 0;
@@ -47,15 +47,13 @@ export default function IntelRail({ gameState, currentPlayerId, playerSlotRefs }
 
     return (
         <div style={{
-            position: 'absolute', top: 16, left: 16, bottom: 16, zIndex: 5,
-            width: 280,
-            display: 'flex', flexDirection: 'column', gap: 10,
-            overflow: 'hidden',
+            display: 'flex', flexDirection: 'column', gap: 8,
+            overflow: 'hidden', height: '100%',
             fontFamily: '"Helvetica Neue", Helvetica, Arial, sans-serif',
         }}>
-            {/* Title / status chip */}
+            {/* Title / status chip — pinned top */}
             <div style={{
-                padding: '12px 14px',
+                padding: '10px 12px',
                 background: 'rgba(0,0,0,0.40)',
                 border: '1px solid rgba(255,255,255,0.10)',
                 backdropFilter: 'blur(8px)',
@@ -64,18 +62,18 @@ export default function IntelRail({ gameState, currentPlayerId, playerSlotRefs }
                 flex: '0 0 auto',
             }}>
                 <div style={{
-                    width: 32, height: 32, borderRadius: 7,
+                    width: 28, height: 28, borderRadius: 6,
                     background: 'oklch(0.62 0.18 30)',
                     display: 'flex', alignItems: 'center', justifyContent: 'center',
-                    color: '#fff', fontWeight: 800, fontSize: 16,
+                    color: '#fff', fontWeight: 800, fontSize: 14,
                     boxShadow: '0 4px 12px rgba(0,0,0,0.25)',
                 }}>⛰</div>
                 <div style={{ flex: 1, minWidth: 0 }}>
-                    <div style={{ color: '#fff', fontSize: 15, fontWeight: 700, letterSpacing: 0.4 }}>
+                    <div style={{ color: '#fff', fontSize: 13, fontWeight: 700, letterSpacing: 0.4 }}>
                         卡坦岛
                     </div>
                     <div style={{
-                        color: 'rgba(255,255,255,0.70)', fontSize: 10, letterSpacing: 0.4,
+                        color: 'rgba(255,255,255,0.70)', fontSize: 9, letterSpacing: 0.4,
                         whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis',
                     }}>
                         {gameState?.message || (gameState?.phase ?? '准备中')}
@@ -83,14 +81,19 @@ export default function IntelRail({ gameState, currentPlayerId, playerSlotRefs }
                 </div>
             </div>
 
-            {/* Bank */}
-            <div style={{ flex: '0 0 auto' }}>
-                <BankCard bank={bank} />
-            </div>
+            {/* Bank — shown here only when not separated into its own grid cell */}
+            {!hideBank && (
+                <div style={{ flex: '0 0 auto' }}>
+                    <BankCard bank={bank} />
+                </div>
+            )}
 
-            {/* Opponents */}
+            {/* Spacer — pushes players to bottom */}
+            <div style={{ flex: '1 1 auto' }} />
+
+            {/* Opponents — bottom-aligned, closest-to-YOU at the very bottom */}
             <div style={{
-                flex: '1 1 auto', minHeight: 0,
+                flex: '0 1 auto', minHeight: 0,
                 display: 'flex', flexDirection: 'column', gap: 6,
                 overflow: 'auto',
             }}>
@@ -120,6 +123,8 @@ export default function IntelRail({ gameState, currentPlayerId, playerSlotRefs }
     );
 }
 
+export { PlayerIntelCard, BankCard, computeBank };
+
 function BankCard({ bank }) {
     return (
         <div style={{
@@ -128,11 +133,12 @@ function BankCard({ bank }) {
             border: `2px solid ${HUD_PALETTE.rule}`,
             borderRadius: 12,
             boxShadow: '0 4px 16px rgba(0,0,0,0.18)',
+            height: '100%', boxSizing: 'border-box',
         }}>
             <div style={railLabel}>Bank · 银行</div>
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(5, 1fr)', gap: 4, marginBottom: 6 }}>
                 {RES_LIST.map(r => (
-                    <div key={r} style={{
+                    <div key={r} title={RES_LABEL_CH[r] || r} style={{
                         display: 'flex', flexDirection: 'column', alignItems: 'center',
                         padding: '4px 2px',
                         background: HUD_PALETTE.cream,
@@ -189,7 +195,7 @@ function PlayerIntelCard({ gameState, player, isCurrent, you = false }) {
 
     return (
         <div style={{
-            padding: you ? '10px 12px' : '6px 8px',
+            padding: '6px 8px',
             background: isCurrent ? HUD_PALETTE.paper : 'rgba(246, 241, 230, 0.92)',
             border: `2px solid ${isCurrent ? p.fill : HUD_PALETTE.rule}`,
             borderRadius: 10,
@@ -200,18 +206,18 @@ function PlayerIntelCard({ gameState, player, isCurrent, you = false }) {
         }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
                 <div style={{
-                    width: you ? 38 : 26, height: you ? 38 : 26, borderRadius: '50%',
+                    width: 30, height: 30, borderRadius: '50%',
                     background: p.soft, color: p.ink,
-                    border: `${you ? 2.5 : 2}px solid ${p.fill}`,
+                    border: `2px solid ${p.fill}`,
                     display: 'flex', alignItems: 'center', justifyContent: 'center',
-                    fontWeight: 800, fontSize: you ? 15 : 11,
+                    fontWeight: 800, fontSize: 11,
                     flex: '0 0 auto',
                 }}>
                     {(player.name || '?')[0]}
                 </div>
                 <div style={{ flex: 1, minWidth: 0 }}>
                     <div style={{
-                        fontSize: you ? 14 : 12, fontWeight: 700, color: HUD_PALETTE.ink,
+                        fontSize: 12, fontWeight: 700, color: HUD_PALETTE.ink,
                         display: 'flex', alignItems: 'center', gap: 5,
                     }}>
                         <span style={{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
@@ -234,12 +240,12 @@ function PlayerIntelCard({ gameState, player, isCurrent, you = false }) {
                 </div>
                 <div style={{
                     display: 'flex', flexDirection: 'column', alignItems: 'center',
-                    minWidth: you ? 36 : 32, padding: '2px 7px',
+                    minWidth: 32, padding: '2px 7px',
                     background: p.fill, color: '#fff',
                     borderRadius: 6,
                 }}>
                     <div style={{
-                        fontSize: you ? 18 : 16, fontWeight: 800, lineHeight: 1,
+                        fontSize: 16, fontWeight: 800, lineHeight: 1,
                         fontVariantNumeric: 'tabular-nums',
                     }}>{vp}</div>
                     <div style={{ fontSize: 7, letterSpacing: 0.5, opacity: 0.85 }}>VP</div>
@@ -247,39 +253,42 @@ function PlayerIntelCard({ gameState, player, isCurrent, you = false }) {
             </div>
 
             <div style={{
-                marginTop: you ? 8 : 6,
+                marginTop: 6,
                 display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 4,
             }}>
-                <IntelStat icon="🂠" label="Cards"   value={cards}   compact={!you} />
-                <IntelStat icon="◇" label="Dev"     value={devs}    compact={!you} />
-                <IntelStat icon="▬" label="Road"    value={lr}      compact={!you} />
-                <IntelStat icon="⚔" label="Knights" value={knights} compact={!you} />
+                <IntelStat icon="🂠" label="Cards" value={cards} />
+                <IntelStat icon="◇" label="Dev" value={devs} />
+                <IntelStat icon="▬" label="Road" value={lr} />
+                <IntelStat icon="⚔" label="Knights" value={knights} />
             </div>
         </div>
     );
 }
 
-function IntelStat({ icon, label, value, compact = false }) {
+function IntelStat({ icon, label, value }) {
     return (
         <div style={{
-            padding: compact ? '2px 3px' : '3px 4px',
+            padding: '10px 3px',
             background: HUD_PALETTE.cream,
             border: `1px solid ${HUD_PALETTE.rule}`,
             borderRadius: 5,
+            marginBottom: 1,
             display: 'flex', flexDirection: 'column', alignItems: 'center',
         }}>
-            <div style={{ fontSize: compact ? 9 : 11, lineHeight: 1, color: HUD_PALETTE.inkSoft }}>
+            <div style={{ fontSize: 9, lineHeight: 1, color: HUD_PALETTE.inkSoft }}>
                 {icon}
             </div>
             <div style={{
-                fontSize: compact ? 11 : 12, fontWeight: 800,
+                fontSize: 11, fontWeight: 900,
+                marginTop: 4,
+                marginBottom: 4,
                 color: HUD_PALETTE.ink, lineHeight: 1.2,
                 fontVariantNumeric: 'tabular-nums',
             }}>
                 {value}
             </div>
             <div style={{
-                fontSize: 7, color: HUD_PALETTE.inkSoft,
+                fontSize: 8, color: HUD_PALETTE.inkSoft,
                 letterSpacing: 0.4, textTransform: 'uppercase', marginTop: 1,
             }}>
                 {label}
