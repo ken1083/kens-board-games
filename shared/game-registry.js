@@ -56,7 +56,7 @@ export const GAME_REGISTRY = [
     },
     {
         ...catanSpec,
-        enabled: false,
+        enabled: true,
 
         backend: {
             enginePath: '../games/catan/backend/engine.js'

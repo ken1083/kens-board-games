@@ -1,0 +1,525 @@
+// ─────────────────────────────────────────────────────────────────────────
+// Catan · interactive board
+// ─────────────────────────────────────────────────────────────────────────
+// Renders the FULL playable board — sea/wood backdrop, gapped honeycomb tiles,
+// docks + port coins, roads/settlements/cities/robber — plus interactive
+// hit-target overlays when `buildMode` is active. Self-contained <svg>.
+//
+// Props:
+//   gameState           — { map, ports, settlements, cities, roads, robberHex }
+//   buildMode           — null | 'settlement' | 'city' | 'road' | 'road-free'
+//   currentPlayerColor  — the active player's piece color (only used to tint
+//                         the hit-target glow during build mode)
+//   onPlaceSettlement   — ({q, r, vertex}) => void
+//   onPlaceCity         — ({q, r, vertex}) => void
+//   onPlaceRoad         — ({q, r, edge}) => void
+
+import React, { useMemo } from 'react';
+import {
+    SIZE, HW, HEX_VERTS, hexToPx, vertexAt, edgeAt,
+    PLAYER_COLORS, TERRAIN_PALETTE,
+} from './theme.js';
+import { Settlement, City, Road, Robber } from './Pieces.jsx';
+import { ResGlyph } from './resources.jsx';
+import {
+    allLandVertices, allLandEdges,
+} from '../../shared/hexGeometry.js';
+import {
+    canPlaceSettlement, canPlaceCity, canPlaceRoad,
+} from '../../shared/placementRules.js';
+import { TERRAINS } from '../../shared/constants.js';
+
+// ─── Constants ───────────────────────────────────────────────────────────
+
+const TILE_GAP = 0.88;   // tile rendered at 88% of its grid cell → wood gap
+
+// Terrain icons are inlined below: TerrainTile.jsx renders its own polygon,
+// but the gapped layout needs the polygon defined locally so the tile sits
+// at TILE_GAP scale of the grid cell. We duplicate the icon set rather than
+// reaching into TerrainTile's private map.
+
+const TERRAIN_LIGHT = {
+    [TERRAINS.FOREST]:    'oklch(0.65 0.10 145)',
+    [TERRAINS.HILLS]:     'oklch(0.80 0.10 50)',
+    [TERRAINS.PASTURE]:   'oklch(0.94 0.04 132)',
+    [TERRAINS.FIELDS]:    'oklch(0.95 0.05 95)',
+    [TERRAINS.MOUNTAINS]: 'oklch(0.82 0.02 250)',
+    [TERRAINS.DESERT]:    'oklch(0.96 0.03 80)',
+};
+
+// ─── Terrain icons (inline; kept here so the gapped layout's exact icon
+// translation can differ from the standalone TerrainTile if needed) ──────
+
+function ForestIcon({ ink }) {
+    return (
+        <g fill={ink}>
+            <g transform="translate(-14, 4)">
+                <rect x="-1.4" y="8" width="2.8" height="5" rx="0.5" />
+                <path d="M 0 -14 L -7 -2 L -3.5 -2 L -8 6 L -2 6 L -5 11 L 5 11 L 2 6 L 8 6 L 3.5 -2 L 7 -2 Z" />
+            </g>
+            <g>
+                <rect x="-1.6" y="11" width="3.2" height="6" rx="0.5" />
+                <path d="M 0 -20 L -8 -7 L -4 -7 L -9 1 L -4 1 L -10 9 L -3 9 L -6 14 L 6 14 L 3 9 L 10 9 L 4 1 L 9 1 L 4 -7 L 8 -7 Z" />
+            </g>
+            <g transform="translate(14, 6)">
+                <rect x="-1.4" y="6" width="2.8" height="5" rx="0.5" />
+                <path d="M 0 -12 L -6 -2 L -3 -2 L -7 4 L -2 4 L -4 9 L 4 9 L 2 4 L 7 4 L 3 -2 L 6 -2 Z" />
+            </g>
+        </g>
+    );
+}
+function HillsIcon({ ink }) {
+    const B = ({ x, y, w = 9 }) => <rect x={x} y={y} width={w} height="4.5" rx="0.6" fill={ink} />;
+    return (
+        <g>
+            <B x={-15} y={8} /> <B x={-5} y={8} /> <B x={5} y={8} />
+            <B x={-10} y={2} /> <B x={0} y={2} />
+            <B x={-5} y={-4} />
+        </g>
+    );
+}
+function PastureIcon({ ink }) {
+    const Sheep = ({ tx }) => (
+        <g transform={`translate(${tx}, 0)`}>
+            <g fill="#f5efe0" stroke={ink} strokeWidth="1" strokeLinejoin="round">
+                <path d="M -10 0 q -3 -1 -3 -4 q 0 -4 4 -4 q 1 -3 5 -3 q 2 -2 5 -1 q 3 -1 5 1 q 4 0 4 4 q 0 3 -3 4 q 0 3 -4 3 l -10 0 z" />
+            </g>
+            <rect x="-7" y="-0.5" width="2" height="5" fill={ink} />
+            <rect x="5" y="-0.5" width="2" height="5" fill={ink} />
+            <g transform="translate(9, -3)">
+                <ellipse cx="0" cy="0" rx="3.2" ry="2.8" fill={ink} />
+                <circle cx="-0.5" cy="-1" r="0.6" fill="#f5efe0" />
+            </g>
+        </g>
+    );
+    return <g><Sheep tx={-9} /><Sheep tx={10} /></g>;
+}
+function FieldsIcon({ ink }) {
+    const Stalk = ({ tx, ty, scale = 1, rot = 0 }) => (
+        <g transform={`translate(${tx}, ${ty}) rotate(${rot}) scale(${scale})`}>
+            <path d="M 0 14 L 0 -14" stroke={ink} strokeWidth="1.2" strokeLinecap="round" />
+            <g fill={ink}>
+                <ellipse cx="0" cy="-12" rx="1.4" ry="2.5" />
+                <ellipse cx="-2.5" cy="-9" rx="1.4" ry="2.5" transform="rotate(-25 -2.5 -9)" />
+                <ellipse cx="2.5"  cy="-9" rx="1.4" ry="2.5" transform="rotate( 25  2.5 -9)" />
+                <ellipse cx="-2.5" cy="-5" rx="1.4" ry="2.5" transform="rotate(-25 -2.5 -5)" />
+                <ellipse cx="2.5"  cy="-5" rx="1.4" ry="2.5" transform="rotate( 25  2.5 -5)" />
+                <ellipse cx="0"    cy="-7" rx="1.4" ry="2.5" />
+            </g>
+        </g>
+    );
+    return (
+        <g>
+            <Stalk tx={-9} ty={2} scale={0.95} rot={-8} />
+            <Stalk tx={0}  ty={0} scale={1.05} rot={0} />
+            <Stalk tx={9}  ty={2} scale={0.95} rot={8} />
+        </g>
+    );
+}
+function MountainsIcon({ ink, light }) {
+    return (
+        <g>
+            <path d="M -8 12 L 0 -16 L 8 12 Z"          fill={ink}   opacity="0.65" />
+            <path d="M -18 14 L -8 -8 L 0 6 L -2 14 Z"  fill={ink} />
+            <path d="M  18 14 L  8 -4 L 2 6 L  4 14 Z"  fill={ink} />
+            <path d="M 0 -16 L -3 -10 L 3 -10 Z"        fill={light} />
+            <path d="M -8 -8 L -10.5 -3 L -5.5 -3 Z"    fill={light} />
+            <path d="M 8 -4 L 6 0 L 10 0 Z"             fill={light} />
+        </g>
+    );
+}
+function DesertIcon({ ink }) {
+    return (
+        <g>
+            <g transform="translate(12, -10)">
+                <circle r="3.5" fill={ink} opacity="0.85" />
+                <g stroke={ink} strokeWidth="1.1" strokeLinecap="round" opacity="0.7">
+                    <line x1="0" y1="-6" x2="0" y2="-8" /><line x1="5" y1="0" x2="7" y2="0" />
+                    <line x1="-5" y1="0" x2="-7" y2="0" /><line x1="0" y1="5" x2="0" y2="7" />
+                    <line x1="3.5"  y1="-3.5" x2="5"  y2="-5" /><line x1="-3.5" y1="-3.5" x2="-5" y2="-5" />
+                    <line x1="3.5"  y1="3.5"  x2="5"  y2="5"  /><line x1="-3.5" y1="3.5"  x2="-5" y2="5" />
+                </g>
+            </g>
+            <g fill={ink}>
+                <rect x="-8" y="-6" width="6" height="20" rx="3" />
+                <path d="M -2 -1 q 4 0 4 -4 l 0 -3 q 0 -2 2 -2 q 2 0 2 2 l 0 7 q 0 4 -4 4 l -4 0 z" />
+                <path d="M -8 1 q -3 0 -3 -3 l 0 -2 q 0 -2 -2 -2 q -2 0 -2 2 l 0 5 q 0 4 4 4 l 3 0 z" />
+            </g>
+        </g>
+    );
+}
+
+const TERRAIN_ICONS = {
+    [TERRAINS.FOREST]:    ForestIcon,
+    [TERRAINS.HILLS]:     HillsIcon,
+    [TERRAINS.PASTURE]:   PastureIcon,
+    [TERRAINS.FIELDS]:    FieldsIcon,
+    [TERRAINS.MOUNTAINS]: MountainsIcon,
+    [TERRAINS.DESERT]:    DesertIcon,
+};
+
+// ─── Inline tile / token / port primitives ───────────────────────────────
+
+function GappedHex({ terrain, opacity = 1, withIcon = true }) {
+    const palette = TERRAIN_PALETTE[terrain];
+    if (!palette) return null;
+    const s = SIZE * TILE_GAP;
+    const pts = [
+        [0, -s], [Math.sqrt(3) * s / 2, -s / 2], [Math.sqrt(3) * s / 2,  s / 2],
+        [0,  s], [-Math.sqrt(3) * s / 2, s / 2], [-Math.sqrt(3) * s / 2, -s / 2],
+    ].map(p => p.join(',')).join(' ');
+    const Icon = TERRAIN_ICONS[terrain];
+    return (
+        <g opacity={opacity}>
+            <polygon
+                points={pts}
+                fill={palette.bg}
+                stroke={palette.ink} strokeOpacity="0.5"
+                strokeWidth="1.2" strokeLinejoin="round"
+            />
+            <polygon points={pts} fill="url(#tile-sheen)" opacity="0.5" />
+            {withIcon && Icon && (
+                <g transform="translate(0, -14)">
+                    <Icon ink={palette.ink} light={TERRAIN_LIGHT[terrain]} />
+                </g>
+            )}
+        </g>
+    );
+}
+
+const DOT_COUNT = { 2: 1, 3: 2, 4: 3, 5: 4, 6: 5, 8: 5, 9: 4, 10: 3, 11: 2, 12: 1 };
+
+function NumberTokenV2({ value }) {
+    if (value == null) return null;
+    const isRed = value === 6 || value === 8;
+    const fg = isRed ? '#b8341d' : '#2b2014';
+    const n = DOT_COUNT[value] || 0;
+    const dotR = 1.3, gap = 3.4;
+    const w = n * (dotR * 2) + (n - 1) * gap;
+    const startX = -w / 2 + dotR;
+    return (
+        <g transform="translate(0, 20)">
+            <ellipse cx="0" cy="2" rx="14" ry="3" fill="#000" opacity="0.15" />
+            <circle r="14"   fill="#fbf2dc" stroke="#7a6a45" strokeWidth="1.2" />
+            <circle r="14"   fill="url(#token-sheen)" opacity="0.55" />
+            <circle r="11.5" fill="none" stroke="#7a6a45" strokeWidth="0.6" opacity="0.4" />
+            <text y="-1" textAnchor="middle" dominantBaseline="middle"
+                  fontFamily='Georgia, "Times New Roman", serif'
+                  fontSize="14" fontWeight="700" fill={fg}>
+                {value}
+            </text>
+            <g transform="translate(0, 8)">
+                {Array.from({ length: n }).map((_, i) => (
+                    <circle key={i} cx={startX + i * (dotR * 2 + gap)} cy="0" r={dotR} fill={fg} />
+                ))}
+            </g>
+        </g>
+    );
+}
+
+function CoinPort({ ratio, resource }) {
+    const c = resource ? null /* default RES_COLORS */ : '#2b2014';
+    return (
+        <g>
+            <circle r="14" fill="#000" opacity="0.18" transform="translate(1, 2)" />
+            <circle r="14" fill="#fbf6e9" stroke={resource ? undefined : '#2b2014'} strokeWidth="2" />
+            {resource ? (
+                <>
+                    <text y="-2" textAnchor="middle" dominantBaseline="middle"
+                          fontFamily='"Helvetica Neue", Helvetica, Arial, sans-serif'
+                          fontSize="9" fontWeight="700" fill="#1f1b15" letterSpacing="0.3">
+                        {ratio}
+                    </text>
+                    <g transform="translate(0, 6)">
+                        <ResGlyph resource={resource} size={0.7} />
+                    </g>
+                </>
+            ) : (
+                <text y="1" textAnchor="middle" dominantBaseline="middle"
+                      fontFamily='"Helvetica Neue", Helvetica, Arial, sans-serif'
+                      fontSize="11" fontWeight="700" fill="#1f1b15" letterSpacing="0.5">
+                    {ratio}
+                </text>
+            )}
+        </g>
+    );
+}
+
+// ─── Port positioning helpers (sea-side, with dock plank) ───────────────
+
+function portBadgePos({ q, r, edge }) {
+    const center = hexToPx(q, r);
+    const a = HEX_VERTS[edge], b = HEX_VERTS[(edge + 1) % 6];
+    return {
+        x: center.x + (a[0] + b[0]) / 2 * 0.55,
+        y: center.y + (a[1] + b[1]) / 2 * 0.55,
+    };
+}
+
+function portMooring({ q, r, edge }) {
+    return [vertexAt(q, r, edge), vertexAt(q, r, (edge + 1) % 6)];
+}
+
+// ─── Main component ─────────────────────────────────────────────────────
+
+export default function InteractiveBoard({
+    gameState,
+    buildMode = null,
+    currentPlayerColor = 'red',
+    onPlaceSettlement,
+    onPlaceCity,
+    onPlaceRoad,
+}) {
+    const map         = gameState?.map         || [];
+    const ports       = gameState?.ports       || [];
+    const settlements = gameState?.settlements || [];
+    const cities      = gameState?.cities      || [];
+    const roads       = gameState?.roads       || [];
+    const robberHex   = gameState?.robberHex
+        || map.find(h => h.terrain === TERRAINS.DESERT)
+        || null;
+
+    // viewBox bounds
+    const halfW = HW * 3.6;
+    const halfH = SIZE * 5.2;
+
+    // For placement-rule lookups, build a normalized state slice.
+    const placementState = { settlements, cities, roads };
+
+    const validVertices = useMemo(() => {
+        if (buildMode === 'settlement') {
+            return allLandVertices(map).filter(v =>
+                canPlaceSettlement(placementState, currentPlayerColor, v.q, v.r, v.vertex, {
+                    ignoreRoadRule: true,
+                })
+            );
+        }
+        if (buildMode === 'city') {
+            return allLandVertices(map).filter(v =>
+                canPlaceCity(placementState, currentPlayerColor, v.q, v.r, v.vertex)
+            );
+        }
+        return [];
+    }, [buildMode, currentPlayerColor, map, settlements, cities, roads]);
+
+    const validEdges = useMemo(() => {
+        if (buildMode !== 'road' && buildMode !== 'road-free') return [];
+        return allLandEdges(map).filter(e =>
+            canPlaceRoad(placementState, currentPlayerColor, e.q, e.r, e.edge)
+        );
+    }, [buildMode, currentPlayerColor, map, settlements, cities, roads]);
+
+    const zoom = buildMode ? 0.92 : 1;
+    const vbW = halfW * 2 * zoom;
+    const vbH = halfH * 2 * zoom;
+    const tintFill = (PLAYER_COLORS[currentPlayerColor] || PLAYER_COLORS.red).fill;
+
+    return (
+        <svg
+            viewBox={`${-vbW / 2} ${-vbH / 2} ${vbW} ${vbH}`}
+            style={{ width: '100%', height: '100%', display: 'block', transition: 'all 0.4s ease' }}
+        >
+            <defs>
+                <linearGradient id="tile-sheen" x1="0" y1="-1" x2="0" y2="1">
+                    <stop offset="0%"  stopColor="#fff" stopOpacity="0.35" />
+                    <stop offset="40%" stopColor="#fff" stopOpacity="0" />
+                    <stop offset="100%" stopColor="#000" stopOpacity="0.10" />
+                </linearGradient>
+                <radialGradient id="token-sheen" cx="0.35" cy="0.3" r="0.7">
+                    <stop offset="0%"   stopColor="#fff" stopOpacity="0.6" />
+                    <stop offset="100%" stopColor="#fff" stopOpacity="0" />
+                </radialGradient>
+                <radialGradient id="sea-bg" cx="0.5" cy="0.5" r="0.75">
+                    <stop offset="0%"   stopColor="oklch(0.68 0.10 230)" />
+                    <stop offset="70%"  stopColor="oklch(0.52 0.13 235)" />
+                    <stop offset="100%" stopColor="oklch(0.38 0.12 240)" />
+                </radialGradient>
+                <radialGradient id="wood-bg" cx="0.5" cy="0.45" r="0.65">
+                    <stop offset="0%"   stopColor="oklch(0.78 0.08 65)" />
+                    <stop offset="60%"  stopColor="oklch(0.62 0.09 55)" />
+                    <stop offset="100%" stopColor="oklch(0.48 0.09 50)" />
+                </radialGradient>
+                <pattern id="wood-grain" patternUnits="userSpaceOnUse" width="240" height="14">
+                    <rect width="240" height="14" fill="transparent" />
+                    <path d="M 0 7  q 60 -3 120 0 t 120 0" stroke="oklch(0.40 0.08 45)" strokeWidth="0.5" fill="none" opacity="0.35" />
+                    <path d="M 0 3  q 80 -2 160 0 t 80  0" stroke="oklch(0.40 0.08 45)" strokeWidth="0.4" fill="none" opacity="0.25" />
+                    <path d="M 0 11 q 50 -2 100 0 t 140 0" stroke="oklch(0.40 0.08 45)" strokeWidth="0.4" fill="none" opacity="0.25" />
+                </pattern>
+                <pattern id="water-shimmer" patternUnits="userSpaceOnUse" width="180" height="60">
+                    <path d="M 0 20 q 45 -8 90 0 t 90 0" stroke="oklch(0.85 0.06 230)" strokeWidth="0.6" fill="none" opacity="0.35" />
+                    <path d="M 0 44 q 45 -8 90 0 t 90 0" stroke="oklch(0.85 0.06 230)" strokeWidth="0.5" fill="none" opacity="0.25" />
+                </pattern>
+                <filter id="island-shadow" x="-20%" y="-20%" width="140%" height="140%">
+                    <feDropShadow dx="0" dy="6" stdDeviation="6" floodOpacity="0.35" />
+                </filter>
+            </defs>
+
+            {/* sea backdrop */}
+            <rect x={-halfW} y={-halfH} width={halfW * 2} height={halfH * 2} fill="url(#sea-bg)" />
+            <rect x={-halfW} y={-halfH} width={halfW * 2} height={halfH * 2} fill="url(#water-shimmer)" opacity="0.6" />
+
+            {/* wood plank under the island */}
+            <g filter="url(#island-shadow)">
+                {map.map(h => {
+                    const { x, y } = hexToPx(h.q, h.r);
+                    const s = SIZE;
+                    const pts = [
+                        [0, -s], [Math.sqrt(3) * s / 2, -s / 2], [Math.sqrt(3) * s / 2,  s / 2],
+                        [0,  s], [-Math.sqrt(3) * s / 2, s / 2], [-Math.sqrt(3) * s / 2, -s / 2],
+                    ].map(p => [p[0] + x, p[1] + y].join(',')).join(' ');
+                    return (
+                        <polygon
+                            key={`wood-${h.q}-${h.r}`}
+                            points={pts}
+                            fill="url(#wood-bg)"
+                            stroke="oklch(0.42 0.08 45)" strokeWidth="3" strokeLinejoin="round"
+                        />
+                    );
+                })}
+            </g>
+            <g style={{ pointerEvents: 'none' }}>
+                {map.map(h => {
+                    const { x, y } = hexToPx(h.q, h.r);
+                    const s = SIZE;
+                    const pts = [
+                        [0, -s], [Math.sqrt(3) * s / 2, -s / 2], [Math.sqrt(3) * s / 2,  s / 2],
+                        [0,  s], [-Math.sqrt(3) * s / 2, s / 2], [-Math.sqrt(3) * s / 2, -s / 2],
+                    ].map(p => [p[0] + x, p[1] + y].join(',')).join(' ');
+                    return (
+                        <polygon
+                            key={`grain-${h.q}-${h.r}`}
+                            points={pts}
+                            fill="url(#wood-grain)" opacity="0.55"
+                        />
+                    );
+                })}
+            </g>
+
+            {/* port docks (wooden planks from coast to the offshore coin) */}
+            {ports.map((p, i) => {
+                const badge = portBadgePos(p);
+                const [v1, v2] = portMooring(p);
+                const coastX = (v1.x + v2.x) / 2;
+                const coastY = (v1.y + v2.y) / 2;
+                const ang = Math.atan2(coastY - badge.y, coastX - badge.x) * 180 / Math.PI;
+                const dist = Math.hypot(coastX - badge.x, coastY - badge.y);
+                return (
+                    <g key={`dock-${i}`} transform={`translate(${badge.x}, ${badge.y}) rotate(${ang})`}>
+                        <rect x="0" y="-5.5" width={dist + 6} height="11" fill="#000" opacity="0.18" transform="translate(0, 3)" />
+                        <rect x="0" y="-5"   width={dist + 6} height="10" fill="#6e4a22" stroke="#2a1808" strokeWidth="1.4" />
+                        <line x1={dist * 0.33} y1="-5" x2={dist * 0.33} y2="5" stroke="#2a1808" strokeWidth="1" opacity="0.75" />
+                        <line x1={dist * 0.66} y1="-5" x2={dist * 0.66} y2="5" stroke="#2a1808" strokeWidth="1" opacity="0.75" />
+                        <rect x="0" y="-5"   width={dist + 6} height="2.2" fill="#fff" opacity="0.14" />
+                    </g>
+                );
+            })}
+
+            {/* land hexes + number tokens */}
+            {map.map(h => {
+                const { x, y } = hexToPx(h.q, h.r);
+                return (
+                    <g key={`land-${h.q}-${h.r}`} transform={`translate(${x}, ${y})`}>
+                        <GappedHex terrain={h.terrain} opacity={buildMode ? 0.85 : 1} />
+                        <NumberTokenV2 value={h.number} />
+                    </g>
+                );
+            })}
+
+            {/* port coins */}
+            {ports.map((p, i) => {
+                const { x, y } = portBadgePos(p);
+                return (
+                    <g key={`coin-${i}`} transform={`translate(${x}, ${y})`}>
+                        <CoinPort ratio={p.ratio} resource={p.resource} />
+                    </g>
+                );
+            })}
+
+            {/* roads */}
+            {roads.map((rd, i) => {
+                const e = edgeAt(rd.q, rd.r, rd.edge);
+                return (
+                    <g key={`road-${i}`} transform={`translate(${e.x}, ${e.y})`}>
+                        <Road color={rd.color} rotation={e.angle} />
+                    </g>
+                );
+            })}
+
+            {/* settlements */}
+            {settlements.map((s, i) => {
+                const v = vertexAt(s.q, s.r, s.vertex);
+                return (
+                    <g key={`stl-${i}`} transform={`translate(${v.x}, ${v.y})`}>
+                        <Settlement color={s.color} scale={1.05} />
+                    </g>
+                );
+            })}
+
+            {/* cities */}
+            {cities.map((c, i) => {
+                const v = vertexAt(c.q, c.r, c.vertex);
+                return (
+                    <g key={`city-${i}`} transform={`translate(${v.x}, ${v.y})`}>
+                        <City color={c.color} scale={1.05} />
+                    </g>
+                );
+            })}
+
+            {/* robber */}
+            {robberHex && (() => {
+                const { x, y } = hexToPx(robberHex.q, robberHex.r);
+                return (
+                    <g transform={`translate(${x}, ${y + 4})`}>
+                        <Robber scale={0.95} />
+                    </g>
+                );
+            })()}
+
+            {/* ── Build-mode hit targets ─────────────────────────────────── */}
+            {(buildMode === 'settlement' || buildMode === 'city') && (
+                <g>
+                    {validVertices.map(v => {
+                        const pos = vertexAt(v.q, v.r, v.vertex);
+                        const handler = buildMode === 'settlement' ? onPlaceSettlement : onPlaceCity;
+                        return (
+                            <g
+                                key={`hit-v-${v.key}`}
+                                transform={`translate(${pos.x}, ${pos.y})`}
+                                style={{ cursor: 'pointer' }}
+                                onClick={() => handler?.({ q: v.q, r: v.r, vertex: v.vertex })}
+                            >
+                                <circle r="14" fill={tintFill} opacity="0.18">
+                                    <animate attributeName="r"       values="12;16;12"   dur="1.6s" repeatCount="indefinite" />
+                                    <animate attributeName="opacity" values="0.18;0.40;0.18" dur="1.6s" repeatCount="indefinite" />
+                                </circle>
+                                <circle r="8" fill={tintFill} opacity="0.7" />
+                                <circle r="8" fill="none" stroke="#fff" strokeWidth="1.6" />
+                            </g>
+                        );
+                    })}
+                </g>
+            )}
+            {(buildMode === 'road' || buildMode === 'road-free') && (
+                <g>
+                    {validEdges.map(e => {
+                        const ep = edgeAt(e.q, e.r, e.edge);
+                        return (
+                            <g
+                                key={`hit-e-${e.key}`}
+                                transform={`translate(${ep.x}, ${ep.y}) rotate(${ep.angle})`}
+                                style={{ cursor: 'pointer' }}
+                                onClick={() => onPlaceRoad?.({ q: e.q, r: e.r, edge: e.edge })}
+                            >
+                                <rect x="-16" y="-5" width="32" height="10" rx="3" fill={tintFill} opacity="0.20">
+                                    <animate attributeName="opacity" values="0.20;0.50;0.20" dur="1.4s" repeatCount="indefinite" />
+                                </rect>
+                                <rect x="-14" y="-3.5" width="28" height="7" rx="2" fill={tintFill} opacity="0.85" />
+                                <rect x="-14" y="-3.5" width="28" height="7" rx="2" fill="none" stroke="#fff" strokeWidth="1.4" />
+                            </g>
+                        );
+                    })}
+                </g>
+            )}
+        </svg>
+    );
+}

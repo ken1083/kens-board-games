@@ -89,7 +89,7 @@ export default new MyGameEngine();
 
 ### 3. 提供前端入口 `frontend/index.js`
 
-前端必须通过**默认导出**的形式提供一个根 React 组件（通常是 `Board.jsx`）。平台框架会自动向该组件注入游戏和用户的上下文 Props：
+前端必须通过**默认导出**的形式提供一个根 React 组件（通常是 `Board.jsx`）。平台在 `platform/web/src/pages/Game.jsx` 通过 `React.lazy` 挂载该组件，**注入的 props 是 `{ gameDef, initialRoomData, initialGameState, onBackToLobby, onBackToRoom }`** —— 不包含 live `gameState` / `sendAction` / `currentPlayerId`，这些需要游戏组件自己用 hooks + socket 接通。
 
 ```javascript
 // frontend/index.js
@@ -99,13 +99,28 @@ export { default } from './Board.jsx';
 ```jsx
 // frontend/Board.jsx
 import React from 'react';
+import { useParams } from 'react-router-dom';
+import { socket } from '@services/socket';
+import { useIdentity } from '@hooks/useIdentity';
+import { useGameState } from '@hooks/useGameState';
 
-// 组件 props 包含:
-// - gameState: 后端返回的当前最新状态对象
-// - sendAction: (type, payload) => void, 用于发送交互事件到后端引擎
-// - currentPlayerId: 当前用户的 socket.id
-// - players: 房间内玩家列表信息
-export default function Board({ gameState, sendAction, currentPlayerId, players }) {
+export default function Board({ gameDef, initialRoomData, initialGameState, onBackToLobby, onBackToRoom }) {
+    const { roomId } = useParams();
+    const currentPlayerId = useIdentity();
+
+    // useGameState 订阅 GAME_STATE_UPDATED / GAME_STARTED / GAME_ERROR / NEW_CHAT_MESSAGE
+    // / FORCE_BACK_TO_ROOM 等事件，回吐 live gameState、错误、聊天记录。
+    const { gameState, errorMsg } = useGameState({
+        roomId, gameId: gameDef.id, initialGameState, onBackToLobby, onBackToRoom,
+    });
+
+    // 动作通过共享 socket 发出，固定格式 { type, payload }。
+    const sendAction = (type, payload = {}) => {
+        socket.emit('GAME_ACTION', { type, payload });
+    };
+
+    if (!gameState) return <p>游戏加载中…</p>;
+
     return (
         <div className="w-full flex flex-col items-center">
             <h2>我的游戏面板</h2>
@@ -118,6 +133,8 @@ export default function Board({ gameState, sendAction, currentPlayerId, players 
     );
 }
 ```
+
+> 进阶：可选择用 `platform/web/src/components/game/GameLayout` 包装，获得标准三栏布局（intel / board / action）+ 顶栏返回按钮 + 聊天面板。参考 `games/marrakech/frontend/Board.jsx`。
 
 ---
 

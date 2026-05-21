@@ -1,226 +1,387 @@
 // ─────────────────────────────────────────────────────────────────────────
-// Catan map · Board (drop-in replacement for the current Board.jsx)
+// Catan · top-level Board (composition root)
 // ─────────────────────────────────────────────────────────────────────────
-// Renders the full island: 19 land hexes in classic 3-4-5-4-3 layout,
-// surrounded by an 18-hex sea ring, with 9 ports along the coast.
+// Platform contract (per platform/web/src/pages/Game.jsx):
+//   props: { gameDef, initialRoomData, initialGameState, onBackToLobby, onBackToRoom }
+// This component then:
+//   - reads roomId from URL params,
+//   - reads playerId from useIdentity(),
+//   - subscribes to live state via useGameState(...),
+//   - sends actions via socket.emit('GAME_ACTION', { type, payload }).
 //
-// Drives from `gameState`. When gameState is missing pieces (early dev),
-// falls back to a sensible default so the board is always something to look at.
-//
-// Game-state shape this board understands (all optional except `map`):
-//   {
-//     map: [{ q, r, terrain: 'FOREST', number: 6 }, ...]
-//     seaMap: [{ q, r }, ...]               // outer water ring
-//     ports:  [{ q, r, edge: 0..5, ratio: '3:1' | '2:1', resource: 'WHEAT' | null }]
-//     settlements: [{ q, r, vertex: 0..5, color: 'red' }]
-//     cities:      [{ q, r, vertex: 0..5, color: 'red' }]
-//     roads:       [{ q, r, edge:   0..5, color: 'red' }]
-//     robberHex:   { q, r }                 // current robber location
-//     phase, message                        // UI hints (existing)
-//   }
+// While the backend engine is still a stub, a MOCK overlay is applied so the
+// HUD renders meaningfully. As soon as `gameState.players[*].resources` has
+// real keys, the mock falls away.
 
-import React from 'react';
-import {
-  SIZE, HW, HEX_VERTS, hexToPx, vertexAt, edgeAt,
-} from './components/theme.js';
-import TerrainTile from './components/TerrainTile.jsx';
-import SeaTile from './components/SeaTile.jsx';
-import { NumberToken, PortBadge } from './components/Tokens.jsx';
-import { Settlement, City, Road, Robber } from './components/Pieces.jsx';
-import { TERRAINS } from '../shared/constants.js';
+import React, { useRef, useState } from 'react';
+import { useParams } from 'react-router-dom';
+import { socket } from '@services/socket';
+import { useIdentity } from '@hooks/useIdentity';
+import { useGameState } from '@hooks/useGameState';
 
-// ─── Defaults (used until backend wires real state) ──────────────────────
+import { PLAYER_COLOR_ORDER } from './components/theme.js';
+import InteractiveBoard from './components/InteractiveBoard.jsx';
+import IntelRail from './components/hud/IntelRail.jsx';
+import TurnBanner from './components/hud/TurnBanner.jsx';
+import BottomDock from './components/hud/BottomDock.jsx';
+import BuildMenu from './components/hud/BuildMenu.jsx';
+import DiscardModal from './components/hud/DiscardModal.jsx';
+import StealPicker from './components/hud/StealPicker.jsx';
+import TradeModal from './components/hud/TradeModal.jsx';
+import ResourcePickerModal from './components/hud/ResourcePickerModal.jsx';
+import RobberDragLayer from './components/RobberDragLayer.jsx';
+import { TERRAINS, PHASES, DEV_CARDS, ACTIONS } from '../shared/constants.js';
+
+// ─── Default fallback map / ports ───────────────────────────────────────
 
 const DEFAULT_MAP = [
-  { q: 0, r: -2, terrain: TERRAINS.MOUNTAINS, number: 10 },
-  { q: 1, r: -2, terrain: TERRAINS.PASTURE, number: 2 },
-  { q: 2, r: -2, terrain: TERRAINS.FOREST, number: 9 },
-  { q: -1, r: -1, terrain: TERRAINS.FIELDS, number: 12 },
-  { q: 0, r: -1, terrain: TERRAINS.HILLS, number: 6 },
-  { q: 1, r: -1, terrain: TERRAINS.PASTURE, number: 4 },
-  { q: 2, r: -1, terrain: TERRAINS.MOUNTAINS, number: 10 },
-  { q: -2, r: 0, terrain: TERRAINS.FIELDS, number: 9 },
-  { q: -1, r: 0, terrain: TERRAINS.FOREST, number: 11 },
-  { q: 0, r: 0, terrain: TERRAINS.DESERT, number: null },
-  { q: 1, r: 0, terrain: TERRAINS.FOREST, number: 3 },
-  { q: 2, r: 0, terrain: TERRAINS.HILLS, number: 8 },
-  { q: -2, r: 1, terrain: TERRAINS.FOREST, number: 8 },
-  { q: -1, r: 1, terrain: TERRAINS.MOUNTAINS, number: 3 },
-  { q: 0, r: 1, terrain: TERRAINS.FIELDS, number: 4 },
-  { q: 1, r: 1, terrain: TERRAINS.PASTURE, number: 5 },
-  { q: -2, r: 2, terrain: TERRAINS.HILLS, number: 5 },
-  { q: -1, r: 2, terrain: TERRAINS.FIELDS, number: 6 },
-  { q: 0, r: 2, terrain: TERRAINS.PASTURE, number: 11 },
+    { q: 0,  r: -2, terrain: TERRAINS.MOUNTAINS, number: 10 },
+    { q: 1,  r: -2, terrain: TERRAINS.PASTURE,   number: 2 },
+    { q: 2,  r: -2, terrain: TERRAINS.FOREST,    number: 9 },
+    { q: -1, r: -1, terrain: TERRAINS.FIELDS,    number: 12 },
+    { q: 0,  r: -1, terrain: TERRAINS.HILLS,     number: 6 },
+    { q: 1,  r: -1, terrain: TERRAINS.PASTURE,   number: 4 },
+    { q: 2,  r: -1, terrain: TERRAINS.MOUNTAINS, number: 10 },
+    { q: -2, r:  0, terrain: TERRAINS.FIELDS,    number: 9 },
+    { q: -1, r:  0, terrain: TERRAINS.FOREST,    number: 11 },
+    { q: 0,  r:  0, terrain: TERRAINS.DESERT,    number: null },
+    { q: 1,  r:  0, terrain: TERRAINS.FOREST,    number: 3 },
+    { q: 2,  r:  0, terrain: TERRAINS.HILLS,     number: 8 },
+    { q: -2, r:  1, terrain: TERRAINS.FOREST,    number: 8 },
+    { q: -1, r:  1, terrain: TERRAINS.MOUNTAINS, number: 3 },
+    { q: 0,  r:  1, terrain: TERRAINS.FIELDS,    number: 4 },
+    { q: 1,  r:  1, terrain: TERRAINS.PASTURE,   number: 5 },
+    { q: -2, r:  2, terrain: TERRAINS.HILLS,     number: 5 },
+    { q: -1, r:  2, terrain: TERRAINS.FIELDS,    number: 6 },
+    { q: 0,  r:  2, terrain: TERRAINS.PASTURE,   number: 11 },
 ];
 
-const DEFAULT_SEA = [
-  { q: 0, r: -3 }, { q: 1, r: -3 }, { q: 2, r: -3 }, { q: 3, r: -3 },
-  { q: -1, r: -2 }, { q: 3, r: -2 },
-  { q: -2, r: -1 }, { q: 3, r: -1 },
-  { q: -3, r: 0 }, { q: 3, r: 0 },
-  { q: -3, r: 1 }, { q: 2, r: 1 },
-  { q: -3, r: 2 }, { q: 1, r: 2 },
-  { q: -3, r: 3 }, { q: -2, r: 3 }, { q: -1, r: 3 }, { q: 0, r: 3 },
-];
-
-// 9 standard ports. `edge` is the sea-hex edge index facing the land.
 const DEFAULT_PORTS = [
-  { q: 1, r: -3, edge: 2, ratio: '3:1', resource: null },
-  { q: 3, r: -3, edge: 3, ratio: '2:1', resource: 'WHEAT' },
-  { q: 3, r: -1, edge: 4, ratio: '3:1', resource: null },
-  { q: 3, r: 0, edge: 4, ratio: '2:1', resource: 'ORE' },
-  { q: 2, r: 1, edge: 4, ratio: '3:1', resource: null },
-  { q: 1, r: 2, edge: 4, ratio: '2:1', resource: 'SHEEP' },
-  { q: -1, r: 3, edge: 5, ratio: '2:1', resource: 'WOOD' },
-  { q: -3, r: 2, edge: 0, ratio: '2:1', resource: 'BRICK' },
-  { q: -3, r: 0, edge: 1, ratio: '3:1', resource: null },
+    { q: 1,  r: -3, edge: 2, ratio: '3:1', resource: null },
+    { q: 3,  r: -3, edge: 3, ratio: '2:1', resource: 'WHEAT' },
+    { q: 3,  r: -1, edge: 4, ratio: '3:1', resource: null },
+    { q: 3,  r:  0, edge: 4, ratio: '2:1', resource: 'ORE' },
+    { q: 2,  r:  1, edge: 4, ratio: '3:1', resource: null },
+    { q: 1,  r:  2, edge: 4, ratio: '2:1', resource: 'SHEEP' },
+    { q: -1, r:  3, edge: 5, ratio: '2:1', resource: 'WOOD' },
+    { q: -3, r:  2, edge: 0, ratio: '2:1', resource: 'BRICK' },
+    { q: -3, r:  0, edge: 1, ratio: '3:1', resource: null },
 ];
 
-// ─── Helpers ─────────────────────────────────────────────────────────────
+// ─── Mock overlay ───────────────────────────────────────────────────────
+// Drops away as soon as the engine populates `players[*].resources.WOOD`
+// (i.e. once the backend's setup/main loop actually deals resources).
 
-// Port badge sits 55% of the way from sea-hex center toward the edge midpoint.
-// That keeps it on the water side of the coast but readable, with the two
-// mooring lines reaching the two land vertices the port connects to.
-function portBadgePos({ q, r, edge }) {
-  const center = hexToPx(q, r);
-  const a = HEX_VERTS[edge], b = HEX_VERTS[(edge + 1) % 6];
-  return {
-    x: center.x + (a[0] + b[0]) / 2 * 0.55,
-    y: center.y + (a[1] + b[1]) / 2 * 0.55,
-  };
+function hasRealResources(state) {
+    if (!state?.players) return false;
+    return state.players.some(p => p?.resources && Object.keys(p.resources).length > 0);
 }
 
-function portMooringEnds({ q, r, edge }) {
-  return [vertexAt(q, r, edge), vertexAt(q, r, (edge + 1) % 6)];
+function buildMockGameState(realState, roomPlayers, playerId) {
+    if (hasRealResources(realState)) return realState;
+
+    // Build a player list from whatever we have. Prefer engine's players (so
+    // ids line up for sendAction), fall back to room players for names.
+    const seedPlayers = realState?.players?.length
+        ? realState.players
+        : (roomPlayers || []).map(rp => ({ id: rp.playerId, name: rp.name }));
+
+    const seats = seedPlayers.slice(0, 4);
+    while (seats.length < 4) {
+        seats.push({ id: `mock-${seats.length}`, name: `玩家${seats.length + 1}` });
+    }
+    const players = seats.map((seat, i) => ({
+        ...seat,
+        color: PLAYER_COLOR_ORDER[i],
+        resources: { WOOD: 3, BRICK: 2, SHEEP: 1, WHEAT: 4, ORE: 1 },
+        devCards: i === 0
+            ? [{ kind: DEV_CARDS.KNIGHT }, { kind: DEV_CARDS.YEAR_OF_PLENTY }]
+            : [],
+        knightsPlayed: i === 1 ? 2 : 0,
+    }));
+
+    const mockSettlements = [
+        { q: 0,  r: -1, vertex: 4, color: 'blue'   },
+        { q: -1, r:  1, vertex: 0, color: 'purple' },
+        { q: 1,  r:  1, vertex: 2, color: 'orange' },
+        { q: 0,  r: -2, vertex: 5, color: 'red'    },
+    ];
+    const mockCities = [
+        { q: 1,  r: -1, vertex: 1, color: 'red'  },
+        { q: -1, r:  0, vertex: 4, color: 'blue' },
+    ];
+    const mockRoads = [
+        { q: 0,  r: -1, edge: 4, color: 'blue'   },
+        { q: 0,  r: -1, edge: 3, color: 'blue'   },
+        { q: -1, r:  0, edge: 4, color: 'blue'   },
+        { q: 1,  r: -1, edge: 1, color: 'red'    },
+        { q: 1,  r: -1, edge: 0, color: 'red'    },
+        { q: 0,  r: -2, edge: 4, color: 'red'    },
+        { q: -1, r:  1, edge: 0, color: 'purple' },
+        { q: -1, r:  1, edge: 1, color: 'purple' },
+        { q: 1,  r:  1, edge: 2, color: 'orange' },
+        { q: 1,  r:  1, edge: 3, color: 'orange' },
+    ];
+
+    return {
+        ...(realState || {}),
+        phase:              realState?.phase || PHASES.MAIN_PHASE,
+        currentPlayerIndex: realState?.currentPlayerIndex ?? 0,
+        message:            realState?.message || '示范界面 — 后端尚未接入',
+        map:                realState?.map      || DEFAULT_MAP,
+        ports:              realState?.ports    || DEFAULT_PORTS,
+        settlements:        mockSettlements,
+        cities:             mockCities,
+        roads:              mockRoads,
+        robberHex:          realState?.robberHex || { q: 0, r: 0 },
+        players,
+        diceRoll:           realState?.diceRoll || { d1: 4, d2: 5, total: 9, rolling: false },
+        devDeckRemaining:   realState?.devDeckRemaining ?? 22,
+        bankRates: Object.fromEntries(players.map(p => [
+            p.id,
+            { WOOD: 4, BRICK: 4, SHEEP: 4, WHEAT: 4, ORE: 4 },
+        ])),
+    };
 }
 
-// ─── Board ───────────────────────────────────────────────────────────────
+// ─────────────────────────────────────────────────────────────────────────
 
-export default function Board({ gameState, sendAction, currentPlayerId, players }) {
-  const map = gameState?.map || DEFAULT_MAP;
-  const seaMap = gameState?.seaMap || DEFAULT_SEA;
-  const ports = gameState?.ports || DEFAULT_PORTS;
-  const settlements = gameState?.settlements || [];
-  const cities = gameState?.cities || [];
-  const roads = gameState?.roads || [];
-  const robberHex = gameState?.robberHex
-    || map.find(h => h.terrain === TERRAINS.DESERT)
-    || null;
+export default function Board({ gameDef, initialRoomData, initialGameState, onBackToLobby, onBackToRoom }) {
+    const { roomId } = useParams();
+    const currentPlayerId = useIdentity();
 
-  // viewBox spans the full island + a small margin.
-  // q ∈ [-3, 3] → x extent ≈ ±3 · HW; r ∈ [-3, 3] → y extent ≈ ±SIZE · 4.5
-  const halfW = HW * 3.6;
-  const halfH = SIZE * 5.2;
+    const { gameState, errorMsg } = useGameState({
+        roomId,
+        gameId: gameDef.id,
+        initialGameState,
+        onBackToLobby,
+        onBackToRoom,
+    });
 
-  return (
-    <div className="w-full h-full flex flex-col items-center justify-center bg-gradient-to-br from-blue-800 to-blue-950 overflow-hidden relative font-sans">
-      <h2 className="absolute top-6 left-6 text-yellow-50 text-3xl drop-shadow-lg font-bold tracking-wider">
-        CATAN
-      </h2>
+    // Generic action dispatcher matching the existing platform protocol.
+    const sendAction = (type, payload = {}) => {
+        socket.emit('GAME_ACTION', { type, payload });
+    };
 
-      <div className="w-full max-w-4xl aspect-square flex items-center justify-center p-2">
-        <svg
-          viewBox={`${-halfW} ${-halfH} ${halfW * 2} ${halfH * 2}`}
-          className="w-[95%] h-[95%] drop-shadow-2xl"
-          style={{ filter: 'drop-shadow(0px 20px 30px rgba(0,0,0,0.6))' }}
+    const mergedState = buildMockGameState(
+        gameState,
+        initialRoomData?.players,
+        currentPlayerId,
+    );
+    const boardWrapperRef = useRef(null);
+
+    // ── Local UI state (not part of authoritative gameState) ──
+    const [buildMode, setBuildMode] = useState(null);
+    const [buildMenuOpen, setBuildMenuOpen] = useState(false);
+    const [tradeOpen, setTradeOpen] = useState(false);
+    const [devPrompt, setDevPrompt] = useState(null);
+
+    const handlePlaceSettlement = ({ q, r, vertex }) => {
+        sendAction(ACTIONS.BUILD_SETTLEMENT, { q, r, vertex });
+        setBuildMode(null);
+    };
+    const handlePlaceCity = ({ q, r, vertex }) => {
+        sendAction(ACTIONS.BUILD_CITY, { q, r, vertex });
+        setBuildMode(null);
+    };
+    const handlePlaceRoad = ({ q, r, edge }) => {
+        sendAction(ACTIONS.BUILD_ROAD, { q, r, edge });
+        setBuildMode(null);
+    };
+
+    const handlePlayDevCard = (card, index) => {
+        if (card.kind === DEV_CARDS.YEAR_OF_PLENTY || card.kind === DEV_CARDS.MONOPOLY) {
+            setDevPrompt({ kind: card.kind, index });
+            return;
+        }
+        sendAction(ACTIONS.PLAY_DEV_CARD, { kind: card.kind, index });
+    };
+
+    const handleResourcePick = (picks) => {
+        if (!devPrompt) return;
+        const payload = devPrompt.kind === DEV_CARDS.YEAR_OF_PLENTY
+            ? { kind: devPrompt.kind, index: devPrompt.index, resources: picks }
+            : { kind: devPrompt.kind, index: devPrompt.index, resource: picks[0] };
+        sendAction(ACTIONS.PLAY_DEV_CARD, payload);
+        setDevPrompt(null);
+    };
+
+    const youPlayer = mergedState.players?.find(p => p.id === currentPlayerId)
+        || mergedState.players?.[0];
+    const currentPlayerColor = youPlayer?.color || 'red';
+
+    return (
+        <div
+            style={{
+                position: 'relative',
+                width: '100%',
+                minHeight: '100dvh',
+                background: 'radial-gradient(circle at 50% 40%, oklch(0.62 0.10 230) 0%, oklch(0.32 0.13 245) 85%)',
+                overflow: 'hidden',
+                fontFamily: '"Helvetica Neue", Helvetica, Arial, sans-serif',
+            }}
+            onClick={() => { if (buildMenuOpen) setBuildMenuOpen(false); }}
         >
-          {/* 1 · sea ring (behind everything) */}
-          {seaMap.map(({ q, r }) => {
-            const { x, y } = hexToPx(q, r);
-            return (
-              <g key={`sea-${q}-${r}`} transform={`translate(${x}, ${y})`}>
-                <SeaTile />
-              </g>
-            );
-          })}
+            {/* Back-to-lobby chip */}
+            <button
+                type="button"
+                onClick={onBackToLobby}
+                style={{
+                    position: 'absolute', top: 16, right: 16, zIndex: 6,
+                    padding: '6px 14px',
+                    background: 'rgba(0,0,0,0.5)',
+                    border: '1px solid rgba(255,255,255,0.2)',
+                    borderRadius: 20,
+                    color: '#fff', fontSize: 12, fontWeight: 600,
+                    letterSpacing: 0.5,
+                    cursor: 'pointer',
+                    fontFamily: 'inherit',
+                    backdropFilter: 'blur(8px)',
+                }}
+            >
+                ← 返回大厅
+            </button>
 
-          {/* 2 · mooring lines (above sea, behind land) */}
-          {ports.map((p, i) => {
-            const badge = portBadgePos(p);
-            const [v1, v2] = portMooringEnds(p);
-            return (
-              <g key={`moor-${i}`}>
-                <line
-                  x1={badge.x} y1={badge.y} x2={v1.x} y2={v1.y}
-                  stroke="#3a2e1c" strokeWidth="1.4"
-                  strokeLinecap="round" opacity="0.7" strokeDasharray="3 3"
+            {/* Error banner */}
+            {errorMsg && (
+                <div style={{
+                    position: 'absolute', top: 16, left: '50%', transform: 'translateX(-50%)',
+                    zIndex: 7,
+                    padding: '8px 14px',
+                    background: 'oklch(0.50 0.20 25)', color: '#fff',
+                    borderRadius: 20, fontSize: 12, fontWeight: 600,
+                    boxShadow: '0 4px 16px rgba(0,0,0,0.35)',
+                }}>
+                    {errorMsg}
+                </div>
+            )}
+
+            {/* Left intel rail */}
+            <IntelRail
+                gameState={mergedState}
+                currentPlayerId={currentPlayerId}
+            />
+
+            {/* Top turn banner */}
+            <TurnBanner gameState={mergedState} />
+
+            {/* Board canvas */}
+            <div
+                ref={boardWrapperRef}
+                style={{
+                    position: 'absolute',
+                    top: 0, bottom: 220,
+                    left: 312, right: 16,
+                    display: 'flex', alignItems: 'center', justifyContent: 'center',
+                    padding: '60px 0 0',
+                }}
+            >
+                <div style={{
+                    width:  'min(calc(100vw - 340px), calc(100vh - 240px))',
+                    height: 'min(calc(100vw - 340px), calc(100vh - 240px))',
+                    maxWidth: '92%', maxHeight: '92%',
+                }}>
+                    <InteractiveBoard
+                        gameState={mergedState}
+                        buildMode={buildMode}
+                        currentPlayerColor={currentPlayerColor}
+                        onPlaceSettlement={handlePlaceSettlement}
+                        onPlaceCity={handlePlaceCity}
+                        onPlaceRoad={handlePlaceRoad}
+                    />
+                </div>
+            </div>
+
+            {/* Build-mode cancel banner */}
+            {buildMode && (
+                <div style={{
+                    position: 'absolute', top: 110, left: '50%', transform: 'translateX(-50%)',
+                    padding: '8px 14px',
+                    background: '#1f1b15', color: '#fbf6e9',
+                    borderRadius: 24, fontSize: 12, fontWeight: 700, letterSpacing: 0.6,
+                    textTransform: 'uppercase', zIndex: 6,
+                    boxShadow: '0 4px 16px rgba(0,0,0,0.35)',
+                }}>
+                    放置 {buildMode === 'road-free' ? '道路（免费）' : buildMode} —
+                    <button
+                        type="button"
+                        onClick={() => setBuildMode(null)}
+                        style={{
+                            marginLeft: 10,
+                            background: 'transparent', color: '#fbf6e9',
+                            border: '1px solid rgba(255,255,255,0.4)',
+                            borderRadius: 12, padding: '2px 8px',
+                            fontSize: 10, fontWeight: 700, cursor: 'pointer',
+                            fontFamily: 'inherit', letterSpacing: 0.5,
+                        }}
+                    >取消</button>
+                </div>
+            )}
+
+            <RobberDragLayer
+                gameState={mergedState}
+                currentPlayerId={currentPlayerId}
+                sendAction={sendAction}
+                svgRef={boardWrapperRef}
+            />
+
+            <BottomDock
+                gameState={mergedState}
+                currentPlayerId={currentPlayerId}
+                sendAction={sendAction}
+                onOpenBuildMenu={(e) => { e?.stopPropagation?.(); setBuildMenuOpen(true); }}
+                onOpenTrade={() => setTradeOpen(true)}
+                onPlayDevCard={handlePlayDevCard}
+            />
+
+            {buildMenuOpen && youPlayer && (
+                <BuildMenu
+                    player={youPlayer}
+                    onPickBuildMode={setBuildMode}
+                    sendAction={sendAction}
+                    onClose={() => setBuildMenuOpen(false)}
                 />
-                <line
-                  x1={badge.x} y1={badge.y} x2={v2.x} y2={v2.y}
-                  stroke="#3a2e1c" strokeWidth="1.4"
-                  strokeLinecap="round" opacity="0.7" strokeDasharray="3 3"
+            )}
+
+            {tradeOpen && (
+                <TradeModal
+                    gameState={mergedState}
+                    currentPlayerId={currentPlayerId}
+                    sendAction={sendAction}
+                    onClose={() => setTradeOpen(false)}
                 />
-              </g>
-            );
-          })}
+            )}
 
-          {/* 3 · land hexes + their number tokens */}
-          {map.map(h => {
-            const { x, y } = hexToPx(h.q, h.r);
-            return (
-              <g key={`land-${h.q}-${h.r}`} transform={`translate(${x}, ${y})`}>
-                <TerrainTile terrain={h.terrain} />
-                <NumberToken value={h.number} />
-              </g>
-            );
-          })}
+            <DiscardModal
+                gameState={mergedState}
+                currentPlayerId={currentPlayerId}
+                sendAction={sendAction}
+            />
 
-          {/* 4 · port badges */}
-          {ports.map((p, i) => {
-            const { x, y } = portBadgePos(p);
-            return (
-              <g key={`port-${i}`} transform={`translate(${x}, ${y})`}>
-                <PortBadge ratio={p.ratio} resource={p.resource} />
-              </g>
-            );
-          })}
+            <StealPicker
+                gameState={mergedState}
+                currentPlayerId={currentPlayerId}
+                sendAction={sendAction}
+            />
 
-          {/* 5 · roads */}
-          {roads.map((r, i) => {
-            const e = edgeAt(r.q, r.r, r.edge);
-            return (
-              <g key={`road-${i}`} transform={`translate(${e.x}, ${e.y})`}>
-                <Road color={r.color} rotation={e.angle} />
-              </g>
-            );
-          })}
-
-          {/* 6 · settlements + cities */}
-          {settlements.map((s, i) => {
-            const v = vertexAt(s.q, s.r, s.vertex);
-            return (
-              <g key={`stl-${i}`} transform={`translate(${v.x}, ${v.y})`}>
-                <Settlement color={s.color} />
-              </g>
-            );
-          })}
-          {cities.map((c, i) => {
-            const v = vertexAt(c.q, c.r, c.vertex);
-            return (
-              <g key={`city-${i}`} transform={`translate(${v.x}, ${v.y})`}>
-                <City color={c.color} />
-              </g>
-            );
-          })}
-
-          {/* 7 · robber */}
-          {robberHex && (() => {
-            const { x, y } = hexToPx(robberHex.q, robberHex.r);
-            return (
-              <g transform={`translate(${x}, ${y + 4})`}>
-                <Robber scale={0.85} />
-              </g>
-            );
-          })()}
-        </svg>
-      </div>
-
-      <div className="absolute bottom-6 right-6 bg-black/40 p-4 rounded-xl text-yellow-50 backdrop-blur border border-white/10 shadow-xl">
-        <p className="text-sm opacity-80 mb-1">当前阶段</p>
-        <p className="font-bold text-lg">{gameState?.phase || '测试阶段 (Test Phase)'}</p>
-        <div className="h-px bg-white/20 my-2"></div>
-        <p className="text-sm">{gameState?.message || '等待游戏开始... (Waiting to start...)'}</p>
-      </div>
-    </div>
-  );
+            {devPrompt?.kind === DEV_CARDS.YEAR_OF_PLENTY && (
+                <ResourcePickerModal
+                    title="丰收 (Year of Plenty)"
+                    sub="从银行选 2 张资源"
+                    count={2}
+                    onPick={handleResourcePick}
+                    onCancel={() => setDevPrompt(null)}
+                />
+            )}
+            {devPrompt?.kind === DEV_CARDS.MONOPOLY && (
+                <ResourcePickerModal
+                    title="垄断 (Monopoly)"
+                    sub="选 1 种资源，掠取所有对手手中的该资源"
+                    count={1}
+                    onPick={handleResourcePick}
+                    onCancel={() => setDevPrompt(null)}
+                />
+            )}
+        </div>
+    );
 }
