@@ -40,7 +40,7 @@ After copying, delete the `assets/` directory and its 6 PNG files.
   map: [{ q, r, terrain: 'FOREST', number: 6 }, …],
   seaMap: [{ q, r }, …],
   ports: [{ q, r, edge: 0–5, ratio: '3:1' | '2:1', resource: 'WHEAT' | null }, …],
-  settlements: [{ q, r, vertex: 0–5, color: 'red' | 'blue' | 'orange' | 'green' }, …],
+  settlements: [{ q, r, vertex: 0–5, color: 'red' | 'blue' | 'orange' | 'purple' }, …],
   cities:      [{ q, r, vertex: 0–5, color }, …],
   roads:       [{ q, r, edge:   0–5, color }, …],
   robberHex:   { q, r },
@@ -68,13 +68,14 @@ Edges are between consecutive vertices, e.g. edge 0 connects vertex 0 → vertex
 
 | color    | L  | OKLCH                  | notes                                |
 | -------- | -- | ---------------------- | ------------------------------------ |
-| `red`    | 55 | `oklch(0.55 0.20 25)`  | warm, dark                           |
-| `blue`   | 48 | `oklch(0.48 0.15 250)` | cool, mid-dark                       |
 | `orange` | 72 | `oklch(0.72 0.17 55)`  | warm, light                          |
-| `green`  | 42 | `oklch(0.42 0.15 150)` | darker than forest tile (L 50)       |
+| `red`    | 55 | `oklch(0.55 0.20 25)`  | warm, dark                           |
+| `purple` | 50 | `oklch(0.50 0.18 305)` | violet, well separated from blue     |
+| `blue`   | 48 | `oklch(0.48 0.15 250)` | cool, mid-dark                       |
 
 All 4 colors sit on different L steps so they stay distinguishable under
-deuteranopia, protanopia, and grayscale stress tests.
+deuteranopia, protanopia, and grayscale stress tests. Colors are assigned
+in join-order: 1st player → red, 2nd → blue, 3rd → orange, 4th → purple.
 
 ## Tweaking
 

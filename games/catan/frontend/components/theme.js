@@ -69,18 +69,35 @@ export const TERRAIN_PALETTE = {
 // ─────────────────────────────────────────────────────────────────────────
 // Player palette — 4 colors at 4 distinct L values
 // ─────────────────────────────────────────────────────────────────────────
-//   blue   L 48
-//   green  L 42
-//   red    L 55
 //   orange L 72
+//   red    L 55
+//   purple L 50
+//   blue   L 48
 // Different L means they stay distinguishable in grayscale.
 
 export const PLAYER_COLORS = {
-  red:    { fill: 'oklch(0.55 0.20 25)',  ink: 'oklch(0.28 0.12 25)'  },
-  blue:   { fill: 'oklch(0.48 0.15 250)', ink: 'oklch(0.24 0.10 250)' },
-  orange: { fill: 'oklch(0.72 0.17 55)',  ink: 'oklch(0.42 0.13 55)'  },
-  green:  { fill: 'oklch(0.42 0.15 150)', ink: 'oklch(0.22 0.10 150)' },
+  red:    { fill: 'oklch(0.55 0.20 25)',  ink: 'oklch(0.28 0.12 25)',  soft: 'oklch(0.78 0.10 25)'  },
+  blue:   { fill: 'oklch(0.48 0.15 250)', ink: 'oklch(0.24 0.10 250)', soft: 'oklch(0.74 0.09 250)' },
+  orange: { fill: 'oklch(0.72 0.17 55)',  ink: 'oklch(0.42 0.13 55)',  soft: 'oklch(0.88 0.08 60)'  },
+  purple: { fill: 'oklch(0.50 0.18 305)', ink: 'oklch(0.28 0.13 305)', soft: 'oklch(0.78 0.10 305)' },
 };
+
+// Join-order assignment: 1st player → red, 2nd → blue, 3rd → orange, 4th → purple.
+export const PLAYER_COLOR_ORDER = ['red', 'blue', 'orange', 'purple'];
 
 export const HEX_BORDER       = '#2b2014';
 export const HEX_BORDER_WIDTH = 3;
+
+// ─────────────────────────────────────────────────────────────────────────
+// HUD palette — warm "board-game-app" chrome for cards, modals, the dock
+// ─────────────────────────────────────────────────────────────────────────
+
+export const HUD_PALETTE = {
+  paper:     '#f6f1e6',
+  paperDeep: '#ece4d2',
+  ink:       '#1f1b15',
+  inkSoft:   '#5a5247',
+  rule:      '#d6cdb8',
+  cream:     '#fbf6e9',
+  accent:    'oklch(0.62 0.18 30)',   // warm red — for re-roll buttons, banners
+};

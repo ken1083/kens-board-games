@@ -22,12 +22,16 @@
 - ✅ `shared/rules.js` —— 12 章节完整规则，含 2 人变体（15 VP）说明，并使用 inline-token `{{wood}}` 等图标
 - ✅ `getVpToWin(playerCount)` —— 按玩家数返回胜利点目标（2 人 = 15 / 3-4 人 = 10）
 - ✅ 跨游戏共用：`platform/web/src/components/game/InlineGlyph.jsx` + `RulesPanel.jsx` 内联 SVG token 解析器
-- ✅ 前端 SVG 渲染层（地形 / 海面 / 港口 / 数字标记 / 4 种棋子 / 强盗）
-- ⚠️ `backend/engine.js` 仅有地图随机生成；`processAction` 为空
-- ❌ 引擎规则全部缺位
-- ❌ 前端交互层（落子提示 / 操作面板 / 弹窗）
-- ❌ 测试
-- ❌ 注册表中仍为 `enabled: false`（Phase 12 才开启）
+- ✅ 前端 SVG 渲染层（地形 / 海面 / 港口 / 数字标记 / 4 种棋子 / 强盗 · Carved Wood 风格 · 紫色为第 4 玩家色）
+- ✅ 共享几何 + 落子规则 (`games/catan/shared/hexGeometry.js` + `placementRules.js`) —— 顶点 / 边规范化、距离规则、道路连通、设置专用规则
+- ✅ 前端交互层 + HUD（InteractiveBoard / IntelRail / TurnBanner / BottomDock / BuildMenu / DiscardModal / StealPicker / TradeModal / ResourcePickerModal / RobberDragLayer / Dice / DevCardChip / FlyingCards）
+- ✅ 注册表中 `enabled: true`（视觉骨架可见，后端 stub 时按钮无效果）
+- ⚠️ `backend/engine.js` 仅有地图随机生成；`processAction` 为空 —— 后端 phases 1-9 未启动
+- ⚠️ 当前依靠 Board.jsx 中的 mock fallback 让 HUD 看起来"游戏中"。一旦 `players[*].resources` 出现真实键值，自动切换到真实状态
+- ❌ 引擎规则全部缺位（Phases 1-9）
+- ❌ 隐藏信息过滤（Phase 9）
+- ❌ 后端集成测试（Phase 12）
+- ❌ 缺失美术资产：资源卡正面 + 卡背、发展卡正面 + 卡背、骰子投掷动画细节、最长路徽章（Phase 11 剩余）
 
 ---
 

@@ -113,12 +113,42 @@ The engine is stateless; it mutates the `gameState` object passed to `processAct
 
 ### Frontend Component Contract
 
-Receives props injected by the platform:
+The game component (default export of `frontend/index.js`) is mounted by `platform/web/src/pages/Game.jsx` and receives **these props** — no live `gameState`, no `sendAction`, no `currentPlayerId`:
 
-- `gameState` — Current game state from backend
-- `sendAction(type, payload)` — Send action to engine
-- `currentPlayerId` — Current user's stable `playerId` (UUID from `localStorage`, not a Socket.io ID)
-- `players` — Array of players in the room
+- `gameDef` — Registry entry for this game (id, gamePlay, rules, etc.)
+- `initialRoomData` — Snapshot of room state at game start (host, player list, settings)
+- `initialGameState` — Initial `gameState` from `engine.initializeGame()`
+- `onBackToLobby()` — Navigate back to the lobby
+- `onBackToRoom()` — Navigate back to the room page
+
+The game component is responsible for wiring its own socket subscriptions:
+
+```jsx
+import { useParams } from 'react-router-dom';
+import { socket } from '@services/socket';
+import { useIdentity } from '@hooks/useIdentity';
+import { useGameState } from '@hooks/useGameState';
+
+export default function MyGameBoard({ gameDef, initialRoomData, initialGameState, onBackToLobby, onBackToRoom }) {
+    const { roomId } = useParams();
+    const currentPlayerId = useIdentity();
+
+    // useGameState subscribes to GAME_STATE_UPDATED / GAME_STARTED / GAME_ERROR
+    // / NEW_CHAT_MESSAGE / FORCE_BACK_TO_ROOM and gives you the LIVE gameState.
+    const { gameState, errorMsg, chatLog, chatContainerRef, sendChat } = useGameState({
+        roomId, gameId: gameDef.id, initialGameState, onBackToLobby, onBackToRoom,
+    });
+
+    // Actions: flat { type, payload } emitted on the shared socket.
+    const sendAction = (type, payload = {}) => {
+        socket.emit('GAME_ACTION', { type, payload });
+    };
+
+    // ... render based on gameState, dispatch via sendAction ...
+}
+```
+
+`useGameState` and `useIdentity` live in `platform/web/src/hooks/`. The `@services/socket` and `@hooks/*` aliases are configured in `platform/web/vite.config.js`. See `games/marrakech/frontend/Board.jsx` for a canonical example, optionally wrapped in `GameLayout` for the standard 3-column chrome (intel rail / board / action panel + chat hub + back button).
 
 ## Critical Architecture Decisions
 
