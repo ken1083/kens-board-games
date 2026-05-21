@@ -83,7 +83,8 @@ export const PLAYER_COLORS = {
 };
 
 // Join-order assignment: 1st player → red, 2nd → blue, 3rd → orange, 4th → purple.
-export const PLAYER_COLOR_ORDER = ['red', 'blue', 'orange', 'purple'];
+// Re-exported from shared/constants.js so backend + frontend stay aligned.
+export { PLAYER_COLOR_ORDER } from '../../shared/constants.js';
 
 export const HEX_BORDER       = '#2b2014';
 export const HEX_BORDER_WIDTH = 3;

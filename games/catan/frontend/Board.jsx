@@ -253,7 +253,13 @@ export default function Board({ gameDef, initialRoomData, initialGameState, onBa
                         display: 'grid',
                         gridTemplateRows: '1fr 20%',
                         gridTemplateColumns: '25% 1fr',
-                        background: 'radial-gradient(circle at 50% 40%, oklch(0.62 0.10 230) 0%, oklch(0.32 0.13 245) 85%)',
+                        // SINGLE source of background for the whole catan HUD.
+                        // Intel rail, board SVG, bank, and bottom dock are all
+                        // transparent containers and inherit this one gradient
+                        // — guarantees no visible seam anywhere. Center is
+                        // shifted toward the board column (intel rail = 25%)
+                        // so the "spotlight" lands on the island, not the rail.
+                        background: 'radial-gradient(ellipse 70% 60% at 62% 42%, oklch(0.62 0.11 232) 0%, oklch(0.50 0.13 236) 45%, oklch(0.36 0.12 240) 100%)',
                         overflow: 'hidden',
                         fontFamily: '"Helvetica Neue", Helvetica, Arial, sans-serif',
                         minWidth: 0,
@@ -282,16 +288,15 @@ export default function Board({ gameDef, initialRoomData, initialGameState, onBa
                             position: 'relative',
                             overflow: 'hidden',
                             display: 'flex', alignItems: 'center', justifyContent: 'center',
-                            padding: '48px 16px 16px',
+                            padding: '40px 8px 8px',
                         }}
                     >
                         <TurnBanner gameState={mergedState} />
 
-                        <div style={{
-                            width: 'min(100%, calc(100vh - 340px))',
-                            height: 'min(100%, calc(100vh - 340px))',
-                            maxWidth: '92%', maxHeight: '92%',
-                        }}>
+                        {/* Fill the entire column — let preserveAspectRatio in the SVG
+                            handle aspect-fit. The SVG's viewBox is tight to content,
+                            so it scales as big as the column geometry allows. */}
+                        <div style={{ width: '100%', height: '100%' }}>
                             <InteractiveBoard
                                 gameState={mergedState}
                                 buildMode={buildMode}

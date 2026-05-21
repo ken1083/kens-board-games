@@ -197,18 +197,20 @@ function NumberTokenV2({ value }) {
     const dotR = 1.3, gap = 3.4;
     const w = n * (dotR * 2) + (n - 1) * gap;
     const startX = -w / 2 + dotR;
+    // Terrain icon sits at y ≈ -14 with extents ≈ ±18 → icon bottom ≈ y=4.
+    // Token at translate(0, 24) with r=17 spans (7, 41) → 3 px clearance.
     return (
-        <g transform="translate(0, 20)">
-            <ellipse cx="0" cy="2" rx="14" ry="3" fill="#000" opacity="0.15" />
-            <circle r="14"   fill="#fbf2dc" stroke="#7a6a45" strokeWidth="1.2" />
-            <circle r="14"   fill="url(#token-sheen)" opacity="0.55" />
-            <circle r="11.5" fill="none" stroke="#7a6a45" strokeWidth="0.6" opacity="0.4" />
-            <text y="-1" textAnchor="middle" dominantBaseline="middle"
+        <g transform="translate(0, 24)">
+            <ellipse cx="0" cy="2.5" rx="17" ry="3.5" fill="#000" opacity="0.18" />
+            <circle r="17"   fill="#fbf2dc" stroke="#7a6a45" strokeWidth="1.4" />
+            <circle r="17"   fill="url(#token-sheen)" opacity="0.55" />
+            <circle r="14"   fill="none" stroke="#7a6a45" strokeWidth="0.7" opacity="0.45" />
+            <text y="-1.5" textAnchor="middle" dominantBaseline="middle"
                   fontFamily='Georgia, "Times New Roman", serif'
-                  fontSize="14" fontWeight="700" fill={fg}>
+                  fontSize="17" fontWeight="700" fill={fg}>
                 {value}
             </text>
-            <g transform="translate(0, 8)">
+            <g transform="translate(0, 9.5)">
                 {Array.from({ length: n }).map((_, i) => (
                     <circle key={i} cx={startX + i * (dotR * 2 + gap)} cy="0" r={dotR} fill={fg} />
                 ))}
@@ -218,26 +220,26 @@ function NumberTokenV2({ value }) {
 }
 
 function CoinPort({ ratio, resource }) {
-    const c = resource ? null /* default RES_COLORS */ : '#2b2014';
     return (
         <g>
-            <circle r="14" fill="#000" opacity="0.18" transform="translate(1, 2)" />
-            <circle r="14" fill="#fbf6e9" stroke={resource ? undefined : '#2b2014'} strokeWidth="2" />
+            <circle r="18" fill="#000" opacity="0.22" transform="translate(1, 2)" />
+            <circle r="18" fill="#fbf6e9" stroke={resource ? '#7a6a45' : '#2b2014'} strokeWidth="2.4" />
+            <circle r="14.5" fill="none" stroke="#7a6a45" strokeWidth="0.6" opacity="0.45" />
             {resource ? (
                 <>
-                    <text y="-2" textAnchor="middle" dominantBaseline="middle"
+                    <text y="-3" textAnchor="middle" dominantBaseline="middle"
                           fontFamily='"Helvetica Neue", Helvetica, Arial, sans-serif'
-                          fontSize="9" fontWeight="700" fill="#1f1b15" letterSpacing="0.3">
+                          fontSize="11" fontWeight="800" fill="#1f1b15" letterSpacing="0.3">
                         {ratio}
                     </text>
-                    <g transform="translate(0, 6)">
-                        <ResGlyph resource={resource} size={0.7} />
+                    <g transform="translate(0, 7)">
+                        <ResGlyph resource={resource} size={0.9} />
                     </g>
                 </>
             ) : (
                 <text y="1" textAnchor="middle" dominantBaseline="middle"
                       fontFamily='"Helvetica Neue", Helvetica, Arial, sans-serif'
-                      fontSize="11" fontWeight="700" fill="#1f1b15" letterSpacing="0.5">
+                      fontSize="14" fontWeight="800" fill="#1f1b15" letterSpacing="0.5">
                     {ratio}
                 </text>
             )}
@@ -279,9 +281,12 @@ export default function InteractiveBoard({
         || map.find(h => h.terrain === TERRAINS.DESERT)
         || null;
 
-    // viewBox bounds
-    const halfW = HW * 3.6;
-    const halfH = SIZE * 5.2;
+    // viewBox bounds — chosen to *just* enclose the content (sea hexes + port
+    // badges go to roughly ±290 px wide × ±260 px tall). With this tight box,
+    // the SVG fills its container as much as preserveAspectRatio allows; the
+    // remaining "make the map bigger" lever is the container size in Board.jsx.
+    const halfW = HW * 3.05;
+    const halfH = SIZE * 4.85;
 
     // For placement-rule lookups, build a normalized state slice.
     const placementState = { settlements, cities, roads };
@@ -317,7 +322,16 @@ export default function InteractiveBoard({
     return (
         <svg
             viewBox={`${-vbW / 2} ${-vbH / 2} ${vbW} ${vbH}`}
-            style={{ width: '100%', height: '100%', display: 'block', transition: 'all 0.4s ease' }}
+            preserveAspectRatio="xMidYMid meet"
+            style={{
+                width: '100%', height: '100%', display: 'block',
+                transition: 'all 0.4s ease',
+                // SVG itself is fully transparent — the parent canvas grid
+                // owns the sea gradient. This avoids any "seam" between
+                // viewBox content, letterbox bands, the intel rail, and
+                // the bottom dock (they all share one bg).
+                background: 'transparent',
+            }}
         >
             <defs>
                 <linearGradient id="tile-sheen" x1="0" y1="-1" x2="0" y2="1">
@@ -328,11 +342,6 @@ export default function InteractiveBoard({
                 <radialGradient id="token-sheen" cx="0.35" cy="0.3" r="0.7">
                     <stop offset="0%"   stopColor="#fff" stopOpacity="0.6" />
                     <stop offset="100%" stopColor="#fff" stopOpacity="0" />
-                </radialGradient>
-                <radialGradient id="sea-bg" cx="0.5" cy="0.5" r="0.75">
-                    <stop offset="0%"   stopColor="oklch(0.68 0.10 230)" />
-                    <stop offset="70%"  stopColor="oklch(0.52 0.13 235)" />
-                    <stop offset="100%" stopColor="oklch(0.38 0.12 240)" />
                 </radialGradient>
                 <radialGradient id="wood-bg" cx="0.5" cy="0.45" r="0.65">
                     <stop offset="0%"   stopColor="oklch(0.78 0.08 65)" />
@@ -345,18 +354,15 @@ export default function InteractiveBoard({
                     <path d="M 0 3  q 80 -2 160 0 t 80  0" stroke="oklch(0.40 0.08 45)" strokeWidth="0.4" fill="none" opacity="0.25" />
                     <path d="M 0 11 q 50 -2 100 0 t 140 0" stroke="oklch(0.40 0.08 45)" strokeWidth="0.4" fill="none" opacity="0.25" />
                 </pattern>
-                <pattern id="water-shimmer" patternUnits="userSpaceOnUse" width="180" height="60">
-                    <path d="M 0 20 q 45 -8 90 0 t 90 0" stroke="oklch(0.85 0.06 230)" strokeWidth="0.6" fill="none" opacity="0.35" />
-                    <path d="M 0 44 q 45 -8 90 0 t 90 0" stroke="oklch(0.85 0.06 230)" strokeWidth="0.5" fill="none" opacity="0.25" />
-                </pattern>
                 <filter id="island-shadow" x="-20%" y="-20%" width="140%" height="140%">
                     <feDropShadow dx="0" dy="6" stdDeviation="6" floodOpacity="0.35" />
                 </filter>
             </defs>
 
-            {/* sea backdrop */}
-            <rect x={-halfW} y={-halfH} width={halfW * 2} height={halfH * 2} fill="url(#sea-bg)" />
-            <rect x={-halfW} y={-halfH} width={halfW * 2} height={halfH * 2} fill="url(#water-shimmer)" opacity="0.6" />
+            {/* No sea backdrop inside the SVG — the parent canvas grid owns
+                the gradient (see Board.jsx). SVG stays transparent so the
+                whole HUD (intel rail / board / bank / dock) sits on one
+                unbroken background. */}
 
             {/* wood plank under the island */}
             <g filter="url(#island-shadow)">
@@ -395,23 +401,32 @@ export default function InteractiveBoard({
                 })}
             </g>
 
-            {/* port docks (wooden planks from coast to the offshore coin) */}
-            {ports.map((p, i) => {
+            {/* port docks — two wooden planks running from each settlement vertex to the offshore coin */}
+            {ports.flatMap((p, i) => {
                 const badge = portBadgePos(p);
                 const [v1, v2] = portMooring(p);
-                const coastX = (v1.x + v2.x) / 2;
-                const coastY = (v1.y + v2.y) / 2;
-                const ang = Math.atan2(coastY - badge.y, coastX - badge.x) * 180 / Math.PI;
-                const dist = Math.hypot(coastX - badge.x, coastY - badge.y);
-                return (
-                    <g key={`dock-${i}`} transform={`translate(${badge.x}, ${badge.y}) rotate(${ang})`}>
-                        <rect x="0" y="-5.5" width={dist + 6} height="11" fill="#000" opacity="0.18" transform="translate(0, 3)" />
-                        <rect x="0" y="-5"   width={dist + 6} height="10" fill="#6e4a22" stroke="#2a1808" strokeWidth="1.4" />
-                        <line x1={dist * 0.33} y1="-5" x2={dist * 0.33} y2="5" stroke="#2a1808" strokeWidth="1" opacity="0.75" />
-                        <line x1={dist * 0.66} y1="-5" x2={dist * 0.66} y2="5" stroke="#2a1808" strokeWidth="1" opacity="0.75" />
-                        <rect x="0" y="-5"   width={dist + 6} height="2.2" fill="#fff" opacity="0.14" />
-                    </g>
-                );
+                return [v1, v2].map((v, k) => {
+                    const ang  = Math.atan2(v.y - badge.y, v.x - badge.x) * 180 / Math.PI;
+                    const dist = Math.hypot(v.x - badge.x, v.y - badge.y);
+                    const tick1 = dist * 0.4;
+                    const tick2 = dist * 0.7;
+                    return (
+                        <g
+                            key={`dock-${i}-${k}`}
+                            transform={`translate(${badge.x}, ${badge.y}) rotate(${ang})`}
+                        >
+                            {/* drop shadow */}
+                            <rect x="0" y="-3.5" width={dist} height="7" fill="#000" opacity="0.18" transform="translate(0, 2)" />
+                            {/* plank */}
+                            <rect x="0" y="-3"   width={dist} height="6" fill="#6e4a22" stroke="#2a1808" strokeWidth="1.2" />
+                            {/* cross grain */}
+                            <line x1={tick1} y1="-3" x2={tick1} y2="3" stroke="#2a1808" strokeWidth="0.8" opacity="0.7" />
+                            <line x1={tick2} y1="-3" x2={tick2} y2="3" stroke="#2a1808" strokeWidth="0.8" opacity="0.7" />
+                            {/* top highlight */}
+                            <rect x="0" y="-3"   width={dist} height="1.4" fill="#fff" opacity="0.14" />
+                        </g>
+                    );
+                });
             })}
 
             {/* land hexes + number tokens */}
