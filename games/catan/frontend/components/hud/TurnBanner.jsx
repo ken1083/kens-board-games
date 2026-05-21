@@ -24,7 +24,7 @@ export default function TurnBanner({ gameState }) {
     const phaseLabel = PHASE_LABEL[gameState?.phase] || gameState?.phase || '';
     return (
         <div style={{
-            position: 'absolute', top: 18, left: 312, zIndex: 5,
+            position: 'absolute', top: 18, left: 16, zIndex: 5,
             padding: '6px 14px',
             background: p.fill, color: '#fff',
             borderRadius: 20,

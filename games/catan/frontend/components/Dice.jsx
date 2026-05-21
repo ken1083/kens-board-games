@@ -19,7 +19,7 @@ const DOTS = {
 export function Die({ value, size = 38, accent = false }) {
     const dots = DOTS[value] || [];
     const faceColor = accent ? HUD_PALETTE.accent : HUD_PALETTE.cream;
-    const dotColor  = accent ? HUD_PALETTE.cream  : HUD_PALETTE.ink;
+    const dotColor = accent ? HUD_PALETTE.cream : HUD_PALETTE.ink;
     return (
         <svg viewBox="-20 -20 40 40" width={size} height={size}>
             <rect

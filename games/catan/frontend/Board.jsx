@@ -18,10 +18,13 @@ import { useParams } from 'react-router-dom';
 import { socket } from '@services/socket';
 import { useIdentity } from '@hooks/useIdentity';
 import { useGameState } from '@hooks/useGameState';
+import { GameTopNav } from '../../../platform/web/src/components/game/GameTopNav';
+import { GameHub } from '../../../platform/web/src/components/game/GameHub';
+import { GameErrorBanner } from '../../../platform/web/src/components/game/GameErrorBanner';
 
 import { PLAYER_COLOR_ORDER } from './components/theme.js';
 import InteractiveBoard from './components/InteractiveBoard.jsx';
-import IntelRail from './components/hud/IntelRail.jsx';
+import IntelRail, { BankCard, computeBank } from './components/hud/IntelRail.jsx';
 import TurnBanner from './components/hud/TurnBanner.jsx';
 import BottomDock from './components/hud/BottomDock.jsx';
 import BuildMenu from './components/hud/BuildMenu.jsx';
@@ -31,41 +34,42 @@ import TradeModal from './components/hud/TradeModal.jsx';
 import ResourcePickerModal from './components/hud/ResourcePickerModal.jsx';
 import RobberDragLayer from './components/RobberDragLayer.jsx';
 import { TERRAINS, PHASES, DEV_CARDS, ACTIONS } from '../shared/constants.js';
+import { rules } from '../shared/rules.js';
 
 // ─── Default fallback map / ports ───────────────────────────────────────
 
 const DEFAULT_MAP = [
-    { q: 0,  r: -2, terrain: TERRAINS.MOUNTAINS, number: 10 },
-    { q: 1,  r: -2, terrain: TERRAINS.PASTURE,   number: 2 },
-    { q: 2,  r: -2, terrain: TERRAINS.FOREST,    number: 9 },
-    { q: -1, r: -1, terrain: TERRAINS.FIELDS,    number: 12 },
-    { q: 0,  r: -1, terrain: TERRAINS.HILLS,     number: 6 },
-    { q: 1,  r: -1, terrain: TERRAINS.PASTURE,   number: 4 },
-    { q: 2,  r: -1, terrain: TERRAINS.MOUNTAINS, number: 10 },
-    { q: -2, r:  0, terrain: TERRAINS.FIELDS,    number: 9 },
-    { q: -1, r:  0, terrain: TERRAINS.FOREST,    number: 11 },
-    { q: 0,  r:  0, terrain: TERRAINS.DESERT,    number: null },
-    { q: 1,  r:  0, terrain: TERRAINS.FOREST,    number: 3 },
-    { q: 2,  r:  0, terrain: TERRAINS.HILLS,     number: 8 },
-    { q: -2, r:  1, terrain: TERRAINS.FOREST,    number: 8 },
-    { q: -1, r:  1, terrain: TERRAINS.MOUNTAINS, number: 3 },
-    { q: 0,  r:  1, terrain: TERRAINS.FIELDS,    number: 4 },
-    { q: 1,  r:  1, terrain: TERRAINS.PASTURE,   number: 5 },
-    { q: -2, r:  2, terrain: TERRAINS.HILLS,     number: 5 },
-    { q: -1, r:  2, terrain: TERRAINS.FIELDS,    number: 6 },
-    { q: 0,  r:  2, terrain: TERRAINS.PASTURE,   number: 11 },
+    { q: 0, r: -2, terrain: TERRAINS.MOUNTAINS, number: 10 },
+    { q: 1, r: -2, terrain: TERRAINS.PASTURE, number: 2 },
+    { q: 2, r: -2, terrain: TERRAINS.FOREST, number: 9 },
+    { q: -1, r: -1, terrain: TERRAINS.FIELDS, number: 12 },
+    { q: 0, r: -1, terrain: TERRAINS.HILLS, number: 6 },
+    { q: 1, r: -1, terrain: TERRAINS.PASTURE, number: 4 },
+    { q: 2, r: -1, terrain: TERRAINS.MOUNTAINS, number: 10 },
+    { q: -2, r: 0, terrain: TERRAINS.FIELDS, number: 9 },
+    { q: -1, r: 0, terrain: TERRAINS.FOREST, number: 11 },
+    { q: 0, r: 0, terrain: TERRAINS.DESERT, number: null },
+    { q: 1, r: 0, terrain: TERRAINS.FOREST, number: 3 },
+    { q: 2, r: 0, terrain: TERRAINS.HILLS, number: 8 },
+    { q: -2, r: 1, terrain: TERRAINS.FOREST, number: 8 },
+    { q: -1, r: 1, terrain: TERRAINS.MOUNTAINS, number: 3 },
+    { q: 0, r: 1, terrain: TERRAINS.FIELDS, number: 4 },
+    { q: 1, r: 1, terrain: TERRAINS.PASTURE, number: 5 },
+    { q: -2, r: 2, terrain: TERRAINS.HILLS, number: 5 },
+    { q: -1, r: 2, terrain: TERRAINS.FIELDS, number: 6 },
+    { q: 0, r: 2, terrain: TERRAINS.PASTURE, number: 11 },
 ];
 
 const DEFAULT_PORTS = [
-    { q: 1,  r: -3, edge: 2, ratio: '3:1', resource: null },
-    { q: 3,  r: -3, edge: 3, ratio: '2:1', resource: 'WHEAT' },
-    { q: 3,  r: -1, edge: 4, ratio: '3:1', resource: null },
-    { q: 3,  r:  0, edge: 4, ratio: '2:1', resource: 'ORE' },
-    { q: 2,  r:  1, edge: 4, ratio: '3:1', resource: null },
-    { q: 1,  r:  2, edge: 4, ratio: '2:1', resource: 'SHEEP' },
-    { q: -1, r:  3, edge: 5, ratio: '2:1', resource: 'WOOD' },
-    { q: -3, r:  2, edge: 0, ratio: '2:1', resource: 'BRICK' },
-    { q: -3, r:  0, edge: 1, ratio: '3:1', resource: null },
+    { q: 1, r: -3, edge: 2, ratio: '3:1', resource: null },
+    { q: 3, r: -3, edge: 3, ratio: '2:1', resource: 'WHEAT' },
+    { q: 3, r: -1, edge: 4, ratio: '3:1', resource: null },
+    { q: 3, r: 0, edge: 4, ratio: '2:1', resource: 'ORE' },
+    { q: 2, r: 1, edge: 4, ratio: '3:1', resource: null },
+    { q: 1, r: 2, edge: 4, ratio: '2:1', resource: 'SHEEP' },
+    { q: -1, r: 3, edge: 5, ratio: '2:1', resource: 'WOOD' },
+    { q: -3, r: 2, edge: 0, ratio: '2:1', resource: 'BRICK' },
+    { q: -3, r: 0, edge: 1, ratio: '3:1', resource: null },
 ];
 
 // ─── Mock overlay ───────────────────────────────────────────────────────
@@ -101,42 +105,42 @@ function buildMockGameState(realState, roomPlayers, playerId) {
     }));
 
     const mockSettlements = [
-        { q: 0,  r: -1, vertex: 4, color: 'blue'   },
-        { q: -1, r:  1, vertex: 0, color: 'purple' },
-        { q: 1,  r:  1, vertex: 2, color: 'orange' },
-        { q: 0,  r: -2, vertex: 5, color: 'red'    },
+        { q: 0, r: -1, vertex: 4, color: 'blue' },
+        { q: -1, r: 1, vertex: 0, color: 'purple' },
+        { q: 1, r: 1, vertex: 2, color: 'orange' },
+        { q: 0, r: -2, vertex: 5, color: 'red' },
     ];
     const mockCities = [
-        { q: 1,  r: -1, vertex: 1, color: 'red'  },
-        { q: -1, r:  0, vertex: 4, color: 'blue' },
+        { q: 1, r: -1, vertex: 1, color: 'red' },
+        { q: -1, r: 0, vertex: 4, color: 'blue' },
     ];
     const mockRoads = [
-        { q: 0,  r: -1, edge: 4, color: 'blue'   },
-        { q: 0,  r: -1, edge: 3, color: 'blue'   },
-        { q: -1, r:  0, edge: 4, color: 'blue'   },
-        { q: 1,  r: -1, edge: 1, color: 'red'    },
-        { q: 1,  r: -1, edge: 0, color: 'red'    },
-        { q: 0,  r: -2, edge: 4, color: 'red'    },
-        { q: -1, r:  1, edge: 0, color: 'purple' },
-        { q: -1, r:  1, edge: 1, color: 'purple' },
-        { q: 1,  r:  1, edge: 2, color: 'orange' },
-        { q: 1,  r:  1, edge: 3, color: 'orange' },
+        { q: 0, r: -1, edge: 4, color: 'blue' },
+        { q: 0, r: -1, edge: 3, color: 'blue' },
+        { q: -1, r: 0, edge: 4, color: 'blue' },
+        { q: 1, r: -1, edge: 1, color: 'red' },
+        { q: 1, r: -1, edge: 0, color: 'red' },
+        { q: 0, r: -2, edge: 4, color: 'red' },
+        { q: -1, r: 1, edge: 0, color: 'purple' },
+        { q: -1, r: 1, edge: 1, color: 'purple' },
+        { q: 1, r: 1, edge: 2, color: 'orange' },
+        { q: 1, r: 1, edge: 3, color: 'orange' },
     ];
 
     return {
         ...(realState || {}),
-        phase:              realState?.phase || PHASES.MAIN_PHASE,
+        phase: realState?.phase || PHASES.MAIN_PHASE,
         currentPlayerIndex: realState?.currentPlayerIndex ?? 0,
-        message:            realState?.message || '示范界面 — 后端尚未接入',
-        map:                realState?.map      || DEFAULT_MAP,
-        ports:              realState?.ports    || DEFAULT_PORTS,
-        settlements:        mockSettlements,
-        cities:             mockCities,
-        roads:              mockRoads,
-        robberHex:          realState?.robberHex || { q: 0, r: 0 },
+        message: realState?.message || '示范界面 — 后端尚未接入',
+        map: realState?.map || DEFAULT_MAP,
+        ports: realState?.ports || DEFAULT_PORTS,
+        settlements: mockSettlements,
+        cities: mockCities,
+        roads: mockRoads,
+        robberHex: realState?.robberHex || { q: 0, r: 0 },
         players,
-        diceRoll:           realState?.diceRoll || { d1: 4, d2: 5, total: 9, rolling: false },
-        devDeckRemaining:   realState?.devDeckRemaining ?? 22,
+        diceRoll: realState?.diceRoll || { d1: 4, d2: 5, total: 9, rolling: false },
+        devDeckRemaining: realState?.devDeckRemaining ?? 22,
         bankRates: Object.fromEntries(players.map(p => [
             p.id,
             { WOOD: 4, BRICK: 4, SHEEP: 4, WHEAT: 4, ORE: 4 },
@@ -149,14 +153,20 @@ function buildMockGameState(realState, roomPlayers, playerId) {
 export default function Board({ gameDef, initialRoomData, initialGameState, onBackToLobby, onBackToRoom }) {
     const { roomId } = useParams();
     const currentPlayerId = useIdentity();
+    const isHost = initialRoomData?.hostId === currentPlayerId;
 
-    const { gameState, errorMsg } = useGameState({
+    const { gameState, errorMsg, chatLog, chatContainerRef, sendChat } = useGameState({
         roomId,
         gameId: gameDef.id,
         initialGameState,
         onBackToLobby,
         onBackToRoom,
     });
+
+    // Hub (chat + rules) state
+    const [isHubCollapsed, setIsHubCollapsed] = useState(false);
+    const [mobileModalOpen, setMobileModalOpen] = useState(false);
+    const [isMobileIntelOpen, setIsMobileIntelOpen] = useState(false);
 
     // Generic action dispatcher matching the existing platform protocol.
     const sendAction = (type, payload = {}) => {
@@ -210,178 +220,211 @@ export default function Board({ gameDef, initialRoomData, initialGameState, onBa
         || mergedState.players?.[0];
     const currentPlayerColor = youPlayer?.color || 'red';
 
+    const currentPlayer = mergedState.players?.[mergedState.currentPlayerIndex ?? 0];
+    const isYouCurrent = currentPlayer?.id === youPlayer?.id;
+
     return (
         <div
-            style={{
-                position: 'relative',
-                width: '100%',
-                minHeight: '100dvh',
-                background: 'radial-gradient(circle at 50% 40%, oklch(0.62 0.10 230) 0%, oklch(0.32 0.13 245) 85%)',
-                overflow: 'hidden',
-                fontFamily: '"Helvetica Neue", Helvetica, Arial, sans-serif',
-            }}
+            style={{ height: '100dvh', display: 'flex', overflow: 'hidden' }}
             onClick={() => { if (buildMenuOpen) setBuildMenuOpen(false); }}
         >
-            {/* Back-to-lobby chip */}
-            <button
-                type="button"
-                onClick={onBackToLobby}
-                style={{
-                    position: 'absolute', top: 16, right: 16, zIndex: 6,
-                    padding: '6px 14px',
-                    background: 'rgba(0,0,0,0.5)',
-                    border: '1px solid rgba(255,255,255,0.2)',
-                    borderRadius: 20,
-                    color: '#fff', fontSize: 12, fontWeight: 600,
-                    letterSpacing: 0.5,
-                    cursor: 'pointer',
-                    fontFamily: 'inherit',
-                    backdropFilter: 'blur(8px)',
-                }}
-            >
-                ← 返回大厅
-            </button>
+            <GameErrorBanner errorMsg={errorMsg} />
 
-            {/* Error banner */}
-            {errorMsg && (
-                <div style={{
-                    position: 'absolute', top: 16, left: '50%', transform: 'translateX(-50%)',
-                    zIndex: 7,
-                    padding: '8px 14px',
-                    background: 'oklch(0.50 0.20 25)', color: '#fff',
-                    borderRadius: 20, fontSize: 12, fontWeight: 600,
-                    boxShadow: '0 4px 16px rgba(0,0,0,0.35)',
-                }}>
-                    {errorMsg}
-                </div>
-            )}
-
-            {/* Left intel rail */}
-            <IntelRail
-                gameState={mergedState}
-                currentPlayerId={currentPlayerId}
-            />
-
-            {/* Top turn banner */}
-            <TurnBanner gameState={mergedState} />
-
-            {/* Board canvas */}
-            <div
-                ref={boardWrapperRef}
-                style={{
-                    position: 'absolute',
-                    top: 0, bottom: 220,
-                    left: 312, right: 16,
-                    display: 'flex', alignItems: 'center', justifyContent: 'center',
-                    padding: '60px 0 0',
-                }}
-            >
-                <div style={{
-                    width:  'min(calc(100vw - 340px), calc(100vh - 240px))',
-                    height: 'min(calc(100vw - 340px), calc(100vh - 240px))',
-                    maxWidth: '92%', maxHeight: '92%',
-                }}>
-                    <InteractiveBoard
-                        gameState={mergedState}
-                        buildMode={buildMode}
-                        currentPlayerColor={currentPlayerColor}
-                        onPlaceSettlement={handlePlaceSettlement}
-                        onPlaceCity={handlePlaceCity}
-                        onPlaceRoad={handlePlaceRoad}
+            {/* ── LEFT + CENTER: nav + game canvas ── */}
+            <div style={{ flex: 1, display: 'flex', flexDirection: 'column', minWidth: 0 }}>
+                {/* Top nav (only spans left+center, not the hub) */}
+                <div style={{ flexShrink: 0 }}>
+                    <GameTopNav
+                        gameDef={gameDef}
+                        roomId={roomId}
+                        isHost={isHost}
+                        onEndGame={() => socket.emit('END_GAME')}
+                        onRestartGame={() => socket.emit('RESTART_GAME')}
+                        onBackToLobby={onBackToLobby}
+                        onToggleIntel={() => setIsMobileIntelOpen(!isMobileIntelOpen)}
+                        isIntelOpen={isMobileIntelOpen}
                     />
                 </div>
-            </div>
 
-            {/* Build-mode cancel banner */}
-            {buildMode && (
-                <div style={{
-                    position: 'absolute', top: 110, left: '50%', transform: 'translateX(-50%)',
-                    padding: '8px 14px',
-                    background: '#1f1b15', color: '#fbf6e9',
-                    borderRadius: 24, fontSize: 12, fontWeight: 700, letterSpacing: 0.6,
-                    textTransform: 'uppercase', zIndex: 6,
-                    boxShadow: '0 4px 16px rgba(0,0,0,0.35)',
-                }}>
-                    放置 {buildMode === 'road-free' ? '道路（免费）' : buildMode} —
-                    <button
-                        type="button"
-                        onClick={() => setBuildMode(null)}
+                {/* Game canvas — CSS grid: [intel | board] / [you | action] */}
+                <div
+                    style={{
+                        flex: 1,
+                        display: 'grid',
+                        gridTemplateRows: '1fr 20%',
+                        gridTemplateColumns: '25% 1fr',
+                        background: 'radial-gradient(circle at 50% 40%, oklch(0.62 0.10 230) 0%, oklch(0.32 0.13 245) 85%)',
+                        overflow: 'hidden',
+                        fontFamily: '"Helvetica Neue", Helvetica, Arial, sans-serif',
+                        minWidth: 0,
+                        position: 'relative',
+                    }}
+                >
+                    {/* [row 0, col 0] Intel rail: players (opponents + YOU) */}
+                    <div style={{
+                        gridRow: 1, gridColumn: 1,
+                        padding: '16px 16px 8px',
+                        overflow: 'hidden',
+                        zIndex: 5,
+                    }}>
+                        <IntelRail
+                            gameState={mergedState}
+                            currentPlayerId={currentPlayerId}
+                            hideBank
+                        />
+                    </div>
+
+                    {/* [row 0, col 1] Board area */}
+                    <div
+                        ref={boardWrapperRef}
                         style={{
-                            marginLeft: 10,
-                            background: 'transparent', color: '#fbf6e9',
-                            border: '1px solid rgba(255,255,255,0.4)',
-                            borderRadius: 12, padding: '2px 8px',
-                            fontSize: 10, fontWeight: 700, cursor: 'pointer',
-                            fontFamily: 'inherit', letterSpacing: 0.5,
+                            gridRow: 1, gridColumn: 2,
+                            position: 'relative',
+                            overflow: 'hidden',
+                            display: 'flex', alignItems: 'center', justifyContent: 'center',
+                            padding: '48px 16px 16px',
                         }}
-                    >取消</button>
+                    >
+                        <TurnBanner gameState={mergedState} />
+
+                        <div style={{
+                            width: 'min(100%, calc(100vh - 340px))',
+                            height: 'min(100%, calc(100vh - 340px))',
+                            maxWidth: '92%', maxHeight: '92%',
+                        }}>
+                            <InteractiveBoard
+                                gameState={mergedState}
+                                buildMode={buildMode}
+                                currentPlayerColor={currentPlayerColor}
+                                onPlaceSettlement={handlePlaceSettlement}
+                                onPlaceCity={handlePlaceCity}
+                                onPlaceRoad={handlePlaceRoad}
+                            />
+                        </div>
+
+                        {/* Build-mode cancel banner */}
+                        {buildMode && (
+                            <div style={{
+                                position: 'absolute', top: 48, left: '50%', transform: 'translateX(-50%)',
+                                padding: '8px 14px',
+                                background: '#1f1b15', color: '#fbf6e9',
+                                borderRadius: 24, fontSize: 12, fontWeight: 700, letterSpacing: 0.6,
+                                textTransform: 'uppercase', zIndex: 6,
+                                boxShadow: '0 4px 16px rgba(0,0,0,0.35)',
+                            }}>
+                                放置 {buildMode === 'road-free' ? '道路（免费）' : buildMode} —
+                                <button
+                                    type="button"
+                                    onClick={() => setBuildMode(null)}
+                                    style={{
+                                        marginLeft: 10,
+                                        background: 'transparent', color: '#fbf6e9',
+                                        border: '1px solid rgba(255,255,255,0.4)',
+                                        borderRadius: 12, padding: '2px 8px',
+                                        fontSize: 10, fontWeight: 700, cursor: 'pointer',
+                                        fontFamily: 'inherit', letterSpacing: 0.5,
+                                    }}
+                                >取消</button>
+                            </div>
+                        )}
+
+                        <RobberDragLayer
+                            gameState={mergedState}
+                            currentPlayerId={currentPlayerId}
+                            sendAction={sendAction}
+                            svgRef={boardWrapperRef}
+                        />
+                    </div>
+
+                    {/* [row 1, col 0] Bank */}
+                    <div style={{
+                        gridRow: 2, gridColumn: 1,
+                        padding: '0 16px 16px',
+                        zIndex: 5,
+                    }}>
+                        <BankCard bank={computeBank(mergedState)} />
+                    </div>
+
+                    {/* [row 1, col 1] Action slot (BottomDock) */}
+                    <div style={{
+                        gridRow: 2, gridColumn: 2,
+                        padding: '0 16px 16px',
+                    }}>
+                        <BottomDock
+                            gameState={mergedState}
+                            currentPlayerId={currentPlayerId}
+                            sendAction={sendAction}
+                            onOpenBuildMenu={(e) => { e?.stopPropagation?.(); setBuildMenuOpen(true); }}
+                            onOpenTrade={() => setTradeOpen(true)}
+                            onPlayDevCard={handlePlayDevCard}
+                        />
+                    </div>
+
+                    {/* Modals (overlay the entire canvas) */}
+                    {buildMenuOpen && youPlayer && (
+                        <BuildMenu
+                            player={youPlayer}
+                            onPickBuildMode={setBuildMode}
+                            sendAction={sendAction}
+                            onClose={() => setBuildMenuOpen(false)}
+                        />
+                    )}
+
+                    {tradeOpen && (
+                        <TradeModal
+                            gameState={mergedState}
+                            currentPlayerId={currentPlayerId}
+                            sendAction={sendAction}
+                            onClose={() => setTradeOpen(false)}
+                        />
+                    )}
+
+                    <DiscardModal
+                        gameState={mergedState}
+                        currentPlayerId={currentPlayerId}
+                        sendAction={sendAction}
+                    />
+
+                    <StealPicker
+                        gameState={mergedState}
+                        currentPlayerId={currentPlayerId}
+                        sendAction={sendAction}
+                    />
+
+                    {devPrompt?.kind === DEV_CARDS.YEAR_OF_PLENTY && (
+                        <ResourcePickerModal
+                            title="丰收 (Year of Plenty)"
+                            sub="从银行选 2 张资源"
+                            count={2}
+                            onPick={handleResourcePick}
+                            onCancel={() => setDevPrompt(null)}
+                        />
+                    )}
+                    {devPrompt?.kind === DEV_CARDS.MONOPOLY && (
+                        <ResourcePickerModal
+                            title="垄断 (Monopoly)"
+                            sub="选 1 种资源，掠取所有对手手中的该资源"
+                            count={1}
+                            onPick={handleResourcePick}
+                            onCancel={() => setDevPrompt(null)}
+                        />
+                    )}
                 </div>
-            )}
+            </div>{/* end flex-column (nav + canvas) */}
 
-            <RobberDragLayer
-                gameState={mergedState}
-                currentPlayerId={currentPlayerId}
-                sendAction={sendAction}
-                svgRef={boardWrapperRef}
-            />
-
-            <BottomDock
-                gameState={mergedState}
-                currentPlayerId={currentPlayerId}
-                sendAction={sendAction}
-                onOpenBuildMenu={(e) => { e?.stopPropagation?.(); setBuildMenuOpen(true); }}
-                onOpenTrade={() => setTradeOpen(true)}
-                onPlayDevCard={handlePlayDevCard}
-            />
-
-            {buildMenuOpen && youPlayer && (
-                <BuildMenu
-                    player={youPlayer}
-                    onPickBuildMode={setBuildMode}
-                    sendAction={sendAction}
-                    onClose={() => setBuildMenuOpen(false)}
+            {/* ── RIGHT HUB: chat + rules (full page height) ── */}
+            <div style={{ width: isHubCollapsed ? 80 : 370, flexShrink: 0, transition: 'width 0.3s ease-in-out' }}>
+                <GameHub
+                    chatLog={chatLog}
+                    chatContainerRef={chatContainerRef}
+                    onSendChat={sendChat}
+                    rules={rules}
+                    isMobileModalOpen={mobileModalOpen}
+                    setMobileModalOpen={setMobileModalOpen}
+                    isCollapsed={isHubCollapsed}
+                    setIsCollapsed={setIsHubCollapsed}
                 />
-            )}
-
-            {tradeOpen && (
-                <TradeModal
-                    gameState={mergedState}
-                    currentPlayerId={currentPlayerId}
-                    sendAction={sendAction}
-                    onClose={() => setTradeOpen(false)}
-                />
-            )}
-
-            <DiscardModal
-                gameState={mergedState}
-                currentPlayerId={currentPlayerId}
-                sendAction={sendAction}
-            />
-
-            <StealPicker
-                gameState={mergedState}
-                currentPlayerId={currentPlayerId}
-                sendAction={sendAction}
-            />
-
-            {devPrompt?.kind === DEV_CARDS.YEAR_OF_PLENTY && (
-                <ResourcePickerModal
-                    title="丰收 (Year of Plenty)"
-                    sub="从银行选 2 张资源"
-                    count={2}
-                    onPick={handleResourcePick}
-                    onCancel={() => setDevPrompt(null)}
-                />
-            )}
-            {devPrompt?.kind === DEV_CARDS.MONOPOLY && (
-                <ResourcePickerModal
-                    title="垄断 (Monopoly)"
-                    sub="选 1 种资源，掠取所有对手手中的该资源"
-                    count={1}
-                    onPick={handleResourcePick}
-                    onCancel={() => setDevPrompt(null)}
-                />
-            )}
+            </div>
         </div>
     );
 }

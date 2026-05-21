@@ -8,37 +8,37 @@ import React from 'react';
 export const RES_LIST = ['WOOD', 'BRICK', 'SHEEP', 'WHEAT', 'ORE'];
 
 export const RES_LABEL = {
-    WOOD:  'Wood',
+    WOOD: 'Wood',
     BRICK: 'Brick',
     SHEEP: 'Sheep',
     WHEAT: 'Wheat',
-    ORE:   'Ore',
+    ORE: 'Ore',
 };
 
 export const RES_LABEL_CH = {
-    WOOD:  '木材',
+    WOOD: '木材',
     BRICK: '砖头',
     SHEEP: '羊毛',
     WHEAT: '麦子',
-    ORE:   '矿石',
+    ORE: '矿石',
 };
 
 export const RES_COLORS = {
-    WOOD:  'oklch(0.50 0.10 145)',
-    BRICK: 'oklch(0.55 0.13 40)',
-    SHEEP: 'oklch(0.60 0.08 132)',
-    WHEAT: 'oklch(0.65 0.13 80)',
-    ORE:   'oklch(0.45 0.02 250)',
+    WOOD: 'oklch(0.30 0.10 145)',
+    BRICK: 'oklch(0.45 0.13 40)',
+    SHEEP: 'oklch(0.50 0.08 132)',
+    WHEAT: 'oklch(0.55 0.13 80)',
+    ORE: 'oklch(0.35 0.02 250)',
 };
 
 // Resource ↔ producing terrain (used by flying-card animation to colorize
 // the disc behind the glyph in the HUD).
 export const TERRAIN_OF_RESOURCE = {
-    WOOD:  'FOREST',
+    WOOD: 'FOREST',
     BRICK: 'HILLS',
     SHEEP: 'PASTURE',
     WHEAT: 'FIELDS',
-    ORE:   'MOUNTAINS',
+    ORE: 'MOUNTAINS',
 };
 
 /**
@@ -60,21 +60,21 @@ export function ResGlyph({ resource, color, size = 1 }) {
         case 'BRICK':
             return (
                 <g transform={`scale(${s})`} fill={c}>
-                    <rect x="-4.5" y="-4"   width="4" height="2.4" rx="0.3" />
-                    <rect x= "0.5" y="-4"   width="4" height="2.4" rx="0.3" />
-                    <rect x="-2"   y="-1.2" width="4" height="2.4" rx="0.3" />
-                    <rect x="-4.5" y= "1.6" width="4" height="2.4" rx="0.3" />
-                    <rect x= "0.5" y= "1.6" width="4" height="2.4" rx="0.3" />
+                    <rect x="-4.5" y="-4" width="4" height="2.4" rx="0.3" />
+                    <rect x="0.5" y="-4" width="4" height="2.4" rx="0.3" />
+                    <rect x="-2" y="-1.2" width="4" height="2.4" rx="0.3" />
+                    <rect x="-4.5" y="1.6" width="4" height="2.4" rx="0.3" />
+                    <rect x="0.5" y="1.6" width="4" height="2.4" rx="0.3" />
                 </g>
             );
         case 'SHEEP':
             return (
                 <g transform={`scale(${s})`} fill={c}>
                     <ellipse cx="-1" cy="0.5" rx="4.6" ry="3.6" />
-                    <circle cx= "3.4" cy="-1.6" r="2.4" />
-                    <circle cx="-4"   cy= "3.4" r="0.9" />
-                    <circle cx="-1"   cy= "3.6" r="0.9" />
-                    <circle cx= "2"   cy= "3.4" r="0.9" />
+                    <circle cx="3.4" cy="-1.6" r="2.4" />
+                    <circle cx="-4" cy="3.4" r="0.9" />
+                    <circle cx="-1" cy="3.6" r="0.9" />
+                    <circle cx="2" cy="3.4" r="0.9" />
                 </g>
             );
         case 'WHEAT':
