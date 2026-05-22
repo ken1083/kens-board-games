@@ -184,17 +184,39 @@ export default function Board({ gameDef, initialRoomData, initialGameState, onBa
     const [tradeOpen, setTradeOpen] = useState(false);
     const [devPrompt, setDevPrompt] = useState(null);
 
+    // ── Setup-phase override ──
+    // During SETUP_ROUND_1 / SETUP_ROUND_2 the engine dictates the next move
+    // for the active player — no manual buildMode picking, no main-phase build
+    // buttons. We derive an "effective" buildMode that supersedes the local
+    // one during your setup turn.
+    const youSeatIndex = mergedState.players?.findIndex(p => p.id === currentPlayerId) ?? -1;
+    const isSetup = mergedState.phase === PHASES.SETUP_ROUND_1
+                 || mergedState.phase === PHASES.SETUP_ROUND_2;
+    const isYourTurn = mergedState.currentPlayerIndex === youSeatIndex;
+    const effectiveBuildMode = (isSetup && isYourTurn)
+        ? (mergedState.pendingSetupRoad ? 'road-setup' : 'settlement-setup')
+        : buildMode;
+
     const handlePlaceSettlement = ({ q, r, vertex }) => {
-        sendAction(ACTIONS.BUILD_SETTLEMENT, { q, r, vertex });
-        setBuildMode(null);
+        if (effectiveBuildMode === 'settlement-setup') {
+            sendAction(ACTIONS.PLACE_SETTLEMENT, { q, r, vertex });
+            // Don't clear buildMode — engine state drives next mode.
+        } else {
+            sendAction(ACTIONS.BUILD_SETTLEMENT, { q, r, vertex });
+            setBuildMode(null);
+        }
     };
     const handlePlaceCity = ({ q, r, vertex }) => {
         sendAction(ACTIONS.BUILD_CITY, { q, r, vertex });
         setBuildMode(null);
     };
     const handlePlaceRoad = ({ q, r, edge }) => {
-        sendAction(ACTIONS.BUILD_ROAD, { q, r, edge });
-        setBuildMode(null);
+        if (effectiveBuildMode === 'road-setup') {
+            sendAction(ACTIONS.PLACE_ROAD, { q, r, edge });
+        } else {
+            sendAction(ACTIONS.BUILD_ROAD, { q, r, edge });
+            setBuildMode(null);
+        }
     };
 
     const handlePlayDevCard = (card, index) => {
@@ -296,7 +318,7 @@ export default function Board({ gameDef, initialRoomData, initialGameState, onBa
                         <div style={{ width: '100%', height: '100%' }}>
                             <InteractiveBoard
                                 gameState={mergedState}
-                                buildMode={buildMode}
+                                buildMode={effectiveBuildMode}
                                 currentPlayerColor={currentPlayerColor}
                                 onPlaceSettlement={handlePlaceSettlement}
                                 onPlaceCity={handlePlaceCity}
