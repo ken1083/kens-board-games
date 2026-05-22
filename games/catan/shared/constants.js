@@ -101,6 +101,8 @@ export const PORTS = {
 // 后台通信 Action Type
 export const ACTIONS = {
     ROLL_DICE: 'ROLL_DICE',
+    PLACE_SETTLEMENT: 'PLACE_SETTLEMENT',  // 开局摆放村庄
+    PLACE_ROAD:       'PLACE_ROAD',         // 开局摆放道路
     DISCARD_CARDS: 'DISCARD_CARDS',
     MOVE_ROBBER: 'MOVE_ROBBER',
     BUILD_SETTLEMENT: 'BUILD_SETTLEMENT',
@@ -130,3 +132,13 @@ export const CONSTANTS = {
 export function getVpToWin(playerCount) {
     return CONSTANTS.VP_TO_WIN[playerCount] ?? 10;
 }
+
+// 错误码 (engine → client via GAME_ERROR)
+export const ERRORS = {
+    WRONG_PHASE:              'WRONG_PHASE',
+    NOT_YOUR_TURN:            'NOT_YOUR_TURN',
+    MUST_PLACE_ROAD:          'MUST_PLACE_ROAD',
+    MUST_PLACE_SETTLEMENT:    'MUST_PLACE_SETTLEMENT',
+    INVALID_SETTLEMENT_SPOT:  'INVALID_SETTLEMENT_SPOT',
+    INVALID_ROAD_SPOT:        'INVALID_ROAD_SPOT',
+};
