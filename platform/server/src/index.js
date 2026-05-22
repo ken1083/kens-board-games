@@ -325,6 +325,20 @@ io.on('connection', (socket) => {
                 socket.emit('GAME_ERROR', res.error);
                 return;
             }
+            // Engine-emitted system chat messages (Catan Phase 3+). For each
+            // string in res.chatMessages, broadcast a system NEW_CHAT_MESSAGE
+            // alongside the state update.
+            if (res && Array.isArray(res.chatMessages)) {
+                const compositeRoomId = `${session.gameType}:${session.roomId}`;
+                for (const text of res.chatMessages) {
+                    io.to(compositeRoomId).emit('NEW_CHAT_MESSAGE', {
+                        sender: '系统',
+                        text,
+                        time: Date.now(),
+                        isSystem: true,
+                    });
+                }
+            }
             // Per-player redaction at the broadcast.
             emitPerPlayer(room, 'GAME_STATE_UPDATED', view => ({
                 ...view.gameState,
