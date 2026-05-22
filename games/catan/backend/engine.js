@@ -1,66 +1,101 @@
-import { TERRAINS, PHASES } from '../shared/constants.js';
+import { PHASES, RESOURCES, DEV_CARDS, PLAYER_COLOR_ORDER } from '../shared/constants.js';
+import { generateBoard } from './mapGenerator.js';
 
-function shuffle(array) {
-    for (let i = array.length - 1; i > 0; i--) {
-        const j = Math.floor(Math.random() * (i + 1));
-        [array[i], array[j]] = [array[j], array[i]];
-    }
-    return array;
-}
+// ─── Initial-state helpers ───────────────────────────────────────────────
 
-function generateMap() {
-    const terrainCounts = {
-        [TERRAINS.FOREST]: 4,
-        [TERRAINS.PASTURE]: 4,
-        [TERRAINS.FIELDS]: 4,
-        [TERRAINS.HILLS]: 3,
-        [TERRAINS.MOUNTAINS]: 3,
-        [TERRAINS.DESERT]: 1
+function emptyResourceBag() {
+    return {
+        [RESOURCES.WOOD]:  0,
+        [RESOURCES.BRICK]: 0,
+        [RESOURCES.SHEEP]: 0,
+        [RESOURCES.WHEAT]: 0,
+        [RESOURCES.ORE]:   0,
     };
-
-    let bag = [];
-    for (const [t, count] of Object.entries(terrainCounts)) {
-        for (let i = 0; i < count; i++) bag.push(t);
-    }
-    bag = shuffle(bag);
-
-    let numberTokens = [2, 3, 3, 4, 4, 5, 5, 6, 6, 8, 8, 9, 9, 10, 10, 11, 11, 12];
-    numberTokens = shuffle(numberTokens);
-
-    const hexes = [];
-    for (let q = -2; q <= 2; q++) {
-        for (let r = -2; r <= 2; r++) {
-            for (let s = -2; s <= 2; s++) {
-                if (q + r + s === 0) {
-                    const terrain = bag.pop();
-                    const number = terrain === TERRAINS.DESERT ? null : numberTokens.pop();
-                    hexes.push({ q, r, s, terrain, number });
-                }
-            }
-        }
-    }
-    return hexes;
 }
+
+function initialBank() {
+    return {
+        [RESOURCES.WOOD]:  19,
+        [RESOURCES.BRICK]: 19,
+        [RESOURCES.SHEEP]: 19,
+        [RESOURCES.WHEAT]: 19,
+        [RESOURCES.ORE]:   19,
+    };
+}
+
+function shuffle(arr) {
+    const a = arr.slice();
+    for (let i = a.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [a[i], a[j]] = [a[j], a[i]];
+    }
+    return a;
+}
+
+function initialDevDeck() {
+    const deck = [
+        ...Array(14).fill(DEV_CARDS.KNIGHT),
+        ...Array(5).fill(DEV_CARDS.VP),
+        ...Array(2).fill(DEV_CARDS.ROAD_BUILDING),
+        ...Array(2).fill(DEV_CARDS.YEAR_OF_PLENTY),
+        ...Array(2).fill(DEV_CARDS.MONOPOLY),
+    ];
+    return shuffle(deck);
+}
+
+// ─── Engine ──────────────────────────────────────────────────────────────
 
 class CatanEngine {
-    initializeGame(players) {
+    /**
+     * @param {Array<{playerId:string, name:string}>} players
+     * @param {object} [roomData]  Pulls roomData.settings.catan for Phase 11.5 variants.
+     */
+    initializeGame(players, roomData = {}) {
+        const settings = roomData?.settings?.catan ?? {};
+        const {
+            redTokensNotAdjacent = true,
+        } = settings;
+
+        const { map, ports, robberHex } = generateBoard({ redTokensNotAdjacent });
+
+        // Setup-round-1 starts with player 0 going first (snake order is handled
+        // by the setup phase later).
         return {
             phase: PHASES.SETUP_ROUND_1,
-            map: generateMap(),
-            players: players.map(p => ({
-                id: p.playerId,
-                name: p.name,
-                score: 0,
-                resources: {},
-                devCards: []
+            phaseStack: [],
+            map,
+            ports,
+            robberHex,
+            settlements: [],
+            cities: [],
+            roads: [],
+            bank: initialBank(),
+            devDeck: initialDevDeck(),
+            dice: null,
+            longestRoad: { holderId: null, length: 0 },
+            largestArmy: { holderId: null, count: 0 },
+            settings: { redTokensNotAdjacent },
+            players: players.map((p, idx) => ({
+                id:             p.playerId,
+                name:           p.name,
+                seatIndex:      idx,
+                color:          PLAYER_COLOR_ORDER[idx % PLAYER_COLOR_ORDER.length],
+                score:          0,
+                resources:      emptyResourceBag(),
+                devCards:       [],
+                playedDevCards: [],
+                knightsPlayed:  0,
+                ports:          [],
             })),
             currentPlayerIndex: 0,
-            message: "游戏即将开始..."
+            message: '游戏即将开始 — 第 1 轮摆放（顺序）',
         };
     }
 
-    processAction(gameState, socketId, action) {
-        return { success: true };
+    // eslint-disable-next-line no-unused-vars
+    processAction(gameState, playerId, action) {
+        // Phases 3-9: setup, main loop, robber, build, dev cards, trade — not yet implemented.
+        return { error: 'NOT_IMPLEMENTED' };
     }
 }
 

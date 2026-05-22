@@ -27,7 +27,6 @@ import InteractiveBoard from './components/InteractiveBoard.jsx';
 import IntelRail, { BankCard, computeBank } from './components/hud/IntelRail.jsx';
 import TurnBanner from './components/hud/TurnBanner.jsx';
 import BottomDock from './components/hud/BottomDock.jsx';
-import BuildMenu from './components/hud/BuildMenu.jsx';
 import DiscardModal from './components/hud/DiscardModal.jsx';
 import StealPicker from './components/hud/StealPicker.jsx';
 import TradeModal from './components/hud/TradeModal.jsx';
@@ -182,7 +181,6 @@ export default function Board({ gameDef, initialRoomData, initialGameState, onBa
 
     // ── Local UI state (not part of authoritative gameState) ──
     const [buildMode, setBuildMode] = useState(null);
-    const [buildMenuOpen, setBuildMenuOpen] = useState(false);
     const [tradeOpen, setTradeOpen] = useState(false);
     const [devPrompt, setDevPrompt] = useState(null);
 
@@ -226,7 +224,6 @@ export default function Board({ gameDef, initialRoomData, initialGameState, onBa
     return (
         <div
             style={{ height: '100dvh', display: 'flex', overflow: 'hidden' }}
-            onClick={() => { if (buildMenuOpen) setBuildMenuOpen(false); }}
         >
             <GameErrorBanner errorMsg={errorMsg} />
 
@@ -253,7 +250,13 @@ export default function Board({ gameDef, initialRoomData, initialGameState, onBa
                         display: 'grid',
                         gridTemplateRows: '1fr 20%',
                         gridTemplateColumns: '25% 1fr',
-                        background: 'radial-gradient(circle at 50% 40%, oklch(0.62 0.10 230) 0%, oklch(0.32 0.13 245) 85%)',
+                        // SINGLE source of background for the whole catan HUD.
+                        // Intel rail, board SVG, bank, and bottom dock are all
+                        // transparent containers and inherit this one gradient
+                        // — guarantees no visible seam anywhere. Center is
+                        // shifted toward the board column (intel rail = 25%)
+                        // so the "spotlight" lands on the island, not the rail.
+                        background: 'radial-gradient(ellipse 70% 60% at 62% 42%, oklch(0.62 0.11 232) 0%, oklch(0.50 0.13 236) 45%, oklch(0.36 0.12 240) 100%)',
                         overflow: 'hidden',
                         fontFamily: '"Helvetica Neue", Helvetica, Arial, sans-serif',
                         minWidth: 0,
@@ -282,16 +285,15 @@ export default function Board({ gameDef, initialRoomData, initialGameState, onBa
                             position: 'relative',
                             overflow: 'hidden',
                             display: 'flex', alignItems: 'center', justifyContent: 'center',
-                            padding: '48px 16px 16px',
+                            padding: '40px 8px 8px',
                         }}
                     >
                         <TurnBanner gameState={mergedState} />
 
-                        <div style={{
-                            width: 'min(100%, calc(100vh - 340px))',
-                            height: 'min(100%, calc(100vh - 340px))',
-                            maxWidth: '92%', maxHeight: '92%',
-                        }}>
+                        {/* Fill the entire column — let preserveAspectRatio in the SVG
+                            handle aspect-fit. The SVG's viewBox is tight to content,
+                            so it scales as big as the column geometry allows. */}
+                        <div style={{ width: '100%', height: '100%' }}>
                             <InteractiveBoard
                                 gameState={mergedState}
                                 buildMode={buildMode}
@@ -354,22 +356,15 @@ export default function Board({ gameDef, initialRoomData, initialGameState, onBa
                             gameState={mergedState}
                             currentPlayerId={currentPlayerId}
                             sendAction={sendAction}
-                            onOpenBuildMenu={(e) => { e?.stopPropagation?.(); setBuildMenuOpen(true); }}
+                            buildMode={buildMode}
+                            onSelectBuild={setBuildMode}
+                            onBuyDevCard={() => sendAction(ACTIONS.BUY_DEV_CARD)}
                             onOpenTrade={() => setTradeOpen(true)}
                             onPlayDevCard={handlePlayDevCard}
                         />
                     </div>
 
                     {/* Modals (overlay the entire canvas) */}
-                    {buildMenuOpen && youPlayer && (
-                        <BuildMenu
-                            player={youPlayer}
-                            onPickBuildMode={setBuildMode}
-                            sendAction={sendAction}
-                            onClose={() => setBuildMenuOpen(false)}
-                        />
-                    )}
-
                     {tradeOpen && (
                         <TradeModal
                             gameState={mergedState}
