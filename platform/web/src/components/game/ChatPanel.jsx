@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { Send } from 'lucide-react';
+import { parseInlineTokens } from './InlineGlyph.jsx';
 
 export function ChatPanel({ chatLog, chatContainerRef, onSendChat }) {
     const [chatInput, setChatInput] = useState('');
@@ -29,7 +30,7 @@ export function ChatPanel({ chatLog, chatContainerRef, onSendChat }) {
                         {msg.isSystem ? (
                             <div className="bg-blue-50 border border-blue-100 rounded-xl p-2.5 my-1.5 text-start shadow-sm flex gap-1">
                                 <span className="text-blue-600 font-extrabold text-xs whitespace-nowrap mt-0.5">{msg.sender}：</span>
-                                <span className="text-blue-800 text-sm font-base leading-relaxed">{msg.text}</span>
+                                <span className="text-blue-800 text-sm font-base leading-relaxed">{parseInlineTokens(msg.text)}</span>
                             </div>
                         ) : (
                             <div className="bg-neutral-50 border border-neutral-100 rounded-2xl p-3 shadow-sm">
