@@ -176,3 +176,67 @@ describe('PLACE_ROAD — round 1 advance', () => {
         expect(s.currentPlayerIndex).toBe(3);   // last player of round 1 goes first in round 2
     });
 });
+
+describe('Round-2 resource bootstrap', () => {
+    function setupRound2State() {
+        const s = engine.initializeGame(FOUR_PLAYERS, {}, { rng: () => 0 });
+        s.phase = PHASES.SETUP_ROUND_2;
+        s.currentPlayerIndex = 0;
+        s.pendingSetupRoad = null;
+        // Replace map with a known fixture so the test is deterministic.
+        // Vertex (0,0,0) is shared with hexes (0,-1) and (1,-1).
+        s.map = [
+            { q:  0, r:  0, terrain: 'FOREST',    number: 6 },    // → WOOD
+            { q:  0, r: -1, terrain: 'FIELDS',    number: 8 },    // → WHEAT
+            { q:  1, r: -1, terrain: 'DESERT',    number: null }, // skipped
+        ];
+        return s;
+    }
+
+    it('grants 1 of each non-desert resource from the 3 incident hexes, deducts bank', () => {
+        const s = setupRound2State();
+        const initialWoodBank = s.bank.WOOD;
+        const initialWheatBank = s.bank.WHEAT;
+
+        const res = engine.processAction(s, 'p0', {
+            type: ACTIONS.PLACE_SETTLEMENT,
+            payload: { q: 0, r: 0, vertex: 0 },
+        });
+
+        expect(res.success).toBe(true);
+        expect(s.players[0].resources.WOOD).toBe(1);
+        expect(s.players[0].resources.WHEAT).toBe(1);
+        expect(s.bank.WOOD).toBe(initialWoodBank - 1);
+        expect(s.bank.WHEAT).toBe(initialWheatBank - 1);
+        expect(res.chatMessages[0]).toContain('{{wood}}×1');
+        expect(res.chatMessages[0]).toContain('{{wheat}}×1');
+    });
+
+    it('skips a resource when the bank is exhausted', () => {
+        const s = setupRound2State();
+        s.bank.WOOD = 0;
+
+        engine.processAction(s, 'p0', {
+            type: ACTIONS.PLACE_SETTLEMENT,
+            payload: { q: 0, r: 0, vertex: 0 },
+        });
+
+        expect(s.players[0].resources.WOOD).toBe(0);
+        expect(s.bank.WOOD).toBe(0);    // not negative
+        expect(s.players[0].resources.WHEAT).toBe(1);
+    });
+
+    it('emits a no-resource message if all incident hexes are desert', () => {
+        const s = setupRound2State();
+        s.map = [
+            { q:  0, r:  0, terrain: 'DESERT', number: null },
+            { q:  0, r: -1, terrain: 'DESERT', number: null },
+            { q:  1, r: -1, terrain: 'DESERT', number: null },
+        ];
+        const res = engine.processAction(s, 'p0', {
+            type: ACTIONS.PLACE_SETTLEMENT,
+            payload: { q: 0, r: 0, vertex: 0 },
+        });
+        expect(res.chatMessages).toEqual(['{{settlement}} Alice 放置了村庄']);
+    });
+});

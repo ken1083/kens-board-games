@@ -50,6 +50,35 @@ function initialDevDeck() {
 
 // ─── Setup-phase handlers ────────────────────────────────────────────────
 
+const TERRAIN_TO_RESOURCE = {
+    [TERRAINS.FOREST]:    RESOURCES.WOOD,
+    [TERRAINS.HILLS]:     RESOURCES.BRICK,
+    [TERRAINS.PASTURE]:   RESOURCES.SHEEP,
+    [TERRAINS.FIELDS]:    RESOURCES.WHEAT,
+    [TERRAINS.MOUNTAINS]: RESOURCES.ORE,
+};
+
+/**
+ * Round-2 bootstrap: for each non-desert hex touching the just-placed vertex,
+ * grant 1 of the corresponding resource (or skip if the bank is empty).
+ * Mutates gameState.bank and the current player's resources.
+ * Returns [[resource, count], ...] for chat-message rendering.
+ */
+function grantBootstrapResources(gameState, current, q, r, vertex) {
+    const gained = {};
+    for (const hex of hexesAtVertex(q, r, vertex)) {
+        const tile = gameState.map.find(t => t.q === hex.q && t.r === hex.r);
+        if (!tile) continue;
+        const res = TERRAIN_TO_RESOURCE[tile.terrain];
+        if (!res) continue;
+        if (gameState.bank[res] <= 0) continue;
+        gameState.bank[res] -= 1;
+        current.resources[res] = (current.resources[res] || 0) + 1;
+        gained[res] = (gained[res] || 0) + 1;
+    }
+    return Object.entries(gained);
+}
+
 function settlementMessage(playerName, resourcesGained) {
     if (!resourcesGained || resourcesGained.length === 0) {
         return `{{settlement}} ${playerName} 放置了村庄`;
@@ -70,8 +99,10 @@ function handlePlaceSettlement(gameState, current, payload) {
     current.score += 1;
     gameState.pendingSetupRoad = { q, r, vertex };
 
-    // Round-2 resource bootstrap added in Task 7. Round 1: no resources granted.
-    const resourcesGained = [];
+    const resourcesGained = gameState.phase === PHASES.SETUP_ROUND_2
+        ? grantBootstrapResources(gameState, current, q, r, vertex)
+        : [];
+
     return {
         success: true,
         chatMessages: [settlementMessage(current.name, resourcesGained)],
