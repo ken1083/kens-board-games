@@ -39,12 +39,12 @@ const TILE_GAP = 0.88;   // tile rendered at 88% of its grid cell → wood gap
 // reaching into TerrainTile's private map.
 
 const TERRAIN_LIGHT = {
-    [TERRAINS.FOREST]:    'oklch(0.65 0.10 145)',
-    [TERRAINS.HILLS]:     'oklch(0.80 0.10 50)',
-    [TERRAINS.PASTURE]:   'oklch(0.94 0.04 132)',
-    [TERRAINS.FIELDS]:    'oklch(0.95 0.05 95)',
+    [TERRAINS.FOREST]: 'oklch(0.65 0.10 145)',
+    [TERRAINS.HILLS]: 'oklch(0.80 0.10 50)',
+    [TERRAINS.PASTURE]: 'oklch(0.94 0.04 132)',
+    [TERRAINS.FIELDS]: 'oklch(0.95 0.05 95)',
     [TERRAINS.MOUNTAINS]: 'oklch(0.82 0.02 250)',
-    [TERRAINS.DESERT]:    'oklch(0.96 0.03 80)',
+    [TERRAINS.DESERT]: 'oklch(0.96 0.03 80)',
 };
 
 // ─── Terrain icons (inline; kept here so the gapped layout's exact icon
@@ -101,30 +101,30 @@ function FieldsIcon({ ink }) {
             <g fill={ink}>
                 <ellipse cx="0" cy="-12" rx="1.4" ry="2.5" />
                 <ellipse cx="-2.5" cy="-9" rx="1.4" ry="2.5" transform="rotate(-25 -2.5 -9)" />
-                <ellipse cx="2.5"  cy="-9" rx="1.4" ry="2.5" transform="rotate( 25  2.5 -9)" />
+                <ellipse cx="2.5" cy="-9" rx="1.4" ry="2.5" transform="rotate( 25  2.5 -9)" />
                 <ellipse cx="-2.5" cy="-5" rx="1.4" ry="2.5" transform="rotate(-25 -2.5 -5)" />
-                <ellipse cx="2.5"  cy="-5" rx="1.4" ry="2.5" transform="rotate( 25  2.5 -5)" />
-                <ellipse cx="0"    cy="-7" rx="1.4" ry="2.5" />
+                <ellipse cx="2.5" cy="-5" rx="1.4" ry="2.5" transform="rotate( 25  2.5 -5)" />
+                <ellipse cx="0" cy="-7" rx="1.4" ry="2.5" />
             </g>
         </g>
     );
     return (
         <g>
             <Stalk tx={-9} ty={2} scale={0.95} rot={-8} />
-            <Stalk tx={0}  ty={0} scale={1.05} rot={0} />
-            <Stalk tx={9}  ty={2} scale={0.95} rot={8} />
+            <Stalk tx={0} ty={0} scale={1.05} rot={0} />
+            <Stalk tx={9} ty={2} scale={0.95} rot={8} />
         </g>
     );
 }
 function MountainsIcon({ ink, light }) {
     return (
         <g>
-            <path d="M -8 12 L 0 -16 L 8 12 Z"          fill={ink}   opacity="0.65" />
-            <path d="M -18 14 L -8 -8 L 0 6 L -2 14 Z"  fill={ink} />
-            <path d="M  18 14 L  8 -4 L 2 6 L  4 14 Z"  fill={ink} />
-            <path d="M 0 -16 L -3 -10 L 3 -10 Z"        fill={light} />
-            <path d="M -8 -8 L -10.5 -3 L -5.5 -3 Z"    fill={light} />
-            <path d="M 8 -4 L 6 0 L 10 0 Z"             fill={light} />
+            <path d="M -8 12 L 0 -16 L 8 12 Z" fill={ink} opacity="0.65" />
+            <path d="M -18 14 L -8 -8 L 0 6 L -2 14 Z" fill={ink} />
+            <path d="M  18 14 L  8 -4 L 2 6 L  4 14 Z" fill={ink} />
+            <path d="M 0 -16 L -3 -10 L 3 -10 Z" fill={light} />
+            <path d="M -8 -8 L -10.5 -3 L -5.5 -3 Z" fill={light} />
+            <path d="M 8 -4 L 6 0 L 10 0 Z" fill={light} />
         </g>
     );
 }
@@ -136,8 +136,8 @@ function DesertIcon({ ink }) {
                 <g stroke={ink} strokeWidth="1.1" strokeLinecap="round" opacity="0.7">
                     <line x1="0" y1="-6" x2="0" y2="-8" /><line x1="5" y1="0" x2="7" y2="0" />
                     <line x1="-5" y1="0" x2="-7" y2="0" /><line x1="0" y1="5" x2="0" y2="7" />
-                    <line x1="3.5"  y1="-3.5" x2="5"  y2="-5" /><line x1="-3.5" y1="-3.5" x2="-5" y2="-5" />
-                    <line x1="3.5"  y1="3.5"  x2="5"  y2="5"  /><line x1="-3.5" y1="3.5"  x2="-5" y2="5" />
+                    <line x1="3.5" y1="-3.5" x2="5" y2="-5" /><line x1="-3.5" y1="-3.5" x2="-5" y2="-5" />
+                    <line x1="3.5" y1="3.5" x2="5" y2="5" /><line x1="-3.5" y1="3.5" x2="-5" y2="5" />
                 </g>
             </g>
             <g fill={ink}>
@@ -150,12 +150,12 @@ function DesertIcon({ ink }) {
 }
 
 const TERRAIN_ICONS = {
-    [TERRAINS.FOREST]:    ForestIcon,
-    [TERRAINS.HILLS]:     HillsIcon,
-    [TERRAINS.PASTURE]:   PastureIcon,
-    [TERRAINS.FIELDS]:    FieldsIcon,
+    [TERRAINS.FOREST]: ForestIcon,
+    [TERRAINS.HILLS]: HillsIcon,
+    [TERRAINS.PASTURE]: PastureIcon,
+    [TERRAINS.FIELDS]: FieldsIcon,
     [TERRAINS.MOUNTAINS]: MountainsIcon,
-    [TERRAINS.DESERT]:    DesertIcon,
+    [TERRAINS.DESERT]: DesertIcon,
 };
 
 // ─── Inline tile / token / port primitives ───────────────────────────────
@@ -165,8 +165,8 @@ function GappedHex({ terrain, opacity = 1, withIcon = true }) {
     if (!palette) return null;
     const s = SIZE * TILE_GAP;
     const pts = [
-        [0, -s], [Math.sqrt(3) * s / 2, -s / 2], [Math.sqrt(3) * s / 2,  s / 2],
-        [0,  s], [-Math.sqrt(3) * s / 2, s / 2], [-Math.sqrt(3) * s / 2, -s / 2],
+        [0, -s], [Math.sqrt(3) * s / 2, -s / 2], [Math.sqrt(3) * s / 2, s / 2],
+        [0, s], [-Math.sqrt(3) * s / 2, s / 2], [-Math.sqrt(3) * s / 2, -s / 2],
     ].map(p => p.join(',')).join(' ');
     const Icon = TERRAIN_ICONS[terrain];
     return (
@@ -194,7 +194,7 @@ function NumberTokenV2({ value }) {
     const isRed = value === 6 || value === 8;
     const fg = isRed ? '#b8341d' : '#2b2014';
     const n = DOT_COUNT[value] || 0;
-    const dotR = 1.3, gap = 3.4;
+    const dotR = 1.3, gap = 2.4;
     const w = n * (dotR * 2) + (n - 1) * gap;
     const startX = -w / 2 + dotR;
     // Terrain icon sits at y ≈ -14 with extents ≈ ±18 → icon bottom ≈ y=4.
@@ -202,12 +202,12 @@ function NumberTokenV2({ value }) {
     return (
         <g transform="translate(0, 24)">
             <ellipse cx="0" cy="2.5" rx="17" ry="3.5" fill="#000" opacity="0.18" />
-            <circle r="17"   fill="#fbf2dc" stroke="#7a6a45" strokeWidth="1.4" />
-            <circle r="17"   fill="url(#token-sheen)" opacity="0.55" />
-            <circle r="14"   fill="none" stroke="#7a6a45" strokeWidth="0.7" opacity="0.45" />
+            <circle r="17" fill="#fbf2dc" stroke="#7a6a45" strokeWidth="1.4" />
+            <circle r="17" fill="url(#token-sheen)" opacity="0.55" />
+            <circle r="14" fill="none" stroke="#7a6a45" strokeWidth="0.7" opacity="0.45" />
             <text y="-1.5" textAnchor="middle" dominantBaseline="middle"
-                  fontFamily='Georgia, "Times New Roman", serif'
-                  fontSize="17" fontWeight="700" fill={fg}>
+                fontFamily='Georgia, "Times New Roman", serif'
+                fontSize="17" fontWeight="700" fill={fg}>
                 {value}
             </text>
             <g transform="translate(0, 9.5)">
@@ -225,7 +225,7 @@ function CoinPort({ ratio, resource }) {
     // neutral cream so it reads as "generic any-resource".
     const terrainKey = resource ? TERRAIN_OF_RESOURCE[resource] : null;
     const palette = terrainKey ? TERRAIN_PALETTE[terrainKey] : null;
-    const fill   = palette?.bg ?? '#fbf6e9';
+    const fill = palette?.bg ?? '#fbf6e9';
     const stroke = palette?.ink ?? '#2b2014';
     // FOREST bg is dark (L≈0.50); switch the label to cream so "2:1" stays
     // readable. Other terrains are light enough to keep ink-dark text.
@@ -238,8 +238,8 @@ function CoinPort({ ratio, resource }) {
             {resource ? (
                 <>
                     <text y="-3" textAnchor="middle" dominantBaseline="middle"
-                          fontFamily='"Helvetica Neue", Helvetica, Arial, sans-serif'
-                          fontSize="11" fontWeight="800" fill={labelInk} letterSpacing="0.3">
+                        fontFamily='"Helvetica Neue", Helvetica, Arial, sans-serif'
+                        fontSize="11" fontWeight="800" fill={labelInk} letterSpacing="0.3">
                         {ratio}
                     </text>
                     <g transform="translate(0, 7)">
@@ -248,8 +248,8 @@ function CoinPort({ ratio, resource }) {
                 </>
             ) : (
                 <text y="1" textAnchor="middle" dominantBaseline="middle"
-                      fontFamily='"Helvetica Neue", Helvetica, Arial, sans-serif'
-                      fontSize="14" fontWeight="800" fill="#1f1b15" letterSpacing="0.5">
+                    fontFamily='"Helvetica Neue", Helvetica, Arial, sans-serif'
+                    fontSize="14" fontWeight="800" fill="#1f1b15" letterSpacing="0.5">
                     {ratio}
                 </text>
             )}
@@ -288,12 +288,12 @@ export default function InteractiveBoard({
     onPlaceCity,
     onPlaceRoad,
 }) {
-    const map         = gameState?.map         || [];
-    const ports       = gameState?.ports       || [];
+    const map = gameState?.map || [];
+    const ports = gameState?.ports || [];
     const settlements = gameState?.settlements || [];
-    const cities      = gameState?.cities      || [];
-    const roads       = gameState?.roads       || [];
-    const robberHex   = gameState?.robberHex
+    const cities = gameState?.cities || [];
+    const roads = gameState?.roads || [];
+    const robberHex = gameState?.robberHex
         || map.find(h => h.terrain === TERRAINS.DESERT)
         || null;
 
@@ -351,18 +351,18 @@ export default function InteractiveBoard({
         >
             <defs>
                 <linearGradient id="tile-sheen" x1="0" y1="-1" x2="0" y2="1">
-                    <stop offset="0%"  stopColor="#fff" stopOpacity="0.35" />
+                    <stop offset="0%" stopColor="#fff" stopOpacity="0.35" />
                     <stop offset="40%" stopColor="#fff" stopOpacity="0" />
                     <stop offset="100%" stopColor="#000" stopOpacity="0.10" />
                 </linearGradient>
                 <radialGradient id="token-sheen" cx="0.35" cy="0.3" r="0.7">
-                    <stop offset="0%"   stopColor="#fff" stopOpacity="0.6" />
+                    <stop offset="0%" stopColor="#fff" stopOpacity="0.6" />
                     <stop offset="100%" stopColor="#fff" stopOpacity="0" />
                 </radialGradient>
                 <radialGradient id="wood-bg" cx="0.5" cy="0.45" r="0.65">
                     {/* Lightened wood — recedes behind the player pieces. */}
-                    <stop offset="0%"   stopColor="oklch(0.90 0.05 70)" />
-                    <stop offset="60%"  stopColor="oklch(0.80 0.05 60)" />
+                    <stop offset="0%" stopColor="oklch(0.90 0.05 70)" />
+                    <stop offset="60%" stopColor="oklch(0.80 0.05 60)" />
                     <stop offset="100%" stopColor="oklch(0.68 0.05 55)" />
                 </radialGradient>
                 <pattern id="wood-grain" patternUnits="userSpaceOnUse" width="240" height="14">
@@ -387,8 +387,8 @@ export default function InteractiveBoard({
                     const { x, y } = hexToPx(h.q, h.r);
                     const s = SIZE;
                     const pts = [
-                        [0, -s], [Math.sqrt(3) * s / 2, -s / 2], [Math.sqrt(3) * s / 2,  s / 2],
-                        [0,  s], [-Math.sqrt(3) * s / 2, s / 2], [-Math.sqrt(3) * s / 2, -s / 2],
+                        [0, -s], [Math.sqrt(3) * s / 2, -s / 2], [Math.sqrt(3) * s / 2, s / 2],
+                        [0, s], [-Math.sqrt(3) * s / 2, s / 2], [-Math.sqrt(3) * s / 2, -s / 2],
                     ].map(p => [p[0] + x, p[1] + y].join(',')).join(' ');
                     return (
                         <polygon
@@ -405,8 +405,8 @@ export default function InteractiveBoard({
                     const { x, y } = hexToPx(h.q, h.r);
                     const s = SIZE;
                     const pts = [
-                        [0, -s], [Math.sqrt(3) * s / 2, -s / 2], [Math.sqrt(3) * s / 2,  s / 2],
-                        [0,  s], [-Math.sqrt(3) * s / 2, s / 2], [-Math.sqrt(3) * s / 2, -s / 2],
+                        [0, -s], [Math.sqrt(3) * s / 2, -s / 2], [Math.sqrt(3) * s / 2, s / 2],
+                        [0, s], [-Math.sqrt(3) * s / 2, s / 2], [-Math.sqrt(3) * s / 2, -s / 2],
                     ].map(p => [p[0] + x, p[1] + y].join(',')).join(' ');
                     return (
                         <polygon
@@ -423,7 +423,7 @@ export default function InteractiveBoard({
                 const badge = portBadgePos(p);
                 const [v1, v2] = portMooring(p);
                 return [v1, v2].map((v, k) => {
-                    const ang  = Math.atan2(v.y - badge.y, v.x - badge.x) * 180 / Math.PI;
+                    const ang = Math.atan2(v.y - badge.y, v.x - badge.x) * 180 / Math.PI;
                     const dist = Math.hypot(v.x - badge.x, v.y - badge.y);
                     const tick1 = dist * 0.4;
                     const tick2 = dist * 0.7;
@@ -435,12 +435,12 @@ export default function InteractiveBoard({
                             {/* drop shadow */}
                             <rect x="0" y="-3.5" width={dist} height="7" fill="#000" opacity="0.18" transform="translate(0, 2)" />
                             {/* plank */}
-                            <rect x="0" y="-3"   width={dist} height="6" fill="#6e4a22" stroke="#2a1808" strokeWidth="1.2" />
+                            <rect x="0" y="-3" width={dist} height="6" fill="#6e4a22" stroke="#2a1808" strokeWidth="1.2" />
                             {/* cross grain */}
                             <line x1={tick1} y1="-3" x2={tick1} y2="3" stroke="#2a1808" strokeWidth="0.8" opacity="0.7" />
                             <line x1={tick2} y1="-3" x2={tick2} y2="3" stroke="#2a1808" strokeWidth="0.8" opacity="0.7" />
                             {/* top highlight */}
-                            <rect x="0" y="-3"   width={dist} height="1.4" fill="#fff" opacity="0.14" />
+                            <rect x="0" y="-3" width={dist} height="1.4" fill="#fff" opacity="0.14" />
                         </g>
                     );
                 });
@@ -521,7 +521,7 @@ export default function InteractiveBoard({
                                 onClick={() => handler?.({ q: v.q, r: v.r, vertex: v.vertex })}
                             >
                                 <circle r="14" fill={tintFill} opacity="0.18">
-                                    <animate attributeName="r"       values="12;16;12"   dur="1.6s" repeatCount="indefinite" />
+                                    <animate attributeName="r" values="12;16;12" dur="1.6s" repeatCount="indefinite" />
                                     <animate attributeName="opacity" values="0.18;0.40;0.18" dur="1.6s" repeatCount="indefinite" />
                                 </circle>
                                 <circle r="8" fill={tintFill} opacity="0.7" />

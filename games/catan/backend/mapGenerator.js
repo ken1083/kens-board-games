@@ -24,15 +24,15 @@ for (let q = -2; q <= 2; q++) {
 // ─── Port slots (9 fixed positions on the outer sea ring) ────────────────
 
 const PORT_SLOTS = [
-    { q:  1, r: -3, edge: 2 },
-    { q:  3, r: -3, edge: 3 },
-    { q:  3, r: -1, edge: 4 },
-    { q:  3, r:  0, edge: 4 },
-    { q:  2, r:  1, edge: 4 },
-    { q:  1, r:  2, edge: 4 },
-    { q: -1, r:  3, edge: 5 },
-    { q: -3, r:  2, edge: 0 },
-    { q: -3, r:  0, edge: 1 },
+    { q: 1, r: -3, edge: 2 },
+    { q: 3, r: -3, edge: 3 },
+    { q: 3, r: -1, edge: 4 },
+    { q: 3, r: 0, edge: 4 },
+    { q: 2, r: 1, edge: 4 },
+    { q: 1, r: 2, edge: 4 },
+    { q: -1, r: 3, edge: 5 },
+    { q: -3, r: 2, edge: 0 },
+    { q: -3, r: 0, edge: 1 },
 ];
 
 // ─── Tile + token + port distributions ───────────────────────────────────
@@ -72,12 +72,12 @@ function shuffle(arr) {
 }
 
 const HEX_NEIGHBOR_OFFSETS = [
-    { dq:  1, dr:  0 },
-    { dq:  1, dr: -1 },
-    { dq:  0, dr: -1 },
-    { dq: -1, dr:  0 },
-    { dq: -1, dr:  1 },
-    { dq:  0, dr:  1 },
+    { dq: 1, dr: 0 },
+    { dq: 1, dr: -1 },
+    { dq: 0, dr: -1 },
+    { dq: -1, dr: 0 },
+    { dq: -1, dr: 1 },
+    { dq: 0, dr: 1 },
 ];
 
 function hexNeighbors(q, r) {
@@ -116,11 +116,11 @@ export function generateBoard({ redTokensNotAdjacent = true, maxAttempts = 200 }
     let map;
     for (let attempt = 0; attempt < maxAttempts; attempt++) {
         const terrains = shuffle(TERRAIN_BAG);
-        const numbers  = shuffle(NUMBER_BAG);
-        const tokens   = numbers.slice();   // pop from this stack as we walk land coords
+        const numbers = shuffle(NUMBER_BAG);
+        const tokens = numbers.slice();   // pop from this stack as we walk land coords
         map = LAND_COORDS.map((c, i) => {
             const terrain = terrains[i];
-            const number  = terrain === TERRAINS.DESERT ? null : tokens.pop();
+            const number = terrain === TERRAINS.DESERT ? null : tokens.pop();
             return { q: c.q, r: c.r, terrain, number };
         });
         if (!redTokensNotAdjacent || redTokensValid(map)) break;
@@ -129,7 +129,7 @@ export function generateBoard({ redTokensNotAdjacent = true, maxAttempts = 200 }
     const portKinds = shuffle(PORT_BAG);
     const ports = PORT_SLOTS.map((slot, i) => ({
         ...slot,
-        ratio:    portKinds[i].ratio,
+        ratio: portKinds[i].ratio,
         resource: portKinds[i].resource,
     }));
 
