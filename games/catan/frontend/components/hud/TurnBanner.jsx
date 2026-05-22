@@ -5,6 +5,7 @@
 import React from 'react';
 import { PLAYER_COLORS } from '../theme.js';
 import { getCurrentPlayer } from './playerHelpers.js';
+import { PHASES } from '../../../shared/constants.js';
 
 const PHASE_LABEL = {
     SETUP_ROUND_1: '开局第一轮',
@@ -17,11 +18,29 @@ const PHASE_LABEL = {
     END_GAME:      '游戏结束',
 };
 
-export default function TurnBanner({ gameState }) {
+function setupBannerText(gameState, current, isYou) {
+    const round = gameState.phase === PHASES.SETUP_ROUND_1 ? '1' : '2';
+    if (isYou) {
+        return gameState.pendingSetupRoad
+            ? `第 ${round} 轮摆放 — 请放置一条道路`
+            : `第 ${round} 轮摆放 — 请放置你的村庄`;
+    }
+    return `第 ${round} 轮摆放 — 等待 ${current.name} 摆放...`;
+}
+
+export default function TurnBanner({ gameState, currentPlayerId }) {
     const current = getCurrentPlayer(gameState);
     if (!current) return null;
     const p = PLAYER_COLORS[current.color] || PLAYER_COLORS.red;
-    const phaseLabel = PHASE_LABEL[gameState?.phase] || gameState?.phase || '';
+
+    const isSetup = gameState?.phase === PHASES.SETUP_ROUND_1
+                 || gameState?.phase === PHASES.SETUP_ROUND_2;
+    const isYou = currentPlayerId && current.id === currentPlayerId;
+
+    const text = isSetup
+        ? setupBannerText(gameState, current, isYou)
+        : `${current.name} (${current.color}) · ${PHASE_LABEL[gameState?.phase] || gameState?.phase || ''}`;
+
     return (
         <div style={{
             position: 'absolute', top: 18, left: 16, zIndex: 5,
@@ -29,11 +48,11 @@ export default function TurnBanner({ gameState }) {
             background: p.fill, color: '#fff',
             borderRadius: 20,
             fontSize: 11, fontWeight: 700, letterSpacing: 0.6,
-            textTransform: 'uppercase',
+            textTransform: isSetup ? 'none' : 'uppercase',
             boxShadow: '0 2px 10px rgba(0,0,0,0.30)',
             fontFamily: '"Helvetica Neue", Helvetica, Arial, sans-serif',
         }}>
-            {current.name} ({current.color}) · {phaseLabel}
+            {text}
         </div>
     );
 }

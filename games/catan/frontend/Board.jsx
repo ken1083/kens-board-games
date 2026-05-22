@@ -310,7 +310,7 @@ export default function Board({ gameDef, initialRoomData, initialGameState, onBa
                             padding: '40px 8px 8px',
                         }}
                     >
-                        <TurnBanner gameState={mergedState} />
+                        <TurnBanner gameState={mergedState} currentPlayerId={currentPlayerId} />
 
                         {/* Fill the entire column — let preserveAspectRatio in the SVG
                             handle aspect-fit. The SVG's viewBox is tight to content,
