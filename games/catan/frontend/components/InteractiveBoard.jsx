@@ -8,6 +8,10 @@
 // Props:
 //   gameState           — { map, ports, settlements, cities, roads, robberHex }
 //   buildMode           — null | 'settlement' | 'city' | 'road' | 'road-free'
+//                         | 'settlement-setup' | 'road-setup'
+//   The two `-setup` modes are driven by the engine during SETUP_ROUND_1 / 2:
+//     settlement-setup → ignore the road-connectivity rule (no roads yet)
+//     road-setup       → only edges touching gameState.pendingSetupRoad pass
 //   currentPlayerColor  — the active player's piece color (only used to tint
 //                         the hit-target glow during build mode)
 //   onPlaceSettlement   — ({q, r, vertex}) => void
@@ -25,7 +29,7 @@ import {
     allLandVertices, allLandEdges,
 } from '../../shared/hexGeometry.js';
 import {
-    canPlaceSettlement, canPlaceCity, canPlaceRoad,
+    canPlaceSettlement, canPlaceCity, canPlaceRoad, canPlaceSetupRoad,
 } from '../../shared/placementRules.js';
 import { TERRAINS } from '../../shared/constants.js';
 
@@ -307,8 +311,18 @@ export default function InteractiveBoard({
     // For placement-rule lookups, build a normalized state slice.
     const placementState = { settlements, cities, roads };
 
+    const pendingSetupRoad = gameState?.pendingSetupRoad ?? null;
+
     const validVertices = useMemo(() => {
         if (buildMode === 'settlement') {
+            return allLandVertices(map).filter(v =>
+                canPlaceSettlement(placementState, currentPlayerColor, v.q, v.r, v.vertex, {
+                    ignoreRoadRule: true,
+                })
+            );
+        }
+        if (buildMode === 'settlement-setup') {
+            // Setup placement: same distance rule, but ignore the road-must-touch rule.
             return allLandVertices(map).filter(v =>
                 canPlaceSettlement(placementState, currentPlayerColor, v.q, v.r, v.vertex, {
                     ignoreRoadRule: true,
@@ -324,11 +338,18 @@ export default function InteractiveBoard({
     }, [buildMode, currentPlayerColor, map, settlements, cities, roads]);
 
     const validEdges = useMemo(() => {
-        if (buildMode !== 'road' && buildMode !== 'road-free') return [];
-        return allLandEdges(map).filter(e =>
-            canPlaceRoad(placementState, currentPlayerColor, e.q, e.r, e.edge)
-        );
-    }, [buildMode, currentPlayerColor, map, settlements, cities, roads]);
+        if (buildMode === 'road' || buildMode === 'road-free') {
+            return allLandEdges(map).filter(e =>
+                canPlaceRoad(placementState, currentPlayerColor, e.q, e.r, e.edge)
+            );
+        }
+        if (buildMode === 'road-setup' && pendingSetupRoad) {
+            return allLandEdges(map).filter(e =>
+                canPlaceSetupRoad(placementState, currentPlayerColor, e.q, e.r, e.edge, pendingSetupRoad)
+            );
+        }
+        return [];
+    }, [buildMode, currentPlayerColor, map, settlements, cities, roads, pendingSetupRoad]);
 
     const zoom = buildMode ? 0.92 : 1;
     const vbW = halfW * 2 * zoom;
@@ -508,11 +529,13 @@ export default function InteractiveBoard({
             })()}
 
             {/* ── Build-mode hit targets ─────────────────────────────────── */}
-            {(buildMode === 'settlement' || buildMode === 'city') && (
+            {(buildMode === 'settlement' || buildMode === 'settlement-setup' || buildMode === 'city') && (
                 <g>
                     {validVertices.map(v => {
                         const pos = vertexAt(v.q, v.r, v.vertex);
-                        const handler = buildMode === 'settlement' ? onPlaceSettlement : onPlaceCity;
+                        const handler = (buildMode === 'settlement' || buildMode === 'settlement-setup')
+                            ? onPlaceSettlement
+                            : onPlaceCity;
                         return (
                             <g
                                 key={`hit-v-${v.key}`}
@@ -531,7 +554,7 @@ export default function InteractiveBoard({
                     })}
                 </g>
             )}
-            {(buildMode === 'road' || buildMode === 'road-free') && (
+            {(buildMode === 'road' || buildMode === 'road-free' || buildMode === 'road-setup') && (
                 <g>
                     {validEdges.map(e => {
                         const ep = edgeAt(e.q, e.r, e.edge);

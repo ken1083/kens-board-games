@@ -112,6 +112,15 @@ export function verticesOfEdge(q, r, e) {
     ];
 }
 
+/** The (up to 3) hexes incident to vertex (q, r, v). Always includes (q, r) itself. */
+export function hexesAtVertex(q, r, v) {
+    const out = [{ q, r }];
+    for (const n of VERTEX_HEX_NEIGHBORS[v]) {
+        out.push({ q: q + n.dq, r: r + n.dr });
+    }
+    return out;
+}
+
 /** Enumerate every distinct vertex touched by the given land hexes. */
 export function allLandVertices(landMap) {
     const seen = new Set();

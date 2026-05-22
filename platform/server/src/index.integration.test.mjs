@@ -523,3 +523,98 @@ describe('Session resilience: refresh keeps player connected', () => {
         expect(takeoverFired).toBe(false);
     });
 });
+
+// ═════════════════════════════════════════════════════════════════════════
+// Catan Phase 3 — full 3-player setup happy path
+// ═════════════════════════════════════════════════════════════════════════
+describe('Catan: 3-player setup happy path', () => {
+    it('walks 3 players through setup and lands in TURN_START with chat per action', async () => {
+        const { allLandVertices, allLandEdges } = await import(
+            '../../../games/catan/shared/hexGeometry.js'
+        );
+        const { canPlaceSettlement, canPlaceSetupRoad } = await import(
+            '../../../games/catan/shared/placementRules.js'
+        );
+
+        const [a, b, c] = await Promise.all([
+            connect('pA'), connect('pB'), connect('pC'),
+        ]);
+
+        // 1. Host creates the room, others join. Catan default max is 4 — bring to 3.
+        const create = await joinRoom(a, { roomId: null, playerName: 'Alice', gameType: 'catan' });
+        expect(create.success).toBe(true);
+        const roomId = create.room.id;
+        await setMaxPlayers(a, 3);
+
+        await joinRoom(b, { roomId, playerName: 'Bob',   gameType: 'catan' });
+        await joinRoom(c, { roomId, playerName: 'Carol', gameType: 'catan' });
+
+        // 2. All seat in; host starts the game.
+        await seatAll([a, b, c]);
+        const aStarted = waitFor(a, 'GAME_STARTED', 3000);
+        await emitAck(a, 'START_GAME', {});
+        const { gameState: gs0 } = await aStarted;
+        const startPlayerIndex = gs0.startPlayerIndex;
+        expect(typeof startPlayerIndex).toBe('number');
+        expect(startPlayerIndex).toBeGreaterThanOrEqual(0);
+        expect(startPlayerIndex).toBeLessThan(3);
+
+        // 3. Build snake order: round 1 forward, round 2 reverse.
+        const clientsBySeat = [a, b, c];
+        const N = 3;
+        const order = [];
+        for (let i = 0; i < N; i++) order.push((startPlayerIndex + i) % N);            // round 1
+        for (let i = 0; i < N; i++) order.push(((startPlayerIndex - 1 - i) + 2 * N) % N); // round 2
+
+        // 4. Capture all NEW_CHAT_MESSAGE events on client a.
+        const chats = [];
+        a.on('NEW_CHAT_MESSAGE', (m) => chats.push(m));
+        let liveState = gs0;
+
+        // 5. For each seat in the snake order, find a legal vertex + edge and emit.
+        // We wait on client a's GAME_STATE_UPDATED (rather than the moving client's)
+        // so liveState is freshly assigned from the resolved promise — no listener race.
+        for (const seatIdx of order) {
+            const client = clientsBySeat[seatIdx];
+            const color = liveState.players[seatIdx].color;
+
+            const vertex = allLandVertices(liveState.map).find(v =>
+                canPlaceSettlement(liveState, color, v.q, v.r, v.vertex, { ignoreRoadRule: true })
+            );
+            expect(vertex, `no legal vertex for seat ${seatIdx}`).toBeDefined();
+
+            const settled = waitFor(a, 'GAME_STATE_UPDATED', 3000);
+            client.emit('GAME_ACTION', {
+                type: 'PLACE_SETTLEMENT',
+                payload: { q: vertex.q, r: vertex.r, vertex: vertex.vertex },
+            });
+            liveState = await settled;
+
+            const edge = allLandEdges(liveState.map).find(e =>
+                canPlaceSetupRoad(liveState, color, e.q, e.r, e.edge, liveState.pendingSetupRoad)
+            );
+            expect(edge, `no legal edge for seat ${seatIdx}`).toBeDefined();
+
+            const roaded = waitFor(a, 'GAME_STATE_UPDATED', 3000);
+            client.emit('GAME_ACTION', {
+                type: 'PLACE_ROAD',
+                payload: { q: edge.q, r: edge.r, edge: edge.edge },
+            });
+            liveState = await roaded;
+        }
+
+        // 6. Final state assertions.
+        expect(liveState.phase).toBe('TURN_START');
+        expect(liveState.currentPlayerIndex).toBe(startPlayerIndex);
+        expect(liveState.pendingSetupRoad).toBeNull();
+
+        // 7. Chat-message shape — 6 settlements + 6 roads = ≥12, plus the
+        //    "开局摆放完成" transition message → ≥13.
+        const systemChats = chats.filter(m => m.isSystem);
+        expect(systemChats.length).toBeGreaterThanOrEqual(13);
+        const last = systemChats[systemChats.length - 1];
+        expect(last.text).toContain('开局摆放完成');
+        const starterName = liveState.players[startPlayerIndex].name;
+        expect(last.text).toContain(starterName);
+    });
+});
