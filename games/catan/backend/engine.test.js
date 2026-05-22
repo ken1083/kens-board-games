@@ -117,3 +117,62 @@ describe('PLACE_SETTLEMENT — round 1', () => {
         expect(total).toBe(0);
     });
 });
+
+describe('PLACE_ROAD — round 1 advance', () => {
+    function placedFirstSettlement() {
+        const s = engine.initializeGame(FOUR_PLAYERS, {}, { rng: () => 0 });
+        engine.processAction(s, 'p0', {
+            type: ACTIONS.PLACE_SETTLEMENT,
+            payload: { q: 0, r: 0, vertex: 0 },
+        });
+        return s;
+    }
+
+    it('accepts a road touching the just-placed settlement, clears pending, advances turn', () => {
+        const s = placedFirstSettlement();
+        const res = engine.processAction(s, 'p0', {
+            type: ACTIONS.PLACE_ROAD,
+            payload: { q: 0, r: 0, edge: 0 },   // edge 0 has endpoints v0, v1
+        });
+        expect(res.success).toBe(true);
+        expect(s.roads).toHaveLength(1);
+        expect(s.pendingSetupRoad).toBeNull();
+        expect(s.currentPlayerIndex).toBe(1);
+        expect(s.phase).toBe(PHASES.SETUP_ROUND_1);
+        expect(res.chatMessages).toEqual(['{{road}} Alice 放置了道路']);
+    });
+
+    it('rejects a road that does not touch the just-placed settlement', () => {
+        const s = placedFirstSettlement();
+        const res = engine.processAction(s, 'p0', {
+            type: ACTIONS.PLACE_ROAD,
+            payload: { q: 0, r: 0, edge: 3 },   // edge 3 endpoints v3, v4 (far side)
+        });
+        expect(res.error).toBe(ERRORS.INVALID_ROAD_SPOT);
+    });
+
+    it('round 1 → round 2 transition: last player keeps index, phase flips', () => {
+        const s = engine.initializeGame(FOUR_PLAYERS, {}, { rng: () => 0 });
+        // Walk 4 players through round 1. Use widely-separated vertices to dodge distance rule.
+        const placements = [
+            { player: 'p0', q: -2, r:  0, vertex: 0, edge: 0 },
+            { player: 'p1', q:  2, r: -2, vertex: 0, edge: 0 },
+            { player: 'p2', q:  0, r:  2, vertex: 0, edge: 0 },
+            { player: 'p3', q: -2, r:  2, vertex: 3, edge: 3 },
+        ];
+        for (const p of placements) {
+            const r1 = engine.processAction(s, p.player, {
+                type: ACTIONS.PLACE_SETTLEMENT,
+                payload: { q: p.q, r: p.r, vertex: p.vertex },
+            });
+            expect(r1.success).toBe(true);
+            const r2 = engine.processAction(s, p.player, {
+                type: ACTIONS.PLACE_ROAD,
+                payload: { q: p.q, r: p.r, edge: p.edge },
+            });
+            expect(r2.success).toBe(true);
+        }
+        expect(s.phase).toBe(PHASES.SETUP_ROUND_2);
+        expect(s.currentPlayerIndex).toBe(3);   // last player of round 1 goes first in round 2
+    });
+});

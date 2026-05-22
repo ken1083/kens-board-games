@@ -78,6 +78,53 @@ function handlePlaceSettlement(gameState, current, payload) {
     };
 }
 
+function advanceSetupTurn(gameState) {
+    const N = gameState.players.length;
+    const start = gameState.startPlayerIndex;
+    const cur = gameState.currentPlayerIndex;
+
+    if (gameState.phase === PHASES.SETUP_ROUND_1) {
+        const lastInRound1 = (start - 1 + N) % N;
+        if (cur === lastInRound1) {
+            // Switch to round 2; same player goes again (snake order).
+            gameState.phase = PHASES.SETUP_ROUND_2;
+            return [];
+        }
+        gameState.currentPlayerIndex = (cur + 1) % N;
+        return [];
+    }
+
+    // SETUP_ROUND_2
+    if (cur === start) {
+        // End of setup. The random starter rolls first.
+        gameState.phase = PHASES.TURN_START;
+        gameState.currentPlayerIndex = start;
+        const starterName = gameState.players[start].name;
+        return [`{{dice}} 开局摆放完成，${starterName} 先掷骰`];
+    }
+    gameState.currentPlayerIndex = (cur - 1 + N) % N;
+    return [];
+}
+
+function handlePlaceRoad(gameState, current, payload) {
+    const { q, r, edge } = payload || {};
+    if (typeof q !== 'number' || typeof r !== 'number' || typeof edge !== 'number') {
+        return { error: ERRORS.INVALID_ROAD_SPOT };
+    }
+    const pending = gameState.pendingSetupRoad;
+    const ok = canPlaceSetupRoad(gameState, current.color, q, r, edge, pending);
+    if (!ok) return { error: ERRORS.INVALID_ROAD_SPOT };
+
+    gameState.roads.push({ q, r, edge, color: current.color });
+    gameState.pendingSetupRoad = null;
+
+    const messages = [`{{road}} ${current.name} 放置了道路`];
+    const extra = advanceSetupTurn(gameState);
+    messages.push(...extra);
+
+    return { success: true, chatMessages: messages };
+}
+
 // ─── Engine ──────────────────────────────────────────────────────────────
 
 class CatanEngine {
@@ -166,7 +213,9 @@ class CatanEngine {
         if (action.type === ACTIONS.PLACE_SETTLEMENT) {
             return handlePlaceSettlement(gameState, current, action.payload);
         }
-        // PLACE_ROAD added in Task 6.
+        if (action.type === ACTIONS.PLACE_ROAD) {
+            return handlePlaceRoad(gameState, current, action.payload);
+        }
         return { error: ERRORS.WRONG_PHASE };
     }
 }
