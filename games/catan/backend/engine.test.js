@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import engine from './engine.js';
-import { PHASES } from '../shared/constants.js';
+import { PHASES, ACTIONS, ERRORS } from '../shared/constants.js';
 
 const FOUR_PLAYERS = [
     { playerId: 'p0', name: 'Alice' },
@@ -28,5 +28,52 @@ describe('initializeGame', () => {
         const state = engine.initializeGame(FOUR_PLAYERS, {}, { rng: () => 0 });
         expect(state.pendingSetupRoad).toBeNull();
         expect(state.phase).toBe(PHASES.SETUP_ROUND_1);
+    });
+});
+
+describe('processAction pre-gate', () => {
+    function freshState() {
+        // startPlayerIndex = 0 → currentPlayerIndex = 0 → p0's turn
+        return engine.initializeGame(FOUR_PLAYERS, {}, { rng: () => 0 });
+    }
+
+    it('rejects unknown action type with WRONG_PHASE', () => {
+        const s = freshState();
+        const res = engine.processAction(s, 'p0', { type: 'ROLL_DICE', payload: {} });
+        expect(res.error).toBe(ERRORS.WRONG_PHASE);
+    });
+
+    it('rejects PLACE_SETTLEMENT from a non-current player', () => {
+        const s = freshState();
+        const res = engine.processAction(s, 'p1', {
+            type: ACTIONS.PLACE_SETTLEMENT,
+            payload: { q: 0, r: 0, vertex: 0 },
+        });
+        expect(res.error).toBe(ERRORS.NOT_YOUR_TURN);
+    });
+
+    it('rejects PLACE_ROAD before settlement (pendingSetupRoad is null)', () => {
+        const s = freshState();
+        const res = engine.processAction(s, 'p0', {
+            type: ACTIONS.PLACE_ROAD,
+            payload: { q: 0, r: 0, edge: 0 },
+        });
+        expect(res.error).toBe(ERRORS.MUST_PLACE_SETTLEMENT);
+    });
+
+    it('rejects PLACE_SETTLEMENT when pendingSetupRoad is set', () => {
+        const s = freshState();
+        s.pendingSetupRoad = { q: 0, r: 0, vertex: 0 };
+        const res = engine.processAction(s, 'p0', {
+            type: ACTIONS.PLACE_SETTLEMENT,
+            payload: { q: 0, r: 0, vertex: 2 },
+        });
+        expect(res.error).toBe(ERRORS.MUST_PLACE_ROAD);
+    });
+
+    it('rejects malformed action with WRONG_PHASE', () => {
+        const s = freshState();
+        const res = engine.processAction(s, 'p0', null);
+        expect(res.error).toBe(ERRORS.WRONG_PHASE);
     });
 });

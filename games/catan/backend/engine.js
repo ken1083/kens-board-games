@@ -1,5 +1,10 @@
-import { PHASES, RESOURCES, DEV_CARDS, PLAYER_COLOR_ORDER } from '../shared/constants.js';
+import {
+    PHASES, PHASE_ACTIONS, ACTIONS, ERRORS,
+    RESOURCES, DEV_CARDS, PLAYER_COLOR_ORDER, TERRAINS,
+} from '../shared/constants.js';
 import { generateBoard } from './mapGenerator.js';
+import { canPlaceSettlement, canPlaceSetupRoad } from '../shared/placementRules.js';
+import { hexesAtVertex } from '../shared/hexGeometry.js';
 
 // ─── Initial-state helpers ───────────────────────────────────────────────
 
@@ -101,10 +106,35 @@ class CatanEngine {
         };
     }
 
-    // eslint-disable-next-line no-unused-vars
     processAction(gameState, playerId, action) {
-        // Phases 3-9: setup, main loop, robber, build, dev cards, trade — not yet implemented.
-        return { error: 'NOT_IMPLEMENTED' };
+        // ── pre-gate ─────────────────────────────────────────────────
+        if (!action || typeof action !== 'object' || typeof action.type !== 'string') {
+            return { error: ERRORS.WRONG_PHASE };
+        }
+        const allowed = PHASE_ACTIONS[gameState.phase] || [];
+        if (!allowed.includes(action.type)) {
+            return { error: ERRORS.WRONG_PHASE };
+        }
+        const current = gameState.players[gameState.currentPlayerIndex];
+        if (!current || current.id !== playerId) {
+            return { error: ERRORS.NOT_YOUR_TURN };
+        }
+
+        // ── setup sub-state gating ───────────────────────────────────
+        const isSetup = gameState.phase === PHASES.SETUP_ROUND_1
+                     || gameState.phase === PHASES.SETUP_ROUND_2;
+        if (isSetup) {
+            if (action.type === ACTIONS.PLACE_SETTLEMENT && gameState.pendingSetupRoad !== null) {
+                return { error: ERRORS.MUST_PLACE_ROAD };
+            }
+            if (action.type === ACTIONS.PLACE_ROAD && gameState.pendingSetupRoad === null) {
+                return { error: ERRORS.MUST_PLACE_SETTLEMENT };
+            }
+        }
+
+        // ── dispatch ─────────────────────────────────────────────────
+        // Handlers added in Tasks 5–7.
+        return { error: ERRORS.WRONG_PHASE };
     }
 }
 
