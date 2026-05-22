@@ -64,7 +64,7 @@ export default function BottomDock({
     const devDeckLeft = gameState?.devDeckRemaining ?? gameState?.devDeck?.length ?? 0;
 
     const canMainPhase = isYourTurn && phase === PHASES.MAIN_PHASE;
-    const canRoll      = isYourTurn && phase === PHASES.TURN_START && !dice.rolling;
+    const canRoll = isYourTurn && phase === PHASES.TURN_START && !dice.rolling;
 
     const togglePiece = (kind) => onSelectBuild?.(buildMode === kind ? null : kind);
 
@@ -158,9 +158,9 @@ export default function BottomDock({
                 <div style={colLabel}>操作</div>
                 <div style={{ display: 'grid', gridTemplateColumns: 'repeat(5, 1fr)', gap: 2, alignItems: 'center' }}>
                     <PieceCard
-                        kind="road"   label="道路"
+                        kind="road" label="道路"
                         color={you.color}
-                        count={left.road}   max={PIECE_LIMITS.road}
+                        count={left.road} max={PIECE_LIMITS.road}
                         active={buildMode === 'road'}
                         disabled={!canMainPhase || left.road <= 0}
                         onClick={() => togglePiece('road')}
@@ -209,7 +209,7 @@ export default function BottomDock({
                             transition: 'opacity 0.15s, transform 0.1s',
                         }}
                         onMouseDown={(e) => { if (canRoll) e.currentTarget.style.transform = 'scale(0.95)'; }}
-                        onMouseUp={(e)   => { e.currentTarget.style.transform = ''; }}
+                        onMouseUp={(e) => { e.currentTarget.style.transform = ''; }}
                         onMouseLeave={(e) => { e.currentTarget.style.transform = ''; }}
                     >
                         <AnimatedDie value={dice.d1} rolling={dice.rolling} size={30} />
