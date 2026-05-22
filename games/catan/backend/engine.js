@@ -50,7 +50,13 @@ class CatanEngine {
      * @param {Array<{playerId:string, name:string}>} players
      * @param {object} [roomData]  Pulls roomData.settings.catan for Phase 11.5 variants.
      */
-    initializeGame(players, roomData = {}) {
+    /**
+     * @param {Array<{playerId:string, name:string}>} players
+     * @param {object} [roomData]                Pulls roomData.settings.catan for Phase 11.5 variants.
+     * @param {object} [opts]
+     * @param {() => number} [opts.rng]          Injectable RNG (defaults to Math.random) — used to pick the random starting player.
+     */
+    initializeGame(players, roomData = {}, { rng = Math.random } = {}) {
         const settings = roomData?.settings?.catan ?? {};
         const {
             redTokensNotAdjacent = true,
@@ -58,8 +64,9 @@ class CatanEngine {
 
         const { map, ports, robberHex } = generateBoard({ redTokensNotAdjacent });
 
-        // Setup-round-1 starts with player 0 going first (snake order is handled
-        // by the setup phase later).
+        const N = players.length;
+        const startPlayerIndex = Math.floor(rng() * N);
+
         return {
             phase: PHASES.SETUP_ROUND_1,
             phaseStack: [],
@@ -87,8 +94,10 @@ class CatanEngine {
                 knightsPlayed:  0,
                 ports:          [],
             })),
-            currentPlayerIndex: 0,
-            message: '游戏即将开始 — 第 1 轮摆放（顺序）',
+            startPlayerIndex,
+            currentPlayerIndex: startPlayerIndex,
+            pendingSetupRoad: null,
+            message: '游戏即将开始 — 第 1 轮摆放',
         };
     }
 
