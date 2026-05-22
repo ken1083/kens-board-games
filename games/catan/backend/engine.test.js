@@ -240,3 +240,58 @@ describe('Round-2 resource bootstrap', () => {
         expect(res.chatMessages).toEqual(['{{settlement}} Alice 放置了村庄']);
     });
 });
+
+describe('Full setup trace (2 players, startPlayerIndex=1)', () => {
+    it('ends in TURN_START with the random starter active and snake order respected', () => {
+        const TWO_PLAYERS = [
+            { playerId: 'p0', name: 'Alice' },
+            { playerId: 'p1', name: 'Bob' },
+        ];
+        // rng() = 0.6 → floor(0.6 * 2) = 1 → Bob starts
+        const s = engine.initializeGame(TWO_PLAYERS, {}, { rng: () => 0.6 });
+        expect(s.startPlayerIndex).toBe(1);
+        expect(s.currentPlayerIndex).toBe(1);
+
+        // Force a tiny known map so bootstrap doesn't depend on randomness.
+        s.map = [
+            { q:  0, r:  0, terrain: 'FOREST', number: 6 },
+            { q:  2, r:  0, terrain: 'FIELDS', number: 8 },
+            { q: -2, r:  0, terrain: 'PASTURE', number: 5 },
+            { q:  0, r:  2, terrain: 'HILLS', number: 4 },
+        ];
+
+        const order = [];
+        const collectChat = (res) => {
+            if (res.chatMessages) order.push(...res.chatMessages);
+        };
+
+        const turns = [
+            // Round 1: Bob → Alice
+            { player: 'p1', q:  2, r:  0, vertex: 4, edge: 4 },
+            { player: 'p0', q: -2, r:  0, vertex: 1, edge: 1 },
+            // Round 2 (reverse): Alice → Bob
+            { player: 'p0', q:  0, r:  2, vertex: 0, edge: 0 },
+            { player: 'p1', q:  0, r:  0, vertex: 3, edge: 3 },
+        ];
+
+        for (const t of turns) {
+            collectChat(engine.processAction(s, t.player, {
+                type: ACTIONS.PLACE_SETTLEMENT,
+                payload: { q: t.q, r: t.r, vertex: t.vertex },
+            }));
+            collectChat(engine.processAction(s, t.player, {
+                type: ACTIONS.PLACE_ROAD,
+                payload: { q: t.q, r: t.r, edge: t.edge },
+            }));
+        }
+
+        expect(s.phase).toBe(PHASES.TURN_START);
+        expect(s.currentPlayerIndex).toBe(1);   // Bob (random starter) rolls first
+        expect(s.pendingSetupRoad).toBeNull();
+        expect(s.players[0].score).toBe(2);
+        expect(s.players[1].score).toBe(2);
+
+        const last = order[order.length - 1];
+        expect(last).toBe('{{dice}} 开局摆放完成，Bob 先掷骰');
+    });
+});
