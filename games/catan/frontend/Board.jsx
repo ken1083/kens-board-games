@@ -27,7 +27,6 @@ import InteractiveBoard from './components/InteractiveBoard.jsx';
 import IntelRail, { BankCard, computeBank } from './components/hud/IntelRail.jsx';
 import TurnBanner from './components/hud/TurnBanner.jsx';
 import BottomDock from './components/hud/BottomDock.jsx';
-import BuildMenu from './components/hud/BuildMenu.jsx';
 import DiscardModal from './components/hud/DiscardModal.jsx';
 import StealPicker from './components/hud/StealPicker.jsx';
 import TradeModal from './components/hud/TradeModal.jsx';
@@ -182,7 +181,6 @@ export default function Board({ gameDef, initialRoomData, initialGameState, onBa
 
     // ── Local UI state (not part of authoritative gameState) ──
     const [buildMode, setBuildMode] = useState(null);
-    const [buildMenuOpen, setBuildMenuOpen] = useState(false);
     const [tradeOpen, setTradeOpen] = useState(false);
     const [devPrompt, setDevPrompt] = useState(null);
 
@@ -226,7 +224,6 @@ export default function Board({ gameDef, initialRoomData, initialGameState, onBa
     return (
         <div
             style={{ height: '100dvh', display: 'flex', overflow: 'hidden' }}
-            onClick={() => { if (buildMenuOpen) setBuildMenuOpen(false); }}
         >
             <GameErrorBanner errorMsg={errorMsg} />
 
@@ -359,22 +356,15 @@ export default function Board({ gameDef, initialRoomData, initialGameState, onBa
                             gameState={mergedState}
                             currentPlayerId={currentPlayerId}
                             sendAction={sendAction}
-                            onOpenBuildMenu={(e) => { e?.stopPropagation?.(); setBuildMenuOpen(true); }}
+                            buildMode={buildMode}
+                            onSelectBuild={setBuildMode}
+                            onBuyDevCard={() => sendAction(ACTIONS.BUY_DEV_CARD)}
                             onOpenTrade={() => setTradeOpen(true)}
                             onPlayDevCard={handlePlayDevCard}
                         />
                     </div>
 
                     {/* Modals (overlay the entire canvas) */}
-                    {buildMenuOpen && youPlayer && (
-                        <BuildMenu
-                            player={youPlayer}
-                            onPickBuildMode={setBuildMode}
-                            sendAction={sendAction}
-                            onClose={() => setBuildMenuOpen(false)}
-                        />
-                    )}
-
                     {tradeOpen && (
                         <TradeModal
                             gameState={mergedState}
