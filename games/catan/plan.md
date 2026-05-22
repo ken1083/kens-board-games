@@ -258,6 +258,32 @@
 
 ---
 
+### Phase 11.5 · 房间自定义设置 (Room Settings)
+
+**目标** 把所有"规则可选项"做成开局前在 Room 页可勾选的设置，由 host 决定，写进 `roomData.settings.catan`，引擎 `initializeGame(players, roomSettings)` 接收。
+
+**范围（候选项清单）**
+- 棋盘生成模式：
+  - `boardLayout`: `'random'` / `'fixed-beginner'`（默认 `random`）。`fixed-beginner` 使用官方推荐摆法（地形+数字位置印好的图）。
+- 随机棋盘的平衡约束（仅当 `boardLayout = random` 生效，可独立勾选）：
+  - `redTokensNotAdjacent`: 6/8 不相邻（**官方第 5 版默认开**，默认 `true`）。
+  - `redYellowNotAdjacent`: 6/8 + 5/9 也不相邻（民间约束，默认 `false`）。
+  - `sameTerrainNotAdjacent`: 同地形 hex 不相邻（民间约束，默认 `false`）。
+- 胜利分数覆盖：
+  - `vpToWin`: 数字覆盖，默认按玩家数（`getVpToWin`）—— 2 人 = 15，3-4 人 = 10。
+- 强盗 / 7 点变体：
+  - `robberOnRollOfSeven`: `'standard'` / `'friendly'`（friendly：开局前 N 圈出 7 不动强盗、只跳过）/ `'no-discard'`（永不弃牌）。默认 standard。
+
+**触达文件**
+- `games/catan/gameSpec.json`：增加 `settingsSchema` 字段，platform Room 页通用渲染（如已支持），否则在 `platform/web/src/pages/Room.jsx` 加 catan 专用面板（参考其他游戏）。
+- `games/catan/backend/engine.js`：`initializeGame(players, settings)` 接收并应用；地图生成器按约束循环重洗。
+- `shared/game-registry.js`：暴露默认设置到 Room 页。
+- 集成测试加一组覆盖各开关。
+
+**交付物** Host 在 Room 页能勾选并 lock 设置；开局后服务端按勾选行为生效；非 host 只读看到当前设置。
+
+---
+
 ### Phase 12 · 集成测试 + 上线
 
 **目标** 在 `platform/server/src/index.integration.test.mjs` 加入 catan 用例，
@@ -294,7 +320,7 @@ P2 地图  →  P3 摆放
                             ↓
                          P8 交易
                             ↓
-                         P9 过滤  →  P10 前端  →  P11 美术  →  P12 上线
+                         P9 过滤  →  P10 前端  →  P11 美术  →  P11.5 设置  →  P12 上线
 ```
 
 P1 / P2 可并行起步；P10 / P11 可与后端 phase 部分并行；其他基本串行。

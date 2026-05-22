@@ -1,7 +1,13 @@
 // ─────────────────────────────────────────────────────────────────────────
-// Catan · BottomDock — 5-column action bar (compact, matches YOU card height)
+// Catan · BottomDock — 4-column action bar
 // ─────────────────────────────────────────────────────────────────────────
-// Grid columns: [Resources] [Dev Cards] [Pieces] [Dice] [Buttons]
+// Grid columns:
+//   [Resources 30%] [Dev Cards 18%] [Action cards 42%] [Dice + End Turn 10%]
+//
+// The 5 action cards (Road / Settlement / City / Buy Dev / Trade) share the
+// same visual rhythm as ResChip cards in the Resources column. Click a piece
+// card to toggle build mode for that piece; click Buy Dev → BUY_DEV_CARD;
+// click Trade → open trade modal. Dice pair itself is clickable to roll.
 
 import React from 'react';
 import { HUD_PALETTE, PLAYER_COLORS } from '../theme.js';
@@ -38,9 +44,11 @@ export default function BottomDock({
     gameState,
     currentPlayerId,
     sendAction,
-    onOpenBuildMenu,
+    onSelectBuild,     // (kind|null) → enter / exit build mode
+    onBuyDevCard,      // () → BUY_DEV_CARD
     onOpenTrade,
     onPlayDevCard,
+    buildMode = null,  // currently active build mode for highlighting
 }) {
     const players = gameState?.players || [];
     const you = players.find(p => p.id === currentPlayerId) || players[0];
@@ -53,7 +61,12 @@ export default function BottomDock({
     const left = piecesLeft(gameState, you.color);
     const dice = gameState?.diceRoll || { d1: 1, d2: 1, total: 2, rolling: false };
     const devGroups = groupDevCards(you.devCards);
-    const hasRolled = phase === PHASES.MAIN_PHASE;
+    const devDeckLeft = gameState?.devDeckRemaining ?? gameState?.devDeck?.length ?? 0;
+
+    const canMainPhase = isYourTurn && phase === PHASES.MAIN_PHASE;
+    const canRoll      = isYourTurn && phase === PHASES.TURN_START && !dice.rolling;
+
+    const togglePiece = (kind) => onSelectBuild?.(buildMode === kind ? null : kind);
 
     return (
         <div style={{
@@ -63,7 +76,7 @@ export default function BottomDock({
             boxShadow: '0 12px 32px rgba(0,0,0,0.32)',
             padding: '8px 10px',
             display: 'grid',
-            gridTemplateColumns: '30% 20% 1fr 1fr 1fr',
+            gridTemplateColumns: '30% 20% 30% 20%',
             gap: 8,
             alignItems: 'center',
             fontFamily: '"Helvetica Neue", Helvetica, Arial, sans-serif',
@@ -79,7 +92,7 @@ export default function BottomDock({
                 </div>
             </div>
 
-            {/* ── Col 2: Dev Cards — 3-row × 2-col grid ── */}
+            {/* ── Col 2: Dev Cards — owned cards (play here) ── */}
             <div style={{ ...colStyle, borderLeft: `1px solid ${HUD_PALETTE.rule}`, paddingLeft: 8 }}>
                 <div style={colLabel}>发展卡</div>
                 {devGroups.length === 0 ? (
@@ -96,19 +109,20 @@ export default function BottomDock({
                         {devGroups.map(g => {
                             const meta = DEV_META[g.kind];
                             if (!meta) return null;
+                            const isVp = g.kind === DEV_CARDS.VP;
+                            const playable = (you.devCards || []).some(c => c.kind === g.kind && !c.justBought);
                             return (
                                 <button
                                     key={g.kind}
                                     type="button"
                                     title={`${meta.name} (${meta.nameEn})`}
                                     onClick={() => {
-                                        // Play the first card of this kind
                                         const idx = (you.devCards || []).findIndex(
                                             c => c.kind === g.kind && !c.justBought && c.kind !== DEV_CARDS.VP
                                         );
                                         if (idx >= 0) onPlayDevCard?.(you.devCards[idx], idx);
                                     }}
-                                    disabled={g.kind === DEV_CARDS.VP || !(you.devCards || []).some(c => c.kind === g.kind && !c.justBought)}
+                                    disabled={isVp || !playable}
                                     style={{
                                         display: 'flex', alignItems: 'center', gap: 4,
                                         padding: '3px 6px',
@@ -117,8 +131,8 @@ export default function BottomDock({
                                         borderRadius: 6,
                                         fontSize: 10, fontWeight: 700,
                                         color: HUD_PALETTE.ink,
-                                        cursor: g.kind === DEV_CARDS.VP ? 'default' : 'pointer',
-                                        opacity: g.kind === DEV_CARDS.VP ? 0.5 : 1,
+                                        cursor: isVp ? 'default' : 'pointer',
+                                        opacity: isVp ? 0.5 : 1,
                                         fontFamily: 'inherit',
                                         whiteSpace: 'nowrap',
                                         minWidth: 0,
@@ -139,89 +153,72 @@ export default function BottomDock({
                 )}
             </div>
 
-            {/* ── Col 3: Pieces — 品 layout: road top center, settlement+city bottom ── */}
-            <div style={{ ...colStyle, borderLeft: `1px solid ${HUD_PALETTE.rule}`, paddingLeft: 8 }}>
-                <div style={colLabel}>棋子</div>
-                <div style={{ display: 'flex', flexDirection: 'column', gap: 3, alignItems: 'center' }}>
-                    <div style={{ width: '60%' }}>
-                        <PieceCell color={you.color} kind="road" count={left.road} max={PIECE_LIMITS.road} label="道路" />
-                    </div>
-                    <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 3, width: '100%' }}>
-                        <PieceCell color={you.color} kind="settlement" count={left.settlement} max={PIECE_LIMITS.settlement} label="村庄" />
-                        <PieceCell color={you.color} kind="city" count={left.city} max={PIECE_LIMITS.city} label="城市" />
-                    </div>
-                </div>
-            </div>
-
-            {/* ── Col 4: Dice — 2 rows: dice pair on top, button/number below ── */}
-            <div style={{ ...colStyle, borderLeft: `1px solid ${HUD_PALETTE.rule}`, paddingLeft: 8 }}>
-                <div style={colLabel}>骰子</div>
-                <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 8 }}>
-                    {/* Row 1: dice pair */}
-                    <div style={{ display: 'flex', gap: 4 }}>
-                        <AnimatedDie value={dice.d1} rolling={dice.rolling} size={30} />
-                        <AnimatedDie value={dice.d2} rolling={dice.rolling} size={30} accent />
-                    </div>
-                    {/* Row 2: roll button OR rolled number */}
-                    {hasRolled && !dice.rolling ? (
-                        <div style={{
-                            fontSize: 16, fontWeight: 800, color: HUD_PALETTE.ink,
-                            fontVariantNumeric: 'tabular-nums',
-                            padding: '2px 10px',
-                            marginTop: 4,
-                            background: HUD_PALETTE.cream,
-                            border: `1px solid ${HUD_PALETTE.rule}`,
-                            borderRadius: 6,
-                            textAlign: 'center',
-                            minWidth: 36,
-                        }}>
-                            {dice.total}
-                        </div>
-                    ) : (
-                        <button
-                            type="button"
-                            onClick={() => sendAction(ACTIONS.ROLL_DICE)}
-                            disabled={!isYourTurn || phase !== PHASES.TURN_START || dice.rolling}
-                            style={{
-                                marginTop: 4,
-                                padding: '3px 12px',
-                                fontFamily: 'inherit',
-                                fontSize: 10, fontWeight: 700, letterSpacing: 0.5,
-                                textTransform: 'uppercase',
-                                border: 'none', cursor: dice.rolling ? 'wait' : 'pointer',
-                                borderRadius: 6,
-                                background: HUD_PALETTE.accent, color: HUD_PALETTE.cream,
-                                opacity: (!isYourTurn || phase !== PHASES.TURN_START || dice.rolling) ? 0.5 : 1,
-                                boxShadow: '0 2px 0 rgba(0,0,0,0.18)',
-                                whiteSpace: 'nowrap',
-                            }}
-                        >
-                            {dice.rolling ? '掷骰中…' : '掷骰'}
-                        </button>
-                    )}
-                </div>
-            </div>
-
-            {/* ── Col 5: Buttons — 3 rows ── */}
+            {/* ── Col 3: Action cards — 5 cards in a row ── */}
             <div style={{ ...colStyle, borderLeft: `1px solid ${HUD_PALETTE.rule}`, paddingLeft: 8 }}>
                 <div style={colLabel}>操作</div>
-                <div style={{ display: 'flex', flexDirection: 'column', gap: 5 }}>
-                    <ActionButton
-                        label="建造"
-                        onClick={onOpenBuildMenu}
-                        disabled={!isYourTurn || phase !== PHASES.MAIN_PHASE}
-                        variant="primary"
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(5, 1fr)', gap: 2, alignItems: 'center' }}>
+                    <PieceCard
+                        kind="road"   label="道路"
+                        color={you.color}
+                        count={left.road}   max={PIECE_LIMITS.road}
+                        active={buildMode === 'road'}
+                        disabled={!canMainPhase || left.road <= 0}
+                        onClick={() => togglePiece('road')}
                     />
-                    <ActionButton
-                        label="交易"
-                        onClick={onOpenTrade}
-                        disabled={!isYourTurn || phase !== PHASES.MAIN_PHASE}
-                        variant="default"
+                    <PieceCard
+                        kind="settlement" label="村庄"
+                        color={you.color}
+                        count={left.settlement} max={PIECE_LIMITS.settlement}
+                        active={buildMode === 'settlement'}
+                        disabled={!canMainPhase || left.settlement <= 0}
+                        onClick={() => togglePiece('settlement')}
                     />
+                    <PieceCard
+                        kind="city" label="城市"
+                        color={you.color}
+                        count={left.city} max={PIECE_LIMITS.city}
+                        active={buildMode === 'city'}
+                        disabled={!canMainPhase || left.city <= 0}
+                        onClick={() => togglePiece('city')}
+                    />
+                    <DevBuyCard
+                        disabled={!canMainPhase || devDeckLeft <= 0}
+                        onClick={() => onBuyDevCard?.()}
+                    />
+                    <TradeCard
+                        disabled={!canMainPhase}
+                        onClick={() => onOpenTrade?.()}
+                    />
+                </div>
+            </div>
+
+            {/* ── Col 4: Dice (clickable) + End Turn ── */}
+            <div style={{ ...colStyle, borderLeft: `1px solid ${HUD_PALETTE.rule}`, paddingLeft: 8 }}>
+                <div style={colLabel}>回合</div>
+                <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 6 }}>
+                    <button
+                        type="button"
+                        onClick={() => sendAction(ACTIONS.ROLL_DICE)}
+                        disabled={!canRoll}
+                        title={canRoll ? '点击掷骰' : (dice.rolling ? '掷骰中…' : '现在不能掷骰')}
+                        style={{
+                            display: 'flex', gap: 4, padding: 2,
+                            background: 'transparent', border: 'none',
+                            cursor: canRoll ? 'pointer' : 'default',
+                            opacity: canRoll ? 1 : 0.55,
+                            transition: 'opacity 0.15s, transform 0.1s',
+                        }}
+                        onMouseDown={(e) => { if (canRoll) e.currentTarget.style.transform = 'scale(0.95)'; }}
+                        onMouseUp={(e)   => { e.currentTarget.style.transform = ''; }}
+                        onMouseLeave={(e) => { e.currentTarget.style.transform = ''; }}
+                    >
+                        <AnimatedDie value={dice.d1} rolling={dice.rolling} size={30} />
+                        <AnimatedDie value={dice.d2} rolling={dice.rolling} size={30} accent />
+                    </button>
                     <ActionButton
                         label="结束回合"
                         onClick={() => sendAction(ACTIONS.END_TURN)}
-                        disabled={!isYourTurn || phase !== PHASES.MAIN_PHASE}
+                        disabled={!canMainPhase}
                         variant="accent"
                     />
                 </div>
@@ -230,36 +227,121 @@ export default function BottomDock({
     );
 }
 
-// ─── Sub-components ─────────────────────────────────────────────────────
+// ─── Action-card primitives (share ResChip-like visual) ─────────────────
 
-function PieceCell({ color, kind, count, max, label }) {
-    const Comp = kind === 'settlement' ? Settlement : kind === 'city' ? City : Road;
-    const low = count <= 1;
+function ActionCardShell({ tone, label, count, max, active, disabled, onClick, title, children }) {
     return (
-        <div
-            title={label}
+        <button
+            type="button"
+            onClick={onClick}
+            disabled={disabled}
+            title={title || label}
             style={{
-                display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 2,
-                padding: '4px 2px',
-                background: HUD_PALETTE.cream,
-                border: `1px solid ${HUD_PALETTE.rule}`,
-                borderRadius: 6,
+                display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 6,
+                padding: 0, background: 'transparent', border: 'none',
+                cursor: disabled ? 'default' : 'pointer',
+                opacity: disabled ? 0.45 : 1,
+                fontFamily: 'inherit',
+                minWidth: 0,
             }}
         >
-            <svg viewBox="-14 -14 28 28" width="22" height="22">
-                {kind === 'road'
-                    ? <g transform="rotate(-90)"><Comp color={color} scale={0.55} /></g>
-                    : <Comp color={color} scale={0.6} />}
-            </svg>
-            <div style={{ display: 'flex', alignItems: 'baseline', gap: 1 }}>
-                <span style={{
-                    fontSize: 10, fontWeight: 800,
-                    color: low ? 'oklch(0.55 0.20 25)' : HUD_PALETTE.ink,
-                    fontVariantNumeric: 'tabular-nums',
-                }}>{count}</span>
-                <span style={{ fontSize: 8, color: HUD_PALETTE.inkSoft }}>/{max}</span>
+            <div style={{
+                width: '100%',
+                aspectRatio: '3 / 4',
+                background: tone,
+                border: active ? `2px solid ${HUD_PALETTE.accent}` : `1.5px solid ${HUD_PALETTE.rule}`,
+                boxShadow: active
+                    ? `0 0 0 2px ${HUD_PALETTE.accent}55, 0 1px 3px rgba(0,0,0,0.12)`
+                    : 'inset 0 -2px 0 rgba(0,0,0,0.06), 0 1px 3px rgba(0,0,0,0.10)',
+                borderRadius: 8,
+                display: 'flex', alignItems: 'center', justifyContent: 'center',
+            }}>
+                {children}
             </div>
-        </div>
+            <div style={{
+                fontWeight: 700, fontSize: 11, color: HUD_PALETTE.ink,
+                lineHeight: 1, fontVariantNumeric: 'tabular-nums',
+                textAlign: 'center', minHeight: 11,
+            }}>
+                {count != null && max != null ? (
+                    <>
+                        {count}<span style={{ color: HUD_PALETTE.inkSoft, fontWeight: 600 }}>/{max}</span>
+                    </>
+                ) : (count != null ? count : label)}
+            </div>
+        </button>
+    );
+}
+
+// Universal neutral tone for all 5 action cards — piece glyphs already
+// carry the player color, so the card surface is intentionally generic.
+const ACTION_TONE = HUD_PALETTE.cream;
+
+function PieceCard({ kind, label, color, count, max, active, disabled, onClick }) {
+    const Comp = kind === 'settlement' ? Settlement : kind === 'city' ? City : Road;
+    return (
+        <ActionCardShell
+            tone={ACTION_TONE}
+            label={label}
+            count={count} max={max}
+            active={active} disabled={disabled}
+            onClick={onClick}
+            title={`${label} (${count}/${max})`}
+        >
+            <svg viewBox="-9 -9 18 18" width="28" height="28">
+                {kind === 'road'
+                    ? <g transform="rotate(-90)"><Comp color={color} scale={0.5} /></g>
+                    : <Comp color={color} scale={0.55} />}
+            </svg>
+        </ActionCardShell>
+    );
+}
+
+function DevBuyCard({ disabled, onClick }) {
+    return (
+        <ActionCardShell
+            tone={ACTION_TONE}
+            label="发展卡"
+            disabled={disabled}
+            onClick={onClick}
+            title="购买发展卡"
+        >
+            <svg viewBox="-9 -9 18 18" width="28" height="28">
+                {/* Stylized dev card icon — small parchment with corner fold */}
+                <g>
+                    <path d="M -6 -7 L 4 -7 L 7 -4 L 7 7 L -6 7 Z"
+                        fill="#fbf2dc" stroke="#2a1808" strokeWidth="1" strokeLinejoin="round" />
+                    <path d="M 4 -7 L 4 -4 L 7 -4" fill="none" stroke="#2a1808" strokeWidth="1" strokeLinejoin="round" />
+                    <text x="0.5" y="2" textAnchor="middle"
+                        fontFamily='Georgia, "Times New Roman", serif'
+                        fontSize="9" fontWeight="800" fill="#2a1808">?</text>
+                </g>
+            </svg>
+        </ActionCardShell>
+    );
+}
+
+function TradeCard({ disabled, onClick }) {
+    return (
+        <ActionCardShell
+            tone={ACTION_TONE}
+            label="交易"
+            disabled={disabled}
+            onClick={onClick}
+            title="发起交易"
+        >
+            <svg viewBox="-9 -9 18 18" width="28" height="28">
+                {/* Two curvy arrows in opposing directions (swap) */}
+                <g fill="none" stroke="#1f1b15" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
+                    {/* top arrow → */}
+                    <path d="M -7 -3 Q 0 -8 7 -3" />
+                    <path d="M 7 -3 L 4.2 -5.6 M 7 -3 L 4.2 -0.4" />
+                    {/* bottom arrow ← */}
+                    <path d="M 7 3 Q 0 8 -7 3" />
+                    <path d="M -7 3 L -4.2 5.6 M -7 3 L -4.2 0.4" />
+                </g>
+            </svg>
+        </ActionCardShell>
     );
 }
 
@@ -277,7 +359,7 @@ function ActionButton({ label, onClick, disabled, variant = 'default' }) {
             onClick={onClick}
             disabled={disabled}
             style={{
-                padding: '5px 14px',
+                padding: '6px 14px',
                 fontFamily: 'inherit',
                 fontSize: 11, fontWeight: 700, letterSpacing: 0.4,
                 textTransform: 'uppercase',
@@ -290,7 +372,6 @@ function ActionButton({ label, onClick, disabled, variant = 'default' }) {
                     ? '0 2px 0 rgba(0,0,0,0.18)'
                     : `inset 0 0 0 1.5px ${HUD_PALETTE.rule}`,
                 whiteSpace: 'nowrap',
-                width: '100%',
                 textAlign: 'center',
             }}
         >

@@ -88,6 +88,10 @@ export const PHASE_ACTIONS = {
     [PHASES.END_GAME]: []
 };
 
+// 玩家颜色分配（按入座顺序）—— 前后端共享，确保 engine 给玩家分配的
+// `color` 与 frontend/components/theme.js 的 PLAYER_COLORS 一致。
+export const PLAYER_COLOR_ORDER = ['red', 'blue', 'orange', 'purple'];
+
 // 港口类型 (Trade Ports)
 export const PORTS = {
     THREE_TO_ONE: 'THREE_TO_ONE',       // 3:1 任意换1
