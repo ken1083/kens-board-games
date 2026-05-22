@@ -48,6 +48,36 @@ function initialDevDeck() {
     return shuffle(deck);
 }
 
+// ─── Setup-phase handlers ────────────────────────────────────────────────
+
+function settlementMessage(playerName, resourcesGained) {
+    if (!resourcesGained || resourcesGained.length === 0) {
+        return `{{settlement}} ${playerName} 放置了村庄`;
+    }
+    const parts = resourcesGained.map(([res, n]) => `{{${res.toLowerCase()}}}×${n}`);
+    return `{{settlement}} ${playerName} 放置了村庄，获得 ${parts.join(' ')}`;
+}
+
+function handlePlaceSettlement(gameState, current, payload) {
+    const { q, r, vertex } = payload || {};
+    if (typeof q !== 'number' || typeof r !== 'number' || typeof vertex !== 'number') {
+        return { error: ERRORS.INVALID_SETTLEMENT_SPOT };
+    }
+    const ok = canPlaceSettlement(gameState, current.color, q, r, vertex, { ignoreRoadRule: true });
+    if (!ok) return { error: ERRORS.INVALID_SETTLEMENT_SPOT };
+
+    gameState.settlements.push({ q, r, vertex, color: current.color });
+    current.score += 1;
+    gameState.pendingSetupRoad = { q, r, vertex };
+
+    // Round-2 resource bootstrap added in Task 7. Round 1: no resources granted.
+    const resourcesGained = [];
+    return {
+        success: true,
+        chatMessages: [settlementMessage(current.name, resourcesGained)],
+    };
+}
+
 // ─── Engine ──────────────────────────────────────────────────────────────
 
 class CatanEngine {
@@ -133,7 +163,10 @@ class CatanEngine {
         }
 
         // ── dispatch ─────────────────────────────────────────────────
-        // Handlers added in Tasks 5–7.
+        if (action.type === ACTIONS.PLACE_SETTLEMENT) {
+            return handlePlaceSettlement(gameState, current, action.payload);
+        }
+        // PLACE_ROAD added in Task 6.
         return { error: ERRORS.WRONG_PHASE };
     }
 }

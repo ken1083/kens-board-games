@@ -77,3 +77,43 @@ describe('processAction pre-gate', () => {
         expect(res.error).toBe(ERRORS.WRONG_PHASE);
     });
 });
+
+describe('PLACE_SETTLEMENT — round 1', () => {
+    function freshState() {
+        return engine.initializeGame(FOUR_PLAYERS, {}, { rng: () => 0 });
+    }
+
+    it('accepts a legal first settlement, sets pendingSetupRoad, +1 VP, emits chat', () => {
+        const s = freshState();
+        const res = engine.processAction(s, 'p0', {
+            type: ACTIONS.PLACE_SETTLEMENT,
+            payload: { q: 0, r: 0, vertex: 0 },
+        });
+        expect(res.success).toBe(true);
+        expect(s.settlements).toHaveLength(1);
+        expect(s.settlements[0]).toMatchObject({ q: 0, r: 0, vertex: 0, color: 'red' });
+        expect(s.players[0].score).toBe(1);
+        expect(s.pendingSetupRoad).toEqual({ q: 0, r: 0, vertex: 0 });
+        expect(res.chatMessages).toEqual(['{{settlement}} Alice 放置了村庄']);
+    });
+
+    it('rejects a settlement on an already-occupied vertex (distance rule)', () => {
+        const s = freshState();
+        s.settlements.push({ q: 0, r: 0, vertex: 0, color: 'red' });
+        const res = engine.processAction(s, 'p0', {
+            type: ACTIONS.PLACE_SETTLEMENT,
+            payload: { q: 0, r: 0, vertex: 0 },
+        });
+        expect(res.error).toBe(ERRORS.INVALID_SETTLEMENT_SPOT);
+    });
+
+    it('does NOT grant resources in round 1', () => {
+        const s = freshState();
+        engine.processAction(s, 'p0', {
+            type: ACTIONS.PLACE_SETTLEMENT,
+            payload: { q: 0, r: 0, vertex: 0 },
+        });
+        const total = Object.values(s.players[0].resources).reduce((a, b) => a + b, 0);
+        expect(total).toBe(0);
+    });
+});
