@@ -241,6 +241,276 @@ describe('Round-2 resource bootstrap', () => {
     });
 });
 
+// ─── Phase 4: turn loop ──────────────────────────────────────────────────
+// Vertex (0,0,0) is shared with hexes (0,-1) and (1,-1) — see VERTEX_HEX_NEIGHBORS.
+
+function seqRng(values) {
+    let i = 0;
+    return () => values[i++ % values.length];
+}
+
+function turnStartState() {
+    const s = engine.initializeGame(FOUR_PLAYERS, {}, { rng: () => 0 });
+    s.phase = PHASES.TURN_START;
+    s.currentPlayerIndex = 0;
+    s.pendingSetupRoad = null;
+    s.map = [
+        { q:  0, r:  0, terrain: 'FOREST',    number: 6 },     // → WOOD
+        { q:  0, r: -1, terrain: 'FIELDS',    number: 8 },     // → WHEAT
+        { q:  1, r: -1, terrain: 'MOUNTAINS', number: 5 },     // → ORE
+        { q: -1, r:  0, terrain: 'DESERT',    number: null },
+    ];
+    s.robberHex = { q: -1, r: 0 };
+    return s;
+}
+
+describe('Phase 4 · ROLL_DICE', () => {
+    it('writes diceRoll, marks hasRolled, transitions to MAIN_PHASE on non-7', () => {
+        const s = turnStartState();
+        const res = engine.processAction(s, 'p0',
+            { type: ACTIONS.ROLL_DICE }, { rng: seqRng([0.5, 0.5]) });
+        expect(res.success).toBe(true);
+        expect(s.diceRoll).toMatchObject({ d1: 4, d2: 4, total: 8 });
+        expect(s.diceRoll.seq).toBeGreaterThan(0);
+        expect(s.turnFlags.hasRolled).toBe(true);
+        expect(s.phase).toBe(PHASES.MAIN_PHASE);
+    });
+
+    it('settlement at hex vertex earns 1 card on matching roll', () => {
+        const s = turnStartState();
+        s.settlements.push({ q: 0, r: 0, vertex: 0, color: 'red' });
+        engine.processAction(s, 'p0',
+            { type: ACTIONS.ROLL_DICE }, { rng: seqRng([0.34, 0.34]) });
+        expect(s.diceRoll.total).toBe(6);
+        expect(s.players[0].resources.WOOD).toBe(1);
+    });
+
+    it('city at hex vertex earns 2 cards', () => {
+        const s = turnStartState();
+        s.cities.push({ q: 0, r: 0, vertex: 0, color: 'red' });
+        engine.processAction(s, 'p0',
+            { type: ACTIONS.ROLL_DICE }, { rng: seqRng([0.34, 0.34]) });
+        expect(s.players[0].resources.WOOD).toBe(2);
+    });
+
+    it('robber hex is suppressed (no production)', () => {
+        const s = turnStartState();
+        s.settlements.push({ q: 0, r: 0, vertex: 0, color: 'red' });
+        s.robberHex = { q: 0, r: 0 };
+        engine.processAction(s, 'p0',
+            { type: ACTIONS.ROLL_DICE }, { rng: seqRng([0.34, 0.34]) });
+        expect(s.players[0].resources.WOOD).toBe(0);
+    });
+
+    it('bank-exhaust: demand > stock → that resource is fully suppressed', () => {
+        const s = turnStartState();
+        s.settlements.push({ q: 0, r: 0, vertex: 0, color: 'red' });
+        s.settlements.push({ q: 0, r: 0, vertex: 1, color: 'blue' });
+        s.bank.WOOD = 1;
+        engine.processAction(s, 'p0',
+            { type: ACTIONS.ROLL_DICE }, { rng: seqRng([0.34, 0.34]) });
+        expect(s.players[0].resources.WOOD).toBe(0);
+        expect(s.players[1].resources.WOOD).toBe(0);
+        expect(s.bank.WOOD).toBe(1);
+    });
+
+    it('roll 7 with hands>7 → WAIT_DISCARD with required counts', () => {
+        const s = turnStartState();
+        s.players[1].resources = { WOOD: 5, BRICK: 3, SHEEP: 0, WHEAT: 0, ORE: 0 };
+        engine.processAction(s, 'p0',
+            { type: ACTIONS.ROLL_DICE }, { rng: seqRng([0.5, 0.34]) });
+        expect(s.phase).toBe(PHASES.WAIT_DISCARD);
+        expect(s.pendingDiscards).toEqual({ p1: 4 });
+    });
+
+    it('roll 7 with no large hands → skip WAIT_DISCARD, go to MOVE_ROBBER', () => {
+        const s = turnStartState();
+        engine.processAction(s, 'p0',
+            { type: ACTIONS.ROLL_DICE }, { rng: seqRng([0.5, 0.34]) });
+        expect(s.phase).toBe(PHASES.MOVE_ROBBER);
+        expect(s.pendingDiscards).toBeUndefined();
+    });
+});
+
+describe('Phase 4 · DISCARD_CARDS', () => {
+    function waitDiscardState() {
+        const s = turnStartState();
+        s.phase = PHASES.WAIT_DISCARD;
+        s.players[1].resources = { WOOD: 4, BRICK: 4, SHEEP: 0, WHEAT: 0, ORE: 0 };
+        s.players[2].resources = { WOOD: 8, BRICK: 0, SHEEP: 0, WHEAT: 0, ORE: 0 };
+        s.pendingDiscards = { p1: 4, p2: 4 };
+        return s;
+    }
+
+    it('valid submission deducts, refunds bank, clears entry', () => {
+        const s = waitDiscardState();
+        const initialBankWood = s.bank.WOOD;
+        const res = engine.processAction(s, 'p1', {
+            type: ACTIONS.DISCARD_CARDS, payload: { discards: { WOOD: 2, BRICK: 2 } },
+        });
+        expect(res.success).toBe(true);
+        expect(s.players[1].resources).toMatchObject({ WOOD: 2, BRICK: 2 });
+        expect(s.bank.WOOD).toBe(initialBankWood + 2);
+        expect(s.pendingDiscards).toEqual({ p2: 4 });
+        expect(s.phase).toBe(PHASES.WAIT_DISCARD);
+    });
+
+    it('last submitter transitions to MOVE_ROBBER', () => {
+        const s = waitDiscardState();
+        engine.processAction(s, 'p1', {
+            type: ACTIONS.DISCARD_CARDS, payload: { discards: { WOOD: 4 } },
+        });
+        engine.processAction(s, 'p2', {
+            type: ACTIONS.DISCARD_CARDS, payload: { discards: { WOOD: 4 } },
+        });
+        expect(s.phase).toBe(PHASES.MOVE_ROBBER);
+        expect(s.pendingDiscards).toBeUndefined();
+    });
+
+    it('wrong count → INVALID_DISCARD', () => {
+        const s = waitDiscardState();
+        const res = engine.processAction(s, 'p1', {
+            type: ACTIONS.DISCARD_CARDS, payload: { discards: { WOOD: 3 } },
+        });
+        expect(res.error).toBe(ERRORS.INVALID_DISCARD);
+    });
+
+    it('insufficient resources → INSUFFICIENT_RESOURCES', () => {
+        const s = waitDiscardState();
+        const res = engine.processAction(s, 'p1', {
+            type: ACTIONS.DISCARD_CARDS, payload: { discards: { ORE: 4 } },
+        });
+        expect(res.error).toBe(ERRORS.INSUFFICIENT_RESOURCES);
+    });
+
+    it('player not in pendingDiscards → INVALID_DISCARD', () => {
+        const s = waitDiscardState();
+        const res = engine.processAction(s, 'p0', {
+            type: ACTIONS.DISCARD_CARDS, payload: { discards: { WOOD: 0 } },
+        });
+        expect(res.error).toBe(ERRORS.INVALID_DISCARD);
+    });
+});
+
+describe('Phase 4 · MOVE_ROBBER + STEAL_FROM', () => {
+    function moveRobberState() {
+        const s = turnStartState();
+        s.phase = PHASES.MOVE_ROBBER;
+        return s;
+    }
+
+    it('rejects moving to the current robber hex', () => {
+        const s = moveRobberState();
+        const res = engine.processAction(s, 'p0', {
+            type: ACTIONS.MOVE_ROBBER, payload: { q: -1, r: 0 },
+        });
+        expect(res.error).toBe(ERRORS.INVALID_ROBBER_HEX);
+    });
+
+    it('rejects target not on the map', () => {
+        const s = moveRobberState();
+        const res = engine.processAction(s, 'p0', {
+            type: ACTIONS.MOVE_ROBBER, payload: { q: 99, r: 99 },
+        });
+        expect(res.error).toBe(ERRORS.INVALID_ROBBER_HEX);
+    });
+
+    it('0 candidates → robber moves, MAIN_PHASE', () => {
+        const s = moveRobberState();
+        const res = engine.processAction(s, 'p0', {
+            type: ACTIONS.MOVE_ROBBER, payload: { q: 0, r: 0 },
+        });
+        expect(res.success).toBe(true);
+        expect(s.robberHex).toEqual({ q: 0, r: 0 });
+        expect(s.phase).toBe(PHASES.MAIN_PHASE);
+    });
+
+    it('1 candidate → auto-steal one card, MAIN_PHASE', () => {
+        const s = moveRobberState();
+        s.settlements.push({ q: 0, r: 0, vertex: 0, color: 'blue' });
+        s.players[1].resources = { WOOD: 3, BRICK: 0, SHEEP: 0, WHEAT: 0, ORE: 0 };
+        const res = engine.processAction(s, 'p0',
+            { type: ACTIONS.MOVE_ROBBER, payload: { q: 0, r: 0 } },
+            { rng: () => 0 });
+        expect(res.success).toBe(true);
+        expect(s.phase).toBe(PHASES.MAIN_PHASE);
+        expect(s.players[0].resources.WOOD).toBe(1);
+        expect(s.players[1].resources.WOOD).toBe(2);
+    });
+
+    it('2+ candidates → pendingSteal, stays in MOVE_ROBBER', () => {
+        const s = moveRobberState();
+        s.settlements.push({ q: 0, r: 0, vertex: 0, color: 'blue' });
+        s.settlements.push({ q: 0, r: 0, vertex: 3, color: 'orange' });
+        s.players[1].resources = { WOOD: 1, BRICK: 0, SHEEP: 0, WHEAT: 0, ORE: 0 };
+        s.players[2].resources = { WOOD: 0, BRICK: 1, SHEEP: 0, WHEAT: 0, ORE: 0 };
+        const res = engine.processAction(s, 'p0', {
+            type: ACTIONS.MOVE_ROBBER, payload: { q: 0, r: 0 },
+        });
+        expect(res.success).toBe(true);
+        expect(s.phase).toBe(PHASES.MOVE_ROBBER);
+        expect(s.pendingSteal.candidates).toEqual(expect.arrayContaining(['p1', 'p2']));
+    });
+
+    it('opponent with empty hand is not a candidate', () => {
+        const s = moveRobberState();
+        s.settlements.push({ q: 0, r: 0, vertex: 0, color: 'blue' });
+        s.players[1].resources = { WOOD: 0, BRICK: 0, SHEEP: 0, WHEAT: 0, ORE: 0 };
+        const res = engine.processAction(s, 'p0', {
+            type: ACTIONS.MOVE_ROBBER, payload: { q: 0, r: 0 },
+        });
+        expect(res.success).toBe(true);
+        expect(s.phase).toBe(PHASES.MAIN_PHASE);
+    });
+
+    it('STEAL_FROM: target not in candidates → INVALID_STEAL_TARGET', () => {
+        const s = moveRobberState();
+        s.pendingSteal = { candidates: ['p1'] };
+        s.players[1].resources = { WOOD: 1, BRICK: 0, SHEEP: 0, WHEAT: 0, ORE: 0 };
+        const res = engine.processAction(s, 'p0', {
+            type: ACTIONS.STEAL_FROM, payload: { targetId: 'p2' },
+        });
+        expect(res.error).toBe(ERRORS.INVALID_STEAL_TARGET);
+    });
+
+    it('STEAL_FROM: valid target transfers card, MAIN_PHASE', () => {
+        const s = moveRobberState();
+        s.pendingSteal = { candidates: ['p1'] };
+        s.players[1].resources = { WOOD: 0, BRICK: 1, SHEEP: 0, WHEAT: 0, ORE: 0 };
+        const res = engine.processAction(s, 'p0',
+            { type: ACTIONS.STEAL_FROM, payload: { targetId: 'p1' } },
+            { rng: () => 0 });
+        expect(res.success).toBe(true);
+        expect(s.players[0].resources.BRICK).toBe(1);
+        expect(s.players[1].resources.BRICK).toBe(0);
+        expect(s.phase).toBe(PHASES.MAIN_PHASE);
+        expect(s.pendingSteal).toBeUndefined();
+    });
+});
+
+describe('Phase 4 · END_TURN', () => {
+    it('rejected before ROLL_DICE (hasRolled=false)', () => {
+        const s = turnStartState();
+        s.phase = PHASES.MAIN_PHASE;
+        const res = engine.processAction(s, 'p0', { type: ACTIONS.END_TURN });
+        expect(res.error).toBe(ERRORS.WRONG_PHASE);
+    });
+
+    it('advances to next player, resets turnFlags, preserves diceRoll, phase=TURN_START', () => {
+        const s = turnStartState();
+        s.phase = PHASES.MAIN_PHASE;
+        s.turnFlags = { hasRolled: true };
+        s.diceRoll = { d1: 3, d2: 4, total: 7 };
+        const res = engine.processAction(s, 'p0', { type: ACTIONS.END_TURN });
+        expect(res.success).toBe(true);
+        expect(s.currentPlayerIndex).toBe(1);
+        expect(s.phase).toBe(PHASES.TURN_START);
+        expect(s.turnFlags.hasRolled).toBe(false);
+        // diceRoll is intentionally preserved so the dock keeps showing the last roll
+        expect(s.diceRoll).toEqual({ d1: 3, d2: 4, total: 7 });
+    });
+});
+
 describe('Full setup trace (2 players, startPlayerIndex=1)', () => {
     it('ends in TURN_START with the random starter active and snake order respected', () => {
         const TWO_PLAYERS = [

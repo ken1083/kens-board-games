@@ -9,7 +9,7 @@
 // card to toggle build mode for that piece; click Buy Dev → BUY_DEV_CARD;
 // click Trade → open trade modal. Dice pair itself is clickable to roll.
 
-import React from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { HUD_PALETTE, PLAYER_COLORS } from '../theme.js';
 import { RES_LIST } from '../resources.jsx';
 import { ResChip } from './ResChip.jsx';
@@ -59,12 +59,24 @@ export default function BottomDock({
     const phase = gameState?.phase;
     const p = PLAYER_COLORS[you.color] || PLAYER_COLORS.red;
     const left = piecesLeft(gameState, you.color);
-    const dice = gameState?.diceRoll || { d1: 1, d2: 1, total: 2, rolling: false };
+    const dice = gameState?.diceRoll || { d1: 1, d2: 1, total: 2, seq: 0 };
     const devGroups = groupDevCards(you.devCards);
     const devDeckLeft = gameState?.devDeckRemaining ?? gameState?.devDeck?.length ?? 0;
 
+    // Drive a shared tumble signal off `dice.seq` (monotonic per roll).
+    // Both dice animate together — even when one face lands the same as last roll.
+    const [isRolling, setIsRolling] = useState(false);
+    const prevSeqRef = useRef(dice.seq);
+    useEffect(() => {
+        if (dice.seq === prevSeqRef.current) return undefined;
+        prevSeqRef.current = dice.seq;
+        setIsRolling(true);
+        const t = setTimeout(() => setIsRolling(false), 850);
+        return () => clearTimeout(t);
+    }, [dice.seq]);
+
     const canMainPhase = isYourTurn && phase === PHASES.MAIN_PHASE;
-    const canRoll = isYourTurn && phase === PHASES.TURN_START && !dice.rolling;
+    const canRoll = isYourTurn && phase === PHASES.TURN_START && !isRolling;
 
     const togglePiece = (kind) => onSelectBuild?.(buildMode === kind ? null : kind);
 
@@ -76,11 +88,12 @@ export default function BottomDock({
             boxShadow: '0 12px 32px rgba(0,0,0,0.32)',
             padding: '8px 10px',
             display: 'grid',
-            gridTemplateColumns: '30% 20% 30% 20%',
+            gridTemplateColumns: '3fr 2fr 3fr 2fr',
             gap: 8,
             alignItems: 'center',
             fontFamily: '"Helvetica Neue", Helvetica, Arial, sans-serif',
             height: '100%',
+            boxSizing: 'border-box',
         }}>
             {/* ── Col 1: Resources — 5-col grid ── */}
             <div style={colStyle}>
@@ -200,7 +213,7 @@ export default function BottomDock({
                         type="button"
                         onClick={() => sendAction(ACTIONS.ROLL_DICE)}
                         disabled={!canRoll}
-                        title={canRoll ? '点击掷骰' : (dice.rolling ? '掷骰中…' : '现在不能掷骰')}
+                        title={canRoll ? '点击掷骰' : (isRolling ? '掷骰中…' : '现在不能掷骰')}
                         style={{
                             display: 'flex', gap: 4, padding: 2,
                             background: 'transparent', border: 'none',
@@ -212,8 +225,8 @@ export default function BottomDock({
                         onMouseUp={(e) => { e.currentTarget.style.transform = ''; }}
                         onMouseLeave={(e) => { e.currentTarget.style.transform = ''; }}
                     >
-                        <AnimatedDie value={dice.d1} rolling={dice.rolling} size={30} />
-                        <AnimatedDie value={dice.d2} rolling={dice.rolling} size={30} accent />
+                        <AnimatedDie value={dice.d1} rolling={isRolling} size={30} />
+                        <AnimatedDie value={dice.d2} rolling={isRolling} size={30} accent />
                     </button>
                     <ActionButton
                         label="结束回合"

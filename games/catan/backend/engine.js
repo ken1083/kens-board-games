@@ -4,7 +4,7 @@ import {
 } from '../shared/constants.js';
 import { generateBoard } from './mapGenerator.js';
 import { canPlaceSettlement, canPlaceSetupRoad } from '../shared/placementRules.js';
-import { hexesAtVertex } from '../shared/hexGeometry.js';
+import { hexesAtVertex, vertexKey } from '../shared/hexGeometry.js';
 
 // ─── Initial-state helpers ───────────────────────────────────────────────
 
@@ -156,6 +156,249 @@ function handlePlaceRoad(gameState, current, payload) {
     return { success: true, chatMessages: messages };
 }
 
+// ─── Turn-loop handlers (Phase 4) ────────────────────────────────────────
+
+const TERRAIN_LABEL = {
+    [TERRAINS.FOREST]:    '森林',
+    [TERRAINS.HILLS]:     '丘陵',
+    [TERRAINS.PASTURE]:   '牧场',
+    [TERRAINS.FIELDS]:    '农田',
+    [TERRAINS.MOUNTAINS]: '山脉',
+    [TERRAINS.DESERT]:    '沙漠',
+};
+
+function totalCards(resources) {
+    return Object.values(resources).reduce((a, b) => a + b, 0);
+}
+
+/**
+ * For each non-robber land hex matching `total`, accumulate per-player gains
+ * (settlement = 1, city = 2). If total demand for a resource exceeds the bank
+ * stock, that resource is fully suppressed this roll (5th-ed official).
+ * Mutates `gameState.bank` and `players[*].resources`.
+ * Returns { gainedByPid: { pid: [[res, n], ...] }, suppressed: [res...] }.
+ */
+function produceResources(gameState, total) {
+    const robber = gameState.robberHex;
+    const buildings = [
+        ...gameState.settlements.map(s => ({ ...s, count: 1 })),
+        ...gameState.cities.map(c => ({ ...c, count: 2 })),
+    ];
+
+    const gainsByPid = {};
+    const demand = {};
+    for (const hex of gameState.map) {
+        if (hex.number !== total) continue;
+        if (robber && robber.q === hex.q && robber.r === hex.r) continue;
+        const res = TERRAIN_TO_RESOURCE[hex.terrain];
+        if (!res) continue;
+        for (let v = 0; v < 6; v++) {
+            const vk = vertexKey(hex.q, hex.r, v);
+            for (const b of buildings) {
+                if (vertexKey(b.q, b.r, b.vertex) !== vk) continue;
+                const player = gameState.players.find(p => p.color === b.color);
+                if (!player) continue;
+                if (!gainsByPid[player.id]) gainsByPid[player.id] = {};
+                gainsByPid[player.id][res] = (gainsByPid[player.id][res] || 0) + b.count;
+                demand[res] = (demand[res] || 0) + b.count;
+            }
+        }
+    }
+
+    const suppressed = new Set();
+    for (const [res, d] of Object.entries(demand)) {
+        if (d > gameState.bank[res]) suppressed.add(res);
+    }
+
+    const gainedByPid = {};
+    for (const [pid, bag] of Object.entries(gainsByPid)) {
+        const player = gameState.players.find(p => p.id === pid);
+        const gained = [];
+        for (const [res, n] of Object.entries(bag)) {
+            if (suppressed.has(res)) continue;
+            player.resources[res] += n;
+            gameState.bank[res] -= n;
+            gained.push([res, n]);
+        }
+        if (gained.length) gainedByPid[pid] = gained;
+    }
+
+    return { gainedByPid, suppressed: [...suppressed] };
+}
+
+function handleRollDice(gameState, current, { rng }) {
+    const d1 = Math.floor(rng() * 6) + 1;
+    const d2 = Math.floor(rng() * 6) + 1;
+    const total = d1 + d2;
+    // `seq` monotonically increments per roll so the client can detect a new
+    // roll even when d1/d2 land on the same faces as last time → tumble animation.
+    const seq = (gameState.diceRoll?.seq ?? 0) + 1;
+    gameState.diceRoll = { d1, d2, total, seq };
+    gameState.turnFlags.hasRolled = true;
+
+    const messages = [`{{dice}} ${current.name} 掷出 ${total} (${d1}+${d2})`];
+
+    if (total === 7) {
+        const pending = {};
+        for (const p of gameState.players) {
+            const hand = totalCards(p.resources);
+            if (hand > 7) pending[p.id] = Math.floor(hand / 2);
+        }
+        if (Object.keys(pending).length > 0) {
+            gameState.pendingDiscards = pending;
+            gameState.phase = PHASES.WAIT_DISCARD;
+            messages.push('{{robber}} 强盗! 手牌过 7 的玩家必须弃 ⌊一半⌋');
+        } else {
+            gameState.phase = PHASES.MOVE_ROBBER;
+            messages.push(`{{robber}} 强盗! ${current.name} 移动强盗`);
+        }
+        return { success: true, chatMessages: messages };
+    }
+
+    const { gainedByPid, suppressed } = produceResources(gameState, total);
+    for (const p of gameState.players) {
+        const g = gainedByPid[p.id];
+        if (!g) continue;
+        const parts = g.map(([res, n]) => `{{${res.toLowerCase()}}}×${n}`);
+        messages.push(`${p.name} 获得 ${parts.join(' ')}`);
+    }
+    if (suppressed.length > 0) {
+        const sup = suppressed.map(r => `{{${r.toLowerCase()}}}`).join(' ');
+        messages.push(`银行 ${sup} 不足 — 本轮跳过该资源`);
+    }
+    gameState.phase = PHASES.MAIN_PHASE;
+    return { success: true, chatMessages: messages };
+}
+
+function handleDiscardCards(gameState, player, payload) {
+    const required = gameState.pendingDiscards?.[player.id];
+    if (typeof required !== 'number') return { error: ERRORS.INVALID_DISCARD };
+
+    const discards = payload?.discards;
+    if (!discards || typeof discards !== 'object') return { error: ERRORS.INVALID_DISCARD };
+
+    let total = 0;
+    for (const [res, n] of Object.entries(discards)) {
+        if (!RESOURCES[res] || typeof n !== 'number' || n < 0 || !Number.isInteger(n)) {
+            return { error: ERRORS.INVALID_DISCARD };
+        }
+        if ((player.resources[res] || 0) < n) return { error: ERRORS.INSUFFICIENT_RESOURCES };
+        total += n;
+    }
+    if (total !== required) return { error: ERRORS.INVALID_DISCARD };
+
+    for (const [res, n] of Object.entries(discards)) {
+        player.resources[res] -= n;
+        gameState.bank[res] += n;
+    }
+    delete gameState.pendingDiscards[player.id];
+
+    const messages = [`{{robber}} ${player.name} 弃了 ${required} 张牌`];
+    if (Object.keys(gameState.pendingDiscards).length === 0) {
+        delete gameState.pendingDiscards;
+        gameState.phase = PHASES.MOVE_ROBBER;
+        const current = gameState.players[gameState.currentPlayerIndex];
+        messages.push(`{{robber}} ${current.name} 移动强盗`);
+    }
+    return { success: true, chatMessages: messages };
+}
+
+/** Opponents who have ≥1 card AND a building at any vertex of `hex`. */
+function stealCandidates(gameState, currentPid, hex) {
+    const buildings = [...gameState.settlements, ...gameState.cities];
+    const out = new Map();
+    for (let v = 0; v < 6; v++) {
+        const vk = vertexKey(hex.q, hex.r, v);
+        for (const b of buildings) {
+            if (vertexKey(b.q, b.r, b.vertex) !== vk) continue;
+            const player = gameState.players.find(p => p.color === b.color);
+            if (!player || player.id === currentPid) continue;
+            if (totalCards(player.resources) === 0) continue;
+            if (!out.has(player.id)) out.set(player.id, player);
+        }
+    }
+    return [...out.values()];
+}
+
+/** Transfer one uniformly-random card from victim → thief. Mutates resources. */
+function stealOneCard(thief, victim, rng) {
+    const cards = [];
+    for (const [res, n] of Object.entries(victim.resources)) {
+        for (let i = 0; i < n; i++) cards.push(res);
+    }
+    const stolen = cards[Math.floor(rng() * cards.length)];
+    victim.resources[stolen] -= 1;
+    thief.resources[stolen] += 1;
+    return stolen;
+}
+
+function handleMoveRobber(gameState, current, payload, { rng }) {
+    if (gameState.pendingSteal) return { error: ERRORS.WRONG_PHASE };
+
+    const { q, r } = payload || {};
+    if (typeof q !== 'number' || typeof r !== 'number') {
+        return { error: ERRORS.INVALID_ROBBER_HEX };
+    }
+    const targetHex = gameState.map.find(h => h.q === q && h.r === r);
+    if (!targetHex) return { error: ERRORS.INVALID_ROBBER_HEX };
+    if (gameState.robberHex.q === q && gameState.robberHex.r === r) {
+        return { error: ERRORS.INVALID_ROBBER_HEX };
+    }
+
+    gameState.robberHex = { q, r };
+    const candidates = stealCandidates(gameState, current.id, { q, r });
+    const messages = [`{{robber}} ${current.name} 把强盗移到 ${TERRAIN_LABEL[targetHex.terrain] || ''}`];
+
+    if (candidates.length === 0) {
+        gameState.phase = PHASES.MAIN_PHASE;
+        return { success: true, chatMessages: messages };
+    }
+    if (candidates.length === 1) {
+        stealOneCard(current, candidates[0], rng);
+        gameState.phase = PHASES.MAIN_PHASE;
+        messages.push(`{{robber}} ${current.name} 从 ${candidates[0].name} 偷取 1 张资源`);
+        return { success: true, chatMessages: messages };
+    }
+    gameState.pendingSteal = { candidates: candidates.map(c => c.id) };
+    return { success: true, chatMessages: messages };
+}
+
+function handleStealFrom(gameState, current, payload, { rng }) {
+    if (!gameState.pendingSteal) return { error: ERRORS.WRONG_PHASE };
+    const { targetId } = payload || {};
+    if (!gameState.pendingSteal.candidates.includes(targetId)) {
+        return { error: ERRORS.INVALID_STEAL_TARGET };
+    }
+    const victim = gameState.players.find(p => p.id === targetId);
+    if (!victim || totalCards(victim.resources) === 0) {
+        return { error: ERRORS.INVALID_STEAL_TARGET };
+    }
+    stealOneCard(current, victim, rng);
+    delete gameState.pendingSteal;
+    gameState.phase = PHASES.MAIN_PHASE;
+    return {
+        success: true,
+        chatMessages: [`{{robber}} ${current.name} 从 ${victim.name} 偷取 1 张资源`],
+    };
+}
+
+function handleEndTurn(gameState) {
+    if (!gameState.turnFlags?.hasRolled) return { error: ERRORS.WRONG_PHASE };
+
+    const N = gameState.players.length;
+    gameState.currentPlayerIndex = (gameState.currentPlayerIndex + 1) % N;
+    gameState.turnFlags = { hasRolled: false };
+    // diceRoll intentionally preserved — keep previous roll visible until next ROLL_DICE
+    gameState.phase = PHASES.TURN_START;
+    delete gameState.pendingSteal;
+    delete gameState.pendingDiscards;
+    const next = gameState.players[gameState.currentPlayerIndex];
+    return {
+        success: true,
+        chatMessages: [`{{dice}} ${next.name} 的回合`],
+    };
+}
+
 // ─── Engine ──────────────────────────────────────────────────────────────
 
 class CatanEngine {
@@ -191,7 +434,8 @@ class CatanEngine {
             roads: [],
             bank: initialBank(),
             devDeck: initialDevDeck(),
-            dice: null,
+            diceRoll: null,
+            turnFlags: { hasRolled: false },
             longestRoad: { holderId: null, length: 0 },
             largestArmy: { holderId: null, count: 0 },
             settings: { redTokensNotAdjacent },
@@ -214,7 +458,7 @@ class CatanEngine {
         };
     }
 
-    processAction(gameState, playerId, action) {
+    processAction(gameState, playerId, action, { rng = Math.random } = {}) {
         // ── pre-gate ─────────────────────────────────────────────────
         if (!action || typeof action !== 'object' || typeof action.type !== 'string') {
             return { error: ERRORS.WRONG_PHASE };
@@ -223,6 +467,15 @@ class CatanEngine {
         if (!allowed.includes(action.type)) {
             return { error: ERRORS.WRONG_PHASE };
         }
+
+        // DISCARD_CARDS is the only action that any player (in pendingDiscards)
+        // may submit out-of-turn during WAIT_DISCARD.
+        if (action.type === ACTIONS.DISCARD_CARDS) {
+            const player = gameState.players.find(p => p.id === playerId);
+            if (!player) return { error: ERRORS.NOT_YOUR_TURN };
+            return handleDiscardCards(gameState, player, action.payload);
+        }
+
         const current = gameState.players[gameState.currentPlayerIndex];
         if (!current || current.id !== playerId) {
             return { error: ERRORS.NOT_YOUR_TURN };
@@ -246,6 +499,18 @@ class CatanEngine {
         }
         if (action.type === ACTIONS.PLACE_ROAD) {
             return handlePlaceRoad(gameState, current, action.payload);
+        }
+        if (action.type === ACTIONS.ROLL_DICE) {
+            return handleRollDice(gameState, current, { rng });
+        }
+        if (action.type === ACTIONS.MOVE_ROBBER) {
+            return handleMoveRobber(gameState, current, action.payload, { rng });
+        }
+        if (action.type === ACTIONS.STEAL_FROM) {
+            return handleStealFrom(gameState, current, action.payload, { rng });
+        }
+        if (action.type === ACTIONS.END_TURN) {
+            return handleEndTurn(gameState);
         }
         return { error: ERRORS.WRONG_PHASE };
     }

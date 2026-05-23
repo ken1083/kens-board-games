@@ -33,7 +33,11 @@ export function Die({ value, size = 38, accent = false }) {
     );
 }
 
-export function AnimatedDie({ value, rolling, size = 42, accent = false }) {
+// AnimatedDie tumbles while `rolling` is true, then snaps to `value`. The
+// parent (BottomDock) owns the rolling signal so both dice animate together
+// — independent self-detection on value-change would miss the case where one
+// die lands on the same face as last roll.
+export function AnimatedDie({ value, rolling = false, size = 42, accent = false }) {
     const [face, setFace] = useState(value);
     const [tilt, setTilt] = useState({ x: 0, y: 0, scale: 1 });
 
@@ -43,7 +47,6 @@ export function AnimatedDie({ value, rolling, size = 42, accent = false }) {
             setTilt({ x: 0, y: 0, scale: 1 });
             return undefined;
         }
-        let i = 0;
         const id = setInterval(() => {
             setFace(1 + Math.floor(Math.random() * 6));
             setTilt({
@@ -51,14 +54,6 @@ export function AnimatedDie({ value, rolling, size = 42, accent = false }) {
                 y: (Math.random() - 0.5) * 30,
                 scale: 0.92 + Math.random() * 0.18,
             });
-            i += 1;
-            if (i > 12) {
-                clearInterval(id);
-                setTimeout(() => {
-                    setFace(value);
-                    setTilt({ x: 0, y: 0, scale: 1 });
-                }, 80);
-            }
         }, 70);
         return () => clearInterval(id);
     }, [rolling, value]);
