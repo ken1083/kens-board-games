@@ -1,0 +1,293 @@
+// ─────────────────────────────────────────────────────────────────────────
+// Catan · EndGameStats overlay
+// ─────────────────────────────────────────────────────────────────────────
+// Renders when gameState.phase === END_GAME (or gameState.endGameStats is
+// populated). Surfaces three blocks computed by engine.checkVictory:
+//   1. Winner banner
+//   2. VP source breakdown per player (settlements / cities / longest road /
+//      largest army / dev-card VP / total)
+//   3. Dice roll histogram (2–12)
+//   4. Resource production per player
+//
+// Backed by gameState.endGameStats (computed once at victory). All values
+// come from the engine — no client-side derivation, so the overlay matches
+// what the server saw the moment the game ended.
+
+import React from 'react';
+import { HUD_PALETTE, PLAYER_COLORS } from '../theme.js';
+import { RES_LIST, RES_COLORS, ResGlyph, RES_LABEL_CH } from '../resources.jsx';
+import { PHASES } from '../../../shared/constants.js';
+import { overlay, modalBox } from './modalStyles.js';
+
+export default function EndGameStats({ gameState, onClose }) {
+    if (gameState?.phase !== PHASES.END_GAME) return null;
+    const stats = gameState.endGameStats;
+    if (!stats) return null;
+
+    const winner = gameState.players.find(p => p.id === gameState.winnerId);
+    const wColor = winner ? PLAYER_COLORS[winner.color] : PLAYER_COLORS.red;
+    const totalRolls = Object.values(stats.diceCounts).reduce((a, b) => a + b, 0);
+    const maxRollCount = Math.max(1, ...Object.values(stats.diceCounts));
+
+    return (
+        <div style={overlay}>
+            <div style={{
+                ...modalBox(winner?.color),
+                minWidth: 560,
+                maxWidth: 760,
+                maxHeight: '88vh',
+                overflowY: 'auto',
+            }}>
+                {/* ── Winner banner ────────────────────────────────────── */}
+                <div style={{
+                    display: 'flex', alignItems: 'center', gap: 14, marginBottom: 14,
+                }}>
+                    <div style={{
+                        width: 48, height: 48, borderRadius: '50%',
+                        background: wColor.soft,
+                        border: `3px solid ${wColor.fill}`,
+                        color: wColor.ink,
+                        display: 'flex', alignItems: 'center', justifyContent: 'center',
+                        fontWeight: 800, fontSize: 18,
+                    }}>{(winner?.name || '?')[0]}</div>
+                    <div>
+                        <div style={{
+                            fontSize: 11, letterSpacing: 0.8, textTransform: 'uppercase',
+                            color: HUD_PALETTE.inkSoft, fontWeight: 700,
+                        }}>游戏结束</div>
+                        <div style={{ fontSize: 22, fontWeight: 800, color: wColor.fill }}>
+                            {winner?.name} 获胜
+                        </div>
+                    </div>
+                    {onClose && (
+                        <button
+                            type="button"
+                            onClick={onClose}
+                            style={{
+                                marginLeft: 'auto',
+                                background: 'transparent', border: 'none',
+                                fontSize: 22, color: HUD_PALETTE.inkSoft, cursor: 'pointer',
+                                lineHeight: 1, padding: 4,
+                            }}
+                            aria-label="Close"
+                        >×</button>
+                    )}
+                </div>
+
+                {/* ── VP source breakdown ──────────────────────────────── */}
+                <SectionHeader>胜利点构成</SectionHeader>
+                <VpTable gameState={gameState} stats={stats} />
+
+                {/* ── Dice roll distribution ───────────────────────────── */}
+                <SectionHeader style={{ marginTop: 18 }}>
+                    骰子分布 <Faint>(共 {totalRolls} 次)</Faint>
+                </SectionHeader>
+                <DiceHistogram diceCounts={stats.diceCounts} max={maxRollCount} />
+
+                {/* ── Resource production ──────────────────────────────── */}
+                <SectionHeader style={{ marginTop: 18 }}>资源产出统计</SectionHeader>
+                <ProductionTable gameState={gameState} stats={stats} />
+            </div>
+        </div>
+    );
+}
+
+// ─── Sub-components ──────────────────────────────────────────────────────
+
+function SectionHeader({ children, style }) {
+    return (
+        <div style={{
+            fontSize: 11, letterSpacing: 0.8, textTransform: 'uppercase',
+            color: HUD_PALETTE.inkSoft, fontWeight: 700,
+            borderBottom: `1.5px solid ${HUD_PALETTE.rule}`,
+            paddingBottom: 4, marginBottom: 8,
+            ...style,
+        }}>{children}</div>
+    );
+}
+
+function Faint({ children }) {
+    return (
+        <span style={{ color: HUD_PALETTE.inkSoft, fontWeight: 500, textTransform: 'none' }}>
+            {children}
+        </span>
+    );
+}
+
+function PlayerPill({ player }) {
+    const p = PLAYER_COLORS[player.color] || PLAYER_COLORS.red;
+    return (
+        <div style={{
+            display: 'inline-flex', alignItems: 'center', gap: 6,
+        }}>
+            <div style={{
+                width: 14, height: 14, borderRadius: '50%',
+                background: p.fill, border: `1.5px solid ${p.ink}`,
+            }} />
+            <span style={{ fontWeight: 700, color: HUD_PALETTE.ink }}>{player.name}</span>
+        </div>
+    );
+}
+
+function VpTable({ gameState, stats }) {
+    const cols = [
+        { key: 'settlements', label: '村庄' },
+        { key: 'cities',      label: '城市' },
+        { key: 'longestRoad', label: '最长路' },
+        { key: 'largestArmy', label: '最大军团' },
+        { key: 'devCardVp',   label: '发展卡 VP' },
+        { key: 'total',       label: '总计', strong: true },
+    ];
+    return (
+        <table style={tableStyle}>
+            <thead>
+                <tr>
+                    <th style={thStyle}>玩家</th>
+                    {cols.map(c => (
+                        <th key={c.key} style={{ ...thStyle, textAlign: 'right' }}>{c.label}</th>
+                    ))}
+                </tr>
+            </thead>
+            <tbody>
+                {gameState.players.map(p => {
+                    const b = stats.vpBreakdown[p.id] || {};
+                    const isWinner = p.id === gameState.winnerId;
+                    return (
+                        <tr key={p.id} style={isWinner ? winnerRowStyle : null}>
+                            <td style={tdStyle}><PlayerPill player={p} /></td>
+                            {cols.map(c => (
+                                <td key={c.key} style={{
+                                    ...tdStyle,
+                                    textAlign: 'right',
+                                    fontWeight: c.strong ? 800 : 500,
+                                    fontVariantNumeric: 'tabular-nums',
+                                }}>
+                                    {b[c.key] || 0}
+                                </td>
+                            ))}
+                        </tr>
+                    );
+                })}
+            </tbody>
+        </table>
+    );
+}
+
+function DiceHistogram({ diceCounts, max }) {
+    const values = [];
+    for (let n = 2; n <= 12; n++) values.push(n);
+    return (
+        <div style={{ display: 'flex', alignItems: 'flex-end', gap: 6, height: 100, marginTop: 6 }}>
+            {values.map(n => {
+                const count = diceCounts[n] || 0;
+                const height = max > 0 ? Math.max(2, (count / max) * 80) : 2;
+                const isCommon = n === 6 || n === 8;
+                return (
+                    <div key={n} style={{
+                        flex: 1, display: 'flex', flexDirection: 'column',
+                        alignItems: 'center', gap: 4,
+                    }}>
+                        <div style={{
+                            fontSize: 11, fontWeight: 700,
+                            color: isCommon ? HUD_PALETTE.accent : HUD_PALETTE.ink,
+                            fontVariantNumeric: 'tabular-nums',
+                        }}>{count}</div>
+                        <div style={{
+                            width: '100%', height,
+                            background: isCommon ? HUD_PALETTE.accent : HUD_PALETTE.ink,
+                            borderRadius: '3px 3px 0 0',
+                            transition: 'height 0.3s',
+                        }} />
+                        <div style={{
+                            fontSize: 11, fontWeight: 700,
+                            color: isCommon ? HUD_PALETTE.accent : HUD_PALETTE.inkSoft,
+                            fontVariantNumeric: 'tabular-nums',
+                        }}>{n}</div>
+                    </div>
+                );
+            })}
+        </div>
+    );
+}
+
+function ProductionTable({ gameState, stats }) {
+    return (
+        <table style={tableStyle}>
+            <thead>
+                <tr>
+                    <th style={thStyle}>玩家</th>
+                    {RES_LIST.map(r => (
+                        <th key={r} style={{ ...thStyle, textAlign: 'center' }}>
+                            <ResHeaderCell resource={r} />
+                        </th>
+                    ))}
+                    <th style={{ ...thStyle, textAlign: 'right' }}>总计</th>
+                </tr>
+            </thead>
+            <tbody>
+                {gameState.players.map(p => {
+                    const bag = stats.production[p.id] || {};
+                    const total = RES_LIST.reduce((a, r) => a + (bag[r] || 0), 0);
+                    return (
+                        <tr key={p.id}>
+                            <td style={tdStyle}><PlayerPill player={p} /></td>
+                            {RES_LIST.map(r => (
+                                <td key={r} style={{
+                                    ...tdStyle,
+                                    textAlign: 'center',
+                                    fontVariantNumeric: 'tabular-nums',
+                                }}>
+                                    {bag[r] || 0}
+                                </td>
+                            ))}
+                            <td style={{
+                                ...tdStyle,
+                                textAlign: 'right', fontWeight: 800,
+                                fontVariantNumeric: 'tabular-nums',
+                            }}>{total}</td>
+                        </tr>
+                    );
+                })}
+            </tbody>
+        </table>
+    );
+}
+
+function ResHeaderCell({ resource }) {
+    const c = RES_COLORS[resource];
+    return (
+        <div title={RES_LABEL_CH[resource]} style={{
+            display: 'inline-flex', alignItems: 'center', justifyContent: 'center',
+            width: 24, height: 24, borderRadius: 5,
+            background: HUD_PALETTE.cream,
+            border: `1.5px solid ${HUD_PALETTE.rule}`,
+        }}>
+            <svg viewBox="-7 -7 14 14" width="16" height="16">
+                <ResGlyph resource={resource} color={c} size={1.1} />
+            </svg>
+        </div>
+    );
+}
+
+// ─── Shared table styles ─────────────────────────────────────────────────
+
+const tableStyle = {
+    width: '100%',
+    borderCollapse: 'collapse',
+    fontSize: 13,
+    color: HUD_PALETTE.ink,
+};
+const thStyle = {
+    padding: '6px 8px',
+    fontSize: 10, fontWeight: 700, letterSpacing: 0.5, textTransform: 'uppercase',
+    color: HUD_PALETTE.inkSoft,
+    borderBottom: `1px solid ${HUD_PALETTE.rule}`,
+    textAlign: 'left',
+};
+const tdStyle = {
+    padding: '6px 8px',
+    borderBottom: `1px solid ${HUD_PALETTE.paperDeep}`,
+};
+const winnerRowStyle = {
+    background: 'rgba(255, 220, 130, 0.18)',
+};

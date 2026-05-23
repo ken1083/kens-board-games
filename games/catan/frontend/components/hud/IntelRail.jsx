@@ -8,6 +8,7 @@
 import React from 'react';
 import { HUD_PALETTE, PLAYER_COLORS } from '../theme.js';
 import { ResGlyph, RES_LIST, RES_COLORS, RES_LABEL_CH } from '../resources.jsx';
+import { getVpToWin } from '../../../shared/constants.js';
 import {
     getPlayerByColor, totalResources, calcVP,
 } from './playerHelpers.js';
@@ -69,8 +70,22 @@ export default function IntelRail({ gameState, currentPlayerId, playerSlotRefs, 
                     boxShadow: '0 4px 12px rgba(0,0,0,0.25)',
                 }}>⛰</div>
                 <div style={{ flex: 1, minWidth: 0 }}>
-                    <div style={{ color: '#fff', fontSize: 13, fontWeight: 700, letterSpacing: 0.4 }}>
-                        卡坦岛
+                    <div style={{
+                        display: 'flex', alignItems: 'baseline', gap: 6,
+                        color: '#fff', fontSize: 13, fontWeight: 700, letterSpacing: 0.4,
+                    }}>
+                        <span>卡坦岛</span>
+                        {/* Victory target — scales 10 (3-4P) vs 15 (2P variant). */}
+                        <span style={{
+                            fontSize: 9, fontWeight: 700, letterSpacing: 0.6,
+                            padding: '1px 6px', borderRadius: 8,
+                            background: 'oklch(0.62 0.18 30)', color: '#fff',
+                            textTransform: 'uppercase',
+                            fontVariantNumeric: 'tabular-nums',
+                            whiteSpace: 'nowrap',
+                        }}>
+                            首达 {getVpToWin(players.length)} 分
+                        </span>
                     </div>
                     <div style={{
                         color: 'rgba(255,255,255,0.70)', fontSize: 9, letterSpacing: 0.4,
@@ -189,7 +204,8 @@ function PlayerIntelCard({ gameState, player, isCurrent, you = false }) {
     const p = PLAYER_COLORS[player.color] || PLAYER_COLORS.red;
     const vp = calcVP(gameState, player.color);
     const cards = totalResources(player);
-    const devs = player.devCards?.length || 0;
+    // Opponent devCards are redacted to a count (Phase 9); fall back to it.
+    const devs = player.devCardCount ?? player.devCards?.length ?? 0;
     const knights = player.knightsPlayed || 0;
     const lr = gameState?.longestRoadLengths?.[player.color] || 0;
 
@@ -256,7 +272,10 @@ function PlayerIntelCard({ gameState, player, isCurrent, you = false }) {
                 marginTop: 6,
                 display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 4,
             }}>
-                <IntelStat icon="🂠" label="Cards" value={cards} />
+                {/* Cards > 7 turns the count red — same threshold as the
+                    discard-on-7-roll rule (CONSTANTS.MAX_CARDS_BEFORE_DISCARD).
+                    Visible for ALL players: lets you spot who's at risk. */}
+                <IntelStat icon="🂠" label="Cards" value={cards} alert={cards > 7} />
                 <IntelStat icon="◇" label="Dev" value={devs} />
                 <IntelStat icon="▬" label="Road" value={lr} />
                 <IntelStat icon="⚔" label="Knights" value={knights} />
@@ -265,12 +284,12 @@ function PlayerIntelCard({ gameState, player, isCurrent, you = false }) {
     );
 }
 
-function IntelStat({ icon, label, value }) {
+function IntelStat({ icon, label, value, alert = false }) {
     return (
         <div style={{
             padding: '10px 3px',
             background: HUD_PALETTE.cream,
-            border: `1px solid ${HUD_PALETTE.rule}`,
+            border: `1px solid ${alert ? HUD_PALETTE.accent : HUD_PALETTE.rule}`,
             borderRadius: 5,
             marginBottom: 1,
             display: 'flex', flexDirection: 'column', alignItems: 'center',
@@ -282,7 +301,8 @@ function IntelStat({ icon, label, value }) {
                 fontSize: 11, fontWeight: 900,
                 marginTop: 4,
                 marginBottom: 4,
-                color: HUD_PALETTE.ink, lineHeight: 1.2,
+                color: alert ? HUD_PALETTE.accent : HUD_PALETTE.ink,
+                lineHeight: 1.2,
                 fontVariantNumeric: 'tabular-nums',
             }}>
                 {value}

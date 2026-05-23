@@ -23,9 +23,17 @@ export function getCurrentPlayer(gameState) {
     return gameState.players[idx] || null;
 }
 
-/** Total resource cards in hand (sum of WOOD/BRICK/SHEEP/WHEAT/ORE). */
+/**
+ * Total resource cards in hand (sum of WOOD/BRICK/SHEEP/WHEAT/ORE).
+ *
+ * For opponents the engine redacts individual resource counts (Phase 9) and
+ * exposes only `player.cardCount`. We prefer that when present so the HUD
+ * shows the correct hand size for opponents while still summing for self.
+ */
 export function totalResources(player) {
-    if (!player?.resources) return 0;
+    if (!player) return 0;
+    if (typeof player.cardCount === 'number') return player.cardCount;
+    if (!player.resources) return 0;
     return RES_LIST.reduce((sum, r) => sum + (player.resources[r] || 0), 0);
 }
 

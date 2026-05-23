@@ -320,15 +320,13 @@ function DevBuyCard({ disabled, onClick }) {
             title="购买发展卡"
         >
             <svg viewBox="-9 -9 18 18" width="28" height="28">
-                {/* Stylized dev card icon — small parchment with corner fold */}
-                <g>
-                    <path d="M -6 -7 L 4 -7 L 7 -4 L 7 7 L -6 7 Z"
-                        fill="#fbf2dc" stroke="#2a1808" strokeWidth="1" strokeLinejoin="round" />
-                    <path d="M 4 -7 L 4 -4 L 7 -4" fill="none" stroke="#2a1808" strokeWidth="1" strokeLinejoin="round" />
-                    <text x="0.5" y="2" textAnchor="middle"
-                        fontFamily='Georgia, "Times New Roman", serif'
-                        fontSize="9" fontWeight="800" fill="#2a1808">?</text>
-                </g>
+                {/* Clean card silhouette + centered serif "?" — the corner-fold
+                    detail was busy at small sizes; this reads instantly. */}
+                <rect x="-5" y="-7" width="10" height="14" rx="1.5"
+                    fill="#fbf2dc" stroke="#1f1b15" strokeWidth="1.2" />
+                <text x="0" y="3.8" textAnchor="middle"
+                    fontFamily='Georgia, "Times New Roman", serif'
+                    fontSize="11" fontWeight="700" fill="#1f1b15">?</text>
             </svg>
         </ActionCardShell>
     );
@@ -344,14 +342,17 @@ function TradeCard({ disabled, onClick }) {
             title="发起交易"
         >
             <svg viewBox="-9 -9 18 18" width="28" height="28">
-                {/* Two curvy arrows in opposing directions (swap) */}
-                <g fill="none" stroke="#1f1b15" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
-                    {/* top arrow → */}
-                    <path d="M -7 -3 Q 0 -8 7 -3" />
-                    <path d="M 7 -3 L 4.2 -5.6 M 7 -3 L 4.2 -0.4" />
-                    {/* bottom arrow ← */}
-                    <path d="M 7 3 Q 0 8 -7 3" />
-                    <path d="M -7 3 L -4.2 5.6 M -7 3 L -4.2 0.4" />
+                {/* Two opposing straight arrows. Arrow heads are symmetric about
+                    the shaft axis — the old curved version had heads mirrored
+                    about the wrong axis (y, not tangent), which looked bent. */}
+                <g fill="none" stroke="#1f1b15" strokeWidth="1.5"
+                    strokeLinecap="round" strokeLinejoin="round">
+                    {/* Top arrow → : shaft + symmetric chevron head */}
+                    <path d="M -6.5 -3 L 5 -3" />
+                    <path d="M 3 -5 L 5.5 -3 L 3 -1" />
+                    {/* Bottom arrow ← : shaft + symmetric chevron head */}
+                    <path d="M 6.5 3 L -5 3" />
+                    <path d="M -3 1 L -5.5 3 L -3 5" />
                 </g>
             </svg>
         </ActionCardShell>

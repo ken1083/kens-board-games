@@ -1,0 +1,216 @@
+// Phase 9.5 · game statistics
+// Backend tracks every roll + per-player resource production and computes a
+// VP source breakdown on victory.
+
+import { describe, it, expect } from 'vitest';
+import engine from './engine.js';
+import { PHASES, ACTIONS, DEV_CARDS } from '../shared/constants.js';
+
+const FOUR_PLAYERS = [
+    { playerId: 'p0', name: 'Alice' },
+    { playerId: 'p1', name: 'Bob' },
+    { playerId: 'p2', name: 'Carol' },
+    { playerId: 'p3', name: 'Dave' },
+];
+
+function seqRng(values) {
+    let i = 0;
+    return () => values[i++ % values.length];
+}
+
+function turnStartState() {
+    const s = engine.initializeGame(FOUR_PLAYERS, {}, { rng: () => 0 });
+    s.phase = PHASES.TURN_START;
+    s.currentPlayerIndex = 0;
+    s.pendingSetupRoad = null;
+    s.map = [
+        { q:  0, r:  0, terrain: 'FOREST',    number: 6 },     // → WOOD
+        { q:  0, r: -1, terrain: 'FIELDS',    number: 8 },     // → WHEAT
+        { q:  1, r: -1, terrain: 'MOUNTAINS', number: 5 },     // → ORE
+        { q: -1, r:  0, terrain: 'DESERT',    number: null },
+    ];
+    s.robberHex = { q: -1, r: 0 };
+    return s;
+}
+
+describe('stats · initial state', () => {
+    it('initializeGame seeds empty diceRolls and zero production for each player', () => {
+        const s = engine.initializeGame(FOUR_PLAYERS, {}, { rng: () => 0 });
+        expect(s.stats.diceRolls).toEqual([]);
+        expect(s.endGameStats).toBeNull();
+        for (const p of FOUR_PLAYERS) {
+            expect(s.stats.production[p.playerId])
+                .toEqual({ WOOD: 0, BRICK: 0, SHEEP: 0, WHEAT: 0, ORE: 0 });
+        }
+    });
+});
+
+describe('stats · ROLL_DICE history', () => {
+    it('appends every roll to stats.diceRolls', () => {
+        const s = turnStartState();
+        engine.processAction(s, 'p0', { type: ACTIONS.ROLL_DICE },
+            { rng: seqRng([0.5, 0.5]) });  // → 4+4=8
+        expect(s.stats.diceRolls).toEqual([{ d1: 4, d2: 4, total: 8 }]);
+
+        // Another roll (after END_TURN → next player)
+        s.phase = PHASES.MAIN_PHASE;
+        engine.processAction(s, 'p0', { type: ACTIONS.END_TURN });
+        engine.processAction(s, 'p1', { type: ACTIONS.ROLL_DICE },
+            { rng: seqRng([0.84, 0.34]) });  // → 6+3=9
+        expect(s.stats.diceRolls).toHaveLength(2);
+        expect(s.stats.diceRolls[1].total).toBe(9);
+    });
+});
+
+describe('stats · production tracking', () => {
+    it('settlement at producing hex increments stats.production', () => {
+        const s = turnStartState();
+        s.settlements.push({ q: 0, r: 0, vertex: 0, color: 'red' });
+        engine.processAction(s, 'p0', { type: ACTIONS.ROLL_DICE },
+            { rng: seqRng([0.34, 0.34]) });   // → 2+4=6 matches WOOD hex
+        expect(s.stats.production.p0.WOOD).toBe(1);
+    });
+
+    it('city at producing hex counts as 2', () => {
+        const s = turnStartState();
+        s.cities.push({ q: 0, r: 0, vertex: 0, color: 'red' });
+        engine.processAction(s, 'p0', { type: ACTIONS.ROLL_DICE },
+            { rng: seqRng([0.34, 0.34]) });   // → 6
+        expect(s.stats.production.p0.WOOD).toBe(2);
+    });
+
+    it('bank-exhaust suppression also suppresses production tracking', () => {
+        const s = turnStartState();
+        s.settlements.push({ q: 0, r: 0, vertex: 0, color: 'red' });
+        s.settlements.push({ q: 0, r: 0, vertex: 1, color: 'blue' });
+        s.bank.WOOD = 1;       // demand=2 > stock=1 → full suppression
+        engine.processAction(s, 'p0', { type: ACTIONS.ROLL_DICE },
+            { rng: seqRng([0.34, 0.34]) });   // → 6
+        expect(s.stats.production.p0.WOOD).toBe(0);
+        expect(s.stats.production.p1.WOOD).toBe(0);
+    });
+
+    it('robbed hex contributes zero to production stats', () => {
+        const s = turnStartState();
+        s.settlements.push({ q: 0, r: 0, vertex: 0, color: 'red' });
+        s.robberHex = { q: 0, r: 0 };
+        engine.processAction(s, 'p0', { type: ACTIONS.ROLL_DICE },
+            { rng: seqRng([0.34, 0.34]) });
+        expect(s.stats.production.p0.WOOD).toBe(0);
+    });
+});
+
+describe('stats · endGameStats on victory', () => {
+    function nearVictoryState() {
+        const s = turnStartState();
+        s.phase = PHASES.MAIN_PHASE;
+        s.turnFlags = { hasRolled: true, devCardPlayed: false };
+        // Pre-populate some history.
+        s.stats.diceRolls = [
+            { d1: 3, d2: 4, total: 7 },
+            { d1: 4, d2: 4, total: 8 },
+            { d1: 4, d2: 4, total: 8 },
+            { d1: 5, d2: 6, total: 11 },
+        ];
+        s.stats.production = {
+            p0: { WOOD: 3, BRICK: 1, SHEEP: 0, WHEAT: 2, ORE: 0 },
+            p1: { WOOD: 1, BRICK: 0, SHEEP: 0, WHEAT: 0, ORE: 0 },
+            p2: { WOOD: 0, BRICK: 0, SHEEP: 0, WHEAT: 0, ORE: 0 },
+            p3: { WOOD: 0, BRICK: 0, SHEEP: 0, WHEAT: 0, ORE: 0 },
+        };
+        return s;
+    }
+
+    it('populates endGameStats.diceCounts as a histogram of all rolls', () => {
+        const s = nearVictoryState();
+        s.players[0].score = 9;
+        s.players[0].resources = { WOOD: 1, BRICK: 1, SHEEP: 1, WHEAT: 1, ORE: 0 };
+        s.settlements.push({ q: 0, r: 0, vertex: 0, color: 'red' });
+        s.roads.push({ q: 0, r: 0, edge: 0, color: 'red' });
+        s.players[0].piecesLeft.SETTLEMENT = 4;
+        s.roads.push({ q: 0, r: 0, edge: 1, color: 'red' });
+
+        engine.processAction(s, 'p0', {
+            type: ACTIONS.BUILD_SETTLEMENT, payload: { q: 0, r: 0, vertex: 2 },
+        });
+
+        expect(s.phase).toBe(PHASES.END_GAME);
+        expect(s.endGameStats).toBeTruthy();
+        expect(s.endGameStats.diceCounts).toMatchObject({
+            7: 1,
+            8: 2,
+            11: 1,
+        });
+        // Unused values are still keys at 0.
+        expect(s.endGameStats.diceCounts[2]).toBe(0);
+    });
+
+    it('endGameStats.production matches stats.production at victory time', () => {
+        const s = nearVictoryState();
+        s.players[0].score = 9;
+        s.players[0].resources = { WOOD: 1, BRICK: 1, SHEEP: 1, WHEAT: 1, ORE: 0 };
+        s.settlements.push({ q: 0, r: 0, vertex: 0, color: 'red' });
+        s.roads.push({ q: 0, r: 0, edge: 0, color: 'red' });
+        s.roads.push({ q: 0, r: 0, edge: 1, color: 'red' });
+        s.players[0].piecesLeft.SETTLEMENT = 4;
+
+        engine.processAction(s, 'p0', {
+            type: ACTIONS.BUILD_SETTLEMENT, payload: { q: 0, r: 0, vertex: 2 },
+        });
+        expect(s.endGameStats.production.p0).toEqual({
+            WOOD: 3, BRICK: 1, SHEEP: 0, WHEAT: 2, ORE: 0,
+        });
+    });
+
+    it('VP breakdown sums settlement / city / longestRoad / largestArmy / devCardVp', () => {
+        const s = nearVictoryState();
+        // Pre-game state to give p0 a colorful breakdown:
+        //   2 settlements (2 VP), 2 cities (4 VP), longest road (2),
+        //   largest army (2), one hidden VP card (1) → 11.
+        // We'll buy a VP card to push from 9 → 10 effectiveScore.
+        s.settlements = [
+            { q: 0, r: 0, vertex: 0, color: 'red' },
+            { q: 2, r: 0, vertex: 0, color: 'red' },
+        ];
+        s.cities = [
+            { q: 0, r: -1, vertex: 0, color: 'red' },
+            { q: 1, r: -1, vertex: 0, color: 'red' },
+        ];
+        s.longestRoad = { holderId: 'p0', length: 7 };
+        s.largestArmy = { holderId: 'p0', count: 4 };
+        // public score = 2 + 4 + 2 + 2 = 10 → checkVictory should fire as soon
+        // as the player's score becomes 10. Bumping to 9 here ensures we instead
+        // exercise the VP-card path; reset score to match the cards-on-board.
+        s.players[0].score = 9;
+        s.players[0].resources = { WOOD: 0, BRICK: 0, SHEEP: 1, WHEAT: 1, ORE: 1 };
+        s.devDeck = [DEV_CARDS.VP];
+
+        engine.processAction(s, 'p0', { type: ACTIONS.BUY_DEV_CARD });
+        expect(s.phase).toBe(PHASES.END_GAME);
+        const b = s.endGameStats.vpBreakdown.p0;
+        expect(b.settlements).toBe(2);
+        expect(b.cities).toBe(4);
+        expect(b.longestRoad).toBe(2);
+        expect(b.largestArmy).toBe(2);
+        expect(b.devCardVp).toBe(1);
+        expect(b.total).toBe(11);
+    });
+
+    it('VP breakdown for non-winning players also computed', () => {
+        const s = nearVictoryState();
+        s.players[0].score = 9;
+        s.players[0].resources = { WOOD: 1, BRICK: 1, SHEEP: 1, WHEAT: 1, ORE: 0 };
+        s.settlements.push({ q: 0, r: 0, vertex: 0, color: 'red' });
+        s.roads.push({ q: 0, r: 0, edge: 0, color: 'red' });
+        s.roads.push({ q: 0, r: 0, edge: 1, color: 'red' });
+        s.players[0].piecesLeft.SETTLEMENT = 4;
+        // Bob has 1 settlement.
+        s.settlements.push({ q: 3, r: 0, vertex: 0, color: 'blue' });
+
+        engine.processAction(s, 'p0', {
+            type: ACTIONS.BUILD_SETTLEMENT, payload: { q: 0, r: 0, vertex: 2 },
+        });
+        expect(s.endGameStats.vpBreakdown.p1.settlements).toBe(1);
+        expect(s.endGameStats.vpBreakdown.p1.total).toBe(1);
+    });
+});
