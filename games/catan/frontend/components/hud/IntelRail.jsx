@@ -189,7 +189,8 @@ function PlayerIntelCard({ gameState, player, isCurrent, you = false }) {
     const p = PLAYER_COLORS[player.color] || PLAYER_COLORS.red;
     const vp = calcVP(gameState, player.color);
     const cards = totalResources(player);
-    const devs = player.devCards?.length || 0;
+    // Opponent devCards are redacted to a count (Phase 9); fall back to it.
+    const devs = player.devCardCount ?? player.devCards?.length ?? 0;
     const knights = player.knightsPlayed || 0;
     const lr = gameState?.longestRoadLengths?.[player.color] || 0;
 

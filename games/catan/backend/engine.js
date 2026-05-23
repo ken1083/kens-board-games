@@ -967,6 +967,50 @@ class CatanEngine {
         };
     }
 
+    /**
+     * Per-viewer redaction (Phase 9). Called by GameDispatcher.getStateForPlayer
+     * before broadcasting. Redacts:
+     *   • Opponent resources → zero bag + `cardCount` total
+     *   • Opponent devCards  → empty array + `devCardCount` (unplayed cards)
+     *     (playedDevCards / knightsPlayed stay public — they were announced when played)
+     *   • devDeck contents   → top-level `devDeckRemaining` count, devDeck dropped
+     *   • pendingTrade       → only visible to proposer, listed targets, or all if
+     *                          targetIds is null (broadcast)
+     * Spectators (viewerId == null) get opponent-view for all players.
+     */
+    getStateForPlayer(gameState, viewerId) {
+        if (!gameState) return gameState;
+        const out = { ...gameState };
+
+        // Top-level deck redaction.
+        out.devDeckRemaining = gameState.devDeck?.length || 0;
+        delete out.devDeck;
+
+        // Per-player redaction.
+        out.players = gameState.players.map(p => {
+            if (p.id === viewerId) return p;     // self → unfiltered
+            const cardCount = Object.values(p.resources || {}).reduce((a, b) => a + b, 0);
+            return {
+                ...p,
+                resources:    emptyResourceBag(),
+                cardCount,
+                devCards:     [],
+                devCardCount: (p.devCards || []).length,
+            };
+        });
+
+        // pendingTrade visibility.
+        if (out.pendingTrade) {
+            const t = out.pendingTrade;
+            const visible = t.proposerId === viewerId
+                         || t.targetIds === null
+                         || (Array.isArray(t.targetIds) && t.targetIds.includes(viewerId));
+            if (!visible) delete out.pendingTrade;
+        }
+
+        return out;
+    }
+
     processAction(gameState, playerId, action, { rng = Math.random } = {}) {
         // ── pre-gate ─────────────────────────────────────────────────
         if (!action || typeof action !== 'object' || typeof action.type !== 'string') {

@@ -1,0 +1,163 @@
+// Phase 9 · per-viewer state redaction.
+// engine.getStateForPlayer must:
+//   • leave the viewer's own slot untouched
+//   • zero out opponent resources/devCards and add count fallbacks
+//   • hide the dev deck contents, exposing only devDeckRemaining
+//   • show pendingTrade only to its participants
+
+import { describe, it, expect } from 'vitest';
+import engine from './engine.js';
+import { DEV_CARDS } from '../shared/constants.js';
+
+function makeState() {
+    const s = engine.initializeGame(
+        [
+            { playerId: 'p0', name: 'Alice' },
+            { playerId: 'p1', name: 'Bob' },
+            { playerId: 'p2', name: 'Carol' },
+        ],
+        {},
+        { rng: () => 0 },
+    );
+    // Populate hidden info we want to verify gets redacted.
+    s.players[0].resources = { WOOD: 1, BRICK: 2, SHEEP: 0, WHEAT: 3, ORE: 0 };
+    s.players[1].resources = { WOOD: 4, BRICK: 0, SHEEP: 1, WHEAT: 0, ORE: 0 };
+    s.players[2].resources = { WOOD: 0, BRICK: 0, SHEEP: 0, WHEAT: 0, ORE: 7 };
+    s.players[1].devCards = [
+        { type: DEV_CARDS.KNIGHT, boughtThisTurn: false },
+        { type: DEV_CARDS.VP,     boughtThisTurn: false },
+    ];
+    return s;
+}
+
+describe('getStateForPlayer · self view', () => {
+    it("returns the viewer's own resources and devCards unfiltered", () => {
+        const s = makeState();
+        s.players[0].devCards = [{ type: DEV_CARDS.MONOPOLY, boughtThisTurn: false }];
+        const view = engine.getStateForPlayer(s, 'p0');
+        const self = view.players.find(p => p.id === 'p0');
+        expect(self.resources).toEqual(s.players[0].resources);
+        expect(self.devCards).toEqual(s.players[0].devCards);
+        // No need for cardCount/devCardCount on self.
+        expect(self.cardCount).toBeUndefined();
+        expect(self.devCardCount).toBeUndefined();
+    });
+});
+
+describe('getStateForPlayer · opponent redaction', () => {
+    it('opponents have zero resources + cardCount total', () => {
+        const s = makeState();
+        const view = engine.getStateForPlayer(s, 'p0');
+        const bob = view.players.find(p => p.id === 'p1');
+        expect(bob.resources).toEqual({ WOOD: 0, BRICK: 0, SHEEP: 0, WHEAT: 0, ORE: 0 });
+        expect(bob.cardCount).toBe(5);   // 4 + 1
+        const carol = view.players.find(p => p.id === 'p2');
+        expect(carol.cardCount).toBe(7);
+    });
+
+    it('opponents have empty devCards + devCardCount = unplayed count', () => {
+        const s = makeState();
+        const view = engine.getStateForPlayer(s, 'p0');
+        const bob = view.players.find(p => p.id === 'p1');
+        expect(bob.devCards).toEqual([]);
+        expect(bob.devCardCount).toBe(2);
+    });
+
+    it('public per-player fields (score / color / knightsPlayed / piecesLeft) stay visible', () => {
+        const s = makeState();
+        s.players[1].score = 4;
+        s.players[1].knightsPlayed = 2;
+        s.players[1].piecesLeft = { ROAD: 13, SETTLEMENT: 3, CITY: 4 };
+        const view = engine.getStateForPlayer(s, 'p0');
+        const bob = view.players.find(p => p.id === 'p1');
+        expect(bob.score).toBe(4);
+        expect(bob.color).toBe('blue');
+        expect(bob.knightsPlayed).toBe(2);
+        expect(bob.piecesLeft).toEqual({ ROAD: 13, SETTLEMENT: 3, CITY: 4 });
+    });
+});
+
+describe('getStateForPlayer · devDeck', () => {
+    it('drops devDeck contents, exposes devDeckRemaining', () => {
+        const s = makeState();
+        s.devDeck = [DEV_CARDS.KNIGHT, DEV_CARDS.MONOPOLY, DEV_CARDS.VP];
+        const view = engine.getStateForPlayer(s, 'p0');
+        expect(view.devDeck).toBeUndefined();
+        expect(view.devDeckRemaining).toBe(3);
+    });
+
+    it('empty deck → devDeckRemaining = 0', () => {
+        const s = makeState();
+        s.devDeck = [];
+        const view = engine.getStateForPlayer(s, 'p0');
+        expect(view.devDeckRemaining).toBe(0);
+    });
+});
+
+describe('getStateForPlayer · pendingTrade visibility', () => {
+    function withTrade(targetIds) {
+        const s = makeState();
+        s.pendingTrade = {
+            proposerId: 'p0',
+            give:       { WOOD: 1 },
+            want:       { ORE: 1 },
+            targetIds,
+        };
+        return s;
+    }
+
+    it('proposer always sees the trade', () => {
+        const s = withTrade(['p1']);
+        const view = engine.getStateForPlayer(s, 'p0');
+        expect(view.pendingTrade).toEqual(s.pendingTrade);
+    });
+
+    it('listed target sees the trade', () => {
+        const s = withTrade(['p1']);
+        const view = engine.getStateForPlayer(s, 'p1');
+        expect(view.pendingTrade).toEqual(s.pendingTrade);
+    });
+
+    it('non-target opponent does NOT see the trade', () => {
+        const s = withTrade(['p1']);
+        const view = engine.getStateForPlayer(s, 'p2');
+        expect(view.pendingTrade).toBeUndefined();
+    });
+
+    it('broadcast trade (targetIds=null) is visible to everyone', () => {
+        const s = withTrade(null);
+        for (const pid of ['p0', 'p1', 'p2']) {
+            const view = engine.getStateForPlayer(s, pid);
+            expect(view.pendingTrade).toEqual(s.pendingTrade);
+        }
+    });
+
+    it('spectator (viewerId=null) does not see a targeted trade', () => {
+        const s = withTrade(['p1']);
+        const view = engine.getStateForPlayer(s, null);
+        expect(view.pendingTrade).toBeUndefined();
+    });
+});
+
+describe('getStateForPlayer · spectator view', () => {
+    it('null viewerId redacts every player', () => {
+        const s = makeState();
+        const view = engine.getStateForPlayer(s, null);
+        for (const p of view.players) {
+            expect(p.cardCount).toBeDefined();
+            expect(p.devCardCount).toBeDefined();
+            expect(p.devCards).toEqual([]);
+        }
+    });
+});
+
+describe('getStateForPlayer · isolation', () => {
+    it("does not mutate the original gameState", () => {
+        const s = makeState();
+        const beforeBobResources = { ...s.players[1].resources };
+        const beforeDeckLength = s.devDeck.length;
+        engine.getStateForPlayer(s, 'p0');
+        expect(s.players[1].resources).toEqual(beforeBobResources);
+        expect(s.devDeck.length).toBe(beforeDeckLength);
+    });
+});
