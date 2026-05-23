@@ -29,13 +29,13 @@ function piecesLeft(gameState, color) {
     };
 }
 
-/** Group dev cards by kind → { kind, count } */
+/** Group dev cards by type → { type, count } */
 function groupDevCards(cards) {
     if (!cards || cards.length === 0) return [];
     const map = {};
     for (const c of cards) {
-        if (!map[c.kind]) map[c.kind] = { kind: c.kind, count: 0 };
-        map[c.kind].count += 1;
+        if (!map[c.type]) map[c.type] = { type: c.type, count: 0 };
+        map[c.type].count += 1;
     }
     return Object.values(map);
 }
@@ -120,18 +120,18 @@ export default function BottomDock({
                         gap: 3,
                     }}>
                         {devGroups.map(g => {
-                            const meta = DEV_META[g.kind];
+                            const meta = DEV_META[g.type];
                             if (!meta) return null;
-                            const isVp = g.kind === DEV_CARDS.VP;
-                            const playable = (you.devCards || []).some(c => c.kind === g.kind && !c.justBought);
+                            const isVp = g.type === DEV_CARDS.VP;
+                            const playable = (you.devCards || []).some(c => c.type === g.type && !c.boughtThisTurn);
                             return (
                                 <button
-                                    key={g.kind}
+                                    key={g.type}
                                     type="button"
                                     title={`${meta.name} (${meta.nameEn})`}
                                     onClick={() => {
                                         const idx = (you.devCards || []).findIndex(
-                                            c => c.kind === g.kind && !c.justBought && c.kind !== DEV_CARDS.VP
+                                            c => c.type === g.type && !c.boughtThisTurn && c.type !== DEV_CARDS.VP
                                         );
                                         if (idx >= 0) onPlayDevCard?.(you.devCards[idx], idx);
                                     }}

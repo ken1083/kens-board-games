@@ -105,18 +105,18 @@ export default function Board({ gameDef, initialRoomData, initialGameState, onBa
     };
 
     const handlePlayDevCard = (card, index) => {
-        if (card.kind === DEV_CARDS.YEAR_OF_PLENTY || card.kind === DEV_CARDS.MONOPOLY) {
-            setDevPrompt({ kind: card.kind, index });
+        if (card.type === DEV_CARDS.YEAR_OF_PLENTY || card.type === DEV_CARDS.MONOPOLY) {
+            setDevPrompt({ cardType: card.type, index });
             return;
         }
-        sendAction(ACTIONS.PLAY_DEV_CARD, { kind: card.kind, index });
+        sendAction(ACTIONS.PLAY_DEV_CARD, { cardType: card.type });
     };
 
     const handleResourcePick = (picks) => {
         if (!devPrompt) return;
-        const payload = devPrompt.kind === DEV_CARDS.YEAR_OF_PLENTY
-            ? { kind: devPrompt.kind, index: devPrompt.index, resources: picks }
-            : { kind: devPrompt.kind, index: devPrompt.index, resource: picks[0] };
+        const payload = devPrompt.cardType === DEV_CARDS.YEAR_OF_PLENTY
+            ? { cardType: devPrompt.cardType, resources: picks }
+            : { cardType: devPrompt.cardType, resource: picks[0] };
         sendAction(ACTIONS.PLAY_DEV_CARD, payload);
         setDevPrompt(null);
     };
@@ -272,14 +272,21 @@ export default function Board({ gameDef, initialRoomData, initialGameState, onBa
                     </div>
 
                     {/* Modals (overlay the entire canvas) */}
-                    {tradeOpen && (
-                        <TradeModal
-                            gameState={gameState}
-                            currentPlayerId={currentPlayerId}
-                            sendAction={sendAction}
-                            onClose={() => setTradeOpen(false)}
-                        />
-                    )}
+                    {/* Auto-show TradeModal when a pending offer targets us (so we can respond),
+                        or when manually opened by the current player. */}
+                    {(() => {
+                        const pt = gameState.pendingTrade;
+                        const offerForUs = pt && pt.proposerId !== currentPlayerId &&
+                            (!pt.targetIds || pt.targetIds.includes(currentPlayerId));
+                        return (tradeOpen || offerForUs) && (
+                            <TradeModal
+                                gameState={gameState}
+                                currentPlayerId={currentPlayerId}
+                                sendAction={sendAction}
+                                onClose={() => setTradeOpen(false)}
+                            />
+                        );
+                    })()}
 
                     <DiscardModal
                         gameState={gameState}
@@ -293,7 +300,7 @@ export default function Board({ gameDef, initialRoomData, initialGameState, onBa
                         sendAction={sendAction}
                     />
 
-                    {devPrompt?.kind === DEV_CARDS.YEAR_OF_PLENTY && (
+                    {devPrompt?.cardType === DEV_CARDS.YEAR_OF_PLENTY && (
                         <ResourcePickerModal
                             title="丰收 (Year of Plenty)"
                             sub="从银行选 2 张资源"
@@ -302,7 +309,7 @@ export default function Board({ gameDef, initialRoomData, initialGameState, onBa
                             onCancel={() => setDevPrompt(null)}
                         />
                     )}
-                    {devPrompt?.kind === DEV_CARDS.MONOPOLY && (
+                    {devPrompt?.cardType === DEV_CARDS.MONOPOLY && (
                         <ResourcePickerModal
                             title="垄断 (Monopoly)"
                             sub="选 1 种资源，掠取所有对手手中的该资源"

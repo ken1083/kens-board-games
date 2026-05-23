@@ -48,9 +48,9 @@ export function DevChip({ kind, count }) {
 
 /**
  * Render the current player's individual dev cards as clickable pills.
- * `cards` is an array of `{ kind, justBought }` (mirrors the engine model).
+ * `cards` is an array of `{ type, boughtThisTurn }` (engine model).
  * `onPlay(card, index)` is called when a playable card is clicked.
- *   - VP cards and just-bought cards are disabled.
+ *   - VP cards and cards bought this turn are disabled.
  */
 export function DevCardRow({ cards, onPlay }) {
     if (!cards || cards.length === 0) {
@@ -63,10 +63,10 @@ export function DevCardRow({ cards, onPlay }) {
     return (
         <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
             {cards.map((c, i) => {
-                const meta = DEV_META[c.kind];
+                const meta = DEV_META[c.type];
                 if (!meta) return null;
-                const disabled = c.justBought || c.kind === DEV_CARDS.VP;
-                const title = c.justBought
+                const disabled = c.boughtThisTurn || c.type === DEV_CARDS.VP;
+                const title = c.boughtThisTurn
                     ? '本回合刚买，下回合才能出'
                     : meta.name;
                 return (
@@ -79,7 +79,7 @@ export function DevCardRow({ cards, onPlay }) {
                         style={{
                             display: 'flex', alignItems: 'center', gap: 6,
                             padding: '5px 9px',
-                            background: c.justBought ? HUD_PALETTE.paperDeep : HUD_PALETTE.cream,
+                            background: c.boughtThisTurn ? HUD_PALETTE.paperDeep : HUD_PALETTE.cream,
                             border: `1.5px solid ${HUD_PALETTE.rule}`,
                             borderRadius: 20,
                             fontSize: 12, fontWeight: 600, color: HUD_PALETTE.ink,

@@ -92,16 +92,6 @@ export const PHASE_ACTIONS = {
 // `color` 与 frontend/components/theme.js 的 PLAYER_COLORS 一致。
 export const PLAYER_COLOR_ORDER = ['red', 'blue', 'orange', 'purple'];
 
-// 港口类型 (Trade Ports)
-export const PORTS = {
-    THREE_TO_ONE: 'THREE_TO_ONE',       // 3:1 任意换1
-    WOOD_PORT: 'WOOD_PORT',             // 2只木换1任意
-    BRICK_PORT: 'BRICK_PORT',           // 2只砖换1任意
-    SHEEP_PORT: 'SHEEP_PORT',           // 2只羊换1任意
-    WHEAT_PORT: 'WHEAT_PORT',           // 2只麦换1任意
-    ORE_PORT: 'ORE_PORT'                // 2只矿换1任意
-};
-
 // 后台通信 Action Type
 export const ACTIONS = {
     ROLL_DICE: 'ROLL_DICE',

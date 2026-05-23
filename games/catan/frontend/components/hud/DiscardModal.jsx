@@ -41,7 +41,7 @@ export default function DiscardModal({ gameState, currentPlayerId, sendAction })
     };
     const submit = () => {
         if (remaining !== 0) return;
-        sendAction(ACTIONS.DISCARD_CARDS, { picks });
+        sendAction(ACTIONS.DISCARD_CARDS, { discards: picks });
     };
 
     const pColor = PLAYER_COLORS[you.color] || PLAYER_COLORS.red;

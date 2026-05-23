@@ -207,7 +207,8 @@ function PlayerIntelCard({ gameState, player, isCurrent, you = false }) {
     // Opponent devCards are redacted to a count (Phase 9); fall back to it.
     const devs = player.devCardCount ?? player.devCards?.length ?? 0;
     const knights = player.knightsPlayed || 0;
-    const lr = gameState?.longestRoadLengths?.[player.color] || 0;
+    const lr = gameState?.longestRoad?.holderId === player.id
+        ? (gameState.longestRoad.length || 0) : 0;
 
     return (
         <div style={{

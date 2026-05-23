@@ -62,10 +62,20 @@ export default function TradeModal({ gameState, currentPlayerId, sendAction, onC
 
 // ─── Player trade ────────────────────────────────────────────────────────
 
+// Filter a resource bag to only non-zero entries (engine rejects zero-value keys).
+function filterBag(bag) {
+    return Object.fromEntries(Object.entries(bag).filter(([, n]) => n > 0));
+}
+
 function PlayerTradeBody({ gameState, you, sendAction }) {
     const offer = gameState?.pendingTrade;
-    if (offer && offer.from === you.id) {
+    if (offer && offer.proposerId === you.id) {
         return <OfferWaitingView gameState={gameState} you={you} sendAction={sendAction} />;
+    }
+    // If another player's offer is open and visible to us, show a responder view.
+    if (offer && offer.proposerId !== you.id &&
+        (!offer.targetIds || offer.targetIds.includes(you.id))) {
+        return <ResponderView offer={offer} gameState={gameState} you={you} sendAction={sendAction} />;
     }
 
     const [give, setGive] = useState(() => Object.fromEntries(RES_LIST.map(r => [r, 0])));
@@ -85,7 +95,7 @@ function PlayerTradeBody({ gameState, you, sendAction }) {
 
     const submit = () => {
         if (!ready) return;
-        sendAction(ACTIONS.PROPOSE_TRADE, { give, want });
+        sendAction(ACTIONS.PROPOSE_TRADE, { give: filterBag(give), want: filterBag(want) });
     };
 
     return (
@@ -119,6 +129,9 @@ function PlayerTradeBody({ gameState, you, sendAction }) {
 
 function OfferWaitingView({ gameState, you, sendAction }) {
     const offer = gameState.pendingTrade;
+    const targets = offer.targetIds
+        ? (gameState.players || []).filter(p => offer.targetIds.includes(p.id))
+        : (gameState.players || []).filter(p => p.id !== you.id);
     return (
         <div>
             <div style={{
@@ -130,49 +143,55 @@ function OfferWaitingView({ gameState, you, sendAction }) {
                 <OfferLine label="出" hand={offer.give} />
                 <OfferLine label="要" hand={offer.want} />
             </div>
-            <Label>等待对手回复：</Label>
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-                {(gameState.players || []).filter(p => p.id !== you.id).map(opp => {
-                    const resp = offer.responses?.[opp.id];
-                    const p = PLAYER_COLORS[opp.color] || PLAYER_COLORS.red;
-                    return (
-                        <div key={opp.id} style={{
-                            display: 'flex', alignItems: 'center', gap: 10,
-                            padding: '8px 10px',
-                            background: HUD_PALETTE.cream,
-                            border: `1.5px solid ${HUD_PALETTE.rule}`,
-                            borderLeft: `4px solid ${p.fill}`,
-                            borderRadius: 8,
-                        }}>
-                            <div style={{ flex: 1, fontSize: 13, fontWeight: 700 }}>{opp.name}</div>
-                            {resp === 'accepted' ? (
-                                <button
-                                    type="button"
-                                    onClick={() => sendAction(ACTIONS.RESPOND_TRADE, { execute: true, with: opp.id })}
-                                    style={{
-                                        padding: '6px 12px',
-                                        fontFamily: 'inherit', fontSize: 11, fontWeight: 700,
-                                        letterSpacing: 0.4, textTransform: 'uppercase',
-                                        border: 'none', borderRadius: 6,
-                                        background: 'oklch(0.55 0.18 145)', color: '#fff',
-                                        cursor: 'pointer',
-                                    }}
-                                >与 {opp.name} 成交</button>
-                            ) : resp === 'declined' ? (
-                                <span style={{ fontSize: 11, color: HUD_PALETTE.inkSoft }}>已拒绝</span>
-                            ) : (
-                                <span style={{ fontSize: 11, color: HUD_PALETTE.inkSoft, fontStyle: 'italic' }}>等待中…</span>
-                            )}
-                        </div>
-                    );
-                })}
+            <Label>等待对手回复：{targets.map(p => p.name).join('、')}</Label>
+            <div style={{ fontSize: 12, color: HUD_PALETTE.inkSoft, marginTop: 6, fontStyle: 'italic' }}>
+                对手接受即自动成交
             </div>
             <FooterBar
                 left=""
                 right={
-                    <button type="button" onClick={() => sendAction(ACTIONS.PROPOSE_TRADE, { cancel: true })} style={secondaryBtn()}>
+                    <button type="button" onClick={() => sendAction(ACTIONS.CANCEL_TRADE)} style={secondaryBtn()}>
                         撤销方案
                     </button>
+                }
+            />
+        </div>
+    );
+}
+
+function ResponderView({ offer, gameState, you, sendAction }) {
+    const proposer = gameState.players?.find(p => p.id === offer.proposerId);
+    const p = PLAYER_COLORS[proposer?.color] || PLAYER_COLORS.red;
+    const canAfford = canAffordResources(you.resources, offer.want);
+    return (
+        <div>
+            <div style={{ fontSize: 13, fontWeight: 700, marginBottom: 10 }}>
+                <span style={{ color: p.fill }}>{proposer?.name ?? '?'}</span> 发来交易提议：
+            </div>
+            <div style={{
+                padding: 12, background: HUD_PALETTE.cream,
+                border: `1.5px solid ${HUD_PALETTE.rule}`, borderRadius: 10,
+                marginBottom: 14,
+            }}>
+                <OfferLine label="对方出" hand={offer.give} />
+                <OfferLine label="换你的" hand={offer.want} />
+            </div>
+            <FooterBar
+                left={!canAfford ? <span style={{ color: HUD_PALETTE.accent }}>资源不足</span> : ''}
+                right={
+                    <div style={{ display: 'flex', gap: 8 }}>
+                        <button
+                            type="button"
+                            onClick={() => sendAction(ACTIONS.RESPOND_TRADE, { response: 'reject' })}
+                            style={secondaryBtn()}
+                        >拒绝</button>
+                        <button
+                            type="button"
+                            onClick={() => sendAction(ACTIONS.RESPOND_TRADE, { response: 'accept' })}
+                            disabled={!canAfford}
+                            style={primaryBtn(canAfford)}
+                        >接受</button>
+                    </div>
                 }
             />
         </div>
@@ -218,7 +237,7 @@ function BankTradeBody({ gameState, you, sendAction }) {
 
     const submit = () => {
         if (!canTrade) return;
-        sendAction(ACTIONS.TRADE_WITH_BANK, { give: giveRes, get: getRes, rate });
+        sendAction(ACTIONS.TRADE_WITH_BANK, { give: giveRes, want: getRes });
         setGiveRes(null);
         setGetRes(null);
     };
