@@ -8,6 +8,7 @@ import {
     canPlaceSettlement, canPlaceSetupRoad, canPlaceRoad, canPlaceCity,
 } from '../shared/placementRules.js';
 import { hexesAtVertex, vertexKey } from '../shared/hexGeometry.js';
+import { updateLongestRoad } from './longestRoad.js';
 
 // ─── Initial-state helpers ───────────────────────────────────────────────
 
@@ -155,6 +156,9 @@ function handlePlaceRoad(gameState, current, payload) {
     gameState.pendingSetupRoad = null;
 
     const messages = [`{{road}} ${current.name} 放置了道路`];
+    // Setup roads can't reach length 5 (each player gets 2), so this is a
+    // no-op in practice — but keeping the call symmetric simplifies invariants.
+    messages.push(...updateLongestRoad(gameState));
     const extra = advanceSetupTurn(gameState);
     messages.push(...extra);
 
@@ -434,10 +438,12 @@ function handleBuildRoad(gameState, current, payload) {
     payCost(gameState, current, BUILD_COSTS.ROAD);
     gameState.roads.push({ q, r, edge, color: current.color });
     current.piecesLeft.ROAD -= 1;
-    return {
-        success: true,
-        chatMessages: [`{{road}} ${current.name} 建造了道路`],
-    };
+
+    const messages = [`{{road}} ${current.name} 建造了道路`];
+    messages.push(...updateLongestRoad(gameState));
+    const winMsg = checkVictory(gameState, current);
+    if (winMsg) messages.push(winMsg);
+    return { success: true, chatMessages: messages };
 }
 
 function handleBuildSettlement(gameState, current, payload) {
@@ -458,6 +464,8 @@ function handleBuildSettlement(gameState, current, payload) {
     current.score += 1;
 
     const messages = [`{{settlement}} ${current.name} 建造了村庄`];
+    // New settlement may cut an opponent's road chain → recompute holder.
+    messages.push(...updateLongestRoad(gameState));
     const winMsg = checkVictory(gameState, current);
     if (winMsg) messages.push(winMsg);
     return { success: true, chatMessages: messages };

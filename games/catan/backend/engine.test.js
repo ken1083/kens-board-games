@@ -740,6 +740,55 @@ describe('Phase 5 · BUILD_CITY', () => {
     });
 });
 
+describe('Phase 6 integration · longest road via BUILD_ROAD', () => {
+    it('completing a 5-edge chain awards title + 2 VP', () => {
+        const s = mainPhaseState();
+        // p0 (red) has a settlement at v0 + a 4-road chain on (0,0) edges 0..3.
+        s.settlements.push({ q: 0, r: 0, vertex: 0, color: 'red' });
+        s.players[0].score = 1;   // for the settlement
+        s.players[0].piecesLeft.SETTLEMENT = 4;
+        s.players[0].piecesLeft.ROAD = 11;   // 15 - 4 already placed
+        s.roads = [
+            { q: 0, r: 0, edge: 0, color: 'red' },
+            { q: 0, r: 0, edge: 1, color: 'red' },
+            { q: 0, r: 0, edge: 2, color: 'red' },
+            { q: 0, r: 0, edge: 3, color: 'red' },
+        ];
+        s.players[0].resources = { WOOD: 1, BRICK: 1, SHEEP: 0, WHEAT: 0, ORE: 0 };
+
+        const res = engine.processAction(s, 'p0', {
+            type: ACTIONS.BUILD_ROAD, payload: { q: 0, r: 0, edge: 4 },
+        });
+        expect(res.success).toBe(true);
+        expect(s.longestRoad).toEqual({ holderId: 'p0', length: 5 });
+        expect(s.players[0].score).toBe(3);   // 1 (settlement) + 2 (longest road)
+        expect(res.chatMessages.some(m => m.includes('获得最长路'))).toBe(true);
+    });
+
+    it('longest-road award can trigger victory (combined VP reaches target)', () => {
+        const s = mainPhaseState();
+        s.settlements.push({ q: 0, r: 0, vertex: 0, color: 'red' });
+        s.players[0].score = 8;   // 1 short of the longest-road award pushing to 10
+        s.players[0].piecesLeft.SETTLEMENT = 4;
+        s.players[0].piecesLeft.ROAD = 11;
+        s.roads = [
+            { q: 0, r: 0, edge: 0, color: 'red' },
+            { q: 0, r: 0, edge: 1, color: 'red' },
+            { q: 0, r: 0, edge: 2, color: 'red' },
+            { q: 0, r: 0, edge: 3, color: 'red' },
+        ];
+        s.players[0].resources = { WOOD: 1, BRICK: 1, SHEEP: 0, WHEAT: 0, ORE: 0 };
+
+        const res = engine.processAction(s, 'p0', {
+            type: ACTIONS.BUILD_ROAD, payload: { q: 0, r: 0, edge: 4 },
+        });
+        expect(res.success).toBe(true);
+        expect(s.players[0].score).toBe(10);
+        expect(s.phase).toBe(PHASES.END_GAME);
+        expect(s.winnerId).toBe('p0');
+    });
+});
+
 describe('Phase 5 · setup decrements piecesLeft', () => {
     it('placing a setup settlement + road decrements stock by 1 each', () => {
         const s = engine.initializeGame(FOUR_PLAYERS, {}, { rng: () => 0 });
