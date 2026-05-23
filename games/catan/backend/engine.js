@@ -229,6 +229,10 @@ function produceResources(gameState, total) {
             player.resources[res] += n;
             gameState.bank[res] -= n;
             gained.push([res, n]);
+            // Stats: total production over the game per player per resource.
+            if (gameState.stats?.production?.[pid]) {
+                gameState.stats.production[pid][res] += n;
+            }
         }
         if (gained.length) gainedByPid[pid] = gained;
     }
@@ -245,6 +249,8 @@ function handleRollDice(gameState, current, { rng }) {
     const seq = (gameState.diceRoll?.seq ?? 0) + 1;
     gameState.diceRoll = { d1, d2, total, seq };
     gameState.turnFlags.hasRolled = true;
+    // Stats: append to roll history for end-of-game distribution.
+    if (gameState.stats) gameState.stats.diceRolls.push({ d1, d2, total });
 
     const messages = [`{{dice}} ${current.name} 掷出 ${total} (${d1}+${d2})`];
 
@@ -420,6 +426,44 @@ function effectiveScore(player) {
 }
 
 /**
+ * End-of-game statistics: dice histogram, total production, and a
+ * per-player VP source breakdown. Computed once on victory and stored
+ * at gameState.endGameStats so the frontend can render an overlay
+ * without rebuilding the data each render.
+ */
+function computeFinalStats(gameState) {
+    const diceCounts = {};
+    for (let n = 2; n <= 12; n++) diceCounts[n] = 0;
+    for (const r of gameState.stats?.diceRolls || []) {
+        diceCounts[r.total] = (diceCounts[r.total] || 0) + 1;
+    }
+
+    const production = {};
+    for (const p of gameState.players) {
+        production[p.id] = { ...(gameState.stats?.production?.[p.id] || emptyResourceBag()) };
+    }
+
+    const vpBreakdown = {};
+    for (const p of gameState.players) {
+        const settlements = gameState.settlements.filter(s => s.color === p.color).length;
+        const cities      = gameState.cities.filter(c => c.color === p.color).length;
+        const longestRoad = gameState.longestRoad?.holderId === p.id ? 2 : 0;
+        const largestArmy = gameState.largestArmy?.holderId === p.id ? 2 : 0;
+        const devCardVp   = (p.devCards || []).filter(c => c.type === DEV_CARDS.VP).length;
+        vpBreakdown[p.id] = {
+            settlements,                       // count × 1 VP each
+            cities:       cities * 2,          // count × 2 VP each
+            longestRoad,                       // 0 or 2
+            largestArmy,                       // 0 or 2
+            devCardVp,                         // hidden VP cards (revealed at end)
+            total: settlements + cities * 2 + longestRoad + largestArmy + devCardVp,
+        };
+    }
+
+    return { diceCounts, production, vpBreakdown };
+}
+
+/**
  * Mutate gameState into END_GAME if `player` has reached the VP target.
  * Per Phase 4/5 decision, only the current player can trigger victory on their
  * own turn — opponents' score changes (e.g. longest-road transfer) don't end
@@ -431,6 +475,7 @@ function checkVictory(gameState, player) {
     if (effectiveScore(player) < target) return null;
     gameState.phase = PHASES.END_GAME;
     gameState.winnerId = player.id;
+    gameState.endGameStats = computeFinalStats(gameState);
     return `{{vp}} ${player.name} 达到 ${target} 分，赢得游戏!`;
 }
 
@@ -946,6 +991,16 @@ class CatanEngine {
             longestRoad: { holderId: null, length: 0 },
             largestArmy: { holderId: null, count: 0 },
             settings: { redTokensNotAdjacent },
+            // ── Game stats (Phase 9.5) ────────────────────────────────────
+            // Recorded throughout the game and surfaced at END_GAME via
+            // `endGameStats` (computed by checkVictory).
+            stats: {
+                diceRolls: [],                                    // [{ d1, d2, total }]
+                production: Object.fromEntries(                   // pid → resource bag
+                    players.map(p => [p.playerId, emptyResourceBag()])
+                ),
+            },
+            endGameStats: null,
             players: players.map((p, idx) => ({
                 id:             p.playerId,
                 name:           p.name,
@@ -985,6 +1040,11 @@ class CatanEngine {
         // Top-level deck redaction.
         out.devDeckRemaining = gameState.devDeck?.length || 0;
         delete out.devDeck;
+
+        // Mid-game running stats (dice history + per-player production) are
+        // engine-only bookkeeping. Players see the consolidated `endGameStats`
+        // when the game ends — no need to leak running totals mid-game.
+        delete out.stats;
 
         // Per-player redaction.
         out.players = gameState.players.map(p => {

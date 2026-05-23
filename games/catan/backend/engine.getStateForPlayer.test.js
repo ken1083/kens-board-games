@@ -139,6 +139,23 @@ describe('getStateForPlayer · pendingTrade visibility', () => {
     });
 });
 
+describe('getStateForPlayer · stats redaction', () => {
+    it('drops running stats (diceRolls + production) from the broadcast', () => {
+        const s = makeState();
+        s.stats.diceRolls = [{ d1: 1, d2: 1, total: 2 }];
+        s.stats.production.p1 = { WOOD: 5, BRICK: 0, SHEEP: 0, WHEAT: 0, ORE: 0 };
+        const view = engine.getStateForPlayer(s, 'p0');
+        expect(view.stats).toBeUndefined();
+    });
+
+    it('endGameStats (set on victory) is left intact', () => {
+        const s = makeState();
+        s.endGameStats = { diceCounts: { 8: 1 }, production: {}, vpBreakdown: {} };
+        const view = engine.getStateForPlayer(s, 'p0');
+        expect(view.endGameStats).toEqual(s.endGameStats);
+    });
+});
+
 describe('getStateForPlayer · spectator view', () => {
     it('null viewerId redacts every player', () => {
         const s = makeState();

@@ -31,6 +31,7 @@ import DiscardModal from './components/hud/DiscardModal.jsx';
 import StealPicker from './components/hud/StealPicker.jsx';
 import TradeModal from './components/hud/TradeModal.jsx';
 import ResourcePickerModal from './components/hud/ResourcePickerModal.jsx';
+import EndGameStats from './components/hud/EndGameStats.jsx';
 import RobberDragLayer from './components/RobberDragLayer.jsx';
 import { TERRAINS, PHASES, DEV_CARDS, ACTIONS } from '../shared/constants.js';
 import { rules } from '../shared/rules.js';
@@ -183,6 +184,9 @@ export default function Board({ gameDef, initialRoomData, initialGameState, onBa
     const [buildMode, setBuildMode] = useState(null);
     const [tradeOpen, setTradeOpen] = useState(false);
     const [devPrompt, setDevPrompt] = useState(null);
+    // End-game stats overlay — dismissible so players can inspect the final
+    // board behind it; toggled back on via the floating "view results" button.
+    const [endStatsDismissed, setEndStatsDismissed] = useState(false);
 
     // ── Setup-phase override ──
     // During SETUP_ROUND_1 / SETUP_ROUND_2 the engine dictates the next move
@@ -425,6 +429,29 @@ export default function Board({ gameDef, initialRoomData, initialGameState, onBa
                             onPick={handleResourcePick}
                             onCancel={() => setDevPrompt(null)}
                         />
+                    )}
+
+                    {/* End-game stats overlay (dismissible + re-openable) */}
+                    {mergedState.phase === PHASES.END_GAME && !endStatsDismissed && (
+                        <EndGameStats
+                            gameState={mergedState}
+                            onClose={() => setEndStatsDismissed(true)}
+                        />
+                    )}
+                    {mergedState.phase === PHASES.END_GAME && endStatsDismissed && (
+                        <button
+                            type="button"
+                            onClick={() => setEndStatsDismissed(false)}
+                            style={{
+                                position: 'absolute', top: 56, right: 16, zIndex: 50,
+                                padding: '8px 14px',
+                                background: '#1f1b15', color: '#fbf6e9',
+                                borderRadius: 24, fontSize: 11, fontWeight: 700, letterSpacing: 0.6,
+                                textTransform: 'uppercase', cursor: 'pointer',
+                                boxShadow: '0 4px 16px rgba(0,0,0,0.35)',
+                                border: 'none', fontFamily: 'inherit',
+                            }}
+                        >查看战绩</button>
                     )}
                 </div>
             </div>{/* end flex-column (nav + canvas) */}
