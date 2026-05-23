@@ -9,6 +9,7 @@ import {
 } from '../shared/placementRules.js';
 import { hexesAtVertex, vertexKey } from '../shared/hexGeometry.js';
 import { updateLongestRoad } from './longestRoad.js';
+import { updateLargestArmy } from './largestArmy.js';
 
 // ─── Initial-state helpers ───────────────────────────────────────────────
 
@@ -359,12 +360,12 @@ function handleMoveRobber(gameState, current, payload, { rng }) {
     const messages = [`{{robber}} ${current.name} 把强盗移到 ${TERRAIN_LABEL[targetHex.terrain] || ''}`];
 
     if (candidates.length === 0) {
-        gameState.phase = PHASES.MAIN_PHASE;
+        popPhaseOrMain(gameState);
         return { success: true, chatMessages: messages };
     }
     if (candidates.length === 1) {
         stealOneCard(current, candidates[0], rng);
-        gameState.phase = PHASES.MAIN_PHASE;
+        popPhaseOrMain(gameState);
         messages.push(`{{robber}} ${current.name} 从 ${candidates[0].name} 偷取 1 张资源`);
         return { success: true, chatMessages: messages };
     }
@@ -384,7 +385,7 @@ function handleStealFrom(gameState, current, payload, { rng }) {
     }
     stealOneCard(current, victim, rng);
     delete gameState.pendingSteal;
-    gameState.phase = PHASES.MAIN_PHASE;
+    popPhaseOrMain(gameState);
     return {
         success: true,
         chatMessages: [`{{robber}} ${current.name} 从 ${victim.name} 偷取 1 张资源`],
@@ -410,6 +411,15 @@ function payCost(gameState, player, cost) {
 }
 
 /**
+ * Hidden VP dev cards count toward victory but are kept off `player.score`
+ * so that score stays a public field (Phase 9 will redact devCards directly).
+ */
+function effectiveScore(player) {
+    const vpCards = (player.devCards || []).filter(c => c.type === DEV_CARDS.VP).length;
+    return player.score + vpCards;
+}
+
+/**
  * Mutate gameState into END_GAME if `player` has reached the VP target.
  * Per Phase 4/5 decision, only the current player can trigger victory on their
  * own turn — opponents' score changes (e.g. longest-road transfer) don't end
@@ -418,10 +428,23 @@ function payCost(gameState, player, cost) {
  */
 function checkVictory(gameState, player) {
     const target = getVpToWin(gameState.players.length);
-    if (player.score < target) return null;
+    if (effectiveScore(player) < target) return null;
     gameState.phase = PHASES.END_GAME;
     gameState.winnerId = player.id;
     return `{{vp}} ${player.name} 达到 ${target} 分，赢得游戏!`;
+}
+
+/**
+ * After MOVE_ROBBER / STEAL_FROM resolves, return to the source phase:
+ *   • Knight pushes the source phase (TURN_START or MAIN_PHASE) onto phaseStack.
+ *   • Roll-of-7 pushes nothing → falls back to MAIN_PHASE.
+ */
+function popPhaseOrMain(gameState) {
+    if (gameState.phaseStack && gameState.phaseStack.length > 0) {
+        gameState.phase = gameState.phaseStack.pop();
+    } else {
+        gameState.phase = PHASES.MAIN_PHASE;
+    }
 }
 
 function handleBuildRoad(gameState, current, payload) {
@@ -430,19 +453,31 @@ function handleBuildRoad(gameState, current, payload) {
         return { error: ERRORS.INVALID_ROAD_SPOT };
     }
     if (current.piecesLeft.ROAD <= 0) return { error: ERRORS.OUT_OF_PIECES };
-    if (!canAfford(current, BUILD_COSTS.ROAD)) return { error: ERRORS.INSUFFICIENT_RESOURCES };
+    const isFree = gameState.phase === PHASES.ROAD_BUILDING;
+    if (!isFree && !canAfford(current, BUILD_COSTS.ROAD)) {
+        return { error: ERRORS.INSUFFICIENT_RESOURCES };
+    }
     if (!canPlaceRoad(gameState, current.color, q, r, edge)) {
         return { error: ERRORS.INVALID_ROAD_SPOT };
     }
 
-    payCost(gameState, current, BUILD_COSTS.ROAD);
+    if (!isFree) payCost(gameState, current, BUILD_COSTS.ROAD);
     gameState.roads.push({ q, r, edge, color: current.color });
     current.piecesLeft.ROAD -= 1;
 
-    const messages = [`{{road}} ${current.name} 建造了道路`];
+    const messages = [`{{road}} ${current.name} ${isFree ? '免费放置' : '建造'}了道路`];
     messages.push(...updateLongestRoad(gameState));
     const winMsg = checkVictory(gameState, current);
     if (winMsg) messages.push(winMsg);
+
+    if (isFree) {
+        gameState.pendingRoadBuilding.roadsLeft -= 1;
+        if (gameState.pendingRoadBuilding.roadsLeft <= 0 || current.piecesLeft.ROAD <= 0) {
+            delete gameState.pendingRoadBuilding;
+            // popPhaseOrMain is safe — phaseStack was pushed on card play.
+            popPhaseOrMain(gameState);
+        }
+    }
     return { success: true, chatMessages: messages };
 }
 
@@ -499,12 +534,178 @@ function handleBuildCity(gameState, current, payload) {
     return { success: true, chatMessages: messages };
 }
 
+// ─── Dev card handlers (Phase 7) ─────────────────────────────────────────
+
+const DEV_CARD_LABEL = {
+    [DEV_CARDS.KNIGHT]:         '骑士',
+    [DEV_CARDS.ROAD_BUILDING]:  '修路',
+    [DEV_CARDS.YEAR_OF_PLENTY]: '丰收',
+    [DEV_CARDS.MONOPOLY]:       '垄断',
+    [DEV_CARDS.VP]:             '胜利点',
+};
+
+function handleBuyDevCard(gameState, current) {
+    if (!gameState.devDeck || gameState.devDeck.length === 0) {
+        return { error: ERRORS.NO_DEV_CARDS_LEFT };
+    }
+    if (!canAfford(current, BUILD_COSTS.DEV_CARD)) {
+        return { error: ERRORS.INSUFFICIENT_RESOURCES };
+    }
+    payCost(gameState, current, BUILD_COSTS.DEV_CARD);
+    const type = gameState.devDeck.shift();
+    current.devCards.push({ type, boughtThisTurn: true });
+
+    const messages = [`{{dice}} ${current.name} 买了一张发展卡`];
+    // VP cards count toward victory immediately on purchase — check.
+    if (type === DEV_CARDS.VP) {
+        const winMsg = checkVictory(gameState, current);
+        if (winMsg) messages.push(winMsg);
+    }
+    return { success: true, chatMessages: messages };
+}
+
+/**
+ * Find the first card of `type` in player's devCards that is NOT boughtThisTurn.
+ * Returns its index or -1.
+ */
+function findPlayableCard(player, type) {
+    return player.devCards.findIndex(c => c.type === type && !c.boughtThisTurn);
+}
+
+function handlePlayDevCard(gameState, current, payload, { rng }) {
+    const { cardType } = payload || {};
+    if (!cardType || !DEV_CARDS[cardType]) {
+        return { error: ERRORS.INVALID_DEV_CARD_PLAY };
+    }
+    // VP cards are never "played" — they auto-count at victory.
+    if (cardType === DEV_CARDS.VP) return { error: ERRORS.INVALID_DEV_CARD_PLAY };
+
+    // 1 non-VP per turn — enforced by turnFlags.devCardPlayed.
+    if (gameState.turnFlags?.devCardPlayed) return { error: ERRORS.CANT_PLAY_DEV_CARD };
+
+    // Phase-specific: KNIGHT can play in TURN_START or MAIN_PHASE; others only in MAIN_PHASE.
+    if (cardType !== DEV_CARDS.KNIGHT && gameState.phase !== PHASES.MAIN_PHASE) {
+        return { error: ERRORS.WRONG_PHASE };
+    }
+
+    const idx = findPlayableCard(current, cardType);
+    if (idx < 0) return { error: ERRORS.CANT_PLAY_DEV_CARD };
+
+    // Sub-dispatch by card type. Each sub-handler returns
+    // { error } | { success: true, chatMessages: [...] }
+    let result;
+    if (cardType === DEV_CARDS.KNIGHT) {
+        result = playKnight(gameState, current);
+    } else if (cardType === DEV_CARDS.ROAD_BUILDING) {
+        result = playRoadBuilding(gameState, current);
+    } else if (cardType === DEV_CARDS.YEAR_OF_PLENTY) {
+        result = playYearOfPlenty(gameState, current, payload);
+    } else if (cardType === DEV_CARDS.MONOPOLY) {
+        result = playMonopoly(gameState, current, payload);
+    } else {
+        return { error: ERRORS.INVALID_DEV_CARD_PLAY };
+    }
+    if (result.error) return result;
+
+    // Consume the card + mark flag. (Errors above don't consume the card.)
+    current.devCards.splice(idx, 1);
+    current.playedDevCards.push(cardType);
+    gameState.turnFlags.devCardPlayed = true;
+
+    return result;
+}
+
+function playKnight(gameState, current) {
+    // Push the source phase so MOVE_ROBBER returns here when done.
+    gameState.phaseStack = gameState.phaseStack || [];
+    gameState.phaseStack.push(gameState.phase);
+    gameState.phase = PHASES.MOVE_ROBBER;
+    current.knightsPlayed = (current.knightsPlayed || 0) + 1;
+
+    const messages = [`{{knight}} ${current.name} 出了一张骑士卡`];
+    messages.push(...updateLargestArmy(gameState));
+    // Largest army may have just bumped the player's score → re-check victory.
+    // Note: victory triggers from largest army are allowed on the player's own turn.
+    const winMsg = checkVictory(gameState, current);
+    if (winMsg) messages.push(winMsg);
+    return { success: true, chatMessages: messages };
+}
+
+function playRoadBuilding(gameState, current) {
+    // If the player has 0 roads left in stock, the card is wasted — still consumed.
+    if (current.piecesLeft.ROAD <= 0) {
+        return {
+            success: true,
+            chatMessages: [`{{road}} ${current.name} 出了修路卡，但没有道路可放`],
+        };
+    }
+    gameState.phaseStack = gameState.phaseStack || [];
+    gameState.phaseStack.push(gameState.phase);
+    gameState.phase = PHASES.ROAD_BUILDING;
+    gameState.pendingRoadBuilding = { roadsLeft: Math.min(2, current.piecesLeft.ROAD) };
+    return {
+        success: true,
+        chatMessages: [`{{road}} ${current.name} 出了修路卡 — 免费放置 ${gameState.pendingRoadBuilding.roadsLeft} 条道路`],
+    };
+}
+
+function playYearOfPlenty(gameState, current, payload) {
+    const picks = payload?.resources;
+    if (!Array.isArray(picks) || picks.length !== 2) {
+        return { error: ERRORS.INVALID_DEV_CARD_PLAY };
+    }
+    for (const r of picks) {
+        if (!RESOURCES[r]) return { error: ERRORS.INVALID_DEV_CARD_PLAY };
+    }
+    // Check bank can cover both picks combined.
+    const demand = {};
+    for (const r of picks) demand[r] = (demand[r] || 0) + 1;
+    for (const [r, n] of Object.entries(demand)) {
+        if ((gameState.bank[r] || 0) < n) return { error: ERRORS.INSUFFICIENT_RESOURCES };
+    }
+    for (const r of picks) {
+        gameState.bank[r] -= 1;
+        current.resources[r] += 1;
+    }
+    const parts = picks.map(r => `{{${r.toLowerCase()}}}`);
+    return {
+        success: true,
+        chatMessages: [`{{dice}} ${current.name} 出了丰收卡，获得 ${parts.join(' ')}`],
+    };
+}
+
+function playMonopoly(gameState, current, payload) {
+    const res = payload?.resource;
+    if (!res || !RESOURCES[res]) return { error: ERRORS.INVALID_DEV_CARD_PLAY };
+
+    let taken = 0;
+    for (const p of gameState.players) {
+        if (p.id === current.id) continue;
+        const n = p.resources[res] || 0;
+        if (n > 0) {
+            p.resources[res] -= n;
+            current.resources[res] += n;
+            taken += n;
+        }
+    }
+    return {
+        success: true,
+        chatMessages: [`{{robber}} ${current.name} 出了垄断卡，独占 {{${res.toLowerCase()}}}×${taken}`],
+    };
+}
+
 function handleEndTurn(gameState) {
     if (!gameState.turnFlags?.hasRolled) return { error: ERRORS.WRONG_PHASE };
 
+    const current = gameState.players[gameState.currentPlayerIndex];
+    // Cards bought this turn become playable on the player's next turn.
+    if (current) {
+        for (const c of current.devCards) c.boughtThisTurn = false;
+    }
+
     const N = gameState.players.length;
     gameState.currentPlayerIndex = (gameState.currentPlayerIndex + 1) % N;
-    gameState.turnFlags = { hasRolled: false };
+    gameState.turnFlags = { hasRolled: false, devCardPlayed: false };
     // diceRoll intentionally preserved — keep previous roll visible until next ROLL_DICE
     gameState.phase = PHASES.TURN_START;
     delete gameState.pendingSteal;
@@ -552,7 +753,7 @@ class CatanEngine {
             bank: initialBank(),
             devDeck: initialDevDeck(),
             diceRoll: null,
-            turnFlags: { hasRolled: false },
+            turnFlags: { hasRolled: false, devCardPlayed: false },
             longestRoad: { holderId: null, length: 0 },
             largestArmy: { holderId: null, count: 0 },
             settings: { redTokensNotAdjacent },
@@ -636,6 +837,12 @@ class CatanEngine {
         }
         if (action.type === ACTIONS.BUILD_CITY) {
             return handleBuildCity(gameState, current, action.payload);
+        }
+        if (action.type === ACTIONS.BUY_DEV_CARD) {
+            return handleBuyDevCard(gameState, current);
+        }
+        if (action.type === ACTIONS.PLAY_DEV_CARD) {
+            return handlePlayDevCard(gameState, current, action.payload, { rng });
         }
         if (action.type === ACTIONS.END_TURN) {
             return handleEndTurn(gameState);

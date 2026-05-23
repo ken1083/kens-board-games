@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import engine from './engine.js';
-import { PHASES, ACTIONS, ERRORS } from '../shared/constants.js';
+import { PHASES, ACTIONS, ERRORS, DEV_CARDS } from '../shared/constants.js';
 
 const FOUR_PLAYERS = [
     { playerId: 'p0', name: 'Alice' },
@@ -801,6 +801,375 @@ describe('Phase 5 · setup decrements piecesLeft', () => {
             type: ACTIONS.PLACE_ROAD, payload: { q: 0, r: 0, edge: 0 },
         });
         expect(s.players[0].piecesLeft).toEqual({ ROAD: 14, SETTLEMENT: 4, CITY: 4 });
+    });
+});
+
+// ─── Phase 7: dev cards ──────────────────────────────────────────────────
+
+describe('Phase 7 · BUY_DEV_CARD', () => {
+    it('happy path: deducts cost, draws top card with boughtThisTurn=true', () => {
+        const s = mainPhaseState();
+        s.players[0].resources = { WOOD: 0, BRICK: 0, SHEEP: 1, WHEAT: 1, ORE: 1 };
+        s.devDeck = [DEV_CARDS.KNIGHT, DEV_CARDS.MONOPOLY];
+        const res = engine.processAction(s, 'p0', { type: ACTIONS.BUY_DEV_CARD });
+        expect(res.success).toBe(true);
+        expect(s.players[0].devCards).toEqual([{ type: 'KNIGHT', boughtThisTurn: true }]);
+        expect(s.devDeck).toEqual([DEV_CARDS.MONOPOLY]);
+        expect(s.players[0].resources).toMatchObject({ SHEEP: 0, WHEAT: 0, ORE: 0 });
+    });
+
+    it('empty deck → NO_DEV_CARDS_LEFT', () => {
+        const s = mainPhaseState();
+        s.players[0].resources = { WOOD: 0, BRICK: 0, SHEEP: 1, WHEAT: 1, ORE: 1 };
+        s.devDeck = [];
+        const res = engine.processAction(s, 'p0', { type: ACTIONS.BUY_DEV_CARD });
+        expect(res.error).toBe(ERRORS.NO_DEV_CARDS_LEFT);
+    });
+
+    it('insufficient resources → INSUFFICIENT_RESOURCES', () => {
+        const s = mainPhaseState();
+        s.players[0].resources = { WOOD: 0, BRICK: 0, SHEEP: 1, WHEAT: 1, ORE: 0 };
+        const res = engine.processAction(s, 'p0', { type: ACTIONS.BUY_DEV_CARD });
+        expect(res.error).toBe(ERRORS.INSUFFICIENT_RESOURCES);
+    });
+
+    it('buying a VP card that completes victory triggers END_GAME', () => {
+        const s = mainPhaseState();
+        s.players[0].score = 9;
+        s.players[0].resources = { WOOD: 0, BRICK: 0, SHEEP: 1, WHEAT: 1, ORE: 1 };
+        s.devDeck = [DEV_CARDS.VP];
+        const res = engine.processAction(s, 'p0', { type: ACTIONS.BUY_DEV_CARD });
+        expect(res.success).toBe(true);
+        expect(s.phase).toBe(PHASES.END_GAME);
+        expect(s.winnerId).toBe('p0');
+    });
+});
+
+describe('Phase 7 · PLAY_DEV_CARD validation', () => {
+    it("VP card cannot be played → INVALID_DEV_CARD_PLAY", () => {
+        const s = mainPhaseState();
+        s.players[0].devCards = [{ type: DEV_CARDS.VP, boughtThisTurn: false }];
+        const res = engine.processAction(s, 'p0', {
+            type: ACTIONS.PLAY_DEV_CARD, payload: { cardType: DEV_CARDS.VP },
+        });
+        expect(res.error).toBe(ERRORS.INVALID_DEV_CARD_PLAY);
+    });
+
+    it('card bought this turn cannot be played → CANT_PLAY_DEV_CARD', () => {
+        const s = mainPhaseState();
+        s.players[0].devCards = [{ type: DEV_CARDS.MONOPOLY, boughtThisTurn: true }];
+        const res = engine.processAction(s, 'p0', {
+            type: ACTIONS.PLAY_DEV_CARD, payload: { cardType: DEV_CARDS.MONOPOLY },
+        });
+        expect(res.error).toBe(ERRORS.CANT_PLAY_DEV_CARD);
+    });
+
+    it('only 1 non-VP card per turn → second play CANT_PLAY_DEV_CARD', () => {
+        const s = mainPhaseState();
+        s.players[0].devCards = [
+            { type: DEV_CARDS.MONOPOLY, boughtThisTurn: false },
+            { type: DEV_CARDS.MONOPOLY, boughtThisTurn: false },
+        ];
+        engine.processAction(s, 'p0', {
+            type: ACTIONS.PLAY_DEV_CARD, payload: { cardType: DEV_CARDS.MONOPOLY, resource: 'WOOD' },
+        });
+        const res = engine.processAction(s, 'p0', {
+            type: ACTIONS.PLAY_DEV_CARD, payload: { cardType: DEV_CARDS.MONOPOLY, resource: 'WOOD' },
+        });
+        expect(res.error).toBe(ERRORS.CANT_PLAY_DEV_CARD);
+    });
+
+    it('non-knight in TURN_START → WRONG_PHASE', () => {
+        const s = turnStartState();
+        s.players[0].devCards = [{ type: DEV_CARDS.MONOPOLY, boughtThisTurn: false }];
+        const res = engine.processAction(s, 'p0', {
+            type: ACTIONS.PLAY_DEV_CARD, payload: { cardType: DEV_CARDS.MONOPOLY, resource: 'WOOD' },
+        });
+        expect(res.error).toBe(ERRORS.WRONG_PHASE);
+    });
+
+    it('player does not own the card → CANT_PLAY_DEV_CARD', () => {
+        const s = mainPhaseState();
+        s.players[0].devCards = [];
+        const res = engine.processAction(s, 'p0', {
+            type: ACTIONS.PLAY_DEV_CARD, payload: { cardType: DEV_CARDS.MONOPOLY, resource: 'WOOD' },
+        });
+        expect(res.error).toBe(ERRORS.CANT_PLAY_DEV_CARD);
+    });
+});
+
+describe('Phase 7 · KNIGHT', () => {
+    it('plays from TURN_START → MOVE_ROBBER, phaseStack pushed, knightsPlayed++', () => {
+        const s = turnStartState();
+        s.players[0].devCards = [{ type: DEV_CARDS.KNIGHT, boughtThisTurn: false }];
+        const res = engine.processAction(s, 'p0', {
+            type: ACTIONS.PLAY_DEV_CARD, payload: { cardType: DEV_CARDS.KNIGHT },
+        });
+        expect(res.success).toBe(true);
+        expect(s.phase).toBe(PHASES.MOVE_ROBBER);
+        expect(s.phaseStack).toEqual([PHASES.TURN_START]);
+        expect(s.players[0].knightsPlayed).toBe(1);
+        expect(s.players[0].devCards).toEqual([]);
+    });
+
+    it('after no-candidate robber move, pops back to TURN_START (can still roll)', () => {
+        const s = turnStartState();
+        s.players[0].devCards = [{ type: DEV_CARDS.KNIGHT, boughtThisTurn: false }];
+        engine.processAction(s, 'p0', {
+            type: ACTIONS.PLAY_DEV_CARD, payload: { cardType: DEV_CARDS.KNIGHT },
+        });
+        engine.processAction(s, 'p0', {
+            type: ACTIONS.MOVE_ROBBER, payload: { q: 0, r: 0 },
+        });
+        expect(s.phase).toBe(PHASES.TURN_START);
+        expect(s.phaseStack).toEqual([]);
+    });
+
+    it('after MAIN_PHASE knight + steal, pops back to MAIN_PHASE', () => {
+        const s = mainPhaseState();
+        s.players[0].devCards = [{ type: DEV_CARDS.KNIGHT, boughtThisTurn: false }];
+        s.settlements.push({ q: 0, r: 0, vertex: 0, color: 'blue' });
+        s.players[1].resources = { WOOD: 1, BRICK: 0, SHEEP: 0, WHEAT: 0, ORE: 0 };
+        engine.processAction(s, 'p0', {
+            type: ACTIONS.PLAY_DEV_CARD, payload: { cardType: DEV_CARDS.KNIGHT },
+        });
+        engine.processAction(s, 'p0',
+            { type: ACTIONS.MOVE_ROBBER, payload: { q: 0, r: 0 } },
+            { rng: () => 0 });
+        expect(s.phase).toBe(PHASES.MAIN_PHASE);
+    });
+
+    it('3rd knight awards largest army (+2 VP)', () => {
+        const s = mainPhaseState();
+        s.players[0].knightsPlayed = 2;
+        s.players[0].devCards = [{ type: DEV_CARDS.KNIGHT, boughtThisTurn: false }];
+        const res = engine.processAction(s, 'p0', {
+            type: ACTIONS.PLAY_DEV_CARD, payload: { cardType: DEV_CARDS.KNIGHT },
+        });
+        expect(res.success).toBe(true);
+        expect(s.largestArmy).toEqual({ holderId: 'p0', count: 3 });
+        expect(s.players[0].score).toBe(2);
+        expect(res.chatMessages.some(m => m.includes('最大军团'))).toBe(true);
+    });
+});
+
+describe('Phase 7 · ROAD_BUILDING', () => {
+    it('enters ROAD_BUILDING with roadsLeft=2', () => {
+        const s = mainPhaseState();
+        s.players[0].devCards = [{ type: DEV_CARDS.ROAD_BUILDING, boughtThisTurn: false }];
+        const res = engine.processAction(s, 'p0', {
+            type: ACTIONS.PLAY_DEV_CARD, payload: { cardType: DEV_CARDS.ROAD_BUILDING },
+        });
+        expect(res.success).toBe(true);
+        expect(s.phase).toBe(PHASES.ROAD_BUILDING);
+        expect(s.pendingRoadBuilding.roadsLeft).toBe(2);
+        expect(s.phaseStack).toEqual([PHASES.MAIN_PHASE]);
+    });
+
+    it('BUILD_ROAD in ROAD_BUILDING is free (no resources required)', () => {
+        const s = mainPhaseState();
+        s.settlements.push({ q: 0, r: 0, vertex: 0, color: 'red' });
+        s.players[0].piecesLeft.ROAD = 2;
+        s.players[0].resources = { WOOD: 0, BRICK: 0, SHEEP: 0, WHEAT: 0, ORE: 0 };
+        s.phase = PHASES.ROAD_BUILDING;
+        s.phaseStack = [PHASES.MAIN_PHASE];
+        s.pendingRoadBuilding = { roadsLeft: 2 };
+
+        const res = engine.processAction(s, 'p0', {
+            type: ACTIONS.BUILD_ROAD, payload: { q: 0, r: 0, edge: 0 },
+        });
+        expect(res.success).toBe(true);
+        expect(s.roads).toHaveLength(1);
+        expect(s.players[0].resources).toMatchObject({ WOOD: 0, BRICK: 0 });
+        expect(s.pendingRoadBuilding.roadsLeft).toBe(1);
+        expect(s.phase).toBe(PHASES.ROAD_BUILDING);
+    });
+
+    it('second free road pops back to MAIN_PHASE', () => {
+        const s = mainPhaseState();
+        s.settlements.push({ q: 0, r: 0, vertex: 0, color: 'red' });
+        s.players[0].piecesLeft.ROAD = 2;
+        s.players[0].resources = { WOOD: 0, BRICK: 0, SHEEP: 0, WHEAT: 0, ORE: 0 };
+        s.phase = PHASES.ROAD_BUILDING;
+        s.phaseStack = [PHASES.MAIN_PHASE];
+        s.pendingRoadBuilding = { roadsLeft: 2 };
+
+        engine.processAction(s, 'p0', {
+            type: ACTIONS.BUILD_ROAD, payload: { q: 0, r: 0, edge: 0 },
+        });
+        engine.processAction(s, 'p0', {
+            type: ACTIONS.BUILD_ROAD, payload: { q: 0, r: 0, edge: 5 },
+        });
+        expect(s.phase).toBe(PHASES.MAIN_PHASE);
+        expect(s.pendingRoadBuilding).toBeUndefined();
+        expect(s.roads).toHaveLength(2);
+    });
+
+    it('0 roads in stock → wasted, no phase change', () => {
+        const s = mainPhaseState();
+        s.players[0].piecesLeft.ROAD = 0;
+        s.players[0].devCards = [{ type: DEV_CARDS.ROAD_BUILDING, boughtThisTurn: false }];
+        const res = engine.processAction(s, 'p0', {
+            type: ACTIONS.PLAY_DEV_CARD, payload: { cardType: DEV_CARDS.ROAD_BUILDING },
+        });
+        expect(res.success).toBe(true);
+        expect(s.phase).toBe(PHASES.MAIN_PHASE);
+        expect(s.players[0].devCards).toEqual([]);   // card still consumed
+    });
+});
+
+describe('Phase 7 · YEAR_OF_PLENTY', () => {
+    it('pulls 2 named resources from bank to player', () => {
+        const s = mainPhaseState();
+        s.players[0].devCards = [{ type: DEV_CARDS.YEAR_OF_PLENTY, boughtThisTurn: false }];
+        const startWood = s.bank.WOOD;
+        const startWheat = s.bank.WHEAT;
+        const res = engine.processAction(s, 'p0', {
+            type: ACTIONS.PLAY_DEV_CARD,
+            payload: { cardType: DEV_CARDS.YEAR_OF_PLENTY, resources: ['WOOD', 'WHEAT'] },
+        });
+        expect(res.success).toBe(true);
+        expect(s.players[0].resources.WOOD).toBe(1);
+        expect(s.players[0].resources.WHEAT).toBe(1);
+        expect(s.bank.WOOD).toBe(startWood - 1);
+        expect(s.bank.WHEAT).toBe(startWheat - 1);
+    });
+
+    it('two of the same resource is allowed when bank has both', () => {
+        const s = mainPhaseState();
+        s.players[0].devCards = [{ type: DEV_CARDS.YEAR_OF_PLENTY, boughtThisTurn: false }];
+        const res = engine.processAction(s, 'p0', {
+            type: ACTIONS.PLAY_DEV_CARD,
+            payload: { cardType: DEV_CARDS.YEAR_OF_PLENTY, resources: ['ORE', 'ORE'] },
+        });
+        expect(res.success).toBe(true);
+        expect(s.players[0].resources.ORE).toBe(2);
+    });
+
+    it('bank insufficient → INSUFFICIENT_RESOURCES (card NOT consumed)', () => {
+        const s = mainPhaseState();
+        s.bank.ORE = 1;
+        s.players[0].devCards = [{ type: DEV_CARDS.YEAR_OF_PLENTY, boughtThisTurn: false }];
+        const res = engine.processAction(s, 'p0', {
+            type: ACTIONS.PLAY_DEV_CARD,
+            payload: { cardType: DEV_CARDS.YEAR_OF_PLENTY, resources: ['ORE', 'ORE'] },
+        });
+        expect(res.error).toBe(ERRORS.INSUFFICIENT_RESOURCES);
+        expect(s.players[0].devCards).toHaveLength(1);   // not consumed
+        expect(s.bank.ORE).toBe(1);
+    });
+
+    it('invalid resource → INVALID_DEV_CARD_PLAY', () => {
+        const s = mainPhaseState();
+        s.players[0].devCards = [{ type: DEV_CARDS.YEAR_OF_PLENTY, boughtThisTurn: false }];
+        const res = engine.processAction(s, 'p0', {
+            type: ACTIONS.PLAY_DEV_CARD,
+            payload: { cardType: DEV_CARDS.YEAR_OF_PLENTY, resources: ['GOLD', 'WOOD'] },
+        });
+        expect(res.error).toBe(ERRORS.INVALID_DEV_CARD_PLAY);
+    });
+});
+
+describe('Phase 7 · MONOPOLY', () => {
+    it('takes all of named resource from opponents', () => {
+        const s = mainPhaseState();
+        s.players[0].devCards = [{ type: DEV_CARDS.MONOPOLY, boughtThisTurn: false }];
+        s.players[1].resources = { WOOD: 3, BRICK: 0, SHEEP: 0, WHEAT: 0, ORE: 0 };
+        s.players[2].resources = { WOOD: 1, BRICK: 0, SHEEP: 0, WHEAT: 0, ORE: 0 };
+        const res = engine.processAction(s, 'p0', {
+            type: ACTIONS.PLAY_DEV_CARD,
+            payload: { cardType: DEV_CARDS.MONOPOLY, resource: 'WOOD' },
+        });
+        expect(res.success).toBe(true);
+        expect(s.players[0].resources.WOOD).toBe(4);
+        expect(s.players[1].resources.WOOD).toBe(0);
+        expect(s.players[2].resources.WOOD).toBe(0);
+    });
+
+    it('opponents with 0 of the resource: no-op', () => {
+        const s = mainPhaseState();
+        s.players[0].devCards = [{ type: DEV_CARDS.MONOPOLY, boughtThisTurn: false }];
+        const res = engine.processAction(s, 'p0', {
+            type: ACTIONS.PLAY_DEV_CARD,
+            payload: { cardType: DEV_CARDS.MONOPOLY, resource: 'ORE' },
+        });
+        expect(res.success).toBe(true);
+        expect(s.players[0].resources.ORE).toBe(0);
+    });
+
+    it('invalid resource → INVALID_DEV_CARD_PLAY', () => {
+        const s = mainPhaseState();
+        s.players[0].devCards = [{ type: DEV_CARDS.MONOPOLY, boughtThisTurn: false }];
+        const res = engine.processAction(s, 'p0', {
+            type: ACTIONS.PLAY_DEV_CARD,
+            payload: { cardType: DEV_CARDS.MONOPOLY, resource: 'GOLD' },
+        });
+        expect(res.error).toBe(ERRORS.INVALID_DEV_CARD_PLAY);
+    });
+});
+
+describe('Phase 7 · boughtThisTurn lifecycle', () => {
+    it('END_TURN clears boughtThisTurn flags for the ending player', () => {
+        const s = mainPhaseState();
+        s.players[0].devCards = [{ type: DEV_CARDS.KNIGHT, boughtThisTurn: true }];
+        engine.processAction(s, 'p0', { type: ACTIONS.END_TURN });
+        expect(s.players[0].devCards[0].boughtThisTurn).toBe(false);
+    });
+});
+
+// ─── Largest army unit tests ─────────────────────────────────────────────
+
+import { updateLargestArmy } from './largestArmy.js';
+
+describe('updateLargestArmy', () => {
+    function st(playerCount = 3) {
+        return {
+            largestArmy: { holderId: null, count: 0 },
+            players: Array.from({ length: playerCount }, (_, i) => ({
+                id: `p${i}`, name: `P${i}`, score: 0, knightsPlayed: 0,
+            })),
+        };
+    }
+
+    it('no holder when max knights < 3', () => {
+        const s = st();
+        s.players[0].knightsPlayed = 2;
+        const msgs = updateLargestArmy(s);
+        expect(s.largestArmy.holderId).toBeNull();
+        expect(s.players[0].score).toBe(0);
+        expect(msgs).toEqual([]);
+    });
+
+    it('first to 3 knights gets +2 VP', () => {
+        const s = st();
+        s.players[0].knightsPlayed = 3;
+        const msgs = updateLargestArmy(s);
+        expect(s.largestArmy).toEqual({ holderId: 'p0', count: 3 });
+        expect(s.players[0].score).toBe(2);
+        expect(msgs[0]).toContain('最大军团');
+    });
+
+    it('tied opponent does NOT take — ties keep holder', () => {
+        const s = st();
+        s.largestArmy = { holderId: 'p0', count: 3 };
+        s.players[0].score = 2;
+        s.players[0].knightsPlayed = 3;
+        s.players[1].knightsPlayed = 3;
+        const msgs = updateLargestArmy(s);
+        expect(s.largestArmy.holderId).toBe('p0');
+        expect(msgs).toEqual([]);
+    });
+
+    it('strictly-more opponent takes', () => {
+        const s = st();
+        s.largestArmy = { holderId: 'p0', count: 3 };
+        s.players[0].score = 2;
+        s.players[0].knightsPlayed = 3;
+        s.players[1].knightsPlayed = 4;
+        updateLargestArmy(s);
+        expect(s.largestArmy).toEqual({ holderId: 'p1', count: 4 });
+        expect(s.players[0].score).toBe(0);
+        expect(s.players[1].score).toBe(2);
     });
 });
 
