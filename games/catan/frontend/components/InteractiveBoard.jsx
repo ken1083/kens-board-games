@@ -305,8 +305,8 @@ export default function InteractiveBoard({
     // badges go to roughly ±290 px wide × ±260 px tall). With this tight box,
     // the SVG fills its container as much as preserveAspectRatio allows; the
     // remaining "make the map bigger" lever is the container size in Board.jsx.
-    const halfW = HW * 3.05;
-    const halfH = SIZE * 4.85;
+    const halfW = HW * 3.25;
+    const halfH = SIZE * 5.15;
 
     // For placement-rule lookups, build a normalized state slice.
     const placementState = { settlements, cities, roads };

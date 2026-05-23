@@ -15,8 +15,17 @@ import { getCurrentPlayer } from './hud/playerHelpers.js';
 
 export default function RobberDragLayer({ gameState, currentPlayerId, sendAction, svgRef }) {
     const active = gameState?.phase === PHASES.MOVE_ROBBER
-        && getCurrentPlayer(gameState)?.id === currentPlayerId;
+        && getCurrentPlayer(gameState)?.id === currentPlayerId
+        && !gameState?.pendingSteal;
     const [drag, setDrag] = useState(null);
+    // After mouseup, we stage a `pending` hex and wait for the user to click
+    // "确认放置" before dispatching MOVE_ROBBER — prevents slip-drops.
+    const [pending, setPending] = useState(null);
+
+    // Clear any stale pending state when phase changes away from MOVE_ROBBER.
+    useEffect(() => {
+        if (!active) setPending(null);
+    }, [active]);
 
     useEffect(() => {
         if (!active) return undefined;
@@ -32,7 +41,7 @@ export default function RobberDragLayer({ gameState, currentPlayerId, sendAction
             const target = findHexAtScreen(svgRef?.current, gameState.map || [], e.clientX, e.clientY);
             if (target
                 && !(target.q === gameState.robberHex?.q && target.r === gameState.robberHex?.r)) {
-                sendAction(ACTIONS.MOVE_ROBBER, { q: target.q, r: target.r });
+                setPending({ q: target.q, r: target.r });
             }
             setDrag(null);
         };
@@ -42,9 +51,16 @@ export default function RobberDragLayer({ gameState, currentPlayerId, sendAction
             window.removeEventListener('mousemove', onMove);
             window.removeEventListener('mouseup', onUp);
         };
-    }, [active, drag, gameState?.robberHex, gameState?.map, sendAction, svgRef]);
+    }, [active, drag, gameState?.robberHex, gameState?.map, svgRef]);
 
     if (!active) return null;
+
+    const confirmPlacement = () => {
+        if (!pending) return;
+        sendAction(ACTIONS.MOVE_ROBBER, { q: pending.q, r: pending.r });
+        setPending(null);
+    };
+    const cancelPlacement = () => setPending(null);
 
     return (
         <div style={{
@@ -60,14 +76,25 @@ export default function RobberDragLayer({ gameState, currentPlayerId, sendAction
                 boxShadow: '0 4px 16px rgba(0,0,0,0.35)',
                 fontFamily: '"Helvetica Neue", Helvetica, Arial, sans-serif',
             }}>
-                拖动强盗到新的位置
+                {pending ? '确认强盗的新位置？' : '拖动强盗到新的位置'}
             </div>
 
-            <RobberHandle
-                gameState={gameState}
-                svgRef={svgRef}
-                onPick={pt => setDrag(pt)}
-            />
+            {!pending && (
+                <RobberHandle
+                    gameState={gameState}
+                    svgRef={svgRef}
+                    onPick={pt => setDrag(pt)}
+                />
+            )}
+
+            {pending && (
+                <PendingRobberPreview
+                    hex={pending}
+                    svgRef={svgRef}
+                    onConfirm={confirmPlacement}
+                    onCancel={cancelPlacement}
+                />
+            )}
 
             {drag && (
                 <div style={{
@@ -83,6 +110,82 @@ export default function RobberDragLayer({ gameState, currentPlayerId, sendAction
         </div>
     );
 }
+
+/** Robber ghost at the staged hex + 确认/取消 floating buttons. */
+function PendingRobberPreview({ hex, svgRef, onConfirm, onCancel }) {
+    const svg = svgRef?.current?.querySelector?.('svg') || svgRef?.current;
+    if (!svg) return null;
+
+    const { x, y } = hexToPx(hex.q, hex.r);
+    const pt = svg.createSVGPoint();
+    pt.x = x;
+    pt.y = y;
+    let screen;
+    try {
+        const ctm = svg.getScreenCTM();
+        if (!ctm) return null;
+        screen = pt.matrixTransform(ctm);
+    } catch {
+        return null;
+    }
+    if (!screen) return null;
+
+    return (
+        <>
+            {/* Ghost robber at the staged hex */}
+            <div style={{
+                position: 'fixed',
+                left: screen.x - 18, top: screen.y - 22,
+                pointerEvents: 'none', zIndex: 14,
+                filter: 'drop-shadow(0 4px 6px rgba(0,0,0,0.45))',
+            }}>
+                <svg viewBox="-18 -22 36 44" width="36" height="44">
+                    <Robber scale={0.85} />
+                </svg>
+            </div>
+
+            {/* Confirm / cancel buttons just below the ghost */}
+            <div style={{
+                position: 'fixed',
+                left: screen.x, top: screen.y + 28,
+                transform: 'translateX(-50%)',
+                display: 'flex', gap: 6,
+                pointerEvents: 'auto', zIndex: 15,
+                fontFamily: '"Helvetica Neue", Helvetica, Arial, sans-serif',
+            }}>
+                <button
+                    type="button"
+                    onClick={onConfirm}
+                    style={confirmBtnStyle}
+                >确认放置</button>
+                <button
+                    type="button"
+                    onClick={onCancel}
+                    style={cancelBtnStyle}
+                >取消</button>
+            </div>
+        </>
+    );
+}
+
+const confirmBtnStyle = {
+    padding: '6px 12px',
+    background: HUD_PALETTE.accent, color: HUD_PALETTE.cream,
+    border: 'none', borderRadius: 7,
+    fontSize: 11, fontWeight: 700, letterSpacing: 0.4,
+    textTransform: 'uppercase', cursor: 'pointer',
+    boxShadow: '0 2px 0 rgba(0,0,0,0.22)',
+    fontFamily: 'inherit', whiteSpace: 'nowrap',
+};
+
+const cancelBtnStyle = {
+    padding: '6px 12px',
+    background: HUD_PALETTE.cream, color: HUD_PALETTE.ink,
+    border: `1.5px solid ${HUD_PALETTE.rule}`, borderRadius: 7,
+    fontSize: 11, fontWeight: 700, letterSpacing: 0.4,
+    textTransform: 'uppercase', cursor: 'pointer',
+    fontFamily: 'inherit', whiteSpace: 'nowrap',
+};
 
 function RobberHandle({ gameState, svgRef, onPick }) {
     const svg = svgRef?.current?.querySelector?.('svg') || svgRef?.current;

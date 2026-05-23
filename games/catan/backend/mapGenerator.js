@@ -23,16 +23,19 @@ for (let q = -2; q <= 2; q++) {
 
 // ─── Port slots (9 fixed positions on the outer sea ring) ────────────────
 
+// Official Catan port positions: 9 ports on the outer sea ring (radius 3),
+// every other sea-hex going clockwise. `edge` is the side of the sea hex that
+// faces the adjacent land hex — its two vertices are the dock mooring points.
 const PORT_SLOTS = [
-    { q: 1, r: -3, edge: 2 },
-    { q: 3, r: -3, edge: 3 },
-    { q: 3, r: -1, edge: 4 },
-    { q: 3, r: 0, edge: 4 },
-    { q: 2, r: 1, edge: 4 },
-    { q: 1, r: 2, edge: 4 },
-    { q: -1, r: 3, edge: 5 },
-    { q: -3, r: 2, edge: 0 },
-    { q: -3, r: 0, edge: 1 },
+    { q:  1, r: -3, edge: 2 },   // N
+    { q:  3, r: -3, edge: 3 },   // NE
+    { q:  3, r: -1, edge: 4 },   // E
+    { q:  2, r:  1, edge: 4 },   // SE
+    { q:  0, r:  3, edge: 5 },   // S
+    { q: -2, r:  3, edge: 0 },   // SSW (one corner right of the prior -2,3 slot)
+    { q: -3, r:  2, edge: 0 },   // SW
+    { q: -3, r:  0, edge: 1 },   // W
+    { q: -1, r: -2, edge: 2 },   // NW
 ];
 
 // ─── Tile + token + port distributions ───────────────────────────────────
