@@ -511,6 +511,250 @@ describe('Phase 4 · END_TURN', () => {
     });
 });
 
+// ─── Phase 5: build (road / settlement / city) ───────────────────────────
+
+function mainPhaseState() {
+    const s = turnStartState();
+    s.phase = PHASES.MAIN_PHASE;
+    s.currentPlayerIndex = 0;
+    s.turnFlags = { hasRolled: true };
+    return s;
+}
+
+/** Player 0 has a settlement at (0,0,v0) and a road at (0,0,e0) → v0-v1. */
+function withStarterPiece(s) {
+    s.settlements.push({ q: 0, r: 0, vertex: 0, color: 'red' });
+    s.roads.push({ q: 0, r: 0, edge: 0, color: 'red' });
+    return s;
+}
+
+describe('Phase 5 · BUILD_ROAD', () => {
+    it('happy path: deducts cost + stock, returns to bank, emits chat', () => {
+        const s = withStarterPiece(mainPhaseState());
+        s.players[0].resources = { WOOD: 1, BRICK: 1, SHEEP: 0, WHEAT: 0, ORE: 0 };
+        const startStock = s.players[0].piecesLeft.ROAD;
+        const startBankWood = s.bank.WOOD;
+
+        // Road at (0,0,e5) → endpoints v5,v0 — touches the existing settlement.
+        const res = engine.processAction(s, 'p0', {
+            type: ACTIONS.BUILD_ROAD, payload: { q: 0, r: 0, edge: 5 },
+        });
+        expect(res.success).toBe(true);
+        expect(s.roads).toHaveLength(2);
+        expect(s.players[0].resources.WOOD).toBe(0);
+        expect(s.players[0].resources.BRICK).toBe(0);
+        expect(s.players[0].piecesLeft.ROAD).toBe(startStock - 1);
+        expect(s.bank.WOOD).toBe(startBankWood + 1);
+        expect(res.chatMessages).toEqual(['{{road}} Alice 建造了道路']);
+    });
+
+    it('insufficient resources → INSUFFICIENT_RESOURCES (resources untouched)', () => {
+        const s = withStarterPiece(mainPhaseState());
+        s.players[0].resources = { WOOD: 0, BRICK: 0, SHEEP: 0, WHEAT: 0, ORE: 0 };
+        const res = engine.processAction(s, 'p0', {
+            type: ACTIONS.BUILD_ROAD, payload: { q: 0, r: 0, edge: 5 },
+        });
+        expect(res.error).toBe(ERRORS.INSUFFICIENT_RESOURCES);
+        expect(s.roads).toHaveLength(1);
+    });
+
+    it('out of road pieces → OUT_OF_PIECES', () => {
+        const s = withStarterPiece(mainPhaseState());
+        s.players[0].resources = { WOOD: 1, BRICK: 1, SHEEP: 0, WHEAT: 0, ORE: 0 };
+        s.players[0].piecesLeft.ROAD = 0;
+        const res = engine.processAction(s, 'p0', {
+            type: ACTIONS.BUILD_ROAD, payload: { q: 0, r: 0, edge: 5 },
+        });
+        expect(res.error).toBe(ERRORS.OUT_OF_PIECES);
+    });
+
+    it('disconnected edge → INVALID_ROAD_SPOT', () => {
+        const s = withStarterPiece(mainPhaseState());
+        s.players[0].resources = { WOOD: 1, BRICK: 1, SHEEP: 0, WHEAT: 0, ORE: 0 };
+        // Edge (0,0,3) endpoints v3,v4 — far from settlement, no own road touches.
+        const res = engine.processAction(s, 'p0', {
+            type: ACTIONS.BUILD_ROAD, payload: { q: 0, r: 0, edge: 3 },
+        });
+        expect(res.error).toBe(ERRORS.INVALID_ROAD_SPOT);
+    });
+
+    it('malformed payload → INVALID_ROAD_SPOT', () => {
+        const s = mainPhaseState();
+        const res = engine.processAction(s, 'p0', {
+            type: ACTIONS.BUILD_ROAD, payload: {},
+        });
+        expect(res.error).toBe(ERRORS.INVALID_ROAD_SPOT);
+    });
+});
+
+describe('Phase 5 · BUILD_SETTLEMENT', () => {
+    /** Extend from starter to put p0 in position to build a settlement at v2. */
+    function ready(s) {
+        withStarterPiece(s);
+        // Add a second road at e1 (endpoints v1,v2) so v2 has an own road touching.
+        s.roads.push({ q: 0, r: 0, edge: 1, color: 'red' });
+        return s;
+    }
+
+    it('happy path: cost paid, stock decremented, +1 VP, chat', () => {
+        const s = ready(mainPhaseState());
+        s.players[0].resources = { WOOD: 1, BRICK: 1, SHEEP: 1, WHEAT: 1, ORE: 0 };
+        const startStock = s.players[0].piecesLeft.SETTLEMENT;
+
+        const res = engine.processAction(s, 'p0', {
+            type: ACTIONS.BUILD_SETTLEMENT, payload: { q: 0, r: 0, vertex: 2 },
+        });
+        expect(res.success).toBe(true);
+        expect(s.settlements).toHaveLength(2);
+        expect(s.players[0].resources).toMatchObject({ WOOD: 0, BRICK: 0, SHEEP: 0, WHEAT: 0 });
+        expect(s.players[0].piecesLeft.SETTLEMENT).toBe(startStock - 1);
+        expect(s.players[0].score).toBe(1);
+        expect(res.chatMessages).toEqual(['{{settlement}} Alice 建造了村庄']);
+    });
+
+    it('no own road at target vertex → INVALID_SETTLEMENT_SPOT (road rule)', () => {
+        const s = withStarterPiece(mainPhaseState());
+        // Don't add the e1 extension. v2 has no road touching.
+        s.players[0].resources = { WOOD: 1, BRICK: 1, SHEEP: 1, WHEAT: 1, ORE: 0 };
+        const res = engine.processAction(s, 'p0', {
+            type: ACTIONS.BUILD_SETTLEMENT, payload: { q: 0, r: 0, vertex: 2 },
+        });
+        expect(res.error).toBe(ERRORS.INVALID_SETTLEMENT_SPOT);
+    });
+
+    it('distance rule: adjacent to existing building → INVALID_SETTLEMENT_SPOT', () => {
+        const s = withStarterPiece(mainPhaseState());
+        s.players[0].resources = { WOOD: 1, BRICK: 1, SHEEP: 1, WHEAT: 1, ORE: 0 };
+        // v1 is adjacent to v0 (the existing settlement). e0 already touches v1.
+        const res = engine.processAction(s, 'p0', {
+            type: ACTIONS.BUILD_SETTLEMENT, payload: { q: 0, r: 0, vertex: 1 },
+        });
+        expect(res.error).toBe(ERRORS.INVALID_SETTLEMENT_SPOT);
+    });
+
+    it('insufficient resources → INSUFFICIENT_RESOURCES', () => {
+        const s = ready(mainPhaseState());
+        s.players[0].resources = { WOOD: 0, BRICK: 1, SHEEP: 1, WHEAT: 1, ORE: 0 };
+        const res = engine.processAction(s, 'p0', {
+            type: ACTIONS.BUILD_SETTLEMENT, payload: { q: 0, r: 0, vertex: 2 },
+        });
+        expect(res.error).toBe(ERRORS.INSUFFICIENT_RESOURCES);
+    });
+
+    it('out of settlement pieces → OUT_OF_PIECES', () => {
+        const s = ready(mainPhaseState());
+        s.players[0].resources = { WOOD: 1, BRICK: 1, SHEEP: 1, WHEAT: 1, ORE: 0 };
+        s.players[0].piecesLeft.SETTLEMENT = 0;
+        const res = engine.processAction(s, 'p0', {
+            type: ACTIONS.BUILD_SETTLEMENT, payload: { q: 0, r: 0, vertex: 2 },
+        });
+        expect(res.error).toBe(ERRORS.OUT_OF_PIECES);
+    });
+
+    it('triggers victory when score reaches VP target (4P → 10)', () => {
+        const s = ready(mainPhaseState());
+        s.players[0].resources = { WOOD: 1, BRICK: 1, SHEEP: 1, WHEAT: 1, ORE: 0 };
+        s.players[0].score = 9;
+        const res = engine.processAction(s, 'p0', {
+            type: ACTIONS.BUILD_SETTLEMENT, payload: { q: 0, r: 0, vertex: 2 },
+        });
+        expect(res.success).toBe(true);
+        expect(s.phase).toBe(PHASES.END_GAME);
+        expect(s.winnerId).toBe('p0');
+        expect(s.players[0].score).toBe(10);
+        expect(res.chatMessages.some(m => m.includes('赢得游戏'))).toBe(true);
+    });
+});
+
+describe('Phase 5 · BUILD_CITY', () => {
+    it('happy path: removes settlement, adds city, refunds settlement stock, +1 score net', () => {
+        const s = withStarterPiece(mainPhaseState());
+        s.players[0].score = 1;   // settlement gave 1 VP earlier
+        s.players[0].resources = { WOOD: 0, BRICK: 0, SHEEP: 0, WHEAT: 2, ORE: 3 };
+        const startCityStock = s.players[0].piecesLeft.CITY;
+        const startSettleStock = s.players[0].piecesLeft.SETTLEMENT;
+
+        const res = engine.processAction(s, 'p0', {
+            type: ACTIONS.BUILD_CITY, payload: { q: 0, r: 0, vertex: 0 },
+        });
+        expect(res.success).toBe(true);
+        expect(s.settlements).toHaveLength(0);
+        expect(s.cities).toHaveLength(1);
+        expect(s.cities[0]).toMatchObject({ q: 0, r: 0, vertex: 0, color: 'red' });
+        expect(s.players[0].piecesLeft.CITY).toBe(startCityStock - 1);
+        expect(s.players[0].piecesLeft.SETTLEMENT).toBe(startSettleStock + 1);
+        expect(s.players[0].resources).toMatchObject({ WHEAT: 0, ORE: 0 });
+        expect(s.players[0].score).toBe(2);
+        expect(res.chatMessages).toEqual(['{{city}} Alice 升级到城市']);
+    });
+
+    it('no own settlement at target → INVALID_CITY_SPOT', () => {
+        const s = mainPhaseState();
+        s.players[0].resources = { WOOD: 0, BRICK: 0, SHEEP: 0, WHEAT: 2, ORE: 3 };
+        const res = engine.processAction(s, 'p0', {
+            type: ACTIONS.BUILD_CITY, payload: { q: 0, r: 0, vertex: 0 },
+        });
+        expect(res.error).toBe(ERRORS.INVALID_CITY_SPOT);
+    });
+
+    it("cannot upgrade opponent's settlement → INVALID_CITY_SPOT", () => {
+        const s = mainPhaseState();
+        s.settlements.push({ q: 0, r: 0, vertex: 0, color: 'blue' });
+        s.players[0].resources = { WOOD: 0, BRICK: 0, SHEEP: 0, WHEAT: 2, ORE: 3 };
+        const res = engine.processAction(s, 'p0', {
+            type: ACTIONS.BUILD_CITY, payload: { q: 0, r: 0, vertex: 0 },
+        });
+        expect(res.error).toBe(ERRORS.INVALID_CITY_SPOT);
+    });
+
+    it('insufficient resources → INSUFFICIENT_RESOURCES', () => {
+        const s = withStarterPiece(mainPhaseState());
+        s.players[0].resources = { WOOD: 0, BRICK: 0, SHEEP: 0, WHEAT: 1, ORE: 3 };
+        const res = engine.processAction(s, 'p0', {
+            type: ACTIONS.BUILD_CITY, payload: { q: 0, r: 0, vertex: 0 },
+        });
+        expect(res.error).toBe(ERRORS.INSUFFICIENT_RESOURCES);
+    });
+
+    it('out of city pieces → OUT_OF_PIECES', () => {
+        const s = withStarterPiece(mainPhaseState());
+        s.players[0].resources = { WOOD: 0, BRICK: 0, SHEEP: 0, WHEAT: 2, ORE: 3 };
+        s.players[0].piecesLeft.CITY = 0;
+        const res = engine.processAction(s, 'p0', {
+            type: ACTIONS.BUILD_CITY, payload: { q: 0, r: 0, vertex: 0 },
+        });
+        expect(res.error).toBe(ERRORS.OUT_OF_PIECES);
+    });
+
+    it('triggers victory when score reaches target', () => {
+        const s = withStarterPiece(mainPhaseState());
+        s.players[0].score = 9;   // settlement counted as 1; will become 10 with city upgrade
+        s.players[0].resources = { WOOD: 0, BRICK: 0, SHEEP: 0, WHEAT: 2, ORE: 3 };
+        const res = engine.processAction(s, 'p0', {
+            type: ACTIONS.BUILD_CITY, payload: { q: 0, r: 0, vertex: 0 },
+        });
+        expect(res.success).toBe(true);
+        expect(s.phase).toBe(PHASES.END_GAME);
+        expect(s.winnerId).toBe('p0');
+        expect(s.players[0].score).toBe(10);
+    });
+});
+
+describe('Phase 5 · setup decrements piecesLeft', () => {
+    it('placing a setup settlement + road decrements stock by 1 each', () => {
+        const s = engine.initializeGame(FOUR_PLAYERS, {}, { rng: () => 0 });
+        expect(s.players[0].piecesLeft).toEqual({ ROAD: 15, SETTLEMENT: 5, CITY: 4 });
+
+        engine.processAction(s, 'p0', {
+            type: ACTIONS.PLACE_SETTLEMENT, payload: { q: 0, r: 0, vertex: 0 },
+        });
+        engine.processAction(s, 'p0', {
+            type: ACTIONS.PLACE_ROAD, payload: { q: 0, r: 0, edge: 0 },
+        });
+        expect(s.players[0].piecesLeft).toEqual({ ROAD: 14, SETTLEMENT: 4, CITY: 4 });
+    });
+});
+
 describe('Full setup trace (2 players, startPlayerIndex=1)', () => {
     it('ends in TURN_START with the random starter active and snake order respected', () => {
         const TWO_PLAYERS = [

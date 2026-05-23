@@ -1,9 +1,12 @@
 import {
     PHASES, PHASE_ACTIONS, ACTIONS, ERRORS,
     RESOURCES, DEV_CARDS, PLAYER_COLOR_ORDER, TERRAINS,
+    BUILD_COSTS, getVpToWin,
 } from '../shared/constants.js';
 import { generateBoard } from './mapGenerator.js';
-import { canPlaceSettlement, canPlaceSetupRoad } from '../shared/placementRules.js';
+import {
+    canPlaceSettlement, canPlaceSetupRoad, canPlaceRoad, canPlaceCity,
+} from '../shared/placementRules.js';
 import { hexesAtVertex, vertexKey } from '../shared/hexGeometry.js';
 
 // ─── Initial-state helpers ───────────────────────────────────────────────
@@ -97,6 +100,7 @@ function handlePlaceSettlement(gameState, current, payload) {
 
     gameState.settlements.push({ q, r, vertex, color: current.color });
     current.score += 1;
+    current.piecesLeft.SETTLEMENT -= 1;
     gameState.pendingSetupRoad = { q, r, vertex };
 
     const resourcesGained = gameState.phase === PHASES.SETUP_ROUND_2
@@ -147,6 +151,7 @@ function handlePlaceRoad(gameState, current, payload) {
     if (!ok) return { error: ERRORS.INVALID_ROAD_SPOT };
 
     gameState.roads.push({ q, r, edge, color: current.color });
+    current.piecesLeft.ROAD -= 1;
     gameState.pendingSetupRoad = null;
 
     const messages = [`{{road}} ${current.name} 放置了道路`];
@@ -382,6 +387,110 @@ function handleStealFrom(gameState, current, payload, { rng }) {
     };
 }
 
+// ─── Build handlers (Phase 5) ────────────────────────────────────────────
+
+/** True if `player.resources` covers every (res, n) in `cost`. */
+function canAfford(player, cost) {
+    for (const [res, n] of Object.entries(cost)) {
+        if ((player.resources[res] || 0) < n) return false;
+    }
+    return true;
+}
+
+/** Move resources from player → bank. Caller has already checked canAfford. */
+function payCost(gameState, player, cost) {
+    for (const [res, n] of Object.entries(cost)) {
+        player.resources[res] -= n;
+        gameState.bank[res] += n;
+    }
+}
+
+/**
+ * Mutate gameState into END_GAME if `player` has reached the VP target.
+ * Per Phase 4/5 decision, only the current player can trigger victory on their
+ * own turn — opponents' score changes (e.g. longest-road transfer) don't end
+ * the game until that player builds again on their own turn.
+ * Returns the closing chat message, or null if no victory.
+ */
+function checkVictory(gameState, player) {
+    const target = getVpToWin(gameState.players.length);
+    if (player.score < target) return null;
+    gameState.phase = PHASES.END_GAME;
+    gameState.winnerId = player.id;
+    return `{{vp}} ${player.name} 达到 ${target} 分，赢得游戏!`;
+}
+
+function handleBuildRoad(gameState, current, payload) {
+    const { q, r, edge } = payload || {};
+    if (typeof q !== 'number' || typeof r !== 'number' || typeof edge !== 'number') {
+        return { error: ERRORS.INVALID_ROAD_SPOT };
+    }
+    if (current.piecesLeft.ROAD <= 0) return { error: ERRORS.OUT_OF_PIECES };
+    if (!canAfford(current, BUILD_COSTS.ROAD)) return { error: ERRORS.INSUFFICIENT_RESOURCES };
+    if (!canPlaceRoad(gameState, current.color, q, r, edge)) {
+        return { error: ERRORS.INVALID_ROAD_SPOT };
+    }
+
+    payCost(gameState, current, BUILD_COSTS.ROAD);
+    gameState.roads.push({ q, r, edge, color: current.color });
+    current.piecesLeft.ROAD -= 1;
+    return {
+        success: true,
+        chatMessages: [`{{road}} ${current.name} 建造了道路`],
+    };
+}
+
+function handleBuildSettlement(gameState, current, payload) {
+    const { q, r, vertex } = payload || {};
+    if (typeof q !== 'number' || typeof r !== 'number' || typeof vertex !== 'number') {
+        return { error: ERRORS.INVALID_SETTLEMENT_SPOT };
+    }
+    if (current.piecesLeft.SETTLEMENT <= 0) return { error: ERRORS.OUT_OF_PIECES };
+    if (!canAfford(current, BUILD_COSTS.SETTLEMENT)) return { error: ERRORS.INSUFFICIENT_RESOURCES };
+    // Main-phase settlement requires a connected own road — pass ignoreRoadRule: false.
+    if (!canPlaceSettlement(gameState, current.color, q, r, vertex)) {
+        return { error: ERRORS.INVALID_SETTLEMENT_SPOT };
+    }
+
+    payCost(gameState, current, BUILD_COSTS.SETTLEMENT);
+    gameState.settlements.push({ q, r, vertex, color: current.color });
+    current.piecesLeft.SETTLEMENT -= 1;
+    current.score += 1;
+
+    const messages = [`{{settlement}} ${current.name} 建造了村庄`];
+    const winMsg = checkVictory(gameState, current);
+    if (winMsg) messages.push(winMsg);
+    return { success: true, chatMessages: messages };
+}
+
+function handleBuildCity(gameState, current, payload) {
+    const { q, r, vertex } = payload || {};
+    if (typeof q !== 'number' || typeof r !== 'number' || typeof vertex !== 'number') {
+        return { error: ERRORS.INVALID_CITY_SPOT };
+    }
+    if (current.piecesLeft.CITY <= 0) return { error: ERRORS.OUT_OF_PIECES };
+    if (!canAfford(current, BUILD_COSTS.CITY)) return { error: ERRORS.INSUFFICIENT_RESOURCES };
+    if (!canPlaceCity(gameState, current.color, q, r, vertex)) {
+        return { error: ERRORS.INVALID_CITY_SPOT };
+    }
+
+    payCost(gameState, current, BUILD_COSTS.CITY);
+    // Remove the existing settlement (returns to player's stock) and add city.
+    const vk = vertexKey(q, r, vertex);
+    gameState.settlements = gameState.settlements.filter(
+        s => vertexKey(s.q, s.r, s.vertex) !== vk
+    );
+    current.piecesLeft.SETTLEMENT += 1;
+    gameState.cities.push({ q, r, vertex, color: current.color });
+    current.piecesLeft.CITY -= 1;
+    current.score += 1;   // city = 2 VP, settlement was 1 → net +1
+
+    const messages = [`{{city}} ${current.name} 升级到城市`];
+    const winMsg = checkVictory(gameState, current);
+    if (winMsg) messages.push(winMsg);
+    return { success: true, chatMessages: messages };
+}
+
 function handleEndTurn(gameState) {
     if (!gameState.turnFlags?.hasRolled) return { error: ERRORS.WRONG_PHASE };
 
@@ -450,7 +559,9 @@ class CatanEngine {
                 playedDevCards: [],
                 knightsPlayed:  0,
                 ports:          [],
+                piecesLeft:     { ROAD: 15, SETTLEMENT: 5, CITY: 4 },
             })),
+            winnerId: null,
             startPlayerIndex,
             currentPlayerIndex: startPlayerIndex,
             pendingSetupRoad: null,
@@ -508,6 +619,15 @@ class CatanEngine {
         }
         if (action.type === ACTIONS.STEAL_FROM) {
             return handleStealFrom(gameState, current, action.payload, { rng });
+        }
+        if (action.type === ACTIONS.BUILD_ROAD) {
+            return handleBuildRoad(gameState, current, action.payload);
+        }
+        if (action.type === ACTIONS.BUILD_SETTLEMENT) {
+            return handleBuildSettlement(gameState, current, action.payload);
+        }
+        if (action.type === ACTIONS.BUILD_CITY) {
+            return handleBuildCity(gameState, current, action.payload);
         }
         if (action.type === ACTIONS.END_TURN) {
             return handleEndTurn(gameState);
