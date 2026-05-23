@@ -1117,6 +1117,239 @@ describe('Phase 7 · boughtThisTurn lifecycle', () => {
     });
 });
 
+// ─── Phase 8: trade ──────────────────────────────────────────────────────
+
+describe('Phase 8 · TRADE_WITH_BANK', () => {
+    it('default 4:1 trade swaps 4 give for 1 want', () => {
+        const s = mainPhaseState();
+        s.players[0].resources = { WOOD: 4, BRICK: 0, SHEEP: 0, WHEAT: 0, ORE: 0 };
+        const startBankWood = s.bank.WOOD;
+        const startBankBrick = s.bank.BRICK;
+        const res = engine.processAction(s, 'p0', {
+            type: ACTIONS.TRADE_WITH_BANK, payload: { give: 'WOOD', want: 'BRICK' },
+        });
+        expect(res.success).toBe(true);
+        expect(s.players[0].resources.WOOD).toBe(0);
+        expect(s.players[0].resources.BRICK).toBe(1);
+        expect(s.bank.WOOD).toBe(startBankWood + 4);
+        expect(s.bank.BRICK).toBe(startBankBrick - 1);
+    });
+
+    it('3:1 port reduces ratio to 3 for any give resource', () => {
+        const s = mainPhaseState();
+        s.ports = [{ q: 0, r: 0, edge: 0, type: 'THREE_TO_ONE' }];
+        // Port edge (0,0,e0) has endpoints v0 and v1 — give p0 a settlement at v0.
+        s.settlements.push({ q: 0, r: 0, vertex: 0, color: 'red' });
+        s.players[0].resources = { WOOD: 3, BRICK: 0, SHEEP: 0, WHEAT: 0, ORE: 0 };
+        const res = engine.processAction(s, 'p0', {
+            type: ACTIONS.TRADE_WITH_BANK, payload: { give: 'WOOD', want: 'BRICK' },
+        });
+        expect(res.success).toBe(true);
+        expect(s.players[0].resources.WOOD).toBe(0);
+        expect(s.players[0].resources.BRICK).toBe(1);
+    });
+
+    it('2:1 port reduces ratio to 2 only for matching resource', () => {
+        const s = mainPhaseState();
+        s.ports = [{ q: 0, r: 0, edge: 0, type: 'WOOD_PORT' }];
+        s.settlements.push({ q: 0, r: 0, vertex: 0, color: 'red' });
+        s.players[0].resources = { WOOD: 2, BRICK: 0, SHEEP: 0, WHEAT: 0, ORE: 0 };
+        // Wood → 2:1 because matching port
+        const res = engine.processAction(s, 'p0', {
+            type: ACTIONS.TRADE_WITH_BANK, payload: { give: 'WOOD', want: 'BRICK' },
+        });
+        expect(res.success).toBe(true);
+        expect(s.players[0].resources.WOOD).toBe(0);
+        expect(s.players[0].resources.BRICK).toBe(1);
+    });
+
+    it('2:1 port does NOT apply to other resources', () => {
+        const s = mainPhaseState();
+        s.ports = [{ q: 0, r: 0, edge: 0, type: 'WOOD_PORT' }];
+        s.settlements.push({ q: 0, r: 0, vertex: 0, color: 'red' });
+        s.players[0].resources = { WOOD: 0, BRICK: 2, SHEEP: 0, WHEAT: 0, ORE: 0 };
+        const res = engine.processAction(s, 'p0', {
+            type: ACTIONS.TRADE_WITH_BANK, payload: { give: 'BRICK', want: 'WOOD' },
+        });
+        // Player only has 2 brick; needs 4 (default ratio) → INSUFFICIENT_RESOURCES
+        expect(res.error).toBe(ERRORS.INSUFFICIENT_RESOURCES);
+    });
+
+    it('port without an adjacent own building doesn’t apply', () => {
+        const s = mainPhaseState();
+        s.ports = [{ q: 0, r: 0, edge: 0, type: 'THREE_TO_ONE' }];
+        // No settlement on the port edge.
+        s.players[0].resources = { WOOD: 3, BRICK: 0, SHEEP: 0, WHEAT: 0, ORE: 0 };
+        const res = engine.processAction(s, 'p0', {
+            type: ACTIONS.TRADE_WITH_BANK, payload: { give: 'WOOD', want: 'BRICK' },
+        });
+        expect(res.error).toBe(ERRORS.INSUFFICIENT_RESOURCES);
+    });
+
+    it('insufficient resources at default 4:1 → INSUFFICIENT_RESOURCES', () => {
+        const s = mainPhaseState();
+        s.players[0].resources = { WOOD: 3, BRICK: 0, SHEEP: 0, WHEAT: 0, ORE: 0 };
+        const res = engine.processAction(s, 'p0', {
+            type: ACTIONS.TRADE_WITH_BANK, payload: { give: 'WOOD', want: 'BRICK' },
+        });
+        expect(res.error).toBe(ERRORS.INSUFFICIENT_RESOURCES);
+    });
+
+    it('same give and want → INVALID_BANK_TRADE', () => {
+        const s = mainPhaseState();
+        s.players[0].resources = { WOOD: 4, BRICK: 0, SHEEP: 0, WHEAT: 0, ORE: 0 };
+        const res = engine.processAction(s, 'p0', {
+            type: ACTIONS.TRADE_WITH_BANK, payload: { give: 'WOOD', want: 'WOOD' },
+        });
+        expect(res.error).toBe(ERRORS.INVALID_BANK_TRADE);
+    });
+});
+
+describe('Phase 8 · PROPOSE / RESPOND / CANCEL', () => {
+    it('PROPOSE_TRADE sets pendingTrade with proposer + give/want/targets', () => {
+        const s = mainPhaseState();
+        s.players[0].resources = { WOOD: 1, BRICK: 1, SHEEP: 0, WHEAT: 0, ORE: 0 };
+        const res = engine.processAction(s, 'p0', {
+            type: ACTIONS.PROPOSE_TRADE,
+            payload: { give: { WOOD: 1 }, want: { ORE: 2 }, targetIds: ['p1'] },
+        });
+        expect(res.success).toBe(true);
+        expect(s.pendingTrade).toMatchObject({
+            proposerId: 'p0',
+            give: { WOOD: 1 },
+            want: { ORE: 2 },
+            targetIds: ['p1'],
+        });
+    });
+
+    it('broadcast trade (targetIds=null) is accepted', () => {
+        const s = mainPhaseState();
+        s.players[0].resources = { WOOD: 1, BRICK: 0, SHEEP: 0, WHEAT: 0, ORE: 0 };
+        const res = engine.processAction(s, 'p0', {
+            type: ACTIONS.PROPOSE_TRADE,
+            payload: { give: { WOOD: 1 }, want: { ORE: 1 }, targetIds: null },
+        });
+        expect(res.success).toBe(true);
+        expect(s.pendingTrade.targetIds).toBeNull();
+    });
+
+    it('proposer without resources → INSUFFICIENT_RESOURCES', () => {
+        const s = mainPhaseState();
+        s.players[0].resources = { WOOD: 0, BRICK: 0, SHEEP: 0, WHEAT: 0, ORE: 0 };
+        const res = engine.processAction(s, 'p0', {
+            type: ACTIONS.PROPOSE_TRADE,
+            payload: { give: { WOOD: 1 }, want: { ORE: 1 }, targetIds: ['p1'] },
+        });
+        expect(res.error).toBe(ERRORS.INSUFFICIENT_RESOURCES);
+        expect(s.pendingTrade).toBeUndefined();
+    });
+
+    it('empty give or want → INVALID_TRADE', () => {
+        const s = mainPhaseState();
+        s.players[0].resources = { WOOD: 1, BRICK: 0, SHEEP: 0, WHEAT: 0, ORE: 0 };
+        const res = engine.processAction(s, 'p0', {
+            type: ACTIONS.PROPOSE_TRADE,
+            payload: { give: {}, want: { ORE: 1 } },
+        });
+        expect(res.error).toBe(ERRORS.INVALID_TRADE);
+    });
+
+    it('RESPOND_TRADE accept: swaps resources, clears pendingTrade', () => {
+        const s = mainPhaseState();
+        s.players[0].resources = { WOOD: 1, BRICK: 0, SHEEP: 0, WHEAT: 0, ORE: 0 };
+        s.players[1].resources = { WOOD: 0, BRICK: 0, SHEEP: 0, WHEAT: 0, ORE: 2 };
+        s.pendingTrade = {
+            proposerId: 'p0',
+            give: { WOOD: 1 },
+            want: { ORE: 2 },
+            targetIds: ['p1'],
+        };
+        const res = engine.processAction(s, 'p1', {
+            type: ACTIONS.RESPOND_TRADE, payload: { response: 'accept' },
+        });
+        expect(res.success).toBe(true);
+        expect(s.players[0].resources).toMatchObject({ WOOD: 0, ORE: 2 });
+        expect(s.players[1].resources).toMatchObject({ WOOD: 1, ORE: 0 });
+        expect(s.pendingTrade).toBeUndefined();
+    });
+
+    it("responder lacking 'want' resources → INSUFFICIENT_RESOURCES (trade stays)", () => {
+        const s = mainPhaseState();
+        s.players[0].resources = { WOOD: 1, BRICK: 0, SHEEP: 0, WHEAT: 0, ORE: 0 };
+        s.players[1].resources = { WOOD: 0, BRICK: 0, SHEEP: 0, WHEAT: 0, ORE: 0 };
+        s.pendingTrade = { proposerId: 'p0', give: { WOOD: 1 }, want: { ORE: 2 }, targetIds: ['p1'] };
+        const res = engine.processAction(s, 'p1', {
+            type: ACTIONS.RESPOND_TRADE, payload: { response: 'accept' },
+        });
+        expect(res.error).toBe(ERRORS.INSUFFICIENT_RESOURCES);
+        expect(s.pendingTrade).toBeDefined();
+    });
+
+    it('non-target responder → NOT_A_TRADE_TARGET', () => {
+        const s = mainPhaseState();
+        s.players[0].resources = { WOOD: 1, BRICK: 0, SHEEP: 0, WHEAT: 0, ORE: 0 };
+        s.players[2].resources = { WOOD: 0, BRICK: 0, SHEEP: 0, WHEAT: 0, ORE: 2 };
+        s.pendingTrade = { proposerId: 'p0', give: { WOOD: 1 }, want: { ORE: 2 }, targetIds: ['p1'] };
+        const res = engine.processAction(s, 'p2', {
+            type: ACTIONS.RESPOND_TRADE, payload: { response: 'accept' },
+        });
+        expect(res.error).toBe(ERRORS.NOT_A_TRADE_TARGET);
+    });
+
+    it('proposer cannot respond to own trade → NOT_A_TRADE_TARGET', () => {
+        const s = mainPhaseState();
+        s.pendingTrade = { proposerId: 'p0', give: { WOOD: 1 }, want: { ORE: 2 }, targetIds: null };
+        const res = engine.processAction(s, 'p0', {
+            type: ACTIONS.RESPOND_TRADE, payload: { response: 'accept' },
+        });
+        expect(res.error).toBe(ERRORS.NOT_A_TRADE_TARGET);
+    });
+
+    it('reject keeps trade open (proposer cancels manually)', () => {
+        const s = mainPhaseState();
+        s.pendingTrade = { proposerId: 'p0', give: { WOOD: 1 }, want: { ORE: 2 }, targetIds: ['p1'] };
+        const res = engine.processAction(s, 'p1', {
+            type: ACTIONS.RESPOND_TRADE, payload: { response: 'reject' },
+        });
+        expect(res.success).toBe(true);
+        expect(s.pendingTrade).toBeDefined();
+    });
+
+    it('CANCEL_TRADE by proposer clears pendingTrade', () => {
+        const s = mainPhaseState();
+        s.pendingTrade = { proposerId: 'p0', give: { WOOD: 1 }, want: { ORE: 2 }, targetIds: null };
+        const res = engine.processAction(s, 'p0', { type: ACTIONS.CANCEL_TRADE });
+        expect(res.success).toBe(true);
+        expect(s.pendingTrade).toBeUndefined();
+    });
+
+    it('RESPOND_TRADE with no open trade → TRADE_NOT_OPEN', () => {
+        const s = mainPhaseState();
+        const res = engine.processAction(s, 'p1', {
+            type: ACTIONS.RESPOND_TRADE, payload: { response: 'accept' },
+        });
+        expect(res.error).toBe(ERRORS.TRADE_NOT_OPEN);
+    });
+
+    it('END_TURN clears pendingTrade', () => {
+        const s = mainPhaseState();
+        s.pendingTrade = { proposerId: 'p0', give: { WOOD: 1 }, want: { ORE: 2 }, targetIds: null };
+        engine.processAction(s, 'p0', { type: ACTIONS.END_TURN });
+        expect(s.pendingTrade).toBeUndefined();
+    });
+
+    it('PROPOSE_TRADE during WAIT_DISCARD is blocked by pre-gate (WRONG_PHASE)', () => {
+        const s = mainPhaseState();
+        s.phase = PHASES.WAIT_DISCARD;
+        s.players[0].resources = { WOOD: 1, BRICK: 0, SHEEP: 0, WHEAT: 0, ORE: 0 };
+        const res = engine.processAction(s, 'p0', {
+            type: ACTIONS.PROPOSE_TRADE,
+            payload: { give: { WOOD: 1 }, want: { ORE: 2 }, targetIds: ['p1'] },
+        });
+        expect(res.error).toBe(ERRORS.WRONG_PHASE);
+    });
+});
+
 // ─── Largest army unit tests ─────────────────────────────────────────────
 
 import { updateLargestArmy } from './largestArmy.js';

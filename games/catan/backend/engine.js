@@ -7,7 +7,7 @@ import { generateBoard } from './mapGenerator.js';
 import {
     canPlaceSettlement, canPlaceSetupRoad, canPlaceRoad, canPlaceCity,
 } from '../shared/placementRules.js';
-import { hexesAtVertex, vertexKey } from '../shared/hexGeometry.js';
+import { hexesAtVertex, vertexKey, verticesOfEdge } from '../shared/hexGeometry.js';
 import { updateLongestRoad } from './longestRoad.js';
 import { updateLargestArmy } from './largestArmy.js';
 
@@ -694,6 +694,194 @@ function playMonopoly(gameState, current, payload) {
     };
 }
 
+// ─── Trade handlers (Phase 8) ────────────────────────────────────────────
+
+const PORT_TYPE_TO_RESOURCE = {
+    WOOD_PORT:  RESOURCES.WOOD,
+    BRICK_PORT: RESOURCES.BRICK,
+    SHEEP_PORT: RESOURCES.SHEEP,
+    WHEAT_PORT: RESOURCES.WHEAT,
+    ORE_PORT:   RESOURCES.ORE,
+};
+
+/**
+ * Best bank-trade ratio for `player` giving `giveRes`:
+ *   • 2 if the player owns a building at a 2:1 port matching `giveRes`
+ *   • 3 if the player owns a building at any 3:1 generic port
+ *   • 4 otherwise
+ */
+function getBestPortRatio(state, player, giveRes) {
+    let ratio = 4;
+    for (const port of state.ports || []) {
+        const verts = verticesOfEdge(port.q, port.r, port.edge);
+        const ownsPort = verts.some(v => {
+            const vk = vertexKey(v.q, v.r, v.vertex);
+            for (const b of [...state.settlements, ...state.cities]) {
+                if (b.color === player.color && vertexKey(b.q, b.r, b.vertex) === vk) {
+                    return true;
+                }
+            }
+            return false;
+        });
+        if (!ownsPort) continue;
+        if (port.type === 'THREE_TO_ONE') {
+            ratio = Math.min(ratio, 3);
+        } else if (PORT_TYPE_TO_RESOURCE[port.type] === giveRes) {
+            ratio = Math.min(ratio, 2);
+        }
+    }
+    return ratio;
+}
+
+function handleTradeWithBank(gameState, current, payload) {
+    const { give, want } = payload || {};
+    if (!give || !want || !RESOURCES[give] || !RESOURCES[want]) {
+        return { error: ERRORS.INVALID_BANK_TRADE };
+    }
+    if (give === want) return { error: ERRORS.INVALID_BANK_TRADE };
+
+    const ratio = getBestPortRatio(gameState, current, give);
+    if ((current.resources[give] || 0) < ratio) {
+        return { error: ERRORS.INSUFFICIENT_RESOURCES };
+    }
+    if ((gameState.bank[want] || 0) < 1) {
+        return { error: ERRORS.INSUFFICIENT_RESOURCES };
+    }
+    current.resources[give] -= ratio;
+    gameState.bank[give] += ratio;
+    current.resources[want] += 1;
+    gameState.bank[want] -= 1;
+
+    return {
+        success: true,
+        chatMessages: [
+            `{{dice}} ${current.name} 用银行换牌：{{${give.toLowerCase()}}}×${ratio} → {{${want.toLowerCase()}}}×1 (${ratio}:1)`,
+        ],
+    };
+}
+
+// Validate a resource-count bag: non-empty, all RESOURCES keys, positive ints.
+function isValidResBag(bag) {
+    if (!bag || typeof bag !== 'object') return false;
+    const entries = Object.entries(bag);
+    if (entries.length === 0) return false;
+    for (const [res, n] of entries) {
+        if (!RESOURCES[res]) return false;
+        if (!Number.isInteger(n) || n <= 0) return false;
+    }
+    return true;
+}
+function hasAllResources(player, bag) {
+    for (const [res, n] of Object.entries(bag)) {
+        if ((player.resources[res] || 0) < n) return false;
+    }
+    return true;
+}
+function transferBag(from, to, bag) {
+    for (const [res, n] of Object.entries(bag)) {
+        from.resources[res] -= n;
+        to.resources[res]   = (to.resources[res] || 0) + n;
+    }
+}
+function bagToTokens(bag) {
+    return Object.entries(bag)
+        .map(([res, n]) => `{{${res.toLowerCase()}}}×${n}`)
+        .join(' ');
+}
+
+function handleProposeTrade(gameState, current, payload) {
+    const { give, want, targetIds } = payload || {};
+    if (!isValidResBag(give) || !isValidResBag(want)) {
+        return { error: ERRORS.INVALID_TRADE };
+    }
+    if (!hasAllResources(current, give)) {
+        return { error: ERRORS.INSUFFICIENT_RESOURCES };
+    }
+    let validTargets = null;
+    if (targetIds !== null && targetIds !== undefined) {
+        if (!Array.isArray(targetIds) || targetIds.length === 0) {
+            return { error: ERRORS.INVALID_TRADE };
+        }
+        for (const id of targetIds) {
+            if (id === current.id) return { error: ERRORS.INVALID_TRADE };
+            if (!gameState.players.find(p => p.id === id)) return { error: ERRORS.INVALID_TRADE };
+        }
+        validTargets = [...targetIds];
+    }
+    gameState.pendingTrade = {
+        proposerId: current.id,
+        give,
+        want,
+        targetIds: validTargets,   // null = broadcast to all opponents
+    };
+    const targetStr = validTargets
+        ? validTargets.map(id => gameState.players.find(p => p.id === id)?.name).join(',')
+        : '所有玩家';
+    return {
+        success: true,
+        chatMessages: [
+            `${current.name} 提议交易 → ${targetStr}：给出 ${bagToTokens(give)}，换取 ${bagToTokens(want)}`,
+        ],
+    };
+}
+
+function handleRespondTrade(gameState, responder, payload) {
+    const trade = gameState.pendingTrade;
+    if (!trade) return { error: ERRORS.TRADE_NOT_OPEN };
+
+    const { response } = payload || {};
+    if (response !== 'accept' && response !== 'reject') {
+        return { error: ERRORS.INVALID_TRADE };
+    }
+    // Responder must NOT be the proposer.
+    if (responder.id === trade.proposerId) return { error: ERRORS.NOT_A_TRADE_TARGET };
+    // If targeted, responder must be in target list.
+    if (trade.targetIds && !trade.targetIds.includes(responder.id)) {
+        return { error: ERRORS.NOT_A_TRADE_TARGET };
+    }
+
+    if (response === 'reject') {
+        return {
+            success: true,
+            chatMessages: [`${responder.name} 拒绝了交易`],
+        };
+    }
+
+    // accept: both sides must still have the goods.
+    const proposer = gameState.players.find(p => p.id === trade.proposerId);
+    if (!proposer) {
+        delete gameState.pendingTrade;
+        return { error: ERRORS.TRADE_NOT_OPEN };
+    }
+    if (!hasAllResources(proposer, trade.give)) {
+        delete gameState.pendingTrade;
+        return { error: ERRORS.INSUFFICIENT_RESOURCES };
+    }
+    if (!hasAllResources(responder, trade.want)) {
+        return { error: ERRORS.INSUFFICIENT_RESOURCES };
+    }
+    transferBag(proposer, responder, trade.give);
+    transferBag(responder, proposer, trade.want);
+    delete gameState.pendingTrade;
+    return {
+        success: true,
+        chatMessages: [
+            `${proposer.name} ↔ ${responder.name} 交易完成 (${bagToTokens(trade.give)} ↔ ${bagToTokens(trade.want)})`,
+        ],
+    };
+}
+
+function handleCancelTrade(gameState, current) {
+    const trade = gameState.pendingTrade;
+    if (!trade) return { error: ERRORS.TRADE_NOT_OPEN };
+    if (trade.proposerId !== current.id) return { error: ERRORS.NOT_YOUR_TURN };
+    delete gameState.pendingTrade;
+    return {
+        success: true,
+        chatMessages: [`${current.name} 撤回了交易提议`],
+    };
+}
+
 function handleEndTurn(gameState) {
     if (!gameState.turnFlags?.hasRolled) return { error: ERRORS.WRONG_PHASE };
 
@@ -710,6 +898,7 @@ function handleEndTurn(gameState) {
     gameState.phase = PHASES.TURN_START;
     delete gameState.pendingSteal;
     delete gameState.pendingDiscards;
+    delete gameState.pendingTrade;
     const next = gameState.players[gameState.currentPlayerIndex];
     return {
         success: true,
@@ -796,6 +985,14 @@ class CatanEngine {
             return handleDiscardCards(gameState, player, action.payload);
         }
 
+        // RESPOND_TRADE is also out-of-turn — only the proposer is the current
+        // player; responders are opponents who must be allowed to accept/reject.
+        if (action.type === ACTIONS.RESPOND_TRADE) {
+            const responder = gameState.players.find(p => p.id === playerId);
+            if (!responder) return { error: ERRORS.NOT_YOUR_TURN };
+            return handleRespondTrade(gameState, responder, action.payload);
+        }
+
         const current = gameState.players[gameState.currentPlayerIndex];
         if (!current || current.id !== playerId) {
             return { error: ERRORS.NOT_YOUR_TURN };
@@ -843,6 +1040,15 @@ class CatanEngine {
         }
         if (action.type === ACTIONS.PLAY_DEV_CARD) {
             return handlePlayDevCard(gameState, current, action.payload, { rng });
+        }
+        if (action.type === ACTIONS.TRADE_WITH_BANK) {
+            return handleTradeWithBank(gameState, current, action.payload);
+        }
+        if (action.type === ACTIONS.PROPOSE_TRADE) {
+            return handleProposeTrade(gameState, current, action.payload);
+        }
+        if (action.type === ACTIONS.CANCEL_TRADE) {
+            return handleCancelTrade(gameState, current);
         }
         if (action.type === ACTIONS.END_TURN) {
             return handleEndTurn(gameState);
