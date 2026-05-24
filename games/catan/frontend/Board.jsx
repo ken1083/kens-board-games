@@ -52,7 +52,6 @@ export default function Board({ gameDef, initialRoomData, initialGameState, onBa
     // Hub (chat + rules) state
     const [isHubCollapsed, setIsHubCollapsed] = useState(false);
     const [mobileModalOpen, setMobileModalOpen] = useState(false);
-    const [isMobileIntelOpen, setIsMobileIntelOpen] = useState(false);
 
     // Generic action dispatcher matching the existing platform protocol.
     const sendAction = (type, payload = {}) => {
@@ -69,18 +68,21 @@ export default function Board({ gameDef, initialRoomData, initialGameState, onBa
     // board behind it; toggled back on via the floating "view results" button.
     const [endStatsDismissed, setEndStatsDismissed] = useState(false);
 
-    // ── Setup-phase override ──
-    // During SETUP_ROUND_1 / SETUP_ROUND_2 the engine dictates the next move
-    // for the active player — no manual buildMode picking, no main-phase build
-    // buttons. We derive an "effective" buildMode that supersedes the local
-    // one during your setup turn.
+    // ── Engine-driven build mode overrides ──
+    // The engine dictates the next legal placement for the active player during:
+    //   • SETUP_ROUND_1 / 2  — must place settlement then road
+    //   • ROAD_BUILDING      — must place ≤ 2 free roads (Road Building dev card)
+    // These supersede whatever manual buildMode the player may have chosen.
     const youSeatIndex = gameState.players?.findIndex(p => p.id === currentPlayerId) ?? -1;
     const isSetup = gameState.phase === PHASES.SETUP_ROUND_1
                  || gameState.phase === PHASES.SETUP_ROUND_2;
+    const isRoadBuilding = gameState.phase === PHASES.ROAD_BUILDING;
     const isYourTurn = gameState.currentPlayerIndex === youSeatIndex;
     const effectiveBuildMode = (isSetup && isYourTurn)
         ? (gameState.pendingSetupRoad ? 'road-setup' : 'settlement-setup')
-        : buildMode;
+        : (isRoadBuilding && isYourTurn)
+            ? 'road-free'
+            : buildMode;
 
     const handlePlaceSettlement = ({ q, r, vertex }) => {
         if (effectiveBuildMode === 'settlement-setup') {
@@ -99,8 +101,11 @@ export default function Board({ gameDef, initialRoomData, initialGameState, onBa
         if (effectiveBuildMode === 'road-setup') {
             sendAction(ACTIONS.PLACE_ROAD, { q, r, edge });
         } else {
+            // BUILD_ROAD covers both main-phase paid roads and ROAD_BUILDING free roads
+            // — engine reads `phase === ROAD_BUILDING` to skip the cost.
             sendAction(ACTIONS.BUILD_ROAD, { q, r, edge });
-            setBuildMode(null);
+            // Only clear manual buildMode; 'road-free' clears when engine exits ROAD_BUILDING.
+            if (effectiveBuildMode === 'road') setBuildMode(null);
         }
     };
 
@@ -145,8 +150,6 @@ export default function Board({ gameDef, initialRoomData, initialGameState, onBa
                         onEndGame={() => socket.emit('END_GAME')}
                         onRestartGame={() => socket.emit('RESTART_GAME')}
                         onBackToLobby={onBackToLobby}
-                        onToggleIntel={() => setIsMobileIntelOpen(!isMobileIntelOpen)}
-                        isIntelOpen={isMobileIntelOpen}
                     />
                 </div>
 
@@ -211,8 +214,9 @@ export default function Board({ gameDef, initialRoomData, initialGameState, onBa
                             />
                         </div>
 
-                        {/* Build-mode cancel banner */}
-                        {buildMode && (
+                        {/* Build-mode banner — shows manual buildMode (with cancel)
+                            or engine-driven ROAD_BUILDING progress (no cancel). */}
+                        {(buildMode || effectiveBuildMode === 'road-free') && (
                             <div style={{
                                 position: 'absolute', top: 48, left: '50%', transform: 'translateX(-50%)',
                                 padding: '8px 14px',
@@ -221,19 +225,23 @@ export default function Board({ gameDef, initialRoomData, initialGameState, onBa
                                 textTransform: 'uppercase', zIndex: 6,
                                 boxShadow: '0 4px 16px rgba(0,0,0,0.35)',
                             }}>
-                                放置 {buildMode === 'road-free' ? '道路（免费）' : buildMode} —
-                                <button
-                                    type="button"
-                                    onClick={() => setBuildMode(null)}
-                                    style={{
-                                        marginLeft: 10,
-                                        background: 'transparent', color: '#fbf6e9',
-                                        border: '1px solid rgba(255,255,255,0.4)',
-                                        borderRadius: 12, padding: '2px 8px',
-                                        fontSize: 10, fontWeight: 700, cursor: 'pointer',
-                                        fontFamily: 'inherit', letterSpacing: 0.5,
-                                    }}
-                                >取消</button>
+                                {effectiveBuildMode === 'road-free'
+                                    ? `修路卡 — 免费放置 ${gameState.pendingRoadBuilding?.roadsLeft ?? 0} 条道路`
+                                    : `放置 ${buildMode}`}
+                                {buildMode && effectiveBuildMode !== 'road-free' && (
+                                    <button
+                                        type="button"
+                                        onClick={() => setBuildMode(null)}
+                                        style={{
+                                            marginLeft: 10,
+                                            background: 'transparent', color: '#fbf6e9',
+                                            border: '1px solid rgba(255,255,255,0.4)',
+                                            borderRadius: 12, padding: '2px 8px',
+                                            fontSize: 10, fontWeight: 700, cursor: 'pointer',
+                                            fontFamily: 'inherit', letterSpacing: 0.5,
+                                        }}
+                                    >取消</button>
+                                )}
                             </div>
                         )}
 

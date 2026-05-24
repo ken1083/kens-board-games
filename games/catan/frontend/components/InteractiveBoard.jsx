@@ -315,14 +315,14 @@ export default function InteractiveBoard({
 
     const validVertices = useMemo(() => {
         if (buildMode === 'settlement') {
+            // Main-phase settlement: distance rule + must touch own road.
             return allLandVertices(map).filter(v =>
-                canPlaceSettlement(placementState, currentPlayerColor, v.q, v.r, v.vertex, {
-                    ignoreRoadRule: true,
-                })
+                canPlaceSettlement(placementState, currentPlayerColor, v.q, v.r, v.vertex)
             );
         }
         if (buildMode === 'settlement-setup') {
-            // Setup placement: same distance rule, but ignore the road-must-touch rule.
+            // Setup placement: same distance rule, but ignore the road-must-touch rule
+            // (roads come AFTER the settlement in the setup turn order).
             return allLandVertices(map).filter(v =>
                 canPlaceSettlement(placementState, currentPlayerColor, v.q, v.r, v.vertex, {
                     ignoreRoadRule: true,

@@ -229,7 +229,8 @@ function OfferLine({ label, hand }) {
 // ─── Bank trade ──────────────────────────────────────────────────────────
 
 function BankTradeBody({ gameState, you, sendAction }) {
-    const rates = gameState?.bankRates?.[you.id] || DEFAULT_RATES;
+    // Engine surfaces bankRates on the self player slot via getStateForPlayer.
+    const rates = you?.bankRates || DEFAULT_RATES;
     const [giveRes, setGiveRes] = useState(null);
     const [getRes, setGetRes] = useState(null);
     const rate = giveRes ? rates[giveRes] : null;

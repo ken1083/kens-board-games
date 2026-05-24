@@ -16,17 +16,44 @@ import { ResChip } from './ResChip.jsx';
 import { Settlement, City, Road } from '../Pieces.jsx';
 import { AnimatedDie } from '../Dice.jsx';
 import { DEV_META } from '../DevCardChip.jsx';
-import { DEV_CARDS, PHASES, ACTIONS } from '../../../shared/constants.js';
+import { DEV_CARDS, PHASES, ACTIONS, BUILD_COSTS } from '../../../shared/constants.js';
 import { getCurrentPlayer } from './playerHelpers.js';
 
+// Total starting stock — used by PieceCard's "x/MAX" badge.
 const PIECE_LIMITS = { settlement: 5, city: 4, road: 15 };
 
-function piecesLeft(gameState, color) {
-    return {
-        settlement: PIECE_LIMITS.settlement - (gameState?.settlements || []).filter(s => s.color === color).length,
-        city: PIECE_LIMITS.city - (gameState?.cities || []).filter(c => c.color === color).length,
-        road: PIECE_LIMITS.road - (gameState?.roads || []).filter(r => r.color === color).length,
-    };
+const RES_LABEL = { WOOD: '木', BRICK: '砖', SHEEP: '羊', WHEAT: '麦', ORE: '矿' };
+
+function canAffordCost(player, cost) {
+    for (const [res, n] of Object.entries(cost)) {
+        if ((player?.resources?.[res] || 0) < n) return false;
+    }
+    return true;
+}
+
+function costLabel(cost) {
+    return Object.entries(cost).map(([r, n]) => `${n}${RES_LABEL[r] || r}`).join('+');
+}
+
+/**
+ * Reason a build action is currently disabled, or null if it's available.
+ * `kind` is one of 'road' | 'settlement' | 'city' | 'devCard' | 'trade'.
+ */
+function disabledReason({ kind, isYourTurn, phase, you, piecesLeftCount, devDeckLeft }) {
+    if (!isYourTurn) return '不是你的回合';
+    if (phase === PHASES.TURN_START) return '请先掷骰';
+    if (phase !== PHASES.MAIN_PHASE) return '此阶段不能操作';
+    if (kind === 'trade') return null;
+    if (kind === 'devCard') {
+        if (devDeckLeft <= 0) return '发展卡牌堆已空';
+        if (!canAffordCost(you, BUILD_COSTS.DEV_CARD)) return `需要 ${costLabel(BUILD_COSTS.DEV_CARD)}`;
+        return null;
+    }
+    // road / settlement / city
+    if (piecesLeftCount <= 0) return '存货已用完';
+    const cost = BUILD_COSTS[kind.toUpperCase()];
+    if (!canAffordCost(you, cost)) return `需要 ${costLabel(cost)}`;
+    return null;
 }
 
 /** Group dev cards by type → { type, count } */
@@ -58,10 +85,20 @@ export default function BottomDock({
     const isYourTurn = current?.id === you.id;
     const phase = gameState?.phase;
     const p = PLAYER_COLORS[you.color] || PLAYER_COLORS.red;
-    const left = piecesLeft(gameState, you.color);
+    // Piece stock — engine-authoritative.
+    const stock = you.piecesLeft || { ROAD: 0, SETTLEMENT: 0, CITY: 0 };
+    const left = {
+        road: stock.ROAD ?? 0,
+        settlement: stock.SETTLEMENT ?? 0,
+        city: stock.CITY ?? 0,
+    };
     const dice = gameState?.diceRoll || { d1: 1, d2: 1, total: 2, seq: 0 };
     const devGroups = groupDevCards(you.devCards);
     const devDeckLeft = gameState?.devDeckRemaining ?? gameState?.devDeck?.length ?? 0;
+    // Pending-trade badge: any open offer whose target list includes us.
+    const pt = gameState?.pendingTrade;
+    const hasOfferForMe = !!(pt && pt.proposerId !== you.id &&
+        (!pt.targetIds || pt.targetIds.includes(you.id)));
 
     // Drive a shared tumble signal off `dice.seq` (monotonic per roll).
     // Both dice animate together — even when one face lands the same as last roll.
@@ -170,38 +207,59 @@ export default function BottomDock({
             <div style={{ ...colStyle, borderLeft: `1px solid ${HUD_PALETTE.rule}`, paddingLeft: 8 }}>
                 <div style={colLabel}>操作</div>
                 <div style={{ display: 'grid', gridTemplateColumns: 'repeat(5, 1fr)', gap: 2, alignItems: 'center' }}>
-                    <PieceCard
-                        kind="road" label="道路"
-                        color={you.color}
-                        count={left.road} max={PIECE_LIMITS.road}
-                        active={buildMode === 'road'}
-                        disabled={!canMainPhase || left.road <= 0}
-                        onClick={() => togglePiece('road')}
-                    />
-                    <PieceCard
-                        kind="settlement" label="村庄"
-                        color={you.color}
-                        count={left.settlement} max={PIECE_LIMITS.settlement}
-                        active={buildMode === 'settlement'}
-                        disabled={!canMainPhase || left.settlement <= 0}
-                        onClick={() => togglePiece('settlement')}
-                    />
-                    <PieceCard
-                        kind="city" label="城市"
-                        color={you.color}
-                        count={left.city} max={PIECE_LIMITS.city}
-                        active={buildMode === 'city'}
-                        disabled={!canMainPhase || left.city <= 0}
-                        onClick={() => togglePiece('city')}
-                    />
-                    <DevBuyCard
-                        disabled={!canMainPhase || devDeckLeft <= 0}
-                        onClick={() => onBuyDevCard?.()}
-                    />
-                    <TradeCard
-                        disabled={!canMainPhase}
-                        onClick={() => onOpenTrade?.()}
-                    />
+                    {(() => {
+                        const reasonFor = (kind, count) => disabledReason({
+                            kind, isYourTurn, phase, you,
+                            piecesLeftCount: count, devDeckLeft,
+                        });
+                        const roadReason = reasonFor('road', left.road);
+                        const settReason = reasonFor('settlement', left.settlement);
+                        const cityReason = reasonFor('city', left.city);
+                        const devBuyReason = reasonFor('devCard');
+                        const tradeReason = reasonFor('trade');
+                        return (
+                            <>
+                                <PieceCard
+                                    kind="road" label="道路"
+                                    color={you.color}
+                                    count={left.road} max={PIECE_LIMITS.road}
+                                    active={buildMode === 'road'}
+                                    disabled={!!roadReason}
+                                    reason={roadReason}
+                                    onClick={() => togglePiece('road')}
+                                />
+                                <PieceCard
+                                    kind="settlement" label="村庄"
+                                    color={you.color}
+                                    count={left.settlement} max={PIECE_LIMITS.settlement}
+                                    active={buildMode === 'settlement'}
+                                    disabled={!!settReason}
+                                    reason={settReason}
+                                    onClick={() => togglePiece('settlement')}
+                                />
+                                <PieceCard
+                                    kind="city" label="城市"
+                                    color={you.color}
+                                    count={left.city} max={PIECE_LIMITS.city}
+                                    active={buildMode === 'city'}
+                                    disabled={!!cityReason}
+                                    reason={cityReason}
+                                    onClick={() => togglePiece('city')}
+                                />
+                                <DevBuyCard
+                                    disabled={!!devBuyReason}
+                                    reason={devBuyReason}
+                                    onClick={() => onBuyDevCard?.()}
+                                />
+                                <TradeCard
+                                    disabled={!!tradeReason}
+                                    reason={tradeReason}
+                                    notification={hasOfferForMe}
+                                    onClick={() => onOpenTrade?.()}
+                                />
+                            </>
+                        );
+                    })()}
                 </div>
             </div>
 
@@ -232,6 +290,7 @@ export default function BottomDock({
                         label="结束回合"
                         onClick={() => sendAction(ACTIONS.END_TURN)}
                         disabled={!canMainPhase}
+                        title={!isYourTurn ? '不是你的回合' : (phase === PHASES.TURN_START ? '请先掷骰' : '结束当前回合')}
                         variant="accent"
                     />
                 </div>
@@ -242,7 +301,7 @@ export default function BottomDock({
 
 // ─── Action-card primitives (share ResChip-like visual) ─────────────────
 
-function ActionCardShell({ tone, label, count, max, active, disabled, onClick, title, children }) {
+function ActionCardShell({ tone, label, count, max, active, disabled, onClick, title, notification, children }) {
     return (
         <button
             type="button"
@@ -256,8 +315,18 @@ function ActionCardShell({ tone, label, count, max, active, disabled, onClick, t
                 opacity: disabled ? 0.45 : 1,
                 fontFamily: 'inherit',
                 minWidth: 0,
+                position: 'relative',
             }}
         >
+            {notification && (
+                <span style={{
+                    position: 'absolute', top: -3, right: -3, zIndex: 2,
+                    width: 10, height: 10, borderRadius: '50%',
+                    background: '#dc2626',
+                    border: '2px solid #fbf6e9',
+                    boxShadow: '0 0 0 1px rgba(0,0,0,0.2)',
+                }} />
+            )}
             <div style={{
                 width: '100%',
                 aspectRatio: '3 / 4',
@@ -290,7 +359,7 @@ function ActionCardShell({ tone, label, count, max, active, disabled, onClick, t
 // carry the player color, so the card surface is intentionally generic.
 const ACTION_TONE = HUD_PALETTE.cream;
 
-function PieceCard({ kind, label, color, count, max, active, disabled, onClick }) {
+function PieceCard({ kind, label, color, count, max, active, disabled, reason, onClick }) {
     const Comp = kind === 'settlement' ? Settlement : kind === 'city' ? City : Road;
     return (
         <ActionCardShell
@@ -299,7 +368,7 @@ function PieceCard({ kind, label, color, count, max, active, disabled, onClick }
             count={count} max={max}
             active={active} disabled={disabled}
             onClick={onClick}
-            title={`${label} (${count}/${max})`}
+            title={reason || `${label} (${count}/${max})`}
         >
             <svg viewBox="-9 -9 18 18" width="28" height="28">
                 {kind === 'road'
@@ -310,14 +379,14 @@ function PieceCard({ kind, label, color, count, max, active, disabled, onClick }
     );
 }
 
-function DevBuyCard({ disabled, onClick }) {
+function DevBuyCard({ disabled, reason, onClick }) {
     return (
         <ActionCardShell
             tone={ACTION_TONE}
             label="发展卡"
             disabled={disabled}
             onClick={onClick}
-            title="购买发展卡"
+            title={reason || '购买发展卡'}
         >
             <svg viewBox="-9 -9 18 18" width="28" height="28">
                 {/* Clean card silhouette + centered serif "?" — the corner-fold
@@ -332,14 +401,15 @@ function DevBuyCard({ disabled, onClick }) {
     );
 }
 
-function TradeCard({ disabled, onClick }) {
+function TradeCard({ disabled, reason, notification, onClick }) {
     return (
         <ActionCardShell
             tone={ACTION_TONE}
             label="交易"
             disabled={disabled}
             onClick={onClick}
-            title="发起交易"
+            title={notification ? '有交易提议待回应' : (reason || '发起交易')}
+            notification={notification}
         >
             <svg viewBox="-9 -9 18 18" width="28" height="28">
                 {/* Two opposing straight arrows. Arrow heads are symmetric about
@@ -359,7 +429,7 @@ function TradeCard({ disabled, onClick }) {
     );
 }
 
-function ActionButton({ label, onClick, disabled, variant = 'default' }) {
+function ActionButton({ label, onClick, disabled, title, variant = 'default' }) {
     const isPrimary = variant === 'primary';
     const isAccent = variant === 'accent';
     const bg = isAccent ? HUD_PALETTE.accent
@@ -372,6 +442,7 @@ function ActionButton({ label, onClick, disabled, variant = 'default' }) {
             type="button"
             onClick={onClick}
             disabled={disabled}
+            title={title || label}
             style={{
                 padding: '6px 14px',
                 fontFamily: 'inherit',
