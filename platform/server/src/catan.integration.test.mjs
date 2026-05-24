@@ -454,3 +454,51 @@ describe('Catan wire · hidden-info redaction', () => {
         expect(bobView.pendingTrade.proposerId).toBe('p0');
     });
 });
+
+// ═════════════════════════════════════════════════════════════════════════
+// DEV_SEED_STATE — dev-only state injection for the debug-game tool
+// ═════════════════════════════════════════════════════════════════════════
+describe('DEV_SEED_STATE · server-side state seeding', () => {
+    it('host can replace room.gameState; broadcast reaches all players', async () => {
+        const { clients, roomId } = await startCatan(['p0', 'p1'], ['Alice', 'Bob']);
+        const seeded = {
+            ...stateOf(roomId),
+            phase: 'MAIN_PHASE',
+            currentPlayerIndex: 0,
+            turnFlags: { hasRolled: true, devCardPlayed: false },
+            pendingSetupRoad: null,
+        };
+        seeded.players[0].resources.ORE = 99;   // visible marker
+
+        const bobUpdate = waitFor(clients[1], 'GAME_STATE_UPDATED', 3000);
+        clients[0].emit('DEV_SEED_STATE', { roomId, gameType: 'catan', gameState: seeded });
+        const view = await bobUpdate;
+        // Bob's view of his own opponent (Alice) is redacted — so the ORE 99
+        // should NOT be visible on Alice's slot in Bob's view. But the phase
+        // / currentPlayerIndex transition IS visible, proving the seed landed.
+        expect(view.phase).toBe('MAIN_PHASE');
+        expect(view.currentPlayerIndex).toBe(0);
+        // Server state was actually mutated.
+        expect(stateOf(roomId).players[0].resources.ORE).toBe(99);
+    });
+
+    it('non-host attempts are rejected (state unchanged)', async () => {
+        const { clients, roomId } = await startCatan(['p0', 'p1'], ['Alice', 'Bob']);
+        const before = stateOf(roomId).phase;
+        clients[1].emit('DEV_SEED_STATE', {
+            roomId, gameType: 'catan',
+            gameState: { ...stateOf(roomId), phase: 'END_GAME' },
+        });
+        // No broadcast / no mutation expected. Brief drain.
+        await new Promise(r => setTimeout(r, 80));
+        expect(stateOf(roomId).phase).toBe(before);
+    });
+
+    it('rejects when payload is missing required fields', async () => {
+        const { clients, roomId } = await startCatan(['p0', 'p1'], ['Alice', 'Bob']);
+        const before = stateOf(roomId).phase;
+        clients[0].emit('DEV_SEED_STATE', { roomId });   // no gameType / gameState
+        await new Promise(r => setTimeout(r, 80));
+        expect(stateOf(roomId).phase).toBe(before);
+    });
+});
