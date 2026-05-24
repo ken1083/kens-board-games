@@ -115,20 +115,28 @@ export function DebugGamePanel() {
             const started = waitFor('GAME_STARTED', 5000);
             const startAck = await emitAck('START_GAME', {});
             if (!startAck?.success) throw new Error(startAck?.error || 'Start failed');
-            await started;
+            const startedPayload = await started;
+            let finalState = startedPayload.gameState;
 
-            // Optional state seed.
+            // Optional state seed — wait for the broadcast triggered by it so
+            // the navigation hands Game.jsx the post-seed state, not the
+            // pre-seed one (avoids a brief flicker of the unseeded board).
             const seed = buildSeedState({
                 gameId, scenarioId, hostPlayerId,
                 botIds: session.botIds,
             });
             if (seed) {
+                const seedBroadcast = waitFor('GAME_STATE_UPDATED', 2000);
                 socket.emit('DEV_SEED_STATE', { roomId, gameType: gameId, gameState: seed });
-                await new Promise(r => setTimeout(r, 200));   // broadcast latency
+                finalState = await seedBroadcast;
             }
 
             setStatus('running');
-            navigate(`/${gameId}/${roomId}/play`);
+            // Match Room.jsx's hand-off contract — Game.jsx pulls
+            // initialGameState + initialRoomData from location.state.
+            navigate(`/${gameId}/${roomId}/play`, {
+                state: { gameState: finalState, room: startedPayload.room },
+            });
         } catch (e) {
             console.error('[debug-game] start failed', e);
             setError(e.message || String(e));
