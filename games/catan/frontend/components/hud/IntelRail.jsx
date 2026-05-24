@@ -260,17 +260,19 @@ function PlayerIntelCard({ gameState, player, isCurrent, you = false }) {
                         {player.color}
                     </div>
                 </div>
-                <div style={{
-                    display: 'flex', flexDirection: 'row', alignItems: 'baseline', gap: 4,
-                    padding: '4px 9px',
-                    background: p.fill, color: '#fff',
-                    borderRadius: 6,
-                    fontVariantNumeric: 'tabular-nums',
-                }}>
-                    <span style={{ fontSize: 9, fontWeight: 700, letterSpacing: 0.5, opacity: 0.85 }}>VP</span>
-                    <span style={{ fontSize: 16, fontWeight: 800, lineHeight: 1 }}>{vp}</span>
+                <div style={{ display: 'flex', alignItems: 'baseline', gap: 3 }}>
+                    <div style={{
+                        display: 'flex', flexDirection: 'row', alignItems: 'baseline', gap: 4,
+                        padding: '4px 9px',
+                        background: p.fill, color: '#fff',
+                        borderRadius: 6,
+                        fontVariantNumeric: 'tabular-nums',
+                    }}>
+                        <span style={{ fontSize: 9, fontWeight: 700, letterSpacing: 0.5, opacity: 0.85 }}>VP</span>
+                        <span style={{ fontSize: 16, fontWeight: 800, lineHeight: 1 }}>{vp}</span>
+                    </div>
                     {vpDevCount > 0 && (
-                        <span style={{ fontSize: 11, fontWeight: 700, opacity: 0.85 }}>
+                        <span style={{ fontSize: 11, fontWeight: 700, color: p.fill }}>
                             (+{vpDevCount})
                         </span>
                     )}
