@@ -8,7 +8,7 @@
 import React from 'react';
 import { HUD_PALETTE, PLAYER_COLORS } from '../theme.js';
 import { ResGlyph, RES_LIST, RES_COLORS, RES_LABEL_CH } from '../resources.jsx';
-import { getVpToWin } from '../../../shared/constants.js';
+import { getVpToWin, DEV_CARDS } from '../../../shared/constants.js';
 import {
     getPlayerByColor, totalResources, calcVP,
 } from './playerHelpers.js';
@@ -210,6 +210,10 @@ function PlayerIntelCard({ gameState, player, isCurrent, you = false }) {
     const isLongestRoadHolder = gameState?.longestRoad?.holderId === player.id;
     const isLargestArmyHolder = gameState?.largestArmy?.holderId === player.id;
     const lr = isLongestRoadHolder ? (gameState.longestRoad.length || 0) : 0;
+    // Hidden VP cards are only present on the viewer's own slot (Phase 9
+    // redaction replaces opponent devCards with []). Surfacing the count
+    // here is safe — opponents will always read 0.
+    const vpDevCount = (player.devCards || []).filter(c => c.type === DEV_CARDS.VP).length;
 
     return (
         <div style={{
@@ -257,16 +261,19 @@ function PlayerIntelCard({ gameState, player, isCurrent, you = false }) {
                     </div>
                 </div>
                 <div style={{
-                    display: 'flex', flexDirection: 'column', alignItems: 'center',
-                    minWidth: 32, padding: '2px 7px',
+                    display: 'flex', flexDirection: 'row', alignItems: 'baseline', gap: 4,
+                    padding: '4px 9px',
                     background: p.fill, color: '#fff',
                     borderRadius: 6,
+                    fontVariantNumeric: 'tabular-nums',
                 }}>
-                    <div style={{
-                        fontSize: 16, fontWeight: 800, lineHeight: 1,
-                        fontVariantNumeric: 'tabular-nums',
-                    }}>{vp}</div>
-                    <div style={{ fontSize: 7, letterSpacing: 0.5, opacity: 0.85 }}>VP</div>
+                    <span style={{ fontSize: 9, fontWeight: 700, letterSpacing: 0.5, opacity: 0.85 }}>VP</span>
+                    <span style={{ fontSize: 16, fontWeight: 800, lineHeight: 1 }}>{vp}</span>
+                    {vpDevCount > 0 && (
+                        <span style={{ fontSize: 11, fontWeight: 700, opacity: 0.85 }}>
+                            (+{vpDevCount})
+                        </span>
+                    )}
                 </div>
             </div>
 
