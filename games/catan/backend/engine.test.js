@@ -302,6 +302,23 @@ describe('Phase 4 · ROLL_DICE', () => {
         expect(s.players[0].resources.WOOD).toBe(0);
     });
 
+    it('robber-blocked production emits a system chat message', () => {
+        const s = turnStartState();
+        // City on a forest hex → would produce 2 wood, but robber blocks it.
+        s.cities.push({ q: 0, r: 0, vertex: 0, color: 'red' });
+        s.robberHex = { q: 0, r: 0 };
+        const res = engine.processAction(s, 'p0',
+            { type: ACTIONS.ROLL_DICE }, { rng: seqRng([0.34, 0.34]) });
+        expect(res.success).toBe(true);
+        // No production occurred...
+        expect(s.players[0].resources.WOOD).toBe(0);
+        // ...but a "blocked by robber" chat message tells the player why.
+        const blockedMsg = res.chatMessages.find(m => m.includes('被强盗挡住'));
+        expect(blockedMsg).toBeDefined();
+        expect(blockedMsg).toContain('Alice');
+        expect(blockedMsg).toContain('{{wood}}×2');
+    });
+
     it('bank-exhaust: demand > stock → that resource is fully suppressed', () => {
         const s = turnStartState();
         s.settlements.push({ q: 0, r: 0, vertex: 0, color: 'red' });

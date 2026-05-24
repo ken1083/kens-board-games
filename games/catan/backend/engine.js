@@ -186,7 +186,12 @@ function totalCards(resources) {
  * (settlement = 1, city = 2). If total demand for a resource exceeds the bank
  * stock, that resource is fully suppressed this roll (5th-ed official).
  * Mutates `gameState.bank` and `players[*].resources`.
- * Returns { gainedByPid: { pid: [[res, n], ...] }, suppressed: [res...] }.
+ *
+ * Returns:
+ *   gainedByPid    pid → [[res, n], ...]    actually received
+ *   suppressed     [res, ...]               bank-shortage skipped
+ *   blockedByPid   pid → [[res, n], ...]    would have received but
+ *                                           the robber was on that hex
  */
 function produceResources(gameState, total) {
     const robber = gameState.robberHex;
@@ -197,17 +202,23 @@ function produceResources(gameState, total) {
 
     const gainsByPid = {};
     const demand = {};
+    const blockedRaw = {};   // pid → { res: n } — production stolen by robber
     for (const hex of gameState.map) {
         if (hex.number !== total) continue;
-        if (robber && robber.q === hex.q && robber.r === hex.r) continue;
         const res = TERRAIN_TO_RESOURCE[hex.terrain];
         if (!res) continue;
+        const isRobbed = !!(robber && robber.q === hex.q && robber.r === hex.r);
         for (let v = 0; v < 6; v++) {
             const vk = vertexKey(hex.q, hex.r, v);
             for (const b of buildings) {
                 if (vertexKey(b.q, b.r, b.vertex) !== vk) continue;
                 const player = gameState.players.find(p => p.color === b.color);
                 if (!player) continue;
+                if (isRobbed) {
+                    if (!blockedRaw[player.id]) blockedRaw[player.id] = {};
+                    blockedRaw[player.id][res] = (blockedRaw[player.id][res] || 0) + b.count;
+                    continue;
+                }
                 if (!gainsByPid[player.id]) gainsByPid[player.id] = {};
                 gainsByPid[player.id][res] = (gainsByPid[player.id][res] || 0) + b.count;
                 demand[res] = (demand[res] || 0) + b.count;
@@ -237,7 +248,12 @@ function produceResources(gameState, total) {
         if (gained.length) gainedByPid[pid] = gained;
     }
 
-    return { gainedByPid, suppressed: [...suppressed] };
+    const blockedByPid = {};
+    for (const [pid, bag] of Object.entries(blockedRaw)) {
+        blockedByPid[pid] = Object.entries(bag);
+    }
+
+    return { gainedByPid, suppressed: [...suppressed], blockedByPid };
 }
 
 function handleRollDice(gameState, current, { rng }) {
@@ -271,12 +287,20 @@ function handleRollDice(gameState, current, { rng }) {
         return { success: true, chatMessages: messages };
     }
 
-    const { gainedByPid, suppressed } = produceResources(gameState, total);
+    const { gainedByPid, suppressed, blockedByPid } = produceResources(gameState, total);
     for (const p of gameState.players) {
         const g = gainedByPid[p.id];
         if (!g) continue;
         const parts = g.map(([res, n]) => `{{${res.toLowerCase()}}}×${n}`);
         messages.push(`${p.name} 获得 ${parts.join(' ')}`);
+    }
+    // Announce production that the robber blocked — players whose buildings
+    // would have produced this roll but the robber is parked on the hex.
+    for (const p of gameState.players) {
+        const blocked = blockedByPid[p.id];
+        if (!blocked || blocked.length === 0) continue;
+        const parts = blocked.map(([res, n]) => `{{${res.toLowerCase()}}}×${n}`);
+        messages.push(`{{robber}} ${p.name} 被强盗挡住 ${parts.join(' ')}`);
     }
     if (suppressed.length > 0) {
         const sup = suppressed.map(r => `{{${r.toLowerCase()}}}`).join(' ');
