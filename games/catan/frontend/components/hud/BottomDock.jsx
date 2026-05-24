@@ -160,19 +160,35 @@ export default function BottomDock({
                             const meta = DEV_META[g.type];
                             if (!meta) return null;
                             const isVp = g.type === DEV_CARDS.VP;
-                            const playable = (you.devCards || []).some(c => c.type === g.type && !c.boughtThisTurn);
+                            const hasUnlocked = (you.devCards || []).some(c => c.type === g.type && !c.boughtThisTurn);
+                            // Engine rules:
+                            //   • KNIGHT — playable in TURN_START or MAIN_PHASE
+                            //   • Others — MAIN_PHASE only
+                            //   • Only one non-VP dev card per turn (turnFlags.devCardPlayed)
+                            //   • VP cards are never "played"
+                            const phaseOk = g.type === DEV_CARDS.KNIGHT
+                                ? (phase === PHASES.TURN_START || phase === PHASES.MAIN_PHASE)
+                                : phase === PHASES.MAIN_PHASE;
+                            const devPlayedThisTurn = !!gameState?.turnFlags?.devCardPlayed;
+                            const playable = hasUnlocked && phaseOk && isYourTurn && !devPlayedThisTurn;
+                            const reason = isVp ? '胜利点卡 — 终局自动结算'
+                                : !isYourTurn ? '不是你的回合'
+                                : devPlayedThisTurn ? '本回合已出过发展卡'
+                                : !hasUnlocked ? '本回合刚买，下回合才能出'
+                                : !phaseOk ? (g.type === DEV_CARDS.KNIGHT ? '此阶段不能出' : '请先掷骰')
+                                : `出 ${meta.name}`;
                             return (
                                 <button
                                     key={g.type}
                                     type="button"
-                                    title={`${meta.name} (${meta.nameEn})`}
+                                    title={reason}
                                     onClick={() => {
                                         const idx = (you.devCards || []).findIndex(
                                             c => c.type === g.type && !c.boughtThisTurn && c.type !== DEV_CARDS.VP
                                         );
                                         if (idx >= 0) onPlayDevCard?.(you.devCards[idx], idx);
                                     }}
-                                    disabled={isVp || !playable}
+                                    disabled={!playable}
                                     style={{
                                         display: 'flex', alignItems: 'center', gap: 4,
                                         padding: '3px 6px',
