@@ -75,6 +75,7 @@ export default function BottomDock({
     onBuyDevCard,      // () → BUY_DEV_CARD
     onOpenTrade,
     onPlayDevCard,
+    onInvalidAction,   // (reasonText) → surface a toast/banner
     buildMode = null,  // currently active build mode for highlighting
 }) {
     const players = gameState?.players || [];
@@ -182,13 +183,22 @@ export default function BottomDock({
                                     key={g.type}
                                     type="button"
                                     title={reason}
+                                    aria-disabled={!playable}
                                     onClick={() => {
+                                        // Surface the reason via the shared error banner
+                                        // (toast) when the player tries to play an
+                                        // invalid card — avoids the "click does nothing"
+                                        // mystery on touch devices where hover-title is
+                                        // invisible.
+                                        if (!playable) {
+                                            onInvalidAction?.(reason);
+                                            return;
+                                        }
                                         const idx = (you.devCards || []).findIndex(
                                             c => c.type === g.type && !c.boughtThisTurn && c.type !== DEV_CARDS.VP
                                         );
                                         if (idx >= 0) onPlayDevCard?.(you.devCards[idx], idx);
                                     }}
-                                    disabled={!playable}
                                     style={{
                                         display: 'flex', alignItems: 'center', gap: 4,
                                         padding: '3px 6px',
@@ -197,8 +207,8 @@ export default function BottomDock({
                                         borderRadius: 6,
                                         fontSize: 10, fontWeight: 700,
                                         color: HUD_PALETTE.ink,
-                                        cursor: isVp ? 'default' : 'pointer',
-                                        opacity: isVp ? 0.5 : 1,
+                                        cursor: playable ? 'pointer' : 'not-allowed',
+                                        opacity: playable ? 1 : 0.5,
                                         fontFamily: 'inherit',
                                         whiteSpace: 'nowrap',
                                         minWidth: 0,

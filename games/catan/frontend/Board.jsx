@@ -34,6 +34,31 @@ import RobberDragLayer from './components/RobberDragLayer.jsx';
 import { PHASES, DEV_CARDS, ACTIONS } from '../shared/constants.js';
 import { rules } from '../shared/rules.js';
 
+// Engine returns terse error codes via GAME_ERROR (e.g. 'CANT_PLAY_DEV_CARD').
+// Map them to human-readable Chinese so the existing GameErrorBanner shows
+// something useful. Anything not in this map falls through unchanged.
+const ERROR_MESSAGES = {
+    WRONG_PHASE:             '此阶段不能进行该操作',
+    NOT_YOUR_TURN:           '不是你的回合',
+    MUST_PLACE_ROAD:         '请先放置道路',
+    MUST_PLACE_SETTLEMENT:   '请先放置村庄',
+    INVALID_SETTLEMENT_SPOT: '该位置不能建造村庄',
+    INVALID_ROAD_SPOT:       '该位置不能建造道路',
+    INVALID_DISCARD:         '弃牌数量不正确',
+    INVALID_ROBBER_HEX:      '强盗不能移到该位置',
+    INVALID_STEAL_TARGET:    '该玩家不是有效偷牌目标',
+    INSUFFICIENT_RESOURCES:  '资源不足',
+    INVALID_CITY_SPOT:       '该位置不能升级为城市',
+    OUT_OF_PIECES:           '该类型棋子已用完',
+    NO_DEV_CARDS_LEFT:       '发展卡牌堆已空',
+    CANT_PLAY_DEV_CARD:      '当前不能出该发展卡',
+    INVALID_DEV_CARD_PLAY:   '发展卡使用无效',
+    INVALID_TRADE:           '交易请求无效',
+    INVALID_BANK_TRADE:      '银行交易无效',
+    TRADE_NOT_OPEN:          '当前没有待回应的交易',
+    NOT_A_TRADE_TARGET:      '你不是该交易的目标',
+};
+
 // ─────────────────────────────────────────────────────────────────────────
 
 export default function Board({ gameDef, initialRoomData, initialGameState, onBackToLobby, onBackToRoom }) {
@@ -41,13 +66,16 @@ export default function Board({ gameDef, initialRoomData, initialGameState, onBa
     const currentPlayerId = useIdentity();
     const isHost = initialRoomData?.hostId === currentPlayerId;
 
-    const { gameState, errorMsg, chatLog, chatContainerRef, sendChat } = useGameState({
+    const { gameState, errorMsg, setErrorMsg, chatLog, chatContainerRef, sendChat } = useGameState({
         roomId,
         gameId: gameDef.id,
         initialGameState,
         onBackToLobby,
         onBackToRoom,
     });
+
+    // Translate engine error codes to Chinese; pass through anything else.
+    const displayedError = errorMsg ? (ERROR_MESSAGES[errorMsg] || errorMsg) : '';
 
     // Hub (chat + rules) state
     const [isHubCollapsed, setIsHubCollapsed] = useState(false);
@@ -137,7 +165,7 @@ export default function Board({ gameDef, initialRoomData, initialGameState, onBa
         <div
             style={{ height: '100dvh', display: 'flex', overflow: 'hidden' }}
         >
-            <GameErrorBanner errorMsg={errorMsg} />
+            <GameErrorBanner errorMsg={displayedError} />
 
             {/* ── LEFT + CENTER: nav + game canvas ── */}
             <div style={{ flex: 1, display: 'flex', flexDirection: 'column', minWidth: 0 }}>
@@ -276,6 +304,7 @@ export default function Board({ gameDef, initialRoomData, initialGameState, onBa
                             onBuyDevCard={() => sendAction(ACTIONS.BUY_DEV_CARD)}
                             onOpenTrade={() => setTradeOpen(true)}
                             onPlayDevCard={handlePlayDevCard}
+                            onInvalidAction={setErrorMsg}
                         />
                     </div>
 
