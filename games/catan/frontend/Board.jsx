@@ -34,6 +34,31 @@ import RobberDragLayer from './components/RobberDragLayer.jsx';
 import { PHASES, DEV_CARDS, ACTIONS } from '../shared/constants.js';
 import { rules } from '../shared/rules.js';
 
+// Engine returns terse error codes via GAME_ERROR (e.g. 'CANT_PLAY_DEV_CARD').
+// Map them to human-readable Chinese so the existing GameErrorBanner shows
+// something useful. Anything not in this map falls through unchanged.
+const ERROR_MESSAGES = {
+    WRONG_PHASE:             '此阶段不能进行该操作',
+    NOT_YOUR_TURN:           '不是你的回合',
+    MUST_PLACE_ROAD:         '请先放置道路',
+    MUST_PLACE_SETTLEMENT:   '请先放置村庄',
+    INVALID_SETTLEMENT_SPOT: '该位置不能建造村庄',
+    INVALID_ROAD_SPOT:       '该位置不能建造道路',
+    INVALID_DISCARD:         '弃牌数量不正确',
+    INVALID_ROBBER_HEX:      '强盗不能移到该位置',
+    INVALID_STEAL_TARGET:    '该玩家不是有效偷牌目标',
+    INSUFFICIENT_RESOURCES:  '资源不足',
+    INVALID_CITY_SPOT:       '该位置不能升级为城市',
+    OUT_OF_PIECES:           '该类型棋子已用完',
+    NO_DEV_CARDS_LEFT:       '发展卡牌堆已空',
+    CANT_PLAY_DEV_CARD:      '当前不能出该发展卡',
+    INVALID_DEV_CARD_PLAY:   '发展卡使用无效',
+    INVALID_TRADE:           '交易请求无效',
+    INVALID_BANK_TRADE:      '银行交易无效',
+    TRADE_NOT_OPEN:          '当前没有待回应的交易',
+    NOT_A_TRADE_TARGET:      '你不是该交易的目标',
+};
+
 // ─────────────────────────────────────────────────────────────────────────
 
 export default function Board({ gameDef, initialRoomData, initialGameState, onBackToLobby, onBackToRoom }) {
@@ -41,7 +66,7 @@ export default function Board({ gameDef, initialRoomData, initialGameState, onBa
     const currentPlayerId = useIdentity();
     const isHost = initialRoomData?.hostId === currentPlayerId;
 
-    const { gameState, errorMsg, chatLog, chatContainerRef, sendChat } = useGameState({
+    const { gameState, errorMsg, setErrorMsg, chatLog, chatContainerRef, sendChat } = useGameState({
         roomId,
         gameId: gameDef.id,
         initialGameState,
@@ -49,10 +74,12 @@ export default function Board({ gameDef, initialRoomData, initialGameState, onBa
         onBackToRoom,
     });
 
+    // Translate engine error codes to Chinese; pass through anything else.
+    const displayedError = errorMsg ? (ERROR_MESSAGES[errorMsg] || errorMsg) : '';
+
     // Hub (chat + rules) state
     const [isHubCollapsed, setIsHubCollapsed] = useState(false);
     const [mobileModalOpen, setMobileModalOpen] = useState(false);
-    const [isMobileIntelOpen, setIsMobileIntelOpen] = useState(false);
 
     // Generic action dispatcher matching the existing platform protocol.
     const sendAction = (type, payload = {}) => {
@@ -69,18 +96,21 @@ export default function Board({ gameDef, initialRoomData, initialGameState, onBa
     // board behind it; toggled back on via the floating "view results" button.
     const [endStatsDismissed, setEndStatsDismissed] = useState(false);
 
-    // ── Setup-phase override ──
-    // During SETUP_ROUND_1 / SETUP_ROUND_2 the engine dictates the next move
-    // for the active player — no manual buildMode picking, no main-phase build
-    // buttons. We derive an "effective" buildMode that supersedes the local
-    // one during your setup turn.
+    // ── Engine-driven build mode overrides ──
+    // The engine dictates the next legal placement for the active player during:
+    //   • SETUP_ROUND_1 / 2  — must place settlement then road
+    //   • ROAD_BUILDING      — must place ≤ 2 free roads (Road Building dev card)
+    // These supersede whatever manual buildMode the player may have chosen.
     const youSeatIndex = gameState.players?.findIndex(p => p.id === currentPlayerId) ?? -1;
     const isSetup = gameState.phase === PHASES.SETUP_ROUND_1
                  || gameState.phase === PHASES.SETUP_ROUND_2;
+    const isRoadBuilding = gameState.phase === PHASES.ROAD_BUILDING;
     const isYourTurn = gameState.currentPlayerIndex === youSeatIndex;
     const effectiveBuildMode = (isSetup && isYourTurn)
         ? (gameState.pendingSetupRoad ? 'road-setup' : 'settlement-setup')
-        : buildMode;
+        : (isRoadBuilding && isYourTurn)
+            ? 'road-free'
+            : buildMode;
 
     const handlePlaceSettlement = ({ q, r, vertex }) => {
         if (effectiveBuildMode === 'settlement-setup') {
@@ -99,24 +129,27 @@ export default function Board({ gameDef, initialRoomData, initialGameState, onBa
         if (effectiveBuildMode === 'road-setup') {
             sendAction(ACTIONS.PLACE_ROAD, { q, r, edge });
         } else {
+            // BUILD_ROAD covers both main-phase paid roads and ROAD_BUILDING free roads
+            // — engine reads `phase === ROAD_BUILDING` to skip the cost.
             sendAction(ACTIONS.BUILD_ROAD, { q, r, edge });
-            setBuildMode(null);
+            // Only clear manual buildMode; 'road-free' clears when engine exits ROAD_BUILDING.
+            if (effectiveBuildMode === 'road') setBuildMode(null);
         }
     };
 
     const handlePlayDevCard = (card, index) => {
-        if (card.kind === DEV_CARDS.YEAR_OF_PLENTY || card.kind === DEV_CARDS.MONOPOLY) {
-            setDevPrompt({ kind: card.kind, index });
+        if (card.type === DEV_CARDS.YEAR_OF_PLENTY || card.type === DEV_CARDS.MONOPOLY) {
+            setDevPrompt({ cardType: card.type, index });
             return;
         }
-        sendAction(ACTIONS.PLAY_DEV_CARD, { kind: card.kind, index });
+        sendAction(ACTIONS.PLAY_DEV_CARD, { cardType: card.type });
     };
 
     const handleResourcePick = (picks) => {
         if (!devPrompt) return;
-        const payload = devPrompt.kind === DEV_CARDS.YEAR_OF_PLENTY
-            ? { kind: devPrompt.kind, index: devPrompt.index, resources: picks }
-            : { kind: devPrompt.kind, index: devPrompt.index, resource: picks[0] };
+        const payload = devPrompt.cardType === DEV_CARDS.YEAR_OF_PLENTY
+            ? { cardType: devPrompt.cardType, resources: picks }
+            : { cardType: devPrompt.cardType, resource: picks[0] };
         sendAction(ACTIONS.PLAY_DEV_CARD, payload);
         setDevPrompt(null);
     };
@@ -132,7 +165,7 @@ export default function Board({ gameDef, initialRoomData, initialGameState, onBa
         <div
             style={{ height: '100dvh', display: 'flex', overflow: 'hidden' }}
         >
-            <GameErrorBanner errorMsg={errorMsg} />
+            <GameErrorBanner errorMsg={displayedError} />
 
             {/* ── LEFT + CENTER: nav + game canvas ── */}
             <div style={{ flex: 1, display: 'flex', flexDirection: 'column', minWidth: 0 }}>
@@ -145,8 +178,6 @@ export default function Board({ gameDef, initialRoomData, initialGameState, onBa
                         onEndGame={() => socket.emit('END_GAME')}
                         onRestartGame={() => socket.emit('RESTART_GAME')}
                         onBackToLobby={onBackToLobby}
-                        onToggleIntel={() => setIsMobileIntelOpen(!isMobileIntelOpen)}
-                        isIntelOpen={isMobileIntelOpen}
                     />
                 </div>
 
@@ -211,8 +242,9 @@ export default function Board({ gameDef, initialRoomData, initialGameState, onBa
                             />
                         </div>
 
-                        {/* Build-mode cancel banner */}
-                        {buildMode && (
+                        {/* Build-mode banner — shows manual buildMode (with cancel)
+                            or engine-driven ROAD_BUILDING progress (no cancel). */}
+                        {(buildMode || effectiveBuildMode === 'road-free') && (
                             <div style={{
                                 position: 'absolute', top: 48, left: '50%', transform: 'translateX(-50%)',
                                 padding: '8px 14px',
@@ -221,19 +253,23 @@ export default function Board({ gameDef, initialRoomData, initialGameState, onBa
                                 textTransform: 'uppercase', zIndex: 6,
                                 boxShadow: '0 4px 16px rgba(0,0,0,0.35)',
                             }}>
-                                放置 {buildMode === 'road-free' ? '道路（免费）' : buildMode} —
-                                <button
-                                    type="button"
-                                    onClick={() => setBuildMode(null)}
-                                    style={{
-                                        marginLeft: 10,
-                                        background: 'transparent', color: '#fbf6e9',
-                                        border: '1px solid rgba(255,255,255,0.4)',
-                                        borderRadius: 12, padding: '2px 8px',
-                                        fontSize: 10, fontWeight: 700, cursor: 'pointer',
-                                        fontFamily: 'inherit', letterSpacing: 0.5,
-                                    }}
-                                >取消</button>
+                                {effectiveBuildMode === 'road-free'
+                                    ? `修路卡 — 免费放置 ${gameState.pendingRoadBuilding?.roadsLeft ?? 0} 条道路`
+                                    : `放置 ${buildMode}`}
+                                {buildMode && effectiveBuildMode !== 'road-free' && (
+                                    <button
+                                        type="button"
+                                        onClick={() => setBuildMode(null)}
+                                        style={{
+                                            marginLeft: 10,
+                                            background: 'transparent', color: '#fbf6e9',
+                                            border: '1px solid rgba(255,255,255,0.4)',
+                                            borderRadius: 12, padding: '2px 8px',
+                                            fontSize: 10, fontWeight: 700, cursor: 'pointer',
+                                            fontFamily: 'inherit', letterSpacing: 0.5,
+                                        }}
+                                    >取消</button>
+                                )}
                             </div>
                         )}
 
@@ -268,18 +304,26 @@ export default function Board({ gameDef, initialRoomData, initialGameState, onBa
                             onBuyDevCard={() => sendAction(ACTIONS.BUY_DEV_CARD)}
                             onOpenTrade={() => setTradeOpen(true)}
                             onPlayDevCard={handlePlayDevCard}
+                            onInvalidAction={setErrorMsg}
                         />
                     </div>
 
                     {/* Modals (overlay the entire canvas) */}
-                    {tradeOpen && (
-                        <TradeModal
-                            gameState={gameState}
-                            currentPlayerId={currentPlayerId}
-                            sendAction={sendAction}
-                            onClose={() => setTradeOpen(false)}
-                        />
-                    )}
+                    {/* Auto-show TradeModal when a pending offer targets us (so we can respond),
+                        or when manually opened by the current player. */}
+                    {(() => {
+                        const pt = gameState.pendingTrade;
+                        const offerForUs = pt && pt.proposerId !== currentPlayerId &&
+                            (!pt.targetIds || pt.targetIds.includes(currentPlayerId));
+                        return (tradeOpen || offerForUs) && (
+                            <TradeModal
+                                gameState={gameState}
+                                currentPlayerId={currentPlayerId}
+                                sendAction={sendAction}
+                                onClose={() => setTradeOpen(false)}
+                            />
+                        );
+                    })()}
 
                     <DiscardModal
                         gameState={gameState}
@@ -293,7 +337,7 @@ export default function Board({ gameDef, initialRoomData, initialGameState, onBa
                         sendAction={sendAction}
                     />
 
-                    {devPrompt?.kind === DEV_CARDS.YEAR_OF_PLENTY && (
+                    {devPrompt?.cardType === DEV_CARDS.YEAR_OF_PLENTY && (
                         <ResourcePickerModal
                             title="丰收 (Year of Plenty)"
                             sub="从银行选 2 张资源"
@@ -302,7 +346,7 @@ export default function Board({ gameDef, initialRoomData, initialGameState, onBa
                             onCancel={() => setDevPrompt(null)}
                         />
                     )}
-                    {devPrompt?.kind === DEV_CARDS.MONOPOLY && (
+                    {devPrompt?.cardType === DEV_CARDS.MONOPOLY && (
                         <ResourcePickerModal
                             title="垄断 (Monopoly)"
                             sub="选 1 种资源，掠取所有对手手中的该资源"

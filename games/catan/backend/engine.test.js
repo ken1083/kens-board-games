@@ -302,6 +302,23 @@ describe('Phase 4 · ROLL_DICE', () => {
         expect(s.players[0].resources.WOOD).toBe(0);
     });
 
+    it('robber-blocked production emits a system chat message', () => {
+        const s = turnStartState();
+        // City on a forest hex → would produce 2 wood, but robber blocks it.
+        s.cities.push({ q: 0, r: 0, vertex: 0, color: 'red' });
+        s.robberHex = { q: 0, r: 0 };
+        const res = engine.processAction(s, 'p0',
+            { type: ACTIONS.ROLL_DICE }, { rng: seqRng([0.34, 0.34]) });
+        expect(res.success).toBe(true);
+        // No production occurred...
+        expect(s.players[0].resources.WOOD).toBe(0);
+        // ...but a "blocked by robber" chat message tells the player why.
+        const blockedMsg = res.chatMessages.find(m => m.includes('被强盗挡住'));
+        expect(blockedMsg).toBeDefined();
+        expect(blockedMsg).toContain('Alice');
+        expect(blockedMsg).toContain('{{wood}}×2');
+    });
+
     it('bank-exhaust: demand > stock → that resource is fully suppressed', () => {
         const s = turnStartState();
         s.settlements.push({ q: 0, r: 0, vertex: 0, color: 'red' });
@@ -1137,7 +1154,7 @@ describe('Phase 8 · TRADE_WITH_BANK', () => {
 
     it('3:1 port reduces ratio to 3 for any give resource', () => {
         const s = mainPhaseState();
-        s.ports = [{ q: 0, r: 0, edge: 0, type: 'THREE_TO_ONE' }];
+        s.ports = [{ q: 0, r: 0, edge: 0, ratio: '3:1', resource: null }];
         // Port edge (0,0,e0) has endpoints v0 and v1 — give p0 a settlement at v0.
         s.settlements.push({ q: 0, r: 0, vertex: 0, color: 'red' });
         s.players[0].resources = { WOOD: 3, BRICK: 0, SHEEP: 0, WHEAT: 0, ORE: 0 };
@@ -1151,7 +1168,7 @@ describe('Phase 8 · TRADE_WITH_BANK', () => {
 
     it('2:1 port reduces ratio to 2 only for matching resource', () => {
         const s = mainPhaseState();
-        s.ports = [{ q: 0, r: 0, edge: 0, type: 'WOOD_PORT' }];
+        s.ports = [{ q: 0, r: 0, edge: 0, ratio: '2:1', resource: 'WOOD' }];
         s.settlements.push({ q: 0, r: 0, vertex: 0, color: 'red' });
         s.players[0].resources = { WOOD: 2, BRICK: 0, SHEEP: 0, WHEAT: 0, ORE: 0 };
         // Wood → 2:1 because matching port
@@ -1165,7 +1182,7 @@ describe('Phase 8 · TRADE_WITH_BANK', () => {
 
     it('2:1 port does NOT apply to other resources', () => {
         const s = mainPhaseState();
-        s.ports = [{ q: 0, r: 0, edge: 0, type: 'WOOD_PORT' }];
+        s.ports = [{ q: 0, r: 0, edge: 0, ratio: '2:1', resource: 'WOOD' }];
         s.settlements.push({ q: 0, r: 0, vertex: 0, color: 'red' });
         s.players[0].resources = { WOOD: 0, BRICK: 2, SHEEP: 0, WHEAT: 0, ORE: 0 };
         const res = engine.processAction(s, 'p0', {
@@ -1175,9 +1192,9 @@ describe('Phase 8 · TRADE_WITH_BANK', () => {
         expect(res.error).toBe(ERRORS.INSUFFICIENT_RESOURCES);
     });
 
-    it('port without an adjacent own building doesn’t apply', () => {
+    it('port without an adjacent own building does not apply', () => {
         const s = mainPhaseState();
-        s.ports = [{ q: 0, r: 0, edge: 0, type: 'THREE_TO_ONE' }];
+        s.ports = [{ q: 0, r: 0, edge: 0, ratio: '3:1', resource: null }];
         // No settlement on the port edge.
         s.players[0].resources = { WOOD: 3, BRICK: 0, SHEEP: 0, WHEAT: 0, ORE: 0 };
         const res = engine.processAction(s, 'p0', {

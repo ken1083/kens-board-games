@@ -347,6 +347,29 @@ io.on('connection', (socket) => {
         }
     });
 
+    // ── DEV_SEED_STATE ─────────────────────────────────────────────────
+    // Dev-only escape hatch for the debug-game tool: the host of an active
+    // room may overwrite the live gameState with a prepared snapshot so the
+    // debug session can jump to a target scenario without replaying setup.
+    //
+    // Guards (all required):
+    //   • NODE_ENV !== 'production' — disabled entirely in prod builds.
+    //   • Caller must be host of the room.
+    //   • Room must be in 'playing' status (so room.gameState already exists
+    //     and the broadcast path makes sense).
+    socket.on('DEV_SEED_STATE', ({ roomId, gameType, gameState } = {}) => {
+        if (process.env.NODE_ENV === 'production') return;
+        if (!roomId || !gameType || !gameState) return;
+        const room = roomManager.getRoom(gameType, roomId);
+        if (!room || room.status !== 'playing') return;
+        if (room.hostId !== playerId) return;
+        room.gameState = gameState;
+        emitPerPlayer(room, 'GAME_STATE_UPDATED', view => ({
+            ...view.gameState,
+            roomId,
+        }));
+    });
+
     socket.on('RESTART_GAME', () => {
         const session = playerSessions.get(playerId);
         if (!session) return;

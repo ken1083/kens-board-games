@@ -15,21 +15,21 @@ import { updateLargestArmy } from './largestArmy.js';
 
 function emptyResourceBag() {
     return {
-        [RESOURCES.WOOD]:  0,
+        [RESOURCES.WOOD]: 0,
         [RESOURCES.BRICK]: 0,
         [RESOURCES.SHEEP]: 0,
         [RESOURCES.WHEAT]: 0,
-        [RESOURCES.ORE]:   0,
+        [RESOURCES.ORE]: 0,
     };
 }
 
 function initialBank() {
     return {
-        [RESOURCES.WOOD]:  19,
+        [RESOURCES.WOOD]: 19,
         [RESOURCES.BRICK]: 19,
         [RESOURCES.SHEEP]: 19,
         [RESOURCES.WHEAT]: 19,
-        [RESOURCES.ORE]:   19,
+        [RESOURCES.ORE]: 19,
     };
 }
 
@@ -56,10 +56,10 @@ function initialDevDeck() {
 // ─── Setup-phase handlers ────────────────────────────────────────────────
 
 const TERRAIN_TO_RESOURCE = {
-    [TERRAINS.FOREST]:    RESOURCES.WOOD,
-    [TERRAINS.HILLS]:     RESOURCES.BRICK,
-    [TERRAINS.PASTURE]:   RESOURCES.SHEEP,
-    [TERRAINS.FIELDS]:    RESOURCES.WHEAT,
+    [TERRAINS.FOREST]: RESOURCES.WOOD,
+    [TERRAINS.HILLS]: RESOURCES.BRICK,
+    [TERRAINS.PASTURE]: RESOURCES.SHEEP,
+    [TERRAINS.FIELDS]: RESOURCES.WHEAT,
     [TERRAINS.MOUNTAINS]: RESOURCES.ORE,
 };
 
@@ -169,12 +169,12 @@ function handlePlaceRoad(gameState, current, payload) {
 // ─── Turn-loop handlers (Phase 4) ────────────────────────────────────────
 
 const TERRAIN_LABEL = {
-    [TERRAINS.FOREST]:    '森林',
-    [TERRAINS.HILLS]:     '丘陵',
-    [TERRAINS.PASTURE]:   '牧场',
-    [TERRAINS.FIELDS]:    '农田',
+    [TERRAINS.FOREST]: '森林',
+    [TERRAINS.HILLS]: '丘陵',
+    [TERRAINS.PASTURE]: '牧场',
+    [TERRAINS.FIELDS]: '农田',
     [TERRAINS.MOUNTAINS]: '山脉',
-    [TERRAINS.DESERT]:    '沙漠',
+    [TERRAINS.DESERT]: '沙漠',
 };
 
 function totalCards(resources) {
@@ -186,7 +186,12 @@ function totalCards(resources) {
  * (settlement = 1, city = 2). If total demand for a resource exceeds the bank
  * stock, that resource is fully suppressed this roll (5th-ed official).
  * Mutates `gameState.bank` and `players[*].resources`.
- * Returns { gainedByPid: { pid: [[res, n], ...] }, suppressed: [res...] }.
+ *
+ * Returns:
+ *   gainedByPid    pid → [[res, n], ...]    actually received
+ *   suppressed     [res, ...]               bank-shortage skipped
+ *   blockedByPid   pid → [[res, n], ...]    would have received but
+ *                                           the robber was on that hex
  */
 function produceResources(gameState, total) {
     const robber = gameState.robberHex;
@@ -197,17 +202,23 @@ function produceResources(gameState, total) {
 
     const gainsByPid = {};
     const demand = {};
+    const blockedRaw = {};   // pid → { res: n } — production stolen by robber
     for (const hex of gameState.map) {
         if (hex.number !== total) continue;
-        if (robber && robber.q === hex.q && robber.r === hex.r) continue;
         const res = TERRAIN_TO_RESOURCE[hex.terrain];
         if (!res) continue;
+        const isRobbed = !!(robber && robber.q === hex.q && robber.r === hex.r);
         for (let v = 0; v < 6; v++) {
             const vk = vertexKey(hex.q, hex.r, v);
             for (const b of buildings) {
                 if (vertexKey(b.q, b.r, b.vertex) !== vk) continue;
                 const player = gameState.players.find(p => p.color === b.color);
                 if (!player) continue;
+                if (isRobbed) {
+                    if (!blockedRaw[player.id]) blockedRaw[player.id] = {};
+                    blockedRaw[player.id][res] = (blockedRaw[player.id][res] || 0) + b.count;
+                    continue;
+                }
                 if (!gainsByPid[player.id]) gainsByPid[player.id] = {};
                 gainsByPid[player.id][res] = (gainsByPid[player.id][res] || 0) + b.count;
                 demand[res] = (demand[res] || 0) + b.count;
@@ -237,7 +248,12 @@ function produceResources(gameState, total) {
         if (gained.length) gainedByPid[pid] = gained;
     }
 
-    return { gainedByPid, suppressed: [...suppressed] };
+    const blockedByPid = {};
+    for (const [pid, bag] of Object.entries(blockedRaw)) {
+        blockedByPid[pid] = Object.entries(bag);
+    }
+
+    return { gainedByPid, suppressed: [...suppressed], blockedByPid };
 }
 
 function handleRollDice(gameState, current, { rng }) {
@@ -271,12 +287,20 @@ function handleRollDice(gameState, current, { rng }) {
         return { success: true, chatMessages: messages };
     }
 
-    const { gainedByPid, suppressed } = produceResources(gameState, total);
+    const { gainedByPid, suppressed, blockedByPid } = produceResources(gameState, total);
     for (const p of gameState.players) {
         const g = gainedByPid[p.id];
         if (!g) continue;
         const parts = g.map(([res, n]) => `{{${res.toLowerCase()}}}×${n}`);
         messages.push(`${p.name} 获得 ${parts.join(' ')}`);
+    }
+    // Announce production that the robber blocked — players whose buildings
+    // would have produced this roll but the robber is parked on the hex.
+    for (const p of gameState.players) {
+        const blocked = blockedByPid[p.id];
+        if (!blocked || blocked.length === 0) continue;
+        const parts = blocked.map(([res, n]) => `{{${res.toLowerCase()}}}×${n}`);
+        messages.push(`{{robber}} ${p.name} 被强盗挡住 ${parts.join(' ')}`);
     }
     if (suppressed.length > 0) {
         const sup = suppressed.map(r => `{{${r.toLowerCase()}}}`).join(' ');
@@ -446,13 +470,13 @@ function computeFinalStats(gameState) {
     const vpBreakdown = {};
     for (const p of gameState.players) {
         const settlements = gameState.settlements.filter(s => s.color === p.color).length;
-        const cities      = gameState.cities.filter(c => c.color === p.color).length;
+        const cities = gameState.cities.filter(c => c.color === p.color).length;
         const longestRoad = gameState.longestRoad?.holderId === p.id ? 2 : 0;
         const largestArmy = gameState.largestArmy?.holderId === p.id ? 2 : 0;
-        const devCardVp   = (p.devCards || []).filter(c => c.type === DEV_CARDS.VP).length;
+        const devCardVp = (p.devCards || []).filter(c => c.type === DEV_CARDS.VP).length;
         vpBreakdown[p.id] = {
             settlements,                       // count × 1 VP each
-            cities:       cities * 2,          // count × 2 VP each
+            cities: cities * 2,          // count × 2 VP each
             longestRoad,                       // 0 or 2
             largestArmy,                       // 0 or 2
             devCardVp,                         // hidden VP cards (revealed at end)
@@ -582,11 +606,11 @@ function handleBuildCity(gameState, current, payload) {
 // ─── Dev card handlers (Phase 7) ─────────────────────────────────────────
 
 const DEV_CARD_LABEL = {
-    [DEV_CARDS.KNIGHT]:         '骑士',
-    [DEV_CARDS.ROAD_BUILDING]:  '修路',
+    [DEV_CARDS.KNIGHT]: '骑士',
+    [DEV_CARDS.ROAD_BUILDING]: '修路',
     [DEV_CARDS.YEAR_OF_PLENTY]: '丰收',
-    [DEV_CARDS.MONOPOLY]:       '垄断',
-    [DEV_CARDS.VP]:             '胜利点',
+    [DEV_CARDS.MONOPOLY]: '垄断',
+    [DEV_CARDS.VP]: '胜利点',
 };
 
 function handleBuyDevCard(gameState, current) {
@@ -741,20 +765,26 @@ function playMonopoly(gameState, current, payload) {
 
 // ─── Trade handlers (Phase 8) ────────────────────────────────────────────
 
-const PORT_TYPE_TO_RESOURCE = {
-    WOOD_PORT:  RESOURCES.WOOD,
-    BRICK_PORT: RESOURCES.BRICK,
-    SHEEP_PORT: RESOURCES.SHEEP,
-    WHEAT_PORT: RESOURCES.WHEAT,
-    ORE_PORT:   RESOURCES.ORE,
-};
-
 /**
  * Best bank-trade ratio for `player` giving `giveRes`:
  *   • 2 if the player owns a building at a 2:1 port matching `giveRes`
  *   • 3 if the player owns a building at any 3:1 generic port
  *   • 4 otherwise
+ * Ports are generated by mapGenerator as { q, r, edge, ratio: '3:1'|'2:1', resource }.
  */
+/**
+ * Per-resource bank rate map for a player — { WOOD: 4|3|2, BRICK: ..., ... }.
+ * Used by getStateForPlayer to surface rates to the viewer's HUD so the trade
+ * UI can show "2:1" / "3:1" badges accurately based on owned ports.
+ */
+function computeBankRatesFor(state, player) {
+    const rates = {};
+    for (const res of Object.keys(RESOURCES)) {
+        rates[res] = getBestPortRatio(state, player, res);
+    }
+    return rates;
+}
+
 function getBestPortRatio(state, player, giveRes) {
     let ratio = 4;
     for (const port of state.ports || []) {
@@ -769,9 +799,9 @@ function getBestPortRatio(state, player, giveRes) {
             return false;
         });
         if (!ownsPort) continue;
-        if (port.type === 'THREE_TO_ONE') {
+        if (port.ratio === '3:1') {
             ratio = Math.min(ratio, 3);
-        } else if (PORT_TYPE_TO_RESOURCE[port.type] === giveRes) {
+        } else if (port.ratio === '2:1' && port.resource === giveRes) {
             ratio = Math.min(ratio, 2);
         }
     }
@@ -800,7 +830,7 @@ function handleTradeWithBank(gameState, current, payload) {
     return {
         success: true,
         chatMessages: [
-            `{{dice}} ${current.name} 用银行换牌：{{${give.toLowerCase()}}}×${ratio} → {{${want.toLowerCase()}}}×1 (${ratio}:1)`,
+            `{{dice}} ${current.name} 与银行换牌：{{${give.toLowerCase()}}}×${ratio} → {{${want.toLowerCase()}}}×1 (${ratio}:1)`,
         ],
     };
 }
@@ -825,7 +855,7 @@ function hasAllResources(player, bag) {
 function transferBag(from, to, bag) {
     for (const [res, n] of Object.entries(bag)) {
         from.resources[res] -= n;
-        to.resources[res]   = (to.resources[res] || 0) + n;
+        to.resources[res] = (to.resources[res] || 0) + n;
     }
 }
 function bagToTokens(bag) {
@@ -956,10 +986,6 @@ function handleEndTurn(gameState) {
 class CatanEngine {
     /**
      * @param {Array<{playerId:string, name:string}>} players
-     * @param {object} [roomData]  Pulls roomData.settings.catan for Phase 11.5 variants.
-     */
-    /**
-     * @param {Array<{playerId:string, name:string}>} players
      * @param {object} [roomData]                Pulls roomData.settings.catan for Phase 11.5 variants.
      * @param {object} [opts]
      * @param {() => number} [opts.rng]          Injectable RNG (defaults to Math.random) — used to pick the random starting player.
@@ -1002,17 +1028,17 @@ class CatanEngine {
             },
             endGameStats: null,
             players: players.map((p, idx) => ({
-                id:             p.playerId,
-                name:           p.name,
-                seatIndex:      idx,
-                color:          PLAYER_COLOR_ORDER[idx % PLAYER_COLOR_ORDER.length],
-                score:          0,
-                resources:      emptyResourceBag(),
-                devCards:       [],
+                id: p.playerId,
+                name: p.name,
+                seatIndex: idx,
+                color: PLAYER_COLOR_ORDER[idx % PLAYER_COLOR_ORDER.length],
+                score: 0,
+                resources: emptyResourceBag(),
+                devCards: [],
                 playedDevCards: [],
-                knightsPlayed:  0,
-                ports:          [],
-                piecesLeft:     { ROAD: 15, SETTLEMENT: 5, CITY: 4 },
+                knightsPlayed: 0,
+                ports: [],
+                piecesLeft: { ROAD: 15, SETTLEMENT: 5, CITY: 4 },
             })),
             winnerId: null,
             startPlayerIndex,
@@ -1048,13 +1074,17 @@ class CatanEngine {
 
         // Per-player redaction.
         out.players = gameState.players.map(p => {
-            if (p.id === viewerId) return p;     // self → unfiltered
+            if (p.id === viewerId) {
+                // Self → unfiltered, plus per-resource bank rates so the trade
+                // UI can display the player's actual port ratios.
+                return { ...p, bankRates: computeBankRatesFor(gameState, p) };
+            }
             const cardCount = Object.values(p.resources || {}).reduce((a, b) => a + b, 0);
             return {
                 ...p,
-                resources:    emptyResourceBag(),
+                resources: emptyResourceBag(),
                 cardCount,
-                devCards:     [],
+                devCards: [],
                 devCardCount: (p.devCards || []).length,
             };
         });
@@ -1063,8 +1093,8 @@ class CatanEngine {
         if (out.pendingTrade) {
             const t = out.pendingTrade;
             const visible = t.proposerId === viewerId
-                         || t.targetIds === null
-                         || (Array.isArray(t.targetIds) && t.targetIds.includes(viewerId));
+                || t.targetIds === null
+                || (Array.isArray(t.targetIds) && t.targetIds.includes(viewerId));
             if (!visible) delete out.pendingTrade;
         }
 
@@ -1104,7 +1134,7 @@ class CatanEngine {
 
         // ── setup sub-state gating ───────────────────────────────────
         const isSetup = gameState.phase === PHASES.SETUP_ROUND_1
-                     || gameState.phase === PHASES.SETUP_ROUND_2;
+            || gameState.phase === PHASES.SETUP_ROUND_2;
         if (isSetup) {
             if (action.type === ACTIONS.PLACE_SETTLEMENT && gameState.pendingSetupRoad !== null) {
                 return { error: ERRORS.MUST_PLACE_ROAD };

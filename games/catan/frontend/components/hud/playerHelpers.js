@@ -38,17 +38,13 @@ export function totalResources(player) {
 }
 
 /**
- * Visible victory points (settlements + cities + revealed bonuses).
- * Hidden VP dev cards in hand are intentionally excluded — only the holder
- * sees them; opponents must not. The engine reveals them at game end.
+ * Visible victory points for a player. Uses the engine's authoritative `score`
+ * field, which already includes settlements, cities, longest road, largest army.
+ * Hidden VP dev cards are excluded — only the holder sees them.
  */
 export function calcVP(gameState, color) {
-    let vp = 0;
-    for (const s of gameState?.settlements || []) if (s.color === color) vp += 1;
-    for (const c of gameState?.cities      || []) if (c.color === color) vp += 2;
-    if (gameState?.longestRoadOwner === color) vp += 2;
-    if (gameState?.largestArmyOwner === color) vp += 2;
-    return vp;
+    const player = gameState?.players?.find(p => p.color === color);
+    return player?.score ?? 0;
 }
 
 /**
@@ -58,7 +54,7 @@ export function calcVP(gameState, color) {
 export function calcTotalVP(gameState, viewer) {
     let vp = calcVP(gameState, viewer?.color);
     for (const d of viewer?.devCards || []) {
-        if (d.kind === DEV_CARDS.VP) vp += 1;
+        if (d.type === DEV_CARDS.VP) vp += 1;
     }
     return vp;
 }

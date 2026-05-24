@@ -12,15 +12,15 @@ import { totalResources } from './playerHelpers.js';
 import { overlay, modalBox, primaryBtn, miniBtn } from './modalStyles.js';
 
 export default function DiscardModal({ gameState, currentPlayerId, sendAction }) {
-    const pending = gameState?.pendingDiscards || [];
-    const youOwe = pending.includes(currentPlayerId);
-    if (!youOwe) return null;
+    // Engine stores pendingDiscards as { playerId: requiredCount } (or absent).
+    const pending = gameState?.pendingDiscards;
+    const mustDiscard = pending?.[currentPlayerId];
+    if (typeof mustDiscard !== 'number') return null;
 
     const you = gameState.players.find(p => p.id === currentPlayerId);
     if (!you) return null;
 
     const handSize = totalResources(you);
-    const mustDiscard = Math.floor(handSize / 2);
 
     const [picks, setPicks] = useState(() => Object.fromEntries(RES_LIST.map(r => [r, 0])));
     useEffect(() => {
@@ -41,7 +41,7 @@ export default function DiscardModal({ gameState, currentPlayerId, sendAction })
     };
     const submit = () => {
         if (remaining !== 0) return;
-        sendAction(ACTIONS.DISCARD_CARDS, { picks });
+        sendAction(ACTIONS.DISCARD_CARDS, { discards: picks });
     };
 
     const pColor = PLAYER_COLORS[you.color] || PLAYER_COLORS.red;

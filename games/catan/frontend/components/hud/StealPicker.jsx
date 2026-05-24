@@ -5,13 +5,18 @@
 
 import React from 'react';
 import { HUD_PALETTE, PLAYER_COLORS } from '../theme.js';
-import { ACTIONS } from '../../../shared/constants.js';
+import { ACTIONS, PHASES } from '../../../shared/constants.js';
 import { totalResources } from './playerHelpers.js';
-import { overlay, modalBox, secondaryBtn } from './modalStyles.js';
+import { overlay, modalBox } from './modalStyles.js';
 
 export default function StealPicker({ gameState, currentPlayerId, sendAction }) {
-    const steal = gameState?.robberSteal;
-    if (!steal || steal.thief !== currentPlayerId) return null;
+    // Engine stores candidates in pendingSteal during MOVE_ROBBER phase.
+    // Only the current player (the robber) should see this modal.
+    const steal = gameState?.pendingSteal;
+    if (!steal) return null;
+
+    const current = gameState.players?.[gameState.currentPlayerIndex];
+    if (!current || current.id !== currentPlayerId) return null;
 
     const victims = steal.candidates || [];
     if (victims.length === 0) return null;
@@ -33,16 +38,14 @@ export default function StealPicker({ gameState, currentPlayerId, sendAction }) 
                             <button
                                 key={victimId}
                                 type="button"
-                                onClick={() => sendAction(ACTIONS.STEAL_RESOURCE, { from: victimId })}
-                                disabled={cards === 0}
+                                onClick={() => sendAction(ACTIONS.STEAL_FROM, { targetId: victimId })}
                                 style={{
                                     display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 4,
                                     padding: '10px 16px',
                                     background: HUD_PALETTE.cream,
                                     border: `2px solid ${p.fill}`,
                                     borderRadius: 12,
-                                    cursor: cards === 0 ? 'not-allowed' : 'pointer',
-                                    opacity: cards === 0 ? 0.5 : 1,
+                                    cursor: 'pointer',
                                     fontFamily: 'inherit',
                                 }}
                             >
@@ -58,11 +61,6 @@ export default function StealPicker({ gameState, currentPlayerId, sendAction }) 
                             </button>
                         );
                     })}
-                </div>
-                <div style={{ marginTop: 16, textAlign: 'right' }}>
-                    <button type="button" onClick={() => sendAction(ACTIONS.STEAL_RESOURCE, { from: null })} style={secondaryBtn()}>
-                        跳过
-                    </button>
                 </div>
             </div>
         </div>

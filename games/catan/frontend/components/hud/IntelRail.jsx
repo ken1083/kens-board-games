@@ -8,7 +8,7 @@
 import React from 'react';
 import { HUD_PALETTE, PLAYER_COLORS } from '../theme.js';
 import { ResGlyph, RES_LIST, RES_COLORS, RES_LABEL_CH } from '../resources.jsx';
-import { getVpToWin } from '../../../shared/constants.js';
+import { getVpToWin, DEV_CARDS } from '../../../shared/constants.js';
 import {
     getPlayerByColor, totalResources, calcVP,
 } from './playerHelpers.js';
@@ -207,7 +207,13 @@ function PlayerIntelCard({ gameState, player, isCurrent, you = false }) {
     // Opponent devCards are redacted to a count (Phase 9); fall back to it.
     const devs = player.devCardCount ?? player.devCards?.length ?? 0;
     const knights = player.knightsPlayed || 0;
-    const lr = gameState?.longestRoadLengths?.[player.color] || 0;
+    const isLongestRoadHolder = gameState?.longestRoad?.holderId === player.id;
+    const isLargestArmyHolder = gameState?.largestArmy?.holderId === player.id;
+    const lr = isLongestRoadHolder ? (gameState.longestRoad.length || 0) : 0;
+    // Hidden VP cards are only present on the viewer's own slot (Phase 9
+    // redaction replaces opponent devCards with []). Surfacing the count
+    // here is safe — opponents will always read 0.
+    const vpDevCount = (player.devCards || []).filter(c => c.type === DEV_CARDS.VP).length;
 
     return (
         <div style={{
@@ -254,17 +260,22 @@ function PlayerIntelCard({ gameState, player, isCurrent, you = false }) {
                         {player.color}
                     </div>
                 </div>
-                <div style={{
-                    display: 'flex', flexDirection: 'column', alignItems: 'center',
-                    minWidth: 32, padding: '2px 7px',
-                    background: p.fill, color: '#fff',
-                    borderRadius: 6,
-                }}>
+                <div style={{ display: 'flex', alignItems: 'baseline', gap: 3 }}>
                     <div style={{
-                        fontSize: 16, fontWeight: 800, lineHeight: 1,
+                        display: 'flex', flexDirection: 'row', alignItems: 'baseline', gap: 4,
+                        padding: '4px 9px',
+                        background: p.fill, color: '#fff',
+                        borderRadius: 6,
                         fontVariantNumeric: 'tabular-nums',
-                    }}>{vp}</div>
-                    <div style={{ fontSize: 7, letterSpacing: 0.5, opacity: 0.85 }}>VP</div>
+                    }}>
+                        <span style={{ fontSize: 9, fontWeight: 700, letterSpacing: 0.5, opacity: 0.85 }}>VP</span>
+                        <span style={{ fontSize: 16, fontWeight: 800, lineHeight: 1 }}>{vp}</span>
+                    </div>
+                    {vpDevCount > 0 && (
+                        <span style={{ fontSize: 11, fontWeight: 700, color: p.fill }}>
+                            (+{vpDevCount})
+                        </span>
+                    )}
                 </div>
             </div>
 
@@ -274,42 +285,53 @@ function PlayerIntelCard({ gameState, player, isCurrent, you = false }) {
             }}>
                 {/* Cards > 7 turns the count red — same threshold as the
                     discard-on-7-roll rule (CONSTANTS.MAX_CARDS_BEFORE_DISCARD).
-                    Visible for ALL players: lets you spot who's at risk. */}
-                <IntelStat icon="🂠" label="Cards" value={cards} alert={cards > 7} />
-                <IntelStat icon="◇" label="Dev" value={devs} />
-                <IntelStat icon="▬" label="Road" value={lr} />
-                <IntelStat icon="⚔" label="Knights" value={knights} />
+                    Visible for ALL players: lets you spot who's at risk.
+                    Road / Knights take the player's color when this player
+                    currently holds longest-road / largest-army. */}
+                <IntelStat label="Cards"   value={cards}   alert={cards > 7} />
+                <IntelStat label="Dev"     value={devs} />
+                <IntelStat label="Road"    value={lr}      holderColor={isLongestRoadHolder ? p.fill : null} />
+                <IntelStat label="Knights" value={knights} holderColor={isLargestArmyHolder ? p.fill : null} />
             </div>
         </div>
     );
 }
 
-function IntelStat({ icon, label, value, alert = false }) {
+/**
+ * Compact value + label stat tile. Two optional emphasis modes:
+ *   • `alert` — red border + red value (for "cards > 7" risk signal)
+ *   • `holderColor` — colored border + colored value, using the player's
+ *     identity color. Used when this player holds longest-road / largest-army.
+ *
+ * Alert wins over holderColor if both happen to be set (they shouldn't be —
+ * different stats).
+ */
+function IntelStat({ label, value, alert = false, holderColor = null }) {
+    const tone = alert
+        ? HUD_PALETTE.accent
+        : (holderColor || null);
+    const borderColor = tone || HUD_PALETTE.rule;
+    const valueColor  = tone || HUD_PALETTE.ink;
     return (
         <div style={{
-            padding: '10px 3px',
+            padding: '8px 3px',
             background: HUD_PALETTE.cream,
-            border: `1px solid ${alert ? HUD_PALETTE.accent : HUD_PALETTE.rule}`,
+            border: `${tone ? 1.5 : 1}px solid ${borderColor}`,
             borderRadius: 5,
             marginBottom: 1,
-            display: 'flex', flexDirection: 'column', alignItems: 'center',
+            display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 3,
         }}>
-            <div style={{ fontSize: 9, lineHeight: 1, color: HUD_PALETTE.inkSoft }}>
-                {icon}
-            </div>
             <div style={{
-                fontSize: 11, fontWeight: 900,
-                marginTop: 4,
-                marginBottom: 4,
-                color: alert ? HUD_PALETTE.accent : HUD_PALETTE.ink,
-                lineHeight: 1.2,
+                fontSize: 14, fontWeight: 900,
+                color: valueColor,
+                lineHeight: 1,
                 fontVariantNumeric: 'tabular-nums',
             }}>
                 {value}
             </div>
             <div style={{
                 fontSize: 8, color: HUD_PALETTE.inkSoft,
-                letterSpacing: 0.4, textTransform: 'uppercase', marginTop: 1,
+                letterSpacing: 0.4, textTransform: 'uppercase',
             }}>
                 {label}
             </div>
