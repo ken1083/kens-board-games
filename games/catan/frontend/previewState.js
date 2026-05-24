@@ -37,16 +37,18 @@ const DEFAULT_MAP = [
     { q: 0,  r:  2, terrain: TERRAINS.PASTURE,   number: 11 },
 ];
 
+// Port schema matches mapGenerator + engine.getBestPortRatio:
+//   { q, r, edge, ratio: '3:1' | '2:1', resource: null | RESOURCES.X }
 const DEFAULT_PORTS = [
-    { q:  1, r: -3, edge: 2, type: 'THREE_TO_ONE' },
-    { q:  3, r: -3, edge: 3, type: 'WHEAT_PORT' },
-    { q:  3, r: -1, edge: 4, type: 'THREE_TO_ONE' },
-    { q:  2, r:  1, edge: 4, type: 'ORE_PORT' },
-    { q:  0, r:  3, edge: 5, type: 'THREE_TO_ONE' },
-    { q: -2, r:  3, edge: 0, type: 'SHEEP_PORT' },
-    { q: -3, r:  2, edge: 0, type: 'WOOD_PORT' },
-    { q: -3, r:  0, edge: 1, type: 'BRICK_PORT' },
-    { q: -1, r: -2, edge: 2, type: 'THREE_TO_ONE' },
+    { q:  1, r: -3, edge: 2, ratio: '3:1', resource: null },
+    { q:  3, r: -3, edge: 3, ratio: '2:1', resource: 'WHEAT' },
+    { q:  3, r: -1, edge: 4, ratio: '3:1', resource: null },
+    { q:  2, r:  1, edge: 4, ratio: '2:1', resource: 'ORE' },
+    { q:  0, r:  3, edge: 5, ratio: '3:1', resource: null },
+    { q: -2, r:  3, edge: 0, ratio: '2:1', resource: 'SHEEP' },
+    { q: -3, r:  2, edge: 0, ratio: '2:1', resource: 'WOOD' },
+    { q: -3, r:  0, edge: 1, ratio: '2:1', resource: 'BRICK' },
+    { q: -1, r: -2, edge: 2, ratio: '3:1', resource: null },
 ];
 
 // Catan player slots: 15 roads / 5 settlements / 4 cities each.
