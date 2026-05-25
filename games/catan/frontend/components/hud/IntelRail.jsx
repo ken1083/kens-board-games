@@ -12,6 +12,7 @@ import { getVpToWin, DEV_CARDS } from '../../../shared/constants.js';
 import {
     getPlayerByColor, totalResources, calcVP,
 } from './playerHelpers.js';
+import { getPlayerRoadLength } from './roadLength.js';
 
 // Bank totals per official Catan
 const BANK_TOTAL = { WOOD: 19, BRICK: 19, SHEEP: 19, WHEAT: 19, ORE: 19, DEV: 25 };
@@ -209,7 +210,7 @@ function PlayerIntelCard({ gameState, player, isCurrent, you = false }) {
     const knights = player.knightsPlayed || 0;
     const isLongestRoadHolder = gameState?.longestRoad?.holderId === player.id;
     const isLargestArmyHolder = gameState?.largestArmy?.holderId === player.id;
-    const lr = isLongestRoadHolder ? (gameState.longestRoad.length || 0) : 0;
+    const lr = getPlayerRoadLength(gameState, player.color);
     // Hidden VP cards are only present on the viewer's own slot (Phase 9
     // redaction replaces opponent devCards with []). Surfacing the count
     // here is safe — opponents will always read 0.
@@ -288,9 +289,9 @@ function PlayerIntelCard({ gameState, player, isCurrent, you = false }) {
                     Visible for ALL players: lets you spot who's at risk.
                     Road / Knights take the player's color when this player
                     currently holds longest-road / largest-army. */}
-                <IntelStat label="Cards"   value={cards}   alert={cards > 7} />
-                <IntelStat label="Dev"     value={devs} />
-                <IntelStat label="Road"    value={lr}      holderColor={isLongestRoadHolder ? p.fill : null} />
+                <IntelStat label="Cards" value={cards} alert={cards > 7} />
+                <IntelStat label="Dev" value={devs} />
+                <IntelStat label="Road" value={lr} holderColor={isLongestRoadHolder ? p.fill : null} />
                 <IntelStat label="Knights" value={knights} holderColor={isLargestArmyHolder ? p.fill : null} />
             </div>
         </div>
@@ -311,7 +312,7 @@ function IntelStat({ label, value, alert = false, holderColor = null }) {
         ? HUD_PALETTE.accent
         : (holderColor || null);
     const borderColor = tone || HUD_PALETTE.rule;
-    const valueColor  = tone || HUD_PALETTE.ink;
+    const valueColor = tone || HUD_PALETTE.ink;
     return (
         <div style={{
             padding: '8px 3px',
