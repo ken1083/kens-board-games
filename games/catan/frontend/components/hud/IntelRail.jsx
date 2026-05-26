@@ -14,18 +14,14 @@ import {
 } from './playerHelpers.js';
 import { getPlayerRoadLength } from './roadLength.js';
 
-// Bank totals per official Catan
-const BANK_TOTAL = { WOOD: 19, BRICK: 19, SHEEP: 19, WHEAT: 19, ORE: 19, DEV: 25 };
-
+// Authoritative bank counts come from the server: the engine maintains
+// gameState.bank as the global remainder, and getStateForPlayer does not
+// redact it. (Deriving bank locally from player hands would be wrong here —
+// opponent resources are zeroed by Phase 9 hidden-info filtering.)
 function computeBank(gameState) {
-    const bank = { ...BANK_TOTAL };
-    bank.DEV = gameState?.devDeckRemaining ?? BANK_TOTAL.DEV;
-    for (const p of gameState?.players || []) {
-        const hand = p.resources || {};
-        for (const r of RES_LIST) {
-            bank[r] = (bank[r] || 0) - (hand[r] || 0);
-        }
-    }
+    const bank = { WOOD: 0, BRICK: 0, SHEEP: 0, WHEAT: 0, ORE: 0 };
+    Object.assign(bank, gameState?.bank || {});
+    bank.DEV = gameState?.devDeckRemaining ?? 0;
     return bank;
 }
 
