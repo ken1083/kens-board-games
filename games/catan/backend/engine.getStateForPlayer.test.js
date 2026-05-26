@@ -139,6 +139,17 @@ describe('getStateForPlayer · pendingTrade visibility', () => {
     });
 });
 
+describe('getStateForPlayer · bank visibility', () => {
+    it('exposes the authoritative bank to every viewer (not redacted)', () => {
+        const s = makeState();
+        s.bank = { WOOD: 13, BRICK: 11, SHEEP: 14, WHEAT: 11, ORE: 12 };
+        for (const viewerId of ['p0', 'p1', 'p2', null]) {
+            const view = engine.getStateForPlayer(s, viewerId);
+            expect(view.bank).toEqual({ WOOD: 13, BRICK: 11, SHEEP: 14, WHEAT: 11, ORE: 12 });
+        }
+    });
+});
+
 describe('getStateForPlayer · stats redaction', () => {
     it('drops running stats (diceRolls + production) from the broadcast', () => {
         const s = makeState();
