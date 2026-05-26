@@ -32,7 +32,6 @@ This file tracks fixed issues (with the PR that closed each) and remaining work,
 
 3. **No `express.json()` body-size limit** — Non-issue today (no REST endpoints accept bodies) but worth setting before adding any REST API.
 
-4. **Marrakech current rug color statement in play area during choosing assam direction**
 ---
 
 # 🔵 Low Priority — Remaining
