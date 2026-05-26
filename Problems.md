@@ -8,11 +8,19 @@ This file tracks fixed issues (with the PR that closed each) and remaining work,
 
 ---
 
+# Critical Priority
+
+1. **Bank resources error** - The bank should show global remaining resource in bank, but currently show 19-Hand for each player.
+
+---
+
 # 🟠 High Priority — Remaining
 
 1. **[H1] No authentication — `playerId` is client-controlled** — `useIdentity.js` generates a UUID in `localStorage` and sends it as `socket.handshake.auth.playerId`. The server trusts it (`platform/server/src/index.js`). Because `playerId` is observable in `ROOM_UPDATED` payloads, anyone in the same room can copy a peer's ID, reconnect under it, and impersonate them — including the host (with `RESTART_GAME` / `END_GAME` powers). Acceptable for trusted-friend LAN play; not acceptable for any internet exposure. **Fix:** server-issued session token per join, kept server-side, validated on every event.
 
 2. **[H6] CORS wide-open + no rate limiting** — `origin: '*'` in the Socket.io config + no chat throttle + no `GAME_ACTION` rate limit means a trivially abusable surface if the server is internet-facing. For LAN only this is fine. Before any public exposure: tighten CORS to known origins, add token-bucket throttle per socket for chat and game actions.
+
+3. **Friendly Robber mode**
 
 ---
 
