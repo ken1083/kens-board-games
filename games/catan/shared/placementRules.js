@@ -12,7 +12,7 @@
 
 import {
     vertexKey, edgeKey,
-    adjacentVertices, edgesAtVertex, verticesOfEdge,
+    adjacentVertices, verticesOfEdge,
 } from './hexGeometry.js';
 
 // ─── Lookup helpers ──────────────────────────────────────────────────────
@@ -64,11 +64,20 @@ export function canPlaceSettlement(state, color, q, r, v, { ignoreRoadRule = fal
     }
     if (ignoreRoadRule) return true;
 
-    // road connectivity — at least one of the player's roads touches this vertex
-    const incidentKeys = new Set(edgesAtVertex(q, r, v).map(e => edgeKey(e.q, e.r, e.edge)));
-    return state.roads.some(rd =>
-        rd.color === color && incidentKeys.has(edgeKey(rd.q, rd.r, rd.edge))
-    );
+    // Road connectivity — at least one of the player's roads ends at this
+    // vertex. A vertex has 3 incident edges, but `edgesAtVertex` only returns
+    // the 2 that live on hex (q,r); the 3rd is on a neighbor hex. So instead
+    // of building a same-hex incident-edge set, walk every road and compare
+    // its endpoints to this vertex via canonical key — same pattern as
+    // canPlaceRoad. Mismatched hex-reps would otherwise reject ~1/3 of valid
+    // settlement spots.
+    const thisVertexKey = vertexKey(q, r, v);
+    return state.roads.some(rd => {
+        if (rd.color !== color) return false;
+        const [v1, v2] = verticesOfEdge(rd.q, rd.r, rd.edge);
+        return vertexKey(v1.q, v1.r, v1.vertex) === thisVertexKey
+            || vertexKey(v2.q, v2.r, v2.vertex) === thisVertexKey;
+    });
 }
 
 /** City upgrade: must be on top of a settlement of the same color. */
