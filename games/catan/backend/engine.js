@@ -203,11 +203,17 @@ function produceResources(gameState, total) {
     const gainsByPid = {};
     const demand = {};
     const blockedRaw = {};   // pid → { res: n } — production stolen by robber
+    // (pid, q, r, res) → count — preserves source-hex info for the client's
+    // flying-card animation, then filtered by bank-shortage suppression below.
+    const rawDistributions = [];
     for (const hex of gameState.map) {
         if (hex.number !== total) continue;
         const res = TERRAIN_TO_RESOURCE[hex.terrain];
         if (!res) continue;
         const isRobbed = !!(robber && robber.q === hex.q && robber.r === hex.r);
+        // Aggregate cards from this hex to each player so two settlements of
+        // the same player on the same hex collapse into one descriptor.
+        const perPlayerThisHex = {};
         for (let v = 0; v < 6; v++) {
             const vk = vertexKey(hex.q, hex.r, v);
             for (const b of buildings) {
@@ -222,7 +228,11 @@ function produceResources(gameState, total) {
                 if (!gainsByPid[player.id]) gainsByPid[player.id] = {};
                 gainsByPid[player.id][res] = (gainsByPid[player.id][res] || 0) + b.count;
                 demand[res] = (demand[res] || 0) + b.count;
+                perPlayerThisHex[player.id] = (perPlayerThisHex[player.id] || 0) + b.count;
             }
+        }
+        for (const [pid, count] of Object.entries(perPlayerThisHex)) {
+            rawDistributions.push({ playerId: pid, q: hex.q, r: hex.r, resource: res, count });
         }
     }
 
@@ -253,7 +263,8 @@ function produceResources(gameState, total) {
         blockedByPid[pid] = Object.entries(bag);
     }
 
-    return { gainedByPid, suppressed: [...suppressed], blockedByPid };
+    const distributions = rawDistributions.filter(d => !suppressed.has(d.resource));
+    return { gainedByPid, suppressed: [...suppressed], blockedByPid, distributions };
 }
 
 function handleRollDice(gameState, current, { rng }) {
@@ -287,7 +298,10 @@ function handleRollDice(gameState, current, { rng }) {
         return { success: true, chatMessages: messages };
     }
 
-    const { gainedByPid, suppressed, blockedByPid } = produceResources(gameState, total);
+    const { gainedByPid, suppressed, blockedByPid, distributions } = produceResources(gameState, total);
+    // Per-hex production descriptors for the client's flying-card animation.
+    // Public information (card counts change anyway); not redacted.
+    gameState.lastProduction = { seq, distributions };
     for (const p of gameState.players) {
         const g = gainedByPid[p.id];
         if (!g) continue;

@@ -189,6 +189,17 @@ export const scenarios = {
         seedScenarioId: 'endGame',
         botScript: { onMyTurn: 'minimal' },
     },
+    'roll-production': {
+        label: '掷骰动画 · 资源飞行测试',
+        description: '从 TURN_START 开始 — 点击掷骰即可看到 FlyingCards 动画。' +
+            '强盗坐在 (1,-1) PASTURE/4 上验证拦截；红方在 (0,-1) HILLS/6 有城市验证单源 2 张。',
+        seedScenarioId: 'roll-production',
+        botScript: {
+            onMyTurn: 'minimal',
+            onTradeOffer: 'reject',
+            onDiscard: 'random',
+        },
+    },
 };
 
 // ─── Public surface ─────────────────────────────────────────────────────

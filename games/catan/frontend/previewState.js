@@ -5,10 +5,15 @@
 // is a fully-formed gameState snapshot — no backend running. The viewer's real
 // playerId is bound to whichever abstract seat the perspective toggle picked.
 //
-// Two scenarios:
-//   • mid-game     — 4-player main phase with one overflow hand (>7) so the
-//                    red-count rule is visible without dragging sliders.
-//   • end-game     — END_GAME with populated endGameStats overlay.
+// Scenarios:
+//   • mid-game        — 4-player main phase with one overflow hand (>7) so the
+//                       red-count rule is visible without dragging sliders.
+//   • end-game        — END_GAME with populated endGameStats overlay.
+//   • roll-production — TURN_START with buildings densely scattered so any roll
+//                       produces multiple flying-cards; one hex hosts a city
+//                       (2-card source) and the robber sits on a productive
+//                       hex so it's verifiable that production gets blocked
+//                       there.
 
 import { TERRAINS, PHASES, DEV_CARDS } from '../shared/constants.js';
 import { PLAYER_COLOR_ORDER } from './components/theme.js';
@@ -60,6 +65,7 @@ export function getPreviewScenarios({ A, B }) {
     return [
         midGame({ A, B }),
         endGame({ A, B }),
+        rollProduction({ A, B }),
     ];
 }
 
@@ -256,6 +262,112 @@ function endGame({ A, B }) {
             longestRoad: { holderId: B, length: 6 },
             largestArmy: { holderId: A, count: 3 },
             endGameStats: { diceCounts, production, vpBreakdown },
+        },
+        room: {
+            id: 'PREVIEW',
+            hostId: A,
+            gameId: 'catan',
+            status: 'playing',
+            settings: {},
+            players: [
+                { playerId: A,             name: '玩家1', seated: true },
+                { playerId: B,             name: '玩家2', seated: true },
+                { playerId: 'preview-p3',  name: '玩家3', seated: true },
+                { playerId: 'preview-p4',  name: '玩家4', seated: true },
+            ],
+        },
+    };
+}
+// ─── Scenario 3: TURN_START tuned for FlyingCards visualization ──────────
+//
+// Buildings are positioned so any non-7 roll produces ≥1 card; rolls of 6, 8,
+// 5, 9, 4 are particularly busy. Red has a city on (0,-1)/HILLS/6 — verifies
+// that a city emits 2 cards from one source. Robber sits on (1,-1)/PASTURE/4
+// so a roll of 4 demonstrates blocked production (cards do NOT fly from that
+// hex; cards from (0,1)/FIELDS/4 still do).
+//
+// Initial diceRoll is null and lastProduction is intentionally omitted; the
+// FlyingCards trigger fires the first time you click "roll" because
+// productionSeq advances from undefined to 1.
+
+function rollProduction({ A, B }) {
+    const players = [
+        {
+            id: A, name: '玩家1 (你)', color: PLAYER_COLOR_ORDER[0], score: 3,
+            resources: { WOOD: 1, BRICK: 1, SHEEP: 1, WHEAT: 1, ORE: 0 },
+            devCards: [], playedDevCards: [], knightsPlayed: 0,
+            piecesLeft: { ROAD: 13, SETTLEMENT: 3, CITY: 3 },
+        },
+        {
+            id: B, name: '玩家2', color: PLAYER_COLOR_ORDER[1], score: 2,
+            resources: { WOOD: 0, BRICK: 1, SHEEP: 1, WHEAT: 0, ORE: 1 },
+            devCards: [], playedDevCards: [], knightsPlayed: 0,
+            piecesLeft: { ROAD: 13, SETTLEMENT: 3, CITY: 4 },
+        },
+        {
+            id: 'preview-p3', name: '玩家3', color: PLAYER_COLOR_ORDER[2], score: 2,
+            resources: { WOOD: 1, BRICK: 0, SHEEP: 0, WHEAT: 1, ORE: 0 },
+            devCards: [], playedDevCards: [], knightsPlayed: 0,
+            piecesLeft: { ROAD: 13, SETTLEMENT: 3, CITY: 4 },
+        },
+        {
+            id: 'preview-p4', name: '玩家4', color: PLAYER_COLOR_ORDER[3], score: 2,
+            resources: { WOOD: 0, BRICK: 1, SHEEP: 1, WHEAT: 0, ORE: 1 },
+            devCards: [], playedDevCards: [], knightsPlayed: 0,
+            piecesLeft: { ROAD: 13, SETTLEMENT: 3, CITY: 4 },
+        },
+    ];
+
+    return {
+        id: 'roll-production',
+        label: '掷骰动画 · 资源飞行测试',
+        description: 'TURN_START — 点击掷骰；任意非 7 应出现资源飞行动画。强盗在 (1,-1) PASTURE/4 → 验证拦截。红方在 (0,-1) HILLS/6 有城市 → 验证单源 2 张。',
+        seats: { A: '玩家1 (P1)', B: '玩家2 (P2)' },
+        gameState: {
+            phase: PHASES.TURN_START,
+            phaseStack: [],
+            currentPlayerIndex: 0,
+            message: '掷骰开始本回合',
+            map: DEFAULT_MAP,
+            ports: DEFAULT_PORTS,
+            settlements: [
+                // P1 (red) — settlement on (1,1) PASTURE/5 corner
+                { q: 1,  r:  1, vertex: 0, color: PLAYER_COLOR_ORDER[0] },
+                // P2 (blue) — settlement on (-1,1) MOUNTAINS/3 corner
+                { q: -1, r:  1, vertex: 0, color: PLAYER_COLOR_ORDER[1] },
+                // P3 (white) — settlement on (-1,-1) FIELDS/12 + MOUNTAINS/10 + FOREST/9
+                { q: -1, r: -1, vertex: 5, color: PLAYER_COLOR_ORDER[2] },
+                // P4 (purple) — settlement on (2,0) HILLS/8 + PASTURE/5 corner
+                { q: 2,  r:  0, vertex: 4, color: PLAYER_COLOR_ORDER[3] },
+                // P4 (purple) — second settlement on (0,1) FIELDS/4 + PASTURE/5
+                { q: 0,  r:  1, vertex: 1, color: PLAYER_COLOR_ORDER[3] },
+            ],
+            cities: [
+                // P1 (red) — city on (0,-1) HILLS/6 → 2-card source on a roll of 6
+                { q: 0,  r: -1, vertex: 4, color: PLAYER_COLOR_ORDER[0] },
+            ],
+            roads: [
+                { q: 0,  r: -1, edge: 4, color: PLAYER_COLOR_ORDER[0] },
+                { q: 1,  r:  1, edge: 0, color: PLAYER_COLOR_ORDER[0] },
+                { q: -1, r:  1, edge: 0, color: PLAYER_COLOR_ORDER[1] },
+                { q: -1, r: -1, edge: 4, color: PLAYER_COLOR_ORDER[2] },
+                { q: 2,  r:  0, edge: 3, color: PLAYER_COLOR_ORDER[3] },
+                { q: 0,  r:  1, edge: 0, color: PLAYER_COLOR_ORDER[3] },
+            ],
+            // Robber on (1,-1) PASTURE/4 — same number as (0,1) FIELDS/4
+            // so a roll of 4 demonstrates partial production (cards fly from
+            // (0,1) only, not (1,-1)).
+            robberHex: { q: 1, r: -1 },
+            players,
+            bank: { WOOD: 18, BRICK: 18, SHEEP: 18, WHEAT: 18, ORE: 18 },
+            diceRoll: null,
+            devDeckRemaining: 25,
+            turnFlags: { hasRolled: false, devCardPlayed: false },
+            longestRoad: { holderId: null, length: 0 },
+            largestArmy: { holderId: null, count: 0 },
+            pendingSetupRoad: null,
+            stats: null,
+            endGameStats: null,
         },
         room: {
             id: 'PREVIEW',

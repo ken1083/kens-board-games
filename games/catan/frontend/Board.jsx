@@ -12,7 +12,7 @@
 // For UI dev WITHOUT a running room, see games/catan/frontend/previewState.js
 // (auto-discovered by platform/web/src/lib/previewRegistry.js).
 
-import React, { useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useParams } from 'react-router-dom';
 import { socket } from '@services/socket';
 import { useIdentity } from '@hooks/useIdentity';
@@ -31,8 +31,17 @@ import TradeModal from './components/hud/TradeModal.jsx';
 import ResourcePickerModal from './components/hud/ResourcePickerModal.jsx';
 import EndGameStats from './components/hud/EndGameStats.jsx';
 import RobberDragLayer from './components/RobberDragLayer.jsx';
+import { FlyingCardsLayer, buildFlyingCardsFromProduction } from './components/FlyingCards.jsx';
+import { hexToPx } from './components/theme.js';
 import { PHASES, DEV_CARDS, ACTIONS } from '../shared/constants.js';
 import { rules } from '../shared/rules.js';
+
+// Delay between the engine's roll broadcast and FlyingCards lifting off, so
+// the dice tumble visibly settles first (BottomDock tumble ≈ 600ms).
+const FLYING_CARDS_TRIGGER_DELAY_MS = 700;
+// Total card flight duration matches FlyingCards.jsx (0.95s travel + 0.25s
+// fade). Clearing slightly later avoids a flash when state churns mid-flight.
+const FLYING_CARDS_CLEAR_MS = 1300;
 
 // Engine returns terse error codes via GAME_ERROR (e.g. 'CANT_PLAY_DEV_CARD').
 // Map them to human-readable Chinese so the existing GameErrorBanner shows
@@ -87,11 +96,95 @@ export default function Board({ gameDef, initialRoomData, initialGameState, onBa
     };
 
     const boardWrapperRef = useRef(null);
+    const canvasRef = useRef(null);
+
+    // Per-color refs into IntelRail player cards — used as destination anchors
+    // for the flying-card animation. Stable across renders so React keeps
+    // attaching to the same DOM nodes.
+    const playerSlotRefs = useMemo(() => ({
+        red:    React.createRef(),
+        blue:   React.createRef(),
+        orange: React.createRef(),
+        purple: React.createRef(),
+    }), []);
 
     // ── Local UI state (not part of authoritative gameState) ──
     const [buildMode, setBuildMode] = useState(null);
     const [tradeOpen, setTradeOpen] = useState(false);
     const [devPrompt, setDevPrompt] = useState(null);
+    // Active flying-card descriptors. Cleared on each new roll trigger.
+    const [flyingCards, setFlyingCards] = useState([]);
+
+    // ── FlyingCards trigger ──
+    // The engine emits `lastProduction = { seq, distributions }` on each
+    // producing roll (matched to `diceRoll.seq`). When seq advances, wait for
+    // the dice tumble to settle, then build descriptors using current DOM
+    // geometry and hand them to FlyingCardsLayer.
+    //
+    // IMPORTANT: depend ONLY on `productionSeq` so other gameState broadcasts
+    // (chat, opponent actions) don't re-run this effect — its cleanup would
+    // otherwise cancel the auto-clear timeout mid-flight, leaving stale cards
+    // pinned over the intel rail. Live state is read off `gameStateRef`.
+    const gameStateRef = useRef(gameState);
+    gameStateRef.current = gameState;
+
+    const productionSeq = gameState?.lastProduction?.seq;
+    const lastSeenSeqRef = useRef(productionSeq);
+    // Track in-flight timeouts in a ref so re-renders don't accidentally cancel
+    // them via useEffect cleanup. We only cancel them explicitly when a NEW
+    // production seq arrives.
+    const flyingTimeoutsRef = useRef({ startT: null, clearT: null });
+    useEffect(() => {
+        if (productionSeq === undefined) return undefined;
+        if (productionSeq === lastSeenSeqRef.current) return undefined;
+        lastSeenSeqRef.current = productionSeq;
+
+        // New seq: cancel any in-flight animation from a prior seq.
+        if (flyingTimeoutsRef.current.startT) clearTimeout(flyingTimeoutsRef.current.startT);
+        if (flyingTimeoutsRef.current.clearT) clearTimeout(flyingTimeoutsRef.current.clearT);
+
+        flyingTimeoutsRef.current.startT = setTimeout(() => {
+            const liveState = gameStateRef.current;
+            const lastProd = liveState?.lastProduction;
+            if (!lastProd?.distributions?.length) return;
+            const canvas = canvasRef.current;
+            const svg = boardWrapperRef.current?.querySelector?.('svg');
+            if (!canvas || !svg) return;
+            const ctm = svg.getScreenCTM();
+            if (!ctm) return;
+            const canvasRect = canvas.getBoundingClientRect();
+
+            const hexToScreenPx = (q, r) => {
+                const { x: hx, y: hy } = hexToPx(q, r);
+                const sx = ctm.a * hx + ctm.c * hy + ctm.e;
+                const sy = ctm.b * hx + ctm.d * hy + ctm.f;
+                return { x: sx - canvasRect.left, y: sy - canvasRect.top };
+            };
+
+            const hudPosByPlayerId = {};
+            for (const p of (liveState.players || [])) {
+                const node = playerSlotRefs[p.color]?.current;
+                if (!node) continue;
+                const r = node.getBoundingClientRect();
+                hudPosByPlayerId[p.id] = {
+                    x: r.left + r.width / 2 - canvasRect.left,
+                    y: r.top + r.height / 2 - canvasRect.top,
+                };
+            }
+
+            const cards = buildFlyingCardsFromProduction(lastProd, hexToScreenPx, hudPosByPlayerId);
+            setFlyingCards(cards);
+        }, FLYING_CARDS_TRIGGER_DELAY_MS);
+
+        flyingTimeoutsRef.current.clearT = setTimeout(() => {
+            setFlyingCards([]);
+        }, FLYING_CARDS_TRIGGER_DELAY_MS + FLYING_CARDS_CLEAR_MS);
+
+        // NOTE: no cleanup returned. We don't want React to cancel our
+        // timeouts on every re-render — that was the original bug. Cancellation
+        // for a new seq is handled at the top of this effect.
+        return undefined;
+    }, [productionSeq, playerSlotRefs]);
     // End-game stats overlay — dismissible so players can inspect the final
     // board behind it; toggled back on via the floating "view results" button.
     const [endStatsDismissed, setEndStatsDismissed] = useState(false);
@@ -183,6 +276,7 @@ export default function Board({ gameDef, initialRoomData, initialGameState, onBa
 
                 {/* Game canvas — CSS grid: [intel | board] / [you | action] */}
                 <div
+                    ref={canvasRef}
                     style={{
                         flex: 1,
                         display: 'grid',
@@ -211,6 +305,7 @@ export default function Board({ gameDef, initialRoomData, initialGameState, onBa
                         <IntelRail
                             gameState={gameState}
                             currentPlayerId={currentPlayerId}
+                            playerSlotRefs={playerSlotRefs}
                             hideBank
                         />
                     </div>
@@ -355,6 +450,10 @@ export default function Board({ gameDef, initialRoomData, initialGameState, onBa
                             onCancel={() => setDevPrompt(null)}
                         />
                     )}
+
+                    {/* Flying-cards overlay — spans the whole canvas so cards
+                        can travel from the board column to intel-rail cards. */}
+                    <FlyingCardsLayer flyingCards={flyingCards} />
 
                     {/* End-game stats overlay (dismissible + re-openable) */}
                     {gameState.phase === PHASES.END_GAME && !endStatsDismissed && (

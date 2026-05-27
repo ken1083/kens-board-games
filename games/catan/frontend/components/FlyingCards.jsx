@@ -9,7 +9,6 @@
 import React, { useEffect, useRef } from 'react';
 import { HUD_PALETTE } from './theme.js';
 import { ResGlyph, RES_COLORS } from './resources.jsx';
-import { vertexKey } from '../../shared/hexGeometry.js';
 
 export function FlyingCardsLayer({ flyingCards }) {
     return (
@@ -77,67 +76,41 @@ function FlyingCard({ card }) {
     );
 }
 
-// Engine terrain → resource it produces.
-const TERRAIN_TO_RES = {
-    FOREST:    'WOOD',
-    HILLS:     'BRICK',
-    PASTURE:   'SHEEP',
-    FIELDS:    'WHEAT',
-    MOUNTAINS: 'ORE',
-};
-
 /**
- * Build flying-card descriptors for a given dice roll.
+ * Build flying-card descriptors from the engine's authoritative production
+ * record. The engine emits `gameState.lastProduction = { seq, distributions }`
+ * on every producing roll; each distribution is the final post-suppression,
+ * post-robber-block tally, so the client never needs to second-guess.
  *
- *   gameState        — { map, settlements, cities, robberHex }
- *   roll             — the dice total (2..12)
- *   hexToScreenPx    — (q, r) → { x, y } screen-space converter (built from
- *                      the board SVG's CTM at call time)
- *   playerHudPosByColor — { red: {x,y}, blue: {x,y}, ... } HUD slot centers
- *                      in screen space
+ *   lastProduction       — { seq, distributions: [{ playerId, q, r, resource, count }] }
+ *   hexToScreenPx        — (q, r) → { x, y } screen-space converter (built from
+ *                          the board SVG's CTM at call time)
+ *   hudPosByPlayerId     — { [playerId]: { x, y } } HUD slot centers in screen space
  *
- * Returns [] when 7 is rolled (no production) or the robber is missing.
+ * One descriptor per card (cities expand to two), with randomized rotation.
  */
-export function buildFlyingCardsForRoll(gameState, roll, hexToScreenPx, playerHudPosByColor) {
-    if (roll === 7) return [];
-    if (!gameState?.robberHex) return [];
-
-    const producing = (gameState.map || []).filter(h =>
-        h.number === roll
-        && !(h.q === gameState.robberHex.q && h.r === gameState.robberHex.r)
-    );
+export function buildFlyingCardsFromProduction(lastProduction, hexToScreenPx, hudPosByPlayerId) {
+    if (!lastProduction?.distributions?.length) return [];
 
     const cards = [];
     let id = 0;
-
-    for (const h of producing) {
-        const res = TERRAIN_TO_RES[h.terrain];
-        if (!res) continue;
-        const hexScreen = hexToScreenPx(h.q, h.r);
-        const hexVertKeys = new Set();
-        for (let v = 0; v < 6; v++) hexVertKeys.add(vertexKey(h.q, h.r, v));
-
-        const buildings = [
-            ...(gameState.settlements || []).map(b => ({ ...b, isCity: false })),
-            ...(gameState.cities      || []).map(b => ({ ...b, isCity: true  })),
-        ];
-
-        for (const b of buildings) {
-            if (!hexVertKeys.has(vertexKey(b.q, b.r, b.vertex))) continue;
-            const target = playerHudPosByColor[b.color];
-            if (!target) continue;
-            const count = b.isCity ? 2 : 1;
-            for (let i = 0; i < count; i++) {
-                cards.push({
-                    id: id++,
-                    resource: res,
-                    from: hexScreen,
-                    to: target,
-                    rotStart: (Math.random() - 0.5) * 60,
-                    rotEnd:   (Math.random() - 0.5) * 30,
-                    color: b.color,
-                });
-            }
+    const seqTag = lastProduction.seq ?? 'x';
+    for (const d of lastProduction.distributions) {
+        const target = hudPosByPlayerId[d.playerId];
+        if (!target) continue;
+        const hexScreen = hexToScreenPx(d.q, d.r);
+        if (!hexScreen) continue;
+        for (let i = 0; i < d.count; i++) {
+            cards.push({
+                // Prefix with seq so consecutive rolls don't share React keys
+                // and never reuse an in-flight card instance.
+                id: `${seqTag}-${id++}`,
+                resource: d.resource,
+                from: hexScreen,
+                to: target,
+                rotStart: (Math.random() - 0.5) * 60,
+                rotEnd:   (Math.random() - 0.5) * 30,
+            });
         }
     }
     return cards;
