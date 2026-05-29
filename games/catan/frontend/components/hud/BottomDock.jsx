@@ -16,6 +16,7 @@ import { ResChip } from './ResChip.jsx';
 import { Settlement, City, Road } from '../Pieces.jsx';
 import { AnimatedDie } from '../Dice.jsx';
 import { DEV_META } from '../DevCardChip.jsx';
+import { DevCardFace } from '../DevCard.jsx';
 import { DEV_CARDS, PHASES, ACTIONS, BUILD_COSTS } from '../../../shared/constants.js';
 import { getCurrentPlayer } from './playerHelpers.js';
 
@@ -215,11 +216,11 @@ export default function BottomDock({
                                     }}
                                 >
                                     <span style={{
-                                        width: 16, height: 16, borderRadius: '50%',
-                                        background: meta.color, color: '#fff',
-                                        display: 'inline-flex', alignItems: 'center', justifyContent: 'center',
-                                        fontSize: 9, fontWeight: 700, flexShrink: 0,
-                                    }}>{meta.icon}</span>
+                                        width: 16, height: 21, flexShrink: 0,
+                                        display: 'inline-block',
+                                    }}>
+                                        <DevCardFace type={g.type} showLabel={false} />
+                                    </span>
                                     <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', flex: 1 }}>{meta.name}</span>
                                     <span style={{ fontWeight: 800, fontSize: 11, color: HUD_PALETTE.ink, flexShrink: 0 }}>{g.count}</span>
                                 </button>

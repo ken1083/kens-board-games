@@ -206,6 +206,11 @@ function PlayerIntelCard({ gameState, player, isCurrent, you = false }) {
     const knights = player.knightsPlayed || 0;
     const isLongestRoadHolder = gameState?.longestRoad?.holderId === player.id;
     const isLargestArmyHolder = gameState?.largestArmy?.holderId === player.id;
+    // Holding either bonus tints the whole card border in the player's own
+    // color (rather than the neutral rule color), so LR/LA ownership reads at
+    // a glance even when it isn't that player's turn.
+    const holdsBonus = isLongestRoadHolder || isLargestArmyHolder;
+    const borderColor = (isCurrent || holdsBonus) ? p.fill : HUD_PALETTE.rule;
     const lr = getPlayerRoadLength(gameState, player.color);
     // Hidden VP cards are only present on the viewer's own slot (Phase 9
     // redaction replaces opponent devCards with []). Surfacing the count
@@ -216,7 +221,7 @@ function PlayerIntelCard({ gameState, player, isCurrent, you = false }) {
         <div style={{
             padding: '6px 8px',
             background: isCurrent ? HUD_PALETTE.paper : 'rgba(246, 241, 230, 0.92)',
-            border: `2px solid ${isCurrent ? p.fill : HUD_PALETTE.rule}`,
+            border: `2px solid ${borderColor}`,
             borderRadius: 10,
             boxShadow: isCurrent
                 ? `0 6px 20px ${p.fill}33, 0 0 0 1px ${p.fill}55`

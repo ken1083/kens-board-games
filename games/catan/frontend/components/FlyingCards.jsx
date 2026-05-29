@@ -7,8 +7,7 @@
 // gameState knowledge.
 
 import React, { useEffect, useRef } from 'react';
-import { HUD_PALETTE } from './theme.js';
-import { ResGlyph, RES_COLORS } from './resources.jsx';
+import { ResourceCardFace } from './ResourceCard.jsx';
 
 export function FlyingCardsLayer({ flyingCards }) {
     return (
@@ -61,17 +60,12 @@ function FlyingCard({ card }) {
                 position: 'absolute', top: 0, left: 0,
                 width: 44, height: 60,
                 marginLeft: -22, marginTop: -30,
-                background: HUD_PALETTE.cream,
-                border: `1.5px solid ${HUD_PALETTE.ink}`,
                 borderRadius: 6,
-                boxShadow: '0 6px 14px rgba(0,0,0,0.35)',
-                display: 'flex', alignItems: 'center', justifyContent: 'center',
+                filter: 'drop-shadow(0 6px 14px rgba(0,0,0,0.35))',
                 willChange: 'transform, opacity',
             }}
         >
-            <svg viewBox="-10 -10 20 20" width="32" height="32">
-                <ResGlyph resource={card.resource} color={RES_COLORS[card.resource]} size={1.4} />
-            </svg>
+            <ResourceCardFace resource={card.resource} showLabel={false} />
         </div>
     );
 }

@@ -3,14 +3,12 @@
 // ─────────────────────────────────────────────────────────────────────────
 
 import React from 'react';
-import { HUD_PALETTE, TERRAIN_PALETTE } from '../theme.js';
-import { ResGlyph, RES_COLORS, RES_LABEL_CH, TERRAIN_OF_RESOURCE } from '../resources.jsx';
+import { HUD_PALETTE } from '../theme.js';
+import { RES_LABEL_CH } from '../resources.jsx';
+import { ResourceCardFace } from '../ResourceCard.jsx';
 
 export function ResChip({ resource, count, small = false }) {
     const s = small ? 0.85 : 1;
-    const terrainKey = TERRAIN_OF_RESOURCE[resource];
-    const tone = TERRAIN_PALETTE[terrainKey]?.bg || HUD_PALETTE.paperDeep;
-    const glyphColor = RES_COLORS[resource];
     const label = RES_LABEL_CH[resource] || resource;
 
     return (
@@ -21,19 +19,13 @@ export function ResChip({ resource, count, small = false }) {
                 minWidth: 0, gap: 6,
             }}
         >
-            {/* Card — rectangular with rounded corners */}
+            {/* Illustrated resource card front */}
             <div style={{
                 width: '100%',
                 aspectRatio: '3 / 4',
-                background: tone,
-                border: `1.5px solid ${HUD_PALETTE.rule}`,
-                borderRadius: 8,
-                display: 'flex', alignItems: 'center', justifyContent: 'center',
-                boxShadow: 'inset 0 -2px 0 rgba(0,0,0,0.06), 0 1px 3px rgba(0,0,0,0.10)',
+                filter: 'drop-shadow(0 1px 3px rgba(0,0,0,0.18))',
             }}>
-                <svg viewBox="-9 -9 18 18" width={34 * s} height={34 * s}>
-                    <ResGlyph resource={resource} color={glyphColor} size={1.4} />
-                </svg>
+                <ResourceCardFace resource={resource} showLabel={!small} />
             </div>
             {/* Count below the card */}
             <div style={{

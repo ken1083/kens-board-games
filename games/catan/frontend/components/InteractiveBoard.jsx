@@ -18,7 +18,7 @@
 //   onPlaceCity         — ({q, r, vertex}) => void
 //   onPlaceRoad         — ({q, r, edge}) => void
 
-import React, { useMemo } from 'react';
+import React, { useMemo, useState } from 'react';
 import {
     SIZE, HW, HEX_VERTS, hexToPx, vertexAt, edgeAt,
     PLAYER_COLORS, TERRAIN_PALETTE,
@@ -356,6 +356,11 @@ export default function InteractiveBoard({
     const vbH = halfH * 2 * zoom;
     const tintFill = (PLAYER_COLORS[currentPlayerColor] || PLAYER_COLORS.red).fill;
 
+    // Which placement hit-target the pointer is currently over. Keyed
+    // "v-<vertexKey>" / "e-<edgeKey>" so vertices and edges never collide.
+    const [hoverKey, setHoverKey] = useState(null);
+    const clearHover = (id) => setHoverKey(curr => (curr === id ? null : curr));
+
     return (
         <svg
             viewBox={`${-vbW / 2} ${-vbH / 2} ${vbW} ${vbH}`}
@@ -536,19 +541,37 @@ export default function InteractiveBoard({
                         const handler = (buildMode === 'settlement' || buildMode === 'settlement-setup')
                             ? onPlaceSettlement
                             : onPlaceCity;
+                        // Ghost the piece the player will actually place, so a
+                        // city upgrade looks different from a fresh settlement.
+                        const GhostPiece = buildMode === 'city' ? City : Settlement;
+                        const id = `v-${v.key}`;
+                        const isHover = hoverKey === id;
                         return (
                             <g
                                 key={`hit-v-${v.key}`}
                                 transform={`translate(${pos.x}, ${pos.y})`}
                                 style={{ cursor: 'pointer' }}
                                 onClick={() => handler?.({ q: v.q, r: v.r, vertex: v.vertex })}
+                                onMouseEnter={() => setHoverKey(id)}
+                                onMouseLeave={() => clearHover(id)}
                             >
-                                <circle r="14" fill={tintFill} opacity="0.18">
-                                    <animate attributeName="r" values="12;16;12" dur="1.6s" repeatCount="indefinite" />
-                                    <animate attributeName="opacity" values="0.18;0.40;0.18" dur="1.6s" repeatCount="indefinite" />
+                                {/* generous transparent hit area */}
+                                <circle r="15" fill="transparent" />
+                                {/* halo — gently pulses while idle; steadies + brightens on hover */}
+                                <circle r="13" fill={tintFill} opacity={isHover ? 0.45 : 0.16}>
+                                    {!isHover && (
+                                        <>
+                                            <animate attributeName="r" values="11;15;11" dur="1.6s" repeatCount="indefinite" />
+                                            <animate attributeName="opacity" values="0.16;0.34;0.16" dur="1.6s" repeatCount="indefinite" />
+                                        </>
+                                    )}
                                 </circle>
-                                <circle r="8" fill={tintFill} opacity="0.7" />
-                                <circle r="8" fill="none" stroke="#fff" strokeWidth="1.6" />
+                                {/* ghost piece preview in the player's color */}
+                                <g opacity={isHover ? 0.96 : 0.5}>
+                                    <GhostPiece color={currentPlayerColor} scale={isHover ? 1.2 : 1.05} />
+                                </g>
+                                {/* "selected" ring on hover */}
+                                {isHover && <circle r="15" fill="none" stroke="#fff" strokeWidth="2" />}
                             </g>
                         );
                     })}
@@ -558,18 +581,33 @@ export default function InteractiveBoard({
                 <g>
                     {validEdges.map(e => {
                         const ep = edgeAt(e.q, e.r, e.edge);
+                        const id = `e-${e.key}`;
+                        const isHover = hoverKey === id;
                         return (
                             <g
                                 key={`hit-e-${e.key}`}
                                 transform={`translate(${ep.x}, ${ep.y}) rotate(${ep.angle})`}
                                 style={{ cursor: 'pointer' }}
                                 onClick={() => onPlaceRoad?.({ q: e.q, r: e.r, edge: e.edge })}
+                                onMouseEnter={() => setHoverKey(id)}
+                                onMouseLeave={() => clearHover(id)}
                             >
-                                <rect x="-16" y="-5" width="32" height="10" rx="3" fill={tintFill} opacity="0.20">
-                                    <animate attributeName="opacity" values="0.20;0.50;0.20" dur="1.4s" repeatCount="indefinite" />
+                                {/* generous transparent hit area */}
+                                <rect x="-17" y="-7" width="34" height="14" fill="transparent" />
+                                {/* halo — gently pulses while idle; steadies + brightens on hover */}
+                                <rect x="-16" y="-5" width="32" height="10" rx="3" fill={tintFill} opacity={isHover ? 0.45 : 0.18}>
+                                    {!isHover && (
+                                        <animate attributeName="opacity" values="0.18;0.45;0.18" dur="1.4s" repeatCount="indefinite" />
+                                    )}
                                 </rect>
-                                <rect x="-14" y="-3.5" width="28" height="7" rx="2" fill={tintFill} opacity="0.85" />
-                                <rect x="-14" y="-3.5" width="28" height="7" rx="2" fill="none" stroke="#fff" strokeWidth="1.4" />
+                                {/* ghost road preview (parent g already rotated → rotation=0) */}
+                                <g opacity={isHover ? 0.96 : 0.5}>
+                                    <Road color={currentPlayerColor} scale={isHover ? 1 : 0.9} rotation={0} />
+                                </g>
+                                {/* "selected" outline on hover */}
+                                {isHover && (
+                                    <rect x="-15" y="-4" width="30" height="8" rx="2.5" fill="none" stroke="#fff" strokeWidth="1.6" />
+                                )}
                             </g>
                         );
                     })}

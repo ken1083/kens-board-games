@@ -25,13 +25,12 @@
 - ✅ 前端 SVG 渲染层（地形 / 海面 / 港口 / 数字标记 / 4 种棋子 / 强盗 · Carved Wood 风格 · 紫色为第 4 玩家色）
 - ✅ 共享几何 + 落子规则 (`games/catan/shared/hexGeometry.js` + `placementRules.js`) —— 顶点 / 边规范化、距离规则、道路连通、设置专用规则
 - ✅ 前端交互层 + HUD（InteractiveBoard / IntelRail / TurnBanner / BottomDock / BuildMenu / DiscardModal / StealPicker / TradeModal / ResourcePickerModal / RobberDragLayer / Dice / DevCardChip / FlyingCards）
-- ✅ 注册表中 `enabled: true`（视觉骨架可见，后端 stub 时按钮无效果）
-- ⚠️ `backend/engine.js` 仅有地图随机生成；`processAction` 为空 —— 后端 phases 1-9 未启动
-- ⚠️ 当前依靠 Board.jsx 中的 mock fallback 让 HUD 看起来"游戏中"。一旦 `players[*].resources` 出现真实键值，自动切换到真实状态
-- ❌ 引擎规则全部缺位（Phases 1-9）
-- ❌ 隐藏信息过滤（Phase 9）
-- ❌ 后端集成测试（Phase 12）
-- ❌ 缺失美术资产：资源卡正面 + 卡背、发展卡正面 + 卡背、骰子投掷动画细节、最长路徽章（Phase 11 剩余）
+- ✅ 注册表中 `enabled: true`
+- ✅ 后端引擎全规则（Phases 1-8）：地图 / 港口生成、开局摆放、回合主循环 + 强盗链、建造、最长路、发展卡 + 最大军团、交易
+- ✅ 隐藏信息过滤（Phase 9）：`engine.getStateForPlayer` 脱敏对手手牌 / 发展卡 / 牌堆 / 询盘
+- ✅ 后端集成 + 单元测试（`npm test` 全绿，361 用例）
+- ✅ 美术资产（Phase 11）：资源卡 `ResourceCard.jsx`、发展卡 `DevCard.jsx`、骰子动画、落子 ghost/hover overlay。奖章已用边框颜色替代
+- 📌 Phase 11.5（房间自定义设置）—— 未开始（当前已跳过，按需再做）
 
 ---
 
@@ -215,46 +214,64 @@
 
 ---
 
-### Phase 10 · 前端交互层
+### Phase 10 · 前端交互层 ✅ 已完成
 
 **目标** 让 `Board.jsx` 可点 + 提供完整操作面板。
 
 **范围**
-- 落子提示层：根据 `phase` 与当前玩家合法位置高亮顶点 / 边。
-- 操作面板：掷骰按钮、建造选择、买 / 出发展卡、结束回合。
-- 手牌区：自己看具体牌，他人看张数。
-- 交易弹窗：发起 / 应答 / 银行兑换。
-- 弃牌弹窗：手牌 > 7 时强制弹出。
-- 强盗移动 + 偷牌目标选择 UI。
-- 顶部 HUD：当前阶段 / 当前玩家 / 比分 / 胜者结算。
+- ✅ 落子提示层：根据 `phase` 与当前玩家合法位置高亮顶点 / 边。
+- ✅ 操作面板：掷骰按钮、建造选择、买 / 出发展卡、结束回合（BottomDock）。
+- ✅ 手牌区：自己看具体牌，他人看张数（IntelRail + BottomDock）。
+- ✅ 交易弹窗：发起 / 应答 / 银行兑换（TradeModal）。
+- ✅ 弃牌弹窗：手牌 > 7 时强制弹出（DiscardModal）。
+- ✅ 强盗移动 + 偷牌目标选择 UI（RobberDragLayer + StealPicker）。
+- ✅ 顶部 HUD：当前阶段 / 当前玩家 / 比分 / 胜者结算（TurnBanner + EndGameStats）。
+- ✅ **A1 资源飞行动画**：掷骰产出后资源卡从产出 hex 飞向对应玩家的 IntelRail
+  卡片。引擎 `handleRollDice` 广播 `gameState.lastProduction = { seq, distributions }`
+  （已扣除银行短缺 / 强盗拦截的权威结果），前端 `FlyingCardsLayer` 据此渲染。
 
 **触达文件**
-- `games/catan/frontend/Board.jsx`（增加点击层）
-- 新增 `games/catan/frontend/components/ActionPanel.jsx`、`Hand.jsx`、`TradeModal.jsx`、`DiscardModal.jsx`、`RobberPicker.jsx`、`Hud.jsx` 等
-- `games/catan/frontend/components/Pieces.jsx`、`Tokens.jsx` 视需要补 hover / 选中态
+- `games/catan/frontend/Board.jsx`（点击层 + FlyingCards 触发）
+- `games/catan/backend/engine.js`（`lastProduction` 字段）
+- HUD 组件：`BottomDock / IntelRail / TradeModal / DiscardModal / StealPicker /
+  ResourcePickerModal / EndGameStats / RobberDragLayer / FlyingCards / Dice`
 
-**交付物** 完整跑得动一局 3-4 人对局，UI 可达成所有合法操作。
+**交付物** 完整跑得动一局 3-4 人对局，UI 可达成所有合法操作。✅
 
 ---
 
-### Phase 11 · 缺失美术资产
+### Phase 11 · 缺失美术资产 ✅ 基本完成
 
 **目标** 补齐尚未画的 SVG 资产。
 
 **范围**
-- 5 种资源卡正面 + 卡背（手牌 / 交易 UI 用，注意与 `InlineGlyph` 的小图标设计协调）。
-- 5 种发展卡正面 + 卡背。
-- 2 颗骰子的 1-6 面 + 投掷动画。
-- 落子提示 / hover / 选中 overlay。
-- "最长路 / 最大军团"奖章图标。
+- ✅ **B1** 5 种资源卡正面 + 卡背（`ResourceCard.jsx`，亮色"实体卡"风格）。
+  接入 `ResChip`（手牌）、`FlyingCards`（飞行中卡面）、`ResourcePickerModal`
+  （丰收 / 垄断选卡）。TradeModal 的紧凑步进格仍用小图标 `ResGlyph`（卡面在
+  22-26px 下不可读）。
+- ✅ **B2** 5 种发展卡正面 + 卡背（`DevCard.jsx`）。接入 `DevCardChip`
+  （`DevChip` / `DevCardRow`）与 `BottomDock` 的发展卡列。
+- ✅ 2 颗骰子的 1-6 面 + 投掷动画（`Dice.jsx` / `AnimatedDie`，早已就位）。
+- ✅ **B4(1+2)** 落子提示 ghost 棋子 + hover / 选中态（`InteractiveBoard.jsx`）：
+  合法点改为渲染对应棋子（村庄 / 城市 / 道路）的半透明虚影，hover 时实体化 +
+  放大 + 白色选中环。城市升级与新建村庄因此一眼可分。
+- ❌→ **奖章图标（最长路 / 最大军团）已取消**。改为：持有者的 IntelRail 卡片
+  外边框直接用该玩家颜色（见 `PlayerIntelCard` 的 `borderColor`），无需额外徽章。
+
+**说明（卡面 ID 唯一性）**
+- `ResourceCardFace` / `DevCardFace` 用 `useId()` 生成每实例唯一的 gradient /
+  clipPath id —— 同类卡同时渲染（如城市产 2 张同色卡飞行、手上多张骑士）时避免
+  `url(#...)` 引用因首个实例卸载而错乱。
 
 **触达文件**
-- `games/catan/frontend/components/`（新增多个组件）
+- 新增 `games/catan/frontend/components/ResourceCard.jsx`、`DevCard.jsx`
+- 改 `ResChip / FlyingCards / ResourcePickerModal / DevCardChip / BottomDock /
+  InteractiveBoard / IntelRail`
 
 **已完成（前置）**
-- `platform/web/src/components/game/InlineGlyph.jsx` 已有 11 个 token：5 种资源 + `road / settlement / city / robber / knight / vp / dice`。规则面板内的小图标已就位；此 Phase 只需补卡面、骰面、overlay 等大型资产。
+- `platform/web/src/components/game/InlineGlyph.jsx` 已有 11 个 token：5 种资源 + `road / settlement / city / robber / knight / vp / dice`。规则面板内的小图标已就位。
 
-**交付物** 全游戏视觉自洽，无占位符。
+**交付物** 全游戏视觉自洽，无占位符。✅
 
 ---
 

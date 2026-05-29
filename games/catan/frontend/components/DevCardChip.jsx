@@ -10,6 +10,7 @@
 import React from 'react';
 import { HUD_PALETTE } from './theme.js';
 import { DEV_CARDS } from '../../shared/constants.js';
+import { DevCardFace } from './DevCard.jsx';
 
 // Visual metadata, keyed by the engine's DEV_CARDS enum. Keeping a single
 // source of truth here means renaming a dev card in constants.js doesn't
@@ -34,12 +35,9 @@ export function DevChip({ kind, count }) {
             borderRadius: 20,
             fontSize: 12, fontWeight: 600, color: HUD_PALETTE.ink,
         }}>
-            <span style={{
-                width: 18, height: 18, borderRadius: '50%',
-                background: meta.color, color: '#fff',
-                display: 'inline-flex', alignItems: 'center', justifyContent: 'center',
-                fontSize: 11, fontWeight: 700,
-            }}>{meta.icon}</span>
+            <span style={{ width: 16, height: 21, display: 'inline-block', flexShrink: 0 }}>
+                <DevCardFace type={kind} showLabel={false} />
+            </span>
             <span>{meta.name}</span>
             {count != null && <span style={{ color: HUD_PALETTE.inkSoft }}>×{count}</span>}
         </div>
@@ -88,12 +86,9 @@ export function DevCardRow({ cards, onPlay }) {
                             fontFamily: 'inherit',
                         }}
                     >
-                        <span style={{
-                            width: 18, height: 18, borderRadius: '50%',
-                            background: meta.color, color: '#fff',
-                            display: 'inline-flex', alignItems: 'center', justifyContent: 'center',
-                            fontSize: 11, fontWeight: 700,
-                        }}>{meta.icon}</span>
+                        <span style={{ width: 16, height: 21, display: 'inline-block', flexShrink: 0 }}>
+                            <DevCardFace type={c.type} showLabel={false} />
+                        </span>
                         <span>{meta.name}</span>
                     </button>
                 );
