@@ -5,7 +5,8 @@
 
 import React, { useState } from 'react';
 import { HUD_PALETTE } from '../theme.js';
-import { RES_LIST, RES_COLORS, ResGlyph, RES_LABEL_CH } from '../resources.jsx';
+import { RES_LIST, RES_LABEL_CH } from '../resources.jsx';
+import { ResourceCardFace } from '../ResourceCard.jsx';
 import { overlay, modalBox, secondaryBtn } from './modalStyles.js';
 
 export default function ResourcePickerModal({
@@ -58,10 +59,10 @@ export default function ResourcePickerModal({
                                 display: 'flex', flexDirection: 'column', alignItems: 'center',
                                 minWidth: 60,
                             }}>
-                                <svg viewBox="-10 -10 20 20" width="38" height="38">
-                                    <ResGlyph resource={r} color={RES_COLORS[r]} size={1.4} />
-                                </svg>
-                                <div style={{ fontSize: 10, marginTop: 2, fontWeight: 600 }}>
+                                <div style={{ width: 48, height: 64 }}>
+                                    <ResourceCardFace resource={r} showLabel={false} />
+                                </div>
+                                <div style={{ fontSize: 10, marginTop: 4, fontWeight: 600 }}>
                                     {RES_LABEL_CH[r]}
                                 </div>
                             </div>
