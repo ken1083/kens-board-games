@@ -542,7 +542,60 @@ function computeFinalStats(gameState) {
         };
     }
 
-    return { diceCounts, production, vpBreakdown };
+    const econ = gameState.stats?.econ || {};
+    const blocked = gameState.stats?.blocked || {};
+    const income = {};
+    const expense = {};
+    const trade = {};
+    const robber = {};
+    const dev = {};
+    const countType = (arr, t) => arr.filter(c => (c?.type || c) === t).length;
+
+    for (const p of gameState.players) {
+        const e = econ[p.id] || emptyEcon();
+        const dice = Object.values(production[p.id] || emptyResourceBag())
+            .reduce((a, b) => a + b, 0);
+
+        const inc = {
+            dice, setup: e.setupGained, yop: e.yopGained,
+            mono: e.monoGained, steal: e.robberTook, trade: e.tradeInCards,
+        };
+        inc.total = inc.dice + inc.setup + inc.yop + inc.mono + inc.steal + inc.trade;
+        income[p.id] = inc;
+
+        const exp = {
+            road: e.build.road, settlement: e.build.settlement,
+            city: e.build.city, devCard: e.build.devCard,
+            discard: e.discarded, mono: e.monoLost, stolen: e.robberLost,
+        };
+        exp.total = exp.road + exp.settlement + exp.city + exp.devCard
+            + exp.discard + exp.mono + exp.stolen;
+        expense[p.id] = exp;
+
+        trade[p.id] = { player: e.tradeCount.player, bank: e.tradeCount.bank };
+
+        const blk = blocked[p.id] || emptyResourceBag();
+        robber[p.id] = {
+            blocked: { ...blk },
+            blockedTotal: Object.values(blk).reduce((a, b) => a + b, 0),
+            knights: p.knightsPlayed || 0,
+            took: e.robberTook,
+            lost: e.robberLost,
+        };
+
+        const played = p.playedDevCards || [];
+        const hand = p.devCards || [];
+        dev[p.id] = {
+            bought: played.length + hand.length,
+            knight: countType(played, DEV_CARDS.KNIGHT),
+            road: countType(played, DEV_CARDS.ROAD_BUILDING),
+            yop: countType(played, DEV_CARDS.YEAR_OF_PLENTY),
+            mono: countType(played, DEV_CARDS.MONOPOLY),
+            vp: countType(hand, DEV_CARDS.VP),
+        };
+    }
+
+    return { diceCounts, production, vpBreakdown, income, expense, trade, robber, dev };
 }
 
 /**

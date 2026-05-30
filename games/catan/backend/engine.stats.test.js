@@ -406,3 +406,51 @@ describe('stats · income sources', () => {
         expect(s.stats.econ.p2.monoLost).toBe(2);
     });
 });
+
+describe('stats · endGameStats assembly', () => {
+    it('assembles income/expense/trade/robber/dev from econ + blocked', () => {
+        const s = turnStartState();
+        s.phase = PHASES.MAIN_PHASE;
+        s.turnFlags = { hasRolled: true, devCardPlayed: false };
+
+        // Seed p1's stats — must survive untouched into endGameStats.
+        s.stats.econ.p1 = {
+            setupGained: 3, yopGained: 2, monoGained: 5, monoLost: 1,
+            robberTook: 4, robberLost: 2, tradeInCards: 7, discarded: 6,
+            build: { road: 8, settlement: 12, city: 10, devCard: 9 },
+            tradeCount: { player: 5, bank: 3 },
+        };
+        s.stats.blocked.p1 = { WOOD: 2, BRICK: 0, SHEEP: 0, WHEAT: 1, ORE: 0 };
+        s.stats.production.p1 = { WOOD: 10, BRICK: 5, SHEEP: 0, WHEAT: 8, ORE: 0 };  // dice = 23
+        s.players[1].knightsPlayed = 4;
+        s.players[1].playedDevCards = ['KNIGHT', 'KNIGHT', 'KNIGHT', 'KNIGHT', 'MONOPOLY'];
+        s.players[1].devCards = [{ type: 'VP', boughtThisTurn: false }];
+
+        // p0 wins by building a settlement (score 9 → 10) — doesn't touch p1's stats.
+        s.players[0].score = 9;
+        s.players[0].resources = { WOOD: 1, BRICK: 1, SHEEP: 1, WHEAT: 1, ORE: 0 };
+        s.roads.push({ q: 0, r: 0, edge: 2, color: 'red' });
+        engine.processAction(s, 'p0', {
+            type: ACTIONS.BUILD_SETTLEMENT, payload: { q: 0, r: 0, vertex: 2 },
+        });
+
+        expect(s.phase).toBe(PHASES.END_GAME);
+        const st = s.endGameStats;
+        expect(st.income.p1).toEqual({ dice: 23, setup: 3, yop: 2, mono: 5, steal: 4, trade: 7, total: 44 });
+        expect(st.expense.p1).toEqual({ road: 8, settlement: 12, city: 10, devCard: 9, discard: 6, mono: 1, stolen: 2, total: 48 });
+        expect(st.trade.p1).toEqual({ player: 5, bank: 3 });
+        expect(st.robber.p1).toEqual({
+            blocked: { WOOD: 2, BRICK: 0, SHEEP: 0, WHEAT: 1, ORE: 0 },
+            blockedTotal: 3, knights: 4, took: 4, lost: 2,
+        });
+        expect(st.dev.p1).toEqual({ bought: 6, knight: 4, road: 0, yop: 0, mono: 1, vp: 1 });
+    });
+
+    it('getStateForPlayer still drops the (now larger) stats object', () => {
+        const s = engine.initializeGame(FOUR_PLAYERS, {}, { rng: () => 0 });
+        s.stats.econ.p0.robberTook = 3;
+        s.stats.blocked.p0.WOOD = 2;
+        const view = engine.getStateForPlayer(s, 'p0');
+        expect(view.stats).toBeUndefined();
+    });
+});
