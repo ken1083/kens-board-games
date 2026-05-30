@@ -280,6 +280,16 @@ describe('stats · spending', () => {
         expect(s.stats.econ.p0.build.road).toBe(2);
     });
 
+    it('free Road Building road does NOT record build.road', () => {
+        const s = turnStartState();
+        s.phase = PHASES.ROAD_BUILDING;
+        s.pendingRoadBuilding = { roadsLeft: 2 };
+        s.settlements.push({ q: 0, r: 0, vertex: 0, color: 'red' });   // connectivity
+        s.players[0].resources = { WOOD: 0, BRICK: 0, SHEEP: 0, WHEAT: 0, ORE: 0 };
+        engine.processAction(s, 'p0', { type: ACTIONS.BUILD_ROAD, payload: { q: 0, r: 0, edge: 0 } });
+        expect(s.stats.econ.p0.build.road).toBe(0);
+    });
+
     it('settlement build records build.settlement = 4', () => {
         const s = mainPhase();
         s.roads.push({ q: 0, r: 0, edge: 2, color: 'red' });           // ends at vertex 2
