@@ -239,6 +239,31 @@ describe('stats · endGameStats on victory', () => {
     });
 });
 
+describe('stats · steals', () => {
+    it('single-candidate auto-steal records took/lost', () => {
+        const s = turnStartState();
+        s.phase = PHASES.MOVE_ROBBER;
+        s.robberHex = { q: 1, r: -1 };                 // away from (0,0)
+        s.settlements.push({ q: 0, r: 0, vertex: 0, color: 'blue' });  // p1
+        s.players[1].resources = { WOOD: 1, BRICK: 0, SHEEP: 0, WHEAT: 0, ORE: 0 };
+        engine.processAction(s, 'p0',
+            { type: ACTIONS.MOVE_ROBBER, payload: { q: 0, r: 0 } }, { rng: () => 0 });
+        expect(s.stats.econ.p0.robberTook).toBe(1);
+        expect(s.stats.econ.p1.robberLost).toBe(1);
+    });
+
+    it('STEAL_FROM records took/lost', () => {
+        const s = turnStartState();
+        s.phase = PHASES.MOVE_ROBBER;
+        s.pendingSteal = { candidates: ['p1', 'p2'] };
+        s.players[1].resources = { WOOD: 2, BRICK: 0, SHEEP: 0, WHEAT: 0, ORE: 0 };
+        engine.processAction(s, 'p0',
+            { type: ACTIONS.STEAL_FROM, payload: { targetId: 'p1' } }, { rng: () => 0 });
+        expect(s.stats.econ.p0.robberTook).toBe(1);
+        expect(s.stats.econ.p1.robberLost).toBe(1);
+    });
+});
+
 describe('stats · income sources', () => {
     function mainPhase() {
         const s = turnStartState();

@@ -418,6 +418,14 @@ function stealOneCard(thief, victim, rng) {
     return stolen;
 }
 
+/** Stats: record a 1-card steal (thief took, victim lost). */
+function recordSteal(gameState, thiefId, victimId) {
+    const t = econOf(gameState, thiefId);
+    if (t) t.robberTook += 1;
+    const v = econOf(gameState, victimId);
+    if (v) v.robberLost += 1;
+}
+
 function handleMoveRobber(gameState, current, payload, { rng }) {
     if (gameState.pendingSteal) return { error: ERRORS.WRONG_PHASE };
 
@@ -441,6 +449,7 @@ function handleMoveRobber(gameState, current, payload, { rng }) {
     }
     if (candidates.length === 1) {
         stealOneCard(current, candidates[0], rng);
+        recordSteal(gameState, current.id, candidates[0].id);
         popPhaseOrMain(gameState);
         messages.push(`{{robber}} ${current.name} 从 ${candidates[0].name} 偷取 1 张资源`);
         return { success: true, chatMessages: messages };
@@ -460,6 +469,7 @@ function handleStealFrom(gameState, current, payload, { rng }) {
         return { error: ERRORS.INVALID_STEAL_TARGET };
     }
     stealOneCard(current, victim, rng);
+    recordSteal(gameState, current.id, victim.id);
     delete gameState.pendingSteal;
     popPhaseOrMain(gameState);
     return {
