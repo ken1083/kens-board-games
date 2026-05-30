@@ -350,6 +350,18 @@ describe('stats · trades', () => {
         expect(s.stats.econ.p0.tradeCount.player).toBe(1);
         expect(s.stats.econ.p1.tradeCount.player).toBe(1);
     });
+
+    it('rejected trade increments nothing', () => {
+        const s = mainPhase();
+        s.players[0].resources = { WOOD: 2, BRICK: 0, SHEEP: 0, WHEAT: 0, ORE: 0 };
+        s.players[1].resources = { WOOD: 0, BRICK: 0, SHEEP: 0, WHEAT: 0, ORE: 3 };
+        s.pendingTrade = { proposerId: 'p0', give: { WOOD: 2 }, want: { ORE: 3 }, targetIds: ['p1'] };
+        engine.processAction(s, 'p1', { type: ACTIONS.RESPOND_TRADE, payload: { response: 'reject' } });
+        expect(s.stats.econ.p0.tradeCount.player).toBe(0);
+        expect(s.stats.econ.p1.tradeCount.player).toBe(0);
+        expect(s.stats.econ.p0.tradeInCards).toBe(0);
+        expect(s.stats.econ.p1.tradeInCards).toBe(0);
+    });
 });
 
 describe('stats · income sources', () => {
