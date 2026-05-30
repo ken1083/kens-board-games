@@ -112,6 +112,16 @@ describe('stats · production tracking', () => {
             { rng: seqRng([0.34, 0.34]) });
         expect(s.stats.production.p0.WOOD).toBe(0);
     });
+
+    it('robber-blocked production accumulates into stats.blocked', () => {
+        const s = turnStartState();
+        s.settlements.push({ q: 0, r: 0, vertex: 0, color: 'red' });
+        s.robberHex = { q: 0, r: 0 };     // robber parked on the WOOD/6 hex
+        engine.processAction(s, 'p0', { type: ACTIONS.ROLL_DICE },
+            { rng: seqRng([0.34, 0.34]) });   // → 6
+        expect(s.stats.blocked.p0.WOOD).toBe(1);
+        expect(s.stats.production.p0.WOOD).toBe(0);
+    });
 });
 
 describe('stats · endGameStats on victory', () => {

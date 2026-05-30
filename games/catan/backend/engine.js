@@ -256,6 +256,14 @@ function produceResources(gameState, total) {
         }
     }
 
+    // Stats: accumulate robber-blocked production (per player, per resource).
+    // Not subject to bank suppression — these cards never reached the bank.
+    for (const [pid, bag] of Object.entries(blockedRaw)) {
+        const dest = gameState.stats?.blocked?.[pid];
+        if (!dest) continue;
+        for (const [res, n] of Object.entries(bag)) dest[res] += n;
+    }
+
     const suppressed = new Set();
     for (const [res, d] of Object.entries(demand)) {
         if (d > gameState.bank[res]) suppressed.add(res);
