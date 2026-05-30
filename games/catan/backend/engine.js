@@ -901,6 +901,9 @@ function handleTradeWithBank(gameState, current, payload) {
     current.resources[want] += 1;
     gameState.bank[want] -= 1;
 
+    const e = econOf(gameState, current.id);
+    if (e) { e.tradeInCards += 1; e.tradeCount.bank += 1; }
+
     return {
         success: true,
         chatMessages: [
@@ -1011,6 +1014,10 @@ function handleRespondTrade(gameState, responder, payload) {
     }
     transferBag(proposer, responder, trade.give);
     transferBag(responder, proposer, trade.want);
+    const pe = econOf(gameState, proposer.id);
+    if (pe) { pe.tradeInCards += totalCards(trade.want); pe.tradeCount.player += 1; }
+    const re = econOf(gameState, responder.id);
+    if (re) { re.tradeInCards += totalCards(trade.give); re.tradeCount.player += 1; }
     delete gameState.pendingTrade;
     return {
         success: true,

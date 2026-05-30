@@ -323,6 +323,35 @@ describe('stats · spending', () => {
     });
 });
 
+describe('stats · trades', () => {
+    function mainPhase() {
+        const s = turnStartState();
+        s.phase = PHASES.MAIN_PHASE;
+        s.turnFlags = { hasRolled: true, devCardPlayed: false };
+        return s;
+    }
+
+    it('bank trade records tradeInCards + tradeCount.bank', () => {
+        const s = mainPhase();
+        s.players[0].resources = { WOOD: 4, BRICK: 0, SHEEP: 0, WHEAT: 0, ORE: 0 };
+        engine.processAction(s, 'p0', { type: ACTIONS.TRADE_WITH_BANK, payload: { give: 'WOOD', want: 'ORE' } });
+        expect(s.stats.econ.p0.tradeInCards).toBe(1);
+        expect(s.stats.econ.p0.tradeCount.bank).toBe(1);
+    });
+
+    it('accepted player trade records cards-in + player count for both sides', () => {
+        const s = mainPhase();
+        s.players[0].resources = { WOOD: 2, BRICK: 0, SHEEP: 0, WHEAT: 0, ORE: 0 };
+        s.players[1].resources = { WOOD: 0, BRICK: 0, SHEEP: 0, WHEAT: 0, ORE: 3 };
+        s.pendingTrade = { proposerId: 'p0', give: { WOOD: 2 }, want: { ORE: 3 }, targetIds: ['p1'] };
+        engine.processAction(s, 'p1', { type: ACTIONS.RESPOND_TRADE, payload: { response: 'accept' } });
+        expect(s.stats.econ.p0.tradeInCards).toBe(3);   // proposer received want (ORE×3)
+        expect(s.stats.econ.p1.tradeInCards).toBe(2);   // responder received give (WOOD×2)
+        expect(s.stats.econ.p0.tradeCount.player).toBe(1);
+        expect(s.stats.econ.p1.tradeCount.player).toBe(1);
+    });
+});
+
 describe('stats · income sources', () => {
     function mainPhase() {
         const s = turnStartState();
