@@ -43,6 +43,20 @@ describe('stats · initial state', () => {
                 .toEqual({ WOOD: 0, BRICK: 0, SHEEP: 0, WHEAT: 0, ORE: 0 });
         }
     });
+
+    it('initializeGame seeds zeroed blocked + econ for each player', () => {
+        const s = engine.initializeGame(FOUR_PLAYERS, {}, { rng: () => 0 });
+        for (const p of FOUR_PLAYERS) {
+            expect(s.stats.blocked[p.playerId])
+                .toEqual({ WOOD: 0, BRICK: 0, SHEEP: 0, WHEAT: 0, ORE: 0 });
+            expect(s.stats.econ[p.playerId]).toEqual({
+                setupGained: 0, yopGained: 0, monoGained: 0, monoLost: 0,
+                robberTook: 0, robberLost: 0, tradeInCards: 0, discarded: 0,
+                build: { road: 0, settlement: 0, city: 0, devCard: 0 },
+                tradeCount: { player: 0, bank: 0 },
+            });
+        }
+    });
 });
 
 describe('stats · ROLL_DICE history', () => {

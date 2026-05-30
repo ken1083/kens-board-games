@@ -23,6 +23,26 @@ function emptyResourceBag() {
     };
 }
 
+function emptyEcon() {
+    return {
+        setupGained: 0,   // 开局第 2 轮发牌（张数）
+        yopGained: 0,     // 丰收卡获得
+        monoGained: 0,    // 自己垄断掠取
+        monoLost: 0,      // 被他人垄断夺走
+        robberTook: 0,    // 偷取他人（张数）
+        robberLost: 0,    // 被偷（张数）
+        tradeInCards: 0,  // 交易换入的牌（张数）
+        discarded: 0,     // 七点弃牌（张数）
+        build: { road: 0, settlement: 0, city: 0, devCard: 0 },  // 建造/买卡支出
+        tradeCount: { player: 0, bank: 0 },                      // 交易次数
+    };
+}
+
+/** Safe per-player econ accessor — null if stats absent (e.g. preview state). */
+function econOf(gameState, pid) {
+    return gameState.stats?.econ?.[pid] || null;
+}
+
 function initialBank() {
     return {
         [RESOURCES.WOOD]: 19,
@@ -1038,6 +1058,12 @@ class CatanEngine {
                 diceRolls: [],                                    // [{ d1, d2, total }]
                 production: Object.fromEntries(                   // pid → resource bag
                     players.map(p => [p.playerId, emptyResourceBag()])
+                ),
+                blocked: Object.fromEntries(                      // pid → robber-blocked production
+                    players.map(p => [p.playerId, emptyResourceBag()])
+                ),
+                econ: Object.fromEntries(                         // pid → economy counters
+                    players.map(p => [p.playerId, emptyEcon()])
                 ),
             },
             endGameStats: null,
