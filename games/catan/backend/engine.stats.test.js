@@ -264,6 +264,55 @@ describe('stats · steals', () => {
     });
 });
 
+describe('stats · spending', () => {
+    function mainPhase() {
+        const s = turnStartState();
+        s.phase = PHASES.MAIN_PHASE;
+        s.turnFlags = { hasRolled: true, devCardPlayed: false };
+        return s;
+    }
+
+    it('road build records build.road = 2', () => {
+        const s = mainPhase();
+        s.settlements.push({ q: 0, r: 0, vertex: 0, color: 'red' });   // connectivity
+        s.players[0].resources = { WOOD: 1, BRICK: 1, SHEEP: 0, WHEAT: 0, ORE: 0 };
+        engine.processAction(s, 'p0', { type: ACTIONS.BUILD_ROAD, payload: { q: 0, r: 0, edge: 0 } });
+        expect(s.stats.econ.p0.build.road).toBe(2);
+    });
+
+    it('settlement build records build.settlement = 4', () => {
+        const s = mainPhase();
+        s.roads.push({ q: 0, r: 0, edge: 2, color: 'red' });           // ends at vertex 2
+        s.players[0].resources = { WOOD: 1, BRICK: 1, SHEEP: 1, WHEAT: 1, ORE: 0 };
+        engine.processAction(s, 'p0', { type: ACTIONS.BUILD_SETTLEMENT, payload: { q: 0, r: 0, vertex: 2 } });
+        expect(s.stats.econ.p0.build.settlement).toBe(4);
+    });
+
+    it('city build records build.city = 5', () => {
+        const s = mainPhase();
+        s.settlements.push({ q: 0, r: 0, vertex: 0, color: 'red' });
+        s.players[0].resources = { WOOD: 0, BRICK: 0, SHEEP: 0, WHEAT: 2, ORE: 3 };
+        engine.processAction(s, 'p0', { type: ACTIONS.BUILD_CITY, payload: { q: 0, r: 0, vertex: 0 } });
+        expect(s.stats.econ.p0.build.city).toBe(5);
+    });
+
+    it('dev card buy records build.devCard = 3', () => {
+        const s = mainPhase();
+        s.players[0].resources = { WOOD: 0, BRICK: 0, SHEEP: 1, WHEAT: 1, ORE: 1 };
+        engine.processAction(s, 'p0', { type: ACTIONS.BUY_DEV_CARD });
+        expect(s.stats.econ.p0.build.devCard).toBe(3);
+    });
+
+    it('seven-discard records discarded count', () => {
+        const s = turnStartState();
+        s.phase = PHASES.WAIT_DISCARD;
+        s.pendingDiscards = { p0: 2 };
+        s.players[0].resources = { WOOD: 2, BRICK: 1, SHEEP: 0, WHEAT: 0, ORE: 0 };
+        engine.processAction(s, 'p0', { type: ACTIONS.DISCARD_CARDS, payload: { discards: { WOOD: 2 } } });
+        expect(s.stats.econ.p0.discarded).toBe(2);
+    });
+});
+
 describe('stats · income sources', () => {
     function mainPhase() {
         const s = turnStartState();

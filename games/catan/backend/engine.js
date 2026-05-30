@@ -377,6 +377,8 @@ function handleDiscardCards(gameState, player, payload) {
         player.resources[res] -= n;
         gameState.bank[res] += n;
     }
+    const e = econOf(gameState, player.id);
+    if (e) e.discarded += required;
     delete gameState.pendingDiscards[player.id];
 
     const messages = [`{{robber}} ${player.name} 弃了 ${required} 张牌`];
@@ -586,7 +588,11 @@ function handleBuildRoad(gameState, current, payload) {
         return { error: ERRORS.INVALID_ROAD_SPOT };
     }
 
-    if (!isFree) payCost(gameState, current, BUILD_COSTS.ROAD);
+    if (!isFree) {
+        payCost(gameState, current, BUILD_COSTS.ROAD);
+        const e = econOf(gameState, current.id);
+        if (e) e.build.road += totalCards(BUILD_COSTS.ROAD);
+    }
     gameState.roads.push({ q, r, edge, color: current.color });
     current.piecesLeft.ROAD -= 1;
 
@@ -619,6 +625,8 @@ function handleBuildSettlement(gameState, current, payload) {
     }
 
     payCost(gameState, current, BUILD_COSTS.SETTLEMENT);
+    const e = econOf(gameState, current.id);
+    if (e) e.build.settlement += totalCards(BUILD_COSTS.SETTLEMENT);
     gameState.settlements.push({ q, r, vertex, color: current.color });
     current.piecesLeft.SETTLEMENT -= 1;
     current.score += 1;
@@ -643,6 +651,8 @@ function handleBuildCity(gameState, current, payload) {
     }
 
     payCost(gameState, current, BUILD_COSTS.CITY);
+    const e = econOf(gameState, current.id);
+    if (e) e.build.city += totalCards(BUILD_COSTS.CITY);
     // Remove the existing settlement (returns to player's stock) and add city.
     const vk = vertexKey(q, r, vertex);
     gameState.settlements = gameState.settlements.filter(
@@ -677,6 +687,8 @@ function handleBuyDevCard(gameState, current) {
         return { error: ERRORS.INSUFFICIENT_RESOURCES };
     }
     payCost(gameState, current, BUILD_COSTS.DEV_CARD);
+    const e = econOf(gameState, current.id);
+    if (e) e.build.devCard += totalCards(BUILD_COSTS.DEV_CARD);
     const type = gameState.devDeck.shift();
     current.devCards.push({ type, boughtThisTurn: true });
 
