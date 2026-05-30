@@ -101,6 +101,10 @@ function grantBootstrapResources(gameState, current, q, r, vertex) {
         current.resources[res] = (current.resources[res] || 0) + 1;
         gained[res] = (gained[res] || 0) + 1;
     }
+    const e = econOf(gameState, current.id);
+    if (e) {
+        for (const n of Object.values(gained)) e.setupGained += n;
+    }
     return Object.entries(gained);
 }
 
@@ -778,6 +782,8 @@ function playYearOfPlenty(gameState, current, payload) {
         gameState.bank[r] -= 1;
         current.resources[r] += 1;
     }
+    const e = econOf(gameState, current.id);
+    if (e) e.yopGained += picks.length;
     const parts = picks.map(r => `{{${r.toLowerCase()}}}`);
     return {
         success: true,
@@ -797,8 +803,12 @@ function playMonopoly(gameState, current, payload) {
             p.resources[res] -= n;
             current.resources[res] += n;
             taken += n;
+            const ve = econOf(gameState, p.id);
+            if (ve) ve.monoLost += n;
         }
     }
+    const me = econOf(gameState, current.id);
+    if (me) me.monoGained += taken;
     return {
         success: true,
         chatMessages: [`{{robber}} ${current.name} 出了垄断卡，独占 {{${res.toLowerCase()}}}×${taken}`],

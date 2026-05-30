@@ -238,3 +238,46 @@ describe('stats · endGameStats on victory', () => {
         expect(s.endGameStats.vpBreakdown.p1.total).toBe(1);
     });
 });
+
+describe('stats · income sources', () => {
+    function mainPhase() {
+        const s = turnStartState();
+        s.phase = PHASES.MAIN_PHASE;
+        s.turnFlags = { hasRolled: true, devCardPlayed: false };
+        return s;
+    }
+
+    it('round-2 setup settlement records setupGained = cards granted', () => {
+        const s = turnStartState();
+        s.phase = PHASES.SETUP_ROUND_2;
+        s.pendingSetupRoad = null;
+        // vertex 0 of (0,0) touches FOREST(0,0) + FIELDS(0,-1) + MOUNTAINS(1,-1)
+        engine.processAction(s, 'p0', {
+            type: ACTIONS.PLACE_SETTLEMENT, payload: { q: 0, r: 0, vertex: 0 },
+        });
+        expect(s.stats.econ.p0.setupGained).toBe(3);
+    });
+
+    it('year of plenty records yopGained = 2', () => {
+        const s = mainPhase();
+        s.players[0].devCards = [{ type: DEV_CARDS.YEAR_OF_PLENTY, boughtThisTurn: false }];
+        engine.processAction(s, 'p0', {
+            type: ACTIONS.PLAY_DEV_CARD,
+            payload: { cardType: 'YEAR_OF_PLENTY', resources: ['WOOD', 'ORE'] },
+        });
+        expect(s.stats.econ.p0.yopGained).toBe(2);
+    });
+
+    it('monopoly records monoGained for caster and monoLost for victims', () => {
+        const s = mainPhase();
+        s.players[0].devCards = [{ type: DEV_CARDS.MONOPOLY, boughtThisTurn: false }];
+        s.players[1].resources = { WOOD: 3, BRICK: 0, SHEEP: 0, WHEAT: 0, ORE: 0 };
+        s.players[2].resources = { WOOD: 2, BRICK: 0, SHEEP: 0, WHEAT: 0, ORE: 0 };
+        engine.processAction(s, 'p0', {
+            type: ACTIONS.PLAY_DEV_CARD, payload: { cardType: 'MONOPOLY', resource: 'WOOD' },
+        });
+        expect(s.stats.econ.p0.monoGained).toBe(5);
+        expect(s.stats.econ.p1.monoLost).toBe(3);
+        expect(s.stats.econ.p2.monoLost).toBe(2);
+    });
+});
