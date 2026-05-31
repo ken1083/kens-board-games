@@ -498,7 +498,7 @@ export default function InteractiveBoard({
                 const e = edgeAt(rd.q, rd.r, rd.edge);
                 return (
                     <g key={`road-${i}`} transform={`translate(${e.x}, ${e.y})`}>
-                        <Road color={rd.color} rotation={e.angle} />
+                        <Road color={rd.color} rotation={e.angle} length={SIZE * 0.86} />
                     </g>
                 );
             })}
@@ -602,7 +602,7 @@ export default function InteractiveBoard({
                                 </rect>
                                 {/* ghost road preview (parent g already rotated → rotation=0) */}
                                 <g opacity={isHover ? 0.96 : 0.5}>
-                                    <Road color={currentPlayerColor} scale={isHover ? 1 : 0.9} rotation={0} />
+                                    <Road color={currentPlayerColor} scale={isHover ? 1 : 0.9} rotation={0} length={SIZE * 0.86} />
                                 </g>
                                 {/* "selected" outline on hover */}
                                 {isHover && (

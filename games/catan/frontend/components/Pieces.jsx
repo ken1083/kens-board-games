@@ -65,14 +65,16 @@ export function City({ color, scale = 1 }) {
 
 // ─── Road · slim plank, rotates to match its hex edge ────────────────────
 
-export function Road({ color, scale = 1, rotation = 0 }) {
+export function Road({ color, length = 30, scale = 1, rotation = 0 }) {
   const p = PLAYER_COLORS[color] || PLAYER_COLORS.red;
+  const half = length / 2;
+
   return (
     <g transform={`rotate(${rotation}) scale(${scale})`}>
-      <ellipse cx="0" cy="3" rx="16" ry="1.8" fill="#000" opacity="0.22" />
-      <rect x="-15" y="-3" width="30" height="6.4" rx="2" fill={p.fill} />
-      <rect x="-15" y="-3" width="30" height="1.6" fill="#fff" opacity="0.20" />
-      <rect x="-15" y="1.8" width="30" height="1.6" fill="#000" opacity="0.18" />
+      <ellipse cx="0" cy="3" rx={half + 1} ry="1.8" fill="#000" opacity="0.22" />
+      <rect x={-half} y="-3" width={length} height="6.4" rx="2" fill={p.fill} />
+      <rect x={-half} y="-3" width={length} height="1.6" fill="#fff" opacity="0.20" />
+      <rect x={-half} y="1.8" width={length} height="1.6" fill="#000" opacity="0.18" />
     </g>
   );
 }
