@@ -14,51 +14,58 @@ import { PLAYER_COLORS } from './theme.js';
 
 // ─── Settlement · pitched-roof house ─────────────────────────────────────
 
-export function Settlement({ color, scale = 1 }) {
+// `outline` wraps the building (not the cast shadow) in the #piece-outline
+// filter so the piece reads against a same-coloured road. The caller that
+// passes it (InteractiveBoard) is responsible for defining that filter.
+export function Settlement({ color, scale = 1, outline = false }) {
   const p = PLAYER_COLORS[color] || PLAYER_COLORS.red;
   return (
     <g transform={`scale(${scale})`}>
       <ellipse cx="0" cy="8.5" rx="10" ry="2.2" fill="#000" opacity="0.22" />
-      {/* roof */}
-      <path d="M -9 -1 L 0 -10 L 9 -1 Z" fill={p.fill} />
-      <path d="M -9 -1 L 0 -10 L 0 -1 Z" fill="#000" opacity="0.18" />
-      {/* body */}
-      <rect x="-7" y="-1" width="14" height="9" rx="0.5" fill={p.fill} />
-      <rect x="-7" y="-1" width="14" height="2" fill="#fff" opacity="0.18" />
-      <rect x="-7" y="5" width="14" height="3" fill="#000" opacity="0.16" />
-      {/* door */}
-      <rect x="-1.6" y="2" width="3.2" height="6" rx="0.4" fill={p.ink} opacity="0.7" />
+      <g filter={outline ? 'url(#piece-outline)' : undefined}>
+        {/* roof */}
+        <path d="M -9 -1 L 0 -10 L 9 -1 Z" fill={p.fill} />
+        <path d="M -9 -1 L 0 -10 L 0 -1 Z" fill="#000" opacity="0.18" />
+        {/* body */}
+        <rect x="-7" y="-1" width="14" height="9" rx="0.5" fill={p.fill} />
+        <rect x="-7" y="-1" width="14" height="2" fill="#fff" opacity="0.18" />
+        <rect x="-7" y="5" width="14" height="3" fill="#000" opacity="0.16" />
+        {/* door */}
+        <rect x="-1.6" y="2" width="3.2" height="6" rx="0.4" fill={p.ink} opacity="0.7" />
+      </g>
     </g>
   );
 }
 
 // ─── City · house + corner tower with battlements ────────────────────────
 
-export function City({ color, scale = 1 }) {
+export function City({ color, scale = 1, outline = false }) {
   const p = PLAYER_COLORS[color] || PLAYER_COLORS.red;
   return (
     <g transform={`scale(${scale})`}>
       <ellipse cx="0" cy="9.5" rx="14" ry="2.4" fill="#000" opacity="0.22" />
-      {/* low wing roof */}
-      <path d="M -12 -1 L -4 -8 L 4 -1 Z" fill={p.fill} />
-      <path d="M -12 -1 L -4 -8 L -4 -1 Z" fill="#000" opacity="0.18" />
-      {/* low wing body */}
-      <rect x="-11" y="-1" width="15" height="10" rx="0.5" fill={p.fill} />
-      <rect x="-11" y="-1" width="15" height="2.2" fill="#fff" opacity="0.18" />
-      <rect x="-11" y="6" width="15" height="3" fill="#000" opacity="0.16" />
-      {/* tower */}
-      <rect x="3.5" y="-7" width="8" height="16" rx="0.4" fill={p.fill} />
-      <rect x="3.5" y="-7" width="8" height="2.2" fill="#fff" opacity="0.18" />
-      <rect x="3.5" y="6" width="8" height="3" fill="#000" opacity="0.16" />
-      {/* battlements */}
-      <path
-        d="M 3.5 -7 L 3.5 -9 L 5 -9 L 5 -7 M 6.5 -7 L 6.5 -9 L 8 -9 L 8 -7 M 9.5 -7 L 9.5 -9 L 11.5 -9 L 11.5 -7"
-        fill={p.fill}
-      />
-      {/* windows */}
-      <rect x="-7" y="2" width="2.5" height="4" rx="0.3" fill={p.ink} opacity="0.6" />
-      <rect x="-2.5" y="2" width="2.5" height="4" rx="0.3" fill={p.ink} opacity="0.6" />
-      <rect x="6" y="-3" width="3" height="3" rx="0.3" fill={p.ink} opacity="0.6" />
+      <g filter={outline ? 'url(#piece-outline)' : undefined}>
+        {/* low wing roof */}
+        <path d="M -12 -1 L -4 -8 L 4 -1 Z" fill={p.fill} />
+        <path d="M -12 -1 L -4 -8 L -4 -1 Z" fill="#000" opacity="0.18" />
+        {/* low wing body */}
+        <rect x="-11" y="-1" width="15" height="10" rx="0.5" fill={p.fill} />
+        <rect x="-11" y="-1" width="15" height="2.2" fill="#fff" opacity="0.18" />
+        <rect x="-11" y="6" width="15" height="3" fill="#000" opacity="0.16" />
+        {/* tower */}
+        <rect x="3.5" y="-7" width="8" height="16" rx="0.4" fill={p.fill} />
+        <rect x="3.5" y="-7" width="8" height="2.2" fill="#fff" opacity="0.18" />
+        <rect x="3.5" y="6" width="8" height="3" fill="#000" opacity="0.16" />
+        {/* battlements */}
+        <path
+          d="M 3.5 -7 L 3.5 -9 L 5 -9 L 5 -7 M 6.5 -7 L 6.5 -9 L 8 -9 L 8 -7 M 9.5 -7 L 9.5 -9 L 11.5 -9 L 11.5 -7"
+          fill={p.fill}
+        />
+        {/* windows */}
+        <rect x="-7" y="2" width="2.5" height="4" rx="0.3" fill={p.ink} opacity="0.6" />
+        <rect x="-2.5" y="2" width="2.5" height="4" rx="0.3" fill={p.ink} opacity="0.6" />
+        <rect x="6" y="-3" width="3" height="3" rx="0.3" fill={p.ink} opacity="0.6" />
+      </g>
     </g>
   );
 }

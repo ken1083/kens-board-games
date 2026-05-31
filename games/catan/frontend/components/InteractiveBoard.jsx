@@ -401,6 +401,18 @@ export default function InteractiveBoard({
                 <filter id="island-shadow" x="-20%" y="-20%" width="140%" height="140%">
                     <feDropShadow dx="0" dy="6" stdDeviation="6" floodOpacity="0.35" />
                 </filter>
+                {/* Cream sticker-outline so settlements/cities read against a
+                    same-coloured road end. Applied to placed pieces via the
+                    Settlement/City `outline` prop. */}
+                <filter id="piece-outline" x="-40%" y="-40%" width="180%" height="180%">
+                    <feMorphology in="SourceAlpha" operator="dilate" radius="1.2" result="spread" />
+                    <feFlood floodColor="#fbf6e9" floodOpacity="0.95" />
+                    <feComposite in2="spread" operator="in" result="outline" />
+                    <feMerge>
+                        <feMergeNode in="outline" />
+                        <feMergeNode in="SourceGraphic" />
+                    </feMerge>
+                </filter>
             </defs>
 
             {/* No sea backdrop inside the SVG — the parent canvas grid owns
@@ -509,7 +521,7 @@ export default function InteractiveBoard({
                 const v = vertexAt(s.q, s.r, s.vertex);
                 return (
                     <g key={`stl-${i}`} transform={`translate(${v.x}, ${v.y})`}>
-                        <Settlement color={s.color} scale={1.05} />
+                        <Settlement color={s.color} scale={1.05} outline />
                     </g>
                 );
             })}
@@ -519,7 +531,7 @@ export default function InteractiveBoard({
                 const v = vertexAt(c.q, c.r, c.vertex);
                 return (
                     <g key={`city-${i}`} transform={`translate(${v.x}, ${v.y})`}>
-                        <City color={c.color} scale={1.05} />
+                        <City color={c.color} scale={1.05} outline />
                     </g>
                 );
             })}
