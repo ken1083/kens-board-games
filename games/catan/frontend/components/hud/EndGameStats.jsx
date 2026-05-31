@@ -15,6 +15,7 @@ import { HUD_PALETTE, PLAYER_COLORS } from '../theme.js';
 import { RES_LIST, RES_COLORS, ResGlyph, RES_LABEL_CH } from '../resources.jsx';
 import { PHASES } from '../../../shared/constants.js';
 import { overlay, modalBox } from './modalStyles.js';
+import { InlineGlyph } from '@/components/game/InlineGlyph.jsx';
 
 const TABS = [
     { key: 'overview', label: '总览' },
@@ -130,10 +131,10 @@ function OverviewTab({ gameState, stats }) {
     const maxRollCount = Math.max(1, ...Object.values(diceCounts));
     return (
         <>
-            <SectionHeader>胜利点构成</SectionHeader>
+            <SectionHeader><InlineGlyph token="vp" size={14} />构成</SectionHeader>
             <VpTable gameState={gameState} stats={stats} />
             <SectionHeader style={{ marginTop: 12 }}>
-                骰子分布 <Faint>(共 {totalRolls} 次)</Faint>
+                <InlineGlyph token="dice" size={14} />分布 <Faint>(共 {totalRolls} 次)</Faint>
             </SectionHeader>
             <DiceHistogram diceCounts={diceCounts} max={maxRollCount} />
             <SectionHeader style={{ marginTop: 12 }}>资源产出统计</SectionHeader>
@@ -147,11 +148,11 @@ function EconomyTab({ gameState, stats }) {
         <>
             <SectionHeader>进账 · 卡牌来源</SectionHeader>
             <CountTable gameState={gameState} data={stats.income || {}}
-                cols={[['dice', '骰子'], ['setup', '开局'], ['yop', '丰收'], ['mono', '垄断'], ['steal', '偷取'], ['trade', '交易']]}
+                cols={[['dice', <GlyphLabel token="dice" title="骰子" />], ['setup', '开局'], ['yop', '丰收'], ['mono', '垄断'], ['steal', '偷取'], ['trade', '交易']]}
                 totalKey="total" />
             <SectionHeader style={{ marginTop: 12 }}>出账 · 卡牌去向</SectionHeader>
             <CountTable gameState={gameState} data={stats.expense || {}}
-                cols={[['road', '道路'], ['settlement', '村庄'], ['city', '城市'], ['devCard', '发展卡'], ['discard', '弃牌'], ['mono', '被垄断'], ['stolen', '被偷']]}
+                cols={[['road', <GlyphLabel token="road" title="道路" />], ['settlement', <GlyphLabel token="settlement" title="村庄" />], ['city', <GlyphLabel token="city" title="城市" />], ['devCard', '发展卡'], ['discard', '弃牌'], ['mono', '被垄断'], ['stolen', '被偷']]}
                 totalKey="total" />
             <SectionHeader style={{ marginTop: 12 }}>交易</SectionHeader>
             <CountTable gameState={gameState} data={stats.trade || {}}
@@ -169,7 +170,7 @@ function ConflictTab({ gameState, stats }) {
                 largestArmyId={gameState.largestArmy?.holderId} />
             <SectionHeader style={{ marginTop: 12 }}>发展卡</SectionHeader>
             <CountTable gameState={gameState} data={stats.dev || {}}
-                cols={[['bought', '购买'], ['knight', '骑士'], ['road', '修路'], ['yop', '丰收'], ['mono', '垄断'], ['vp', '胜利点']]}
+                cols={[['bought', '购买'], ['knight', <GlyphLabel token="knight" title="骑士" />], ['road', <GlyphLabel token="road" title="修路" />], ['yop', '丰收'], ['mono', '垄断'], ['vp', <GlyphLabel token="vp" title="胜利点" />]]}
                 strongFirst />
         </>
     );
@@ -220,7 +221,7 @@ function RobberTable({ gameState, robber, largestArmyId }) {
                 <tr>
                     <th style={thStyle}>玩家</th>
                     <th style={{ ...thStyle, textAlign: 'right' }}>被挡产出</th>
-                    <th style={{ ...thStyle, textAlign: 'right' }}>出骑士</th>
+                    <th style={{ ...thStyle, textAlign: 'right' }}><GlyphLabel token="knight" title="出骑士" /></th>
                     <th style={{ ...thStyle, textAlign: 'right' }}>偷取他人</th>
                     <th style={{ ...thStyle, textAlign: 'right' }}>被偷</th>
                 </tr>
@@ -240,7 +241,11 @@ function RobberTable({ gameState, robber, largestArmyId }) {
                             </td>
                             <td style={numTd}>
                                 {b.knights || 0}
-                                {largestArmyId === p.id && <span style={chipStyle}>最大军团</span>}
+                                {largestArmyId === p.id && (
+                                    <span style={{ ...chipStyle, lineHeight: 0 }} title="最大军团">
+                                        <InlineGlyph token="knight" size={12} />
+                                    </span>
+                                )}
                             </td>
                             <td style={numTd}>{b.took || 0}</td>
                             <td style={numTd}>{b.lost || 0}</td>
@@ -274,6 +279,17 @@ function Faint({ children }) {
     );
 }
 
+// Icon-only column label: an InlineGlyph (settlement / city / road / knight /
+// vp / dice…) wrapped in a title-tooltip span so the column name stays
+// discoverable on hover.
+function GlyphLabel({ token, title, size = 16 }) {
+    return (
+        <span title={title} style={{ display: 'inline-block', lineHeight: 0 }}>
+            <InlineGlyph token={token} size={size} />
+        </span>
+    );
+}
+
 function PlayerPill({ player }) {
     const p = PLAYER_COLORS[player.color] || PLAYER_COLORS.red;
     return (
@@ -289,11 +305,11 @@ function PlayerPill({ player }) {
 
 function VpTable({ gameState, stats }) {
     const cols = [
-        { key: 'settlements', label: '村庄' },
-        { key: 'cities',      label: '城市' },
-        { key: 'longestRoad', label: '最长路' },
-        { key: 'largestArmy', label: '最大军团' },
-        { key: 'devCardVp',   label: '发展卡 VP' },
+        { key: 'settlements', label: <GlyphLabel token="settlement" title="村庄" /> },
+        { key: 'cities',      label: <GlyphLabel token="city" title="城市" /> },
+        { key: 'longestRoad', label: <GlyphLabel token="road" title="最长路" /> },
+        { key: 'largestArmy', label: <GlyphLabel token="knight" title="最大军团" /> },
+        { key: 'devCardVp',   label: <GlyphLabel token="vp" title="发展卡 VP" /> },
         { key: 'total',       label: '总计', strong: true },
     ];
     return (
