@@ -157,7 +157,7 @@ function EconomyTab({ gameState, stats }) {
                     ['steal', <Flow title="强盗偷取（获得）"><InlineGlyph token="robber" size={16} /><FlowArrow gain /></Flow>],
                     ['trade', <GlyphLabel token="trade" title="交易换入" />],
                 ]}
-                totalKey="total" />
+                totalKey="total" rightAlignTo={8} />
             <SectionHeader style={{ marginTop: 12 }}>出账 · 卡牌去向</SectionHeader>
             <CountTable gameState={gameState} data={stats.expense || {}}
                 cols={[
@@ -169,11 +169,11 @@ function EconomyTab({ gameState, stats }) {
                     ['mono', <Flow title="被垄断夺走（失去）"><DevGlyph type={DEV_CARDS.MONOPOLY} /><FlowArrow gain={false} /></Flow>],
                     ['stolen', <Flow title="被强盗偷走（失去）"><InlineGlyph token="robber" size={16} /><FlowArrow gain={false} /></Flow>],
                 ]}
-                totalKey="total" />
+                totalKey="total" rightAlignTo={8} />
             <SectionHeader style={{ marginTop: 12 }}>交易</SectionHeader>
             <CountTable gameState={gameState} data={stats.trade || {}}
                 cols={[['player', <GlyphLabel token="trade" title="交易（与玩家）" />], ['bank', <GlyphLabel token="bank" title="交易（与银行/港口）" />]]}
-                computedTotal={row => (row.player || 0) + (row.bank || 0)} />
+                computedTotal={row => (row.player || 0) + (row.bank || 0)} rightAlignTo={8} />
         </>
     );
 }
@@ -203,21 +203,26 @@ function ConflictTab({ gameState, stats }) {
 // cols: [key, label][]. Optional total via totalKey (read from row) or
 // computedTotal(row). strongFirst bolds the first numeric column (e.g. 购买).
 
-function CountTable({ gameState, data, cols, totalKey, computedTotal, strongFirst }) {
+function CountTable({ gameState, data, cols, totalKey, computedTotal, strongFirst, rightAlignTo }) {
     const showTotal = !!totalKey || !!computedTotal;
-    // Fixed value-column width + a flexible player column. With table-layout
-    // fixed every CountTable (income / expense / trade / dev) gets the same
-    // right-anchored value columns, so their trailing columns line up vertically
-    // — e.g. the trade table's 3 columns sit under income/expense's last 3.
+    const dataCount = cols.length + (showTotal ? 1 : 0);
+    // Player column is a fixed share; the remaining columns split the rest
+    // evenly (table-layout: fixed). The 经济 tab passes rightAlignTo (= the
+    // widest section's data-column count) so shorter sections get empty leading
+    // slots — their data right-aligns onto one shared grid. 发展卡 omits it, so
+    // its columns simply distribute evenly with no gap.
+    const emptyLead = rightAlignTo ? Math.max(0, rightAlignTo - dataCount) : 0;
+    const empties = Array.from({ length: emptyLead });
     return (
         <table style={{ ...tableStyle, tableLayout: 'fixed' }}>
             <thead>
                 <tr>
-                    <th style={thStyle}>玩家</th>
+                    <th style={{ ...thStyle, width: '24%' }}>玩家</th>
+                    {empties.map((_, i) => <th key={`eh${i}`} style={thStyle} aria-hidden="true" />)}
                     {cols.map(([k, label]) => (
-                        <th key={k} style={{ ...thStyle, textAlign: 'center', width: 44 }}>{label}</th>
+                        <th key={k} style={{ ...thStyle, textAlign: 'center' }}>{label}</th>
                     ))}
-                    {showTotal && <th style={{ ...thStyle, textAlign: 'center', width: 44 }}>合计</th>}
+                    {showTotal && <th style={{ ...thStyle, textAlign: 'center' }}>合计</th>}
                 </tr>
             </thead>
             <tbody>
@@ -227,6 +232,7 @@ function CountTable({ gameState, data, cols, totalKey, computedTotal, strongFirs
                     return (
                         <tr key={p.id}>
                             <td style={tdStyle}><PlayerPill player={p} /></td>
+                            {empties.map((_, i) => <td key={`ed${i}`} style={tdStyle} />)}
                             {cols.map(([k], i) => (
                                 <td key={k} style={{ ...numTd, fontWeight: (strongFirst && i === 0) ? 800 : 500 }}>
                                     {row[k] || 0}
@@ -243,11 +249,11 @@ function CountTable({ gameState, data, cols, totalKey, computedTotal, strongFirs
 
 function RobberTable({ gameState, robber, largestArmyId }) {
     return (
-        <table style={tableStyle}>
+        <table style={{ ...tableStyle, tableLayout: 'fixed' }}>
             <thead>
                 <tr>
-                    <th style={thStyle}>玩家</th>
-                    <th style={thStyle}><BlockedGlyph /></th>
+                    <th style={{ ...thStyle, width: '20%' }}>玩家</th>
+                    <th style={{ ...thStyle, width: '34%' }}><BlockedGlyph /></th>
                     <th style={{ ...thStyle, textAlign: 'center' }}><DevGlyph type={DEV_CARDS.KNIGHT} title="出骑士" /></th>
                     <th style={{ ...thStyle, textAlign: 'center' }}><Flow title="从他人偷取（获得）"><InlineGlyph token="robber" size={16} /><FlowArrow gain /></Flow></th>
                     <th style={{ ...thStyle, textAlign: 'center' }}><Flow title="被他人偷走（失去）"><InlineGlyph token="robber" size={16} /><FlowArrow gain={false} /></Flow></th>
@@ -262,14 +268,14 @@ function RobberTable({ gameState, robber, largestArmyId }) {
                         <tr key={p.id}>
                             <td style={tdStyle}><PlayerPill player={p} /></td>
                             <td style={{ ...tdStyle, fontVariantNumeric: 'tabular-nums' }}>
-                                {b.blockedTotal || 0}
+                                <span style={{ fontWeight: 800 }}>{b.blockedTotal || 0}</span>
                                 {blockedRes.length > 0 && (
-                                    <span style={{ color: HUD_PALETTE.inkSoft, fontWeight: 500, marginLeft: 4 }}>
-                                        {blockedRes.map(r => (
-                                            <span key={r} style={{ display: 'inline-flex', alignItems: 'center', marginLeft: 3, verticalAlign: 'middle' }}>
+                                    <span style={{ color: HUD_PALETTE.inkSoft, fontWeight: 500, marginLeft: 3 }}>
+                                        （{blockedRes.map((r, idx) => (
+                                            <span key={r} style={{ display: 'inline-flex', alignItems: 'center', marginLeft: idx ? 4 : 0, verticalAlign: 'middle' }}>
                                                 <InlineGlyph token={r.toLowerCase()} size={13} />{blk[r]}
                                             </span>
-                                        ))}
+                                        ))}）
                                     </span>
                                 )}
                             </td>
