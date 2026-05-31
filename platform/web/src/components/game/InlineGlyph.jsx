@@ -178,6 +178,34 @@ const GLYPHS = {
             </g>
         ),
     },
+
+    // ── Trade ────────────────────────────────────────────────────────────
+    trade: {
+        title: '交易',
+        viewBox: '-8 -8 16 16',
+        render: () => (
+            <g fill="none" stroke="#3a2e1c" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M -6 -2.6 L 4.6 -2.6" />
+                <path d="M 2.6 -4.8 L 5.4 -2.6 L 2.6 -0.4" />
+                <path d="M 6 2.6 L -4.6 2.6" />
+                <path d="M -2.6 0.4 L -5.4 2.6 L -2.6 4.8" />
+            </g>
+        ),
+    },
+    bank: {
+        title: '银行',
+        viewBox: '-8 -8 16 16',
+        render: () => (
+            <g fill="#d9c9a3" stroke="#5e4a2a" strokeWidth="0.7" strokeLinejoin="round">
+                <path d="M -7.4 -1.5 L 0 -7 L 7.4 -1.5 Z" />
+                <rect x="-6"   y="-1.5" width="1.8" height="6" />
+                <rect x="-2.6" y="-1.5" width="1.8" height="6" />
+                <rect x="0.8"  y="-1.5" width="1.8" height="6" />
+                <rect x="4.2"  y="-1.5" width="1.8" height="6" />
+                <rect x="-7.4" y="4.2" width="14.8" height="2.2" rx="0.4" />
+            </g>
+        ),
+    },
 };
 
 // ─── Component ───────────────────────────────────────────────────────────

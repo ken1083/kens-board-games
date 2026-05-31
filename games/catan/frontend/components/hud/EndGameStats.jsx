@@ -172,7 +172,7 @@ function EconomyTab({ gameState, stats }) {
                 totalKey="total" />
             <SectionHeader style={{ marginTop: 12 }}>交易</SectionHeader>
             <CountTable gameState={gameState} data={stats.trade || {}}
-                cols={[['player', '玩家交易'], ['bank', '银行·港口']]}
+                cols={[['player', <GlyphLabel token="trade" title="玩家间交易" />], ['bank', <GlyphLabel token="bank" title="银行 / 港口交易" />]]}
                 computedTotal={row => (row.player || 0) + (row.bank || 0)} />
         </>
     );
@@ -211,9 +211,9 @@ function CountTable({ gameState, data, cols, totalKey, computedTotal, strongFirs
                 <tr>
                     <th style={thStyle}>玩家</th>
                     {cols.map(([k, label]) => (
-                        <th key={k} style={{ ...thStyle, textAlign: 'right' }}>{label}</th>
+                        <th key={k} style={{ ...thStyle, textAlign: 'center' }}>{label}</th>
                     ))}
-                    {showTotal && <th style={{ ...thStyle, textAlign: 'right' }}>合计</th>}
+                    {showTotal && <th style={{ ...thStyle, textAlign: 'center' }}>合计</th>}
                 </tr>
             </thead>
             <tbody>
@@ -243,10 +243,10 @@ function RobberTable({ gameState, robber, largestArmyId }) {
             <thead>
                 <tr>
                     <th style={thStyle}>玩家</th>
-                    <th style={{ ...thStyle, textAlign: 'right' }}>被挡产出</th>
-                    <th style={{ ...thStyle, textAlign: 'right' }}><DevGlyph type={DEV_CARDS.KNIGHT} title="出骑士" /></th>
-                    <th style={{ ...thStyle, textAlign: 'right' }}><Flow title="从他人偷取（获得）"><InlineGlyph token="robber" size={16} /><FlowArrow gain /></Flow></th>
-                    <th style={{ ...thStyle, textAlign: 'right' }}><Flow title="被他人偷走（失去）"><InlineGlyph token="robber" size={16} /><FlowArrow gain={false} /></Flow></th>
+                    <th style={thStyle}><BlockedGlyph /></th>
+                    <th style={{ ...thStyle, textAlign: 'center' }}><DevGlyph type={DEV_CARDS.KNIGHT} title="出骑士" /></th>
+                    <th style={{ ...thStyle, textAlign: 'center' }}><Flow title="从他人偷取（获得）"><InlineGlyph token="robber" size={16} /><FlowArrow gain /></Flow></th>
+                    <th style={{ ...thStyle, textAlign: 'center' }}><Flow title="被他人偷走（失去）"><InlineGlyph token="robber" size={16} /><FlowArrow gain={false} /></Flow></th>
                 </tr>
             </thead>
             <tbody>
@@ -258,7 +258,7 @@ function RobberTable({ gameState, robber, largestArmyId }) {
                     return (
                         <tr key={p.id}>
                             <td style={tdStyle}><PlayerPill player={p} /></td>
-                            <td style={numTd}>
+                            <td style={{ ...tdStyle, fontVariantNumeric: 'tabular-nums' }}>
                                 {b.blockedTotal || 0}
                                 {detail && <span style={{ color: HUD_PALETTE.inkSoft, fontWeight: 500 }}> ({detail})</span>}
                             </td>
@@ -360,6 +360,21 @@ function Flow({ title, children }) {
     );
 }
 
+// Robber with a red ✕ — "production the robber blocked / denied".
+function BlockedGlyph() {
+    return (
+        <span title="被强盗挡掉的产出"
+            style={{ position: 'relative', display: 'inline-block', lineHeight: 0 }}>
+            <InlineGlyph token="robber" size={16} />
+            <span style={{
+                position: 'absolute', right: -3, top: -4,
+                fontSize: 11, fontWeight: 900, color: '#b8341d', lineHeight: 1,
+                textShadow: '0 0 2px #fff, 0 0 2px #fff',
+            }}>✕</span>
+        </span>
+    );
+}
+
 function PlayerPill({ player }) {
     const p = PLAYER_COLORS[player.color] || PLAYER_COLORS.red;
     return (
@@ -388,7 +403,7 @@ function VpTable({ gameState, stats }) {
                 <tr>
                     <th style={thStyle}>玩家</th>
                     {cols.map(c => (
-                        <th key={c.key} style={{ ...thStyle, textAlign: 'right' }}>{c.label}</th>
+                        <th key={c.key} style={{ ...thStyle, textAlign: 'center' }}>{c.label}</th>
                     ))}
                 </tr>
             </thead>
@@ -401,7 +416,7 @@ function VpTable({ gameState, stats }) {
                             <td style={tdStyle}><PlayerPill player={p} /></td>
                             {cols.map(c => (
                                 <td key={c.key} style={{
-                                    ...tdStyle, textAlign: 'right',
+                                    ...tdStyle, textAlign: 'center',
                                     fontWeight: c.strong ? 800 : 500,
                                     fontVariantNumeric: 'tabular-nums',
                                 }}>
@@ -463,7 +478,7 @@ function ProductionTable({ gameState, stats }) {
                             <ResHeaderCell resource={r} />
                         </th>
                     ))}
-                    <th style={{ ...thStyle, textAlign: 'right' }}>总计</th>
+                    <th style={{ ...thStyle, textAlign: 'center' }}>总计</th>
                 </tr>
             </thead>
             <tbody>
@@ -478,7 +493,7 @@ function ProductionTable({ gameState, stats }) {
                                     {bag[r] || 0}
                                 </td>
                             ))}
-                            <td style={{ ...tdStyle, textAlign: 'right', fontWeight: 800, fontVariantNumeric: 'tabular-nums' }}>
+                            <td style={{ ...tdStyle, textAlign: 'center', fontWeight: 800, fontVariantNumeric: 'tabular-nums' }}>
                                 {total}
                             </td>
                         </tr>
@@ -526,7 +541,7 @@ const thStyle = {
     color: HUD_PALETTE.inkSoft, borderBottom: `1px solid ${HUD_PALETTE.rule}`, textAlign: 'left',
 };
 const tdStyle = { padding: '6px 8px', borderBottom: `1px solid ${HUD_PALETTE.paperDeep}` };
-const numTd = { ...tdStyle, textAlign: 'right', fontVariantNumeric: 'tabular-nums' };
+const numTd = { ...tdStyle, textAlign: 'center', fontVariantNumeric: 'tabular-nums' };
 const winnerRowStyle = { background: 'rgba(255, 220, 130, 0.18)' };
 const chipStyle = {
     display: 'inline-block', marginLeft: 6, padding: '1px 6px', borderRadius: 5,
