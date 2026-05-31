@@ -250,13 +250,21 @@ function CountTable({ gameState, data, cols, totalKey, computedTotal, strongFirs
 function RobberTable({ gameState, robber, largestArmyId }) {
     return (
         <table style={{ ...tableStyle, tableLayout: 'fixed' }}>
+            {/* Same player + 6-column grid as the 发展卡 table, so the two 冲突
+                sections line up. 被挡产出 merges the last 3 columns (colSpan) for
+                enough room to show the total + up to 5 resource glyphs. */}
+            <colgroup>
+                <col style={{ width: '24%' }} />
+                <col /><col /><col />
+                <col /><col /><col />
+            </colgroup>
             <thead>
                 <tr>
-                    <th style={{ ...thStyle, width: '20%' }}>玩家</th>
+                    <th style={thStyle}>玩家</th>
                     <th style={{ ...thStyle, textAlign: 'center' }}><DevGlyph type={DEV_CARDS.KNIGHT} title="出骑士" /></th>
                     <th style={{ ...thStyle, textAlign: 'center' }}><Flow title="从他人偷取（获得）"><InlineGlyph token="robber" size={16} /><FlowArrow gain /></Flow></th>
                     <th style={{ ...thStyle, textAlign: 'center' }}><Flow title="被他人偷走（失去）"><InlineGlyph token="robber" size={16} /><FlowArrow gain={false} /></Flow></th>
-                    <th style={{ ...thStyle, width: '34%' }}><BlockedGlyph /></th>
+                    <th colSpan={3} style={thStyle}><BlockedGlyph /></th>
                 </tr>
             </thead>
             <tbody>
@@ -277,7 +285,7 @@ function RobberTable({ gameState, robber, largestArmyId }) {
                             </td>
                             <td style={numTd}>{b.took || 0}</td>
                             <td style={numTd}>{b.lost || 0}</td>
-                            <td style={{ ...tdStyle, fontVariantNumeric: 'tabular-nums' }}>
+                            <td colSpan={3} style={{ ...tdStyle, fontVariantNumeric: 'tabular-nums' }}>
                                 <span style={{ fontWeight: 800 }}>{b.blockedTotal || 0}</span>
                                 {blockedRes.length > 0 && (
                                     <span style={{ color: HUD_PALETTE.inkSoft, fontWeight: 500, marginLeft: 3 }}>
