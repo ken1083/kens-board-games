@@ -155,7 +155,7 @@ function EconomyTab({ gameState, stats }) {
                     ['yop', <DevGlyph type={DEV_CARDS.YEAR_OF_PLENTY} title="丰收卡" />],
                     ['mono', <Flow title="垄断掠取（获得）"><DevGlyph type={DEV_CARDS.MONOPOLY} /><FlowArrow gain /></Flow>],
                     ['steal', <Flow title="强盗偷取（获得）"><InlineGlyph token="robber" size={16} /><FlowArrow gain /></Flow>],
-                    ['trade', '交易'],
+                    ['trade', <GlyphLabel token="trade" title="交易换入" />],
                 ]}
                 totalKey="total" />
             <SectionHeader style={{ marginTop: 12 }}>出账 · 卡牌去向</SectionHeader>
@@ -172,7 +172,7 @@ function EconomyTab({ gameState, stats }) {
                 totalKey="total" />
             <SectionHeader style={{ marginTop: 12 }}>交易</SectionHeader>
             <CountTable gameState={gameState} data={stats.trade || {}}
-                cols={[['player', <GlyphLabel token="trade" title="玩家间交易" />], ['bank', <GlyphLabel token="bank" title="银行 / 港口交易" />]]}
+                cols={[['player', <GlyphLabel token="trade" title="交易（与玩家）" />], ['bank', <GlyphLabel token="bank" title="交易（与银行/港口）" />]]}
                 computedTotal={row => (row.player || 0) + (row.bank || 0)} />
         </>
     );
@@ -205,15 +205,19 @@ function ConflictTab({ gameState, stats }) {
 
 function CountTable({ gameState, data, cols, totalKey, computedTotal, strongFirst }) {
     const showTotal = !!totalKey || !!computedTotal;
+    // Fixed value-column width + a flexible player column. With table-layout
+    // fixed every CountTable (income / expense / trade / dev) gets the same
+    // right-anchored value columns, so their trailing columns line up vertically
+    // — e.g. the trade table's 3 columns sit under income/expense's last 3.
     return (
-        <table style={tableStyle}>
+        <table style={{ ...tableStyle, tableLayout: 'fixed' }}>
             <thead>
                 <tr>
                     <th style={thStyle}>玩家</th>
                     {cols.map(([k, label]) => (
-                        <th key={k} style={{ ...thStyle, textAlign: 'center' }}>{label}</th>
+                        <th key={k} style={{ ...thStyle, textAlign: 'center', width: 44 }}>{label}</th>
                     ))}
-                    {showTotal && <th style={{ ...thStyle, textAlign: 'center' }}>合计</th>}
+                    {showTotal && <th style={{ ...thStyle, textAlign: 'center', width: 44 }}>合计</th>}
                 </tr>
             </thead>
             <tbody>
@@ -253,14 +257,21 @@ function RobberTable({ gameState, robber, largestArmyId }) {
                 {gameState.players.map(p => {
                     const b = robber[p.id] || {};
                     const blk = b.blocked || {};
-                    const detail = RES_LIST.filter(r => (blk[r] || 0) > 0)
-                        .map(r => `${RES_LABEL_CH[r]}${blk[r]}`).join(' ');
+                    const blockedRes = RES_LIST.filter(r => (blk[r] || 0) > 0);
                     return (
                         <tr key={p.id}>
                             <td style={tdStyle}><PlayerPill player={p} /></td>
                             <td style={{ ...tdStyle, fontVariantNumeric: 'tabular-nums' }}>
                                 {b.blockedTotal || 0}
-                                {detail && <span style={{ color: HUD_PALETTE.inkSoft, fontWeight: 500 }}> ({detail})</span>}
+                                {blockedRes.length > 0 && (
+                                    <span style={{ color: HUD_PALETTE.inkSoft, fontWeight: 500, marginLeft: 4 }}>
+                                        {blockedRes.map(r => (
+                                            <span key={r} style={{ display: 'inline-flex', alignItems: 'center', marginLeft: 3, verticalAlign: 'middle' }}>
+                                                <InlineGlyph token={r.toLowerCase()} size={13} />{blk[r]}
+                                            </span>
+                                        ))}
+                                    </span>
+                                )}
                             </td>
                             <td style={numTd}>
                                 {b.knights || 0}
@@ -360,17 +371,14 @@ function Flow({ title, children }) {
     );
 }
 
-// Robber with a red ✕ — "production the robber blocked / denied".
+// Robber with a red ✕ — "production the robber blocked / denied". The ✕ sits
+// inline beside the robber (vertically centred), matching the ▲▼ flow arrows.
 function BlockedGlyph() {
     return (
         <span title="被强盗挡掉的产出"
-            style={{ position: 'relative', display: 'inline-block', lineHeight: 0 }}>
+            style={{ display: 'inline-flex', alignItems: 'center', lineHeight: 0 }}>
             <InlineGlyph token="robber" size={16} />
-            <span style={{
-                position: 'absolute', right: -3, top: -4,
-                fontSize: 11, fontWeight: 900, color: '#b8341d', lineHeight: 1,
-                textShadow: '0 0 2px #fff, 0 0 2px #fff',
-            }}>✕</span>
+            <span style={{ fontSize: 11, fontWeight: 900, color: '#b8341d', marginLeft: 1, lineHeight: 1 }}>✕</span>
         </span>
     );
 }
