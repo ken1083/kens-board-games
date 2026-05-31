@@ -36,6 +36,7 @@ import { TERRAINS } from '../../shared/constants.js';
 // ─── Constants ───────────────────────────────────────────────────────────
 
 const TILE_GAP = 0.88;   // tile rendered at 88% of its grid cell → wood gap
+const ROAD_LEN = SIZE * 0.86;   // rendered road plank length (placed + ghost)
 
 // Terrain icons are inlined below: TerrainTile.jsx renders its own polygon,
 // but the gapped layout needs the polygon defined locally so the tile sits
@@ -498,7 +499,7 @@ export default function InteractiveBoard({
                 const e = edgeAt(rd.q, rd.r, rd.edge);
                 return (
                     <g key={`road-${i}`} transform={`translate(${e.x}, ${e.y})`}>
-                        <Road color={rd.color} rotation={e.angle} length={SIZE * 0.86} />
+                        <Road color={rd.color} rotation={e.angle} length={ROAD_LEN} />
                     </g>
                 );
             })}
@@ -593,20 +594,20 @@ export default function InteractiveBoard({
                                 onMouseLeave={() => clearHover(id)}
                             >
                                 {/* generous transparent hit area */}
-                                <rect x="-17" y="-7" width="34" height="14" fill="transparent" />
+                                <rect x={-(ROAD_LEN + 8) / 2} y="-7" width={ROAD_LEN + 8} height="14" fill="transparent" />
                                 {/* halo — gently pulses while idle; steadies + brightens on hover */}
-                                <rect x="-16" y="-5" width="32" height="10" rx="3" fill={tintFill} opacity={isHover ? 0.45 : 0.18}>
+                                <rect x={-(ROAD_LEN + 4) / 2} y="-5" width={ROAD_LEN + 4} height="10" rx="3" fill={tintFill} opacity={isHover ? 0.45 : 0.18}>
                                     {!isHover && (
                                         <animate attributeName="opacity" values="0.18;0.45;0.18" dur="1.4s" repeatCount="indefinite" />
                                     )}
                                 </rect>
                                 {/* ghost road preview (parent g already rotated → rotation=0) */}
                                 <g opacity={isHover ? 0.96 : 0.5}>
-                                    <Road color={currentPlayerColor} scale={isHover ? 1 : 0.9} rotation={0} length={SIZE * 0.86} />
+                                    <Road color={currentPlayerColor} scale={isHover ? 1 : 0.9} rotation={0} length={ROAD_LEN} />
                                 </g>
                                 {/* "selected" outline on hover */}
                                 {isHover && (
-                                    <rect x="-15" y="-4" width="30" height="8" rx="2.5" fill="none" stroke="#fff" strokeWidth="1.6" />
+                                    <rect x={-(ROAD_LEN + 2) / 2} y="-4" width={ROAD_LEN + 2} height="8" rx="2.5" fill="none" stroke="#fff" strokeWidth="1.6" />
                                 )}
                             </g>
                         );
