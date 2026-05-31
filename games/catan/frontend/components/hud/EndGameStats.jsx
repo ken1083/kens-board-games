@@ -48,7 +48,7 @@ export default function EndGameStats({ gameState, onClose }) {
                     ))}
                 </div>
 
-                <div style={{ overflowY: 'auto', paddingTop: 16 }}>
+                <div style={{ overflowY: 'auto', paddingTop: 16, paddingBottom: 16 }}>
                     {tab === 'overview' && <OverviewTab gameState={gameState} stats={stats} />}
                     {tab === 'economy'  && <EconomyTab  gameState={gameState} stats={stats} />}
                     {tab === 'conflict' && <ConflictTab gameState={gameState} stats={stats} />}
