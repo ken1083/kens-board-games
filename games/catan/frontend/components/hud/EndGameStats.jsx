@@ -13,9 +13,10 @@
 import React, { useRef, useState } from 'react';
 import { HUD_PALETTE, PLAYER_COLORS } from '../theme.js';
 import { RES_LIST, RES_COLORS, ResGlyph, RES_LABEL_CH } from '../resources.jsx';
-import { PHASES } from '../../../shared/constants.js';
+import { PHASES, DEV_CARDS } from '../../../shared/constants.js';
 import { overlay, modalBox } from './modalStyles.js';
 import { InlineGlyph } from '@/components/game/InlineGlyph.jsx';
+import { DevCardFace, DevCardBack } from '../DevCard.jsx';
 
 const TABS = [
     { key: 'overview', label: '总览' },
@@ -148,11 +149,26 @@ function EconomyTab({ gameState, stats }) {
         <>
             <SectionHeader>进账 · 卡牌来源</SectionHeader>
             <CountTable gameState={gameState} data={stats.income || {}}
-                cols={[['dice', <GlyphLabel token="dice" title="骰子" />], ['setup', '开局'], ['yop', '丰收'], ['mono', '垄断'], ['steal', '偷取'], ['trade', '交易']]}
+                cols={[
+                    ['dice', <GlyphLabel token="dice" title="骰子产出" />],
+                    ['setup', '开局'],
+                    ['yop', <DevGlyph type={DEV_CARDS.YEAR_OF_PLENTY} title="丰收卡" />],
+                    ['mono', <Flow title="垄断掠取（获得）"><DevGlyph type={DEV_CARDS.MONOPOLY} /><FlowArrow gain /></Flow>],
+                    ['steal', <Flow title="强盗偷取（获得）"><InlineGlyph token="robber" size={16} /><FlowArrow gain /></Flow>],
+                    ['trade', '交易'],
+                ]}
                 totalKey="total" />
             <SectionHeader style={{ marginTop: 12 }}>出账 · 卡牌去向</SectionHeader>
             <CountTable gameState={gameState} data={stats.expense || {}}
-                cols={[['road', <GlyphLabel token="road" title="道路" />], ['settlement', <GlyphLabel token="settlement" title="村庄" />], ['city', <GlyphLabel token="city" title="城市" />], ['devCard', '发展卡'], ['discard', '弃牌'], ['mono', '被垄断'], ['stolen', '被偷']]}
+                cols={[
+                    ['road', <GlyphLabel token="road" title="道路" />],
+                    ['settlement', <GlyphLabel token="settlement" title="村庄" />],
+                    ['city', <GlyphLabel token="city" title="城市" />],
+                    ['devCard', <DevBackGlyph title="购买发展卡" />],
+                    ['discard', '弃牌'],
+                    ['mono', <Flow title="被垄断夺走（失去）"><DevGlyph type={DEV_CARDS.MONOPOLY} /><FlowArrow gain={false} /></Flow>],
+                    ['stolen', <Flow title="被强盗偷走（失去）"><InlineGlyph token="robber" size={16} /><FlowArrow gain={false} /></Flow>],
+                ]}
                 totalKey="total" />
             <SectionHeader style={{ marginTop: 12 }}>交易</SectionHeader>
             <CountTable gameState={gameState} data={stats.trade || {}}
@@ -170,7 +186,14 @@ function ConflictTab({ gameState, stats }) {
                 largestArmyId={gameState.largestArmy?.holderId} />
             <SectionHeader style={{ marginTop: 12 }}>发展卡</SectionHeader>
             <CountTable gameState={gameState} data={stats.dev || {}}
-                cols={[['bought', '购买'], ['knight', <GlyphLabel token="knight" title="骑士" />], ['road', <GlyphLabel token="road" title="修路" />], ['yop', '丰收'], ['mono', '垄断'], ['vp', <GlyphLabel token="vp" title="胜利点" />]]}
+                cols={[
+                    ['bought', <DevBackGlyph title="购买总数" />],
+                    ['knight', <DevGlyph type={DEV_CARDS.KNIGHT} />],
+                    ['road', <DevGlyph type={DEV_CARDS.ROAD_BUILDING} />],
+                    ['yop', <DevGlyph type={DEV_CARDS.YEAR_OF_PLENTY} />],
+                    ['mono', <DevGlyph type={DEV_CARDS.MONOPOLY} />],
+                    ['vp', <DevGlyph type={DEV_CARDS.VP} />],
+                ]}
                 strongFirst />
         </>
     );
@@ -221,9 +244,9 @@ function RobberTable({ gameState, robber, largestArmyId }) {
                 <tr>
                     <th style={thStyle}>玩家</th>
                     <th style={{ ...thStyle, textAlign: 'right' }}>被挡产出</th>
-                    <th style={{ ...thStyle, textAlign: 'right' }}><GlyphLabel token="knight" title="出骑士" /></th>
-                    <th style={{ ...thStyle, textAlign: 'right' }}>偷取他人</th>
-                    <th style={{ ...thStyle, textAlign: 'right' }}>被偷</th>
+                    <th style={{ ...thStyle, textAlign: 'right' }}><DevGlyph type={DEV_CARDS.KNIGHT} title="出骑士" /></th>
+                    <th style={{ ...thStyle, textAlign: 'right' }}><Flow title="从他人偷取（获得）"><InlineGlyph token="robber" size={16} /><FlowArrow gain /></Flow></th>
+                    <th style={{ ...thStyle, textAlign: 'right' }}><Flow title="被他人偷走（失去）"><InlineGlyph token="robber" size={16} /><FlowArrow gain={false} /></Flow></th>
                 </tr>
             </thead>
             <tbody>
@@ -286,6 +309,53 @@ function GlyphLabel({ token, title, size = 16 }) {
     return (
         <span title={title} style={{ display: 'inline-block', lineHeight: 0 }}>
             <InlineGlyph token={token} size={size} />
+        </span>
+    );
+}
+
+const DEV_CARD_LABEL = {
+    [DEV_CARDS.KNIGHT]: '骑士',
+    [DEV_CARDS.VP]: '胜利点',
+    [DEV_CARDS.ROAD_BUILDING]: '修路',
+    [DEV_CARDS.YEAR_OF_PLENTY]: '丰收',
+    [DEV_CARDS.MONOPOLY]: '垄断',
+};
+
+// Illustrated dev-card mini-icon (the same face as the BottomDock) + tooltip.
+function DevGlyph({ type, title }) {
+    return (
+        <span title={title || DEV_CARD_LABEL[type]}
+            style={{ display: 'inline-block', width: 16, height: 21, verticalAlign: 'middle', lineHeight: 0 }}>
+            <DevCardFace type={type} showLabel={false} />
+        </span>
+    );
+}
+
+// Generic dev-card back — for "bought a dev card" counts.
+function DevBackGlyph({ title }) {
+    return (
+        <span title={title}
+            style={{ display: 'inline-block', width: 16, height: 21, verticalAlign: 'middle', lineHeight: 0 }}>
+            <DevCardBack />
+        </span>
+    );
+}
+
+// Direction marker for the gain/loss variants of the same icon (robber /
+// monopoly): green ▲ = the player gained, red ▼ = the player lost.
+function FlowArrow({ gain }) {
+    return (
+        <span style={{ fontSize: 9, fontWeight: 900, lineHeight: 1, marginLeft: 1, color: gain ? '#2c7a2c' : '#b8341d' }}>
+            {gain ? '▲' : '▼'}
+        </span>
+    );
+}
+
+// Icon + direction arrow sharing one descriptive tooltip.
+function Flow({ title, children }) {
+    return (
+        <span title={title} style={{ display: 'inline-flex', alignItems: 'center', lineHeight: 0 }}>
+            {children}
         </span>
     );
 }

@@ -200,6 +200,9 @@ export function InlineGlyph({ token, size = '1.1em' }) {
                 flexShrink: 0,
             }}
         >
+            {/* Native hover tooltip — names the icon on hover, everywhere
+                InlineGlyph is used (rules panel, chat, stats panel headers). */}
+            <title>{glyph.title}</title>
             {glyph.render()}
         </svg>
     );
