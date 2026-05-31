@@ -20,7 +20,7 @@ import { DevCardFace, DevCardBack } from '../DevCard.jsx';
 
 const TABS = [
     { key: 'overview', label: '总览' },
-    { key: 'economy',  label: '经济' },
+    { key: 'economy', label: '经济' },
     { key: 'conflict', label: '冲突' },
 ];
 
@@ -75,7 +75,7 @@ export default function EndGameStats({ gameState, onClose }) {
 
                 <div style={{ overflowY: 'auto', paddingTop: 12, paddingBottom: 12 }}>
                     {tab === 'overview' && <OverviewTab gameState={gameState} stats={stats} />}
-                    {tab === 'economy'  && <EconomyTab  gameState={gameState} stats={stats} />}
+                    {tab === 'economy' && <EconomyTab gameState={gameState} stats={stats} />}
                     {tab === 'conflict' && <ConflictTab gameState={gameState} stats={stats} />}
                 </div>
             </div>
@@ -132,7 +132,7 @@ function OverviewTab({ gameState, stats }) {
     const maxRollCount = Math.max(1, ...Object.values(diceCounts));
     return (
         <>
-            <SectionHeader><InlineGlyph token="vp" size={14} />构成</SectionHeader>
+            <SectionHeader>分数构成</SectionHeader>
             <VpTable gameState={gameState} stats={stats} />
             <SectionHeader style={{ marginTop: 12 }}>
                 <InlineGlyph token="dice" size={14} />分布 <Faint>(共 {totalRolls} 次)</Faint>
@@ -253,10 +253,10 @@ function RobberTable({ gameState, robber, largestArmyId }) {
             <thead>
                 <tr>
                     <th style={{ ...thStyle, width: '20%' }}>玩家</th>
-                    <th style={{ ...thStyle, width: '34%' }}><BlockedGlyph /></th>
                     <th style={{ ...thStyle, textAlign: 'center' }}><DevGlyph type={DEV_CARDS.KNIGHT} title="出骑士" /></th>
                     <th style={{ ...thStyle, textAlign: 'center' }}><Flow title="从他人偷取（获得）"><InlineGlyph token="robber" size={16} /><FlowArrow gain /></Flow></th>
                     <th style={{ ...thStyle, textAlign: 'center' }}><Flow title="被他人偷走（失去）"><InlineGlyph token="robber" size={16} /><FlowArrow gain={false} /></Flow></th>
+                    <th style={{ ...thStyle, width: '34%' }}><BlockedGlyph /></th>
                 </tr>
             </thead>
             <tbody>
@@ -267,6 +267,16 @@ function RobberTable({ gameState, robber, largestArmyId }) {
                     return (
                         <tr key={p.id}>
                             <td style={tdStyle}><PlayerPill player={p} /></td>
+                            <td style={numTd}>
+                                {b.knights || 0}
+                                {largestArmyId === p.id && (
+                                    <span style={{ ...chipStyle, lineHeight: 0 }} title="最大军团">
+                                        <InlineGlyph token="knight" size={12} />
+                                    </span>
+                                )}
+                            </td>
+                            <td style={numTd}>{b.took || 0}</td>
+                            <td style={numTd}>{b.lost || 0}</td>
                             <td style={{ ...tdStyle, fontVariantNumeric: 'tabular-nums' }}>
                                 <span style={{ fontWeight: 800 }}>{b.blockedTotal || 0}</span>
                                 {blockedRes.length > 0 && (
@@ -279,16 +289,6 @@ function RobberTable({ gameState, robber, largestArmyId }) {
                                     </span>
                                 )}
                             </td>
-                            <td style={numTd}>
-                                {b.knights || 0}
-                                {largestArmyId === p.id && (
-                                    <span style={{ ...chipStyle, lineHeight: 0 }} title="最大军团">
-                                        <InlineGlyph token="knight" size={12} />
-                                    </span>
-                                )}
-                            </td>
-                            <td style={numTd}>{b.took || 0}</td>
-                            <td style={numTd}>{b.lost || 0}</td>
                         </tr>
                     );
                 })}
@@ -405,11 +405,11 @@ function PlayerPill({ player }) {
 function VpTable({ gameState, stats }) {
     const cols = [
         { key: 'settlements', label: <GlyphLabel token="settlement" title="村庄" /> },
-        { key: 'cities',      label: <GlyphLabel token="city" title="城市" /> },
+        { key: 'cities', label: <GlyphLabel token="city" title="城市" /> },
         { key: 'longestRoad', label: <GlyphLabel token="road" title="最长路" /> },
         { key: 'largestArmy', label: <GlyphLabel token="knight" title="最大军团" /> },
-        { key: 'devCardVp',   label: <GlyphLabel token="vp" title="发展卡 VP" /> },
-        { key: 'total',       label: '总计', strong: true },
+        { key: 'devCardVp', label: <GlyphLabel token="vp" title="发展卡 VP" /> },
+        { key: 'total', label: '总计', strong: true },
     ];
     return (
         <table style={tableStyle}>
