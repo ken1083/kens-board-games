@@ -212,6 +212,36 @@ function endGame({ A, B }) {
         'preview-p3': { settlements: 3, cities: 2, longestRoad: 0, largestArmy: 0, devCardVp: 0, total: 5 },
         'preview-p4': { settlements: 2, cities: 4, longestRoad: 0, largestArmy: 0, devCardVp: 0, total: 6 },
     };
+    const income = {
+        [A]:          { dice: 46, setup: 3, yop: 0, mono: 0, steal: 5, trade: 8, total: 62 },
+        [B]:          { dice: 33, setup: 4, yop: 0, mono: 6, steal: 3, trade: 6, total: 52 },
+        'preview-p3': { dice: 28, setup: 4, yop: 0, mono: 0, steal: 2, trade: 4, total: 38 },
+        'preview-p4': { dice: 27, setup: 3, yop: 0, mono: 0, steal: 1, trade: 5, total: 36 },
+    };
+    const expense = {
+        [A]:          { road: 12, settlement: 8,  city: 10, devCard: 9, discard: 5, mono: 0, stolen: 3, total: 47 },
+        [B]:          { road: 10, settlement: 12, city: 5,  devCard: 6, discard: 4, mono: 0, stolen: 4, total: 41 },
+        'preview-p3': { road: 14, settlement: 12, city: 5,  devCard: 3, discard: 6, mono: 5, stolen: 2, total: 47 },
+        'preview-p4': { road: 8,  settlement: 8,  city: 10, devCard: 3, discard: 3, mono: 1, stolen: 2, total: 35 },
+    };
+    const trade = {
+        [A]:          { player: 5, bank: 3 },
+        [B]:          { player: 4, bank: 4 },
+        'preview-p3': { player: 3, bank: 5 },
+        'preview-p4': { player: 2, bank: 2 },
+    };
+    const robber = {
+        [A]:          { blocked: { WOOD: 2, BRICK: 0, SHEEP: 0, WHEAT: 1, ORE: 0 }, blockedTotal: 3, knights: 3, took: 5, lost: 3 },
+        [B]:          { blocked: { WOOD: 0, BRICK: 1, SHEEP: 2, WHEAT: 0, ORE: 0 }, blockedTotal: 3, knights: 0, took: 3, lost: 4 },
+        'preview-p3': { blocked: { WOOD: 0, BRICK: 0, SHEEP: 0, WHEAT: 0, ORE: 2 }, blockedTotal: 2, knights: 1, took: 2, lost: 2 },
+        'preview-p4': { blocked: { WOOD: 1, BRICK: 0, SHEEP: 1, WHEAT: 0, ORE: 0 }, blockedTotal: 2, knights: 0, took: 1, lost: 2 },
+    };
+    const dev = {
+        [A]:          { bought: 4, knight: 3, road: 0, yop: 0, mono: 0, vp: 1 },
+        [B]:          { bought: 1, knight: 0, road: 0, yop: 0, mono: 1, vp: 0 },
+        'preview-p3': { bought: 0, knight: 0, road: 0, yop: 0, mono: 0, vp: 0 },
+        'preview-p4': { bought: 0, knight: 0, road: 0, yop: 0, mono: 0, vp: 0 },
+    };
     // p0: 2 settlements + 4 cities-worth + 2 largest-army + 1 VP card = 9
     // (engine reports 9 here, public score showed 10 incl the VP card on buy)
 
@@ -261,7 +291,7 @@ function endGame({ A, B }) {
             turnFlags: { hasRolled: true, devCardPlayed: false },
             longestRoad: { holderId: B, length: 6 },
             largestArmy: { holderId: A, count: 3 },
-            endGameStats: { diceCounts, production, vpBreakdown },
+            endGameStats: { diceCounts, production, vpBreakdown, income, expense, trade, robber, dev },
         },
         room: {
             id: 'PREVIEW',
