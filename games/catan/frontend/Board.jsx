@@ -188,6 +188,12 @@ export default function Board({ gameDef, initialRoomData, initialGameState, onBa
     // End-game stats overlay — dismissible so players can inspect the final
     // board behind it; toggled back on via the floating "view results" button.
     const [endStatsDismissed, setEndStatsDismissed] = useState(false);
+    // Re-arm the auto-popup for the NEXT game. On RESTART_GAME the Board stays
+    // mounted, so a dismissal from the previous game would otherwise suppress
+    // the overlay when the new game ends. Reset whenever we leave END_GAME.
+    useEffect(() => {
+        if (gameState.phase !== PHASES.END_GAME) setEndStatsDismissed(false);
+    }, [gameState.phase]);
 
     // ── Engine-driven build mode overrides ──
     // The engine dictates the next legal placement for the active player during:
