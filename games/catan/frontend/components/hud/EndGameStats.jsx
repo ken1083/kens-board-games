@@ -10,7 +10,7 @@
 // New blocks (income/expense/trade/robber/dev) default to {} so older
 // snapshots without them still render the 总览 tab cleanly.
 
-import React, { useState } from 'react';
+import React, { useRef, useState } from 'react';
 import { HUD_PALETTE, PLAYER_COLORS } from '../theme.js';
 import { RES_LIST, RES_COLORS, ResGlyph, RES_LABEL_CH } from '../resources.jsx';
 import { PHASES } from '../../../shared/constants.js';
@@ -24,6 +24,8 @@ const TABS = [
 
 export default function EndGameStats({ gameState, onClose }) {
     const [tab, setTab] = useState('overview');
+    const [drag, setDrag] = useState({ x: 0, y: 0 });
+    const dragRef = useRef(null);
     if (gameState?.phase !== PHASES.END_GAME) return null;
     const stats = gameState.endGameStats;
     if (!stats) return null;
@@ -31,14 +33,35 @@ export default function EndGameStats({ gameState, onClose }) {
     const winner = gameState.players.find(p => p.id === gameState.winnerId);
     const wColor = winner ? PLAYER_COLORS[winner.color] : PLAYER_COLORS.red;
 
+    // Drag the panel by its header. Pointer capture keeps move/up events flowing
+    // even when the cursor outruns the header; the offset is applied via transform
+    // so the modal's flex-centred position stays the drag origin.
+    const dragHandlers = {
+        onPointerDown: (e) => {
+            if (e.button !== 0) return;
+            dragRef.current = { sx: e.clientX, sy: e.clientY, bx: drag.x, by: drag.y };
+            e.currentTarget.setPointerCapture(e.pointerId);
+        },
+        onPointerMove: (e) => {
+            const d = dragRef.current;
+            if (!d) return;
+            setDrag({ x: d.bx + e.clientX - d.sx, y: d.by + e.clientY - d.sy });
+        },
+        onPointerUp: (e) => {
+            dragRef.current = null;
+            try { e.currentTarget.releasePointerCapture(e.pointerId); } catch { /* noop */ }
+        },
+    };
+
     return (
         <div style={overlay}>
             <div style={{
                 ...modalBox(winner?.color),
                 minWidth: 560, maxWidth: 760, maxHeight: '88vh',
                 display: 'flex', flexDirection: 'column',
+                transform: `translate(${drag.x}px, ${drag.y}px)`,
             }}>
-                <WinnerHeader winner={winner} wColor={wColor} onClose={onClose} />
+                <WinnerHeader winner={winner} wColor={wColor} onClose={onClose} dragHandlers={dragHandlers} />
 
                 <div style={tabBarStyle}>
                     {TABS.map(t => (
@@ -48,7 +71,7 @@ export default function EndGameStats({ gameState, onClose }) {
                     ))}
                 </div>
 
-                <div style={{ overflowY: 'auto', paddingTop: 16, paddingBottom: 16 }}>
+                <div style={{ overflowY: 'auto', paddingTop: 12, paddingBottom: 12 }}>
                     {tab === 'overview' && <OverviewTab gameState={gameState} stats={stats} />}
                     {tab === 'economy'  && <EconomyTab  gameState={gameState} stats={stats} />}
                     {tab === 'conflict' && <ConflictTab gameState={gameState} stats={stats} />}
@@ -60,33 +83,40 @@ export default function EndGameStats({ gameState, onClose }) {
 
 // ─── Header + tabs ───────────────────────────────────────────────────────
 
-function WinnerHeader({ winner, wColor, onClose }) {
+function WinnerHeader({ winner, wColor, onClose, dragHandlers }) {
     return (
-        <div style={{
-            display: 'flex', alignItems: 'center', gap: 14,
-            paddingBottom: 14, borderBottom: `2px solid ${HUD_PALETTE.rule}`,
-        }}>
+        <div
+            {...dragHandlers}
+            title="拖拽移动"
+            style={{
+                display: 'flex', alignItems: 'center', gap: 12,
+                paddingBottom: 12, borderBottom: `2px solid ${HUD_PALETTE.rule}`,
+                cursor: 'move', touchAction: 'none', userSelect: 'none',
+            }}
+        >
             <div style={{
-                width: 48, height: 48, borderRadius: '50%',
+                width: 40, height: 40, borderRadius: '50%',
                 background: wColor.soft, border: `3px solid ${wColor.fill}`, color: wColor.ink,
                 display: 'flex', alignItems: 'center', justifyContent: 'center',
-                fontWeight: 800, fontSize: 18,
+                fontWeight: 800, fontSize: 16, flexShrink: 0,
             }}>{(winner?.name || '?')[0]}</div>
             <div>
                 <div style={{
                     fontSize: 11, letterSpacing: 0.8, textTransform: 'uppercase',
                     color: HUD_PALETTE.inkSoft, fontWeight: 700,
                 }}>游戏结束</div>
-                <div style={{ fontSize: 22, fontWeight: 800, color: wColor.fill }}>
+                <div style={{ fontSize: 20, fontWeight: 800, color: wColor.fill }}>
                     {winner?.name} 获胜
                 </div>
             </div>
             {onClose && (
-                <button type="button" onClick={onClose} aria-label="Close" style={{
-                    marginLeft: 'auto', background: 'transparent', border: 'none',
-                    fontSize: 22, color: HUD_PALETTE.inkSoft, cursor: 'pointer',
-                    lineHeight: 1, padding: 4,
-                }}>×</button>
+                <button type="button" onClick={onClose}
+                    onPointerDown={(e) => e.stopPropagation()}
+                    aria-label="Close" style={{
+                        marginLeft: 'auto', background: 'transparent', border: 'none',
+                        fontSize: 22, color: HUD_PALETTE.inkSoft, cursor: 'pointer',
+                        lineHeight: 1, padding: 4,
+                    }}>×</button>
             )}
         </div>
     );
@@ -102,11 +132,11 @@ function OverviewTab({ gameState, stats }) {
         <>
             <SectionHeader>胜利点构成</SectionHeader>
             <VpTable gameState={gameState} stats={stats} />
-            <SectionHeader style={{ marginTop: 18 }}>
+            <SectionHeader style={{ marginTop: 12 }}>
                 骰子分布 <Faint>(共 {totalRolls} 次)</Faint>
             </SectionHeader>
             <DiceHistogram diceCounts={diceCounts} max={maxRollCount} />
-            <SectionHeader style={{ marginTop: 18 }}>资源产出统计</SectionHeader>
+            <SectionHeader style={{ marginTop: 12 }}>资源产出统计</SectionHeader>
             <ProductionTable gameState={gameState} stats={stats} />
         </>
     );
@@ -119,11 +149,11 @@ function EconomyTab({ gameState, stats }) {
             <CountTable gameState={gameState} data={stats.income || {}}
                 cols={[['dice', '骰子'], ['setup', '开局'], ['yop', '丰收'], ['mono', '垄断'], ['steal', '偷取'], ['trade', '交易']]}
                 totalKey="total" />
-            <SectionHeader style={{ marginTop: 18 }}>出账 · 卡牌去向</SectionHeader>
+            <SectionHeader style={{ marginTop: 12 }}>出账 · 卡牌去向</SectionHeader>
             <CountTable gameState={gameState} data={stats.expense || {}}
                 cols={[['road', '道路'], ['settlement', '村庄'], ['city', '城市'], ['devCard', '发展卡'], ['discard', '弃牌'], ['mono', '被垄断'], ['stolen', '被偷']]}
                 totalKey="total" />
-            <SectionHeader style={{ marginTop: 18 }}>交易</SectionHeader>
+            <SectionHeader style={{ marginTop: 12 }}>交易</SectionHeader>
             <CountTable gameState={gameState} data={stats.trade || {}}
                 cols={[['player', '玩家交易'], ['bank', '银行·港口']]}
                 computedTotal={row => (row.player || 0) + (row.bank || 0)} />
@@ -137,7 +167,7 @@ function ConflictTab({ gameState, stats }) {
             <SectionHeader>强盗与军团</SectionHeader>
             <RobberTable gameState={gameState} robber={stats.robber || {}}
                 largestArmyId={gameState.largestArmy?.holderId} />
-            <SectionHeader style={{ marginTop: 18 }}>发展卡</SectionHeader>
+            <SectionHeader style={{ marginTop: 12 }}>发展卡</SectionHeader>
             <CountTable gameState={gameState} data={stats.dev || {}}
                 cols={[['bought', '购买'], ['knight', '骑士'], ['road', '修路'], ['yop', '丰收'], ['mono', '垄断'], ['vp', '胜利点']]}
                 strongFirst />
@@ -230,7 +260,7 @@ function SectionHeader({ children, style }) {
             fontSize: 11, letterSpacing: 0.8, textTransform: 'uppercase',
             color: HUD_PALETTE.inkSoft, fontWeight: 700,
             borderBottom: `1.5px solid ${HUD_PALETTE.rule}`,
-            paddingBottom: 4, marginBottom: 8,
+            paddingBottom: 4, marginBottom: 6,
             ...style,
         }}>{children}</div>
     );
@@ -304,10 +334,10 @@ function DiceHistogram({ diceCounts, max }) {
     const values = [];
     for (let n = 2; n <= 12; n++) values.push(n);
     return (
-        <div style={{ display: 'flex', alignItems: 'flex-end', gap: 6, height: 100, marginTop: 6 }}>
+        <div style={{ display: 'flex', alignItems: 'flex-end', gap: 6, marginTop: 6 }}>
             {values.map(n => {
                 const count = diceCounts[n] || 0;
-                const height = max > 0 ? Math.max(2, (count / max) * 80) : 2;
+                const height = max > 0 ? Math.max(2, (count / max) * 64) : 2;
                 const isCommon = n === 6 || n === 8;
                 return (
                     <div key={n} style={{
@@ -406,7 +436,7 @@ function tabBtn(active) {
 
 const tableStyle = { width: '100%', borderCollapse: 'collapse', fontSize: 13, color: HUD_PALETTE.ink };
 const thStyle = {
-    padding: '6px 8px', fontSize: 10, fontWeight: 700, letterSpacing: 0.5, textTransform: 'uppercase',
+    padding: '4px 8px', fontSize: 10, fontWeight: 700, letterSpacing: 0.5, textTransform: 'uppercase',
     color: HUD_PALETTE.inkSoft, borderBottom: `1px solid ${HUD_PALETTE.rule}`, textAlign: 'left',
 };
 const tdStyle = { padding: '6px 8px', borderBottom: `1px solid ${HUD_PALETTE.paperDeep}` };
