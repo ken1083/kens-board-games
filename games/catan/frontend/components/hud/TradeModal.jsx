@@ -16,6 +16,7 @@ import { ACTIONS } from '../../../shared/constants.js';
 import {
     overlay, modalBox, primaryBtn, secondaryBtn,
 } from './modalStyles.js';
+import { useDraggable } from './useDraggable.js';
 
 const DEFAULT_RATES = { WOOD: 4, BRICK: 4, SHEEP: 4, WHEAT: 4, ORE: 4 };
 
@@ -25,20 +26,21 @@ function canAffordResources(resources, cost) {
 
 export default function TradeModal({ gameState, currentPlayerId, sendAction, onClose }) {
     const [tab, setTab] = useState('players');
+    const { transform, handleProps, handleStyle } = useDraggable();
     const you = gameState?.players?.find(p => p.id === currentPlayerId);
     if (!you) return null;
 
     return (
         <div style={overlay} onClick={onClose}>
             <div
-                style={{ ...modalBox(you.color), width: 560, maxWidth: '94vw' }}
+                style={{ ...modalBox(you.color), width: 560, maxWidth: '94vw', transform }}
                 onClick={e => e.stopPropagation()}
             >
                 <div style={{
                     display: 'flex', justifyContent: 'space-between', alignItems: 'center',
                     marginBottom: 12,
                 }}>
-                    <div style={{ fontSize: 16, fontWeight: 700 }}>交易</div>
+                    <div {...handleProps} title="拖拽移动" style={{ fontSize: 16, fontWeight: 700, ...handleStyle }}>交易</div>
                     <div style={{ display: 'flex', gap: 4 }}>
                         <TabBtn active={tab === 'players'} onClick={() => setTab('players')}>玩家</TabBtn>
                         <TabBtn active={tab === 'bank'}    onClick={() => setTab('bank')}>银行/港口</TabBtn>
@@ -68,6 +70,10 @@ function filterBag(bag) {
 }
 
 function PlayerTradeBody({ gameState, you, sendAction }) {
+    // Hooks must run before any early return (Rules of Hooks).
+    const [give, setGive] = useState(() => Object.fromEntries(RES_LIST.map(r => [r, 0])));
+    const [want, setWant] = useState(() => Object.fromEntries(RES_LIST.map(r => [r, 0])));
+
     const offer = gameState?.pendingTrade;
     if (offer && offer.proposerId === you.id) {
         return <OfferWaitingView gameState={gameState} you={you} sendAction={sendAction} />;
@@ -77,9 +83,6 @@ function PlayerTradeBody({ gameState, you, sendAction }) {
         (!offer.targetIds || offer.targetIds.includes(you.id))) {
         return <ResponderView offer={offer} gameState={gameState} you={you} sendAction={sendAction} />;
     }
-
-    const [give, setGive] = useState(() => Object.fromEntries(RES_LIST.map(r => [r, 0])));
-    const [want, setWant] = useState(() => Object.fromEntries(RES_LIST.map(r => [r, 0])));
 
     const giveTotal = Object.values(give).reduce((a, b) => a + b, 0);
     const wantTotal = Object.values(want).reduce((a, b) => a + b, 0);
