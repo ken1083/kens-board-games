@@ -10,11 +10,12 @@
 // New blocks (income/expense/trade/robber/dev) default to {} so older
 // snapshots without them still render the 总览 tab cleanly.
 
-import React, { useRef, useState } from 'react';
+import React, { useState } from 'react';
 import { HUD_PALETTE, PLAYER_COLORS } from '../theme.js';
 import { RES_LIST, RES_COLORS, ResGlyph, RES_LABEL_CH } from '../resources.jsx';
 import { PHASES, DEV_CARDS } from '../../../shared/constants.js';
 import { overlay, modalBox } from './modalStyles.js';
+import { useDraggable } from './useDraggable.js';
 import { InlineGlyph } from '@/components/game/InlineGlyph.jsx';
 import { DevCardFace, DevCardBack } from '../DevCard.jsx';
 
@@ -26,8 +27,7 @@ const TABS = [
 
 export default function EndGameStats({ gameState, onClose }) {
     const [tab, setTab] = useState('overview');
-    const [drag, setDrag] = useState({ x: 0, y: 0 });
-    const dragRef = useRef(null);
+    const { transform, handleProps, handleStyle } = useDraggable();
     if (gameState?.phase !== PHASES.END_GAME) return null;
     const stats = gameState.endGameStats;
     if (!stats) return null;
@@ -35,35 +35,15 @@ export default function EndGameStats({ gameState, onClose }) {
     const winner = gameState.players.find(p => p.id === gameState.winnerId);
     const wColor = winner ? PLAYER_COLORS[winner.color] : PLAYER_COLORS.red;
 
-    // Drag the panel by its header. Pointer capture keeps move/up events flowing
-    // even when the cursor outruns the header; the offset is applied via transform
-    // so the modal's flex-centred position stays the drag origin.
-    const dragHandlers = {
-        onPointerDown: (e) => {
-            if (e.button !== 0) return;
-            dragRef.current = { sx: e.clientX, sy: e.clientY, bx: drag.x, by: drag.y };
-            e.currentTarget.setPointerCapture(e.pointerId);
-        },
-        onPointerMove: (e) => {
-            const d = dragRef.current;
-            if (!d) return;
-            setDrag({ x: d.bx + e.clientX - d.sx, y: d.by + e.clientY - d.sy });
-        },
-        onPointerUp: (e) => {
-            dragRef.current = null;
-            try { e.currentTarget.releasePointerCapture(e.pointerId); } catch { /* noop */ }
-        },
-    };
-
     return (
         <div style={overlay}>
             <div style={{
                 ...modalBox(winner?.color),
                 minWidth: 560, maxWidth: 760, maxHeight: '88vh',
                 display: 'flex', flexDirection: 'column',
-                transform: `translate(${drag.x}px, ${drag.y}px)`,
+                transform,
             }}>
-                <WinnerHeader winner={winner} wColor={wColor} onClose={onClose} dragHandlers={dragHandlers} />
+                <WinnerHeader winner={winner} wColor={wColor} onClose={onClose} handleProps={handleProps} handleStyle={handleStyle} />
 
                 <div style={tabBarStyle}>
                     {TABS.map(t => (
@@ -85,15 +65,15 @@ export default function EndGameStats({ gameState, onClose }) {
 
 // ─── Header + tabs ───────────────────────────────────────────────────────
 
-function WinnerHeader({ winner, wColor, onClose, dragHandlers }) {
+function WinnerHeader({ winner, wColor, onClose, handleProps, handleStyle }) {
     return (
         <div
-            {...dragHandlers}
+            {...handleProps}
             title="拖拽移动"
             style={{
                 display: 'flex', alignItems: 'center', gap: 12,
                 paddingBottom: 12, borderBottom: `2px solid ${HUD_PALETTE.rule}`,
-                cursor: 'move', touchAction: 'none', userSelect: 'none',
+                ...handleStyle,
             }}
         >
             <div style={{
