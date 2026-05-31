@@ -261,9 +261,9 @@ function RobberTable({ gameState, robber, largestArmyId }) {
             <thead>
                 <tr>
                     <th style={thStyle}>玩家</th>
-                    <th style={{ ...thStyle, textAlign: 'center' }}><DevGlyph type={DEV_CARDS.KNIGHT} title="出骑士" /></th>
-                    <th style={{ ...thStyle, textAlign: 'center' }}><Flow title="从他人偷取（获得）"><InlineGlyph token="robber" size={16} /><FlowArrow gain /></Flow></th>
-                    <th style={{ ...thStyle, textAlign: 'center' }}><Flow title="被他人偷走（失去）"><InlineGlyph token="robber" size={16} /><FlowArrow gain={false} /></Flow></th>
+                    <th style={thStyle}><DevGlyph type={DEV_CARDS.KNIGHT} title="出骑士" /></th>
+                    <th style={thStyle}><Flow title="从他人偷取（获得）"><InlineGlyph token="robber" size={16} /><FlowArrow gain /></Flow></th>
+                    <th style={thStyle}><Flow title="被他人偷走（失去）"><InlineGlyph token="robber" size={16} /><FlowArrow gain={false} /></Flow></th>
                     <th colSpan={3} style={thStyle}><BlockedGlyph /></th>
                 </tr>
             </thead>
@@ -275,7 +275,7 @@ function RobberTable({ gameState, robber, largestArmyId }) {
                     return (
                         <tr key={p.id}>
                             <td style={tdStyle}><PlayerPill player={p} /></td>
-                            <td style={numTd}>
+                            <td style={{ ...tdStyle, fontVariantNumeric: 'tabular-nums' }}>
                                 {b.knights || 0}
                                 {largestArmyId === p.id && (
                                     <span style={{ ...chipStyle, lineHeight: 0 }} title="最大军团">
@@ -283,8 +283,8 @@ function RobberTable({ gameState, robber, largestArmyId }) {
                                     </span>
                                 )}
                             </td>
-                            <td style={numTd}>{b.took || 0}</td>
-                            <td style={numTd}>{b.lost || 0}</td>
+                            <td style={{ ...tdStyle, fontVariantNumeric: 'tabular-nums' }}>{b.took || 0}</td>
+                            <td style={{ ...tdStyle, fontVariantNumeric: 'tabular-nums' }}>{b.lost || 0}</td>
                             <td colSpan={3} style={{ ...tdStyle, fontVariantNumeric: 'tabular-nums' }}>
                                 <span style={{ fontWeight: 800 }}>{b.blockedTotal || 0}</span>
                                 {blockedRes.length > 0 && (
