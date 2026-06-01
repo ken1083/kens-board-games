@@ -46,7 +46,7 @@ OnlineGames/
 │   ├── treasure-hunt/
 │   ├── battle-line/
 │   ├── marrakech/
-│   └── catan/                       # disabled
+│   └── catan/
 ├── shared/                          # Frontend + backend shared constants
 │   ├── game-registry.js             # Central game registration
 │   ├── constants.js, events.js
@@ -249,6 +249,12 @@ Check `platform/server/src/index.js` for event handlers. Common events:
 - **Vite proxy for Socket.io**: Configured in `vite.config.js`; dev server proxies `/socket.io` to `localhost:3000`
 - **Games can't have their own node_modules**: Path aliases in Vite force shared React/DOM from `platform/web/node_modules`
 - **Synthetic registry pattern in tests**: Tests inject a `TEST_REGISTRY` directly onto `roomManager.gameRegistry` rather than relying on the real `shared/game-registry.js` import — keeps test setup explicit and independent of game-list churn.
+
+## Testing / Verification section.\n\n## Verification Before Claiming Done
+Do not claim a UI/animation feature is complete until it has been visually verified. If browser/debug-panel verification is unavailable, explicitly state the feature is unverified and list exactly what the user should manually check.
+
+## Tooling / Environment section.\n\n## Windows Shell Edits
+Never use PowerShell sed-style stream commands to edit source files (corrupts UTF-8). Always use the Edit tool for file modifications.
 
 ## Maintaining CLAUDE.md
 
