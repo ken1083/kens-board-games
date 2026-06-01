@@ -406,7 +406,7 @@ export default function InteractiveBoard({
                     their 3D look. Applied to placed pieces via the
                     Settlement/City `raised` prop. */}
                 <filter id="piece-lift" x="-50%" y="-60%" width="200%" height="220%">
-                    <feDropShadow dx="0.5" dy="1.6" stdDeviation="1.2" floodColor="#1c140a" floodOpacity="0.5" />
+                    <feDropShadow dx="0" dy="0.4" stdDeviation="1.8" floodColor="#1c140a" floodOpacity="0.55" />
                 </filter>
             </defs>
 
@@ -516,7 +516,7 @@ export default function InteractiveBoard({
                 const v = vertexAt(s.q, s.r, s.vertex);
                 return (
                     <g key={`stl-${i}`} transform={`translate(${v.x}, ${v.y})`}>
-                        <Settlement color={s.color} scale={1.05} raised />
+                        <Settlement color={s.color} scale={1.25} raised />
                     </g>
                 );
             })}
@@ -526,7 +526,7 @@ export default function InteractiveBoard({
                 const v = vertexAt(c.q, c.r, c.vertex);
                 return (
                     <g key={`city-${i}`} transform={`translate(${v.x}, ${v.y})`}>
-                        <City color={c.color} scale={1.05} raised />
+                        <City color={c.color} scale={1.25} raised />
                     </g>
                 );
             })}
@@ -576,7 +576,7 @@ export default function InteractiveBoard({
                                 </circle>
                                 {/* ghost piece preview in the player's color */}
                                 <g opacity={isHover ? 0.96 : 0.5}>
-                                    <GhostPiece color={currentPlayerColor} scale={isHover ? 1.2 : 1.05} />
+                                    <GhostPiece color={currentPlayerColor} scale={isHover ? 1.35 : 1.25} />
                                 </g>
                                 {/* "selected" ring on hover */}
                                 {isHover && <circle r="15" fill="none" stroke="#fff" strokeWidth="2" />}
@@ -601,9 +601,9 @@ export default function InteractiveBoard({
                                 onMouseLeave={() => clearHover(id)}
                             >
                                 {/* generous transparent hit area */}
-                                <rect x={-(ROAD_LEN + 8) / 2} y="-7" width={ROAD_LEN + 8} height="14" fill="transparent" />
+                                <rect x={-(ROAD_LEN + 8) / 2} y="-8" width={ROAD_LEN + 8} height="16" fill="transparent" />
                                 {/* halo — gently pulses while idle; steadies + brightens on hover */}
-                                <rect x={-(ROAD_LEN + 4) / 2} y="-5" width={ROAD_LEN + 4} height="10" rx="3" fill={tintFill} opacity={isHover ? 0.45 : 0.18}>
+                                <rect x={-(ROAD_LEN + 4) / 2} y="-6" width={ROAD_LEN + 4} height="12" rx="3" fill={tintFill} opacity={isHover ? 0.45 : 0.18}>
                                     {!isHover && (
                                         <animate attributeName="opacity" values="0.18;0.45;0.18" dur="1.4s" repeatCount="indefinite" />
                                     )}
@@ -614,7 +614,7 @@ export default function InteractiveBoard({
                                 </g>
                                 {/* "selected" outline on hover */}
                                 {isHover && (
-                                    <rect x={-(ROAD_LEN + 2) / 2} y="-4" width={ROAD_LEN + 2} height="8" rx="2.5" fill="none" stroke="#fff" strokeWidth="1.6" />
+                                    <rect x={-(ROAD_LEN + 2) / 2} y="-5" width={ROAD_LEN + 2} height="10" rx="2.5" fill="none" stroke="#fff" strokeWidth="1.6" />
                                 )}
                             </g>
                         );
