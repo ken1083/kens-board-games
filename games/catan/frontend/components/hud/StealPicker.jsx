@@ -8,8 +8,10 @@ import { HUD_PALETTE, PLAYER_COLORS } from '../theme.js';
 import { ACTIONS, PHASES } from '../../../shared/constants.js';
 import { totalResources } from './playerHelpers.js';
 import { overlay, modalBox } from './modalStyles.js';
+import { useDraggable } from './useDraggable.js';
 
 export default function StealPicker({ gameState, currentPlayerId, sendAction }) {
+    const { transform, handleProps, handleStyle } = useDraggable();
     // Engine stores candidates in pendingSteal during MOVE_ROBBER phase.
     // Only the current player (the robber) should see this modal.
     const steal = gameState?.pendingSteal;
@@ -23,10 +25,12 @@ export default function StealPicker({ gameState, currentPlayerId, sendAction }) 
 
     return (
         <div style={overlay}>
-            <div style={modalBox('red')}>
-                <div style={{ fontSize: 16, fontWeight: 700, marginBottom: 6 }}>偷牌</div>
-                <div style={{ fontSize: 12, color: HUD_PALETTE.inkSoft, marginBottom: 14 }}>
-                    强盗已就位 — 选一名相邻对手偷取一张随机手牌。
+            <div style={{ ...modalBox('red'), transform }}>
+                <div {...handleProps} title="拖拽移动" style={{ marginBottom: 14, ...handleStyle }}>
+                    <div style={{ fontSize: 16, fontWeight: 700, marginBottom: 6 }}>偷牌</div>
+                    <div style={{ fontSize: 12, color: HUD_PALETTE.inkSoft }}>
+                        强盗已就位 — 选一名相邻对手偷取一张随机手牌。
+                    </div>
                 </div>
                 <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
                     {victims.map(victimId => {

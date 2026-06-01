@@ -36,6 +36,7 @@ import { TERRAINS } from '../../shared/constants.js';
 // ─── Constants ───────────────────────────────────────────────────────────
 
 const TILE_GAP = 0.88;   // tile rendered at 88% of its grid cell → wood gap
+const ROAD_LEN = SIZE * 0.86;   // rendered road plank length (placed + ghost)
 
 // Terrain icons are inlined below: TerrainTile.jsx renders its own polygon,
 // but the gapped layout needs the polygon defined locally so the tile sits
@@ -400,6 +401,13 @@ export default function InteractiveBoard({
                 <filter id="island-shadow" x="-20%" y="-20%" width="140%" height="140%">
                     <feDropShadow dx="0" dy="6" stdDeviation="6" floodOpacity="0.35" />
                 </filter>
+                {/* Soft drop-shadow that lifts settlements/cities off the board
+                    so they read against a same-coloured road end while keeping
+                    their 3D look. Applied to placed pieces via the
+                    Settlement/City `raised` prop. */}
+                <filter id="piece-lift" x="-50%" y="-60%" width="200%" height="220%">
+                    <feDropShadow dx="0" dy="0.4" stdDeviation="1.8" floodColor="#1c140a" floodOpacity="0.55" />
+                </filter>
             </defs>
 
             {/* No sea backdrop inside the SVG — the parent canvas grid owns
@@ -498,7 +506,7 @@ export default function InteractiveBoard({
                 const e = edgeAt(rd.q, rd.r, rd.edge);
                 return (
                     <g key={`road-${i}`} transform={`translate(${e.x}, ${e.y})`}>
-                        <Road color={rd.color} rotation={e.angle} />
+                        <Road color={rd.color} rotation={e.angle} length={ROAD_LEN} />
                     </g>
                 );
             })}
@@ -508,7 +516,7 @@ export default function InteractiveBoard({
                 const v = vertexAt(s.q, s.r, s.vertex);
                 return (
                     <g key={`stl-${i}`} transform={`translate(${v.x}, ${v.y})`}>
-                        <Settlement color={s.color} scale={1.05} />
+                        <Settlement color={s.color} scale={1.25} raised />
                     </g>
                 );
             })}
@@ -518,7 +526,7 @@ export default function InteractiveBoard({
                 const v = vertexAt(c.q, c.r, c.vertex);
                 return (
                     <g key={`city-${i}`} transform={`translate(${v.x}, ${v.y})`}>
-                        <City color={c.color} scale={1.05} />
+                        <City color={c.color} scale={1.25} raised />
                     </g>
                 );
             })}
@@ -568,7 +576,7 @@ export default function InteractiveBoard({
                                 </circle>
                                 {/* ghost piece preview in the player's color */}
                                 <g opacity={isHover ? 0.96 : 0.5}>
-                                    <GhostPiece color={currentPlayerColor} scale={isHover ? 1.2 : 1.05} />
+                                    <GhostPiece color={currentPlayerColor} scale={isHover ? 1.35 : 1.25} />
                                 </g>
                                 {/* "selected" ring on hover */}
                                 {isHover && <circle r="15" fill="none" stroke="#fff" strokeWidth="2" />}
@@ -593,20 +601,20 @@ export default function InteractiveBoard({
                                 onMouseLeave={() => clearHover(id)}
                             >
                                 {/* generous transparent hit area */}
-                                <rect x="-17" y="-7" width="34" height="14" fill="transparent" />
+                                <rect x={-(ROAD_LEN + 8) / 2} y="-8" width={ROAD_LEN + 8} height="16" fill="transparent" />
                                 {/* halo — gently pulses while idle; steadies + brightens on hover */}
-                                <rect x="-16" y="-5" width="32" height="10" rx="3" fill={tintFill} opacity={isHover ? 0.45 : 0.18}>
+                                <rect x={-(ROAD_LEN + 4) / 2} y="-6" width={ROAD_LEN + 4} height="12" rx="3" fill={tintFill} opacity={isHover ? 0.45 : 0.18}>
                                     {!isHover && (
                                         <animate attributeName="opacity" values="0.18;0.45;0.18" dur="1.4s" repeatCount="indefinite" />
                                     )}
                                 </rect>
                                 {/* ghost road preview (parent g already rotated → rotation=0) */}
                                 <g opacity={isHover ? 0.96 : 0.5}>
-                                    <Road color={currentPlayerColor} scale={isHover ? 1 : 0.9} rotation={0} />
+                                    <Road color={currentPlayerColor} scale={isHover ? 1 : 0.9} rotation={0} length={ROAD_LEN} />
                                 </g>
                                 {/* "selected" outline on hover */}
                                 {isHover && (
-                                    <rect x="-15" y="-4" width="30" height="8" rx="2.5" fill="none" stroke="#fff" strokeWidth="1.6" />
+                                    <rect x={-(ROAD_LEN + 2) / 2} y="-5" width={ROAD_LEN + 2} height="10" rx="2.5" fill="none" stroke="#fff" strokeWidth="1.6" />
                                 )}
                             </g>
                         );

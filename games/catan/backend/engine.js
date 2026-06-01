@@ -23,6 +23,26 @@ function emptyResourceBag() {
     };
 }
 
+function emptyEcon() {
+    return {
+        setupGained: 0,   // 开局第 2 轮发牌（张数）
+        yopGained: 0,     // 丰收卡获得
+        monoGained: 0,    // 自己垄断掠取
+        monoLost: 0,      // 被他人垄断夺走
+        robberTook: 0,    // 偷取他人（张数）
+        robberLost: 0,    // 被偷（张数）
+        tradeInCards: 0,  // 交易换入的牌（张数）
+        discarded: 0,     // 七点弃牌（张数）
+        build: { road: 0, settlement: 0, city: 0, devCard: 0 },  // 建造/买卡支出
+        tradeCount: { player: 0, bank: 0 },                      // 交易次数
+    };
+}
+
+/** Safe per-player econ accessor — null if stats absent (e.g. preview state). */
+function econOf(gameState, pid) {
+    return gameState.stats?.econ?.[pid] || null;
+}
+
 function initialBank() {
     return {
         [RESOURCES.WOOD]: 19,
@@ -80,6 +100,10 @@ function grantBootstrapResources(gameState, current, q, r, vertex) {
         gameState.bank[res] -= 1;
         current.resources[res] = (current.resources[res] || 0) + 1;
         gained[res] = (gained[res] || 0) + 1;
+    }
+    const e = econOf(gameState, current.id);
+    if (e) {
+        for (const n of Object.values(gained)) e.setupGained += n;
     }
     return Object.entries(gained);
 }
@@ -236,6 +260,14 @@ function produceResources(gameState, total) {
         }
     }
 
+    // Stats: accumulate robber-blocked production (per player, per resource).
+    // Not subject to bank suppression — these cards never reached the bank.
+    for (const [pid, bag] of Object.entries(blockedRaw)) {
+        const dest = gameState.stats?.blocked?.[pid];
+        if (!dest) continue;
+        for (const [res, n] of Object.entries(bag)) dest[res] += n;
+    }
+
     const suppressed = new Set();
     for (const [res, d] of Object.entries(demand)) {
         if (d > gameState.bank[res]) suppressed.add(res);
@@ -345,6 +377,8 @@ function handleDiscardCards(gameState, player, payload) {
         player.resources[res] -= n;
         gameState.bank[res] += n;
     }
+    const e = econOf(gameState, player.id);
+    if (e) e.discarded += required;
     delete gameState.pendingDiscards[player.id];
 
     const messages = [`{{robber}} ${player.name} 弃了 ${required} 张牌`];
@@ -386,6 +420,14 @@ function stealOneCard(thief, victim, rng) {
     return stolen;
 }
 
+/** Stats: record a 1-card steal (thief took, victim lost). */
+function recordSteal(gameState, thiefId, victimId) {
+    const t = econOf(gameState, thiefId);
+    if (t) t.robberTook += 1;
+    const v = econOf(gameState, victimId);
+    if (v) v.robberLost += 1;
+}
+
 function handleMoveRobber(gameState, current, payload, { rng }) {
     if (gameState.pendingSteal) return { error: ERRORS.WRONG_PHASE };
 
@@ -409,6 +451,7 @@ function handleMoveRobber(gameState, current, payload, { rng }) {
     }
     if (candidates.length === 1) {
         stealOneCard(current, candidates[0], rng);
+        recordSteal(gameState, current.id, candidates[0].id);
         popPhaseOrMain(gameState);
         messages.push(`{{robber}} ${current.name} 从 ${candidates[0].name} 偷取 1 张资源`);
         return { success: true, chatMessages: messages };
@@ -428,6 +471,7 @@ function handleStealFrom(gameState, current, payload, { rng }) {
         return { error: ERRORS.INVALID_STEAL_TARGET };
     }
     stealOneCard(current, victim, rng);
+    recordSteal(gameState, current.id, victim.id);
     delete gameState.pendingSteal;
     popPhaseOrMain(gameState);
     return {
@@ -498,7 +542,60 @@ function computeFinalStats(gameState) {
         };
     }
 
-    return { diceCounts, production, vpBreakdown };
+    const econ = gameState.stats?.econ || {};
+    const blocked = gameState.stats?.blocked || {};
+    const income = {};
+    const expense = {};
+    const trade = {};
+    const robber = {};
+    const dev = {};
+    const countType = (arr, t) => arr.filter(c => (c?.type || c) === t).length;
+
+    for (const p of gameState.players) {
+        const e = econ[p.id] || emptyEcon();
+        const dice = Object.values(production[p.id] || emptyResourceBag())
+            .reduce((a, b) => a + b, 0);
+
+        const inc = {
+            dice, setup: e.setupGained, yop: e.yopGained,
+            mono: e.monoGained, steal: e.robberTook, trade: e.tradeInCards,
+        };
+        inc.total = inc.dice + inc.setup + inc.yop + inc.mono + inc.steal + inc.trade;
+        income[p.id] = inc;
+
+        const exp = {
+            road: e.build.road, settlement: e.build.settlement,
+            city: e.build.city, devCard: e.build.devCard,
+            discard: e.discarded, mono: e.monoLost, stolen: e.robberLost,
+        };
+        exp.total = exp.road + exp.settlement + exp.city + exp.devCard
+            + exp.discard + exp.mono + exp.stolen;
+        expense[p.id] = exp;
+
+        trade[p.id] = { player: e.tradeCount.player, bank: e.tradeCount.bank };
+
+        const blk = blocked[p.id] || emptyResourceBag();
+        robber[p.id] = {
+            blocked: { ...blk },
+            blockedTotal: Object.values(blk).reduce((a, b) => a + b, 0),
+            knights: p.knightsPlayed || 0,
+            took: e.robberTook,
+            lost: e.robberLost,
+        };
+
+        const played = p.playedDevCards || [];
+        const hand = p.devCards || [];
+        dev[p.id] = {
+            bought: played.length + hand.length,
+            knight: countType(played, DEV_CARDS.KNIGHT),
+            road: countType(played, DEV_CARDS.ROAD_BUILDING),
+            yop: countType(played, DEV_CARDS.YEAR_OF_PLENTY),
+            mono: countType(played, DEV_CARDS.MONOPOLY),
+            vp: countType(hand, DEV_CARDS.VP),
+        };
+    }
+
+    return { diceCounts, production, vpBreakdown, income, expense, trade, robber, dev };
 }
 
 /**
@@ -544,7 +641,11 @@ function handleBuildRoad(gameState, current, payload) {
         return { error: ERRORS.INVALID_ROAD_SPOT };
     }
 
-    if (!isFree) payCost(gameState, current, BUILD_COSTS.ROAD);
+    if (!isFree) {
+        payCost(gameState, current, BUILD_COSTS.ROAD);
+        const e = econOf(gameState, current.id);
+        if (e) e.build.road += totalCards(BUILD_COSTS.ROAD);
+    }
     gameState.roads.push({ q, r, edge, color: current.color });
     current.piecesLeft.ROAD -= 1;
 
@@ -577,6 +678,8 @@ function handleBuildSettlement(gameState, current, payload) {
     }
 
     payCost(gameState, current, BUILD_COSTS.SETTLEMENT);
+    const e = econOf(gameState, current.id);
+    if (e) e.build.settlement += totalCards(BUILD_COSTS.SETTLEMENT);
     gameState.settlements.push({ q, r, vertex, color: current.color });
     current.piecesLeft.SETTLEMENT -= 1;
     current.score += 1;
@@ -601,6 +704,8 @@ function handleBuildCity(gameState, current, payload) {
     }
 
     payCost(gameState, current, BUILD_COSTS.CITY);
+    const e = econOf(gameState, current.id);
+    if (e) e.build.city += totalCards(BUILD_COSTS.CITY);
     // Remove the existing settlement (returns to player's stock) and add city.
     const vk = vertexKey(q, r, vertex);
     gameState.settlements = gameState.settlements.filter(
@@ -635,6 +740,8 @@ function handleBuyDevCard(gameState, current) {
         return { error: ERRORS.INSUFFICIENT_RESOURCES };
     }
     payCost(gameState, current, BUILD_COSTS.DEV_CARD);
+    const e = econOf(gameState, current.id);
+    if (e) e.build.devCard += totalCards(BUILD_COSTS.DEV_CARD);
     const type = gameState.devDeck.shift();
     current.devCards.push({ type, boughtThisTurn: true });
 
@@ -750,6 +857,8 @@ function playYearOfPlenty(gameState, current, payload) {
         gameState.bank[r] -= 1;
         current.resources[r] += 1;
     }
+    const e = econOf(gameState, current.id);
+    if (e) e.yopGained += picks.length;
     const parts = picks.map(r => `{{${r.toLowerCase()}}}`);
     return {
         success: true,
@@ -769,8 +878,12 @@ function playMonopoly(gameState, current, payload) {
             p.resources[res] -= n;
             current.resources[res] += n;
             taken += n;
+            const ve = econOf(gameState, p.id);
+            if (ve) ve.monoLost += n;
         }
     }
+    const me = econOf(gameState, current.id);
+    if (me) me.monoGained += taken;
     return {
         success: true,
         chatMessages: [`{{robber}} ${current.name} 出了垄断卡，独占 {{${res.toLowerCase()}}}×${taken}`],
@@ -840,6 +953,9 @@ function handleTradeWithBank(gameState, current, payload) {
     gameState.bank[give] += ratio;
     current.resources[want] += 1;
     gameState.bank[want] -= 1;
+
+    const e = econOf(gameState, current.id);
+    if (e) { e.tradeInCards += 1; e.tradeCount.bank += 1; }
 
     return {
         success: true,
@@ -951,6 +1067,10 @@ function handleRespondTrade(gameState, responder, payload) {
     }
     transferBag(proposer, responder, trade.give);
     transferBag(responder, proposer, trade.want);
+    const pe = econOf(gameState, proposer.id);
+    if (pe) { pe.tradeInCards += totalCards(trade.want); pe.tradeCount.player += 1; }
+    const re = econOf(gameState, responder.id);
+    if (re) { re.tradeInCards += totalCards(trade.give); re.tradeCount.player += 1; }
     delete gameState.pendingTrade;
     return {
         success: true,
@@ -1038,6 +1158,12 @@ class CatanEngine {
                 diceRolls: [],                                    // [{ d1, d2, total }]
                 production: Object.fromEntries(                   // pid → resource bag
                     players.map(p => [p.playerId, emptyResourceBag()])
+                ),
+                blocked: Object.fromEntries(                      // pid → robber-blocked production
+                    players.map(p => [p.playerId, emptyResourceBag()])
+                ),
+                econ: Object.fromEntries(                         // pid → economy counters
+                    players.map(p => [p.playerId, emptyEcon()])
                 ),
             },
             endGameStats: null,

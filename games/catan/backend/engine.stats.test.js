@@ -43,6 +43,20 @@ describe('stats · initial state', () => {
                 .toEqual({ WOOD: 0, BRICK: 0, SHEEP: 0, WHEAT: 0, ORE: 0 });
         }
     });
+
+    it('initializeGame seeds zeroed blocked + econ for each player', () => {
+        const s = engine.initializeGame(FOUR_PLAYERS, {}, { rng: () => 0 });
+        for (const p of FOUR_PLAYERS) {
+            expect(s.stats.blocked[p.playerId])
+                .toEqual({ WOOD: 0, BRICK: 0, SHEEP: 0, WHEAT: 0, ORE: 0 });
+            expect(s.stats.econ[p.playerId]).toEqual({
+                setupGained: 0, yopGained: 0, monoGained: 0, monoLost: 0,
+                robberTook: 0, robberLost: 0, tradeInCards: 0, discarded: 0,
+                build: { road: 0, settlement: 0, city: 0, devCard: 0 },
+                tradeCount: { player: 0, bank: 0 },
+            });
+        }
+    });
 });
 
 describe('stats · ROLL_DICE history', () => {
@@ -96,6 +110,16 @@ describe('stats · production tracking', () => {
         s.robberHex = { q: 0, r: 0 };
         engine.processAction(s, 'p0', { type: ACTIONS.ROLL_DICE },
             { rng: seqRng([0.34, 0.34]) });
+        expect(s.stats.production.p0.WOOD).toBe(0);
+    });
+
+    it('robber-blocked production accumulates into stats.blocked', () => {
+        const s = turnStartState();
+        s.settlements.push({ q: 0, r: 0, vertex: 0, color: 'red' });
+        s.robberHex = { q: 0, r: 0 };     // robber parked on the WOOD/6 hex
+        engine.processAction(s, 'p0', { type: ACTIONS.ROLL_DICE },
+            { rng: seqRng([0.34, 0.34]) });   // → 6
+        expect(s.stats.blocked.p0.WOOD).toBe(1);
         expect(s.stats.production.p0.WOOD).toBe(0);
     });
 });
@@ -212,5 +236,221 @@ describe('stats · endGameStats on victory', () => {
         });
         expect(s.endGameStats.vpBreakdown.p1.settlements).toBe(1);
         expect(s.endGameStats.vpBreakdown.p1.total).toBe(1);
+    });
+});
+
+describe('stats · steals', () => {
+    it('single-candidate auto-steal records took/lost', () => {
+        const s = turnStartState();
+        s.phase = PHASES.MOVE_ROBBER;
+        s.robberHex = { q: 1, r: -1 };                 // away from (0,0)
+        s.settlements.push({ q: 0, r: 0, vertex: 0, color: 'blue' });  // p1
+        s.players[1].resources = { WOOD: 1, BRICK: 0, SHEEP: 0, WHEAT: 0, ORE: 0 };
+        engine.processAction(s, 'p0',
+            { type: ACTIONS.MOVE_ROBBER, payload: { q: 0, r: 0 } }, { rng: () => 0 });
+        expect(s.stats.econ.p0.robberTook).toBe(1);
+        expect(s.stats.econ.p1.robberLost).toBe(1);
+    });
+
+    it('STEAL_FROM records took/lost', () => {
+        const s = turnStartState();
+        s.phase = PHASES.MOVE_ROBBER;
+        s.pendingSteal = { candidates: ['p1', 'p2'] };
+        s.players[1].resources = { WOOD: 2, BRICK: 0, SHEEP: 0, WHEAT: 0, ORE: 0 };
+        engine.processAction(s, 'p0',
+            { type: ACTIONS.STEAL_FROM, payload: { targetId: 'p1' } }, { rng: () => 0 });
+        expect(s.stats.econ.p0.robberTook).toBe(1);
+        expect(s.stats.econ.p1.robberLost).toBe(1);
+    });
+});
+
+describe('stats · spending', () => {
+    function mainPhase() {
+        const s = turnStartState();
+        s.phase = PHASES.MAIN_PHASE;
+        s.turnFlags = { hasRolled: true, devCardPlayed: false };
+        return s;
+    }
+
+    it('road build records build.road = 2', () => {
+        const s = mainPhase();
+        s.settlements.push({ q: 0, r: 0, vertex: 0, color: 'red' });   // connectivity
+        s.players[0].resources = { WOOD: 1, BRICK: 1, SHEEP: 0, WHEAT: 0, ORE: 0 };
+        engine.processAction(s, 'p0', { type: ACTIONS.BUILD_ROAD, payload: { q: 0, r: 0, edge: 0 } });
+        expect(s.stats.econ.p0.build.road).toBe(2);
+    });
+
+    it('free Road Building road does NOT record build.road', () => {
+        const s = turnStartState();
+        s.phase = PHASES.ROAD_BUILDING;
+        s.pendingRoadBuilding = { roadsLeft: 2 };
+        s.settlements.push({ q: 0, r: 0, vertex: 0, color: 'red' });   // connectivity
+        s.players[0].resources = { WOOD: 0, BRICK: 0, SHEEP: 0, WHEAT: 0, ORE: 0 };
+        engine.processAction(s, 'p0', { type: ACTIONS.BUILD_ROAD, payload: { q: 0, r: 0, edge: 0 } });
+        expect(s.stats.econ.p0.build.road).toBe(0);
+    });
+
+    it('settlement build records build.settlement = 4', () => {
+        const s = mainPhase();
+        s.roads.push({ q: 0, r: 0, edge: 2, color: 'red' });           // ends at vertex 2
+        s.players[0].resources = { WOOD: 1, BRICK: 1, SHEEP: 1, WHEAT: 1, ORE: 0 };
+        engine.processAction(s, 'p0', { type: ACTIONS.BUILD_SETTLEMENT, payload: { q: 0, r: 0, vertex: 2 } });
+        expect(s.stats.econ.p0.build.settlement).toBe(4);
+    });
+
+    it('city build records build.city = 5', () => {
+        const s = mainPhase();
+        s.settlements.push({ q: 0, r: 0, vertex: 0, color: 'red' });
+        s.players[0].resources = { WOOD: 0, BRICK: 0, SHEEP: 0, WHEAT: 2, ORE: 3 };
+        engine.processAction(s, 'p0', { type: ACTIONS.BUILD_CITY, payload: { q: 0, r: 0, vertex: 0 } });
+        expect(s.stats.econ.p0.build.city).toBe(5);
+    });
+
+    it('dev card buy records build.devCard = 3', () => {
+        const s = mainPhase();
+        s.players[0].resources = { WOOD: 0, BRICK: 0, SHEEP: 1, WHEAT: 1, ORE: 1 };
+        engine.processAction(s, 'p0', { type: ACTIONS.BUY_DEV_CARD });
+        expect(s.stats.econ.p0.build.devCard).toBe(3);
+    });
+
+    it('seven-discard records discarded count', () => {
+        const s = turnStartState();
+        s.phase = PHASES.WAIT_DISCARD;
+        s.pendingDiscards = { p0: 2 };
+        s.players[0].resources = { WOOD: 2, BRICK: 1, SHEEP: 0, WHEAT: 0, ORE: 0 };
+        engine.processAction(s, 'p0', { type: ACTIONS.DISCARD_CARDS, payload: { discards: { WOOD: 2 } } });
+        expect(s.stats.econ.p0.discarded).toBe(2);
+    });
+});
+
+describe('stats · trades', () => {
+    function mainPhase() {
+        const s = turnStartState();
+        s.phase = PHASES.MAIN_PHASE;
+        s.turnFlags = { hasRolled: true, devCardPlayed: false };
+        return s;
+    }
+
+    it('bank trade records tradeInCards + tradeCount.bank', () => {
+        const s = mainPhase();
+        s.players[0].resources = { WOOD: 4, BRICK: 0, SHEEP: 0, WHEAT: 0, ORE: 0 };
+        engine.processAction(s, 'p0', { type: ACTIONS.TRADE_WITH_BANK, payload: { give: 'WOOD', want: 'ORE' } });
+        expect(s.stats.econ.p0.tradeInCards).toBe(1);
+        expect(s.stats.econ.p0.tradeCount.bank).toBe(1);
+    });
+
+    it('accepted player trade records cards-in + player count for both sides', () => {
+        const s = mainPhase();
+        s.players[0].resources = { WOOD: 2, BRICK: 0, SHEEP: 0, WHEAT: 0, ORE: 0 };
+        s.players[1].resources = { WOOD: 0, BRICK: 0, SHEEP: 0, WHEAT: 0, ORE: 3 };
+        s.pendingTrade = { proposerId: 'p0', give: { WOOD: 2 }, want: { ORE: 3 }, targetIds: ['p1'] };
+        engine.processAction(s, 'p1', { type: ACTIONS.RESPOND_TRADE, payload: { response: 'accept' } });
+        expect(s.stats.econ.p0.tradeInCards).toBe(3);   // proposer received want (ORE×3)
+        expect(s.stats.econ.p1.tradeInCards).toBe(2);   // responder received give (WOOD×2)
+        expect(s.stats.econ.p0.tradeCount.player).toBe(1);
+        expect(s.stats.econ.p1.tradeCount.player).toBe(1);
+    });
+
+    it('rejected trade increments nothing', () => {
+        const s = mainPhase();
+        s.players[0].resources = { WOOD: 2, BRICK: 0, SHEEP: 0, WHEAT: 0, ORE: 0 };
+        s.players[1].resources = { WOOD: 0, BRICK: 0, SHEEP: 0, WHEAT: 0, ORE: 3 };
+        s.pendingTrade = { proposerId: 'p0', give: { WOOD: 2 }, want: { ORE: 3 }, targetIds: ['p1'] };
+        engine.processAction(s, 'p1', { type: ACTIONS.RESPOND_TRADE, payload: { response: 'reject' } });
+        expect(s.stats.econ.p0.tradeCount.player).toBe(0);
+        expect(s.stats.econ.p1.tradeCount.player).toBe(0);
+        expect(s.stats.econ.p0.tradeInCards).toBe(0);
+        expect(s.stats.econ.p1.tradeInCards).toBe(0);
+    });
+});
+
+describe('stats · income sources', () => {
+    function mainPhase() {
+        const s = turnStartState();
+        s.phase = PHASES.MAIN_PHASE;
+        s.turnFlags = { hasRolled: true, devCardPlayed: false };
+        return s;
+    }
+
+    it('round-2 setup settlement records setupGained = cards granted', () => {
+        const s = turnStartState();
+        s.phase = PHASES.SETUP_ROUND_2;
+        s.pendingSetupRoad = null;
+        // vertex 0 of (0,0) touches FOREST(0,0) + FIELDS(0,-1) + MOUNTAINS(1,-1)
+        engine.processAction(s, 'p0', {
+            type: ACTIONS.PLACE_SETTLEMENT, payload: { q: 0, r: 0, vertex: 0 },
+        });
+        expect(s.stats.econ.p0.setupGained).toBe(3);
+    });
+
+    it('year of plenty records yopGained = 2', () => {
+        const s = mainPhase();
+        s.players[0].devCards = [{ type: DEV_CARDS.YEAR_OF_PLENTY, boughtThisTurn: false }];
+        engine.processAction(s, 'p0', {
+            type: ACTIONS.PLAY_DEV_CARD,
+            payload: { cardType: 'YEAR_OF_PLENTY', resources: ['WOOD', 'ORE'] },
+        });
+        expect(s.stats.econ.p0.yopGained).toBe(2);
+    });
+
+    it('monopoly records monoGained for caster and monoLost for victims', () => {
+        const s = mainPhase();
+        s.players[0].devCards = [{ type: DEV_CARDS.MONOPOLY, boughtThisTurn: false }];
+        s.players[1].resources = { WOOD: 3, BRICK: 0, SHEEP: 0, WHEAT: 0, ORE: 0 };
+        s.players[2].resources = { WOOD: 2, BRICK: 0, SHEEP: 0, WHEAT: 0, ORE: 0 };
+        engine.processAction(s, 'p0', {
+            type: ACTIONS.PLAY_DEV_CARD, payload: { cardType: 'MONOPOLY', resource: 'WOOD' },
+        });
+        expect(s.stats.econ.p0.monoGained).toBe(5);
+        expect(s.stats.econ.p1.monoLost).toBe(3);
+        expect(s.stats.econ.p2.monoLost).toBe(2);
+    });
+});
+
+describe('stats · endGameStats assembly', () => {
+    it('assembles income/expense/trade/robber/dev from econ + blocked', () => {
+        const s = turnStartState();
+        s.phase = PHASES.MAIN_PHASE;
+        s.turnFlags = { hasRolled: true, devCardPlayed: false };
+
+        // Seed p1's stats — must survive untouched into endGameStats.
+        s.stats.econ.p1 = {
+            setupGained: 3, yopGained: 2, monoGained: 5, monoLost: 1,
+            robberTook: 4, robberLost: 2, tradeInCards: 7, discarded: 6,
+            build: { road: 8, settlement: 12, city: 10, devCard: 9 },
+            tradeCount: { player: 5, bank: 3 },
+        };
+        s.stats.blocked.p1 = { WOOD: 2, BRICK: 0, SHEEP: 0, WHEAT: 1, ORE: 0 };
+        s.stats.production.p1 = { WOOD: 10, BRICK: 5, SHEEP: 0, WHEAT: 8, ORE: 0 };  // dice = 23
+        s.players[1].knightsPlayed = 4;
+        s.players[1].playedDevCards = ['KNIGHT', 'KNIGHT', 'KNIGHT', 'KNIGHT', 'MONOPOLY'];
+        s.players[1].devCards = [{ type: 'VP', boughtThisTurn: false }];
+
+        // p0 wins by building a settlement (score 9 → 10) — doesn't touch p1's stats.
+        s.players[0].score = 9;
+        s.players[0].resources = { WOOD: 1, BRICK: 1, SHEEP: 1, WHEAT: 1, ORE: 0 };
+        s.roads.push({ q: 0, r: 0, edge: 2, color: 'red' });
+        engine.processAction(s, 'p0', {
+            type: ACTIONS.BUILD_SETTLEMENT, payload: { q: 0, r: 0, vertex: 2 },
+        });
+
+        expect(s.phase).toBe(PHASES.END_GAME);
+        const st = s.endGameStats;
+        expect(st.income.p1).toEqual({ dice: 23, setup: 3, yop: 2, mono: 5, steal: 4, trade: 7, total: 44 });
+        expect(st.expense.p1).toEqual({ road: 8, settlement: 12, city: 10, devCard: 9, discard: 6, mono: 1, stolen: 2, total: 48 });
+        expect(st.trade.p1).toEqual({ player: 5, bank: 3 });
+        expect(st.robber.p1).toEqual({
+            blocked: { WOOD: 2, BRICK: 0, SHEEP: 0, WHEAT: 1, ORE: 0 },
+            blockedTotal: 3, knights: 4, took: 4, lost: 2,
+        });
+        expect(st.dev.p1).toEqual({ bought: 6, knight: 4, road: 0, yop: 0, mono: 1, vp: 1 });
+    });
+
+    it('getStateForPlayer still drops the (now larger) stats object', () => {
+        const s = engine.initializeGame(FOUR_PLAYERS, {}, { rng: () => 0 });
+        s.stats.econ.p0.robberTook = 3;
+        s.stats.blocked.p0.WOOD = 2;
+        const view = engine.getStateForPlayer(s, 'p0');
+        expect(view.stats).toBeUndefined();
     });
 });
