@@ -14,15 +14,15 @@ import { PLAYER_COLORS } from './theme.js';
 
 // ─── Settlement · pitched-roof house ─────────────────────────────────────
 
-// `outline` wraps the building (not the cast shadow) in the #piece-outline
-// filter so the piece reads against a same-coloured road. The caller that
-// passes it (InteractiveBoard) is responsible for defining that filter.
-export function Settlement({ color, scale = 1, outline = false }) {
+// `raised` wraps the building (not the cast shadow) in the #piece-lift drop-
+// shadow filter so the piece lifts off a same-coloured road end while keeping
+// its 3D look. The caller that passes it (InteractiveBoard) defines the filter.
+export function Settlement({ color, scale = 1, raised = false }) {
   const p = PLAYER_COLORS[color] || PLAYER_COLORS.red;
   return (
     <g transform={`scale(${scale})`}>
       <ellipse cx="0" cy="8.5" rx="10" ry="2.2" fill="#000" opacity="0.22" />
-      <g filter={outline ? 'url(#piece-outline)' : undefined}>
+      <g filter={raised ? 'url(#piece-lift)' : undefined}>
         {/* roof */}
         <path d="M -9 -1 L 0 -10 L 9 -1 Z" fill={p.fill} />
         <path d="M -9 -1 L 0 -10 L 0 -1 Z" fill="#000" opacity="0.18" />
@@ -39,12 +39,12 @@ export function Settlement({ color, scale = 1, outline = false }) {
 
 // ─── City · house + corner tower with battlements ────────────────────────
 
-export function City({ color, scale = 1, outline = false }) {
+export function City({ color, scale = 1, raised = false }) {
   const p = PLAYER_COLORS[color] || PLAYER_COLORS.red;
   return (
     <g transform={`scale(${scale})`}>
       <ellipse cx="0" cy="9.5" rx="14" ry="2.4" fill="#000" opacity="0.22" />
-      <g filter={outline ? 'url(#piece-outline)' : undefined}>
+      <g filter={raised ? 'url(#piece-lift)' : undefined}>
         {/* low wing roof */}
         <path d="M -12 -1 L -4 -8 L 4 -1 Z" fill={p.fill} />
         <path d="M -12 -1 L -4 -8 L -4 -1 Z" fill="#000" opacity="0.18" />
