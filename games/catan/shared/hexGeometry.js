@@ -121,6 +121,16 @@ export function hexesAtVertex(q, r, v) {
     return out;
 }
 
+/**
+ * The 2 hexes incident to edge (q, r, e): (q, r) itself and the hex across
+ * the edge. Used by Fog Island placement rules to reject roads that would
+ * sit on a fog-bordering edge.
+ */
+export function hexesAtEdge(q, r, e) {
+    const n = EDGE_HEX_NEIGHBOR[e];
+    return [{ q, r }, { q: q + n.dq, r: r + n.dr }];
+}
+
 /** Enumerate every distinct vertex touched by the given land hexes. */
 export function allLandVertices(landMap) {
     const seen = new Set();

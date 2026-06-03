@@ -13,7 +13,9 @@
 import {
     vertexKey, edgeKey,
     adjacentVertices, verticesOfEdge,
+    hexesAtVertex, hexesAtEdge,
 } from './hexGeometry.js';
+import { TERRAINS } from './constants.js';
 
 // ─── Lookup helpers ──────────────────────────────────────────────────────
 
@@ -28,6 +30,19 @@ function occupiedEdgeKeys(state) {
     const keys = new Set();
     for (const r of state.roads) keys.add(edgeKey(r.q, r.r, r.edge));
     return keys;
+}
+
+/**
+ * Set of "q,r" keys for every FOG tile in state.map. On Classic boards this
+ * returns an empty set, so all fog-related checks no-op.
+ */
+function fogHexKeys(state) {
+    const out = new Set();
+    if (!state.map) return out;
+    for (const t of state.map) {
+        if (t.terrain === TERRAINS.FOG) out.add(`${t.q},${t.r}`);
+    }
+    return out;
 }
 
 /** Returns {type: 'settlement'|'city', color} if anything sits on this vertex, else null. */
@@ -62,6 +77,16 @@ export function canPlaceSettlement(state, color, q, r, v, { ignoreRoadRule = fal
     for (const a of adjacentVertices(q, r, v)) {
         if (buildings.has(vertexKey(a.q, a.r, a.vertex))) return false;
     }
+
+    // Fog Island: a settlement vertex cannot touch any FOG hex — those tiles
+    // are sealed off until a road reveals them. No-op on Classic boards.
+    const fog = fogHexKeys(state);
+    if (fog.size > 0) {
+        for (const hex of hexesAtVertex(q, r, v)) {
+            if (fog.has(`${hex.q},${hex.r}`)) return false;
+        }
+    }
+
     if (ignoreRoadRule) return true;
 
     // Road connectivity — at least one of the player's roads ends at this
@@ -100,6 +125,17 @@ export function canPlaceRoad(state, color, q, r, e) {
     const thisKey = edgeKey(q, r, e);
     if (occupied.has(thisKey)) return false;
 
+    // Fog Island: a road edge cannot lie on the boundary of a FOG hex —
+    // either of the two hexes incident to the edge being FOG rejects it.
+    // The road may still TOUCH fog via an endpoint vertex (the third hex at
+    // that corner), which is the trigger for the reveal mechanic.
+    const fog = fogHexKeys(state);
+    if (fog.size > 0) {
+        for (const hex of hexesAtEdge(q, r, e)) {
+            if (fog.has(`${hex.q},${hex.r}`)) return false;
+        }
+    }
+
     for (const ep of verticesOfEdge(q, r, e)) {
         const owner = getVertexOwner(state, ep.q, ep.r, ep.vertex);
         if (owner && owner.color === color) return true;          // own building
@@ -126,6 +162,14 @@ export function canPlaceRoad(state, color, q, r, e) {
 export function canPlaceSetupRoad(state, color, q, r, e, justPlacedSettlement) {
     const occupied = occupiedEdgeKeys(state);
     if (occupied.has(edgeKey(q, r, e))) return false;
+
+    // Fog Island: same fog-edge restriction as canPlaceRoad.
+    const fog = fogHexKeys(state);
+    if (fog.size > 0) {
+        for (const hex of hexesAtEdge(q, r, e)) {
+            if (fog.has(`${hex.q},${hex.r}`)) return false;
+        }
+    }
 
     const settlementKey = vertexKey(
         justPlacedSettlement.q,

@@ -285,11 +285,36 @@ class RoomManager {
             validated.mode = v;
         }
 
+        // ── catan 游戏专属设置 ────────────────────────────────────────────
+        // White-listed sub-bag merged onto room.settings.catan. Only Catan-
+        // specific keys live here; other games will get their own namespace
+        // when needed.
+        if (gameType === 'catan' && newSettings.catan && typeof newSettings.catan === 'object') {
+            const c = newSettings.catan;
+            const validatedCatan = {};
+            const ALLOWED_MAPS = new Set(['CLASSIC', 'FOG_ISLAND']);
+            if ('map' in c) {
+                if (typeof c.map !== 'string' || !ALLOWED_MAPS.has(c.map)) return false;
+                validatedCatan.map = c.map;
+            }
+            if ('redTokensNotAdjacent' in c) {
+                if (typeof c.redTokensNotAdjacent !== 'boolean') return false;
+                validatedCatan.redTokensNotAdjacent = c.redTokensNotAdjacent;
+            }
+            if (Object.keys(validatedCatan).length > 0) validated.catan = validatedCatan;
+        }
+
         // 没有任何合法字段就视为无操作
         if (Object.keys(validated).length === 0) return false;
 
         const oldMax = room.settings.maxPlayers;
+        // Deep-merge the `catan` sub-bag so a partial update (e.g. just `map`)
+        // doesn't clobber other Catan-specific settings.
+        const mergedCatan = validated.catan
+            ? { ...(room.settings.catan || {}), ...validated.catan }
+            : undefined;
         room.settings = { ...room.settings, ...validated };
+        if (mergedCatan) room.settings.catan = mergedCatan;
 
         // 如果 maxPlayers 缩小了，把超出新范围的座位的玩家踢回观战
         if (typeof validated.maxPlayers === 'number' && validated.maxPlayers < oldMax) {

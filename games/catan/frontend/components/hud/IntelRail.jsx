@@ -1,13 +1,14 @@
 // ─────────────────────────────────────────────────────────────────────────
 // Catan · IntelRail — left sidebar
 // ─────────────────────────────────────────────────────────────────────────
-// Brand chip + bank intel + opponents (top→bottom = furthest in rotation) +
-// "YOU" pinned at the bottom. Pure render of derived gameState — no actions
-// dispatched from here.
+// Brand chip + bank intel + players listed top→bottom in seat order
+// (player 1 first, player 2 second, …). The viewer's own card is tagged
+// "(你)". Pure render of derived gameState — no actions dispatched from here.
 
 import React from 'react';
 import { HUD_PALETTE, PLAYER_COLORS } from '../theme.js';
-import { ResGlyph, RES_LIST, RES_COLORS, RES_LABEL_CH } from '../resources.jsx';
+import { RES_LIST, RES_LABEL_CH } from '../resources.jsx';
+import { ResourceCardFace } from '../ResourceCard.jsx';
 import { getVpToWin, DEV_CARDS } from '../../../shared/constants.js';
 import {
     getPlayerByColor, totalResources, calcVP,
@@ -29,19 +30,17 @@ export default function IntelRail({ gameState, currentPlayerId, playerSlotRefs, 
     const bank = computeBank(gameState);
     const players = gameState?.players || [];
     const currentIdx = gameState?.currentPlayerIndex ?? 0;
-    const youIdx = players.findIndex(p => p.id === currentPlayerId);
-    const you = youIdx >= 0 ? players[youIdx] : players[0];
     const current = players[currentIdx];
 
-    // Opponents top→bottom: furthest-in-rotation from YOU first, the player
-    // who plays just before YOU last.
-    const opponents = [];
-    if (you) {
-        for (let off = players.length - 1; off >= 1; off--) {
-            const idx = (youIdx + off) % players.length;
-            opponents.push(players[idx]);
-        }
-    }
+    // Room settings surfaced in the header chip — map, victory target, and
+    // (future) any other game settings. Each entry renders as a small chip;
+    // push new settings here as they're added.
+    const mapVariant = gameState?.settings?.map || 'CLASSIC';
+    const mapLabel = mapVariant === 'FOG_ISLAND' ? '迷雾岛' : '经典';
+    const settingChips = [
+        { label: '地图', value: mapLabel },
+        { label: '目标', value: `${getVpToWin(players.length)} 分`, accent: true },
+    ];
 
     return (
         <div style={{
@@ -68,27 +67,28 @@ export default function IntelRail({ gameState, currentPlayerId, playerSlotRefs, 
                 }}>⛰</div>
                 <div style={{ flex: 1, minWidth: 0 }}>
                     <div style={{
-                        display: 'flex', alignItems: 'baseline', gap: 6,
                         color: '#fff', fontSize: 13, fontWeight: 700, letterSpacing: 0.4,
-                    }}>
-                        <span>卡坦岛</span>
-                        {/* Victory target — scales 10 (3-4P) vs 15 (2P variant). */}
-                        <span style={{
-                            fontSize: 9, fontWeight: 700, letterSpacing: 0.6,
-                            padding: '1px 6px', borderRadius: 8,
-                            background: 'oklch(0.62 0.18 30)', color: '#fff',
-                            textTransform: 'uppercase',
-                            fontVariantNumeric: 'tabular-nums',
-                            whiteSpace: 'nowrap',
-                        }}>
-                            首达 {getVpToWin(players.length)} 分
-                        </span>
-                    </div>
-                    <div style={{
-                        color: 'rgba(255,255,255,0.70)', fontSize: 9, letterSpacing: 0.4,
                         whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis',
                     }}>
-                        {gameState?.message || (gameState?.phase ?? '准备中')}
+                        卡坦岛
+                    </div>
+                    {/* Game-settings strip: map, victory target, and (future)
+                        any other room settings. Accent chip = win condition. */}
+                    <div style={{
+                        display: 'flex', alignItems: 'center', gap: 5,
+                        marginTop: 3, flexWrap: 'wrap',
+                    }}>
+                        {settingChips.map(c => (
+                            <span key={c.label} style={{
+                                fontSize: 9, fontWeight: 700, letterSpacing: 0.4,
+                                padding: '1px 6px', borderRadius: 7,
+                                background: c.accent ? 'oklch(0.62 0.18 30)' : 'rgba(255,255,255,0.14)',
+                                color: '#fff', whiteSpace: 'nowrap',
+                                fontVariantNumeric: 'tabular-nums',
+                            }}>
+                                {c.label} · {c.value}
+                            </span>
+                        ))}
                     </div>
                 </div>
             </div>
@@ -100,37 +100,27 @@ export default function IntelRail({ gameState, currentPlayerId, playerSlotRefs, 
                 </div>
             )}
 
-            {/* Spacer — pushes players to bottom */}
+            {/* Spacer — pushes players to the bottom */}
             <div style={{ flex: '1 1 auto' }} />
 
-            {/* Opponents — bottom-aligned, closest-to-YOU at the very bottom */}
+            {/* Players — bottom-aligned, seat order top→bottom (player 1 first,
+                player 2 next…). The viewer's own card is tagged "(你)". */}
             <div style={{
                 flex: '0 1 auto', minHeight: 0,
                 display: 'flex', flexDirection: 'column', gap: 6,
                 overflow: 'auto',
             }}>
-                {opponents.map(p => (
+                {players.map(p => (
                     <div key={p.id} ref={playerSlotRefs?.[p.color]}>
                         <PlayerIntelCard
                             gameState={gameState}
                             player={p}
                             isCurrent={p.id === current?.id}
+                            you={p.id === currentPlayerId}
                         />
                     </div>
                 ))}
             </div>
-
-            {/* YOU pinned bottom */}
-            {you && (
-                <div ref={playerSlotRefs?.[you.color]} style={{ flex: '0 0 auto' }}>
-                    <PlayerIntelCard
-                        gameState={gameState}
-                        player={you}
-                        isCurrent={you.id === current?.id}
-                        you
-                    />
-                </div>
-            )}
         </div>
     );
 }
@@ -140,58 +130,88 @@ export { PlayerIntelCard, BankCard, computeBank };
 function BankCard({ bank }) {
     return (
         <div style={{
-            padding: '10px 12px 8px',
+            padding: '8px 10px',
             background: HUD_PALETTE.paper,
             border: `2px solid ${HUD_PALETTE.rule}`,
             borderRadius: 12,
             boxShadow: '0 4px 16px rgba(0,0,0,0.18)',
+            // Flex column that owns the fixed bank cell (canvas grid row = 20%).
+            // minHeight:0 + overflow:hidden guarantee nothing spills outside the
+            // bordered box on short screens.
             height: '100%', boxSizing: 'border-box',
+            display: 'flex', flexDirection: 'column', gap: 6,
+            minHeight: 0, overflow: 'hidden',
         }}>
-            <div style={railLabel}>Bank · 银行</div>
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(5, 1fr)', gap: 4, marginBottom: 6 }}>
+            <div style={{ ...railLabel, marginBottom: 0, flex: '0 0 auto' }}>Bank · 银行</div>
+            {/* Same illustrated card face as the deck (ResourceCardFace), but the
+                count is OVERLAID as a corner badge rather than stacked below — a
+                below-card count is the first thing clipped when the fixed 20%
+                bank cell is short, hiding the number. Overlaying keeps it visible
+                whenever the card is, and the cards auto-shrink with column width
+                on narrow rails. */}
+            <div style={{
+                display: 'grid', gridTemplateColumns: 'repeat(5, 1fr)', gap: 4,
+                flex: '0 1 auto', minHeight: 0, justifyItems: 'center', alignItems: 'start',
+            }}>
                 {RES_LIST.map(r => (
                     <div key={r} title={RES_LABEL_CH[r] || r} style={{
-                        display: 'flex', flexDirection: 'column', alignItems: 'center',
-                        padding: '4px 2px',
-                        background: HUD_PALETTE.cream,
-                        border: `1px solid ${HUD_PALETTE.rule}`,
-                        borderRadius: 6,
+                        position: 'relative', width: '100%', maxWidth: 30,
                     }}>
-                        <svg viewBox="-9 -9 18 18" width="22" height="22">
-                            <ResGlyph resource={r} color={RES_COLORS[r]} size={1.3} />
-                        </svg>
                         <div style={{
-                            fontSize: 11, fontWeight: 700,
-                            color: HUD_PALETTE.ink, marginTop: 2,
+                            width: '100%', aspectRatio: '3 / 4',
+                            filter: 'drop-shadow(0 1px 2px rgba(0,0,0,0.18))',
+                        }}>
+                            <ResourceCardFace resource={r} showLabel={false} />
+                        </div>
+                        <span style={{
+                            position: 'absolute', right: -3, bottom: -4,
+                            minWidth: 15, height: 15, padding: '0 3px',
+                            borderRadius: 8, boxSizing: 'border-box',
+                            background: HUD_PALETTE.ink, color: '#fbf6e9',
+                            fontSize: 10, fontWeight: 800, lineHeight: 1,
+                            display: 'flex', alignItems: 'center', justifyContent: 'center',
                             fontVariantNumeric: 'tabular-nums',
+                            boxShadow: '0 1px 2px rgba(0,0,0,0.30)',
                         }}>
                             {Math.max(0, bank[r])}
-                        </div>
+                        </span>
                     </div>
                 ))}
             </div>
             <div style={{
                 display: 'flex', alignItems: 'center', gap: 6,
-                padding: '5px 7px',
+                padding: '4px 7px',
                 background: HUD_PALETTE.cream,
                 border: `1px solid ${HUD_PALETTE.rule}`,
                 borderRadius: 6,
+                flex: '0 0 auto',
             }}>
                 <span style={{
-                    width: 18, height: 18, borderRadius: 4,
+                    width: 16, height: 16, borderRadius: 4,
                     background: 'oklch(0.42 0.10 30)', color: '#fff',
                     display: 'inline-flex', alignItems: 'center', justifyContent: 'center',
-                    fontSize: 10, fontWeight: 700,
+                    fontSize: 10, fontWeight: 700, flexShrink: 0,
                 }}>D</span>
-                <span style={{ fontSize: 11, fontWeight: 600, color: HUD_PALETTE.inkSoft, flex: 1 }}>
-                    发展卡牌堆
-                </span>
-                <span style={{
-                    fontSize: 13, fontWeight: 800,
-                    color: HUD_PALETTE.ink, fontVariantNumeric: 'tabular-nums',
+                {/* Label + count share a text baseline so the number reads as
+                    aligned with the CJK label — centering the digit's line-box
+                    leaves it sitting visually high against the CJK glyphs. */}
+                <div style={{
+                    flex: 1, minWidth: 0,
+                    display: 'flex', alignItems: 'baseline', gap: 6,
                 }}>
-                    {bank.DEV}
-                </span>
+                    <span style={{
+                        fontSize: 11, fontWeight: 600, color: HUD_PALETTE.inkSoft,
+                        flex: 1, minWidth: 0, whiteSpace: 'nowrap',
+                    }}>
+                        发展卡牌堆
+                    </span>
+                    <span style={{
+                        fontSize: 13, fontWeight: 800,
+                        color: HUD_PALETTE.ink, fontVariantNumeric: 'tabular-nums', flexShrink: 0,
+                    }}>
+                        {bank.DEV}
+                    </span>
+                </div>
             </div>
         </div>
     );

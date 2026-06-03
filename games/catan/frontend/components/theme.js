@@ -63,6 +63,12 @@ export const TERRAIN_PALETTE = {
   PASTURE: { bg: 'oklch(0.80 0.12 132)', ink: 'oklch(0.40 0.07 132)', light: 'oklch(0.94 0.04 132)' },
   FIELDS: { bg: 'oklch(0.84 0.13 95)', ink: 'oklch(0.45 0.10 80)', light: 'oklch(0.95 0.05 95)' },
   DESERT: { bg: 'oklch(0.90 0.05 85)', ink: 'oklch(0.50 0.07 75)', light: 'oklch(0.96 0.03 80)' },
+  // Deeper honey-amber ground so the bright glossy gold bars (drawn in
+  // InteractiveBoard's GoldIcon) pop instead of blending into a same-gold tile.
+  GOLD: { bg: 'oklch(0.74 0.15 78)', ink: 'oklch(0.40 0.12 60)', light: 'oklch(0.97 0.10 95)' },
+  // Fog: a medium slate so the darker cloud bodies (ink) read with contrast and
+  // the cream "?" stays legible. ink MUST be darker than bg.
+  FOG: { bg: 'oklch(0.64 0.02 245)', ink: 'oklch(0.40 0.03 245)', light: 'oklch(0.95 0.01 245)' },
   OCEAN: { bg: 'oklch(0.74 0.07 230)', ink: 'oklch(0.45 0.10 235)', light: 'oklch(0.90 0.04 230)' },
 };
 

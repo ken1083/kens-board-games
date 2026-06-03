@@ -15,8 +15,21 @@
 //                       hex so it's verifiable that production gets blocked
 //                       there.
 
-import { TERRAINS, PHASES, DEV_CARDS } from '../shared/constants.js';
+import { TERRAINS, PHASES, DEV_CARDS, MAPS } from '../shared/constants.js';
 import { PLAYER_COLOR_ORDER } from './components/theme.js';
+import { generateBoard } from '../backend/mapGenerator.js';
+
+// Tiny seeded RNG (mulberry32) so the Fog Island preview is stable across
+// reloads — a moving board would make visual diffs useless.
+function mulberry32(seed) {
+    let a = seed >>> 0;
+    return function () {
+        a |= 0; a = (a + 0x6D2B79F5) | 0;
+        let t = Math.imul(a ^ (a >>> 15), 1 | a);
+        t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+        return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+}
 
 // ─── Shared fixtures ─────────────────────────────────────────────────────
 
@@ -66,7 +79,100 @@ export function getPreviewScenarios({ A, B }) {
         midGame({ A, B }),
         endGame({ A, B }),
         rollProduction({ A, B }),
+        fogIsland({ A, B }),
     ];
+}
+
+// ─── Scenario 4: Fog Island map — fog tiles, revealed gold, ports, modal ──
+//
+// Uses the real generator (seeded) so the 31-hex layout, 6 ports, fog/gold
+// art, and dynamic board sizing all render exactly as in a live game. One
+// fog tile (the gold one) is pre-revealed so GOLD terrain is visible next to
+// the remaining 6 FOG tiles, and `pendingGoldChoices` is set for the viewer
+// so the gold-pick modal is on screen.
+
+function fogIsland({ A, B }) {
+    const { map, ports, robberHex } = generateBoard({
+        variant: MAPS.FOG_ISLAND,
+        rng: mulberry32(20260602),
+    });
+
+    // Reveal the gold tile so its terrain art shows; leave the other 6 fogged.
+    const goldFog = map.find(t => t.terrain === TERRAINS.FOG && t.hiddenTerrain === TERRAINS.GOLD);
+    if (goldFog) {
+        goldFog.terrain = TERRAINS.GOLD;
+        goldFog.number = goldFog.hiddenNumber;
+        delete goldFog.hiddenTerrain;
+        delete goldFog.hiddenNumber;
+    }
+
+    // Pick two outer (non-fog) tiles to host demo buildings — any non-fog
+    // tile works since the preview never validates placement.
+    const outer = map.filter(t => t.terrain !== TERRAINS.FOG && t.terrain !== TERRAINS.GOLD);
+    const s1 = outer[0], s2 = outer[Math.floor(outer.length / 2)];
+
+    const players = [
+        {
+            id: A, name: '玩家1 (你)', color: PLAYER_COLOR_ORDER[0], score: 3,
+            resources: { WOOD: 2, BRICK: 2, SHEEP: 1, WHEAT: 1, ORE: 1 },
+            devCards: [], playedDevCards: [], knightsPlayed: 0,
+            piecesLeft: { ROAD: 13, SETTLEMENT: 4, CITY: 4 },
+        },
+        {
+            id: B, name: '玩家2', color: PLAYER_COLOR_ORDER[1], score: 2,
+            resources: { WOOD: 1, BRICK: 0, SHEEP: 2, WHEAT: 1, ORE: 0 },
+            devCards: [], playedDevCards: [], knightsPlayed: 0,
+            piecesLeft: { ROAD: 14, SETTLEMENT: 4, CITY: 4 },
+        },
+    ];
+
+    return {
+        id: 'fog-island',
+        label: '迷雾岛 · 地图与金矿',
+        description: '31 格迷雾岛。6 个海港；中央 6 格迷雾未揭开；金矿已揭开（红色 6/8）。金矿选牌弹窗已弹出 — 验证迷雾/金矿美术、棋盘缩放、海港。',
+        seats: { A: '玩家1 (P1)', B: '玩家2 (P2)' },
+        gameState: {
+            phase: PHASES.MAIN_PHASE,
+            phaseStack: [],
+            currentPlayerIndex: 0,
+            message: '迷雾岛 — 金矿产出，任选 1 种资源',
+            map,
+            ports,
+            settlements: [
+                { q: s1.q, r: s1.r, vertex: 0, color: PLAYER_COLOR_ORDER[0] },
+                { q: s2.q, r: s2.r, vertex: 3, color: PLAYER_COLOR_ORDER[1] },
+            ],
+            cities: [],
+            roads: [
+                { q: s1.q, r: s1.r, edge: 0, color: PLAYER_COLOR_ORDER[0] },
+                { q: s2.q, r: s2.r, edge: 3, color: PLAYER_COLOR_ORDER[1] },
+            ],
+            robberHex,
+            players,
+            bank: { WOOD: 18, BRICK: 18, SHEEP: 18, WHEAT: 18, ORE: 18 },
+            diceRoll: { d1: 4, d2: 4, total: 8, seq: 2 },
+            devDeckRemaining: 25,
+            turnFlags: { hasRolled: true, devCardPlayed: false },
+            longestRoad: { holderId: null, length: 0 },
+            largestArmy: { holderId: null, count: 0 },
+            pendingSetupRoad: null,
+            // Gold-pick modal: the viewer (seat A) is owed one pick.
+            pendingGoldChoices: { [A]: 1 },
+            stats: null,
+            endGameStats: null,
+        },
+        room: {
+            id: 'PREVIEW',
+            hostId: A,
+            gameId: 'catan',
+            status: 'playing',
+            settings: { catan: { map: MAPS.FOG_ISLAND } },
+            players: [
+                { playerId: A, name: '玩家1', seated: true },
+                { playerId: B, name: '玩家2', seated: true },
+            ],
+        },
+    };
 }
 
 // ─── Scenario 1: mid main-phase, 4 players, one overflow hand ────────────
