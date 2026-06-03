@@ -103,7 +103,7 @@ function PlayerTradeBody({ gameState, you, sendAction }) {
 
     return (
         <div>
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 14 }}>
+            <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) minmax(0, 1fr)', gap: 14 }}>
                 <ResourceTrayBlock
                     title="你出"
                     values={give}
@@ -235,15 +235,41 @@ function BankTradeBody({ gameState, you, sendAction }) {
     // Engine surfaces bankRates on the self player slot via getStateForPlayer.
     const rates = you?.bankRates || DEFAULT_RATES;
     const [giveRes, setGiveRes] = useState(null);
-    const [getRes, setGetRes] = useState(null);
+    // Multi-buy: how many of each resource to receive this trade.
+    const [want, setWant] = useState(() => Object.fromEntries(RES_LIST.map(r => [r, 0])));
+
     const rate = giveRes ? rates[giveRes] : null;
-    const canTrade = giveRes && getRes && giveRes !== getRes && (you.resources?.[giveRes] || 0) >= rate;
+    const have = giveRes ? (you.resources?.[giveRes] || 0) : 0;
+    // How many cards you can buy = floor(have / rate) — each received card costs
+    // `rate` of the give resource (bank rate depends on what you give).
+    const maxBuys = rate ? Math.floor(have / rate) : 0;
+    const wantTotal = Object.values(want).reduce((a, b) => a + b, 0);
+    const giveQty = rate ? rate * wantTotal : 0;
+    const canTrade = !!giveRes && wantTotal > 0 && wantTotal <= maxBuys;
+
+    // Changing the give resource resets the want selection (its budget changes).
+    const chooseGive = (r) => {
+        setGiveRes(r);
+        setWant(Object.fromEntries(RES_LIST.map(x => [x, 0])));
+    };
+    const incWant = (r) => setWant(prev => {
+        const total = Object.values(prev).reduce((a, b) => a + b, 0);
+        if (total >= maxBuys) return prev;                       // can't afford more
+        if ((gameState.bank?.[r] || 0) <= prev[r]) return prev;  // bank is out of stock
+        return { ...prev, [r]: prev[r] + 1 };
+    });
+    const decWant = (r) => setWant(prev => (prev[r] <= 0 ? prev : { ...prev, [r]: prev[r] - 1 }));
 
     const submit = () => {
         if (!canTrade) return;
-        sendAction(ACTIONS.TRADE_WITH_BANK, { give: giveRes, want: getRes });
+        // One bank exchange per received card (the engine trades 1 card per call
+        // at the give resource's rate). All succeed: we've capped wantTotal by
+        // both affordability and bank stock.
+        for (const [r, n] of Object.entries(want)) {
+            for (let i = 0; i < n; i++) sendAction(ACTIONS.TRADE_WITH_BANK, { give: giveRes, want: r });
+        }
         setGiveRes(null);
-        setGetRes(null);
+        setWant(Object.fromEntries(RES_LIST.map(x => [x, 0])));
     };
 
     return (
@@ -253,20 +279,25 @@ function BankTradeBody({ gameState, you, sendAction }) {
                 values={you.resources || {}}
                 rates={rates}
                 selected={giveRes}
-                onSelect={setGiveRes}
+                onSelect={chooseGive}
             />
-            <Label style={{ marginTop: 14 }}>选择要换的</Label>
-            <BankResRow
-                values={Object.fromEntries(RES_LIST.map(r => [r, '—']))}
-                rates={null}
-                selected={getRes}
-                onSelect={setGetRes}
-                disableSame={giveRes}
+            <Label style={{ marginTop: 14 }}>
+                选择要换的{giveRes ? `（最多 ${maxBuys} 张，每张 ${rate} 张${RES_LABEL_CH[giveRes]}）` : ''}
+            </Label>
+            <BankWantRow
+                want={want}
+                giveRes={giveRes}
+                bank={gameState.bank || {}}
+                remaining={maxBuys - wantTotal}
+                inc={incWant}
+                dec={decWant}
             />
             <FooterBar
-                left={giveRes && getRes
-                    ? <>用 <strong>{rate} 张 {RES_LABEL_CH[giveRes]}</strong> 换 <strong>1 张 {RES_LABEL_CH[getRes]}</strong></>
-                    : <>选择要换的资源对</>}
+                left={canTrade
+                    ? <>用 <strong>{giveQty} 张 {RES_LABEL_CH[giveRes]}</strong> 换 <strong>{wantTotal} 张牌</strong></>
+                    : giveRes
+                        ? <>选择要换的资源（可点多次）</>
+                        : <>先选择要出的资源</>}
                 right={
                     <button type="button" onClick={submit} disabled={!canTrade} style={primaryBtn(canTrade)}>
                         交换
@@ -277,9 +308,51 @@ function BankTradeBody({ gameState, you, sendAction }) {
     );
 }
 
+// Want-side stepper grid: pick how many of each resource to receive, capped by
+// affordability (`remaining`) and the bank's stock. The give resource is dimmed.
+function BankWantRow({ want, giveRes, bank, remaining, inc, dec }) {
+    return (
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(5, minmax(0, 1fr))', gap: 6 }}>
+            {RES_LIST.map(r => {
+                const isGive = r === giveRes;
+                const count = want[r] || 0;
+                const bankHas = bank[r] || 0;
+                const canInc = !isGive && !!giveRes && remaining > 0 && count < bankHas;
+                const canDec = count > 0;
+                return (
+                    <div key={r} style={{
+                        display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 3,
+                        padding: '6px 2px', minWidth: 0,
+                        background: count > 0 ? HUD_PALETTE.paper : HUD_PALETTE.cream,
+                        border: count > 0
+                            ? `2px solid ${HUD_PALETTE.ink}`
+                            : `1.5px solid ${HUD_PALETTE.rule}`,
+                        borderRadius: 10,
+                        opacity: isGive ? 0.35 : 1,
+                    }}>
+                        <svg viewBox="-9 -9 18 18" width="24" height="24">
+                            <ResGlyph resource={r} color={RES_COLORS[r]} size={1.3} />
+                        </svg>
+                        <div style={{ fontSize: 10, fontWeight: 600 }}>{RES_LABEL_CH[r]}</div>
+                        <div style={{
+                            fontSize: 13, fontWeight: 800, lineHeight: 1,
+                            fontVariantNumeric: 'tabular-nums',
+                            color: count > 0 ? HUD_PALETTE.ink : HUD_PALETTE.inkSoft,
+                        }}>{count}</div>
+                        <div style={{ display: 'flex', gap: 3 }}>
+                            <button type="button" onClick={() => dec(r)} disabled={!canDec} style={miniBtnTrade}>−</button>
+                            <button type="button" onClick={() => inc(r)} disabled={!canInc} style={miniBtnTrade}>+</button>
+                        </div>
+                    </div>
+                );
+            })}
+        </div>
+    );
+}
+
 function BankResRow({ values, rates, selected, onSelect, disableSame }) {
     return (
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(5, 1fr)', gap: 6 }}>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(5, minmax(0, 1fr))', gap: 6 }}>
             {RES_LIST.map(r => {
                 const dis = disableSame === r;
                 const rate = rates?.[r];
@@ -334,9 +407,10 @@ function ResourceTrayBlock({ title, values, maxes, inc, dec }) {
             background: HUD_PALETTE.cream,
             border: `1.5px solid ${HUD_PALETTE.rule}`,
             borderRadius: 10,
+            minWidth: 0,
         }}>
             <Label>{title}</Label>
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(5, 1fr)', gap: 4 }}>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(5, minmax(0, 1fr))', gap: 4 }}>
                 {RES_LIST.map(r => {
                     const have = maxes ? (maxes[r] || 0) : null;
                     const sel = values[r];

@@ -509,6 +509,25 @@ export default function Room() {
                                 }
                             />
                         )}
+                        {/* Catan 专属：地图变体 */}
+                        {gameId === 'catan' && (
+                            <SettingRow
+                                label="地图"
+                                hint="Map"
+                                value={formatCatanMapLabel(room.settings?.catan?.map)}
+                                canEdit={isMeHost && room.status === 'lobby'}
+                                editor={
+                                    <select
+                                        value={room.settings?.catan?.map || 'CLASSIC'}
+                                        onChange={(e) => changeSetting('catan', { map: e.target.value })}
+                                        className="bg-neutral-50 dark:bg-neutral-800 text-sm font-semibold text-neutral-900 dark:text-neutral-100 px-2.5 py-1.5 rounded-lg border border-neutral-200 dark:border-neutral-700 focus:outline-none focus:ring-2 focus:ring-blue-500/30"
+                                    >
+                                        <option value="CLASSIC">经典 (19 格)</option>
+                                        <option value="FOG_ISLAND">迷雾岛 (31 格)</option>
+                                    </select>
+                                }
+                            />
+                        )}
                         {/* 未来扩展位：在此添加更多 <SettingRow ... /> 即可，无需改动整体布局 */}
                     </div>
                 </div>
@@ -567,6 +586,11 @@ function formatModeLabel(mode) {
     if (!mode) return 'Classic';
     // 简单的 Title Case 转换：CLASSIC → Classic, TACTICS → Tactics
     return mode.charAt(0) + mode.slice(1).toLowerCase();
+}
+
+function formatCatanMapLabel(map) {
+    if (map === 'FOG_ISLAND') return '迷雾岛 (31 格)';
+    return '经典 (19 格)';
 }
 
 // ═══════════════════════════════════════════════════════════════════════════

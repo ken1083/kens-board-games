@@ -1,7 +1,7 @@
 import {
     PHASES, PHASE_ACTIONS, ACTIONS, ERRORS,
     RESOURCES, DEV_CARDS, PLAYER_COLOR_ORDER, TERRAINS,
-    BUILD_COSTS, getVpToWin,
+    BUILD_COSTS, getVpToWin, MAPS,
 } from '../shared/constants.js';
 import { generateBoard } from './mapGenerator.js';
 import {
@@ -91,16 +91,22 @@ const TERRAIN_TO_RESOURCE = {
  */
 function grantBootstrapResources(gameState, current, q, r, vertex) {
     const gained = {};
+    let goldPicks = 0;
     for (const hex of hexesAtVertex(q, r, vertex)) {
         const tile = gameState.map.find(t => t.q === hex.q && t.r === hex.r);
         if (!tile) continue;
+        if (tile.terrain === TERRAINS.GOLD) {
+            goldPicks += 1;   // settle adjacent to gold → 1 free pick
+            continue;
+        }
         const res = TERRAIN_TO_RESOURCE[tile.terrain];
-        if (!res) continue;
+        if (!res) continue;   // fog / desert / ocean
         if (gameState.bank[res] <= 0) continue;
         gameState.bank[res] -= 1;
         current.resources[res] = (current.resources[res] || 0) + 1;
         gained[res] = (gained[res] || 0) + 1;
     }
+    if (goldPicks > 0) queueGoldPick(gameState, current.id, goldPicks);
     const e = econOf(gameState, current.id);
     if (e) {
         for (const n of Object.values(gained)) e.setupGained += n;
@@ -176,16 +182,24 @@ function handlePlaceRoad(gameState, current, payload) {
     const ok = canPlaceSetupRoad(gameState, current.color, q, r, edge, pending);
     if (!ok) return { error: ERRORS.INVALID_ROAD_SPOT };
 
-    gameState.roads.push({ q, r, edge, color: current.color });
+    const road = { q, r, edge, color: current.color };
+    gameState.roads.push(road);
     current.piecesLeft.ROAD -= 1;
     gameState.pendingSetupRoad = null;
 
     const messages = [`{{road}} ${current.name} 放置了道路`];
+    // Fog Island: reveal any fog tiles the road's endpoints touch. Reveal
+    // happens BEFORE setup-turn advance so a gold pick blocks progression.
+    messages.push(...revealFogAroundRoad(gameState, road, current));
     // Setup roads can't reach length 5 (each player gets 2), so this is a
     // no-op in practice — but keeping the call symmetric simplifies invariants.
     messages.push(...updateLongestRoad(gameState));
-    const extra = advanceSetupTurn(gameState);
-    messages.push(...extra);
+    // If revealing a gold tile queued a pending pick, hold the turn until
+    // the player resolves it (advanceSetupTurn is deferred to handlePickGoldResource).
+    if (!hasPendingGold(gameState)) {
+        const extra = advanceSetupTurn(gameState);
+        messages.push(...extra);
+    }
 
     return { success: true, chatMessages: messages };
 }
@@ -199,7 +213,80 @@ const TERRAIN_LABEL = {
     [TERRAINS.FIELDS]: '农田',
     [TERRAINS.MOUNTAINS]: '山脉',
     [TERRAINS.DESERT]: '沙漠',
+    [TERRAINS.GOLD]: '金矿',
+    [TERRAINS.FOG]: '迷雾',
 };
+
+// ─── Fog Island helpers ──────────────────────────────────────────────────
+
+/**
+ * Increment a pending gold-pick counter for `pid`. Created lazily on first
+ * use — keeps the field absent on Classic maps (so older test fixtures and
+ * preview states never see it).
+ */
+function queueGoldPick(gameState, pid, count = 1) {
+    if (!gameState.pendingGoldChoices) gameState.pendingGoldChoices = {};
+    gameState.pendingGoldChoices[pid] = (gameState.pendingGoldChoices[pid] || 0) + count;
+}
+
+/** True iff any player has an outstanding gold pick. */
+function hasPendingGold(gameState) {
+    const m = gameState.pendingGoldChoices;
+    if (!m) return false;
+    for (const v of Object.values(m)) if (v > 0) return true;
+    return false;
+}
+
+/**
+ * Reveal any fog tiles incident to either endpoint of the newly-placed road
+ * `(q, r, edge)`. For each revealed tile, grant the road's owner 1 of the
+ * underlying resource — except gold, which queues a pending pick instead.
+ *
+ * Returns chat messages describing each reveal.
+ */
+function revealFogAroundRoad(gameState, road, owner) {
+    const messages = [];
+    const ends = verticesOfEdge(road.q, road.r, road.edge);
+    const seenHex = new Set();
+    for (const v of ends) {
+        for (const hex of hexesAtVertex(v.q, v.r, v.vertex)) {
+            const key = `${hex.q},${hex.r}`;
+            if (seenHex.has(key)) continue;
+            seenHex.add(key);
+            const tile = gameState.map.find(t => t.q === hex.q && t.r === hex.r);
+            if (!tile || tile.terrain !== TERRAINS.FOG) continue;
+
+            // Flip fog → underlying terrain.
+            const revealedTerrain = tile.hiddenTerrain;
+            const revealedNumber = tile.hiddenNumber ?? null;
+            tile.terrain = revealedTerrain;
+            tile.number = revealedNumber;
+            delete tile.hiddenTerrain;
+            delete tile.hiddenNumber;
+
+            const label = TERRAIN_LABEL[revealedTerrain] || '';
+            if (revealedTerrain === TERRAINS.GOLD) {
+                queueGoldPick(gameState, owner.id, 1);
+                messages.push(`{{robber}} ${owner.name} 揭开 ${label} — 任选 1 种资源`);
+            } else if (revealedTerrain === TERRAINS.DESERT) {
+                messages.push(`{{robber}} ${owner.name} 揭开 ${label}`);
+            } else {
+                const res = TERRAIN_TO_RESOURCE[revealedTerrain];
+                if (res && gameState.bank[res] > 0) {
+                    gameState.bank[res] -= 1;
+                    owner.resources[res] = (owner.resources[res] || 0) + 1;
+                    if (gameState.stats?.production?.[owner.id]) {
+                        gameState.stats.production[owner.id][res] += 1;
+                    }
+                    messages.push(`{{robber}} ${owner.name} 揭开 ${label}，获得 {{${res.toLowerCase()}}}×1`);
+                } else {
+                    messages.push(`{{robber}} ${owner.name} 揭开 ${label} — 银行无 {{${(res || '').toLowerCase()}}}`);
+                }
+            }
+        }
+    }
+    return messages;
+}
 
 function totalCards(resources) {
     return Object.values(resources).reduce((a, b) => a + b, 0);
@@ -230,10 +317,13 @@ function produceResources(gameState, total) {
     // (pid, q, r, res) → count — preserves source-hex info for the client's
     // flying-card animation, then filtered by bank-shortage suppression below.
     const rawDistributions = [];
+    // pid → { count, hexes: [{ q, r, count }] } — gold picks queued this roll.
+    const goldByPid = {};
     for (const hex of gameState.map) {
         if (hex.number !== total) continue;
+        const isGold = hex.terrain === TERRAINS.GOLD;
         const res = TERRAIN_TO_RESOURCE[hex.terrain];
-        if (!res) continue;
+        if (!res && !isGold) continue;   // fog/desert/non-producing
         const isRobbed = !!(robber && robber.q === hex.q && robber.r === hex.r);
         // Aggregate cards from this hex to each player so two settlements of
         // the same player on the same hex collapse into one descriptor.
@@ -244,6 +334,12 @@ function produceResources(gameState, total) {
                 if (vertexKey(b.q, b.r, b.vertex) !== vk) continue;
                 const player = gameState.players.find(p => p.color === b.color);
                 if (!player) continue;
+                if (isGold) {
+                    if (isRobbed) continue;   // robber blocks gold too
+                    if (!goldByPid[player.id]) goldByPid[player.id] = 0;
+                    goldByPid[player.id] += b.count;
+                    continue;
+                }
                 if (isRobbed) {
                     if (!blockedRaw[player.id]) blockedRaw[player.id] = {};
                     blockedRaw[player.id][res] = (blockedRaw[player.id][res] || 0) + b.count;
@@ -258,6 +354,11 @@ function produceResources(gameState, total) {
         for (const [pid, count] of Object.entries(perPlayerThisHex)) {
             rawDistributions.push({ playerId: pid, q: hex.q, r: hex.r, resource: res, count });
         }
+    }
+    // Queue gold picks AFTER all hexes are scanned so multiple gold hexes
+    // collapse into a single counter per player.
+    for (const [pid, count] of Object.entries(goldByPid)) {
+        queueGoldPick(gameState, pid, count);
     }
 
     // Stats: accumulate robber-blocked production (per player, per resource).
@@ -296,7 +397,7 @@ function produceResources(gameState, total) {
     }
 
     const distributions = rawDistributions.filter(d => !suppressed.has(d.resource));
-    return { gainedByPid, suppressed: [...suppressed], blockedByPid, distributions };
+    return { gainedByPid, suppressed: [...suppressed], blockedByPid, distributions, goldByPid };
 }
 
 function handleRollDice(gameState, current, { rng }) {
@@ -330,7 +431,7 @@ function handleRollDice(gameState, current, { rng }) {
         return { success: true, chatMessages: messages };
     }
 
-    const { gainedByPid, suppressed, blockedByPid, distributions } = produceResources(gameState, total);
+    const { gainedByPid, suppressed, blockedByPid, distributions, goldByPid } = produceResources(gameState, total);
     // Per-hex production descriptors for the client's flying-card animation.
     // Public information (card counts change anyway); not redacted.
     gameState.lastProduction = { seq, distributions };
@@ -351,6 +452,14 @@ function handleRollDice(gameState, current, { rng }) {
     if (suppressed.length > 0) {
         const sup = suppressed.map(r => `{{${r.toLowerCase()}}}`).join(' ');
         messages.push(`银行 ${sup} 不足 — 本轮跳过该资源`);
+    }
+    // Fog Island: announce any gold picks owed this roll.
+    if (goldByPid) {
+        for (const [pid, count] of Object.entries(goldByPid)) {
+            const p = gameState.players.find(pp => pp.id === pid);
+            if (!p || count <= 0) continue;
+            messages.push(`{{robber}} ${p.name} 金矿产出 — 任选 ${count} 种资源`);
+        }
     }
     gameState.phase = PHASES.MAIN_PHASE;
     return { success: true, chatMessages: messages };
@@ -646,10 +755,13 @@ function handleBuildRoad(gameState, current, payload) {
         const e = econOf(gameState, current.id);
         if (e) e.build.road += totalCards(BUILD_COSTS.ROAD);
     }
-    gameState.roads.push({ q, r, edge, color: current.color });
+    const road = { q, r, edge, color: current.color };
+    gameState.roads.push(road);
     current.piecesLeft.ROAD -= 1;
 
     const messages = [`{{road}} ${current.name} ${isFree ? '免费放置' : '建造'}了道路`];
+    // Fog Island: reveal any fog tiles the road's endpoints touch.
+    messages.push(...revealFogAroundRoad(gameState, road, current));
     messages.push(...updateLongestRoad(gameState));
     const winMsg = checkVictory(gameState, current);
     if (winMsg) messages.push(winMsg);
@@ -1091,8 +1203,47 @@ function handleCancelTrade(gameState, current) {
     };
 }
 
+// ─── Fog Island: gold resource picker ────────────────────────────────────
+
+function handlePickGoldResource(gameState, player, payload) {
+    const owed = gameState.pendingGoldChoices?.[player.id];
+    if (!owed || owed <= 0) return { error: ERRORS.NO_PENDING_GOLD };
+
+    const resource = payload?.resource;
+    if (!resource || !RESOURCES[resource]) return { error: ERRORS.INVALID_GOLD_PICK };
+    if ((gameState.bank[resource] ?? 0) <= 0) return { error: ERRORS.INSUFFICIENT_RESOURCES };
+
+    gameState.bank[resource] -= 1;
+    player.resources[resource] = (player.resources[resource] || 0) + 1;
+    if (gameState.stats?.production?.[player.id]) {
+        gameState.stats.production[player.id][resource] += 1;
+    }
+
+    gameState.pendingGoldChoices[player.id] = owed - 1;
+    if (gameState.pendingGoldChoices[player.id] <= 0) {
+        delete gameState.pendingGoldChoices[player.id];
+    }
+    if (Object.keys(gameState.pendingGoldChoices).length === 0) {
+        delete gameState.pendingGoldChoices;
+    }
+
+    const messages = [`{{robber}} ${player.name} 从金矿取得 {{${resource.toLowerCase()}}}×1`];
+
+    // If the pick happened during a setup road that revealed gold, advance
+    // the setup turn once the player has finished picking.
+    const isSetup = gameState.phase === PHASES.SETUP_ROUND_1
+        || gameState.phase === PHASES.SETUP_ROUND_2;
+    if (isSetup && !hasPendingGold(gameState) && gameState.pendingSetupRoad === null) {
+        messages.push(...advanceSetupTurn(gameState));
+    }
+
+    return { success: true, chatMessages: messages };
+}
+
 function handleEndTurn(gameState) {
     if (!gameState.turnFlags?.hasRolled) return { error: ERRORS.WRONG_PHASE };
+    // Block end-of-turn while any gold picks remain unresolved.
+    if (hasPendingGold(gameState)) return { error: ERRORS.GOLD_PICK_PENDING };
 
     const current = gameState.players[gameState.currentPlayerIndex];
     // Cards bought this turn become playable on the player's next turn.
@@ -1128,9 +1279,13 @@ class CatanEngine {
         const settings = roomData?.settings?.catan ?? {};
         const {
             redTokensNotAdjacent = true,
+            map: mapVariant = MAPS.CLASSIC,
         } = settings;
 
-        const { map, ports, robberHex } = generateBoard({ redTokensNotAdjacent });
+        const { map, ports, robberHex } = generateBoard({
+            variant: mapVariant,
+            redTokensNotAdjacent,
+        });
 
         const N = players.length;
         const startPlayerIndex = Math.floor(rng() * N);
@@ -1150,7 +1305,7 @@ class CatanEngine {
             turnFlags: { hasRolled: false, devCardPlayed: false },
             longestRoad: { holderId: null, length: 0 },
             largestArmy: { holderId: null, count: 0 },
-            settings: { redTokensNotAdjacent },
+            settings: { redTokensNotAdjacent, map: mapVariant },
             // ── Game stats (Phase 9.5) ────────────────────────────────────
             // Recorded throughout the game and surfaced at END_GAME via
             // `endGameStats` (computed by checkVictory).
@@ -1206,6 +1361,16 @@ class CatanEngine {
         // Top-level deck redaction.
         out.devDeckRemaining = gameState.devDeck?.length || 0;
         delete out.devDeck;
+
+        // Fog Island: strip what's hidden under each fog tile before broadcast
+        // so clients can't peek at the underlying terrain/number until reveal.
+        if (gameState.map?.some?.(t => t.terrain === TERRAINS.FOG)) {
+            out.map = gameState.map.map(t => {
+                if (t.terrain !== TERRAINS.FOG) return t;
+                const { hiddenTerrain, hiddenNumber, ...visible } = t;
+                return visible;
+            });
+        }
 
         // Mid-game running stats (dice history + per-player production) are
         // engine-only bookkeeping. Players see the consolidated `endGameStats`
@@ -1265,6 +1430,15 @@ class CatanEngine {
             const responder = gameState.players.find(p => p.id === playerId);
             if (!responder) return { error: ERRORS.NOT_YOUR_TURN };
             return handleRespondTrade(gameState, responder, action.payload);
+        }
+
+        // PICK_GOLD_RESOURCE is also out-of-turn — any player owed a gold pick
+        // resolves it independently (a single roll on a gold hex can owe
+        // picks to multiple players).
+        if (action.type === ACTIONS.PICK_GOLD_RESOURCE) {
+            const player = gameState.players.find(p => p.id === playerId);
+            if (!player) return { error: ERRORS.NOT_YOUR_TURN };
+            return handlePickGoldResource(gameState, player, action.payload);
         }
 
         const current = gameState.players[gameState.currentPlayerIndex];

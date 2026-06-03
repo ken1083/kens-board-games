@@ -457,6 +457,18 @@ export default function Board({ gameDef, initialRoomData, initialGameState, onBa
                         />
                     )}
 
+                    {/* Fog Island: gold-pick modal — fires whenever YOU are
+                        owed a pick, whether from a fog reveal during your road
+                        placement or from a gold hex producing on a dice roll. */}
+                    {(gameState.pendingGoldChoices?.[currentPlayerId] ?? 0) > 0 && (
+                        <ResourcePickerModal
+                            title="金矿产出 (Gold)"
+                            sub={`任选 1 种资源（剩余 ${gameState.pendingGoldChoices[currentPlayerId]}）`}
+                            count={1}
+                            onPick={(picks) => sendAction(ACTIONS.PICK_GOLD_RESOURCE, { resource: picks[0] })}
+                        />
+                    )}
+
                     {/* Flying-cards overlay — spans the whole canvas so cards
                         can travel from the board column to intel-rail cards. */}
                     <FlyingCardsLayer flyingCards={flyingCards} />

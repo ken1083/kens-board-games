@@ -73,9 +73,11 @@ export default function ResourcePickerModal({
                         </button>
                     ))}
                 </div>
-                <div style={{ textAlign: 'right' }}>
-                    <button type="button" onClick={onCancel} style={secondaryBtn()}>取消</button>
-                </div>
+                {onCancel && (
+                    <div style={{ textAlign: 'right' }}>
+                        <button type="button" onClick={onCancel} style={secondaryBtn()}>取消</button>
+                    </div>
+                )}
             </div>
         </div>
     );

@@ -50,6 +50,8 @@ const TERRAIN_LIGHT = {
     [TERRAINS.FIELDS]: 'oklch(0.95 0.05 95)',
     [TERRAINS.MOUNTAINS]: 'oklch(0.82 0.02 250)',
     [TERRAINS.DESERT]: 'oklch(0.96 0.03 80)',
+    [TERRAINS.GOLD]: 'oklch(0.97 0.10 95)',
+    [TERRAINS.FOG]: 'oklch(0.95 0.01 245)',
 };
 
 // ─── Terrain icons (inline; kept here so the gapped layout's exact icon
@@ -154,6 +156,64 @@ function DesertIcon({ ink }) {
     );
 }
 
+// Gold has a number token (6/8) below it, so it draws in the upper icon area
+// (the GappedHex wrapper shifts it up by 14). Two glossy bullion bars in 3/4
+// view (ref: standard 1000g gold ingots) — bright top face, a metallic
+// gradient front face with a central reflection band, and a deep side face.
+function GoldIcon() {
+    const EDGE = '#6b4a0e';   // dark gold-brown edge for definition on the gold hex
+    const DX = 5, DY = -3.2;  // 3/4 depth vector (up-right)
+
+    const Bar = ({ x, y, w, h }) => (
+        <g stroke={EDGE} strokeWidth="0.7" strokeLinejoin="round">
+            {/* right end face */}
+            <path d={`M ${x + w} ${y} L ${x + w} ${y - h} L ${x + w + DX} ${y - h + DY} L ${x + w + DX} ${y + DY} Z`} fill="#b07d10" />
+            {/* top face — bright, near-white gold */}
+            <path d={`M ${x} ${y - h} L ${x + w} ${y - h} L ${x + w + DX} ${y - h + DY} L ${x + DX} ${y - h + DY} Z`} fill="#fff1bd" />
+            {/* top sheen sweep */}
+            <path d={`M ${x + 2.5} ${y - h - 1.4} L ${x + w - 4} ${y - h - 1.4}`}
+                stroke="#fff" strokeWidth="1.1" opacity="0.6" strokeLinecap="round" />
+            {/* long front face — glossy metallic gradient */}
+            <path d={`M ${x} ${y} L ${x + w} ${y} L ${x + w} ${y - h} L ${x} ${y - h} Z`} fill="url(#catan-gold-front)" />
+            {/* bright reflection band across the front (metal gloss) */}
+            <rect x={x + 0.6} y={y - h * 0.62} width={w - 1.2} height={h * 0.16} fill="#fff" opacity="0.30" />
+            {/* faint engraving stamp lines (FINE GOLD / 999.9) */}
+            <g stroke={EDGE} strokeWidth="0.5" opacity="0.38">
+                <line x1={x + 3} y1={y - h + 2} x2={x + w - 3} y2={y - h + 2} />
+                <line x1={x + 3} y1={y - 2.2} x2={x + w - 3} y2={y - 2.2} />
+            </g>
+        </g>
+    );
+
+    return (
+        <g transform="translate(-2, 0)">
+            <defs>
+                <linearGradient id="catan-gold-front" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0%" stopColor="#f8d35c" />
+                    <stop offset="34%" stopColor="#e2ad22" />
+                    <stop offset="52%" stopColor="#f9d152" />
+                    <stop offset="72%" stopColor="#d39c1c" />
+                    <stop offset="100%" stopColor="#b9850f" />
+                </linearGradient>
+            </defs>
+            <ellipse cx="4" cy="11.5" rx="18" ry="2.6" fill="#000" opacity="0.22" />
+            {/* back bar (upper-left), then front bar (lower-right) on top —
+                offset so both bars stay clearly distinct */}
+            <Bar x={-13} y={1} w={17} h={5.5} />
+            <Bar x={-7} y={10} w={22} h={6.5} />
+            {/* sparkle glint on the front bar's top */}
+            <g transform="translate(9, -5)">
+                <path d="M 0 -2.6 L 0.6 -0.5 L 2.6 0 L 0.6 0.5 L 0 2.6 L -0.6 0.5 L -2.6 0 L -0.6 -0.5 Z" fill="#fff" />
+            </g>
+        </g>
+    );
+}
+
+// Fog tiles render only the slate hex base here; the drifting/churning mist +
+// "?" are drawn as an animated overlay (FogMistOverlay) clipped to the fog-hex
+// union, so the expensive feTurbulence is computed once for the whole cluster
+// rather than per tile.
+
 const TERRAIN_ICONS = {
     [TERRAINS.FOREST]: ForestIcon,
     [TERRAINS.HILLS]: HillsIcon,
@@ -161,7 +221,50 @@ const TERRAIN_ICONS = {
     [TERRAINS.FIELDS]: FieldsIcon,
     [TERRAINS.MOUNTAINS]: MountainsIcon,
     [TERRAINS.DESERT]: DesertIcon,
+    [TERRAINS.GOLD]: GoldIcon,
 };
+
+// ─── Fog Island · animated drifting-mist overlay ─────────────────────────
+// One fractal-noise turbulence layer (morphing slowly = churn) inside a group
+// that drifts sideways, clipped to the union of all fog hexes. The rect is
+// padded just past the cluster so the (costly) turbulence only covers the
+// centre. A faint "?" sits above the mist on each fog hex.
+function FogMistOverlay({ fogHexes }) {
+    if (!fogHexes || fogHexes.length === 0) return null;
+    const fs = SIZE * TILE_GAP;
+    const hexPts = [
+        [0, -fs], [Math.sqrt(3) * fs / 2, -fs / 2], [Math.sqrt(3) * fs / 2, fs / 2],
+        [0, fs], [-Math.sqrt(3) * fs / 2, fs / 2], [-Math.sqrt(3) * fs / 2, -fs / 2],
+    ].map(p => p.join(',')).join(' ');
+
+    let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
+    const centers = fogHexes.map(h => {
+        const c = hexToPx(h.q, h.r);
+        minX = Math.min(minX, c.x); maxX = Math.max(maxX, c.x);
+        minY = Math.min(minY, c.y); maxY = Math.max(maxY, c.y);
+        return c;
+    });
+    const pad = SIZE + 10;   // ≥ drift amplitude so the rect never reveals an edge
+    const rx = minX - pad, ry = minY - pad;
+    const rw = (maxX - minX) + pad * 2, rh = (maxY - minY) + pad * 2;
+
+    return (
+        <g style={{ pointerEvents: 'none' }}>
+            <clipPath id="fog-union-clip" clipPathUnits="userSpaceOnUse">
+                {centers.map((c, i) => (
+                    <polygon key={i} points={hexPts} transform={`translate(${c.x}, ${c.y})`} />
+                ))}
+            </clipPath>
+            <g clipPath="url(#fog-union-clip)">
+                <g>
+                    <animateTransform attributeName="transform" type="translate" dur="5s"
+                        values="-7 1; 7 -1; -7 1" repeatCount="indefinite" />
+                    <rect x={rx} y={ry} width={rw} height={rh} fill="#fff" filter="url(#fog-fx)" opacity="0.6" />
+                </g>
+            </g>
+        </g>
+    );
+}
 
 // ─── Inline tile / token / port primitives ───────────────────────────────
 
@@ -301,16 +404,35 @@ export default function InteractiveBoard({
     const robberHex = gameState?.robberHex
         || map.find(h => h.terrain === TERRAINS.DESERT)
         || null;
+    const fogHexes = map.filter(h => h.terrain === TERRAINS.FOG);
 
-    // viewBox bounds — chosen to *just* enclose the content (sea hexes + port
-    // badges go to roughly ±290 px wide × ±260 px tall). With this tight box,
-    // the SVG fills its container as much as preserveAspectRatio allows; the
-    // remaining "make the map bigger" lever is the container size in Board.jsx.
-    const halfW = HW * 3.25;
-    const halfH = SIZE * 5.15;
+    // viewBox bounds — derived from the actual map + port extents so both the
+    // classic radius-2 board AND the Fog Island radius-3 layout fit snugly.
+    // The 28 px pad gives room for port badges and the cast-shadow of pieces.
+    const { halfW, halfH } = useMemo(() => {
+        let maxX = 0, maxY = 0;
+        const probe = (q, r) => {
+            const c = hexToPx(q, r);
+            for (const v of HEX_VERTS) {
+                const ax = Math.abs(c.x + v[0]);
+                const ay = Math.abs(c.y + v[1]);
+                if (ax > maxX) maxX = ax;
+                if (ay > maxY) maxY = ay;
+            }
+        };
+        for (const h of map) probe(h.q, h.r);
+        for (const p of ports) probe(p.q, p.r);
+        // Fall back to the classic bounds when map/ports are empty (e.g. during
+        // the very first render before initialGameState resolves).
+        if (maxX === 0) return { halfW: HW * 3.25, halfH: SIZE * 5.15 };
+        return { halfW: maxX + 28, halfH: maxY + 28 };
+    }, [map, ports]);
 
     // For placement-rule lookups, build a normalized state slice.
-    const placementState = { settlements, cities, roads };
+    // Includes `map` so Fog Island's fog-adjacency restrictions in
+    // placementRules.js trigger client-side too (and the build-mode highlight
+    // skips fog-adjacent vertices/edges).
+    const placementState = { settlements, cities, roads, map };
 
     const pendingSetupRoad = gameState?.pendingSetupRoad ?? null;
 
@@ -408,6 +530,22 @@ export default function InteractiveBoard({
                 <filter id="piece-lift" x="-50%" y="-60%" width="200%" height="220%">
                     <feDropShadow dx="0" dy="0.4" stdDeviation="1.8" floodColor="#1c140a" floodOpacity="0.55" />
                 </filter>
+                {/* Fog Island drifting mist: fractal-noise turbulence whose
+                    baseFrequency morphs slowly (churn), mapped to soft white
+                    mist (white colour, alpha from the noise). Applied to the
+                    FogMistOverlay rect, which is clipped to the fog-hex union. */}
+                <filter id="fog-fx" x="-20%" y="-20%" width="140%" height="140%" colorInterpolationFilters="sRGB">
+                    <feTurbulence type="fractalNoise" baseFrequency="0.018 0.026" numOctaves="5"
+                        seed="7" stitchTiles="stitch" result="noise">
+                        <animate attributeName="baseFrequency" dur="200s"
+                            values="0.016 0.024; 0.022 0.031; 0.016 0.024" repeatCount="indefinite" />
+                    </feTurbulence>
+                    <feColorMatrix in="noise" type="matrix"
+                        values="0 0 0 0 1
+                                0 0 0 0 1
+                                0 0 0 0 1
+                                0 0 0 1.1 -0.28" />
+                </filter>
             </defs>
 
             {/* No sea backdrop inside the SVG — the parent canvas grid owns
@@ -490,6 +628,9 @@ export default function InteractiveBoard({
                     </g>
                 );
             })}
+
+            {/* Fog Island · animated drifting mist over the covered tiles */}
+            <FogMistOverlay fogHexes={fogHexes} />
 
             {/* port coins */}
             {ports.map((p, i) => {
