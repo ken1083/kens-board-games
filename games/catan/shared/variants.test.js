@@ -28,6 +28,7 @@ describe('defaultVariants()', () => {
             map: 'CLASSIC',
             redTokensNotAdjacent: true,
             friendlyRobber: true,
+            balancedDice: false,
         });
     });
 

@@ -43,6 +43,15 @@ export const CATAN_VARIANTS = [
         description: '严格版友好强盗：分数 ≤ 2 的玩家受保护，强盗不能放在与受保护对手建筑相邻的格子上。'
             + '若全盘没有任何合法格子，强盗留在原地、本回合无人被偷。',
     },
+    {
+        key: 'balancedDice',
+        type: 'boolean',
+        default: false,
+        label: '平衡骰',
+        hint: 'Balanced dice',
+        description: '加权骰子：每次掷骰偏向"出得偏少"的点数，使整局点数分布更接近理论钟形曲线，'
+            + '减少运气波动。不使用牌堆，下一次结果仍不可预测。',
+    },
 ];
 
 /** A fresh settings bag with every variant at its declared default. */

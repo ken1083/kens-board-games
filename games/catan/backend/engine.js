@@ -12,6 +12,7 @@ import { updateLongestRoad } from './longestRoad.js';
 import { updateLargestArmy } from './largestArmy.js';
 import { defaultVariants } from '../shared/variants.js';
 import { isFriendlyRobberLegal, hasLegalRobberTarget } from '../shared/robberRules.js';
+import { createDiceBalance, rollBalanced } from '../shared/balancedDice.js';
 
 // ─── Initial-state helpers ───────────────────────────────────────────────
 
@@ -403,9 +404,14 @@ function produceResources(gameState, total) {
 }
 
 function handleRollDice(gameState, current, { rng }) {
-    const d1 = Math.floor(rng() * 6) + 1;
-    const d2 = Math.floor(rng() * 6) + 1;
-    const total = d1 + d2;
+    let d1, d2, total;
+    if (gameState.diceBalance) {
+        ({ d1, d2, total } = rollBalanced(gameState.diceBalance, rng));
+    } else {
+        d1 = Math.floor(rng() * 6) + 1;
+        d2 = Math.floor(rng() * 6) + 1;
+        total = d1 + d2;
+    }
     // `seq` monotonically increments per roll so the client can detect a new
     // roll even when d1/d2 land on the same faces as last time → tumble animation.
     const seq = (gameState.diceRoll?.seq ?? 0) + 1;
@@ -1325,6 +1331,9 @@ class CatanEngine {
             bank: initialBank(),
             devDeck: initialDevDeck(),
             diceRoll: null,
+            // Balanced-dice tracker — present only when the variant is on. The
+            // roll histogram is public (every roll is announced anyway).
+            ...(settings.balancedDice ? { diceBalance: createDiceBalance() } : {}),
             turnFlags: { hasRolled: false, devCardPlayed: false },
             longestRoad: { holderId: null, length: 0 },
             largestArmy: { holderId: null, count: 0 },

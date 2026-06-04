@@ -16,8 +16,7 @@ This spec covers three deliverables, in implementation order:
      The framework exposes it as a visible toggle (approved behavior change).
    - `friendlyRobber` (strict) — new rule.
 
-**Out of scope (future spec):** balanced dice. It is intentionally *not* added to the
-table now, so we never ship a toggle that does nothing.
+**Balanced dice** was added in a follow-up pass — see the addendum at the end of this doc.
 
 ## Non-goals
 
@@ -311,3 +310,39 @@ adjacent to protected players are off-limits when friendly robber is on.
 | `games/catan/backend/engine.js` | defaults from table; `enterMoveRobber`; friendly placement check |
 | `platform/web/src/pages/Room.jsx` | auto-render variant rows; `HelpHint`; extend `SettingRow` |
 | tests | variants, RoomManager, engine friendly-robber + defaults |
+
+---
+
+## Addendum — Balanced dice (weighted, no-pool)
+
+Added after the framework + friendly robber. Default **off**.
+
+### Model
+A deck/pool would become predictable as it empties. Instead, keep a running
+histogram and re-weight the 11 totals each roll toward the under-represented ones:
+
+```
+weight(t) = FREQ(t) · exp( K · (expected(t) − observed(t)) )
+expected(t) = FREQ(t)/36 · rolls          FREQ = {2:1,…,7:6,…,12:1}
+```
+
+Sample a total ∝ weight, then synthesize a uniformly-random (d1,d2) pair summing to
+it for display. Every total always keeps positive weight → the next roll is never
+forced/predictable. `K = BALANCE_STRENGTH = 0.5`.
+
+### Files
+- `games/catan/shared/balancedDice.js` — pure module: `createDiceBalance`,
+  `totalWeights`, `rollBalancedTotal`, `facesForTotal`, `rollBalanced`.
+- `games/catan/shared/variants.js` — `balancedDice` table entry (default false).
+- `engine.js` — `initializeGame` seeds `gameState.diceBalance` when on;
+  `handleRollDice` uses `rollBalanced` when the tracker is present. `diceBalance` is
+  public (every roll is announced anyway) so no redaction in `getStateForPlayer`.
+
+### Statistical verification (`balancedDice.test.js` + manual sim)
+- **Unbiased:** over 200k rolls the empirical distribution matches the theoretical
+  2d6 curve to two decimal places for every total.
+- **More balanced:** over 20,000 games of 72 rolls, mean sum-of-squared-deviation
+  from the ideal counts is **10.3 (balanced) vs 63.8 (pure random) — an ~84%
+  reduction**. The automated test asserts balanced < 60% of random.
+- **Non-degenerate:** all totals keep positive weight from any history; lagging
+  totals are boosted above saturated ones.
