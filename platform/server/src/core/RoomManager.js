@@ -285,36 +285,39 @@ class RoomManager {
             validated.mode = v;
         }
 
-        // ── catan 游戏专属设置 ────────────────────────────────────────────
-        // White-listed sub-bag merged onto room.settings.catan. Only Catan-
-        // specific keys live here; other games will get their own namespace
-        // when needed.
-        if (gameType === 'catan' && newSettings.catan && typeof newSettings.catan === 'object') {
-            const c = newSettings.catan;
-            const validatedCatan = {};
-            const ALLOWED_MAPS = new Set(['CLASSIC', 'FOG_ISLAND']);
-            if ('map' in c) {
-                if (typeof c.map !== 'string' || !ALLOWED_MAPS.has(c.map)) return false;
-                validatedCatan.map = c.map;
+        // ── 游戏专属变体设置 (schema-driven) ──────────────────────────────
+        // Each game may declare a `variants` schema on its registry entry. The
+        // sub-bag is namespaced by gameType (e.g. newSettings.catan). Validation
+        // is generic: boolean must be a boolean, enum must match an option value.
+        // Any illegal value rejects the whole update. Platform stays game-agnostic.
+        const schema = gameDef?.variants;
+        if (schema && newSettings[gameType] && typeof newSettings[gameType] === 'object') {
+            const sub = newSettings[gameType];
+            const validatedSub = {};
+            for (const def of schema) {
+                if (!(def.key in sub)) continue;
+                const v = sub[def.key];
+                if (def.type === 'boolean') {
+                    if (typeof v !== 'boolean') return false;
+                } else if (def.type === 'enum') {
+                    if (!def.options.some(o => o.value === v)) return false;
+                }
+                validatedSub[def.key] = v;
             }
-            if ('redTokensNotAdjacent' in c) {
-                if (typeof c.redTokensNotAdjacent !== 'boolean') return false;
-                validatedCatan.redTokensNotAdjacent = c.redTokensNotAdjacent;
-            }
-            if (Object.keys(validatedCatan).length > 0) validated.catan = validatedCatan;
+            if (Object.keys(validatedSub).length > 0) validated[gameType] = validatedSub;
         }
 
         // 没有任何合法字段就视为无操作
         if (Object.keys(validated).length === 0) return false;
 
         const oldMax = room.settings.maxPlayers;
-        // Deep-merge the `catan` sub-bag so a partial update (e.g. just `map`)
-        // doesn't clobber other Catan-specific settings.
-        const mergedCatan = validated.catan
-            ? { ...(room.settings.catan || {}), ...validated.catan }
+        // Deep-merge the game-specific sub-bag so a partial update (e.g. just
+        // `map`) doesn't clobber other variant settings.
+        const mergedSub = validated[gameType]
+            ? { ...(room.settings[gameType] || {}), ...validated[gameType] }
             : undefined;
         room.settings = { ...room.settings, ...validated };
-        if (mergedCatan) room.settings.catan = mergedCatan;
+        if (mergedSub) room.settings[gameType] = mergedSub;
 
         // 如果 maxPlayers 缩小了，把超出新范围的座位的玩家踢回观战
         if (typeof validated.maxPlayers === 'number' && validated.maxPlayers < oldMax) {

@@ -251,6 +251,10 @@ function seqRng(values) {
 
 function turnStartState() {
     const s = engine.initializeGame(FOUR_PLAYERS, {}, { rng: () => 0 });
+    // These fixtures assert classic robber mechanics (steal from any opponent).
+    // Friendly robber now defaults ON, so disable it here; the friendly-robber
+    // rule has its own dedicated suite (engine.friendlyRobber.test.js).
+    s.settings.friendlyRobber = false;
     s.phase = PHASES.TURN_START;
     s.currentPlayerIndex = 0;
     s.pendingSetupRoad = null;

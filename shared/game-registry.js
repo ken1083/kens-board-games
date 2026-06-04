@@ -9,6 +9,7 @@ import { rules as marrakechRules } from '../games/marrakech/shared/rules.js';
 
 import catanSpec from '../games/catan/gameSpec.json' with { type: 'json' };
 import { rules as catanRules } from '../games/catan/shared/rules.js';
+import { CATAN_VARIANTS } from '../games/catan/shared/variants.js';
 
 export const GAME_REGISTRY = [
     {
@@ -67,6 +68,10 @@ export const GAME_REGISTRY = [
         },
 
         rules: catanRules,
+
+        // Declarative variant schema — drives room-settings validation
+        // (RoomManager) and the room UI's auto-rendered setting rows.
+        variants: CATAN_VARIANTS,
     }
 ];
 

@@ -1,7 +1,7 @@
 import {
     PHASES, PHASE_ACTIONS, ACTIONS, ERRORS,
     RESOURCES, DEV_CARDS, PLAYER_COLOR_ORDER, TERRAINS,
-    BUILD_COSTS, getVpToWin, MAPS,
+    BUILD_COSTS, getVpToWin,
 } from '../shared/constants.js';
 import { generateBoard } from './mapGenerator.js';
 import {
@@ -10,6 +10,8 @@ import {
 import { hexesAtVertex, vertexKey, verticesOfEdge } from '../shared/hexGeometry.js';
 import { updateLongestRoad } from './longestRoad.js';
 import { updateLargestArmy } from './largestArmy.js';
+import { defaultVariants } from '../shared/variants.js';
+import { isFriendlyRobberLegal, hasLegalRobberTarget } from '../shared/robberRules.js';
 
 // ─── Initial-state helpers ───────────────────────────────────────────────
 
@@ -425,8 +427,8 @@ function handleRollDice(gameState, current, { rng }) {
             gameState.phase = PHASES.WAIT_DISCARD;
             messages.push('{{robber}} 强盗! 手牌过 7 的玩家必须弃 ⌊一半⌋');
         } else {
-            gameState.phase = PHASES.MOVE_ROBBER;
-            messages.push(`{{robber}} 强盗! ${current.name} 移动强盗`);
+            messages.push('{{robber}} 强盗!');
+            messages.push(...enterMoveRobber(gameState, current));
         }
         return { success: true, chatMessages: messages };
     }
@@ -493,9 +495,8 @@ function handleDiscardCards(gameState, player, payload) {
     const messages = [`{{robber}} ${player.name} 弃了 ${required} 张牌`];
     if (Object.keys(gameState.pendingDiscards).length === 0) {
         delete gameState.pendingDiscards;
-        gameState.phase = PHASES.MOVE_ROBBER;
         const current = gameState.players[gameState.currentPlayerIndex];
-        messages.push(`{{robber}} ${current.name} 移动强盗`);
+        messages.push(...enterMoveRobber(gameState, current));
     }
     return { success: true, chatMessages: messages };
 }
@@ -548,6 +549,10 @@ function handleMoveRobber(gameState, current, payload, { rng }) {
     if (!targetHex) return { error: ERRORS.INVALID_ROBBER_HEX };
     if (gameState.robberHex.q === q && gameState.robberHex.r === r) {
         return { error: ERRORS.INVALID_ROBBER_HEX };
+    }
+    // Strict friendly robber: can't park on a hex touching a protected opponent.
+    if (!isFriendlyRobberLegal(gameState, current.id, q, r)) {
+        return { error: ERRORS.FRIENDLY_ROBBER_PROTECTED };
     }
 
     gameState.robberHex = { q, r };
@@ -736,6 +741,25 @@ function popPhaseOrMain(gameState) {
     }
 }
 
+/**
+ * Transition into MOVE_ROBBER for `current`. Returns chat messages.
+ *
+ * Strict friendly robber edge case: if there is no legal hex anywhere to move
+ * the robber to (every non-current hex touches a protected opponent), the
+ * robber stays put and the turn proceeds — popPhaseOrMain unwinds to the source
+ * phase (knight → TURN_START/MAIN_PHASE; roll-of-7 → MAIN_PHASE). This is
+ * practically unreachable on a full board but is handled so the turn can never
+ * deadlock waiting for a move that has no legal target.
+ */
+function enterMoveRobber(gameState, current) {
+    if (hasLegalRobberTarget(gameState, current.id)) {
+        gameState.phase = PHASES.MOVE_ROBBER;
+        return [`{{robber}} ${current.name} 移动强盗`];
+    }
+    popPhaseOrMain(gameState);
+    return ['{{robber}} 没有合法的强盗落点，强盗留在原地'];
+}
+
 function handleBuildRoad(gameState, current, payload) {
     const { q, r, edge } = payload || {};
     if (typeof q !== 'number' || typeof r !== 'number' || typeof edge !== 'number') {
@@ -918,13 +942,15 @@ function handlePlayDevCard(gameState, current, payload, { rng }) {
 }
 
 function playKnight(gameState, current) {
-    // Push the source phase so MOVE_ROBBER returns here when done.
+    // Push the source phase so MOVE_ROBBER returns here when done. If no legal
+    // robber target exists (strict friendly robber), enterMoveRobber unwinds
+    // this immediately — the card is still consumed.
     gameState.phaseStack = gameState.phaseStack || [];
     gameState.phaseStack.push(gameState.phase);
-    gameState.phase = PHASES.MOVE_ROBBER;
     current.knightsPlayed = (current.knightsPlayed || 0) + 1;
 
     const messages = [`{{knight}} ${current.name} 出了一张骑士卡`];
+    messages.push(...enterMoveRobber(gameState, current));
     messages.push(...updateLargestArmy(gameState));
     // Largest army may have just bumped the player's score → re-check victory.
     // Note: victory triggers from largest army are allowed on the player's own turn.
@@ -1276,11 +1302,8 @@ class CatanEngine {
      * @param {() => number} [opts.rng]          Injectable RNG (defaults to Math.random) — used to pick the random starting player.
      */
     initializeGame(players, roomData = {}, { rng = Math.random } = {}) {
-        const settings = roomData?.settings?.catan ?? {};
-        const {
-            redTokensNotAdjacent = true,
-            map: mapVariant = MAPS.CLASSIC,
-        } = settings;
+        const settings = { ...defaultVariants(), ...(roomData?.settings?.catan ?? {}) };
+        const { redTokensNotAdjacent, map: mapVariant } = settings;
 
         const { map, ports, robberHex } = generateBoard({
             variant: mapVariant,
@@ -1305,7 +1328,7 @@ class CatanEngine {
             turnFlags: { hasRolled: false, devCardPlayed: false },
             longestRoad: { holderId: null, length: 0 },
             largestArmy: { holderId: null, count: 0 },
-            settings: { redTokensNotAdjacent, map: mapVariant },
+            settings,
             // ── Game stats (Phase 9.5) ────────────────────────────────────
             // Recorded throughout the game and surfaced at END_GAME via
             // `endGameStats` (computed by checkVictory).
