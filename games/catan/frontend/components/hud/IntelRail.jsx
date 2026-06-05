@@ -36,10 +36,11 @@ export default function IntelRail({ gameState, currentPlayerId, playerSlotRefs, 
     // Active room rules surfaced as read-only chips — table-driven so any new
     // variant shows up here automatically. goalVp is the accent (win condition);
     // a boolean that's OFF is dimmed so enabled rules stand out.
+    const ACCENT_KEYS = new Set(['goalVp', 'discardLimit']);
     const settingChips = describeVariants(gameState?.settings, players.length).map(d => ({
         label: d.label,
         value: d.value,
-        accent: d.key === 'goalVp',
+        accent: ACCENT_KEYS.has(d.key),
         dim: d.on === false,
     }));
 
@@ -59,13 +60,6 @@ export default function IntelRail({ gameState, currentPlayerId, playerSlotRefs, 
                 display: 'flex', alignItems: 'center', gap: 10,
                 flex: '0 0 auto',
             }}>
-                <div style={{
-                    width: 28, height: 28, borderRadius: 6,
-                    background: 'oklch(0.62 0.18 30)',
-                    display: 'flex', alignItems: 'center', justifyContent: 'center',
-                    color: '#fff', fontWeight: 800, fontSize: 14,
-                    boxShadow: '0 4px 12px rgba(0,0,0,0.25)',
-                }}>⛰</div>
                 <div style={{ flex: 1, minWidth: 0 }}>
                     <div style={{
                         color: '#fff', fontSize: 13, fontWeight: 700, letterSpacing: 0.4,
@@ -225,6 +219,8 @@ function PlayerIntelCard({ gameState, player, isCurrent, you = false }) {
     const p = PLAYER_COLORS[player.color] || PLAYER_COLORS.red;
     const vp = calcVP(gameState, player.color);
     const cards = totalResources(player);
+    // Over-limit risk uses the room's configured discard limit, not a fixed 7.
+    const discardLimit = gameState?.settings?.discardLimit ?? 7;
     // Opponent devCards are redacted to a count (Phase 9); fall back to it.
     const devs = player.devCardCount ?? player.devCards?.length ?? 0;
     const knights = player.knightsPlayed || 0;
@@ -309,12 +305,12 @@ function PlayerIntelCard({ gameState, player, isCurrent, you = false }) {
                 marginTop: 6,
                 display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 4,
             }}>
-                {/* Cards > 7 turns the count red — same threshold as the
-                    discard-on-7-roll rule (CONSTANTS.MAX_CARDS_BEFORE_DISCARD).
+                {/* Cards over the discard limit turns the count red — matches the
+                    discard-on-7-roll rule (settings.discardLimit, default 7).
                     Visible for ALL players: lets you spot who's at risk.
                     Road / Knights take the player's color when this player
                     currently holds longest-road / largest-army. */}
-                <IntelStat label="Cards" value={cards} alert={cards > 7} />
+                <IntelStat label="Cards" value={cards} alert={cards > discardLimit} />
                 <IntelStat label="Dev" value={devs} />
                 <IntelStat label="Road" value={lr} holderColor={isLongestRoadHolder ? p.fill : null} />
                 <IntelStat label="Knights" value={knights} holderColor={isLargestArmyHolder ? p.fill : null} />
