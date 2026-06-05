@@ -66,10 +66,17 @@ describe('isFriendlyRobberLegal', () => {
         expect(isFriendlyRobberLegal(s, 'me', 10, 0)).toBe(true);
     });
 
-    it("ignores the current player's own protected score (can't rob self)", () => {
+    it("applies to ALL members incl. self — forbids a hex touching own protected building", () => {
         const s = buildState(true);
-        s.players[0].score = 1;                         // me is technically "protected"
+        s.players[0].score = 1;                         // me is protected
         s.settlements.push({ q: 10, r: 0, vertex: 0, color: 'red' }); // my own building on C
+        expect(isFriendlyRobberLegal(s, 'me', 10, 0)).toBe(false);
+    });
+
+    it("allows a hex touching own building when self is NOT protected", () => {
+        const s = buildState(true);
+        s.players[0].score = 5;                         // me not protected
+        s.settlements.push({ q: 10, r: 0, vertex: 0, color: 'red' });
         expect(isFriendlyRobberLegal(s, 'me', 10, 0)).toBe(true);
     });
 });

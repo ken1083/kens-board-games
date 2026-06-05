@@ -194,7 +194,9 @@ export const isProtected = (player) => player.score <= FRIENDLY_ROBBER_VP_THRESH
 
 // True if placing the robber on (q,r) is allowed under the friendly-robber rule.
 // Friendly off → always true. Friendly on → false if the hex touches any
-// PROTECTED OPPONENT's building (settlement or city).
+// PROTECTED player's building (settlement or city). The rule applies to ALL
+// members INCLUDING the active player: if they are themselves protected, their
+// own hexes are off-limits too.
 export function isFriendlyRobberLegal(gameState, currentPlayerId, q, r);
 
 // True if (q,r) is a legal robber target overall:
@@ -218,7 +220,7 @@ if (!isFriendlyRobberLegal(gameState, current.id, q, r)) {
 }
 ```
 
-No change to `stealCandidates`: a legal hex provably touches zero protected opponents, so
+No change to `stealCandidates`: a legal hex provably touches zero protected players, so
 the steal step can never hit a protected player. The placement restriction subsumes the
 soft "can't steal from protected" rule.
 

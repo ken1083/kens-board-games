@@ -26,15 +26,17 @@ function hexVertexKeys(q, r) {
 /**
  * True if placing the robber on (q, r) is allowed under the friendly-robber
  * rule. Friendly off → always true. Friendly on → false when the hex touches
- * any building owned by a protected OPPONENT (the current player can't rob
- * themselves, so their own buildings never block placement).
+ * any building owned by a protected player. The rule applies to ALL members,
+ * INCLUDING the active player: if they are themselves protected (≤ threshold),
+ * their own hexes are off-limits too. `currentPlayerId` is kept for signature
+ * stability with isLegalRobberTarget but no longer narrows the set.
  */
 export function isFriendlyRobberLegal(gameState, currentPlayerId, q, r) {
     if (!gameState.settings?.friendlyRobber) return true;
 
     const protectedColors = new Set(
         gameState.players
-            .filter(p => p.id !== currentPlayerId && isProtected(p))
+            .filter(p => isProtected(p))
             .map(p => p.color)
     );
     if (protectedColors.size === 0) return true;
