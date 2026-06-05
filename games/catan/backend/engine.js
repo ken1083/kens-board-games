@@ -33,16 +33,16 @@ function initialBank() {
     };
 }
 
-function shuffle(arr) {
+function shuffle(arr, rng = Math.random) {
     const a = arr.slice();
     for (let i = a.length - 1; i > 0; i--) {
-        const j = Math.floor(Math.random() * (i + 1));
+        const j = Math.floor(rng() * (i + 1));
         [a[i], a[j]] = [a[j], a[i]];
     }
     return a;
 }
 
-function initialDevDeck() {
+function initialDevDeck(rng = Math.random) {
     const deck = [
         ...Array(14).fill(DEV_CARDS.KNIGHT),
         ...Array(5).fill(DEV_CARDS.VP),
@@ -50,7 +50,7 @@ function initialDevDeck() {
         ...Array(2).fill(DEV_CARDS.YEAR_OF_PLENTY),
         ...Array(2).fill(DEV_CARDS.MONOPOLY),
     ];
-    return shuffle(deck);
+    return shuffle(deck, rng);
 }
 
 // ─── Setup-phase handlers ────────────────────────────────────────────────
@@ -1010,7 +1010,7 @@ class CatanEngine {
             redTokensNotAdjacent = true,
         } = settings;
 
-        const { map, ports, robberHex } = generateBoard({ redTokensNotAdjacent });
+        const { map, ports, robberHex } = generateBoard({ redTokensNotAdjacent, rng });
 
         const N = players.length;
         const startPlayerIndex = Math.floor(rng() * N);
@@ -1025,7 +1025,7 @@ class CatanEngine {
             cities: [],
             roads: [],
             bank: initialBank(),
-            devDeck: initialDevDeck(),
+            devDeck: initialDevDeck(rng),
             diceRoll: null,
             turnFlags: { hasRolled: false, devCardPlayed: false },
             longestRoad: { holderId: null, length: 0 },

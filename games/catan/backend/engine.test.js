@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import engine from './engine.js';
 import { PHASES, ACTIONS, ERRORS, DEV_CARDS } from '../shared/constants.js';
+import { createRng } from '../../../shared/rng.js';
 
 const FOUR_PLAYERS = [
     { playerId: 'p0', name: 'Alice' },
@@ -1476,4 +1477,23 @@ describe('Full setup trace (2 players, startPlayerIndex=1)', () => {
         const last = order[order.length - 1];
         expect(last).toBe('{{dice}} 开局摆放完成，Bob 先掷骰');
     });
+});
+
+describe('rng seam (determinism)', () => {
+  const players = [
+    { playerId: 'p1', name: 'A' }, { playerId: 'p2', name: 'B' },
+    { playerId: 'p3', name: 'C' }, { playerId: 'p4', name: 'D' },
+  ];
+  it('same seed → identical board + dev deck + start player', () => {
+    const s1 = engine.initializeGame(players, {}, { rng: createRng(123) });
+    const s2 = engine.initializeGame(players, {}, { rng: createRng(123) });
+    expect(s1.map).toEqual(s2.map);
+    expect(s1.devDeck).toEqual(s2.devDeck);
+    expect(s1.currentPlayerIndex).toEqual(s2.currentPlayerIndex);
+  });
+  it('different seeds → different board', () => {
+    const s1 = engine.initializeGame(players, {}, { rng: createRng(1) });
+    const s2 = engine.initializeGame(players, {}, { rng: createRng(2) });
+    expect(s1.map).not.toEqual(s2.map);
+  });
 });

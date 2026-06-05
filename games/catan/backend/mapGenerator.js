@@ -65,10 +65,10 @@ const PORT_BAG = [
 
 // ─── Helpers ─────────────────────────────────────────────────────────────
 
-function shuffle(arr) {
+function shuffle(arr, rng = Math.random) {
     const a = arr.slice();
     for (let i = a.length - 1; i > 0; i--) {
-        const j = Math.floor(Math.random() * (i + 1));
+        const j = Math.floor(rng() * (i + 1));
         [a[i], a[j]] = [a[j], a[i]];
     }
     return a;
@@ -115,11 +115,11 @@ function redTokensValid(hexes) {
  * @param {number}  [opts.maxAttempts=200]            Safety bound on reshuffle loop.
  * @returns {{ map: Array, ports: Array, robberHex: {q:number, r:number} }}
  */
-export function generateBoard({ redTokensNotAdjacent = true, maxAttempts = 200 } = {}) {
+export function generateBoard({ redTokensNotAdjacent = true, maxAttempts = 200, rng = Math.random } = {}) {
     let map;
     for (let attempt = 0; attempt < maxAttempts; attempt++) {
-        const terrains = shuffle(TERRAIN_BAG);
-        const numbers = shuffle(NUMBER_BAG);
+        const terrains = shuffle(TERRAIN_BAG, rng);
+        const numbers = shuffle(NUMBER_BAG, rng);
         const tokens = numbers.slice();   // pop from this stack as we walk land coords
         map = LAND_COORDS.map((c, i) => {
             const terrain = terrains[i];
@@ -129,7 +129,7 @@ export function generateBoard({ redTokensNotAdjacent = true, maxAttempts = 200 }
         if (!redTokensNotAdjacent || redTokensValid(map)) break;
     }
 
-    const portKinds = shuffle(PORT_BAG);
+    const portKinds = shuffle(PORT_BAG, rng);
     const ports = PORT_SLOTS.map((slot, i) => ({
         ...slot,
         ratio: portKinds[i].ratio,
