@@ -102,9 +102,16 @@ describe('getStateForPlayer · pendingTrade visibility', () => {
             give:       { WOOD: 1 },
             want:       { ORE: 1 },
             targetIds,
+            responses:  { p1: 'accept' },
         };
         return s;
     }
+
+    it('a viewer who can see the trade also sees the responses map', () => {
+        const s = withTrade(null);
+        const view = engine.getStateForPlayer(s, 'p2');
+        expect(view.pendingTrade.responses).toEqual({ p1: 'accept' });
+    });
 
     it('proposer always sees the trade', () => {
         const s = withTrade(['p1']);

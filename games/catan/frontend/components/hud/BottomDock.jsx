@@ -279,10 +279,15 @@ export default function BottomDock({
                                     onClick={() => onBuyDevCard?.()}
                                 />
                                 <TradeCard
-                                    disabled={!!tradeReason}
+                                    // Normally your-turn only, but an opponent with an
+                                    // open offer for them can always reopen it to respond
+                                    // or change their mind after closing the modal.
+                                    disabled={!!tradeReason && !hasOfferForMe}
                                     reason={tradeReason}
                                     notification={hasOfferForMe}
                                     onClick={() => onOpenTrade?.()}
+                                    // Clicking the greyed card explains WHY it's unavailable.
+                                    onDisabledClick={() => tradeReason && onInvalidAction?.(tradeReason)}
                                 />
                             </>
                         );
@@ -328,17 +333,20 @@ export default function BottomDock({
 
 // ─── Action-card primitives (share ResChip-like visual) ─────────────────
 
-function ActionCardShell({ tone, label, count, max, active, disabled, onClick, title, notification, children }) {
+function ActionCardShell({ tone, label, count, max, active, disabled, onClick, title, notification, children, onDisabledClick }) {
+    // "Soft disabled": looks disabled but stays clickable so the click can
+    // surface WHY it's unavailable (e.g. a toast) instead of doing nothing.
+    const soft = disabled && !!onDisabledClick;
     return (
         <button
             type="button"
-            onClick={onClick}
-            disabled={disabled}
+            onClick={soft ? onDisabledClick : onClick}
+            disabled={disabled && !soft}
             title={title || label}
             style={{
                 display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 6,
                 padding: 0, background: 'transparent', border: 'none',
-                cursor: disabled ? 'default' : 'pointer',
+                cursor: (disabled && !soft) ? 'default' : 'pointer',
                 opacity: disabled ? 0.45 : 1,
                 fontFamily: 'inherit',
                 minWidth: 0,
@@ -428,13 +436,14 @@ function DevBuyCard({ disabled, reason, onClick }) {
     );
 }
 
-function TradeCard({ disabled, reason, notification, onClick }) {
+function TradeCard({ disabled, reason, notification, onClick, onDisabledClick }) {
     return (
         <ActionCardShell
             tone={ACTION_TONE}
             label="交易"
             disabled={disabled}
             onClick={onClick}
+            onDisabledClick={onDisabledClick}
             title={notification ? '有交易提议待回应' : (reason || '发起交易')}
             notification={notification}
         >

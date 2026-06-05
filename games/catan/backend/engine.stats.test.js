@@ -343,8 +343,10 @@ describe('stats · trades', () => {
         const s = mainPhase();
         s.players[0].resources = { WOOD: 2, BRICK: 0, SHEEP: 0, WHEAT: 0, ORE: 0 };
         s.players[1].resources = { WOOD: 0, BRICK: 0, SHEEP: 0, WHEAT: 0, ORE: 3 };
-        s.pendingTrade = { proposerId: 'p0', give: { WOOD: 2 }, want: { ORE: 3 }, targetIds: ['p1'] };
+        s.pendingTrade = { proposerId: 'p0', give: { WOOD: 2 }, want: { ORE: 3 }, targetIds: ['p1'], responses: {} };
+        // Responder accepts (records stance), then proposer seals → stats land on confirm.
         engine.processAction(s, 'p1', { type: ACTIONS.RESPOND_TRADE, payload: { response: 'accept' } });
+        engine.processAction(s, 'p0', { type: ACTIONS.CONFIRM_TRADE, payload: { partnerId: 'p1' } });
         expect(s.stats.econ.p0.tradeInCards).toBe(3);   // proposer received want (ORE×3)
         expect(s.stats.econ.p1.tradeInCards).toBe(2);   // responder received give (WOOD×2)
         expect(s.stats.econ.p0.tradeCount.player).toBe(1);
