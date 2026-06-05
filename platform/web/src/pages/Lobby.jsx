@@ -13,8 +13,6 @@ import { Gamepad2, ArrowRight, Lock } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import ThemeToggle from '../components/ThemeToggle';
 import { DevPanel } from '../components/DevPanel';
-import { DevPreviewPanel } from '../components/DevPreviewPanel';
-import { DebugGamePanel } from '../components/DebugGamePanel';
 
 export default function Lobby() {
     const navigate = useNavigate();
@@ -86,12 +84,6 @@ export default function Lobby() {
 
                 {/* Dev-only unified scenario panel — auto-discovers games/[id]/frontend/devScenarios.js */}
                 <DevPanel />
-
-                {/* Dev-only UI preview panel — auto-discovers games/[id]/frontend/previewState.js */}
-                <DevPreviewPanel />
-
-                {/* Dev-only debug-game panel — auto-discovers games/[id]/frontend/debugBot.js */}
-                <DebugGamePanel />
             </div>
         </div>
     );

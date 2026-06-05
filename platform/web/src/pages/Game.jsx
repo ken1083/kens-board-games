@@ -27,7 +27,7 @@ export default function Game() {
 
     const gameDef = getEnabledGames().find((g) => g.id === gameId);
 
-    // Initial state injected from Room.jsx navigation (or DevPreviewPanel for previews)
+    // Initial state injected from Room.jsx navigation (or DevScenario live mode)
     const initialGameState = location.state?.gameState;
     const initialRoomData = location.state?.room;
     const isPreview = !!location.state?.preview;
