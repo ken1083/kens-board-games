@@ -339,6 +339,26 @@ io.on('connection', (socket) => {
                     });
                 }
             }
+            // Private system messages (e.g. robber steal reveal): each entry is
+            // delivered only to the sockets of its `playerIds`, so opponents never
+            // see which specific card moved.
+            if (res && Array.isArray(res.privateMessages)) {
+                for (const pm of res.privateMessages) {
+                    const targets = new Set(pm.playerIds || []);
+                    if (targets.size === 0 || !pm.text) continue;
+                    for (const player of room.players) {
+                        if (player.socketId && targets.has(player.playerId)) {
+                            io.to(player.socketId).emit('NEW_CHAT_MESSAGE', {
+                                sender: '系统',
+                                text: pm.text,
+                                time: Date.now(),
+                                isSystem: true,
+                                isPrivate: true,
+                            });
+                        }
+                    }
+                }
+            }
             // Per-player redaction at the broadcast.
             emitPerPlayer(room, 'GAME_STATE_UPDATED', view => ({
                 ...view.gameState,

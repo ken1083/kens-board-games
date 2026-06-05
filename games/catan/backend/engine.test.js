@@ -453,6 +453,14 @@ describe('Phase 4 · MOVE_ROBBER + STEAL_FROM', () => {
         expect(s.phase).toBe(PHASES.MAIN_PHASE);
         expect(s.players[0].resources.WOOD).toBe(1);
         expect(s.players[1].resources.WOOD).toBe(2);
+        // Public line stays vague; private lines reveal the card to thief+victim only.
+        expect(res.chatMessages.some(m => m.includes('偷取 1 张资源'))).toBe(true);
+        const thiefMsg = res.privateMessages.find(pm => pm.playerIds.includes('p0'));
+        const victimMsg = res.privateMessages.find(pm => pm.playerIds.includes('p1'));
+        expect(thiefMsg.playerIds).toEqual(['p0']);
+        expect(thiefMsg.text).toContain('{{wood}}×1');
+        expect(victimMsg.playerIds).toEqual(['p1']);
+        expect(victimMsg.text).toContain('{{wood}}×1');
     });
 
     it('2+ candidates → pendingSteal, stays in MOVE_ROBBER', () => {
@@ -502,6 +510,9 @@ describe('Phase 4 · MOVE_ROBBER + STEAL_FROM', () => {
         expect(s.players[1].resources.BRICK).toBe(0);
         expect(s.phase).toBe(PHASES.MAIN_PHASE);
         expect(s.pendingSteal).toBeUndefined();
+        // Private reveal targets exactly the thief (p0) and victim (p1).
+        expect(res.privateMessages.map(pm => pm.playerIds.join())).toEqual(['p0', 'p1']);
+        expect(res.privateMessages.every(pm => pm.text.includes('{{brick}}×1'))).toBe(true);
     });
 });
 
@@ -1101,6 +1112,10 @@ describe('Phase 7 · MONOPOLY', () => {
         expect(s.players[0].resources.WOOD).toBe(4);
         expect(s.players[1].resources.WOOD).toBe(0);
         expect(s.players[2].resources.WOOD).toBe(0);
+        // Public chat shows total + per-victim breakdown.
+        expect(res.chatMessages[0]).toContain('{{wood}}×4');
+        expect(res.chatMessages[0]).toContain('Bob 3');
+        expect(res.chatMessages[0]).toContain('Carol 1');
     });
 
     it('opponents with 0 of the resource: no-op', () => {

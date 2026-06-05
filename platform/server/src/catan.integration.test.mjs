@@ -393,6 +393,30 @@ describe('Catan wire · roll-7 robber chain', () => {
         expect(stateOf(roomId).players[1].resources.ORE).toBe(0);
         expect(s.phase).toBe('MAIN_PHASE');
     });
+
+    it('steal reveal is private — only thief and victim get the {{ore}} line, not a 3rd player', async () => {
+        const { clients, roomId } = await startCatan(['p0', 'p1', 'p2'], ['Alice', 'Bob', 'Carol']);
+        const state = stateOf(roomId);
+        state.phase = 'MOVE_ROBBER';
+        state.currentPlayerIndex = 0;
+        state.pendingSteal = { candidates: ['p1'] };   // Alice steals from Bob
+        state.players[1].resources.ORE = 1;
+
+        const chats = [[], [], []];
+        clients.forEach((c, i) => c.on('NEW_CHAT_MESSAGE', m => chats[i].push(m)));
+        const updates = clients.map(c => waitFor(c, 'GAME_STATE_UPDATED', 3000));
+        clients[0].emit('GAME_ACTION', { type: 'STEAL_FROM', payload: { targetId: 'p1' } });
+        await Promise.all(updates);   // FIFO: any private chat arrived before the state update
+
+        const priv = arr => arr.filter(m => m.isPrivate);
+        expect(priv(chats[0]).length).toBe(1);   // Alice (thief)
+        expect(priv(chats[1]).length).toBe(1);   // Bob (victim)
+        expect(priv(chats[2]).length).toBe(0);   // Carol sees nothing private
+        expect(priv(chats[0])[0].text).toContain('{{ore}}×1');
+        expect(priv(chats[1])[0].text).toContain('{{ore}}×1');
+        // Carol still gets the vague public line.
+        expect(chats[2].some(m => m.text.includes('偷取 1 张资源'))).toBe(true);
+    });
 });
 
 // ═════════════════════════════════════════════════════════════════════════

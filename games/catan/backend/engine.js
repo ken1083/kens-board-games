@@ -537,6 +537,19 @@ function recordSteal(gameState, thiefId, victimId) {
     if (v) v.robberLost += 1;
 }
 
+/**
+ * Private reveal of a steal — only the thief and the victim learn which card
+ * moved. The public chat line stays vague ("偷取 1 张资源"). Returned as
+ * `privateMessages` so the server delivers each line to just its `playerIds`.
+ */
+function stealPrivateMessages(thief, victim, res) {
+    const tok = `{{${res.toLowerCase()}}}×1`;
+    return [
+        { playerIds: [thief.id], text: `{{robber}} 你偷到了 ${victim.name} 的 ${tok}` },
+        { playerIds: [victim.id], text: `{{robber}} ${thief.name} 偷走了你的 ${tok}` },
+    ];
+}
+
 function handleMoveRobber(gameState, current, payload, { rng }) {
     if (gameState.pendingSteal) return { error: ERRORS.WRONG_PHASE };
 
@@ -559,11 +572,15 @@ function handleMoveRobber(gameState, current, payload, { rng }) {
         return { success: true, chatMessages: messages };
     }
     if (candidates.length === 1) {
-        stealOneCard(current, candidates[0], rng);
+        const stolen = stealOneCard(current, candidates[0], rng);
         recordSteal(gameState, current.id, candidates[0].id);
         popPhaseOrMain(gameState);
         messages.push(`{{robber}} ${current.name} 从 ${candidates[0].name} 偷取 1 张资源`);
-        return { success: true, chatMessages: messages };
+        return {
+            success: true,
+            chatMessages: messages,
+            privateMessages: stealPrivateMessages(current, candidates[0], stolen),
+        };
     }
     gameState.pendingSteal = { candidates: candidates.map(c => c.id) };
     return { success: true, chatMessages: messages };
@@ -579,13 +596,14 @@ function handleStealFrom(gameState, current, payload, { rng }) {
     if (!victim || totalCards(victim.resources) === 0) {
         return { error: ERRORS.INVALID_STEAL_TARGET };
     }
-    stealOneCard(current, victim, rng);
+    const stolen = stealOneCard(current, victim, rng);
     recordSteal(gameState, current.id, victim.id);
     delete gameState.pendingSteal;
     popPhaseOrMain(gameState);
     return {
         success: true,
         chatMessages: [`{{robber}} ${current.name} 从 ${victim.name} 偷取 1 张资源`],
+        privateMessages: stealPrivateMessages(current, victim, stolen),
     };
 }
 
@@ -988,6 +1006,7 @@ function playMonopoly(gameState, current, payload) {
     if (!res || !RESOURCES[res]) return { error: ERRORS.INVALID_DEV_CARD_PLAY };
 
     let taken = 0;
+    const breakdown = [];   // per-victim "name n" for the public chat line
     for (const p of gameState.players) {
         if (p.id === current.id) continue;
         const n = p.resources[res] || 0;
@@ -995,15 +1014,19 @@ function playMonopoly(gameState, current, payload) {
             p.resources[res] -= n;
             current.resources[res] += n;
             taken += n;
+            breakdown.push(`${p.name} ${n}`);
             const ve = econOf(gameState, p.id);
             if (ve) ve.monoLost += n;
         }
     }
     const me = econOf(gameState, current.id);
     if (me) me.monoGained += taken;
+    // Show who lost how much so the table can see the full picture, e.g.
+    // "独占 {{ore}}×6（Bob 4、Carol 2）". Empty when nobody had any.
+    const detail = breakdown.length ? `（${breakdown.join(', ')}）` : '';
     return {
         success: true,
-        chatMessages: [`{{robber}} ${current.name} 出了垄断卡，独占 {{${res.toLowerCase()}}}×${taken}`],
+        chatMessages: [`{{robber}} ${current.name} 出了垄断卡，独占 {{${res.toLowerCase()}}}×${taken}${detail}`],
     };
 }
 
