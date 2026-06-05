@@ -128,3 +128,30 @@ export function validateVariantBag(bag) {
     }
     return out;
 }
+
+/**
+ * Format the active variant settings for read-only display (e.g. the in-game
+ * IntelRail). Resolves each value against the table: enum → option label,
+ * boolean → 开/关 (+ `on` flag), number → the value (nullable null → the
+ * player-count default via resolveDefault). Missing keys fall back to defaults.
+ * Returns [{ key, label, value, on? }] in table order.
+ */
+export function describeVariants(settings = {}, playerCount = 4) {
+    const s = settings || {};
+    return CATAN_VARIANTS.map(v => {
+        const raw = s[v.key];
+        if (v.type === 'enum') {
+            const val = raw ?? v.default;
+            const label = v.options.find(o => o.value === val)?.label ?? String(val);
+            return { key: v.key, label: v.label, value: label };
+        }
+        if (v.type === 'boolean') {
+            const on = raw ?? v.default;
+            return { key: v.key, label: v.label, value: on ? '开' : '关', on };
+        }
+        // number
+        let val = raw;
+        if (val == null) val = v.resolveDefault ? v.resolveDefault(playerCount) : v.default;
+        return { key: v.key, label: v.label, value: String(val) };
+    });
+}

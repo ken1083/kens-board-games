@@ -9,7 +9,8 @@ import React from 'react';
 import { HUD_PALETTE, PLAYER_COLORS } from '../theme.js';
 import { RES_LIST, RES_LABEL_CH } from '../resources.jsx';
 import { ResourceCardFace } from '../ResourceCard.jsx';
-import { getVpToWin, DEV_CARDS } from '../../../shared/constants.js';
+import { DEV_CARDS } from '../../../shared/constants.js';
+import { describeVariants } from '../../../shared/variants.js';
 import {
     getPlayerByColor, totalResources, calcVP,
 } from './playerHelpers.js';
@@ -32,15 +33,15 @@ export default function IntelRail({ gameState, currentPlayerId, playerSlotRefs, 
     const currentIdx = gameState?.currentPlayerIndex ?? 0;
     const current = players[currentIdx];
 
-    // Room settings surfaced in the header chip — map, victory target, and
-    // (future) any other game settings. Each entry renders as a small chip;
-    // push new settings here as they're added.
-    const mapVariant = gameState?.settings?.map || 'CLASSIC';
-    const mapLabel = mapVariant === 'FOG_ISLAND' ? '迷雾岛' : '经典';
-    const settingChips = [
-        { label: '地图', value: mapLabel },
-        { label: '目标', value: `${getVpToWin(players.length)} 分`, accent: true },
-    ];
+    // Active room rules surfaced as read-only chips — table-driven so any new
+    // variant shows up here automatically. goalVp is the accent (win condition);
+    // a boolean that's OFF is dimmed so enabled rules stand out.
+    const settingChips = describeVariants(gameState?.settings, players.length).map(d => ({
+        label: d.label,
+        value: d.value,
+        accent: d.key === 'goalVp',
+        dim: d.on === false,
+    }));
 
     return (
         <div style={{
@@ -82,8 +83,11 @@ export default function IntelRail({ gameState, currentPlayerId, playerSlotRefs, 
                             <span key={c.label} style={{
                                 fontSize: 9, fontWeight: 700, letterSpacing: 0.4,
                                 padding: '1px 6px', borderRadius: 7,
-                                background: c.accent ? 'oklch(0.62 0.18 30)' : 'rgba(255,255,255,0.14)',
-                                color: '#fff', whiteSpace: 'nowrap',
+                                background: c.accent
+                                    ? 'oklch(0.62 0.18 30)'
+                                    : c.dim ? 'rgba(255,255,255,0.05)' : 'rgba(255,255,255,0.14)',
+                                color: c.dim ? 'rgba(255,255,255,0.5)' : '#fff',
+                                whiteSpace: 'nowrap',
                                 fontVariantNumeric: 'tabular-nums',
                             }}>
                                 {c.label} · {c.value}

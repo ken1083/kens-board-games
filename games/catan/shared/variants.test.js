@@ -2,7 +2,7 @@
 // for room settings. These cover the default seed + bag validation.
 
 import { describe, it, expect } from 'vitest';
-import { CATAN_VARIANTS, defaultVariants, validateVariantBag } from './variants.js';
+import { CATAN_VARIANTS, defaultVariants, validateVariantBag, describeVariants } from './variants.js';
 
 describe('CATAN_VARIANTS table', () => {
     it('every entry has the required descriptor fields', () => {
@@ -132,5 +132,28 @@ describe('goalVp resolveDefault()', () => {
         expect(goalVp.resolveDefault(2)).toBe(15);
         expect(goalVp.resolveDefault(3)).toBe(10);
         expect(goalVp.resolveDefault(4)).toBe(10);
+    });
+});
+
+describe('describeVariants()', () => {
+    const byKey = (out) => Object.fromEntries(out.map(o => [o.key, o]));
+
+    it('formats every variant with resolved display values', () => {
+        const out = byKey(describeVariants(
+            { map: 'FOG_ISLAND', friendlyRobber: false, goalVp: null, discardLimit: 9 }, 2,
+        ));
+        expect(out.map.value).toBe('迷雾岛 (31 格)');
+        expect(out.friendlyRobber.value).toBe('关');
+        expect(out.friendlyRobber.on).toBe(false);
+        expect(out.goalVp.value).toBe('15');     // 2p resolved default (null)
+        expect(out.discardLimit.value).toBe('9');
+    });
+
+    it('falls back to defaults when settings are missing', () => {
+        const out = byKey(describeVariants({}, 4));
+        expect(out.map.value).toBe('经典 (19 格)');
+        expect(out.goalVp.value).toBe('10');     // 4p resolved default
+        expect(out.discardLimit.value).toBe('7');
+        expect(out.friendlyRobber.value).toBe('开');
     });
 });
