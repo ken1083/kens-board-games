@@ -66,6 +66,8 @@ const ERROR_MESSAGES = {
     INVALID_BANK_TRADE:      '银行交易无效',
     TRADE_NOT_OPEN:          '当前没有待回应的交易',
     NOT_A_TRADE_TARGET:      '你不是该交易的目标',
+    TRADE_PARTNER_NOT_READY: '对方尚未接受该交易',
+    TRADE_IN_PROGRESS:       '已有一笔交易进行中，请先完成或撤销',
 };
 
 // ─────────────────────────────────────────────────────────────────────────
@@ -112,6 +114,19 @@ export default function Board({ gameDef, initialRoomData, initialGameState, onBa
     const [buildMode, setBuildMode] = useState(null);
     const [tradeOpen, setTradeOpen] = useState(false);
     const [devPrompt, setDevPrompt] = useState(null);
+
+    // Pop the trade panel open ONCE when a new incoming offer appears, and close
+    // it once the offer resolves — but otherwise leave it under the player's
+    // control (they can close/reopen freely via the X and the dock badge).
+    const hadOfferForUsRef = useRef(false);
+    useEffect(() => {
+        const pt = gameState.pendingTrade;
+        const offerForUs = !!(pt && pt.proposerId !== currentPlayerId &&
+            (!pt.targetIds || pt.targetIds.includes(currentPlayerId)));
+        if (offerForUs && !hadOfferForUsRef.current) setTradeOpen(true);
+        else if (!offerForUs && hadOfferForUsRef.current) setTradeOpen(false);
+        hadOfferForUsRef.current = offerForUs;
+    }, [gameState.pendingTrade, currentPlayerId]);
     // Active flying-card descriptors. Cleared on each new roll trigger.
     const [flyingCards, setFlyingCards] = useState([]);
 
@@ -410,21 +425,18 @@ export default function Board({ gameDef, initialRoomData, initialGameState, onBa
                     </div>
 
                     {/* Modals (overlay the entire canvas) */}
-                    {/* Auto-show TradeModal when a pending offer targets us (so we can respond),
-                        or when manually opened by the current player. */}
-                    {(() => {
-                        const pt = gameState.pendingTrade;
-                        const offerForUs = pt && pt.proposerId !== currentPlayerId &&
-                            (!pt.targetIds || pt.targetIds.includes(currentPlayerId));
-                        return (tradeOpen || offerForUs) && (
-                            <TradeModal
-                                gameState={gameState}
-                                currentPlayerId={currentPlayerId}
-                                sendAction={sendAction}
-                                onClose={() => setTradeOpen(false)}
-                            />
-                        );
-                    })()}
+                    {/* TradeModal visibility is driven purely by `tradeOpen`. An
+                        incoming offer pops it open ONCE (effect below) but never
+                        traps the player — the X always closes, and the dock badge
+                        reopens it. */}
+                    {tradeOpen && (
+                        <TradeModal
+                            gameState={gameState}
+                            currentPlayerId={currentPlayerId}
+                            sendAction={sendAction}
+                            onClose={() => setTradeOpen(false)}
+                        />
+                    )}
 
                     <DiscardModal
                         gameState={gameState}
