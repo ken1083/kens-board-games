@@ -642,7 +642,7 @@ function VariantRow({ variant, current, canEdit, onChange }) {
                     </span>
                 )}
                 {!isAuto && (
-                    <NumberStepper
+                    <NumberSlider
                         value={current}
                         min={variant.min}
                         max={variant.max}
@@ -678,16 +678,24 @@ function VariantRow({ variant, current, canEdit, onChange }) {
 }
 
 // ═══════════════════════════════════════════════════════════════════════════
-// NumberStepper - − value + 数字步进器 (用于 number 变体设置)
+// NumberSlider - 数字轴拖动条 (用于 number 变体设置)
+//   [min] ──○────── [max]  value
 // ═══════════════════════════════════════════════════════════════════════════
-function NumberStepper({ value, min, max, step = 1, onChange }) {
-    const clamp = (n) => Math.min(max, Math.max(min, n));
-    const btn = "px-2 py-1 text-sm font-bold text-neutral-700 dark:text-neutral-200 hover:bg-neutral-100 dark:hover:bg-neutral-700 disabled:opacity-40 disabled:cursor-not-allowed transition-colors";
+function NumberSlider({ value, min, max, step = 1, onChange }) {
     return (
-        <div className="inline-flex items-center rounded-lg border border-neutral-200 dark:border-neutral-700 overflow-hidden bg-neutral-50 dark:bg-neutral-800">
-            <button type="button" className={btn} disabled={value <= min} onClick={() => onChange(clamp(value - step))}>−</button>
-            <span className="px-2.5 py-1 text-sm font-bold tabular-nums text-center text-neutral-900 dark:text-neutral-100 min-w-[2.5ch]">{value}</span>
-            <button type="button" className={btn} disabled={value >= max} onClick={() => onChange(clamp(value + step))}>+</button>
+        <div className="flex items-center gap-2">
+            <span className="text-[10px] font-semibold text-neutral-400 dark:text-neutral-500 tabular-nums">{min}</span>
+            <input
+                type="range"
+                min={min}
+                max={max}
+                step={step}
+                value={value}
+                onChange={(e) => onChange(Number(e.target.value))}
+                className="w-24 accent-blue-600 cursor-pointer"
+            />
+            <span className="text-[10px] font-semibold text-neutral-400 dark:text-neutral-500 tabular-nums">{max}</span>
+            <span className="min-w-[2.5ch] text-center text-sm font-black tabular-nums text-blue-600 dark:text-blue-400">{value}</span>
         </div>
     );
 }
