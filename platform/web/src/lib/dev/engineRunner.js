@@ -49,3 +49,23 @@ export function replayScenario(engine, scenario, { ids, viewerId, seed }) {
   const filtered = frames.map(view);
   return { frames: filtered, finalState: filtered[filtered.length - 1] };
 }
+
+// ── Browser-only: lazily import a game's engine and run a scenario ──────────
+const ENGINES = import.meta.glob('../../../../../games/*/backend/engine.js');
+
+function engineLoaderFor(gameId) {
+  const folder = gameId.replace(/_/g, '-');
+  for (const [pathKey, loader] of Object.entries(ENGINES)) {
+    if (pathKey.includes(`/games/${folder}/`)) return loader;
+  }
+  return null;
+}
+
+/** Browser entry: lazy-load the engine, then replay. */
+export async function runScenario(gameId, scenario, ctx) {
+  const loader = engineLoaderFor(gameId);
+  if (!loader) throw new Error(`No engine found for game '${gameId}'`);
+  const mod = await loader();
+  const engine = mod.default || mod;
+  return replayScenario(engine, scenario, ctx);
+}
