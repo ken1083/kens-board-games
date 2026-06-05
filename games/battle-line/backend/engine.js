@@ -5,17 +5,17 @@ class BattleLineEngine {
     /**
      * Initialize the game state
      */
-    initializeGame(players, roomData) {
+    initializeGame(players, roomData, { rng = Math.random } = {}) {
         const mode = roomData?.settings?.mode || GAME_MODES.CLASSIC;
 
         // Create decks
         const troopDeck = getAllCards();
-        this.shuffle(troopDeck);
+        this.shuffle(troopDeck, rng);
 
         let tacticsDeck = [];
         if (mode === GAME_MODES.TACTICS) {
             tacticsDeck = Object.values(TACTICS_CARDS);
-            this.shuffle(tacticsDeck);
+            this.shuffle(tacticsDeck, rng);
         }
 
         // Deal cards
@@ -46,7 +46,7 @@ class BattleLineEngine {
         }));
 
         // Random starting player
-        const startingPlayerIndex = Math.floor(Math.random() * players.length);
+        const startingPlayerIndex = Math.floor(rng() * players.length);
 
         return {
             mode,
@@ -920,9 +920,9 @@ class BattleLineEngine {
         gameState.message = `游戏结束！${gameState.players[playerId].name} 获得了最终胜利！`;
     }
 
-    shuffle(array) {
+    shuffle(array, rng = Math.random) {
         for (let i = array.length - 1; i > 0; i--) {
-            const j = Math.floor(Math.random() * (i + 1));
+            const j = Math.floor(rng() * (i + 1));
             [array[i], array[j]] = [array[j], array[i]];
         }
     }
