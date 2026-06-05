@@ -545,6 +545,19 @@ function recordSteal(gameState, thiefId, victimId) {
     if (v) v.robberLost += 1;
 }
 
+/**
+ * Private reveal of a steal — only the thief and the victim learn which card
+ * moved. The public chat line stays vague ("偷取 1 张资源"). Returned as
+ * `privateMessages` so the server delivers each line to just its `playerIds`.
+ */
+function stealPrivateMessages(thief, victim, res) {
+    const tok = `{{${res.toLowerCase()}}}×1`;
+    return [
+        { playerIds: [thief.id], text: `{{robber}} 你偷到了 ${victim.name} 的 ${tok}` },
+        { playerIds: [victim.id], text: `{{robber}} ${thief.name} 偷走了你的 ${tok}` },
+    ];
+}
+
 function handleMoveRobber(gameState, current, payload, { rng }) {
     if (gameState.pendingSteal) return { error: ERRORS.WRONG_PHASE };
 
@@ -571,11 +584,15 @@ function handleMoveRobber(gameState, current, payload, { rng }) {
         return { success: true, chatMessages: messages };
     }
     if (candidates.length === 1) {
-        stealOneCard(current, candidates[0], rng);
+        const stolen = stealOneCard(current, candidates[0], rng);
         recordSteal(gameState, current.id, candidates[0].id);
         popPhaseOrMain(gameState);
         messages.push(`{{robber}} ${current.name} 从 ${candidates[0].name} 偷取 1 张资源`);
-        return { success: true, chatMessages: messages };
+        return {
+            success: true,
+            chatMessages: messages,
+            privateMessages: stealPrivateMessages(current, candidates[0], stolen),
+        };
     }
     gameState.pendingSteal = { candidates: candidates.map(c => c.id) };
     return { success: true, chatMessages: messages };
@@ -591,13 +608,14 @@ function handleStealFrom(gameState, current, payload, { rng }) {
     if (!victim || totalCards(victim.resources) === 0) {
         return { error: ERRORS.INVALID_STEAL_TARGET };
     }
-    stealOneCard(current, victim, rng);
+    const stolen = stealOneCard(current, victim, rng);
     recordSteal(gameState, current.id, victim.id);
     delete gameState.pendingSteal;
     popPhaseOrMain(gameState);
     return {
         success: true,
         chatMessages: [`{{robber}} ${current.name} 从 ${victim.name} 偷取 1 张资源`],
+        privateMessages: stealPrivateMessages(current, victim, stolen),
     };
 }
 
@@ -951,6 +969,9 @@ function handlePlayDevCard(gameState, current, payload, { rng }) {
 }
 
 function playKnight(gameState, current) {
+    // Leaving MAIN_PHASE invalidates any open offer (responders can't act in
+    // MOVE_ROBBER) — drop it so no stale trade lingers across the interrupt.
+    delete gameState.pendingTrade;
     // Push the source phase so MOVE_ROBBER returns here when done. If no legal
     // robber target exists (strict friendly robber), enterMoveRobber unwinds
     // this immediately — the card is still consumed.
@@ -976,6 +997,8 @@ function playRoadBuilding(gameState, current) {
             chatMessages: [`{{road}} ${current.name} 出了修路卡，但没有道路可放`],
         };
     }
+    // Leaving MAIN_PHASE invalidates any open offer — drop it (see playKnight).
+    delete gameState.pendingTrade;
     gameState.phaseStack = gameState.phaseStack || [];
     gameState.phaseStack.push(gameState.phase);
     gameState.phase = PHASES.ROAD_BUILDING;
@@ -1018,6 +1041,7 @@ function playMonopoly(gameState, current, payload) {
     if (!res || !RESOURCES[res]) return { error: ERRORS.INVALID_DEV_CARD_PLAY };
 
     let taken = 0;
+    const breakdown = [];   // per-victim "name n" for the public chat line
     for (const p of gameState.players) {
         if (p.id === current.id) continue;
         const n = p.resources[res] || 0;
@@ -1025,15 +1049,19 @@ function playMonopoly(gameState, current, payload) {
             p.resources[res] -= n;
             current.resources[res] += n;
             taken += n;
+            breakdown.push(`${p.name} ${n}`);
             const ve = econOf(gameState, p.id);
             if (ve) ve.monoLost += n;
         }
     }
     const me = econOf(gameState, current.id);
     if (me) me.monoGained += taken;
+    // Show who lost how much so the table can see the full picture, e.g.
+    // "独占 {{ore}}×6（Bob 4、Carol 2）". Empty when nobody had any.
+    const detail = breakdown.length ? `（${breakdown.join(', ')}）` : '';
     return {
         success: true,
-        chatMessages: [`{{robber}} ${current.name} 出了垄断卡，独占 {{${res.toLowerCase()}}}×${taken}`],
+        chatMessages: [`{{robber}} ${current.name} 出了垄断卡，独占 {{${res.toLowerCase()}}}×${taken}${detail}`],
     };
 }
 
@@ -1083,6 +1111,11 @@ function getBestPortRatio(state, player, giveRes) {
 }
 
 function handleTradeWithBank(gameState, current, payload) {
+    // One trade at a time: a player-trade offer must be sealed or cancelled
+    // before the bank/port is available.
+    if (gameState.pendingTrade) {
+        return { error: ERRORS.TRADE_IN_PROGRESS };
+    }
     const { give, want } = payload || {};
     if (!give || !want || !RESOURCES[give] || !RESOURCES[want]) {
         return { error: ERRORS.INVALID_BANK_TRADE };
@@ -1142,10 +1175,16 @@ function bagToTokens(bag) {
 }
 
 function handleProposeTrade(gameState, current, payload) {
+    // Only one negotiation at a time — finish or cancel the open offer first.
+    if (gameState.pendingTrade) {
+        return { error: ERRORS.TRADE_IN_PROGRESS };
+    }
     const { give, want, targetIds } = payload || {};
     if (!isValidResBag(give) || !isValidResBag(want)) {
         return { error: ERRORS.INVALID_TRADE };
     }
+    // Same resource on both sides is allowed (a wash trade) as long as the
+    // proposer actually holds the give cards — no overlap restriction.
     if (!hasAllResources(current, give)) {
         return { error: ERRORS.INSUFFICIENT_RESOURCES };
     }
@@ -1165,6 +1204,7 @@ function handleProposeTrade(gameState, current, payload) {
         give,
         want,
         targetIds: validTargets,   // null = broadcast to all opponents
+        responses: {},             // pid → 'accept' | 'reject' (live, until CONFIRM_TRADE)
     };
     const targetStr = validTargets
         ? validTargets.map(id => gameState.players.find(p => p.id === id)?.name).join(',')
@@ -1177,12 +1217,22 @@ function handleProposeTrade(gameState, current, payload) {
     };
 }
 
+/**
+ * Record a responder's accept/reject stance on the open offer. This does NOT
+ * execute the swap — the proposer seals it later via CONFIRM_TRADE. Responders
+ * may freely change their stance (accept↔reject) until then, mirroring live
+ * face-to-face haggling. Emits no chat line (only propose/confirm/cancel are
+ * logged) so toggling can't spam the log.
+ */
 function handleRespondTrade(gameState, responder, payload) {
     const trade = gameState.pendingTrade;
     if (!trade) return { error: ERRORS.TRADE_NOT_OPEN };
 
     const { response } = payload || {};
-    if (response !== 'accept' && response !== 'reject') {
+    // 'reconsider' = "我再想想": an explicit walk-back to a neutral stance that
+    // stays distinct from "never responded" (an absent entry). Only 'accept'
+    // makes the responder confirmable.
+    if (response !== 'accept' && response !== 'reject' && response !== 'reconsider') {
         return { error: ERRORS.INVALID_TRADE };
     }
     // Responder must NOT be the proposer.
@@ -1191,38 +1241,55 @@ function handleRespondTrade(gameState, responder, payload) {
     if (trade.targetIds && !trade.targetIds.includes(responder.id)) {
         return { error: ERRORS.NOT_A_TRADE_TARGET };
     }
-
-    if (response === 'reject') {
-        return {
-            success: true,
-            chatMessages: [`${responder.name} 拒绝了交易`],
-        };
+    // Can't accept what you can't afford (keeps the proposer's accepter list honest).
+    if (response === 'accept' && !hasAllResources(responder, trade.want)) {
+        return { error: ERRORS.INSUFFICIENT_RESOURCES };
     }
 
-    // accept: both sides must still have the goods.
-    const proposer = gameState.players.find(p => p.id === trade.proposerId);
-    if (!proposer) {
-        delete gameState.pendingTrade;
-        return { error: ERRORS.TRADE_NOT_OPEN };
+    if (!trade.responses) trade.responses = {};
+    trade.responses[responder.id] = response;
+    return { success: true };
+}
+
+/**
+ * Proposer seals the deal with one accepter. Re-validates both sides still hold
+ * the goods at confirm time (no escrow), then swaps and closes the offer.
+ */
+function handleConfirmTrade(gameState, current, payload) {
+    const trade = gameState.pendingTrade;
+    if (!trade) return { error: ERRORS.TRADE_NOT_OPEN };
+    if (trade.proposerId !== current.id) return { error: ERRORS.NOT_YOUR_TURN };
+
+    const partnerId = payload?.partnerId;
+    const partner = gameState.players.find(p => p.id === partnerId);
+    if (!partner || (trade.responses?.[partnerId] !== 'accept')) {
+        return { error: ERRORS.TRADE_PARTNER_NOT_READY };
     }
-    if (!hasAllResources(proposer, trade.give)) {
+
+    // Re-validate at confirm time — either side may have spent cards since.
+    if (!hasAllResources(current, trade.give)) {
+        // Proposer can no longer fund the offer → the whole offer is dead.
         delete gameState.pendingTrade;
         return { error: ERRORS.INSUFFICIENT_RESOURCES };
     }
-    if (!hasAllResources(responder, trade.want)) {
+    if (!hasAllResources(partner, trade.want)) {
+        // Only this partner fell short → keep the offer open for other accepters,
+        // but drop this partner's stale accept (badge reverts to pending).
+        delete trade.responses[partnerId];
         return { error: ERRORS.INSUFFICIENT_RESOURCES };
     }
-    transferBag(proposer, responder, trade.give);
-    transferBag(responder, proposer, trade.want);
-    const pe = econOf(gameState, proposer.id);
+
+    transferBag(current, partner, trade.give);
+    transferBag(partner, current, trade.want);
+    const pe = econOf(gameState, current.id);
     if (pe) { pe.tradeInCards += totalCards(trade.want); pe.tradeCount.player += 1; }
-    const re = econOf(gameState, responder.id);
+    const re = econOf(gameState, partner.id);
     if (re) { re.tradeInCards += totalCards(trade.give); re.tradeCount.player += 1; }
     delete gameState.pendingTrade;
     return {
         success: true,
         chatMessages: [
-            `${proposer.name} ↔ ${responder.name} 交易完成 (${bagToTokens(trade.give)} ↔ ${bagToTokens(trade.want)})`,
+            `${current.name} ↔ ${partner.name} 交易完成 (${bagToTokens(trade.give)} ↔ ${bagToTokens(trade.want)})`,
         ],
     };
 }
@@ -1529,6 +1596,9 @@ class CatanEngine {
         }
         if (action.type === ACTIONS.PROPOSE_TRADE) {
             return handleProposeTrade(gameState, current, action.payload);
+        }
+        if (action.type === ACTIONS.CONFIRM_TRADE) {
+            return handleConfirmTrade(gameState, current, action.payload);
         }
         if (action.type === ACTIONS.CANCEL_TRADE) {
             return handleCancelTrade(gameState, current);
