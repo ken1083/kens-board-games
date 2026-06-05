@@ -617,17 +617,19 @@ function VariantRow({ variant, current, playerCount, canEdit, onChange }) {
     let readonlyValue;
     if (variant.type === 'enum') {
         readonlyValue = variant.options.find(o => o.value === current)?.label ?? String(current);
-        editor = (
-            <select
-                value={current}
-                onChange={(e) => onChange(e.target.value)}
-                className={VARIANT_SELECT_CLASS}
-            >
-                {variant.options.map(o => (
-                    <option key={o.value} value={o.value}>{o.label}</option>
-                ))}
-            </select>
-        );
+        editor = variant.slider
+            ? <EnumSlider options={variant.options} value={current} onChange={onChange} />
+            : (
+                <select
+                    value={current}
+                    onChange={(e) => onChange(e.target.value)}
+                    className={VARIANT_SELECT_CLASS}
+                >
+                    {variant.options.map(o => (
+                        <option key={o.value} value={o.value}>{o.label}</option>
+                    ))}
+                </select>
+            );
     } else if (variant.type === 'number') {
         // Default state: null for nullable variants (engine resolves per player
         // count), else the static `default`. The slider always shows a concrete
@@ -684,6 +686,31 @@ function VariantRow({ variant, current, playerCount, canEdit, onChange }) {
                 </div>
             )}
         </>
+    );
+}
+
+// ═══════════════════════════════════════════════════════════════════════════
+// EnumSlider - 离散档位拖动条 (用于 slider:true 的 enum 变体，如回合时限)
+//   在预设选项间吸附滑动，显示当前档位标签
+// ═══════════════════════════════════════════════════════════════════════════
+function EnumSlider({ options, value, onChange }) {
+    let idx = options.findIndex(o => o.value === value);
+    if (idx < 0) idx = 0;
+    return (
+        <div className="flex items-center gap-2">
+            <input
+                type="range"
+                min={0}
+                max={options.length - 1}
+                step={1}
+                value={idx}
+                onChange={(e) => onChange(options[Number(e.target.value)].value)}
+                className="w-24 accent-blue-600 cursor-pointer"
+            />
+            <span className="min-w-[3.5rem] text-right text-sm font-black tabular-nums text-blue-600 dark:text-blue-400 whitespace-nowrap">
+                {options[idx].label}
+            </span>
+        </div>
     );
 }
 

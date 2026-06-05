@@ -90,6 +90,25 @@ export const CATAN_VARIANTS = [
             return null;
         },
     },
+    {
+        key: 'turnLimitSec',
+        type: 'enum',
+        slider: true,                 // discrete stepped slider, not a <select>
+        default: null,                // 无限制 = 关闭全部计时
+        options: [
+            { value: 30, label: '30 秒' },
+            { value: 60, label: '1 分钟' },
+            { value: 120, label: '2 分钟' },
+            { value: 300, label: '5 分钟' },
+            { value: 600, label: '10 分钟' },
+            { value: 900, label: '15 分钟' },
+            { value: null, label: '无限制' },
+        ],
+        label: '回合时限',
+        hint: 'Turn limit',
+        description: '每个待操作阶段的用时上限。超时自动执行该阶段默认操作（掷骰/弃牌/移动强盗/结束回合等），'
+            + '一次超时解决一个阶段。掷骰固定 15 秒，弃牌与金矿选牌固定 30 秒。无限制 = 关闭全部计时。',
+    },
 ];
 
 /** A fresh settings bag with every variant at its declared default. */
