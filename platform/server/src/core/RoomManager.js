@@ -301,6 +301,12 @@ class RoomManager {
                     if (typeof v !== 'boolean') return false;
                 } else if (def.type === 'enum') {
                     if (!def.options.some(o => o.value === v)) return false;
+                } else if (def.type === 'number') {
+                    if (v === null) {
+                        if (!def.auto) return false;          // null only when auto-capable
+                    } else if (!Number.isInteger(v) || v < def.min || v > def.max) {
+                        return false;
+                    }
                 }
                 validatedSub[def.key] = v;
             }

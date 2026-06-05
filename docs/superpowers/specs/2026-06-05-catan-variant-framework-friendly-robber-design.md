@@ -346,3 +346,35 @@ forced/predictable. `K = BALANCE_STRENGTH = 0.5`.
   reduction**. The automated test asserts balanced < 60% of random.
 - **Non-degenerate:** all totals keep positive weight from any history; lagging
   totals are boosted above saturated ones.
+
+---
+
+## Addendum — `number` variant type + discard limit & goal VP
+
+Extends the framework with a third schema type so numeric rule values are
+configurable. Turn time limit is deliberately **not** here — it needs a runtime
+timer subsystem and gets its own spec.
+
+### `number` type
+`{ key, type:'number', default, min, max, step:1, auto?, warn?, label, hint, description }`
+- Validated (both `validateVariantBag` and the RoomManager loop) as an integer in
+  `[min, max]`. If `auto` is set, the value may also be `null` (= "use engine
+  default"); `null` is illegal for non-auto entries.
+- `auto: { label, offValue }` — UI shows a 自动 toggle; turning it off seeds the
+  stepper with `offValue`.
+- `warn(value) → string | null` — UI-only advisory shown under the row; backend
+  ignores it.
+- UI (`Room.jsx`): a `NumberStepper` (− value +); auto entries pair it with a toggle.
+
+### Entries
+- `discardLimit` — `default 7, [5,20]`. `handleRollDice` reads
+  `settings.discardLimit ?? 7`; the rob-on-7 chat line prints the configured limit.
+- `goalVp` — `default null (auto), [5,20]`, `auto.offValue 10`. `checkVictory` reads
+  `settings.goalVp ?? getVpToWin(playerCount)`. `warn`: < 10 → "may end early",
+  > 15 → "may be hard to end".
+
+### Tests
+- `variants.test.js` — number range/integer/null-only-when-auto; `goalVp.warn`.
+- `RoomManager.catan.test.js` — number accept/reject incl. null gating.
+- `engine.ruleVariants.test.js` — discard fires at `hand > limit` (default 7 and
+  custom 9); victory at a fixed `goalVp` and at the auto player-count target.

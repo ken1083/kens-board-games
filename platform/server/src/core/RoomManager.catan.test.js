@@ -41,4 +41,23 @@ describe('RoomManager.updateSettings · catan variant schema', () => {
         const ok = rm.updateSettings('catan', 'ROOM', 'host', { catan: { friendlyRobber: 'yes' } });
         expect(ok).toBe(false);
     });
+
+    it('accepts an in-range number variant (discardLimit)', () => {
+        const ok = rm.updateSettings('catan', 'ROOM', 'host', { catan: { discardLimit: 10 } });
+        expect(ok).toBe(true);
+        expect(rm.rooms.get('catan:ROOM').settings.catan.discardLimit).toBe(10);
+    });
+
+    it('rejects an out-of-range / non-integer number variant', () => {
+        expect(rm.updateSettings('catan', 'ROOM', 'host', { catan: { discardLimit: 21 } })).toBe(false);
+        expect(rm.updateSettings('catan', 'ROOM', 'host', { catan: { discardLimit: 6.5 } })).toBe(false);
+    });
+
+    it('accepts null for an auto-capable number variant (goalVp), rejects it otherwise', () => {
+        expect(rm.updateSettings('catan', 'ROOM', 'host', { catan: { goalVp: null } })).toBe(true);
+        expect(rm.rooms.get('catan:ROOM').settings.catan.goalVp).toBeNull();
+        expect(rm.updateSettings('catan', 'ROOM', 'host', { catan: { goalVp: 12 } })).toBe(true);
+        expect(rm.rooms.get('catan:ROOM').settings.catan.goalVp).toBe(12);
+        expect(rm.updateSettings('catan', 'ROOM', 'host', { catan: { discardLimit: null } })).toBe(false);
+    });
 });

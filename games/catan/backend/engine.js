@@ -423,15 +423,16 @@ function handleRollDice(gameState, current, { rng }) {
     const messages = [`{{dice}} ${current.name} 掷出 ${total} (${d1}+${d2})`];
 
     if (total === 7) {
+        const limit = gameState.settings?.discardLimit ?? 7;
         const pending = {};
         for (const p of gameState.players) {
             const hand = totalCards(p.resources);
-            if (hand > 7) pending[p.id] = Math.floor(hand / 2);
+            if (hand > limit) pending[p.id] = Math.floor(hand / 2);
         }
         if (Object.keys(pending).length > 0) {
             gameState.pendingDiscards = pending;
             gameState.phase = PHASES.WAIT_DISCARD;
-            messages.push('{{robber}} 强盗! 手牌过 7 的玩家必须弃 ⌊一半⌋');
+            messages.push(`{{robber}} 强盗! 手牌过 ${limit} 的玩家必须弃 ⌊一半⌋`);
         } else {
             messages.push('{{robber}} 强盗!');
             messages.push(...enterMoveRobber(gameState, current));
@@ -726,7 +727,9 @@ function computeFinalStats(gameState) {
  * Returns the closing chat message, or null if no victory.
  */
 function checkVictory(gameState, player) {
-    const target = getVpToWin(gameState.players.length);
+    // goalVp variant: a fixed host-set target overrides the player-count default;
+    // null (auto) falls back to getVpToWin.
+    const target = gameState.settings?.goalVp ?? getVpToWin(gameState.players.length);
     if (effectiveScore(player) < target) return null;
     gameState.phase = PHASES.END_GAME;
     gameState.winnerId = player.id;

@@ -8,8 +8,12 @@
 // it, and the room UI auto-renders a row + help popover per entry.
 //
 // type:
-//   'boolean' → rendered as 开启/关闭; value must be a boolean.
+//   'boolean' → rendered as a toggle; value must be a boolean.
 //   'enum'    → rendered as a <select>; value must equal one of options[].value.
+//   'number'  → rendered as a stepper; value must be an integer in [min, max].
+//               If `auto` is set, value may also be null (= "auto / engine
+//               default"), shown as a 自动 toggle. An optional `warn(value)`
+//               returns a UI-only advisory string (or null) — backend ignores it.
 // ─────────────────────────────────────────────────────────────────────────
 
 export const CATAN_VARIANTS = [
@@ -52,6 +56,35 @@ export const CATAN_VARIANTS = [
         description: '加权骰子：每次掷骰偏向"出得偏少"的点数，使整局点数分布更接近理论钟形曲线，'
             + '减少运气波动。不使用牌堆，下一次结果仍不可预测。',
     },
+    {
+        key: 'discardLimit',
+        type: 'number',
+        default: 7,
+        min: 5,
+        max: 20,
+        step: 1,
+        label: '弃牌上限',
+        hint: 'Discard limit',
+        description: '掷出 7 时，手牌超过此上限的玩家弃掉 ⌊一半⌋（官方默认 7）。',
+    },
+    {
+        key: 'goalVp',
+        type: 'number',
+        default: null,
+        min: 5,
+        max: 20,
+        step: 1,
+        auto: { label: '自动', offValue: 10 },
+        label: '胜利点',
+        hint: 'Goal VP',
+        description: '获胜所需胜利点。自动 = 按人数（2 人 15、3-4 人 10）；也可固定为 5–20。',
+        warn: (v) => {
+            if (v == null) return null;
+            if (v < 10) return '胜利点偏低，对局可能很快结束';
+            if (v > 15) return '胜利点偏高，对局可能较难结束';
+            return null;
+        },
+    },
 ];
 
 /** A fresh settings bag with every variant at its declared default. */
@@ -77,6 +110,14 @@ export function validateVariantBag(bag) {
             if (typeof value !== 'boolean') return null;
         } else if (def.type === 'enum') {
             if (!def.options.some(o => o.value === value)) return null;
+        } else if (def.type === 'number') {
+            if (value === null) {
+                if (!def.auto) return null;          // null only legal when auto-capable
+            } else if (
+                !Number.isInteger(value) || value < def.min || value > def.max
+            ) {
+                return null;
+            }
         }
         out[def.key] = value;
     }

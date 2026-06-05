@@ -627,20 +627,68 @@ function VariantRow({ variant, current, canEdit, onChange }) {
                 ))}
             </select>
         );
+    } else if (variant.type === 'number') {
+        const isAuto = current == null;
+        readonlyValue = isAuto ? (variant.auto?.label ?? '自动') : String(current);
+        editor = (
+            <div className="flex items-center gap-2">
+                {variant.auto && (
+                    <span className="flex items-center gap-1 text-[11px] font-semibold text-neutral-500 dark:text-neutral-400">
+                        {variant.auto.label}
+                        <Toggle
+                            checked={isAuto}
+                            onChange={(on) => onChange(on ? null : (variant.auto.offValue ?? variant.min))}
+                        />
+                    </span>
+                )}
+                {!isAuto && (
+                    <NumberStepper
+                        value={current}
+                        min={variant.min}
+                        max={variant.max}
+                        step={variant.step ?? 1}
+                        onChange={onChange}
+                    />
+                )}
+            </div>
+        );
     } else {
         // boolean → sliding toggle
         readonlyValue = current ? '开启' : '关闭';
         editor = <Toggle checked={!!current} onChange={onChange} />;
     }
+    const warnMsg = variant.warn ? variant.warn(current) : null;
     return (
-        <SettingRow
-            label={variant.label}
-            hint={variant.hint}
-            help={variant.description}
-            value={readonlyValue}
-            canEdit={canEdit}
-            editor={editor}
-        />
+        <>
+            <SettingRow
+                label={variant.label}
+                hint={variant.hint}
+                help={variant.description}
+                value={readonlyValue}
+                canEdit={canEdit}
+                editor={editor}
+            />
+            {warnMsg && (
+                <div className="px-4 pb-2 -mt-1.5 text-[11px] font-semibold text-amber-600 dark:text-amber-400">
+                    ⚠️ {warnMsg}
+                </div>
+            )}
+        </>
+    );
+}
+
+// ═══════════════════════════════════════════════════════════════════════════
+// NumberStepper - − value + 数字步进器 (用于 number 变体设置)
+// ═══════════════════════════════════════════════════════════════════════════
+function NumberStepper({ value, min, max, step = 1, onChange }) {
+    const clamp = (n) => Math.min(max, Math.max(min, n));
+    const btn = "px-2 py-1 text-sm font-bold text-neutral-700 dark:text-neutral-200 hover:bg-neutral-100 dark:hover:bg-neutral-700 disabled:opacity-40 disabled:cursor-not-allowed transition-colors";
+    return (
+        <div className="inline-flex items-center rounded-lg border border-neutral-200 dark:border-neutral-700 overflow-hidden bg-neutral-50 dark:bg-neutral-800">
+            <button type="button" className={btn} disabled={value <= min} onClick={() => onChange(clamp(value - step))}>−</button>
+            <span className="px-2.5 py-1 text-sm font-bold tabular-nums text-center text-neutral-900 dark:text-neutral-100 min-w-[2.5ch]">{value}</span>
+            <button type="button" className={btn} disabled={value >= max} onClick={() => onChange(clamp(value + step))}>+</button>
+        </div>
     );
 }
 

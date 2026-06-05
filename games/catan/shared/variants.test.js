@@ -8,7 +8,7 @@ describe('CATAN_VARIANTS table', () => {
     it('every entry has the required descriptor fields', () => {
         for (const v of CATAN_VARIANTS) {
             expect(typeof v.key).toBe('string');
-            expect(['boolean', 'enum']).toContain(v.type);
+            expect(['boolean', 'enum', 'number']).toContain(v.type);
             expect(v).toHaveProperty('default');
             expect(typeof v.label).toBe('string');
             expect(typeof v.description).toBe('string');
@@ -17,6 +17,20 @@ describe('CATAN_VARIANTS table', () => {
                 expect(v.options.length).toBeGreaterThan(0);
                 // default must be one of the option values
                 expect(v.options.some(o => o.value === v.default)).toBe(true);
+            }
+            if (v.type === 'number') {
+                expect(typeof v.min).toBe('number');
+                expect(typeof v.max).toBe('number');
+                expect(v.min).toBeLessThanOrEqual(v.max);
+                // default is either null (only when auto) or an in-range integer
+                if (v.default === null) {
+                    expect(v.auto).toBeTruthy();
+                } else {
+                    expect(Number.isInteger(v.default)).toBe(true);
+                    expect(v.default).toBeGreaterThanOrEqual(v.min);
+                    expect(v.default).toBeLessThanOrEqual(v.max);
+                }
+                if (v.warn) expect(typeof v.warn).toBe('function');
             }
         }
     });
@@ -29,6 +43,8 @@ describe('defaultVariants()', () => {
             redTokensNotAdjacent: true,
             friendlyRobber: true,
             balancedDice: false,
+            discardLimit: 7,
+            goalVp: null,
         });
     });
 
@@ -63,5 +79,49 @@ describe('validateVariantBag()', () => {
 
     it('returns an empty object for an empty bag', () => {
         expect(validateVariantBag({})).toEqual({});
+    });
+
+    // ── number type ──────────────────────────────────────────────────────
+    it('accepts an in-range integer for a number key', () => {
+        expect(validateVariantBag({ discardLimit: 10 })).toEqual({ discardLimit: 10 });
+        expect(validateVariantBag({ discardLimit: 5 })).toEqual({ discardLimit: 5 });
+        expect(validateVariantBag({ discardLimit: 20 })).toEqual({ discardLimit: 20 });
+    });
+
+    it('returns null on an out-of-range number', () => {
+        expect(validateVariantBag({ discardLimit: 4 })).toBeNull();
+        expect(validateVariantBag({ discardLimit: 21 })).toBeNull();
+    });
+
+    it('returns null on a non-integer / non-number for a number key', () => {
+        expect(validateVariantBag({ discardLimit: 7.5 })).toBeNull();
+        expect(validateVariantBag({ discardLimit: '7' })).toBeNull();
+    });
+
+    it('accepts null for a number key only when the entry is auto-capable', () => {
+        expect(validateVariantBag({ goalVp: null })).toEqual({ goalVp: null });
+        expect(validateVariantBag({ goalVp: 12 })).toEqual({ goalVp: 12 });
+        // discardLimit is NOT auto-capable → null is illegal
+        expect(validateVariantBag({ discardLimit: null })).toBeNull();
+    });
+
+    it('enforces range on an auto-capable number too', () => {
+        expect(validateVariantBag({ goalVp: 4 })).toBeNull();
+        expect(validateVariantBag({ goalVp: 21 })).toBeNull();
+    });
+});
+
+describe('goalVp warn()', () => {
+    const goalVp = CATAN_VARIANTS.find(v => v.key === 'goalVp');
+    it('warns when the target is below 10', () => {
+        expect(goalVp.warn(8)).toBeTruthy();
+    });
+    it('warns when the target is above 15', () => {
+        expect(goalVp.warn(18)).toBeTruthy();
+    });
+    it('is silent for a moderate target and for auto (null)', () => {
+        expect(goalVp.warn(10)).toBeNull();
+        expect(goalVp.warn(15)).toBeNull();
+        expect(goalVp.warn(null)).toBeNull();
     });
 });
