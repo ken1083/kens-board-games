@@ -515,6 +515,7 @@ export default function Room() {
                                 key={v.key}
                                 variant={v}
                                 current={room.settings?.[gameId]?.[v.key] ?? v.default}
+                                playerCount={room.settings?.maxPlayers ?? gameDef?.gamePlay?.maxPlayers ?? 4}
                                 canEdit={isMeHost && room.status === 'lobby'}
                                 onChange={(value) => changeSetting(gameId, { [v.key]: value })}
                             />
@@ -611,7 +612,7 @@ function Toggle({ checked, onChange }) {
 //   enum    → <select> 选项；boolean → 开启/关闭 下拉
 //   每行带一个 "?" 帮助图标，点击展开 description 说明
 // ═══════════════════════════════════════════════════════════════════════════
-function VariantRow({ variant, current, canEdit, onChange }) {
+function VariantRow({ variant, current, playerCount, canEdit, onChange }) {
     let editor;
     let readonlyValue;
     if (variant.type === 'enum') {
@@ -628,28 +629,37 @@ function VariantRow({ variant, current, canEdit, onChange }) {
             </select>
         );
     } else if (variant.type === 'number') {
-        const isAuto = current == null;
-        readonlyValue = isAuto ? (variant.auto?.label ?? '自动') : String(current);
+        // Default state: null for nullable variants (engine resolves per player
+        // count), else the static `default`. The slider always shows a concrete
+        // number; the "默认" button snaps back to default.
+        const defaultTarget = variant.nullable ? null : variant.default;
+        const resolvedDefault = variant.resolveDefault
+            ? variant.resolveDefault(playerCount)
+            : variant.default;
+        const displayValue = current != null ? current : resolvedDefault;
+        const atDefault = current === defaultTarget;
+        readonlyValue = `${displayValue}${atDefault ? ' (默认)' : ''}`;
         editor = (
             <div className="flex items-center gap-2">
-                {variant.auto && (
-                    <span className="flex items-center gap-1 text-[11px] font-semibold text-neutral-500 dark:text-neutral-400">
-                        {variant.auto.label}
-                        <Toggle
-                            checked={isAuto}
-                            onChange={(on) => onChange(on ? null : (variant.auto.offValue ?? variant.min))}
-                        />
-                    </span>
-                )}
-                {!isAuto && (
-                    <NumberSlider
-                        value={current}
-                        min={variant.min}
-                        max={variant.max}
-                        step={variant.step ?? 1}
-                        onChange={onChange}
-                    />
-                )}
+                <button
+                    type="button"
+                    onClick={() => onChange(defaultTarget)}
+                    className={cn(
+                        "px-2 py-0.5 rounded-md text-[11px] font-bold border transition-colors",
+                        atDefault
+                            ? "bg-blue-600 text-white border-blue-600"
+                            : "bg-neutral-50 dark:bg-neutral-800 text-neutral-500 dark:text-neutral-400 border-neutral-200 dark:border-neutral-700 hover:border-blue-400 hover:text-blue-500"
+                    )}
+                >
+                    默认
+                </button>
+                <NumberSlider
+                    value={displayValue}
+                    min={variant.min}
+                    max={variant.max}
+                    step={variant.step ?? 1}
+                    onChange={onChange}
+                />
             </div>
         );
     } else {

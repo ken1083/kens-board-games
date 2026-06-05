@@ -10,11 +10,15 @@
 // type:
 //   'boolean' → rendered as a toggle; value must be a boolean.
 //   'enum'    → rendered as a <select>; value must equal one of options[].value.
-//   'number'  → rendered as a stepper; value must be an integer in [min, max].
-//               If `auto` is set, value may also be null (= "auto / engine
-//               default"), shown as a 自动 toggle. An optional `warn(value)`
-//               returns a UI-only advisory string (or null) — backend ignores it.
+//   'number'  → rendered as a draggable slider; value must be an integer in
+//               [min, max]. If `nullable` is set, the value may also be null
+//               (= "use the engine default"); `resolveDefault(playerCount)` then
+//               supplies the concrete number to DISPLAY. A "默认" button snaps the
+//               value back to its default. An optional `warn(value)` returns a
+//               UI-only advisory string (or null) — backend ignores it.
 // ─────────────────────────────────────────────────────────────────────────
+
+import { getVpToWin } from './constants.js';
 
 export const CATAN_VARIANTS = [
     {
@@ -74,10 +78,11 @@ export const CATAN_VARIANTS = [
         min: 5,
         max: 20,
         step: 1,
-        auto: { label: '自动', offValue: 10 },
+        nullable: true,                                  // null = 默认 (per player count)
+        resolveDefault: (playerCount) => getVpToWin(playerCount),
         label: '胜利点',
         hint: 'Goal VP',
-        description: '获胜所需胜利点。自动 = 按人数（2 人 15、3-4 人 10）；也可固定为 5–20。',
+        description: '获胜所需胜利点。默认按人数（2 人 15、3-4 人 10）；也可固定为 5–20。',
         warn: (v) => {
             if (v == null) return null;
             if (v < 10) return '胜利点偏低，对局可能很快结束';
@@ -112,7 +117,7 @@ export function validateVariantBag(bag) {
             if (!def.options.some(o => o.value === value)) return null;
         } else if (def.type === 'number') {
             if (value === null) {
-                if (!def.auto) return null;          // null only legal when auto-capable
+                if (!def.nullable) return null;      // null only legal when nullable
             } else if (
                 !Number.isInteger(value) || value < def.min || value > def.max
             ) {

@@ -303,7 +303,7 @@ class RoomManager {
                     if (!def.options.some(o => o.value === v)) return false;
                 } else if (def.type === 'number') {
                     if (v === null) {
-                        if (!def.auto) return false;          // null only when auto-capable
+                        if (!def.nullable) return false;      // null only when nullable
                     } else if (!Number.isInteger(v) || v < def.min || v > def.max) {
                         return false;
                     }

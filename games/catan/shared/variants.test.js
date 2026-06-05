@@ -22,9 +22,9 @@ describe('CATAN_VARIANTS table', () => {
                 expect(typeof v.min).toBe('number');
                 expect(typeof v.max).toBe('number');
                 expect(v.min).toBeLessThanOrEqual(v.max);
-                // default is either null (only when auto) or an in-range integer
+                // default is either null (only when nullable) or an in-range integer
                 if (v.default === null) {
-                    expect(v.auto).toBeTruthy();
+                    expect(v.nullable).toBeTruthy();
                 } else {
                     expect(Number.isInteger(v.default)).toBe(true);
                     expect(v.default).toBeGreaterThanOrEqual(v.min);
@@ -119,9 +119,18 @@ describe('goalVp warn()', () => {
     it('warns when the target is above 15', () => {
         expect(goalVp.warn(18)).toBeTruthy();
     });
-    it('is silent for a moderate target and for auto (null)', () => {
+    it('is silent for a moderate target and for default (null)', () => {
         expect(goalVp.warn(10)).toBeNull();
         expect(goalVp.warn(15)).toBeNull();
         expect(goalVp.warn(null)).toBeNull();
+    });
+});
+
+describe('goalVp resolveDefault()', () => {
+    const goalVp = CATAN_VARIANTS.find(v => v.key === 'goalVp');
+    it('resolves to the player-count default (2p = 15, 3-4p = 10)', () => {
+        expect(goalVp.resolveDefault(2)).toBe(15);
+        expect(goalVp.resolveDefault(3)).toBe(10);
+        expect(goalVp.resolveDefault(4)).toBe(10);
     });
 });

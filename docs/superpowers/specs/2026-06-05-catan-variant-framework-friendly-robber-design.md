@@ -356,21 +356,23 @@ configurable. Turn time limit is deliberately **not** here — it needs a runtim
 timer subsystem and gets its own spec.
 
 ### `number` type
-`{ key, type:'number', default, min, max, step:1, auto?, warn?, label, hint, description }`
+`{ key, type:'number', default, min, max, step:1, nullable?, resolveDefault?, warn?, label, hint, description }`
 - Validated (both `validateVariantBag` and the RoomManager loop) as an integer in
-  `[min, max]`. If `auto` is set, the value may also be `null` (= "use engine
-  default"); `null` is illegal for non-auto entries.
-- `auto: { label, offValue }` — UI shows a 自动 toggle; turning it off seeds the
-  stepper with `offValue`.
+  `[min, max]`. If `nullable` is set, the value may also be `null` (= "use engine
+  default"); `null` is illegal otherwise.
+- `resolveDefault(playerCount) → number` — for nullable entries, the concrete number
+  the UI DISPLAYS while the stored value is `null` (e.g. goalVp → `getVpToWin`).
 - `warn(value) → string | null` — UI-only advisory shown under the row; backend
   ignores it.
-- UI (`Room.jsx`): a `NumberStepper` (− value +); auto entries pair it with a toggle.
+- UI (`Room.jsx`): a draggable `NumberSlider` (always visible) plus a **默认** button
+  that snaps the value to its default (`null` for nullable entries, else `default`).
 
 ### Entries
 - `discardLimit` — `default 7, [5,20]`. `handleRollDice` reads
   `settings.discardLimit ?? 7`; the rob-on-7 chat line prints the configured limit.
-- `goalVp` — `default null (auto), [5,20]`, `auto.offValue 10`. `checkVictory` reads
-  `settings.goalVp ?? getVpToWin(playerCount)`. `warn`: < 10 → "may end early",
+- `goalVp` — `default null, [5,20]`, `nullable`, `resolveDefault = getVpToWin`.
+  `checkVictory` reads `settings.goalVp ?? getVpToWin(playerCount)`. The 默认 button
+  stores `null` (displays 15 for 2p / 10 for 3-4p). `warn`: < 10 → "may end early",
   > 15 → "may be hard to end".
 
 ### Tests
