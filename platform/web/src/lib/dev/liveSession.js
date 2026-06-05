@@ -83,15 +83,19 @@ export async function startLiveSession(scenario, { hostPlayerId, seed, speed = 7
   // Seed (replay-derived; real ids already in place).
   if (scenario.seed?.replay || scenario.seed?.state) {
     const ids = assignIds(seatCount, { mode: 'live', myId: hostPlayerId, botIds: bots.map((b) => b.botId) });
-    const { finalState: seeded } = await runScenario(scenario.gameId, scenario, { ids, viewerId: hostPlayerId, seed });
+    // redact:false — this becomes the server's AUTHORITATIVE gameState; the server
+    // redacts per player on broadcast. A redacted seed would strip devDeck / zero
+    // opponent resources and corrupt live play.
+    const { finalState: seeded } = await runScenario(scenario.gameId, scenario, { ids, viewerId: hostPlayerId, seed, redact: false });
     const echo = waitFor(socket, 'GAME_STATE_UPDATED', 3000);
     socket.emit('DEV_SEED_STATE', { roomId, gameType: scenario.gameId, gameState: seeded });
     finalState = await echo;
   }
 
-  // Wire bot reactors after seeding.
-  for (const b of bots) {
-    const script = scenario.bots?.[bots.indexOf(b) + 1] || {};
+  // Wire bot reactors after seeding. Bot i (0-based) occupies seat i+1.
+  for (let i = 0; i < bots.length; i++) {
+    const b = bots[i];
+    const script = scenario.bots?.[i + 1] || {};
     const reactor = makeReactor(b.sock, b.botId, scenario.presets, script, speed);
     b.reactor = reactor;
     b.sock.on('GAME_STATE_UPDATED', (s) => reactor.onState(s));

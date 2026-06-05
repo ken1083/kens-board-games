@@ -27,6 +27,17 @@ describe('replayScenario', () => {
     expect(finalState.winner).toBe('p1');
   });
 
+  it('redact:false returns the unredacted state (live seed); default redacts the opponent', () => {
+    const scenario = { id: 'redact', seats, seed: { rngSeed: 3, replay: { settings: { mode: 'TACTICS' }, actions: [] } } };
+    const redacted = replayScenario(battleLine, scenario, { ids, viewerId: 'p1' }).finalState;        // default redact:true
+    const raw = replayScenario(battleLine, scenario, { ids, viewerId: 'p1', redact: false }).finalState;
+    // Unredacted: opponent (p2) holds real troop cards.
+    expect(raw.players.p2.hand.length).toBe(7);
+    expect(raw.players.p2.hand[0]).toHaveProperty('suit');
+    // Redaction actually changes the opponent's view, so the two differ.
+    expect(JSON.stringify(redacted.players.p2.hand)).not.toEqual(JSON.stringify(raw.players.p2.hand));
+  });
+
   it('throws with scenario context when seed has neither replay nor state', () => {
     const scenario = { id: 'bad', seats, seed: {} };
     expect(() => replayScenario(battleLine, scenario, { ids, viewerId: 'p1' }))
