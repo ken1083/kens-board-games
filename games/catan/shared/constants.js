@@ -87,7 +87,7 @@ export const PHASE_ACTIONS = {
     [PHASES.MAIN_PHASE]: [
         'BUILD_ROAD', 'BUILD_SETTLEMENT', 'BUILD_CITY',
         'BUY_DEV_CARD', 'PLAY_DEV_CARD',
-        'PROPOSE_TRADE', 'RESPOND_TRADE', 'CANCEL_TRADE', 'TRADE_WITH_BANK',
+        'PROPOSE_TRADE', 'RESPOND_TRADE', 'CONFIRM_TRADE', 'CANCEL_TRADE', 'TRADE_WITH_BANK',
         'PICK_GOLD_RESOURCE',
         'END_TURN'
     ],
@@ -115,7 +115,8 @@ export const ACTIONS = {
     BUY_DEV_CARD: 'BUY_DEV_CARD',
     PLAY_DEV_CARD: 'PLAY_DEV_CARD',
     PROPOSE_TRADE: 'PROPOSE_TRADE',
-    RESPOND_TRADE: 'RESPOND_TRADE',
+    RESPOND_TRADE: 'RESPOND_TRADE',         // responder records accept/reject (may change before deal)
+    CONFIRM_TRADE: 'CONFIRM_TRADE',         // proposer seals the deal with one accepter
     TRADE_WITH_BANK: 'TRADE_WITH_BANK',     // 即港口或4:1的兑换
     CANCEL_TRADE: 'CANCEL_TRADE',           // proposer aborts open pendingTrade
     PICK_GOLD_RESOURCE: 'PICK_GOLD_RESOURCE', // Fog Island: resolve a pending gold pick
@@ -160,6 +161,8 @@ export const ERRORS = {
     INVALID_BANK_TRADE: 'INVALID_BANK_TRADE',
     TRADE_NOT_OPEN: 'TRADE_NOT_OPEN',
     NOT_A_TRADE_TARGET: 'NOT_A_TRADE_TARGET',
+    TRADE_PARTNER_NOT_READY: 'TRADE_PARTNER_NOT_READY',  // CONFIRM_TRADE on a player who hasn't accepted
+    TRADE_IN_PROGRESS: 'TRADE_IN_PROGRESS',              // another trade is open — only one at a time
     NO_PENDING_GOLD: 'NO_PENDING_GOLD',
     INVALID_GOLD_PICK: 'INVALID_GOLD_PICK',
     GOLD_PICK_PENDING: 'GOLD_PICK_PENDING',

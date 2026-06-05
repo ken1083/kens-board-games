@@ -308,7 +308,7 @@ describe('Catan wire · TRADE_WITH_BANK + PROPOSE/RESPOND/CANCEL', () => {
         expect(me.bankRates.WOOD).toBe(2);
     });
 
-    it('PROPOSE_TRADE → RESPOND_TRADE accept swaps both sides; pendingTrade clears', async () => {
+    it('PROPOSE_TRADE → RESPOND accept (records) → CONFIRM_TRADE swaps both sides; pendingTrade clears', async () => {
         const { clients, roomId } = await startCatan(['p0', 'p1'], ['Alice', 'Bob']);
         const state = stateOf(roomId);
         jumpToMainPhase(state, 0);
@@ -323,11 +323,17 @@ describe('Catan wire · TRADE_WITH_BANK + PROPOSE/RESPOND/CANCEL', () => {
         expect(s.pendingTrade).toBeDefined();
         expect(s.pendingTrade.proposerId).toBe('p0');
 
-        // p1 accepts. We need p0's view so p0's resources aren't redacted.
-        const p0Update = waitFor(clients[0], 'GAME_STATE_UPDATED', 3000);
+        // p1 accepts → status is recorded but NO swap yet. Watch p0's view.
+        const p0AfterAccept = waitFor(clients[0], 'GAME_STATE_UPDATED', 3000);
         clients[1].emit('GAME_ACTION', { type: 'RESPOND_TRADE', payload: { response: 'accept' } });
-        s = await p0Update;
-        const p0 = s.players.find(p => p.id === 'p0');
+        s = await p0AfterAccept;
+        expect(s.pendingTrade.responses.p1).toBe('accept');
+        let p0 = s.players.find(p => p.id === 'p0');
+        expect(p0.resources.WOOD).toBe(2);   // unchanged — not sealed yet
+
+        // p0 confirms with p1 → swap happens, offer clears.
+        s = await actAndWait(clients[0], { type: 'CONFIRM_TRADE', payload: { partnerId: 'p1' } });
+        p0 = s.players.find(p => p.id === 'p0');
         expect(p0.resources.WOOD).toBe(0);
         expect(p0.resources.BRICK).toBe(1);
         expect(s.pendingTrade).toBeUndefined();

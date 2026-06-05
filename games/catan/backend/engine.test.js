@@ -1271,22 +1271,188 @@ describe('Phase 8 · PROPOSE / RESPOND / CANCEL', () => {
         expect(res.error).toBe(ERRORS.INVALID_TRADE);
     });
 
-    it('RESPOND_TRADE accept: swaps resources, clears pendingTrade', () => {
+    it('PROPOSE_TRADE allows the same resource on both sides (wash trade)', () => {
+        const s = mainPhaseState();
+        s.players[0].resources = { WOOD: 1, BRICK: 0, SHEEP: 0, WHEAT: 0, ORE: 0 };
+        const res = engine.processAction(s, 'p0', {
+            type: ACTIONS.PROPOSE_TRADE,
+            payload: { give: { WOOD: 1 }, want: { WOOD: 1 } },
+        });
+        expect(res.success).toBe(true);
+        expect(s.pendingTrade).toBeDefined();
+    });
+
+    it('PROPOSE_TRADE while an offer is already open → TRADE_IN_PROGRESS', () => {
+        const s = mainPhaseState();
+        s.players[0].resources = { WOOD: 2, BRICK: 0, SHEEP: 0, WHEAT: 0, ORE: 0 };
+        s.pendingTrade = { proposerId: 'p0', give: { WOOD: 1 }, want: { ORE: 1 }, targetIds: null, responses: {} };
+        const res = engine.processAction(s, 'p0', {
+            type: ACTIONS.PROPOSE_TRADE,
+            payload: { give: { WOOD: 1 }, want: { BRICK: 1 } },
+        });
+        expect(res.error).toBe(ERRORS.TRADE_IN_PROGRESS);
+    });
+
+    it('TRADE_WITH_BANK while an offer is open → TRADE_IN_PROGRESS', () => {
+        const s = mainPhaseState();
+        s.players[0].resources = { WOOD: 4, BRICK: 0, SHEEP: 0, WHEAT: 0, ORE: 0 };
+        s.pendingTrade = { proposerId: 'p0', give: { WOOD: 1 }, want: { ORE: 1 }, targetIds: null, responses: {} };
+        const res = engine.processAction(s, 'p0', {
+            type: ACTIONS.TRADE_WITH_BANK, payload: { give: 'WOOD', want: 'BRICK' },
+        });
+        expect(res.error).toBe(ERRORS.TRADE_IN_PROGRESS);
+    });
+
+    it('RESPOND_TRADE accept records status WITHOUT swapping', () => {
         const s = mainPhaseState();
         s.players[0].resources = { WOOD: 1, BRICK: 0, SHEEP: 0, WHEAT: 0, ORE: 0 };
         s.players[1].resources = { WOOD: 0, BRICK: 0, SHEEP: 0, WHEAT: 0, ORE: 2 };
         s.pendingTrade = {
-            proposerId: 'p0',
-            give: { WOOD: 1 },
-            want: { ORE: 2 },
-            targetIds: ['p1'],
+            proposerId: 'p0', give: { WOOD: 1 }, want: { ORE: 2 },
+            targetIds: ['p1'], responses: {},
         };
         const res = engine.processAction(s, 'p1', {
             type: ACTIONS.RESPOND_TRADE, payload: { response: 'accept' },
         });
         expect(res.success).toBe(true);
+        // No resources moved; offer stays open with the recorded stance.
+        expect(s.players[0].resources).toMatchObject({ WOOD: 1, ORE: 0 });
+        expect(s.players[1].resources).toMatchObject({ WOOD: 0, ORE: 2 });
+        expect(s.pendingTrade.responses).toEqual({ p1: 'accept' });
+    });
+
+    it('responder may change stance (accept → reject) before confirm', () => {
+        const s = mainPhaseState();
+        s.players[1].resources = { WOOD: 0, BRICK: 0, SHEEP: 0, WHEAT: 0, ORE: 2 };
+        s.pendingTrade = {
+            proposerId: 'p0', give: { WOOD: 1 }, want: { ORE: 2 },
+            targetIds: ['p1'], responses: {},
+        };
+        engine.processAction(s, 'p1', { type: ACTIONS.RESPOND_TRADE, payload: { response: 'accept' } });
+        engine.processAction(s, 'p1', { type: ACTIONS.RESPOND_TRADE, payload: { response: 'reject' } });
+        expect(s.pendingTrade.responses).toEqual({ p1: 'reject' });
+    });
+
+    it("'reconsider' records a neutral stance (distinct from never-responded) and is not confirmable", () => {
+        const s = mainPhaseState();
+        s.players[0].resources = { WOOD: 1, BRICK: 0, SHEEP: 0, WHEAT: 0, ORE: 0 };
+        s.players[1].resources = { WOOD: 0, BRICK: 0, SHEEP: 0, WHEAT: 0, ORE: 2 };
+        s.pendingTrade = {
+            proposerId: 'p0', give: { WOOD: 1 }, want: { ORE: 2 },
+            targetIds: null, responses: {},
+        };
+        engine.processAction(s, 'p1', { type: ACTIONS.RESPOND_TRADE, payload: { response: 'accept' } });
+        engine.processAction(s, 'p1', { type: ACTIONS.RESPOND_TRADE, payload: { response: 'reconsider' } });
+        // Recorded as an explicit stance — NOT deleted (so it differs from undefined).
+        expect(s.pendingTrade.responses).toEqual({ p1: 'reconsider' });
+        // Proposer cannot seal it.
+        const res = engine.processAction(s, 'p0', { type: ACTIONS.CONFIRM_TRADE, payload: { partnerId: 'p1' } });
+        expect(res.error).toBe(ERRORS.TRADE_PARTNER_NOT_READY);
+    });
+
+    it('CONFIRM_TRADE swaps with the chosen accepter and clears pendingTrade', () => {
+        const s = mainPhaseState();
+        s.players[0].resources = { WOOD: 1, BRICK: 0, SHEEP: 0, WHEAT: 0, ORE: 0 };
+        s.players[1].resources = { WOOD: 0, BRICK: 0, SHEEP: 0, WHEAT: 0, ORE: 2 };
+        s.pendingTrade = {
+            proposerId: 'p0', give: { WOOD: 1 }, want: { ORE: 2 },
+            targetIds: null, responses: { p1: 'accept' },
+        };
+        const res = engine.processAction(s, 'p0', {
+            type: ACTIONS.CONFIRM_TRADE, payload: { partnerId: 'p1' },
+        });
+        expect(res.success).toBe(true);
         expect(s.players[0].resources).toMatchObject({ WOOD: 0, ORE: 2 });
         expect(s.players[1].resources).toMatchObject({ WOOD: 1, ORE: 0 });
+        expect(s.pendingTrade).toBeUndefined();
+    });
+
+    it('CONFIRM_TRADE chooses among multiple accepters (only the partner trades)', () => {
+        const s = mainPhaseState();
+        s.players[0].resources = { WOOD: 1, BRICK: 0, SHEEP: 0, WHEAT: 0, ORE: 0 };
+        s.players[1].resources = { WOOD: 0, BRICK: 0, SHEEP: 0, WHEAT: 0, ORE: 2 };
+        s.players[2].resources = { WOOD: 0, BRICK: 0, SHEEP: 0, WHEAT: 0, ORE: 2 };
+        s.pendingTrade = {
+            proposerId: 'p0', give: { WOOD: 1 }, want: { ORE: 2 },
+            targetIds: null, responses: { p1: 'accept', p2: 'accept' },
+        };
+        engine.processAction(s, 'p0', { type: ACTIONS.CONFIRM_TRADE, payload: { partnerId: 'p2' } });
+        // p2 traded; p1 untouched.
+        expect(s.players[2].resources).toMatchObject({ WOOD: 1, ORE: 0 });
+        expect(s.players[1].resources).toMatchObject({ WOOD: 0, ORE: 2 });
+    });
+
+    it('CONFIRM_TRADE on a non-accepter → TRADE_PARTNER_NOT_READY', () => {
+        const s = mainPhaseState();
+        s.players[0].resources = { WOOD: 1, BRICK: 0, SHEEP: 0, WHEAT: 0, ORE: 0 };
+        s.pendingTrade = {
+            proposerId: 'p0', give: { WOOD: 1 }, want: { ORE: 2 },
+            targetIds: null, responses: { p1: 'reject' },
+        };
+        const res = engine.processAction(s, 'p0', {
+            type: ACTIONS.CONFIRM_TRADE, payload: { partnerId: 'p1' },
+        });
+        expect(res.error).toBe(ERRORS.TRADE_PARTNER_NOT_READY);
+        expect(s.pendingTrade).toBeDefined();
+    });
+
+    it('CONFIRM_TRADE when proposer spent their give cards → offer dies', () => {
+        const s = mainPhaseState();
+        s.players[0].resources = { WOOD: 0, BRICK: 0, SHEEP: 0, WHEAT: 0, ORE: 0 };
+        s.players[1].resources = { WOOD: 0, BRICK: 0, SHEEP: 0, WHEAT: 0, ORE: 2 };
+        s.pendingTrade = {
+            proposerId: 'p0', give: { WOOD: 1 }, want: { ORE: 2 },
+            targetIds: null, responses: { p1: 'accept' },
+        };
+        const res = engine.processAction(s, 'p0', {
+            type: ACTIONS.CONFIRM_TRADE, payload: { partnerId: 'p1' },
+        });
+        expect(res.error).toBe(ERRORS.INSUFFICIENT_RESOURCES);
+        expect(s.pendingTrade).toBeUndefined();
+    });
+
+    it('CONFIRM_TRADE when partner spent their want cards → offer stays, partner stance dropped', () => {
+        const s = mainPhaseState();
+        s.players[0].resources = { WOOD: 1, BRICK: 0, SHEEP: 0, WHEAT: 0, ORE: 0 };
+        s.players[1].resources = { WOOD: 0, BRICK: 0, SHEEP: 0, WHEAT: 0, ORE: 0 };
+        s.pendingTrade = {
+            proposerId: 'p0', give: { WOOD: 1 }, want: { ORE: 2 },
+            targetIds: null, responses: { p1: 'accept', p2: 'accept' },
+        };
+        const res = engine.processAction(s, 'p0', {
+            type: ACTIONS.CONFIRM_TRADE, payload: { partnerId: 'p1' },
+        });
+        expect(res.error).toBe(ERRORS.INSUFFICIENT_RESOURCES);
+        expect(s.pendingTrade).toBeDefined();
+        expect(s.pendingTrade.responses).toEqual({ p2: 'accept' });
+    });
+
+    it('CONFIRM_TRADE by a non-proposer → NOT_YOUR_TURN', () => {
+        const s = mainPhaseState();
+        s.pendingTrade = {
+            proposerId: 'p0', give: { WOOD: 1 }, want: { ORE: 2 },
+            targetIds: null, responses: { p1: 'accept' },
+        };
+        // p1 isn't the current player, so the dispatch's current-player gate
+        // rejects before reaching the handler.
+        const res = engine.processAction(s, 'p1', {
+            type: ACTIONS.CONFIRM_TRADE, payload: { partnerId: 'p1' },
+        });
+        expect(res.error).toBe(ERRORS.NOT_YOUR_TURN);
+    });
+
+    it('playing a Knight mid-offer clears the pending trade', () => {
+        const s = mainPhaseState();
+        s.players[0].devCards = [{ type: DEV_CARDS.KNIGHT, boughtThisTurn: false }];
+        s.players[0].playedDevCards = [];
+        s.pendingTrade = {
+            proposerId: 'p0', give: { WOOD: 1 }, want: { ORE: 2 },
+            targetIds: null, responses: { p1: 'accept' },
+        };
+        const res = engine.processAction(s, 'p0', {
+            type: ACTIONS.PLAY_DEV_CARD, payload: { cardType: DEV_CARDS.KNIGHT },
+        });
+        expect(res.success).toBe(true);
         expect(s.pendingTrade).toBeUndefined();
     });
 
