@@ -7,13 +7,12 @@ import { validateScenario } from './devRegistry.js';
 
 import battleLineEngine from '@games/battle-line/backend/engine.js';
 import { scenarios as battleLineScenarios } from '@games/battle-line/frontend/devScenarios.js';
-// Catan added in a later task:
-// import catanEngine from '@games/catan/backend/engine.js';
-// import { scenarios as catanScenarios } from '@games/catan/frontend/devScenarios.js';
+import catanEngine from '@games/catan/backend/engine.js';
+import { scenarios as catanScenarios } from '@games/catan/frontend/devScenarios.js';
 
 const GAMES = [
     { name: 'battle-line', engine: battleLineEngine, scenarios: battleLineScenarios },
-    // { name: 'catan', engine: catanEngine, scenarios: catanScenarios },
+    { name: 'catan', engine: catanEngine, scenarios: catanScenarios },
 ];
 
 describe('dev scenarios — anti-drift', () => {
