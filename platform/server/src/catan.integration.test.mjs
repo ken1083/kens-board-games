@@ -95,6 +95,11 @@ async function startCatan(playerIds, names) {
     await emitAck(host, 'START_GAME', {});
     await started;
 
+    // Existing scenarios assert classic robber mechanics; friendly robber now
+    // defaults ON, so disable it for the shared bootstrap. Friendly robber has
+    // dedicated coverage in games/catan/backend/engine.friendlyRobber.test.js.
+    stateOf(roomId).settings.friendlyRobber = false;
+
     return { clients, roomId, gameState: stateOf(roomId) };
 }
 
