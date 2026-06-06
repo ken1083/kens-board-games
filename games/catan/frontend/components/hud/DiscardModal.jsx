@@ -21,9 +21,13 @@ export default function DiscardModal({ gameState, currentPlayerId, sendAction })
     // Hooks must run before any early return (Rules of Hooks).
     const [picks, setPicks] = useState(() => Object.fromEntries(RES_LIST.map(r => [r, 0])));
     const { transform, handleProps, handleStyle } = useDraggable();
+    // Reset the selection every time the panel (re)opens — i.e. when a new
+    // discard requirement appears — so a previous discard's combination is never
+    // carried over into a later robber event (the old hand counts are gone).
+    const isActive = typeof mustDiscard === 'number';
     useEffect(() => {
-        setPicks(Object.fromEntries(RES_LIST.map(r => [r, 0])));
-    }, [you?.id]);
+        if (isActive) setPicks(Object.fromEntries(RES_LIST.map(r => [r, 0])));
+    }, [isActive, you?.id]);
 
     if (typeof mustDiscard !== 'number') return null;
     if (!you) return null;

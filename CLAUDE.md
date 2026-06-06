@@ -98,9 +98,27 @@ Games are registered with backend engine path (ESM import) and frontend componen
     ...gameSpec,
     enabled: true,
     backend: { enginePath: '../games/[id]/backend/engine.js' },
-    frontend: { componentPath: () => import('../games/[id]/frontend/index.js') }
+    frontend: { componentPath: () => import('../games/[id]/frontend/index.js') },
+    variants: MY_GAME_VARIANTS,   // optional — see "Game Variant Settings" below
 }
 ```
+
+### Game Variant Settings (declarative schema)
+
+A game may expose host-configurable rule variants by declaring a `variants` array on
+its registry entry (e.g. `games/catan/shared/variants.js` → `CATAN_VARIANTS`). Each entry
+is `{ key, type: 'boolean'|'enum', default, options?, label, hint, description }`. This one
+table is the single source of truth across three layers — **add a variant = one entry**:
+
+- **`RoomManager.updateSettings`** validates the namespaced sub-bag (`newSettings[gameType]`)
+  generically against the schema (boolean must be boolean, enum must match an option value;
+  any illegal value rejects the whole update) and deep-merges it into `room.settings[gameType]`.
+  The platform stays game-agnostic — no per-game code.
+- **`Room.jsx`** auto-renders one `SettingRow` per entry (enum → `<select>`, boolean →
+  开启/关闭), each with a `?` `HelpHint` popover showing `description`.
+- **Engine `initializeGame`** seeds defaults with `{ ...defaultVariants(), ...settings.catan }`
+  and stores the resolved bag in `gameState.settings` (sent to clients, so frontend rule
+  helpers like `shared/robberRules.js` can read it).
 
 ### Backend Game Engine Contract
 

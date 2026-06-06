@@ -12,6 +12,7 @@ import { hexToPx, SIZE } from './theme.js';
 import { Robber } from './Pieces.jsx';
 import { PHASES, ACTIONS } from '../../shared/constants.js';
 import { getCurrentPlayer } from './hud/playerHelpers.js';
+import { isLegalRobberTarget } from '../../shared/robberRules.js';
 
 export default function RobberDragLayer({ gameState, currentPlayerId, sendAction, svgRef }) {
     const active = gameState?.phase === PHASES.MOVE_ROBBER
@@ -39,8 +40,9 @@ export default function RobberDragLayer({ gameState, currentPlayerId, sendAction
                 return;
             }
             const target = findHexAtScreen(svgRef?.current, gameState.map || [], e.clientX, e.clientY);
-            if (target
-                && !(target.q === gameState.robberHex?.q && target.r === gameState.robberHex?.r)) {
+            // Gate illegal drops client-side (different hex + strict friendly
+            // robber). The server still validates as the source of truth.
+            if (target && isLegalRobberTarget(gameState, currentPlayerId, target.q, target.r)) {
                 setPending({ q: target.q, r: target.r });
             }
             setDrag(null);
