@@ -220,6 +220,20 @@ export default function Board({ gameDef, initialRoomData, initialGameState, onBa
                  || gameState.phase === PHASES.SETUP_ROUND_2;
     const isRoadBuilding = gameState.phase === PHASES.ROAD_BUILDING;
     const isYourTurn = gameState.currentPlayerIndex === youSeatIndex;
+
+    // When YOUR turn ends (incl. a turn-limit timeout that auto-ends it), close
+    // any action panels you left open — an unconfirmed trade / build / dev-card
+    // pick silently vanishes (nothing happens; cards are not consumed).
+    const wasYourTurnRef = useRef(isYourTurn);
+    useEffect(() => {
+        if (wasYourTurnRef.current && !isYourTurn) {
+            setTradeOpen(false);
+            setBuildMode(null);
+            setDevPrompt(null);
+        }
+        wasYourTurnRef.current = isYourTurn;
+    }, [isYourTurn]);
+
     const effectiveBuildMode = (isSetup && isYourTurn)
         ? (gameState.pendingSetupRoad ? 'road-setup' : 'settlement-setup')
         : (isRoadBuilding && isYourTurn)
