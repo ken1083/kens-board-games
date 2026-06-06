@@ -6,6 +6,7 @@
  * 2. 提供全局上下文 (Theme / Dialog / Room)
  */
 
+import { lazy, Suspense } from 'react';
 import { Routes, Route } from 'react-router-dom';
 import { ThemeProvider } from './core/contexts/ThemeContext';
 import { DialogProvider } from './core/contexts/DialogContext';
@@ -15,6 +16,9 @@ import Lobby from './pages/Lobby';
 import GameMenu from './pages/GameMenu';
 import Room from './pages/Room';
 import Game from './pages/Game';
+
+// Dev-only scenario route — tree-shaken from production builds.
+const DevScenario = import.meta.env.DEV ? lazy(() => import('./pages/DevScenario.jsx')) : null;
 
 function App() {
   return (
@@ -33,6 +37,18 @@ function App() {
 
             {/* 视图4: IN_GAME - 游戏进行中 */}
             <Route path="/:gameId/:roomId/play" element={<Game />} />
+
+            {/* DEV-only: 统一 dev scenario 入口 (view/animate/live) */}
+            {import.meta.env.DEV && DevScenario && (
+              <Route
+                path="/dev/:gameId/:scenarioId"
+                element={(
+                  <Suspense fallback={<div className="min-h-screen flex items-center justify-center text-neutral-500">加载…</div>}>
+                    <DevScenario />
+                  </Suspense>
+                )}
+              />
+            )}
           </Routes>
         </RoomProvider>
       </DialogProvider>

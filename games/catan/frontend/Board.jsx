@@ -9,8 +9,9 @@
 //   - subscribes to live state via useGameState(...),
 //   - sends actions via socket.emit('GAME_ACTION', { type, payload }).
 //
-// For UI dev WITHOUT a running room, see games/catan/frontend/previewState.js
-// (auto-discovered by platform/web/src/lib/previewRegistry.js).
+// For UI dev WITHOUT a running room, see games/catan/frontend/devScenarios.js
+// (auto-discovered by platform/web/src/lib/dev/devRegistry.js; opened via the
+// Dev Scenarios lobby panel at /dev/:gameId/:scenarioId).
 
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useParams } from 'react-router-dom';
