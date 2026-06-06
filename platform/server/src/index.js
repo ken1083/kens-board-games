@@ -100,6 +100,56 @@ function emitPerPlayer(room, eventName, buildPayload, excludeSocketId = null) {
     }
 }
 
+// ─────────────────────────────────────────────────────────────────────────
+// Turn timer (server-authoritative). A room with a running game may carry a
+// gameState.turnDeadline (set by the engine when the turn-limit variant is on).
+// We arm a single setTimeout per room from that deadline; on expiry the engine
+// auto-resolves the current phase and we re-arm from the fresh deadline. The
+// timer keeps running through disconnects so an AFK player never stalls play.
+// ─────────────────────────────────────────────────────────────────────────
+const roomTimers = new Map();   // roomKey ("gameType:roomId") → setTimeout handle
+
+function clearTurnTimer(roomKey) {
+    const h = roomTimers.get(roomKey);
+    if (h) { clearTimeout(h); roomTimers.delete(roomKey); }
+}
+
+function armTurnTimer(room) {
+    if (!room) return;
+    const roomKey = `${room.gameType}:${room.id}`;
+    clearTurnTimer(roomKey);
+    if (room.status !== 'playing') return;
+    const deadline = room.gameState?.turnDeadline;
+    if (typeof deadline !== 'number') return;
+    const delay = Math.max(0, deadline - Date.now());
+    roomTimers.set(roomKey, setTimeout(() => handleTurnTimeout(room), delay));
+}
+
+function handleTurnTimeout(room) {
+    const roomKey = `${room.gameType}:${room.id}`;
+    roomTimers.delete(roomKey);
+    if (!room || room.status !== 'playing' || !room.gameState) return;
+    let res;
+    try {
+        res = gameDispatcher.processTimeout(room.gameType, room.gameState, { rng: Math.random });
+    } catch (err) {
+        logger.error('turn-timeout engine threw:', err);
+        return;
+    }
+    if (res && Array.isArray(res.chatMessages)) {
+        for (const text of res.chatMessages) {
+            io.to(roomKey).emit('NEW_CHAT_MESSAGE', {
+                sender: '系统', text, time: Date.now(), isSystem: true,
+            });
+        }
+    }
+    emitPerPlayer(room, 'GAME_STATE_UPDATED', view => ({
+        ...view.gameState,
+        roomId: room.id,
+    }));
+    armTurnTimer(room);   // re-arm from the engine's fresh turnDeadline (or stop if null)
+}
+
 io.on('connection', (socket) => {
     const { playerId } = socket.handshake.auth;
     if (!playerId) {
@@ -295,6 +345,7 @@ io.on('connection', (socket) => {
             gameState: view.gameState,
             roomId: session.roomId,
         }));
+        armTurnTimer(room);   // engine seeded turnDeadline in initializeGame
         if (callback) callback({ success: true });
     });
 
@@ -364,6 +415,9 @@ io.on('connection', (socket) => {
                 ...view.gameState,
                 roomId: session.roomId,
             }));
+            // The action advanced the game → recompute the deadline & re-arm.
+            gameDispatcher.refreshTurnDeadline(room.gameType, room.gameState);
+            armTurnTimer(room);
         }
     });
 
@@ -388,6 +442,8 @@ io.on('connection', (socket) => {
             ...view.gameState,
             roomId,
         }));
+        gameDispatcher.refreshTurnDeadline(room.gameType, room.gameState);
+        armTurnTimer(room);
     });
 
     socket.on('RESTART_GAME', () => {
@@ -403,6 +459,7 @@ io.on('connection', (socket) => {
                 gameState: view.gameState,
                 roomId: session.roomId,
             }));
+            armTurnTimer(room);
             const compositeRoomId = `${session.gameType}:${session.roomId}`;
             io.to(compositeRoomId).emit('NEW_CHAT_MESSAGE', { sender: '系统', text: '房主重开了游戏', time: Date.now() });
         }
@@ -414,6 +471,7 @@ io.on('connection', (socket) => {
         const room = roomManager.getRoom(session.gameType, session.roomId);
 
         if (room && room.hostId === playerId) {
+            clearTurnTimer(`${session.gameType}:${session.roomId}`);
             room.status = 'lobby';
             room.gameState = null;
             // 终止游戏时让所有玩家回到观战状态，需要重新入座
@@ -477,6 +535,8 @@ io.on('connection', (socket) => {
 
         if (result && !result.destroyed) {
             emitPerPlayer(result.room, 'ROOM_UPDATED', v => v);
+        } else if (result && result.destroyed) {
+            clearTurnTimer(compositeRoomId);
         }
 
         const playerRooms = roomManager.findRoomsByPlayerId(playerId);
@@ -526,6 +586,7 @@ async function start(port = process.env.PORT || 3000) {
     sweepIntervalHandle = setInterval(() => {
         const destroyed = roomManager.sweepInactiveRooms(threshold);
         if (destroyed.length > 0) {
+            for (const d of destroyed) clearTurnTimer(`${d.gameType}:${d.roomId}`);
             logger.info(`Swept ${destroyed.length} inactive room(s):`, destroyed);
         }
     }, interval);
@@ -540,6 +601,8 @@ async function stop() {
         clearInterval(sweepIntervalHandle);
         sweepIntervalHandle = null;
     }
+    for (const h of roomTimers.values()) clearTimeout(h);
+    roomTimers.clear();
     await new Promise((resolve) => io.close(() => resolve()));
     await new Promise((resolve) => {
         if (!server.listening) return resolve();
