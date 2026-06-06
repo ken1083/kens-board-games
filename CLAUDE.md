@@ -253,6 +253,8 @@ Check `platform/server/src/index.js` for event handlers. Common events:
 ## Testing / Verification section.\n\n## Verification Before Claiming Done
 Do not claim a UI/animation feature is complete until it has been visually verified. If browser/debug-panel verification is unavailable, explicitly state the feature is unverified and list exactly what the user should manually check.
 
+**Use Playwright MCP for visual/UI verification.** The `playwright` MCP server is configured in `.mcp.json` (project scope; uses the installed Chrome). It is the project's go-to for confirming rendered UI — drive the browser to a route or a Dev Preview scenario, screenshot it, and inspect the DOM before claiming a UI change works. Prefer this over punting to manual checks. Most live-app tests need the dev server running (`npm run dev`); pure Dev Preview scenarios need only the frontend. Tools appear as `browser_*` after a Claude Code restart + approving the project server.
+
 ## Tooling / Environment section.\n\n## Windows Shell Edits
 Never use PowerShell sed-style stream commands to edit source files (corrupts UTF-8). Always use the Edit tool for file modifications.
 
