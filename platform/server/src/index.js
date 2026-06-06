@@ -410,13 +410,15 @@ io.on('connection', (socket) => {
                     }
                 }
             }
+            // Recompute the deadline FIRST so the broadcast below carries the
+            // fresh turnDeadline (clients sync their countdown from it); then
+            // re-arm the server-side timer.
+            gameDispatcher.refreshTurnDeadline(room.gameType, room.gameState);
             // Per-player redaction at the broadcast.
             emitPerPlayer(room, 'GAME_STATE_UPDATED', view => ({
                 ...view.gameState,
                 roomId: session.roomId,
             }));
-            // The action advanced the game → recompute the deadline & re-arm.
-            gameDispatcher.refreshTurnDeadline(room.gameType, room.gameState);
             armTurnTimer(room);
         }
     });
@@ -438,11 +440,11 @@ io.on('connection', (socket) => {
         if (!room || room.status !== 'playing') return;
         if (room.hostId !== playerId) return;
         room.gameState = gameState;
+        gameDispatcher.refreshTurnDeadline(room.gameType, room.gameState);
         emitPerPlayer(room, 'GAME_STATE_UPDATED', view => ({
             ...view.gameState,
             roomId,
         }));
-        gameDispatcher.refreshTurnDeadline(room.gameType, room.gameState);
         armTurnTimer(room);
     });
 

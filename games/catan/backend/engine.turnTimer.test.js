@@ -55,6 +55,34 @@ describe('refreshTurnDeadline', () => {
         expect(secsUntil(s.turnDeadline, t0)).toBe(30);
     });
 
+    it('does NOT reset within the same context (sub-actions keep the budget)', () => {
+        const s = base({ turnLimitSec: 120 }, PHASES.MAIN_PHASE);
+        engine.refreshTurnDeadline(s);
+        const first = s.turnDeadline;
+        // simulate ~20s elapsed, then another main-phase action refreshes
+        s.turnDeadline = Date.now() + 20000;
+        const mid = s.turnDeadline;
+        engine.refreshTurnDeadline(s);                 // still main:0 → unchanged
+        expect(s.turnDeadline).toBe(mid);
+        expect(first).not.toBe(mid);                   // (sanity: we did move it)
+    });
+
+    it('pauses the main budget for a gold pick and resumes it afterwards', () => {
+        const s = base({ turnLimitSec: 120 }, PHASES.MAIN_PHASE);
+        engine.refreshTurnDeadline(s);                 // main context
+        s.turnDeadline = Date.now() + 19000;           // pretend 19s remain
+        // Gold revealed (e.g. road touched a fog tile) → interrupt
+        s.pendingGoldChoices = { p0: 1 };
+        let t0 = Date.now(); engine.refreshTurnDeadline(s);
+        expect(secsUntil(s.turnDeadline, t0)).toBe(30); // 30s gold timer
+        expect(s.turnTimerPaused.context).toBe('main:0');
+        // Gold resolved → back to main, resumes near 19s (not a fresh 120)
+        delete s.pendingGoldChoices;
+        t0 = Date.now(); engine.refreshTurnDeadline(s);
+        expect(secsUntil(s.turnDeadline, t0)).toBe(19);
+        expect(s.turnTimerPaused).toBeUndefined();
+    });
+
     it('is null when unlimited (no setting) or at END_GAME', () => {
         const off = base({ turnLimitSec: null }, PHASES.TURN_START);
         engine.refreshTurnDeadline(off);

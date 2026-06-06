@@ -1396,9 +1396,69 @@ function durationForPhase(gameState) {
     return setting;
 }
 
+/**
+ * A token identifying *who/what* the timer is waiting on. The deadline only
+ * resets when this token changes — so sub-actions within the same phase
+ * (build / buy / trade in one main phase) don't restart the clock: the main
+ * phase is a single per-turn budget that ticks down continuously.
+ */
+function timerContextToken(gameState) {
+    if (hasPendingGold(gameState)) return 'gold';
+    switch (gameState.phase) {
+        case PHASES.SETUP_ROUND_1:
+        case PHASES.SETUP_ROUND_2: return `setup:${gameState.currentPlayerIndex}`;
+        case PHASES.TURN_START: return `roll:${gameState.currentPlayerIndex}`;
+        case PHASES.WAIT_DISCARD: return 'discard';
+        case PHASES.MOVE_ROBBER: return `robber:${gameState.currentPlayerIndex}`;
+        case PHASES.ROAD_BUILDING: return `road:${gameState.currentPlayerIndex}`;
+        case PHASES.MAIN_PHASE: return `main:${gameState.currentPlayerIndex}`;
+        default: return null;
+    }
+}
+
+/**
+ * Recompute gameState.turnDeadline for the current waiting context.
+ *   • Same context as the running deadline → keep ticking (no reset).
+ *   • A gold-pick interrupt pauses the underlying per-turn budget and restores
+ *     it seamlessly afterwards (return to main resumes at the paused value).
+ *   • Otherwise a fresh deadline for the new context's duration.
+ */
 function setTurnDeadline(gameState) {
     const sec = durationForPhase(gameState);
-    gameState.turnDeadline = sec ? Date.now() + sec * 1000 : null;
+    if (!sec) {
+        gameState.turnDeadline = null;
+        gameState.turnTimerContext = null;
+        delete gameState.turnTimerPaused;
+        return;
+    }
+    const token = timerContextToken(gameState);
+    const prev = gameState.turnTimerContext;
+    const hasDeadline = typeof gameState.turnDeadline === 'number';
+    const now = Date.now();
+
+    // Same context → keep the running deadline (sub-actions don't reset it).
+    if (token === prev && hasDeadline) return;
+
+    // Returning to a context we paused for an interrupt → resume where we left off.
+    if (gameState.turnTimerPaused && gameState.turnTimerPaused.context === token) {
+        gameState.turnDeadline = now + gameState.turnTimerPaused.remainingMs;
+        gameState.turnTimerContext = token;
+        delete gameState.turnTimerPaused;
+        return;
+    }
+
+    // Entering a gold-pick interrupt from a running per-turn context → pause it.
+    if (token === 'gold' && prev && prev !== 'gold' && hasDeadline) {
+        gameState.turnTimerPaused = {
+            context: prev,
+            remainingMs: Math.max(0, gameState.turnDeadline - now),
+        };
+    } else {
+        delete gameState.turnTimerPaused;   // any other transition drops a stale pause
+    }
+
+    gameState.turnDeadline = now + sec * 1000;
+    gameState.turnTimerContext = token;
 }
 
 const pickRandom = (arr, rng) => arr[Math.floor(rng() * arr.length)];
@@ -1634,6 +1694,7 @@ class CatanEngine {
             currentPlayerIndex: startPlayerIndex,
             pendingSetupRoad: null,
             turnDeadline: null,            // set just below from the turn-limit setting
+            turnTimerContext: null,        // which waiting context the deadline belongs to
             message: '游戏即将开始 — 第 1 轮摆放',
         };
         setTurnDeadline(state);            // arm the opening setup deadline if limited
