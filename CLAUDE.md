@@ -98,9 +98,27 @@ Games are registered with backend engine path (ESM import) and frontend componen
     ...gameSpec,
     enabled: true,
     backend: { enginePath: '../games/[id]/backend/engine.js' },
-    frontend: { componentPath: () => import('../games/[id]/frontend/index.js') }
+    frontend: { componentPath: () => import('../games/[id]/frontend/index.js') },
+    variants: MY_GAME_VARIANTS,   // optional — see "Game Variant Settings" below
 }
 ```
+
+### Game Variant Settings (declarative schema)
+
+A game may expose host-configurable rule variants by declaring a `variants` array on
+its registry entry (e.g. `games/catan/shared/variants.js` → `CATAN_VARIANTS`). Each entry
+is `{ key, type: 'boolean'|'enum', default, options?, label, hint, description }`. This one
+table is the single source of truth across three layers — **add a variant = one entry**:
+
+- **`RoomManager.updateSettings`** validates the namespaced sub-bag (`newSettings[gameType]`)
+  generically against the schema (boolean must be boolean, enum must match an option value;
+  any illegal value rejects the whole update) and deep-merges it into `room.settings[gameType]`.
+  The platform stays game-agnostic — no per-game code.
+- **`Room.jsx`** auto-renders one `SettingRow` per entry (enum → `<select>`, boolean →
+  开启/关闭), each with a `?` `HelpHint` popover showing `description`.
+- **Engine `initializeGame`** seeds defaults with `{ ...defaultVariants(), ...settings.catan }`
+  and stores the resolved bag in `gameState.settings` (sent to clients, so frontend rule
+  helpers like `shared/robberRules.js` can read it).
 
 ### Backend Game Engine Contract
 
@@ -250,6 +268,14 @@ Check `platform/server/src/index.js` for event handlers. Common events:
 - **Vite proxy for Socket.io**: Configured in `vite.config.js`; dev server proxies `/socket.io` to `localhost:3000`
 - **Games can't have their own node_modules**: Path aliases in Vite force shared React/DOM from `platform/web/node_modules`
 - **Synthetic registry pattern in tests**: Tests inject a `TEST_REGISTRY` directly onto `roomManager.gameRegistry` rather than relying on the real `shared/game-registry.js` import — keeps test setup explicit and independent of game-list churn.
+
+## Testing / Verification section.\n\n## Verification Before Claiming Done
+Do not claim a UI/animation feature is complete until it has been visually verified. If browser/debug-panel verification is unavailable, explicitly state the feature is unverified and list exactly what the user should manually check.
+
+**Use Playwright MCP for visual/UI verification.** The `playwright` MCP server is configured in `.mcp.json` (project scope; uses the installed Chrome). It is the project's go-to for confirming rendered UI — drive the browser to a route or a Dev Preview scenario, screenshot it, and inspect the DOM before claiming a UI change works. Prefer this over punting to manual checks. Most live-app tests need the dev server running (`npm run dev`); pure Dev Preview scenarios need only the frontend. Tools appear as `browser_*` after a Claude Code restart + approving the project server.
+
+## Tooling / Environment section.\n\n## Windows Shell Edits
+Never use PowerShell sed-style stream commands to edit source files (corrupts UTF-8). Always use the Edit tool for file modifications.
 
 ## Maintaining CLAUDE.md
 

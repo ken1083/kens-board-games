@@ -1,0 +1,347 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Catan · 终局战绩面板 — 三种分类方案对比</title>
+<style>
+  :root{
+    --paper:#f6f1e6; --paperDeep:#ece4d2; --ink:#1f1b15; --inkSoft:#5a5247;
+    --rule:#d6cdb8; --cream:#fbf6e9; --accent:oklch(0.62 0.18 30);
+    --red:oklch(0.55 0.20 25);    --redSoft:oklch(0.78 0.10 25);
+    --blue:oklch(0.48 0.15 250);  --blueSoft:oklch(0.74 0.09 250);
+    --orange:oklch(0.72 0.17 55); --orangeSoft:oklch(0.88 0.08 60);
+    --purple:oklch(0.50 0.18 305);--purpleSoft:oklch(0.78 0.10 305);
+  }
+  *{ box-sizing:border-box; }
+  body{
+    margin:0; min-height:100vh;
+    font-family:"Helvetica Neue", Helvetica, "PingFang SC", "Microsoft YaHei", Arial, sans-serif;
+    color:var(--ink);
+    background:radial-gradient(ellipse 80% 70% at 50% 35%, oklch(0.62 0.11 232) 0%, oklch(0.50 0.13 236) 45%, oklch(0.34 0.12 240) 100%);
+    padding:24px 16px 60px;
+  }
+  .intro{ max-width:780px; margin:0 auto 18px; color:#eef3f7; }
+  .intro h1{ font-size:18px; margin:0 0 4px; letter-spacing:0.5px; }
+  .intro p{ font-size:13px; margin:0; opacity:0.85; line-height:1.5; }
+
+  /* scheme switcher */
+  .schemes{ max-width:780px; margin:0 auto 16px; display:grid; grid-template-columns:repeat(3,1fr); gap:10px; }
+  .scheme-btn{
+    text-align:left; cursor:pointer; border:2px solid transparent; border-radius:12px;
+    background:rgba(255,255,255,0.10); color:#fff; padding:10px 12px;
+    backdrop-filter:blur(2px); transition:all .15s; font-family:inherit;
+  }
+  .scheme-btn:hover{ background:rgba(255,255,255,0.18); }
+  .scheme-btn.active{ background:var(--cream); color:var(--ink); border-color:var(--accent); }
+  .scheme-btn .k{ font-size:11px; font-weight:800; letter-spacing:1px; opacity:0.7; }
+  .scheme-btn .t{ font-size:14px; font-weight:800; margin:2px 0; }
+  .scheme-btn .d{ font-size:11px; line-height:1.4; opacity:0.85; }
+  .scheme-btn.active .d{ color:var(--inkSoft); opacity:1; }
+
+  /* panel (the modal) */
+  .panel{
+    max-width:780px; margin:0 auto; background:var(--paper);
+    border:3px solid var(--accent); border-radius:16px;
+    box-shadow:0 24px 60px rgba(0,0,0,0.45); overflow:hidden;
+  }
+  .header{ display:flex; align-items:center; gap:14px; padding:16px 20px; border-bottom:2px solid var(--rule); }
+  .crest{ width:46px;height:46px;border-radius:50%; display:flex;align-items:center;justify-content:center; font-weight:800;font-size:18px; flex-shrink:0; }
+  .header .sub{ font-size:10px; letter-spacing:0.8px; text-transform:uppercase; color:var(--inkSoft); font-weight:700; }
+  .header .win{ font-size:21px; font-weight:800; }
+  .standings{ margin-left:auto; display:flex; gap:6px; }
+  .pill{ display:flex;align-items:center;gap:6px; padding:4px 9px 4px 6px; border-radius:20px; background:var(--cream); border:1.5px solid var(--rule); font-size:12px; font-weight:700; }
+  .dot{ width:13px;height:13px;border-radius:50%; }
+  .pill .vp{ font-weight:800; font-variant-numeric:tabular-nums; }
+
+  /* tab bar */
+  .tabs{ display:flex; gap:2px; padding:8px 16px 0; background:var(--paperDeep); border-bottom:2px solid var(--rule); flex-wrap:wrap; }
+  .tab{ cursor:pointer; border:none; background:transparent; font-family:inherit;
+    padding:9px 14px; font-size:13px; font-weight:700; color:var(--inkSoft);
+    border-radius:9px 9px 0 0; border:2px solid transparent; border-bottom:none; position:relative; top:2px; }
+  .tab .ico{ margin-right:5px; }
+  .tab:hover{ color:var(--ink); background:rgba(255,255,255,0.4); }
+  .tab.active{ background:var(--paper); color:var(--ink); border-color:var(--rule); }
+
+  .body{ padding:18px 20px 24px; max-height:64vh; overflow-y:auto; }
+
+  /* section */
+  .section + .section{ margin-top:20px; }
+  .sh{ font-size:11px; letter-spacing:0.8px; text-transform:uppercase; color:var(--inkSoft); font-weight:700;
+       border-bottom:1.5px solid var(--rule); padding-bottom:4px; margin-bottom:10px; display:flex; align-items:baseline; gap:8px; }
+  .sh .faint{ font-weight:500; text-transform:none; letter-spacing:0; }
+
+  table{ width:100%; border-collapse:collapse; font-size:13px; }
+  th{ padding:6px 8px; font-size:10px; font-weight:700; letter-spacing:0.4px; text-transform:uppercase;
+      color:var(--inkSoft); border-bottom:1px solid var(--rule); text-align:right; }
+  th:first-child{ text-align:left; }
+  td{ padding:6px 8px; border-bottom:1px solid var(--paperDeep); text-align:right; font-variant-numeric:tabular-nums; }
+  td:first-child{ text-align:left; }
+  td.strong, th.strong{ font-weight:800; }
+  tr.win td{ background:rgba(255,220,130,0.20); }
+  .pname{ display:inline-flex; align-items:center; gap:7px; font-weight:700; }
+
+  /* dice histogram */
+  .hist{ display:flex; align-items:flex-end; gap:6px; height:104px; }
+  .hist .col{ flex:1; display:flex; flex-direction:column; align-items:center; gap:4px; }
+  .hist .bar{ width:100%; border-radius:3px 3px 0 0; background:var(--ink); transition:height .3s; }
+  .hist .col.hot .bar{ background:var(--accent); }
+  .hist .n,.hist .c{ font-size:11px; font-weight:700; font-variant-numeric:tabular-nums; }
+  .hist .col.hot .n,.hist .col.hot .c{ color:var(--accent); }
+
+  /* report-card grid (scheme A) */
+  .rc-head{ display:flex; align-items:center; gap:12px; margin-bottom:6px; }
+  .rc-head .crest{ width:40px;height:40px; }
+  .rc-grid{ display:grid; grid-template-columns:1fr 1fr; gap:14px 22px; }
+  @media(max-width:680px){ .rc-grid{ grid-template-columns:1fr; } }
+
+  .kv{ display:flex; justify-content:space-between; padding:4px 0; border-bottom:1px dashed var(--paperDeep); font-size:13px; }
+  .kv b{ font-variant-numeric:tabular-nums; }
+  .kv.tot{ border-bottom:none; border-top:1.5px solid var(--rule); margin-top:2px; padding-top:6px; font-weight:800; }
+  .chip{ display:inline-block; padding:1px 6px; border-radius:5px; background:var(--cream); border:1px solid var(--rule);
+         font-size:11px; font-weight:700; margin:0 3px 3px 0; font-variant-numeric:tabular-nums; }
+  .note{ font-size:11px; color:var(--inkSoft); margin-top:6px; line-height:1.5; }
+</style>
+</head>
+<body>
+  <div class="intro">
+    <h1>Catan · 终局战绩面板 — 三种分类方案</h1>
+    <p>同一份数据（4 人局，红队获胜）用三种不同的「分类轴」组织。顶部切换方案，方案内点标签切换。winner 横幅与排名固定在标签栏上方。</p>
+  </div>
+
+  <div class="schemes" id="schemes"></div>
+  <div class="panel">
+    <div class="header" id="header"></div>
+    <div class="tabs" id="tabs"></div>
+    <div class="body" id="tabbody"></div>
+  </div>
+
+<script>
+// ─── Sample data (one 4-player game, red wins) ──────────────────────────────
+const RES = ['WOOD','BRICK','SHEEP','WHEAT','ORE'];
+const RES_CH = { WOOD:'木', BRICK:'砖', SHEEP:'羊', WHEAT:'麦', ORE:'矿' };
+const COLOR = { red:'var(--red)', blue:'var(--blue)', orange:'var(--orange)', purple:'var(--purple)' };
+const SOFT  = { red:'var(--redSoft)', blue:'var(--blueSoft)', orange:'var(--orangeSoft)', purple:'var(--purpleSoft)' };
+
+const players = [
+  { id:'red',    name:'红队', color:'red',    vp:10 },
+  { id:'blue',   name:'蓝队', color:'blue',   vp:8  },
+  { id:'orange', name:'橙队', color:'orange', vp:7  },
+  { id:'purple', name:'紫队', color:'purple', vp:5  },
+];
+const winnerId = 'red';
+const holders = { longestRoad:'red', largestArmy:'blue' };
+
+const vpBreak = {
+  red:    { village:2, city:4, lr:2, la:0, dev:2, total:10 },
+  blue:   { village:3, city:2, lr:0, la:2, dev:1, total:8  },
+  orange: { village:4, city:2, lr:0, la:0, dev:1, total:7  },
+  purple: { village:3, city:2, lr:0, la:0, dev:0, total:5  },
+};
+const production = {
+  red:    { WOOD:12, BRICK:9,  SHEEP:8,  WHEAT:15, ORE:14 },
+  blue:   { WOOD:10, BRICK:11, SHEEP:13, WHEAT:9,  ORE:6  },
+  orange: { WOOD:14, BRICK:8,  SHEEP:10, WHEAT:11, ORE:5  },
+  purple: { WOOD:7,  BRICK:6,  SHEEP:9,  WHEAT:8,  ORE:7  },
+};
+const income = { // cards in, by source
+  red:    { dice:58, setup:3, yop:2, mono:5, steal:6, trade:9 },
+  blue:   { dice:49, setup:4, yop:0, mono:0, steal:4, trade:7 },
+  orange: { dice:48, setup:4, yop:2, mono:3, steal:3, trade:5 },
+  purple: { dice:37, setup:3, yop:0, mono:0, steal:2, trade:4 },
+};
+const expense = { // cards out, by sink
+  red:    { road:12, village:16, city:10, dev:18, discard:7, lostMono:3, stolen:4 },
+  blue:   { road:10, village:16, city:5,  dev:12, discard:4, lostMono:5, stolen:6 },
+  orange: { road:14, village:20, city:5,  dev:6,  discard:8, lostMono:4, stolen:3 },
+  purple: { road:8,  village:16, city:5,  dev:3,  discard:5, lostMono:2, stolen:2 },
+};
+const robber = {
+  red:    { blocked:{WOOD:2,WHEAT:2,ORE:2}, blockedTotal:6, knights:2, stole:6, robbed:4 },
+  blue:   { blocked:{BRICK:2,SHEEP:2},      blockedTotal:4, knights:3, stole:4, robbed:6 },
+  orange: { blocked:{WOOD:3,WHEAT:2},       blockedTotal:5, knights:1, stole:3, robbed:3 },
+  purple: { blocked:{ORE:2,SHEEP:1},        blockedTotal:3, knights:0, stole:2, robbed:2 },
+};
+const dev = {
+  red:    { bought:6, knight:2, road:0, yop:1, mono:1, vp:2 },
+  blue:   { bought:4, knight:3, road:0, yop:0, mono:0, vp:1 },
+  orange: { bought:2, knight:1, road:0, yop:0, mono:0, vp:1 },
+  purple: { bought:1, knight:0, road:1, yop:0, mono:0, vp:0 },
+};
+const trade = {
+  red:    { player:5, bank:4 }, blue:{ player:4, bank:3 },
+  orange: { player:3, bank:5 }, purple:{ player:2, bank:2 },
+};
+const lrLen = { red:7, blue:5, orange:4, purple:3 };
+const diceCounts = { 2:2,3:4,4:5,5:7,6:9,7:8,8:10,9:6,10:5,11:4,12:2 };
+
+// ─── helpers ────────────────────────────────────────────────────────────────
+const sum = o => Object.values(o).reduce((a,b)=>a+b,0);
+const pname = p => `<span class="pname"><span class="dot" style="background:${COLOR[p.color]}"></span>${p.name}</span>`;
+function sec(title, faint, inner){ return `<div class="section"><div class="sh">${title}${faint?`<span class="faint">${faint}</span>`:''}</div>${inner}</div>`; }
+function table(cols, rows){
+  const head = cols.map((c,i)=>`<th class="${c.strong?'strong':''}">${c.label}</th>`).join('');
+  return `<table><thead><tr>${head}</tr></thead><tbody>${rows}</tbody></table>`;
+}
+
+// shared section builders --------------------------------------------------
+function vpTable(){
+  const cols=[{label:'玩家'},{label:'村庄'},{label:'城市'},{label:'最长路'},{label:'最大军团'},{label:'发展卡'},{label:'总计',strong:1}];
+  const rows = players.map(p=>{ const b=vpBreak[p.id]; const w=p.id===winnerId?'win':'';
+    return `<tr class="${w}"><td>${pname(p)}</td><td>${b.village}</td><td>${b.city}</td><td>${b.lr||0}</td><td>${b.la||0}</td><td>${b.dev}</td><td class="strong">${b.total}</td></tr>`;
+  }).join('');
+  return table(cols.map(c=>c),rows);
+}
+function diceHist(){
+  const max = Math.max(...Object.values(diceCounts));
+  let cols='';
+  for(let n=2;n<=12;n++){ const c=diceCounts[n]||0; const h=Math.max(2,c/max*80); const hot=(n===6||n===8||n===7);
+    cols+=`<div class="col ${n===6||n===8?'hot':''}"><div class="c">${c}</div><div class="bar" style="height:${h}px"></div><div class="n">${n}</div></div>`; }
+  return `<div class="hist">${cols}</div>`;
+}
+function standingsTable(){
+  const cols=[{label:'排名'},{label:'玩家'},{label:'胜利点',strong:1},{label:'特殊卡'}];
+  const rows=players.map((p,i)=>{ const badges=[]; if(holders.longestRoad===p.id)badges.push('最长路'); if(holders.largestArmy===p.id)badges.push('最大军团');
+    return `<tr class="${p.id===winnerId?'win':''}"><td>${i+1}</td><td>${pname(p)}</td><td class="strong">${p.vp}</td><td>${badges.map(b=>`<span class="chip">${b}</span>`).join('')||'—'}</td></tr>`;}).join('');
+  return table(cols,rows);
+}
+function leaderboard(){
+  const cols=[{label:'玩家'},{label:'总产出'},{label:'总支出'},{label:'骑士'},{label:'偷取'},{label:'最长路'},{label:'买卡'}];
+  const rows=players.map(p=>`<tr class="${p.id===winnerId?'win':''}"><td>${pname(p)}</td><td>${sum(production[p.id])}</td><td>${sum(expense[p.id])}</td><td>${robber[p.id].knights}</td><td>${robber[p.id].stole}</td><td>${lrLen[p.id]}</td><td>${dev[p.id].bought}</td></tr>`).join('');
+  return table(cols,rows);
+}
+function productionTable(){
+  const cols=[{label:'玩家'},...RES.map(r=>({label:RES_CH[r]})),{label:'总计',strong:1}];
+  const rows=players.map(p=>{ const b=production[p.id];
+    return `<tr><td>${pname(p)}</td>${RES.map(r=>`<td>${b[r]||0}</td>`).join('')}<td class="strong">${sum(b)}</td></tr>`;}).join('');
+  return table(cols,rows);
+}
+function incomeTable(){
+  const cols=[{label:'玩家'},{label:'骰子'},{label:'开局'},{label:'丰收'},{label:'垄断'},{label:'偷取'},{label:'交易'},{label:'总计',strong:1}];
+  const rows=players.map(p=>{ const b=income[p.id];
+    return `<tr><td>${pname(p)}</td><td>${b.dice}</td><td>${b.setup}</td><td>${b.yop}</td><td>${b.mono}</td><td>${b.steal}</td><td>${b.trade}</td><td class="strong">${sum(b)}</td></tr>`;}).join('');
+  return table(cols,rows);
+}
+function expenseTable(){
+  const cols=[{label:'玩家'},{label:'道路'},{label:'村庄'},{label:'城市'},{label:'发展卡'},{label:'弃牌'},{label:'被垄断'},{label:'被偷'},{label:'总计',strong:1}];
+  const rows=players.map(p=>{ const b=expense[p.id];
+    return `<tr><td>${pname(p)}</td><td>${b.road}</td><td>${b.village}</td><td>${b.city}</td><td>${b.dev}</td><td>${b.discard}</td><td>${b.lostMono}</td><td>${b.stolen}</td><td class="strong">${sum(b)}</td></tr>`;}).join('');
+  return table(cols,rows);
+}
+function robberTable(){
+  const cols=[{label:'玩家'},{label:'被挡产出'},{label:'骑士'},{label:'偷取他人'},{label:'被偷'}];
+  const rows=players.map(p=>{ const b=robber[p.id]; const la=holders.largestArmy===p.id?' <span class="chip">最大军团</span>':'';
+    return `<tr><td>${pname(p)}</td><td>${b.blockedTotal}</td><td>${b.knights}${la}</td><td>${b.stole}</td><td>${b.robbed}</td></tr>`;}).join('');
+  return table(cols,rows);
+}
+function devTable(){
+  const cols=[{label:'玩家'},{label:'购买'},{label:'骑士'},{label:'修路'},{label:'丰收'},{label:'垄断'},{label:'胜利点'}];
+  const rows=players.map(p=>{ const b=dev[p.id];
+    return `<tr><td>${pname(p)}</td><td class="strong">${b.bought}</td><td>${b.knight}</td><td>${b.road}</td><td>${b.yop}</td><td>${b.mono}</td><td>${b.vp}</td></tr>`;}).join('');
+  return table(cols,rows);
+}
+function tradeTable(){
+  const cols=[{label:'玩家'},{label:'玩家交易'},{label:'银行/港口'},{label:'合计'}];
+  const rows=players.map(p=>{ const b=trade[p.id];
+    return `<tr><td>${pname(p)}</td><td>${b.player}</td><td>${b.bank}</td><td class="strong">${b.player+b.bank}</td></tr>`;}).join('');
+  return table(cols,rows);
+}
+
+// per-player report card (scheme A) ----------------------------------------
+function kv(label,val,strong){ return `<div class="kv ${strong?'tot':''}"><span>${label}</span><b>${val}</b></div>`; }
+function reportCard(p){
+  const inc=income[p.id], exp=expense[p.id], rb=robber[p.id], dv=dev[p.id], tr=trade[p.id], pr=production[p.id], b=vpBreak[p.id];
+  const prChips = RES.map(r=>`<span class="chip">${RES_CH[r]} ${pr[r]||0}</span>`).join('');
+  const blkChips = Object.keys(rb.blocked).length ? Object.entries(rb.blocked).map(([r,n])=>`<span class="chip">${RES_CH[r]} ${n}</span>`).join('') : '<span class="chip">无</span>';
+  return `
+    <div class="rc-head">
+      <div class="crest" style="background:${SOFT[p.color]};border:3px solid ${COLOR[p.color]}">${p.name[0]}</div>
+      <div><div class="sub" style="font-size:10px;letter-spacing:.8px;text-transform:uppercase;color:var(--inkSoft);font-weight:700">最终 ${p.vp} 胜利点</div>
+      <div style="font-size:18px;font-weight:800;color:${COLOR[p.color]}">${p.name}</div></div>
+      <div style="margin-left:auto">${[holders.longestRoad===p.id?'最长路':null,holders.largestArmy===p.id?'最大军团':null].filter(Boolean).map(x=>`<span class="chip">${x}</span>`).join('')||''}</div>
+    </div>
+    <div class="note">胜利点构成：村庄 ${b.village} · 城市 ${b.city} · 最长路 ${b.lr||0} · 最大军团 ${b.la||0} · 发展卡 ${b.dev}</div>
+    <div class="rc-grid" style="margin-top:12px">
+      <div>
+        ${sec('进账 · 卡牌来源','',
+          kv('骰子产出',inc.dice)+kv('开局发牌',inc.setup)+kv('丰收卡',inc.yop)+kv('垄断掠取',inc.mono)+kv('强盗偷取',inc.steal)+kv('交易换入',inc.trade)+kv('合计',sum(inc),true))}
+        ${sec('产出明细 · 各资源','', `<div>${prChips}</div>`)}
+      </div>
+      <div>
+        ${sec('出账 · 卡牌去向','',
+          kv('建道路',exp.road)+kv('建村庄',exp.village)+kv('建城市',exp.city)+kv('买发展卡',exp.dev)+kv('七点弃牌',exp.discard)+kv('被垄断',exp.lostMono)+kv('被偷',exp.stolen)+kv('合计',sum(exp),true))}
+      </div>
+      <div>
+        ${sec('强盗与军团','',
+          `<div class="note" style="margin:0 0 6px">被强盗挡掉的产出：</div><div style="margin-bottom:8px">${blkChips}</div>`+
+          kv('被挡总数',rb.blockedTotal)+kv('出骑士',rb.knights)+kv('偷取他人',rb.stole)+kv('被他人偷',rb.robbed))}
+      </div>
+      <div>
+        ${sec('发展卡','',
+          kv('购买总数',dv.bought,true)+kv('骑士',dv.knight)+kv('修路',dv.road)+kv('丰收',dv.yop)+kv('垄断',dv.mono)+kv('胜利点',dv.vp))}
+        ${sec('交易','',
+          kv('玩家间交易',tr.player)+kv('银行/港口',tr.bank))}
+      </div>
+    </div>`;
+}
+
+// ─── Three schemes ────────────────────────────────────────────────────────
+const SCHEMES = {
+  A: {
+    key:'方案 A', title:'按参与者', desc:'总览 + 每位玩家一个标签。总览做横向对比，玩家页是个人「成绩单」。标签数随人数增长。',
+    tabs:()=>[
+      { label:'总览', ico:'🏆', render:()=> sec('胜利点构成','',vpTable()) + sec('骰子分布',`(共 ${sum(diceCounts)} 次)`,diceHist()) + sec('对比榜','',leaderboard()) },
+      ...players.map(p=>({ label:p.name, ico:'●', color:p.color, render:()=>reportCard(p) })),
+    ],
+  },
+  B: {
+    key:'方案 B', title:'按主题（细）', desc:'固定 5 个主题标签，每个标签里横向对比全部玩家。标签数与人数无关，最适合「谁更强」式比较。',
+    tabs:()=>[
+      { label:'总览', ico:'🏆', render:()=> sec('最终排名','',standingsTable()) + sec('胜利点构成','',vpTable()) + sec('骰子分布',`(共 ${sum(diceCounts)} 次)`,diceHist()) },
+      { label:'资源', ico:'🌾', render:()=> sec('产出统计 · 各资源','',productionTable()) + sec('进账 · 卡牌来源','',incomeTable()) + sec('出账 · 卡牌去向','',expenseTable()) },
+      { label:'强盗与军团', ico:'🗡️', render:()=> sec('强盗 / 骑士','',robberTable()) },
+      { label:'发展卡', ico:'📜', render:()=> sec('发展卡购买与使用','',devTable()) },
+      { label:'交易', ico:'🤝', render:()=> sec('交易次数','',tradeTable()) },
+    ],
+  },
+  C: {
+    key:'方案 C', title:'按主题（粗）', desc:'压缩成 3 个叙事性标签：战绩 / 经济 / 冲突。标签更少、每页更密，介于 A 与 B 之间。',
+    tabs:()=>[
+      { label:'战绩', ico:'🏆', render:()=> sec('最终排名','',standingsTable()) + sec('胜利点构成','',vpTable()) + sec('骰子分布',`(共 ${sum(diceCounts)} 次)`,diceHist()) },
+      { label:'经济', ico:'💰', render:()=> sec('产出 · 各资源','',productionTable()) + sec('进账 · 卡牌来源','',incomeTable()) + sec('出账 · 卡牌去向','',expenseTable()) + sec('交易','',tradeTable()) },
+      { label:'冲突', ico:'⚔️', render:()=> sec('强盗 / 骑士 / 军团','',robberTable()) + sec('发展卡','',devTable()) },
+    ],
+  },
+};
+
+// ─── render / wiring ──────────────────────────────────────────────────────
+let activeScheme='A', activeTab=0;
+
+function renderHeader(){
+  const w=players.find(p=>p.id===winnerId);
+  document.getElementById('header').innerHTML=`
+    <div class="crest" style="background:${SOFT[w.color]};border:3px solid ${COLOR[w.color]}">${w.name[0]}</div>
+    <div><div class="sub">游戏结束</div><div class="win" style="color:${COLOR[w.color]}">${w.name} 获胜</div></div>
+    <div class="standings">${players.map(p=>`<div class="pill"><span class="dot" style="background:${COLOR[p.color]}"></span>${p.name}<span class="vp">${p.vp}</span></div>`).join('')}</div>`;
+}
+function renderSchemes(){
+  document.getElementById('schemes').innerHTML=Object.entries(SCHEMES).map(([k,s])=>
+    `<button class="scheme-btn ${k===activeScheme?'active':''}" data-k="${k}"><div class="k">${s.key}</div><div class="t">${s.title}</div><div class="d">${s.desc}</div></button>`).join('');
+  document.querySelectorAll('.scheme-btn').forEach(b=>b.onclick=()=>{ activeScheme=b.dataset.k; activeTab=0; renderAll(); });
+}
+function renderTabs(){
+  const tabs=SCHEMES[activeScheme].tabs();
+  document.getElementById('tabs').innerHTML=tabs.map((t,i)=>{
+    const tint=t.color?`style="--tc:${COLOR[t.color]}"`:''; const ico=t.color?`<span class="ico" style="color:${COLOR[t.color]}">${t.ico}</span>`:`<span class="ico">${t.ico}</span>`;
+    return `<button class="tab ${i===activeTab?'active':''}" data-i="${i}" ${tint}>${ico}${t.label}</button>`;}).join('');
+  document.querySelectorAll('.tab').forEach(b=>b.onclick=()=>{ activeTab=+b.dataset.i; renderAll(); });
+}
+function renderBody(){
+  const tabs=SCHEMES[activeScheme].tabs();
+  document.getElementById('tabbody').innerHTML=tabs[activeTab].render();
+}
+function renderAll(){ renderSchemes(); renderTabs(); renderBody(); }
+renderHeader(); renderAll();
+</script>
+</body>
+</html>

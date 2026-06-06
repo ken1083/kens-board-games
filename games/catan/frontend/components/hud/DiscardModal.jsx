@@ -10,23 +10,29 @@ import { RES_LIST, RES_COLORS, ResGlyph, RES_LABEL_CH } from '../resources.jsx';
 import { ACTIONS } from '../../../shared/constants.js';
 import { totalResources } from './playerHelpers.js';
 import { overlay, modalBox, primaryBtn, miniBtn } from './modalStyles.js';
+import { useDraggable } from './useDraggable.js';
 
 export default function DiscardModal({ gameState, currentPlayerId, sendAction }) {
     // Engine stores pendingDiscards as { playerId: requiredCount } (or absent).
     const pending = gameState?.pendingDiscards;
     const mustDiscard = pending?.[currentPlayerId];
-    if (typeof mustDiscard !== 'number') return null;
+    const you = gameState?.players?.find(p => p.id === currentPlayerId);
 
-    const you = gameState.players.find(p => p.id === currentPlayerId);
+    // Hooks must run before any early return (Rules of Hooks).
+    const [picks, setPicks] = useState(() => Object.fromEntries(RES_LIST.map(r => [r, 0])));
+    const { transform, handleProps, handleStyle } = useDraggable();
+    // Reset the selection every time the panel (re)opens — i.e. when a new
+    // discard requirement appears — so a previous discard's combination is never
+    // carried over into a later robber event (the old hand counts are gone).
+    const isActive = typeof mustDiscard === 'number';
+    useEffect(() => {
+        if (isActive) setPicks(Object.fromEntries(RES_LIST.map(r => [r, 0])));
+    }, [isActive, you?.id]);
+
+    if (typeof mustDiscard !== 'number') return null;
     if (!you) return null;
 
     const handSize = totalResources(you);
-
-    const [picks, setPicks] = useState(() => Object.fromEntries(RES_LIST.map(r => [r, 0])));
-    useEffect(() => {
-        setPicks(Object.fromEntries(RES_LIST.map(r => [r, 0])));
-    }, [you.id]);
-
     const picked = Object.values(picks).reduce((a, b) => a + b, 0);
     const remaining = mustDiscard - picked;
 
@@ -48,8 +54,9 @@ export default function DiscardModal({ gameState, currentPlayerId, sendAction })
 
     return (
         <div style={overlay}>
-            <div style={modalBox(you.color)}>
-                <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 6 }}>
+            <div style={{ ...modalBox(you.color), transform }}>
+                <div {...handleProps} title="拖拽移动"
+                    style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 6, ...handleStyle }}>
                     <div style={{
                         width: 36, height: 36, borderRadius: '50%',
                         background: pColor.soft,

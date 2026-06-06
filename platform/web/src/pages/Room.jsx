@@ -15,7 +15,7 @@ import { socket, setLastRoomContext, clearLastRoomContext } from '../core/servic
 import { cn } from '../lib/utils';
 import {
     Crown, Play, Pencil, Home, LogOut, ArrowLeft, Copy, Check,
-    UserPlus, Eye, Settings2
+    UserPlus, Eye, Settings2, HelpCircle
 } from 'lucide-react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { getEnabledGames } from '@shared/game-registry';
@@ -509,6 +509,17 @@ export default function Room() {
                                 }
                             />
                         )}
+                        {/* 游戏专属变体设置 — 由 registry 的 variants schema 自动渲染 */}
+                        {(gameDef?.variants || []).map(v => (
+                            <VariantRow
+                                key={v.key}
+                                variant={v}
+                                current={room.settings?.[gameId]?.[v.key] ?? v.default}
+                                playerCount={room.settings?.maxPlayers ?? gameDef?.gamePlay?.maxPlayers ?? 4}
+                                canEdit={isMeHost && room.status === 'lobby'}
+                                onChange={(value) => changeSetting(gameId, { [v.key]: value })}
+                            />
+                        ))}
                         {/* 未来扩展位：在此添加更多 <SettingRow ... /> 即可，无需改动整体布局 */}
                     </div>
                 </div>
@@ -569,6 +580,165 @@ function formatModeLabel(mode) {
     return mode.charAt(0) + mode.slice(1).toLowerCase();
 }
 
+const VARIANT_SELECT_CLASS = "bg-neutral-50 dark:bg-neutral-800 text-sm font-semibold text-neutral-900 dark:text-neutral-100 px-2.5 py-1.5 rounded-lg border border-neutral-200 dark:border-neutral-700 focus:outline-none focus:ring-2 focus:ring-blue-500/30";
+
+// ═══════════════════════════════════════════════════════════════════════════
+// Toggle - 左右滑动开关 (用于 boolean 变体设置)
+// ═══════════════════════════════════════════════════════════════════════════
+function Toggle({ checked, onChange }) {
+    return (
+        <button
+            type="button"
+            role="switch"
+            aria-checked={checked}
+            onClick={() => onChange(!checked)}
+            className={cn(
+                "relative inline-flex h-6 w-11 shrink-0 items-center rounded-full transition-colors focus:outline-none focus:ring-2 focus:ring-blue-500/40",
+                checked ? "bg-blue-600" : "bg-neutral-300 dark:bg-neutral-600"
+            )}
+        >
+            <span
+                className={cn(
+                    "inline-block h-4 w-4 transform rounded-full bg-white shadow transition-transform",
+                    checked ? "translate-x-6" : "translate-x-1"
+                )}
+            />
+        </button>
+    );
+}
+
+// ═══════════════════════════════════════════════════════════════════════════
+// VariantRow - 渲染单个游戏变体设置 (由 registry 的 variants schema 驱动)
+//   enum    → <select> 选项；boolean → 开启/关闭 下拉
+//   每行带一个 "?" 帮助图标，点击展开 description 说明
+// ═══════════════════════════════════════════════════════════════════════════
+function VariantRow({ variant, current, playerCount, canEdit, onChange }) {
+    let editor;
+    let readonlyValue;
+    if (variant.type === 'enum') {
+        readonlyValue = variant.options.find(o => o.value === current)?.label ?? String(current);
+        editor = (
+            <select
+                value={current}
+                onChange={(e) => onChange(e.target.value)}
+                className={VARIANT_SELECT_CLASS}
+            >
+                {variant.options.map(o => (
+                    <option key={o.value} value={o.value}>{o.label}</option>
+                ))}
+            </select>
+        );
+    } else if (variant.type === 'number') {
+        // Default state: null for nullable variants (engine resolves per player
+        // count), else the static `default`. The slider always shows a concrete
+        // number; the "默认" button snaps back to default.
+        const defaultTarget = variant.nullable ? null : variant.default;
+        const resolvedDefault = variant.resolveDefault
+            ? variant.resolveDefault(playerCount)
+            : variant.default;
+        const displayValue = current != null ? current : resolvedDefault;
+        const atDefault = current === defaultTarget;
+        readonlyValue = `${displayValue}${atDefault ? ' (默认)' : ''}`;
+        editor = (
+            <div className="flex items-center gap-2">
+                <button
+                    type="button"
+                    onClick={() => onChange(defaultTarget)}
+                    className={cn(
+                        "px-2 py-0.5 rounded-md text-[11px] font-bold border transition-colors",
+                        atDefault
+                            ? "bg-blue-600 text-white border-blue-600"
+                            : "bg-neutral-50 dark:bg-neutral-800 text-neutral-500 dark:text-neutral-400 border-neutral-200 dark:border-neutral-700 hover:border-blue-400 hover:text-blue-500"
+                    )}
+                >
+                    默认
+                </button>
+                <NumberSlider
+                    value={displayValue}
+                    min={variant.min}
+                    max={variant.max}
+                    step={variant.step ?? 1}
+                    onChange={onChange}
+                />
+            </div>
+        );
+    } else {
+        // boolean → sliding toggle
+        readonlyValue = current ? '开启' : '关闭';
+        editor = <Toggle checked={!!current} onChange={onChange} />;
+    }
+    const warnMsg = variant.warn ? variant.warn(current) : null;
+    return (
+        <>
+            <SettingRow
+                label={variant.label}
+                hint={variant.hint}
+                help={variant.description}
+                value={readonlyValue}
+                canEdit={canEdit}
+                editor={editor}
+            />
+            {warnMsg && (
+                <div className="px-4 pb-2 -mt-1.5 text-[11px] font-semibold text-amber-600 dark:text-amber-400">
+                    ⚠️ {warnMsg}
+                </div>
+            )}
+        </>
+    );
+}
+
+// ═══════════════════════════════════════════════════════════════════════════
+// NumberSlider - 数字轴拖动条 (用于 number 变体设置)
+//   [min] ──○────── [max]  value
+// ═══════════════════════════════════════════════════════════════════════════
+function NumberSlider({ value, min, max, step = 1, onChange }) {
+    return (
+        <div className="flex items-center gap-2">
+            <span className="text-[10px] font-semibold text-neutral-400 dark:text-neutral-500 tabular-nums">{min}</span>
+            <input
+                type="range"
+                min={min}
+                max={max}
+                step={step}
+                value={value}
+                onChange={(e) => onChange(Number(e.target.value))}
+                className="w-24 accent-blue-600 cursor-pointer"
+            />
+            <span className="text-[10px] font-semibold text-neutral-400 dark:text-neutral-500 tabular-nums">{max}</span>
+            <span className="min-w-[2.5ch] text-center text-sm font-black tabular-nums text-blue-600 dark:text-blue-400">{value}</span>
+        </div>
+    );
+}
+
+// ═══════════════════════════════════════════════════════════════════════════
+// HelpHint - "?" 图标，点击展开/收起一段说明文字
+// ═══════════════════════════════════════════════════════════════════════════
+function HelpHint({ text }) {
+    const [open, setOpen] = useState(false);
+    return (
+        <span className="relative inline-flex">
+            <button
+                type="button"
+                aria-label="说明"
+                aria-expanded={open}
+                onClick={() => setOpen(o => !o)}
+                className="text-neutral-400 hover:text-blue-500 dark:text-neutral-500 dark:hover:text-blue-400 transition-colors"
+            >
+                <HelpCircle size={14} />
+            </button>
+            {open && (
+                <>
+                    {/* click-away catcher */}
+                    <div className="fixed inset-0 z-20" onClick={() => setOpen(false)} />
+                    <div className="absolute left-5 top-0 z-30 w-56 rounded-xl bg-neutral-900 dark:bg-neutral-700 text-neutral-50 text-[11px] leading-relaxed font-medium px-3 py-2 shadow-xl">
+                        {text}
+                    </div>
+                </>
+            )}
+        </span>
+    );
+}
+
 // ═══════════════════════════════════════════════════════════════════════════
 // SettingRow - 房间设置面板的单行组件
 //   props:
@@ -577,12 +747,16 @@ function formatModeLabel(mode) {
 //     value   - 非房主时显示的只读值
 //     canEdit - 是否可编辑 (一般为 isMeHost && room.status === 'lobby')
 //     editor  - 可编辑状态下渲染的元素 (一般是 <select> / <input> / <Toggle>)
+//     help    - (可选) 帮助说明文字，存在时在 label 旁渲染 "?" 图标
 // ═══════════════════════════════════════════════════════════════════════════
-function SettingRow({ label, hint, value, canEdit, editor }) {
+function SettingRow({ label, hint, value, canEdit, editor, help }) {
     return (
         <div className="flex items-center justify-between gap-3 px-4 py-3">
             <div className="min-w-0">
-                <div className="text-sm font-semibold text-neutral-900 dark:text-neutral-100">{label}</div>
+                <div className="flex items-center gap-1.5 text-sm font-semibold text-neutral-900 dark:text-neutral-100">
+                    {label}
+                    {help && <HelpHint text={help} />}
+                </div>
                 <div className="text-[11px] font-medium text-neutral-400 dark:text-neutral-500 uppercase tracking-wider">{hint}</div>
             </div>
             <div className="shrink-0">

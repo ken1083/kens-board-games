@@ -6,7 +6,15 @@ export const TERRAINS = {
     FIELDS: 'FIELDS',       // 农田 -> 麦
     MOUNTAINS: 'MOUNTAINS', // 山脉 -> 矿
     DESERT: 'DESERT',       // 沙漠 -> 无产出
+    GOLD: 'GOLD',           // 金矿 -> 玩家自选 1 种资源（Fog Island 地图）
+    FOG: 'FOG',             // 迷雾 -> 未知地形，被道路触及时翻开（Fog Island 地图）
     OCEAN: 'OCEAN'          // 海洋/边界
+};
+
+// 地图变体 —— 在房间设置中选择
+export const MAPS = {
+    CLASSIC: 'CLASSIC',         // 官方 19 格大六边形
+    FOG_ISLAND: 'FOG_ISLAND'    // 31 格迷雾岛：中央 7 格初始被迷雾覆盖，其中 1 格为金矿
 };
 
 // 资源类型
@@ -73,18 +81,19 @@ export const PHASES = {
 
 // 每个阶段允许的合法 action 列表（用于 processAction 入口校验）
 export const PHASE_ACTIONS = {
-    [PHASES.SETUP_ROUND_1]: ['PLACE_SETTLEMENT', 'PLACE_ROAD'],
-    [PHASES.SETUP_ROUND_2]: ['PLACE_SETTLEMENT', 'PLACE_ROAD'],
+    [PHASES.SETUP_ROUND_1]: ['PLACE_SETTLEMENT', 'PLACE_ROAD', 'PICK_GOLD_RESOURCE'],
+    [PHASES.SETUP_ROUND_2]: ['PLACE_SETTLEMENT', 'PLACE_ROAD', 'PICK_GOLD_RESOURCE'],
     [PHASES.TURN_START]: ['ROLL_DICE', 'PLAY_DEV_CARD'],     // PLAY_DEV_CARD 仅限 KNIGHT
     [PHASES.MAIN_PHASE]: [
         'BUILD_ROAD', 'BUILD_SETTLEMENT', 'BUILD_CITY',
         'BUY_DEV_CARD', 'PLAY_DEV_CARD',
-        'PROPOSE_TRADE', 'RESPOND_TRADE', 'CANCEL_TRADE', 'TRADE_WITH_BANK',
+        'PROPOSE_TRADE', 'RESPOND_TRADE', 'CONFIRM_TRADE', 'CANCEL_TRADE', 'TRADE_WITH_BANK',
+        'PICK_GOLD_RESOURCE',
         'END_TURN'
     ],
     [PHASES.WAIT_DISCARD]: ['DISCARD_CARDS'],
     [PHASES.MOVE_ROBBER]: ['MOVE_ROBBER', 'STEAL_FROM'],
-    [PHASES.ROAD_BUILDING]: ['BUILD_ROAD'],                  // 但本阶段免费、不扣资源
+    [PHASES.ROAD_BUILDING]: ['BUILD_ROAD', 'PICK_GOLD_RESOURCE'],  // 本阶段免费、不扣资源；修路若揭开金矿则触发选牌
     [PHASES.END_GAME]: []
 };
 
@@ -106,9 +115,11 @@ export const ACTIONS = {
     BUY_DEV_CARD: 'BUY_DEV_CARD',
     PLAY_DEV_CARD: 'PLAY_DEV_CARD',
     PROPOSE_TRADE: 'PROPOSE_TRADE',
-    RESPOND_TRADE: 'RESPOND_TRADE',
+    RESPOND_TRADE: 'RESPOND_TRADE',         // responder records accept/reject (may change before deal)
+    CONFIRM_TRADE: 'CONFIRM_TRADE',         // proposer seals the deal with one accepter
     TRADE_WITH_BANK: 'TRADE_WITH_BANK',     // 即港口或4:1的兑换
     CANCEL_TRADE: 'CANCEL_TRADE',           // proposer aborts open pendingTrade
+    PICK_GOLD_RESOURCE: 'PICK_GOLD_RESOURCE', // Fog Island: resolve a pending gold pick
     END_TURN: 'END_TURN'
 };
 
@@ -150,4 +161,10 @@ export const ERRORS = {
     INVALID_BANK_TRADE: 'INVALID_BANK_TRADE',
     TRADE_NOT_OPEN: 'TRADE_NOT_OPEN',
     NOT_A_TRADE_TARGET: 'NOT_A_TRADE_TARGET',
+    TRADE_PARTNER_NOT_READY: 'TRADE_PARTNER_NOT_READY',  // CONFIRM_TRADE on a player who hasn't accepted
+    TRADE_IN_PROGRESS: 'TRADE_IN_PROGRESS',              // another trade is open — only one at a time
+    NO_PENDING_GOLD: 'NO_PENDING_GOLD',
+    INVALID_GOLD_PICK: 'INVALID_GOLD_PICK',
+    GOLD_PICK_PENDING: 'GOLD_PICK_PENDING',
+    FRIENDLY_ROBBER_PROTECTED: 'FRIENDLY_ROBBER_PROTECTED',
 };

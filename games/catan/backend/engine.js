@@ -10,6 +10,9 @@ import {
 import { hexesAtVertex, vertexKey, verticesOfEdge } from '../shared/hexGeometry.js';
 import { updateLongestRoad } from './longestRoad.js';
 import { updateLargestArmy } from './largestArmy.js';
+import { defaultVariants } from '../shared/variants.js';
+import { isFriendlyRobberLegal, hasLegalRobberTarget } from '../shared/robberRules.js';
+import { createDiceBalance, rollBalanced } from '../shared/balancedDice.js';
 
 // ─── Initial-state helpers ───────────────────────────────────────────────
 
@@ -21,6 +24,26 @@ function emptyResourceBag() {
         [RESOURCES.WHEAT]: 0,
         [RESOURCES.ORE]: 0,
     };
+}
+
+function emptyEcon() {
+    return {
+        setupGained: 0,   // 开局第 2 轮发牌（张数）
+        yopGained: 0,     // 丰收卡获得
+        monoGained: 0,    // 自己垄断掠取
+        monoLost: 0,      // 被他人垄断夺走
+        robberTook: 0,    // 偷取他人（张数）
+        robberLost: 0,    // 被偷（张数）
+        tradeInCards: 0,  // 交易换入的牌（张数）
+        discarded: 0,     // 七点弃牌（张数）
+        build: { road: 0, settlement: 0, city: 0, devCard: 0 },  // 建造/买卡支出
+        tradeCount: { player: 0, bank: 0 },                      // 交易次数
+    };
+}
+
+/** Safe per-player econ accessor — null if stats absent (e.g. preview state). */
+function econOf(gameState, pid) {
+    return gameState.stats?.econ?.[pid] || null;
 }
 
 function initialBank() {
@@ -71,15 +94,25 @@ const TERRAIN_TO_RESOURCE = {
  */
 function grantBootstrapResources(gameState, current, q, r, vertex) {
     const gained = {};
+    let goldPicks = 0;
     for (const hex of hexesAtVertex(q, r, vertex)) {
         const tile = gameState.map.find(t => t.q === hex.q && t.r === hex.r);
         if (!tile) continue;
+        if (tile.terrain === TERRAINS.GOLD) {
+            goldPicks += 1;   // settle adjacent to gold → 1 free pick
+            continue;
+        }
         const res = TERRAIN_TO_RESOURCE[tile.terrain];
-        if (!res) continue;
+        if (!res) continue;   // fog / desert / ocean
         if (gameState.bank[res] <= 0) continue;
         gameState.bank[res] -= 1;
         current.resources[res] = (current.resources[res] || 0) + 1;
         gained[res] = (gained[res] || 0) + 1;
+    }
+    if (goldPicks > 0) queueGoldPick(gameState, current.id, goldPicks);
+    const e = econOf(gameState, current.id);
+    if (e) {
+        for (const n of Object.values(gained)) e.setupGained += n;
     }
     return Object.entries(gained);
 }
@@ -152,16 +185,24 @@ function handlePlaceRoad(gameState, current, payload) {
     const ok = canPlaceSetupRoad(gameState, current.color, q, r, edge, pending);
     if (!ok) return { error: ERRORS.INVALID_ROAD_SPOT };
 
-    gameState.roads.push({ q, r, edge, color: current.color });
+    const road = { q, r, edge, color: current.color };
+    gameState.roads.push(road);
     current.piecesLeft.ROAD -= 1;
     gameState.pendingSetupRoad = null;
 
     const messages = [`{{road}} ${current.name} 放置了道路`];
+    // Fog Island: reveal any fog tiles the road's endpoints touch. Reveal
+    // happens BEFORE setup-turn advance so a gold pick blocks progression.
+    messages.push(...revealFogAroundRoad(gameState, road, current));
     // Setup roads can't reach length 5 (each player gets 2), so this is a
     // no-op in practice — but keeping the call symmetric simplifies invariants.
     messages.push(...updateLongestRoad(gameState));
-    const extra = advanceSetupTurn(gameState);
-    messages.push(...extra);
+    // If revealing a gold tile queued a pending pick, hold the turn until
+    // the player resolves it (advanceSetupTurn is deferred to handlePickGoldResource).
+    if (!hasPendingGold(gameState)) {
+        const extra = advanceSetupTurn(gameState);
+        messages.push(...extra);
+    }
 
     return { success: true, chatMessages: messages };
 }
@@ -175,7 +216,80 @@ const TERRAIN_LABEL = {
     [TERRAINS.FIELDS]: '农田',
     [TERRAINS.MOUNTAINS]: '山脉',
     [TERRAINS.DESERT]: '沙漠',
+    [TERRAINS.GOLD]: '金矿',
+    [TERRAINS.FOG]: '迷雾',
 };
+
+// ─── Fog Island helpers ──────────────────────────────────────────────────
+
+/**
+ * Increment a pending gold-pick counter for `pid`. Created lazily on first
+ * use — keeps the field absent on Classic maps (so older test fixtures and
+ * preview states never see it).
+ */
+function queueGoldPick(gameState, pid, count = 1) {
+    if (!gameState.pendingGoldChoices) gameState.pendingGoldChoices = {};
+    gameState.pendingGoldChoices[pid] = (gameState.pendingGoldChoices[pid] || 0) + count;
+}
+
+/** True iff any player has an outstanding gold pick. */
+function hasPendingGold(gameState) {
+    const m = gameState.pendingGoldChoices;
+    if (!m) return false;
+    for (const v of Object.values(m)) if (v > 0) return true;
+    return false;
+}
+
+/**
+ * Reveal any fog tiles incident to either endpoint of the newly-placed road
+ * `(q, r, edge)`. For each revealed tile, grant the road's owner 1 of the
+ * underlying resource — except gold, which queues a pending pick instead.
+ *
+ * Returns chat messages describing each reveal.
+ */
+function revealFogAroundRoad(gameState, road, owner) {
+    const messages = [];
+    const ends = verticesOfEdge(road.q, road.r, road.edge);
+    const seenHex = new Set();
+    for (const v of ends) {
+        for (const hex of hexesAtVertex(v.q, v.r, v.vertex)) {
+            const key = `${hex.q},${hex.r}`;
+            if (seenHex.has(key)) continue;
+            seenHex.add(key);
+            const tile = gameState.map.find(t => t.q === hex.q && t.r === hex.r);
+            if (!tile || tile.terrain !== TERRAINS.FOG) continue;
+
+            // Flip fog → underlying terrain.
+            const revealedTerrain = tile.hiddenTerrain;
+            const revealedNumber = tile.hiddenNumber ?? null;
+            tile.terrain = revealedTerrain;
+            tile.number = revealedNumber;
+            delete tile.hiddenTerrain;
+            delete tile.hiddenNumber;
+
+            const label = TERRAIN_LABEL[revealedTerrain] || '';
+            if (revealedTerrain === TERRAINS.GOLD) {
+                queueGoldPick(gameState, owner.id, 1);
+                messages.push(`{{robber}} ${owner.name} 揭开 ${label} — 任选 1 种资源`);
+            } else if (revealedTerrain === TERRAINS.DESERT) {
+                messages.push(`{{robber}} ${owner.name} 揭开 ${label}`);
+            } else {
+                const res = TERRAIN_TO_RESOURCE[revealedTerrain];
+                if (res && gameState.bank[res] > 0) {
+                    gameState.bank[res] -= 1;
+                    owner.resources[res] = (owner.resources[res] || 0) + 1;
+                    if (gameState.stats?.production?.[owner.id]) {
+                        gameState.stats.production[owner.id][res] += 1;
+                    }
+                    messages.push(`{{robber}} ${owner.name} 揭开 ${label}，获得 {{${res.toLowerCase()}}}×1`);
+                } else {
+                    messages.push(`{{robber}} ${owner.name} 揭开 ${label} — 银行无 {{${(res || '').toLowerCase()}}}`);
+                }
+            }
+        }
+    }
+    return messages;
+}
 
 function totalCards(resources) {
     return Object.values(resources).reduce((a, b) => a + b, 0);
@@ -206,10 +320,13 @@ function produceResources(gameState, total) {
     // (pid, q, r, res) → count — preserves source-hex info for the client's
     // flying-card animation, then filtered by bank-shortage suppression below.
     const rawDistributions = [];
+    // pid → { count, hexes: [{ q, r, count }] } — gold picks queued this roll.
+    const goldByPid = {};
     for (const hex of gameState.map) {
         if (hex.number !== total) continue;
+        const isGold = hex.terrain === TERRAINS.GOLD;
         const res = TERRAIN_TO_RESOURCE[hex.terrain];
-        if (!res) continue;
+        if (!res && !isGold) continue;   // fog/desert/non-producing
         const isRobbed = !!(robber && robber.q === hex.q && robber.r === hex.r);
         // Aggregate cards from this hex to each player so two settlements of
         // the same player on the same hex collapse into one descriptor.
@@ -220,6 +337,12 @@ function produceResources(gameState, total) {
                 if (vertexKey(b.q, b.r, b.vertex) !== vk) continue;
                 const player = gameState.players.find(p => p.color === b.color);
                 if (!player) continue;
+                if (isGold) {
+                    if (isRobbed) continue;   // robber blocks gold too
+                    if (!goldByPid[player.id]) goldByPid[player.id] = 0;
+                    goldByPid[player.id] += b.count;
+                    continue;
+                }
                 if (isRobbed) {
                     if (!blockedRaw[player.id]) blockedRaw[player.id] = {};
                     blockedRaw[player.id][res] = (blockedRaw[player.id][res] || 0) + b.count;
@@ -234,6 +357,19 @@ function produceResources(gameState, total) {
         for (const [pid, count] of Object.entries(perPlayerThisHex)) {
             rawDistributions.push({ playerId: pid, q: hex.q, r: hex.r, resource: res, count });
         }
+    }
+    // Queue gold picks AFTER all hexes are scanned so multiple gold hexes
+    // collapse into a single counter per player.
+    for (const [pid, count] of Object.entries(goldByPid)) {
+        queueGoldPick(gameState, pid, count);
+    }
+
+    // Stats: accumulate robber-blocked production (per player, per resource).
+    // Not subject to bank suppression — these cards never reached the bank.
+    for (const [pid, bag] of Object.entries(blockedRaw)) {
+        const dest = gameState.stats?.blocked?.[pid];
+        if (!dest) continue;
+        for (const [res, n] of Object.entries(bag)) dest[res] += n;
     }
 
     const suppressed = new Set();
@@ -264,13 +400,18 @@ function produceResources(gameState, total) {
     }
 
     const distributions = rawDistributions.filter(d => !suppressed.has(d.resource));
-    return { gainedByPid, suppressed: [...suppressed], blockedByPid, distributions };
+    return { gainedByPid, suppressed: [...suppressed], blockedByPid, distributions, goldByPid };
 }
 
 function handleRollDice(gameState, current, { rng }) {
-    const d1 = Math.floor(rng() * 6) + 1;
-    const d2 = Math.floor(rng() * 6) + 1;
-    const total = d1 + d2;
+    let d1, d2, total;
+    if (gameState.diceBalance) {
+        ({ d1, d2, total } = rollBalanced(gameState.diceBalance, rng));
+    } else {
+        d1 = Math.floor(rng() * 6) + 1;
+        d2 = Math.floor(rng() * 6) + 1;
+        total = d1 + d2;
+    }
     // `seq` monotonically increments per roll so the client can detect a new
     // roll even when d1/d2 land on the same faces as last time → tumble animation.
     const seq = (gameState.diceRoll?.seq ?? 0) + 1;
@@ -282,23 +423,24 @@ function handleRollDice(gameState, current, { rng }) {
     const messages = [`{{dice}} ${current.name} 掷出 ${total} (${d1}+${d2})`];
 
     if (total === 7) {
+        const limit = gameState.settings?.discardLimit ?? 7;
         const pending = {};
         for (const p of gameState.players) {
             const hand = totalCards(p.resources);
-            if (hand > 7) pending[p.id] = Math.floor(hand / 2);
+            if (hand > limit) pending[p.id] = Math.floor(hand / 2);
         }
         if (Object.keys(pending).length > 0) {
             gameState.pendingDiscards = pending;
             gameState.phase = PHASES.WAIT_DISCARD;
-            messages.push('{{robber}} 强盗! 手牌过 7 的玩家必须弃 ⌊一半⌋');
+            messages.push(`{{robber}} 强盗! 手牌过 ${limit} 的玩家必须弃 ⌊一半⌋`);
         } else {
-            gameState.phase = PHASES.MOVE_ROBBER;
-            messages.push(`{{robber}} 强盗! ${current.name} 移动强盗`);
+            messages.push('{{robber}} 强盗!');
+            messages.push(...enterMoveRobber(gameState, current));
         }
         return { success: true, chatMessages: messages };
     }
 
-    const { gainedByPid, suppressed, blockedByPid, distributions } = produceResources(gameState, total);
+    const { gainedByPid, suppressed, blockedByPid, distributions, goldByPid } = produceResources(gameState, total);
     // Per-hex production descriptors for the client's flying-card animation.
     // Public information (card counts change anyway); not redacted.
     gameState.lastProduction = { seq, distributions };
@@ -319,6 +461,14 @@ function handleRollDice(gameState, current, { rng }) {
     if (suppressed.length > 0) {
         const sup = suppressed.map(r => `{{${r.toLowerCase()}}}`).join(' ');
         messages.push(`银行 ${sup} 不足 — 本轮跳过该资源`);
+    }
+    // Fog Island: announce any gold picks owed this roll.
+    if (goldByPid) {
+        for (const [pid, count] of Object.entries(goldByPid)) {
+            const p = gameState.players.find(pp => pp.id === pid);
+            if (!p || count <= 0) continue;
+            messages.push(`{{robber}} ${p.name} 金矿产出 — 任选 ${count} 种资源`);
+        }
     }
     gameState.phase = PHASES.MAIN_PHASE;
     return { success: true, chatMessages: messages };
@@ -345,14 +495,15 @@ function handleDiscardCards(gameState, player, payload) {
         player.resources[res] -= n;
         gameState.bank[res] += n;
     }
+    const e = econOf(gameState, player.id);
+    if (e) e.discarded += required;
     delete gameState.pendingDiscards[player.id];
 
     const messages = [`{{robber}} ${player.name} 弃了 ${required} 张牌`];
     if (Object.keys(gameState.pendingDiscards).length === 0) {
         delete gameState.pendingDiscards;
-        gameState.phase = PHASES.MOVE_ROBBER;
         const current = gameState.players[gameState.currentPlayerIndex];
-        messages.push(`{{robber}} ${current.name} 移动强盗`);
+        messages.push(...enterMoveRobber(gameState, current));
     }
     return { success: true, chatMessages: messages };
 }
@@ -386,6 +537,27 @@ function stealOneCard(thief, victim, rng) {
     return stolen;
 }
 
+/** Stats: record a 1-card steal (thief took, victim lost). */
+function recordSteal(gameState, thiefId, victimId) {
+    const t = econOf(gameState, thiefId);
+    if (t) t.robberTook += 1;
+    const v = econOf(gameState, victimId);
+    if (v) v.robberLost += 1;
+}
+
+/**
+ * Private reveal of a steal — only the thief and the victim learn which card
+ * moved. The public chat line stays vague ("偷取 1 张资源"). Returned as
+ * `privateMessages` so the server delivers each line to just its `playerIds`.
+ */
+function stealPrivateMessages(thief, victim, res) {
+    const tok = `{{${res.toLowerCase()}}}×1`;
+    return [
+        { playerIds: [thief.id], text: `{{robber}} 你偷到了 ${victim.name} 的 ${tok}` },
+        { playerIds: [victim.id], text: `{{robber}} ${thief.name} 偷走了你的 ${tok}` },
+    ];
+}
+
 function handleMoveRobber(gameState, current, payload, { rng }) {
     if (gameState.pendingSteal) return { error: ERRORS.WRONG_PHASE };
 
@@ -398,6 +570,10 @@ function handleMoveRobber(gameState, current, payload, { rng }) {
     if (gameState.robberHex.q === q && gameState.robberHex.r === r) {
         return { error: ERRORS.INVALID_ROBBER_HEX };
     }
+    // Strict friendly robber: can't park on a hex touching a protected opponent.
+    if (!isFriendlyRobberLegal(gameState, current.id, q, r)) {
+        return { error: ERRORS.FRIENDLY_ROBBER_PROTECTED };
+    }
 
     gameState.robberHex = { q, r };
     const candidates = stealCandidates(gameState, current.id, { q, r });
@@ -408,10 +584,15 @@ function handleMoveRobber(gameState, current, payload, { rng }) {
         return { success: true, chatMessages: messages };
     }
     if (candidates.length === 1) {
-        stealOneCard(current, candidates[0], rng);
+        const stolen = stealOneCard(current, candidates[0], rng);
+        recordSteal(gameState, current.id, candidates[0].id);
         popPhaseOrMain(gameState);
         messages.push(`{{robber}} ${current.name} 从 ${candidates[0].name} 偷取 1 张资源`);
-        return { success: true, chatMessages: messages };
+        return {
+            success: true,
+            chatMessages: messages,
+            privateMessages: stealPrivateMessages(current, candidates[0], stolen),
+        };
     }
     gameState.pendingSteal = { candidates: candidates.map(c => c.id) };
     return { success: true, chatMessages: messages };
@@ -427,12 +608,14 @@ function handleStealFrom(gameState, current, payload, { rng }) {
     if (!victim || totalCards(victim.resources) === 0) {
         return { error: ERRORS.INVALID_STEAL_TARGET };
     }
-    stealOneCard(current, victim, rng);
+    const stolen = stealOneCard(current, victim, rng);
+    recordSteal(gameState, current.id, victim.id);
     delete gameState.pendingSteal;
     popPhaseOrMain(gameState);
     return {
         success: true,
         chatMessages: [`{{robber}} ${current.name} 从 ${victim.name} 偷取 1 张资源`],
+        privateMessages: stealPrivateMessages(current, victim, stolen),
     };
 }
 
@@ -498,7 +681,60 @@ function computeFinalStats(gameState) {
         };
     }
 
-    return { diceCounts, production, vpBreakdown };
+    const econ = gameState.stats?.econ || {};
+    const blocked = gameState.stats?.blocked || {};
+    const income = {};
+    const expense = {};
+    const trade = {};
+    const robber = {};
+    const dev = {};
+    const countType = (arr, t) => arr.filter(c => (c?.type || c) === t).length;
+
+    for (const p of gameState.players) {
+        const e = econ[p.id] || emptyEcon();
+        const dice = Object.values(production[p.id] || emptyResourceBag())
+            .reduce((a, b) => a + b, 0);
+
+        const inc = {
+            dice, setup: e.setupGained, yop: e.yopGained,
+            mono: e.monoGained, steal: e.robberTook, trade: e.tradeInCards,
+        };
+        inc.total = inc.dice + inc.setup + inc.yop + inc.mono + inc.steal + inc.trade;
+        income[p.id] = inc;
+
+        const exp = {
+            road: e.build.road, settlement: e.build.settlement,
+            city: e.build.city, devCard: e.build.devCard,
+            discard: e.discarded, mono: e.monoLost, stolen: e.robberLost,
+        };
+        exp.total = exp.road + exp.settlement + exp.city + exp.devCard
+            + exp.discard + exp.mono + exp.stolen;
+        expense[p.id] = exp;
+
+        trade[p.id] = { player: e.tradeCount.player, bank: e.tradeCount.bank };
+
+        const blk = blocked[p.id] || emptyResourceBag();
+        robber[p.id] = {
+            blocked: { ...blk },
+            blockedTotal: Object.values(blk).reduce((a, b) => a + b, 0),
+            knights: p.knightsPlayed || 0,
+            took: e.robberTook,
+            lost: e.robberLost,
+        };
+
+        const played = p.playedDevCards || [];
+        const hand = p.devCards || [];
+        dev[p.id] = {
+            bought: played.length + hand.length,
+            knight: countType(played, DEV_CARDS.KNIGHT),
+            road: countType(played, DEV_CARDS.ROAD_BUILDING),
+            yop: countType(played, DEV_CARDS.YEAR_OF_PLENTY),
+            mono: countType(played, DEV_CARDS.MONOPOLY),
+            vp: countType(hand, DEV_CARDS.VP),
+        };
+    }
+
+    return { diceCounts, production, vpBreakdown, income, expense, trade, robber, dev };
 }
 
 /**
@@ -509,7 +745,9 @@ function computeFinalStats(gameState) {
  * Returns the closing chat message, or null if no victory.
  */
 function checkVictory(gameState, player) {
-    const target = getVpToWin(gameState.players.length);
+    // goalVp variant: a fixed host-set target overrides the player-count default;
+    // null (auto) falls back to getVpToWin.
+    const target = gameState.settings?.goalVp ?? getVpToWin(gameState.players.length);
     if (effectiveScore(player) < target) return null;
     gameState.phase = PHASES.END_GAME;
     gameState.winnerId = player.id;
@@ -530,6 +768,25 @@ function popPhaseOrMain(gameState) {
     }
 }
 
+/**
+ * Transition into MOVE_ROBBER for `current`. Returns chat messages.
+ *
+ * Strict friendly robber edge case: if there is no legal hex anywhere to move
+ * the robber to (every non-current hex touches a protected opponent), the
+ * robber stays put and the turn proceeds — popPhaseOrMain unwinds to the source
+ * phase (knight → TURN_START/MAIN_PHASE; roll-of-7 → MAIN_PHASE). This is
+ * practically unreachable on a full board but is handled so the turn can never
+ * deadlock waiting for a move that has no legal target.
+ */
+function enterMoveRobber(gameState, current) {
+    if (hasLegalRobberTarget(gameState, current.id)) {
+        gameState.phase = PHASES.MOVE_ROBBER;
+        return [`{{robber}} ${current.name} 移动强盗`];
+    }
+    popPhaseOrMain(gameState);
+    return ['{{robber}} 没有合法的强盗落点，强盗留在原地'];
+}
+
 function handleBuildRoad(gameState, current, payload) {
     const { q, r, edge } = payload || {};
     if (typeof q !== 'number' || typeof r !== 'number' || typeof edge !== 'number') {
@@ -544,11 +801,18 @@ function handleBuildRoad(gameState, current, payload) {
         return { error: ERRORS.INVALID_ROAD_SPOT };
     }
 
-    if (!isFree) payCost(gameState, current, BUILD_COSTS.ROAD);
-    gameState.roads.push({ q, r, edge, color: current.color });
+    if (!isFree) {
+        payCost(gameState, current, BUILD_COSTS.ROAD);
+        const e = econOf(gameState, current.id);
+        if (e) e.build.road += totalCards(BUILD_COSTS.ROAD);
+    }
+    const road = { q, r, edge, color: current.color };
+    gameState.roads.push(road);
     current.piecesLeft.ROAD -= 1;
 
     const messages = [`{{road}} ${current.name} ${isFree ? '免费放置' : '建造'}了道路`];
+    // Fog Island: reveal any fog tiles the road's endpoints touch.
+    messages.push(...revealFogAroundRoad(gameState, road, current));
     messages.push(...updateLongestRoad(gameState));
     const winMsg = checkVictory(gameState, current);
     if (winMsg) messages.push(winMsg);
@@ -577,6 +841,8 @@ function handleBuildSettlement(gameState, current, payload) {
     }
 
     payCost(gameState, current, BUILD_COSTS.SETTLEMENT);
+    const e = econOf(gameState, current.id);
+    if (e) e.build.settlement += totalCards(BUILD_COSTS.SETTLEMENT);
     gameState.settlements.push({ q, r, vertex, color: current.color });
     current.piecesLeft.SETTLEMENT -= 1;
     current.score += 1;
@@ -601,6 +867,8 @@ function handleBuildCity(gameState, current, payload) {
     }
 
     payCost(gameState, current, BUILD_COSTS.CITY);
+    const e = econOf(gameState, current.id);
+    if (e) e.build.city += totalCards(BUILD_COSTS.CITY);
     // Remove the existing settlement (returns to player's stock) and add city.
     const vk = vertexKey(q, r, vertex);
     gameState.settlements = gameState.settlements.filter(
@@ -635,6 +903,8 @@ function handleBuyDevCard(gameState, current) {
         return { error: ERRORS.INSUFFICIENT_RESOURCES };
     }
     payCost(gameState, current, BUILD_COSTS.DEV_CARD);
+    const e = econOf(gameState, current.id);
+    if (e) e.build.devCard += totalCards(BUILD_COSTS.DEV_CARD);
     const type = gameState.devDeck.shift();
     current.devCards.push({ type, boughtThisTurn: true });
 
@@ -699,13 +969,18 @@ function handlePlayDevCard(gameState, current, payload, { rng }) {
 }
 
 function playKnight(gameState, current) {
-    // Push the source phase so MOVE_ROBBER returns here when done.
+    // Leaving MAIN_PHASE invalidates any open offer (responders can't act in
+    // MOVE_ROBBER) — drop it so no stale trade lingers across the interrupt.
+    delete gameState.pendingTrade;
+    // Push the source phase so MOVE_ROBBER returns here when done. If no legal
+    // robber target exists (strict friendly robber), enterMoveRobber unwinds
+    // this immediately — the card is still consumed.
     gameState.phaseStack = gameState.phaseStack || [];
     gameState.phaseStack.push(gameState.phase);
-    gameState.phase = PHASES.MOVE_ROBBER;
     current.knightsPlayed = (current.knightsPlayed || 0) + 1;
 
     const messages = [`{{knight}} ${current.name} 出了一张骑士卡`];
+    messages.push(...enterMoveRobber(gameState, current));
     messages.push(...updateLargestArmy(gameState));
     // Largest army may have just bumped the player's score → re-check victory.
     // Note: victory triggers from largest army are allowed on the player's own turn.
@@ -722,6 +997,8 @@ function playRoadBuilding(gameState, current) {
             chatMessages: [`{{road}} ${current.name} 出了修路卡，但没有道路可放`],
         };
     }
+    // Leaving MAIN_PHASE invalidates any open offer — drop it (see playKnight).
+    delete gameState.pendingTrade;
     gameState.phaseStack = gameState.phaseStack || [];
     gameState.phaseStack.push(gameState.phase);
     gameState.phase = PHASES.ROAD_BUILDING;
@@ -750,6 +1027,8 @@ function playYearOfPlenty(gameState, current, payload) {
         gameState.bank[r] -= 1;
         current.resources[r] += 1;
     }
+    const e = econOf(gameState, current.id);
+    if (e) e.yopGained += picks.length;
     const parts = picks.map(r => `{{${r.toLowerCase()}}}`);
     return {
         success: true,
@@ -762,6 +1041,7 @@ function playMonopoly(gameState, current, payload) {
     if (!res || !RESOURCES[res]) return { error: ERRORS.INVALID_DEV_CARD_PLAY };
 
     let taken = 0;
+    const breakdown = [];   // per-victim "name n" for the public chat line
     for (const p of gameState.players) {
         if (p.id === current.id) continue;
         const n = p.resources[res] || 0;
@@ -769,11 +1049,19 @@ function playMonopoly(gameState, current, payload) {
             p.resources[res] -= n;
             current.resources[res] += n;
             taken += n;
+            breakdown.push(`${p.name} ${n}`);
+            const ve = econOf(gameState, p.id);
+            if (ve) ve.monoLost += n;
         }
     }
+    const me = econOf(gameState, current.id);
+    if (me) me.monoGained += taken;
+    // Show who lost how much so the table can see the full picture, e.g.
+    // "独占 {{ore}}×6（Bob 4、Carol 2）". Empty when nobody had any.
+    const detail = breakdown.length ? `（${breakdown.join(', ')}）` : '';
     return {
         success: true,
-        chatMessages: [`{{robber}} ${current.name} 出了垄断卡，独占 {{${res.toLowerCase()}}}×${taken}`],
+        chatMessages: [`{{robber}} ${current.name} 出了垄断卡，独占 {{${res.toLowerCase()}}}×${taken}${detail}`],
     };
 }
 
@@ -823,6 +1111,11 @@ function getBestPortRatio(state, player, giveRes) {
 }
 
 function handleTradeWithBank(gameState, current, payload) {
+    // One trade at a time: a player-trade offer must be sealed or cancelled
+    // before the bank/port is available.
+    if (gameState.pendingTrade) {
+        return { error: ERRORS.TRADE_IN_PROGRESS };
+    }
     const { give, want } = payload || {};
     if (!give || !want || !RESOURCES[give] || !RESOURCES[want]) {
         return { error: ERRORS.INVALID_BANK_TRADE };
@@ -840,6 +1133,9 @@ function handleTradeWithBank(gameState, current, payload) {
     gameState.bank[give] += ratio;
     current.resources[want] += 1;
     gameState.bank[want] -= 1;
+
+    const e = econOf(gameState, current.id);
+    if (e) { e.tradeInCards += 1; e.tradeCount.bank += 1; }
 
     return {
         success: true,
@@ -879,10 +1175,16 @@ function bagToTokens(bag) {
 }
 
 function handleProposeTrade(gameState, current, payload) {
+    // Only one negotiation at a time — finish or cancel the open offer first.
+    if (gameState.pendingTrade) {
+        return { error: ERRORS.TRADE_IN_PROGRESS };
+    }
     const { give, want, targetIds } = payload || {};
     if (!isValidResBag(give) || !isValidResBag(want)) {
         return { error: ERRORS.INVALID_TRADE };
     }
+    // Same resource on both sides is allowed (a wash trade) as long as the
+    // proposer actually holds the give cards — no overlap restriction.
     if (!hasAllResources(current, give)) {
         return { error: ERRORS.INSUFFICIENT_RESOURCES };
     }
@@ -902,6 +1204,7 @@ function handleProposeTrade(gameState, current, payload) {
         give,
         want,
         targetIds: validTargets,   // null = broadcast to all opponents
+        responses: {},             // pid → 'accept' | 'reject' (live, until CONFIRM_TRADE)
     };
     const targetStr = validTargets
         ? validTargets.map(id => gameState.players.find(p => p.id === id)?.name).join(',')
@@ -914,12 +1217,22 @@ function handleProposeTrade(gameState, current, payload) {
     };
 }
 
+/**
+ * Record a responder's accept/reject stance on the open offer. This does NOT
+ * execute the swap — the proposer seals it later via CONFIRM_TRADE. Responders
+ * may freely change their stance (accept↔reject) until then, mirroring live
+ * face-to-face haggling. Emits no chat line (only propose/confirm/cancel are
+ * logged) so toggling can't spam the log.
+ */
 function handleRespondTrade(gameState, responder, payload) {
     const trade = gameState.pendingTrade;
     if (!trade) return { error: ERRORS.TRADE_NOT_OPEN };
 
     const { response } = payload || {};
-    if (response !== 'accept' && response !== 'reject') {
+    // 'reconsider' = "我再想想": an explicit walk-back to a neutral stance that
+    // stays distinct from "never responded" (an absent entry). Only 'accept'
+    // makes the responder confirmable.
+    if (response !== 'accept' && response !== 'reject' && response !== 'reconsider') {
         return { error: ERRORS.INVALID_TRADE };
     }
     // Responder must NOT be the proposer.
@@ -928,34 +1241,55 @@ function handleRespondTrade(gameState, responder, payload) {
     if (trade.targetIds && !trade.targetIds.includes(responder.id)) {
         return { error: ERRORS.NOT_A_TRADE_TARGET };
     }
-
-    if (response === 'reject') {
-        return {
-            success: true,
-            chatMessages: [`${responder.name} 拒绝了交易`],
-        };
+    // Can't accept what you can't afford (keeps the proposer's accepter list honest).
+    if (response === 'accept' && !hasAllResources(responder, trade.want)) {
+        return { error: ERRORS.INSUFFICIENT_RESOURCES };
     }
 
-    // accept: both sides must still have the goods.
-    const proposer = gameState.players.find(p => p.id === trade.proposerId);
-    if (!proposer) {
-        delete gameState.pendingTrade;
-        return { error: ERRORS.TRADE_NOT_OPEN };
+    if (!trade.responses) trade.responses = {};
+    trade.responses[responder.id] = response;
+    return { success: true };
+}
+
+/**
+ * Proposer seals the deal with one accepter. Re-validates both sides still hold
+ * the goods at confirm time (no escrow), then swaps and closes the offer.
+ */
+function handleConfirmTrade(gameState, current, payload) {
+    const trade = gameState.pendingTrade;
+    if (!trade) return { error: ERRORS.TRADE_NOT_OPEN };
+    if (trade.proposerId !== current.id) return { error: ERRORS.NOT_YOUR_TURN };
+
+    const partnerId = payload?.partnerId;
+    const partner = gameState.players.find(p => p.id === partnerId);
+    if (!partner || (trade.responses?.[partnerId] !== 'accept')) {
+        return { error: ERRORS.TRADE_PARTNER_NOT_READY };
     }
-    if (!hasAllResources(proposer, trade.give)) {
+
+    // Re-validate at confirm time — either side may have spent cards since.
+    if (!hasAllResources(current, trade.give)) {
+        // Proposer can no longer fund the offer → the whole offer is dead.
         delete gameState.pendingTrade;
         return { error: ERRORS.INSUFFICIENT_RESOURCES };
     }
-    if (!hasAllResources(responder, trade.want)) {
+    if (!hasAllResources(partner, trade.want)) {
+        // Only this partner fell short → keep the offer open for other accepters,
+        // but drop this partner's stale accept (badge reverts to pending).
+        delete trade.responses[partnerId];
         return { error: ERRORS.INSUFFICIENT_RESOURCES };
     }
-    transferBag(proposer, responder, trade.give);
-    transferBag(responder, proposer, trade.want);
+
+    transferBag(current, partner, trade.give);
+    transferBag(partner, current, trade.want);
+    const pe = econOf(gameState, current.id);
+    if (pe) { pe.tradeInCards += totalCards(trade.want); pe.tradeCount.player += 1; }
+    const re = econOf(gameState, partner.id);
+    if (re) { re.tradeInCards += totalCards(trade.give); re.tradeCount.player += 1; }
     delete gameState.pendingTrade;
     return {
         success: true,
         chatMessages: [
-            `${proposer.name} ↔ ${responder.name} 交易完成 (${bagToTokens(trade.give)} ↔ ${bagToTokens(trade.want)})`,
+            `${current.name} ↔ ${partner.name} 交易完成 (${bagToTokens(trade.give)} ↔ ${bagToTokens(trade.want)})`,
         ],
     };
 }
@@ -971,8 +1305,47 @@ function handleCancelTrade(gameState, current) {
     };
 }
 
+// ─── Fog Island: gold resource picker ────────────────────────────────────
+
+function handlePickGoldResource(gameState, player, payload) {
+    const owed = gameState.pendingGoldChoices?.[player.id];
+    if (!owed || owed <= 0) return { error: ERRORS.NO_PENDING_GOLD };
+
+    const resource = payload?.resource;
+    if (!resource || !RESOURCES[resource]) return { error: ERRORS.INVALID_GOLD_PICK };
+    if ((gameState.bank[resource] ?? 0) <= 0) return { error: ERRORS.INSUFFICIENT_RESOURCES };
+
+    gameState.bank[resource] -= 1;
+    player.resources[resource] = (player.resources[resource] || 0) + 1;
+    if (gameState.stats?.production?.[player.id]) {
+        gameState.stats.production[player.id][resource] += 1;
+    }
+
+    gameState.pendingGoldChoices[player.id] = owed - 1;
+    if (gameState.pendingGoldChoices[player.id] <= 0) {
+        delete gameState.pendingGoldChoices[player.id];
+    }
+    if (Object.keys(gameState.pendingGoldChoices).length === 0) {
+        delete gameState.pendingGoldChoices;
+    }
+
+    const messages = [`{{robber}} ${player.name} 从金矿取得 {{${resource.toLowerCase()}}}×1`];
+
+    // If the pick happened during a setup road that revealed gold, advance
+    // the setup turn once the player has finished picking.
+    const isSetup = gameState.phase === PHASES.SETUP_ROUND_1
+        || gameState.phase === PHASES.SETUP_ROUND_2;
+    if (isSetup && !hasPendingGold(gameState) && gameState.pendingSetupRoad === null) {
+        messages.push(...advanceSetupTurn(gameState));
+    }
+
+    return { success: true, chatMessages: messages };
+}
+
 function handleEndTurn(gameState) {
     if (!gameState.turnFlags?.hasRolled) return { error: ERRORS.WRONG_PHASE };
+    // Block end-of-turn while any gold picks remain unresolved.
+    if (hasPendingGold(gameState)) return { error: ERRORS.GOLD_PICK_PENDING };
 
     const current = gameState.players[gameState.currentPlayerIndex];
     // Cards bought this turn become playable on the player's next turn.
@@ -1005,12 +1378,14 @@ class CatanEngine {
      * @param {() => number} [opts.rng]          Injectable RNG (defaults to Math.random) — used to pick the random starting player.
      */
     initializeGame(players, roomData = {}, { rng = Math.random } = {}) {
-        const settings = roomData?.settings?.catan ?? {};
-        const {
-            redTokensNotAdjacent = true,
-        } = settings;
+        const settings = { ...defaultVariants(), ...(roomData?.settings?.catan ?? {}) };
+        const { redTokensNotAdjacent, map: mapVariant } = settings;
 
-        const { map, ports, robberHex } = generateBoard({ redTokensNotAdjacent, rng });
+        const { map, ports, robberHex } = generateBoard({
+            variant: mapVariant,
+            redTokensNotAdjacent,
+            rng,
+        });
 
         const N = players.length;
         const startPlayerIndex = Math.floor(rng() * N);
@@ -1027,10 +1402,13 @@ class CatanEngine {
             bank: initialBank(),
             devDeck: initialDevDeck(rng),
             diceRoll: null,
+            // Balanced-dice tracker — present only when the variant is on. The
+            // roll histogram is public (every roll is announced anyway).
+            ...(settings.balancedDice ? { diceBalance: createDiceBalance() } : {}),
             turnFlags: { hasRolled: false, devCardPlayed: false },
             longestRoad: { holderId: null, length: 0 },
             largestArmy: { holderId: null, count: 0 },
-            settings: { redTokensNotAdjacent },
+            settings,
             // ── Game stats (Phase 9.5) ────────────────────────────────────
             // Recorded throughout the game and surfaced at END_GAME via
             // `endGameStats` (computed by checkVictory).
@@ -1038,6 +1416,12 @@ class CatanEngine {
                 diceRolls: [],                                    // [{ d1, d2, total }]
                 production: Object.fromEntries(                   // pid → resource bag
                     players.map(p => [p.playerId, emptyResourceBag()])
+                ),
+                blocked: Object.fromEntries(                      // pid → robber-blocked production
+                    players.map(p => [p.playerId, emptyResourceBag()])
+                ),
+                econ: Object.fromEntries(                         // pid → economy counters
+                    players.map(p => [p.playerId, emptyEcon()])
                 ),
             },
             endGameStats: null,
@@ -1080,6 +1464,16 @@ class CatanEngine {
         // Top-level deck redaction.
         out.devDeckRemaining = gameState.devDeck?.length || 0;
         delete out.devDeck;
+
+        // Fog Island: strip what's hidden under each fog tile before broadcast
+        // so clients can't peek at the underlying terrain/number until reveal.
+        if (gameState.map?.some?.(t => t.terrain === TERRAINS.FOG)) {
+            out.map = gameState.map.map(t => {
+                if (t.terrain !== TERRAINS.FOG) return t;
+                const { hiddenTerrain, hiddenNumber, ...visible } = t;
+                return visible;
+            });
+        }
 
         // Mid-game running stats (dice history + per-player production) are
         // engine-only bookkeeping. Players see the consolidated `endGameStats`
@@ -1141,6 +1535,15 @@ class CatanEngine {
             return handleRespondTrade(gameState, responder, action.payload);
         }
 
+        // PICK_GOLD_RESOURCE is also out-of-turn — any player owed a gold pick
+        // resolves it independently (a single roll on a gold hex can owe
+        // picks to multiple players).
+        if (action.type === ACTIONS.PICK_GOLD_RESOURCE) {
+            const player = gameState.players.find(p => p.id === playerId);
+            if (!player) return { error: ERRORS.NOT_YOUR_TURN };
+            return handlePickGoldResource(gameState, player, action.payload);
+        }
+
         const current = gameState.players[gameState.currentPlayerIndex];
         if (!current || current.id !== playerId) {
             return { error: ERRORS.NOT_YOUR_TURN };
@@ -1194,6 +1597,9 @@ class CatanEngine {
         }
         if (action.type === ACTIONS.PROPOSE_TRADE) {
             return handleProposeTrade(gameState, current, action.payload);
+        }
+        if (action.type === ACTIONS.CONFIRM_TRADE) {
+            return handleConfirmTrade(gameState, current, action.payload);
         }
         if (action.type === ACTIONS.CANCEL_TRADE) {
             return handleCancelTrade(gameState, current);

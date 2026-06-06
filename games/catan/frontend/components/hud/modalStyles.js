@@ -21,6 +21,13 @@ export function modalBox(accentColor) {
         borderRadius: 14,
         padding: 20,
         minWidth: 440,
+        // box-sizing so an explicit `width` includes the padding (avoids the
+        // modal being 40px wider than intended), and clamp height so a tall
+        // modal scrolls inside the viewport instead of overflowing it.
+        boxSizing: 'border-box',
+        maxWidth: '94vw',
+        maxHeight: '90vh',
+        overflowY: 'auto',
         boxShadow: '0 18px 48px rgba(0,0,0,0.4)',
         color: HUD_PALETTE.ink,
     };

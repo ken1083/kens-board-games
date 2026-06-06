@@ -8,6 +8,7 @@ import { HUD_PALETTE } from '../theme.js';
 import { RES_LIST, RES_LABEL_CH } from '../resources.jsx';
 import { ResourceCardFace } from '../ResourceCard.jsx';
 import { overlay, modalBox, secondaryBtn } from './modalStyles.js';
+import { useDraggable } from './useDraggable.js';
 
 export default function ResourcePickerModal({
     title,
@@ -17,6 +18,7 @@ export default function ResourcePickerModal({
     onCancel,
 }) {
     const [picks, setPicks] = useState([]);
+    const { transform, handleProps, handleStyle } = useDraggable();
     const click = (r) => {
         const next = [...picks, r];
         if (next.length >= count) {
@@ -29,9 +31,11 @@ export default function ResourcePickerModal({
 
     return (
         <div style={overlay}>
-            <div style={modalBox()}>
-                <div style={{ fontSize: 16, fontWeight: 700, marginBottom: 4 }}>{title}</div>
-                <div style={{ fontSize: 12, color: HUD_PALETTE.inkSoft, marginBottom: 14 }}>{sub}</div>
+            <div style={{ ...modalBox(), transform }}>
+                <div {...handleProps} title="拖拽移动" style={{ marginBottom: 14, ...handleStyle }}>
+                    <div style={{ fontSize: 16, fontWeight: 700, marginBottom: 4 }}>{title}</div>
+                    <div style={{ fontSize: 12, color: HUD_PALETTE.inkSoft }}>{sub}</div>
+                </div>
                 {picks.length > 0 && (
                     <div style={{ fontSize: 11, marginBottom: 10 }}>
                         已选：{picks.map(p => (
@@ -69,9 +73,11 @@ export default function ResourcePickerModal({
                         </button>
                     ))}
                 </div>
-                <div style={{ textAlign: 'right' }}>
-                    <button type="button" onClick={onCancel} style={secondaryBtn()}>取消</button>
-                </div>
+                {onCancel && (
+                    <div style={{ textAlign: 'right' }}>
+                        <button type="button" onClick={onCancel} style={secondaryBtn()}>取消</button>
+                    </div>
+                )}
             </div>
         </div>
     );

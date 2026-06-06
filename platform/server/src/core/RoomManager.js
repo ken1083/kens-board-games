@@ -285,11 +285,45 @@ class RoomManager {
             validated.mode = v;
         }
 
+        // ── 游戏专属变体设置 (schema-driven) ──────────────────────────────
+        // Each game may declare a `variants` schema on its registry entry. The
+        // sub-bag is namespaced by gameType (e.g. newSettings.catan). Validation
+        // is generic: boolean must be a boolean, enum must match an option value.
+        // Any illegal value rejects the whole update. Platform stays game-agnostic.
+        const schema = gameDef?.variants;
+        if (schema && newSettings[gameType] && typeof newSettings[gameType] === 'object') {
+            const sub = newSettings[gameType];
+            const validatedSub = {};
+            for (const def of schema) {
+                if (!(def.key in sub)) continue;
+                const v = sub[def.key];
+                if (def.type === 'boolean') {
+                    if (typeof v !== 'boolean') return false;
+                } else if (def.type === 'enum') {
+                    if (!def.options.some(o => o.value === v)) return false;
+                } else if (def.type === 'number') {
+                    if (v === null) {
+                        if (!def.nullable) return false;      // null only when nullable
+                    } else if (!Number.isInteger(v) || v < def.min || v > def.max) {
+                        return false;
+                    }
+                }
+                validatedSub[def.key] = v;
+            }
+            if (Object.keys(validatedSub).length > 0) validated[gameType] = validatedSub;
+        }
+
         // 没有任何合法字段就视为无操作
         if (Object.keys(validated).length === 0) return false;
 
         const oldMax = room.settings.maxPlayers;
+        // Deep-merge the game-specific sub-bag so a partial update (e.g. just
+        // `map`) doesn't clobber other variant settings.
+        const mergedSub = validated[gameType]
+            ? { ...(room.settings[gameType] || {}), ...validated[gameType] }
+            : undefined;
         room.settings = { ...room.settings, ...validated };
+        if (mergedSub) room.settings[gameType] = mergedSub;
 
         // 如果 maxPlayers 缩小了，把超出新范围的座位的玩家踢回观战
         if (typeof validated.maxPlayers === 'number' && validated.maxPlayers < oldMax) {

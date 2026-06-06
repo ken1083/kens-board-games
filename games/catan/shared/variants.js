@@ -1,0 +1,157 @@
+// ─────────────────────────────────────────────────────────────────────────
+// Catan variant table — the single source of truth for Catan room settings.
+//
+// Each entry fully describes a variant: how to validate it, its default, and
+// how to present it in the room UI (label / hint / help description). Adding a
+// new Catan house-rule is ONE entry here — the registry exposes the table,
+// RoomManager validates against it generically, the engine seeds defaults from
+// it, and the room UI auto-renders a row + help popover per entry.
+//
+// type:
+//   'boolean' → rendered as a toggle; value must be a boolean.
+//   'enum'    → rendered as a <select>; value must equal one of options[].value.
+//   'number'  → rendered as a draggable slider; value must be an integer in
+//               [min, max]. If `nullable` is set, the value may also be null
+//               (= "use the engine default"); `resolveDefault(playerCount)` then
+//               supplies the concrete number to DISPLAY. A "默认" button snaps the
+//               value back to its default. An optional `warn(value)` returns a
+//               UI-only advisory string (or null) — backend ignores it.
+// ─────────────────────────────────────────────────────────────────────────
+
+import { getVpToWin } from './constants.js';
+
+export const CATAN_VARIANTS = [
+    {
+        key: 'map',
+        type: 'enum',
+        default: 'CLASSIC',
+        options: [
+            { value: 'CLASSIC', label: '经典 (19 格)' },
+            { value: 'FOG_ISLAND', label: '迷雾岛 (31 格)' },
+        ],
+        label: '地图',
+        hint: 'Map',
+        description: '经典为官方 19 格大六边形。迷雾岛为 31 格，中央 7 格初始被迷雾覆盖，'
+            + '道路触及时翻开，其中 1 格为金矿（任选 1 种资源）。',
+    },
+    {
+        key: 'redTokensNotAdjacent',
+        type: 'boolean',
+        default: true,
+        label: '红点不相邻',
+        hint: 'Spread 6 & 8',
+        description: '开启后，高频数字 6 与 8（红色数字）不会相邻放置，使资源产出更均衡。',
+    },
+    {
+        key: 'friendlyRobber',
+        type: 'boolean',
+        default: true,
+        label: '友好强盗',
+        hint: 'Friendly robber',
+        description: '严格版友好强盗：分数 ≤ 2 的玩家受保护，强盗不能放在与受保护对手建筑相邻的格子上。'
+            + '若全盘没有任何合法格子，强盗留在原地、本回合无人被偷。',
+    },
+    {
+        key: 'balancedDice',
+        type: 'boolean',
+        default: false,
+        label: '平衡骰',
+        hint: 'Balanced dice',
+        description: '加权骰子：每次掷骰偏向"出得偏少"的点数，使整局点数分布更接近理论钟形曲线，'
+            + '减少运气波动。不使用牌堆，下一次结果仍不可预测。',
+    },
+    {
+        key: 'discardLimit',
+        type: 'number',
+        default: 7,
+        min: 5,
+        max: 20,
+        step: 1,
+        label: '弃牌上限',
+        hint: 'Discard limit',
+        description: '掷出 7 时，手牌超过此上限的玩家弃掉 ⌊一半⌋（官方默认 7）。',
+    },
+    {
+        key: 'goalVp',
+        type: 'number',
+        default: null,
+        min: 5,
+        max: 20,
+        step: 1,
+        nullable: true,                                  // null = 默认 (per player count)
+        resolveDefault: (playerCount) => getVpToWin(playerCount),
+        label: '胜利点',
+        hint: 'Goal VP',
+        description: '获胜所需胜利点。默认按人数（2 人 15、3-4 人 10）；也可固定为 5–20。',
+        warn: (v) => {
+            if (v == null) return null;
+            if (v < 10) return '胜利点偏低，对局可能很快结束';
+            if (v > 15) return '胜利点偏高，对局可能较难结束';
+            return null;
+        },
+    },
+];
+
+/** A fresh settings bag with every variant at its declared default. */
+export function defaultVariants() {
+    const out = {};
+    for (const v of CATAN_VARIANTS) out[v.key] = v.default;
+    return out;
+}
+
+/**
+ * Validate a partial settings bag against CATAN_VARIANTS.
+ * Returns a new object containing only known keys with legal values,
+ * or `null` if ANY provided value is illegal (so callers can reject the
+ * whole update). Unknown keys are ignored.
+ */
+export function validateVariantBag(bag) {
+    if (!bag || typeof bag !== 'object') return null;
+    const out = {};
+    for (const def of CATAN_VARIANTS) {
+        if (!(def.key in bag)) continue;
+        const value = bag[def.key];
+        if (def.type === 'boolean') {
+            if (typeof value !== 'boolean') return null;
+        } else if (def.type === 'enum') {
+            if (!def.options.some(o => o.value === value)) return null;
+        } else if (def.type === 'number') {
+            if (value === null) {
+                if (!def.nullable) return null;      // null only legal when nullable
+            } else if (
+                !Number.isInteger(value) || value < def.min || value > def.max
+            ) {
+                return null;
+            }
+        }
+        out[def.key] = value;
+    }
+    return out;
+}
+
+/**
+ * Format the active variant settings for read-only display (e.g. the in-game
+ * IntelRail). Resolves each value against the table: enum → option label,
+ * boolean → 开/关 (+ `on` flag), number → the value (nullable null → the
+ * player-count default via resolveDefault). Missing keys fall back to defaults.
+ * Returns [{ key, label, value, on? }] in table order.
+ */
+export function describeVariants(settings = {}, playerCount = 4) {
+    const s = settings || {};
+    return CATAN_VARIANTS.map(v => {
+        const raw = s[v.key];
+        if (v.type === 'enum') {
+            const val = raw ?? v.default;
+            const label = v.options.find(o => o.value === val)?.label ?? String(val);
+            return { key: v.key, label: v.label, value: label };
+        }
+        if (v.type === 'boolean') {
+            const on = raw ?? v.default;
+            return { key: v.key, label: v.label, value: on ? '开' : '关', on };
+        }
+        // number
+        let val = raw;
+        if (val == null) val = v.resolveDefault ? v.resolveDefault(playerCount) : v.default;
+        return { key: v.key, label: v.label, value: String(val) };
+    });
+}
