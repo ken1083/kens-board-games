@@ -56,16 +56,16 @@ function initialBank() {
     };
 }
 
-function shuffle(arr) {
+function shuffle(arr, rng = Math.random) {
     const a = arr.slice();
     for (let i = a.length - 1; i > 0; i--) {
-        const j = Math.floor(Math.random() * (i + 1));
+        const j = Math.floor(rng() * (i + 1));
         [a[i], a[j]] = [a[j], a[i]];
     }
     return a;
 }
 
-function initialDevDeck() {
+function initialDevDeck(rng = Math.random) {
     const deck = [
         ...Array(14).fill(DEV_CARDS.KNIGHT),
         ...Array(5).fill(DEV_CARDS.VP),
@@ -73,7 +73,7 @@ function initialDevDeck() {
         ...Array(2).fill(DEV_CARDS.YEAR_OF_PLENTY),
         ...Array(2).fill(DEV_CARDS.MONOPOLY),
     ];
-    return shuffle(deck);
+    return shuffle(deck, rng);
 }
 
 // ─── Setup-phase handlers ────────────────────────────────────────────────
@@ -1384,6 +1384,7 @@ class CatanEngine {
         const { map, ports, robberHex } = generateBoard({
             variant: mapVariant,
             redTokensNotAdjacent,
+            rng,
         });
 
         const N = players.length;
@@ -1399,7 +1400,7 @@ class CatanEngine {
             cities: [],
             roads: [],
             bank: initialBank(),
-            devDeck: initialDevDeck(),
+            devDeck: initialDevDeck(rng),
             diceRoll: null,
             // Balanced-dice tracker — present only when the variant is on. The
             // roll histogram is public (every roll is announced anyway).

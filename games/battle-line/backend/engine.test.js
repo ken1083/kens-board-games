@@ -1,6 +1,7 @@
 import { describe, it, expect, beforeEach } from 'vitest';
 import engine from './engine.js';
 import { TACTICS_CARDS, FLAG_STATUS, FLAG_ENVIRONMENT, GAME_CONFIG } from '../shared/constants.js';
+import { createRng } from '../../../shared/rng.js';
 
 // ─────────────────────────────────────────────────────────────────────────
 // Helpers to build deterministic gameStates.
@@ -394,4 +395,22 @@ describe('processAction — turn enforcement', () => {
         const result = engine.processAction(state, 'A', { type: 'PLAY_CARD', payload: { cardIndex: 0, flagIndex: 0 } });
         expect(result.error).toBeTruthy();
     });
+});
+
+describe('rng seam (determinism)', () => {
+  const players = [{ playerId: 'p1', name: 'A' }, { playerId: 'p2', name: 'B' }];
+  it('same seed → identical initial state', () => {
+    const s1 = engine.initializeGame(players, { settings: { mode: 'TACTICS' } }, { rng: createRng(99) });
+    const s2 = engine.initializeGame(players, { settings: { mode: 'TACTICS' } }, { rng: createRng(99) });
+    expect(s1).toEqual(s2);
+  });
+  it('different seeds → different deck order (overwhelmingly likely)', () => {
+    const s1 = engine.initializeGame(players, { settings: { mode: 'TACTICS' } }, { rng: createRng(1) });
+    const s2 = engine.initializeGame(players, { settings: { mode: 'TACTICS' } }, { rng: createRng(2) });
+    expect(s1.troopDeck).not.toEqual(s2.troopDeck);
+  });
+  it('still works with no rng arg (defaults to Math.random)', () => {
+    const s = engine.initializeGame(players, { settings: { mode: 'CLASSIC' } });
+    expect(s.players.p1.hand.length).toBe(7);
+  });
 });
