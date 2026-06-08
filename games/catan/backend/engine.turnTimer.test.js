@@ -195,6 +195,15 @@ describe('processTimeout', () => {
         expect(isTimeout(res.chatMessages)).toBe(true);
     });
 
+    it('forfeits gold picks the empty bank can never pay (no stall)', () => {
+        const s = base({ turnLimitSec: 60 }, PHASES.MAIN_PHASE);
+        s.pendingGoldChoices = { p0: 2 };
+        s.bank = { WOOD: 0, BRICK: 0, SHEEP: 0, WHEAT: 0, ORE: 0 };  // totally empty
+        const res = engine.processTimeout(s, { rng: () => 0 });
+        expect(s.pendingGoldChoices).toBeUndefined();               // cleared, not stuck
+        expect(res.chatMessages.some(m => m.includes('银行已空'))).toBe(true);
+    });
+
     it('refreshes the deadline after acting', () => {
         const s = base({ turnLimitSec: 60 }, PHASES.MAIN_PHASE);
         engine.processTimeout(s, { rng: () => 0 });             // → TURN_START

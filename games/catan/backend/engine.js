@@ -1351,6 +1351,35 @@ function handlePickGoldResource(gameState, player, payload) {
     return { success: true, chatMessages: messages };
 }
 
+/**
+ * Safeguard: a gold pick the bank can never pay (ALL five resources at 0)
+ * would otherwise wait forever — the picker can submit nothing and the auto-
+ * resolver finds no stock. Forfeit any such outstanding picks. Runs after every
+ * successful action / timeout, so it catches both the producing roll emptying
+ * the bank and a pick draining the last card. No-op unless the bank is fully
+ * empty (practically unreachable in a normal game). Returns chat messages.
+ */
+function forfeitUnfulfillableGold(gameState) {
+    if (!hasPendingGold(gameState)) return [];
+    const bankEmpty = Object.keys(RESOURCES).every(r => (gameState.bank[r] || 0) <= 0);
+    if (!bankEmpty) return [];
+
+    const messages = [];
+    for (const pid of Object.keys(gameState.pendingGoldChoices)) {
+        const p = gameState.players.find(x => x.id === pid);
+        if (p) messages.push(`{{robber}} 银行已空，${p.name} 放弃剩余金矿选择`);
+    }
+    delete gameState.pendingGoldChoices;
+
+    // Setup was blocked waiting on this gold to advance the turn — unblock it.
+    const isSetup = gameState.phase === PHASES.SETUP_ROUND_1
+        || gameState.phase === PHASES.SETUP_ROUND_2;
+    if (isSetup && gameState.pendingSetupRoad === null) {
+        messages.push(...advanceSetupTurn(gameState));
+    }
+    return messages;
+}
+
 function handleEndTurn(gameState) {
     if (!gameState.turnFlags?.hasRolled) return { error: ERRORS.WRONG_PHASE };
     // Block end-of-turn while any gold picks remain unresolved.
@@ -1719,6 +1748,9 @@ class CatanEngine {
      */
     processTimeout(gameState, { rng = Math.random } = {}) {
         const result = resolveTimeout(gameState, rng);
+        if (result && result.chatMessages) {
+            result.chatMessages.push(...forfeitUnfulfillableGold(gameState));
+        }
         setTurnDeadline(gameState);
         return result;
     }
@@ -1786,7 +1818,20 @@ class CatanEngine {
         return out;
     }
 
-    processAction(gameState, playerId, action, { rng = Math.random } = {}) {
+    processAction(gameState, playerId, action, opts = {}) {
+        const result = this._dispatchAction(gameState, playerId, action, opts);
+        // Safeguard: forfeit gold picks the bank can never pay (else they wait
+        // forever). No-op unless the bank is fully empty + a pick is owed.
+        if (result && result.success) {
+            const forfeit = forfeitUnfulfillableGold(gameState);
+            if (forfeit.length) {
+                result.chatMessages = [...(result.chatMessages || []), ...forfeit];
+            }
+        }
+        return result;
+    }
+
+    _dispatchAction(gameState, playerId, action, { rng = Math.random } = {}) {
         // ── pre-gate ─────────────────────────────────────────────────
         if (!action || typeof action !== 'object' || typeof action.type !== 'string') {
             return { error: ERRORS.WRONG_PHASE };
