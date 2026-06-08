@@ -507,7 +507,8 @@ function handleDiscardCards(gameState, player, payload) {
     if (e) e.discarded += required;
     delete gameState.pendingDiscards[player.id];
 
-    const messages = [`{{robber}} ${player.name} 弃了 ${required} 张牌`];
+    const shown = Object.fromEntries(Object.entries(discards).filter(([, n]) => n > 0));
+    const messages = [`{{robber}} ${player.name} 弃了 ${required} 张：${bagToTokens(shown)}`];
     if (Object.keys(gameState.pendingDiscards).length === 0) {
         delete gameState.pendingDiscards;
         const current = gameState.players[gameState.currentPlayerIndex];
@@ -1405,8 +1406,11 @@ function durationForPhase(gameState) {
 function timerContextToken(gameState) {
     if (hasPendingGold(gameState)) return 'gold';
     switch (gameState.phase) {
-        case PHASES.SETUP_ROUND_1:
-        case PHASES.SETUP_ROUND_2: return `setup:${gameState.currentPlayerIndex}`;
+        // Round 1 and round 2 are SEPARATE contexts even for the same player
+        // (snake order: last in round 1 is first in round 2). Distinct tokens
+        // give each its own fresh timer instead of one timeout cascading both.
+        case PHASES.SETUP_ROUND_1: return `setup1:${gameState.currentPlayerIndex}`;
+        case PHASES.SETUP_ROUND_2: return `setup2:${gameState.currentPlayerIndex}`;
         case PHASES.TURN_START: return `roll:${gameState.currentPlayerIndex}`;
         case PHASES.WAIT_DISCARD: return 'discard';
         case PHASES.MOVE_ROBBER: return `robber:${gameState.currentPlayerIndex}`;
@@ -1502,7 +1506,7 @@ function randomGoldResource(gameState, rng) {
 }
 
 // ── Per-phase auto-resolvers — reuse the normal handlers ────────────────────
-const timeoutTag = (name, what) => `{{robber}} ⏱ 超时 · ${name} ${what}`;
+const timeoutTag = (name, what) => `⏱ 超时 · ${name} ${what}`;
 
 function autoResolveGold(gameState, rng) {
     const messages = [];
@@ -1554,7 +1558,10 @@ function autoDiscardAll(gameState, rng) {
         if (!player) continue;
         const discards = randomDiscardBag(player, required, rng);
         const r = handleDiscardCards(gameState, player, { discards });
-        messages.push(timeoutTag(player.name, `自动弃 ${required} 张`), ...(r.chatMessages || []));
+        // Clock-tagged discard line WITH the breakdown; keep any transition
+        // line (move-robber) that handleDiscardCards appended after it.
+        messages.push(timeoutTag(player.name, `自动弃 ${required} 张：${bagToTokens(discards)}`));
+        messages.push(...(r.chatMessages || []).slice(1));
     }
     return { success: true, chatMessages: messages };
 }

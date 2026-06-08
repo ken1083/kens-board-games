@@ -83,6 +83,18 @@ describe('refreshTurnDeadline', () => {
         expect(s.turnTimerPaused).toBeUndefined();
     });
 
+    it('treats the two setup rounds as separate contexts (fresh timer each)', () => {
+        const s = base({ turnLimitSec: 60 }, PHASES.SETUP_ROUND_1);
+        s.currentPlayerIndex = 0;
+        engine.refreshTurnDeadline(s);                 // setup1:0
+        s.turnDeadline = Date.now() + 4000;            // pretend nearly expired
+        // Snake order: same player is first in round 2 → must NOT inherit the
+        // round-1 deadline (else one timeout cascades both placements).
+        s.phase = PHASES.SETUP_ROUND_2;
+        const t0 = Date.now(); engine.refreshTurnDeadline(s);
+        expect(secsUntil(s.turnDeadline, t0)).toBe(60);   // fresh, not ~4
+    });
+
     it('is null when unlimited (no setting) or at END_GAME', () => {
         const off = base({ turnLimitSec: null }, PHASES.TURN_START);
         engine.refreshTurnDeadline(off);
@@ -130,6 +142,9 @@ describe('processTimeout', () => {
         expect(total).toBe(4);
         expect(s.phase).toBe(PHASES.MOVE_ROBBER);
         expect(isTimeout(res.chatMessages)).toBe(true);
+        // breakdown of what was discarded (4 wood here), and clock icon only.
+        expect(res.chatMessages.some(m => m.includes('{{wood}}×4'))).toBe(true);
+        expect(res.chatMessages.some(m => m.includes('超时') && m.includes('{{robber}}'))).toBe(false);
     });
 
     it('gold pick owed → auto-picks an affordable resource', () => {
