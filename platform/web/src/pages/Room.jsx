@@ -694,8 +694,11 @@ function VariantRow({ variant, current, playerCount, canEdit, onChange }) {
 //   在预设选项间吸附滑动，显示当前档位标签
 // ═══════════════════════════════════════════════════════════════════════════
 function EnumSlider({ options, value, onChange }) {
-    let idx = options.findIndex(o => o.value === value);
-    if (idx < 0) idx = 0;
+    const idxFromValue = Math.max(0, options.findIndex(o => o.value === value));
+    // Local state so the thumb tracks the user instantly instead of fighting the
+    // async server round-trip; re-sync when the confirmed value changes.
+    const [idx, setIdx] = useState(idxFromValue);
+    useEffect(() => { setIdx(idxFromValue); }, [idxFromValue]);
     return (
         <div className="flex items-center gap-2">
             <input
@@ -704,7 +707,11 @@ function EnumSlider({ options, value, onChange }) {
                 max={options.length - 1}
                 step={1}
                 value={idx}
-                onChange={(e) => onChange(options[Number(e.target.value)].value)}
+                onChange={(e) => {
+                    const i = Number(e.target.value);
+                    setIdx(i);
+                    onChange(options[i].value);
+                }}
                 className="w-24 accent-blue-600 cursor-pointer"
             />
             <span className="min-w-[3.5rem] text-right text-sm font-black tabular-nums text-blue-600 dark:text-blue-400 whitespace-nowrap">
@@ -719,6 +726,9 @@ function EnumSlider({ options, value, onChange }) {
 //   [min] ──○────── [max]  value
 // ═══════════════════════════════════════════════════════════════════════════
 function NumberSlider({ value, min, max, step = 1, onChange }) {
+    // Local state for an instantly-responsive thumb; re-sync on confirmed value.
+    const [v, setV] = useState(value);
+    useEffect(() => { setV(value); }, [value]);
     return (
         <div className="flex items-center gap-2">
             <span className="text-[10px] font-semibold text-neutral-400 dark:text-neutral-500 tabular-nums">{min}</span>
@@ -727,12 +737,16 @@ function NumberSlider({ value, min, max, step = 1, onChange }) {
                 min={min}
                 max={max}
                 step={step}
-                value={value}
-                onChange={(e) => onChange(Number(e.target.value))}
+                value={v}
+                onChange={(e) => {
+                    const n = Number(e.target.value);
+                    setV(n);
+                    onChange(n);
+                }}
                 className="w-24 accent-blue-600 cursor-pointer"
             />
             <span className="text-[10px] font-semibold text-neutral-400 dark:text-neutral-500 tabular-nums">{max}</span>
-            <span className="min-w-[2.5ch] text-center text-sm font-black tabular-nums text-blue-600 dark:text-blue-400">{value}</span>
+            <span className="min-w-[2.5ch] text-center text-sm font-black tabular-nums text-blue-600 dark:text-blue-400">{v}</span>
         </div>
     );
 }
