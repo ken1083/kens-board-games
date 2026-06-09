@@ -114,6 +114,12 @@ export default function Board({ gameDef, initialRoomData, initialGameState, onBa
     const [buildMode, setBuildMode] = useState(null);
     const [tradeOpen, setTradeOpen] = useState(false);
     const [devPrompt, setDevPrompt] = useState(null);
+    // Closeable/reopenable modals. Each is auto-opened when its pending state
+    // first appears, then the player can ✕-close and reopen via the floating
+    // chip tray. Auto-closes when the underlying pending state clears.
+    const [discardOpen, setDiscardOpen] = useState(false);
+    const [stealOpen, setStealOpen] = useState(false);
+    const [goldOpen, setGoldOpen] = useState(false);
 
     // Pop the trade panel open ONCE when a new incoming offer appears, and close
     // it once the offer resolves — but otherwise leave it under the player's
@@ -127,6 +133,32 @@ export default function Board({ gameDef, initialRoomData, initialGameState, onBa
         else if (!offerForUs && hadOfferForUsRef.current) setTradeOpen(false);
         hadOfferForUsRef.current = offerForUs;
     }, [gameState.pendingTrade, currentPlayerId]);
+
+    // Discard / steal / gold-pick: each modal auto-opens when its pending state
+    // newly appears, and auto-closes when it clears. Between those edges the
+    // player is free to ✕-close and reopen via the chip tray.
+    const needsDiscard = typeof gameState.pendingDiscards?.[currentPlayerId] === 'number';
+    const youAreStealer = !!gameState.pendingSteal
+        && gameState.players?.[gameState.currentPlayerIndex]?.id === currentPlayerId;
+    const goldOwed = (gameState.pendingGoldChoices?.[currentPlayerId] ?? 0) > 0;
+    const prevNeedsDiscardRef = useRef(false);
+    const prevYouAreStealerRef = useRef(false);
+    const prevGoldOwedRef = useRef(false);
+    useEffect(() => {
+        if (needsDiscard && !prevNeedsDiscardRef.current) setDiscardOpen(true);
+        else if (!needsDiscard && prevNeedsDiscardRef.current) setDiscardOpen(false);
+        prevNeedsDiscardRef.current = needsDiscard;
+    }, [needsDiscard]);
+    useEffect(() => {
+        if (youAreStealer && !prevYouAreStealerRef.current) setStealOpen(true);
+        else if (!youAreStealer && prevYouAreStealerRef.current) setStealOpen(false);
+        prevYouAreStealerRef.current = youAreStealer;
+    }, [youAreStealer]);
+    useEffect(() => {
+        if (goldOwed && !prevGoldOwedRef.current) setGoldOpen(true);
+        else if (!goldOwed && prevGoldOwedRef.current) setGoldOpen(false);
+        prevGoldOwedRef.current = goldOwed;
+    }, [goldOwed]);
     // Active flying-card descriptors. Cleared on each new roll trigger.
     const [flyingCards, setFlyingCards] = useState([]);
 
@@ -344,6 +376,39 @@ export default function Board({ gameDef, initialRoomData, initialGameState, onBa
                     >
                         <TurnBanner gameState={gameState} currentPlayerId={currentPlayerId} />
 
+                        {/* Floating reopen chips — sibling of TurnBanner so
+                            absolute positioning is relative to THIS column
+                            (not the whole canvas, which would push the row
+                            left into the IntelRail). One tray hosts every
+                            reopen chip (pending-action reopens + END_GAME
+                            查看战绩) so they always share the same row. */}
+                        <PendingChipTray
+                            items={[
+                                needsDiscard && !discardOpen && {
+                                    key: 'discard', label: '弃牌',
+                                    count: gameState.pendingDiscards[currentPlayerId],
+                                    bg: '#b91c1c',
+                                    onClick: () => setDiscardOpen(true),
+                                },
+                                youAreStealer && !stealOpen && {
+                                    key: 'steal', label: '偷牌',
+                                    bg: '#6b21a8',
+                                    onClick: () => setStealOpen(true),
+                                },
+                                goldOwed && !goldOpen && {
+                                    key: 'gold', label: '金矿',
+                                    count: gameState.pendingGoldChoices[currentPlayerId],
+                                    bg: '#b45309',
+                                    onClick: () => setGoldOpen(true),
+                                },
+                                gameState.phase === PHASES.END_GAME && endStatsDismissed && {
+                                    key: 'endstats', label: '查看战绩',
+                                    bg: '#1f1b15',
+                                    onClick: () => setEndStatsDismissed(false),
+                                },
+                            ].filter(Boolean)}
+                        />
+
                         {/* Fill the entire column — let preserveAspectRatio in the SVG
                             handle aspect-fit. The SVG's viewBox is tight to content,
                             so it scales as big as the column geometry allows. */}
@@ -438,17 +503,23 @@ export default function Board({ gameDef, initialRoomData, initialGameState, onBa
                         />
                     )}
 
-                    <DiscardModal
-                        gameState={gameState}
-                        currentPlayerId={currentPlayerId}
-                        sendAction={sendAction}
-                    />
+                    {discardOpen && (
+                        <DiscardModal
+                            gameState={gameState}
+                            currentPlayerId={currentPlayerId}
+                            sendAction={sendAction}
+                            onClose={() => setDiscardOpen(false)}
+                        />
+                    )}
 
-                    <StealPicker
-                        gameState={gameState}
-                        currentPlayerId={currentPlayerId}
-                        sendAction={sendAction}
-                    />
+                    {stealOpen && (
+                        <StealPicker
+                            gameState={gameState}
+                            currentPlayerId={currentPlayerId}
+                            sendAction={sendAction}
+                            onClose={() => setStealOpen(false)}
+                        />
+                    )}
 
                     {devPrompt?.cardType === DEV_CARDS.YEAR_OF_PLENTY && (
                         <ResourcePickerModal
@@ -471,15 +542,22 @@ export default function Board({ gameDef, initialRoomData, initialGameState, onBa
 
                     {/* Fog Island: gold-pick modal — fires whenever YOU are
                         owed a pick, whether from a fog reveal during your road
-                        placement or from a gold hex producing on a dice roll. */}
-                    {(gameState.pendingGoldChoices?.[currentPlayerId] ?? 0) > 0 && (
+                        placement or from a gold hex producing on a dice roll.
+                        Closeable; reopen via the floating chip while picks remain. */}
+                    {goldOpen && goldOwed && (
                         <ResourcePickerModal
                             title="金矿产出 (Gold)"
                             sub={`任选 1 种资源（剩余 ${gameState.pendingGoldChoices[currentPlayerId]}）`}
                             count={1}
                             onPick={(picks) => sendAction(ACTIONS.PICK_GOLD_RESOURCE, { resource: picks[0] })}
+                            onCancel={() => setGoldOpen(false)}
+                            cancelLabel="暂时关闭"
                         />
                     )}
+
+                    {/* PendingChipTray now lives next to TurnBanner above so
+                        its absolute positioning anchors to the board column
+                        rather than the full canvas grid. */}
 
                     {/* Flying-cards overlay — spans the whole canvas so cards
                         can travel from the board column to intel-rail cards. */}
@@ -492,21 +570,7 @@ export default function Board({ gameDef, initialRoomData, initialGameState, onBa
                             onClose={() => setEndStatsDismissed(true)}
                         />
                     )}
-                    {gameState.phase === PHASES.END_GAME && endStatsDismissed && (
-                        <button
-                            type="button"
-                            onClick={() => setEndStatsDismissed(false)}
-                            style={{
-                                position: 'absolute', top: 56, right: 16, zIndex: 50,
-                                padding: '8px 14px',
-                                background: '#1f1b15', color: '#fbf6e9',
-                                borderRadius: 24, fontSize: 11, fontWeight: 700, letterSpacing: 0.6,
-                                textTransform: 'uppercase', cursor: 'pointer',
-                                boxShadow: '0 4px 16px rgba(0,0,0,0.35)',
-                                border: 'none', fontFamily: 'inherit',
-                            }}
-                        >查看战绩</button>
-                    )}
+                    {/* 查看战绩 chip now lives inside PendingChipTray above. */}
                 </div>
             </div>{/* end flex-column (nav + canvas) */}
 
@@ -531,6 +595,61 @@ export default function Board({ gameDef, initialRoomData, initialGameState, onBa
                     setIsCollapsed={setIsHubCollapsed}
                 />
             </div>
+        </div>
+    );
+}
+
+// Shared style for all floating reopen buttons — the in-game pending-action
+// chips and the END_GAME 查看战绩 button. Color is the only per-button override;
+// everything else (size, font, radius, shadow) stays uniform so the row reads
+// as a single family of controls below the phase banner.
+const REOPEN_CHIP_STYLE = {
+    position: 'absolute', top: 56, left: 16, zIndex: 50,
+    padding: '8px 14px',
+    color: '#fbf6e9',
+    borderRadius: 24,
+    fontSize: 11, fontWeight: 700, letterSpacing: 0.6,
+    textTransform: 'uppercase',
+    boxShadow: '0 4px 16px rgba(0,0,0,0.35)',
+    border: 'none', cursor: 'pointer', fontFamily: 'inherit',
+};
+
+// Floating reopen-chip tray. Items are { key, label, count?, bg, onClick }.
+// Anchored below the phase banner (top-left); hidden when nothing is pending.
+function PendingChipTray({ items }) {
+    if (!items || items.length === 0) return null;
+    return (
+        <div style={{
+            position: 'absolute', top: 56, left: 16, zIndex: 50,
+            display: 'flex', gap: 8,
+        }}>
+            {items.map(it => (
+                <button
+                    key={it.key}
+                    type="button"
+                    onClick={it.onClick}
+                    title={`重新打开${it.label}面板`}
+                    style={{
+                        // Share REOPEN_CHIP_STYLE's visual language, but drop the
+                        // `position` overrides since the wrapper handles layout.
+                        ...REOPEN_CHIP_STYLE,
+                        position: 'static',
+                        background: it.bg || '#1f1b15',
+                        display: 'inline-flex', alignItems: 'center', gap: 6,
+                    }}
+                >
+                    <span>{it.label}</span>
+                    {typeof it.count === 'number' && (
+                        <span style={{
+                            background: '#fbf6e9', color: it.bg || '#1f1b15',
+                            borderRadius: 999, padding: '0 6px',
+                            fontWeight: 800, fontSize: 10,
+                            fontVariantNumeric: 'tabular-nums',
+                            letterSpacing: 0,
+                        }}>{it.count}</span>
+                    )}
+                </button>
+            ))}
         </div>
     );
 }

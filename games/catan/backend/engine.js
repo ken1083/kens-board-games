@@ -13,6 +13,18 @@ import { updateLargestArmy } from './largestArmy.js';
 import { defaultVariants } from '../shared/variants.js';
 import { isFriendlyRobberLegal, hasLegalRobberTarget } from '../shared/robberRules.js';
 import { createDiceBalance, rollBalanced } from '../shared/balancedDice.js';
+import { bucketize } from '../shared/bankVisibility.js';
+
+// Map an exact bank/dev-deck count to its broadcast representation under the
+// chosen hide mode. Used by getStateForPlayer; see that comment for shapes.
+function redactBankCount(n, mode) {
+    if (mode === 'range') {
+        const b = bucketize(n);
+        return { available: b.available, bucket: b.idx, label: b.label };
+    }
+    // 'full' (or any other non-'off' truthy value): null = some/hidden, 0 = empty
+    return n > 0 ? null : 0;
+}
 
 // ─── Initial-state helpers ───────────────────────────────────────────────
 
@@ -317,6 +329,7 @@ function produceResources(gameState, total) {
     const gainsByPid = {};
     const demand = {};
     const blockedRaw = {};   // pid → { res: n } — production stolen by robber
+    const blockedGoldRaw = {}; // pid → n — gold-pick opportunities the robber stole
     // (pid, q, r, res) → count — preserves source-hex info for the client's
     // flying-card animation, then filtered by bank-shortage suppression below.
     const rawDistributions = [];
@@ -338,7 +351,12 @@ function produceResources(gameState, total) {
                 const player = gameState.players.find(p => p.color === b.color);
                 if (!player) continue;
                 if (isGold) {
-                    if (isRobbed) continue;   // robber blocks gold too
+                    if (isRobbed) {
+                        // Robber blocks the gold pick — record it so stats and
+                        // chat surface it (otherwise it vanishes silently).
+                        blockedGoldRaw[player.id] = (blockedGoldRaw[player.id] || 0) + b.count;
+                        continue;
+                    }
                     if (!goldByPid[player.id]) goldByPid[player.id] = 0;
                     goldByPid[player.id] += b.count;
                     continue;
@@ -371,6 +389,14 @@ function produceResources(gameState, total) {
         if (!dest) continue;
         for (const [res, n] of Object.entries(bag)) dest[res] += n;
     }
+    // Stats: gold picks blocked by the robber — a 6th counter alongside the
+    // five resource buckets. Initialized lazily so existing saves don't break.
+    if (gameState.stats) {
+        if (!gameState.stats.blockedGold) gameState.stats.blockedGold = {};
+        for (const [pid, n] of Object.entries(blockedGoldRaw)) {
+            gameState.stats.blockedGold[pid] = (gameState.stats.blockedGold[pid] || 0) + n;
+        }
+    }
 
     const suppressed = new Set();
     for (const [res, d] of Object.entries(demand)) {
@@ -400,7 +426,11 @@ function produceResources(gameState, total) {
     }
 
     const distributions = rawDistributions.filter(d => !suppressed.has(d.resource));
-    return { gainedByPid, suppressed: [...suppressed], blockedByPid, distributions, goldByPid };
+    return {
+        gainedByPid, suppressed: [...suppressed],
+        blockedByPid, blockedGoldByPid: blockedGoldRaw,
+        distributions, goldByPid,
+    };
 }
 
 function handleRollDice(gameState, current, { rng }) {
@@ -440,7 +470,7 @@ function handleRollDice(gameState, current, { rng }) {
         return { success: true, chatMessages: messages };
     }
 
-    const { gainedByPid, suppressed, blockedByPid, distributions, goldByPid } = produceResources(gameState, total);
+    const { gainedByPid, suppressed, blockedByPid, blockedGoldByPid, distributions, goldByPid } = produceResources(gameState, total);
     // Per-hex production descriptors for the client's flying-card animation.
     // Public information (card counts change anyway); not redacted.
     gameState.lastProduction = { seq, distributions };
@@ -454,8 +484,10 @@ function handleRollDice(gameState, current, { rng }) {
     // would have produced this roll but the robber is parked on the hex.
     for (const p of gameState.players) {
         const blocked = blockedByPid[p.id];
-        if (!blocked || blocked.length === 0) continue;
-        const parts = blocked.map(([res, n]) => `{{${res.toLowerCase()}}}×${n}`);
+        const goldBlocked = blockedGoldByPid?.[p.id] || 0;
+        if ((!blocked || blocked.length === 0) && goldBlocked === 0) continue;
+        const parts = (blocked || []).map(([res, n]) => `{{${res.toLowerCase()}}}×${n}`);
+        if (goldBlocked > 0) parts.push(`金矿×${goldBlocked}`);
         messages.push(`{{robber}} ${p.name} 被强盗挡住 ${parts.join(' ')}`);
     }
     if (suppressed.length > 0) {
@@ -568,6 +600,12 @@ function handleMoveRobber(gameState, current, payload, { rng }) {
     const targetHex = gameState.map.find(h => h.q === q && h.r === r);
     if (!targetHex) return { error: ERRORS.INVALID_ROBBER_HEX };
     if (gameState.robberHex.q === q && gameState.robberHex.r === r) {
+        return { error: ERRORS.INVALID_ROBBER_HEX };
+    }
+    // Fog Island: unrevealed fog tiles are sealed off — robber can't land
+    // there. Frontend drag layer also gates this via isLegalRobberTarget,
+    // but the engine enforces as source of truth.
+    if (targetHex.terrain === TERRAINS.FOG) {
         return { error: ERRORS.INVALID_ROBBER_HEX };
     }
     // Strict friendly robber: can't park on a hex touching a protected opponent.
@@ -714,9 +752,13 @@ function computeFinalStats(gameState) {
         trade[p.id] = { player: e.tradeCount.player, bank: e.tradeCount.bank };
 
         const blk = blocked[p.id] || emptyResourceBag();
+        const blkGold = gameState.stats?.blockedGold?.[p.id] || 0;
         robber[p.id] = {
             blocked: { ...blk },
-            blockedTotal: Object.values(blk).reduce((a, b) => a + b, 0),
+            blockedGold: blkGold,
+            // Total counts both standard-resource cards and gold-pick opportunities
+            // (one blocked gold = one lost pick, i.e. one card missed).
+            blockedTotal: Object.values(blk).reduce((a, b) => a + b, 0) + blkGold,
             knights: p.knightsPlayed || 0,
             took: e.robberTook,
             lost: e.robberLost,
@@ -1463,6 +1505,30 @@ class CatanEngine {
         // Top-level deck redaction.
         out.devDeckRemaining = gameState.devDeck?.length || 0;
         delete out.devDeck;
+
+        // Hidden Bank variant: redact bank stock and dev-deck remaining per
+        // the room's chosen mode. Engine bookkeeping in gameState.bank stays
+        // intact; only the broadcast is redacted, so the hide is a real
+        // privacy gate (no leak via dev tools).
+        //
+        //   off    → no change (exact numbers)
+        //   range  → { available, bucket, label } — e.g. { bucket: 3, label: '10-14' }
+        //   full   → null (some, count hidden) or 0 (verifiably empty)
+        //
+        // Legacy boolean values (true/false) are normalized to 'full'/'off'
+        // for back-compat with rooms saved under the boolean schema.
+        let hideMode = gameState.settings?.hiddenBank ?? 'off';
+        if (hideMode === true)  hideMode = 'full';
+        if (hideMode === false) hideMode = 'off';
+        if (hideMode !== 'off') {
+            const bag = gameState.bank || {};
+            const redacted = {};
+            for (const k of Object.keys(bag)) {
+                redacted[k] = redactBankCount(bag[k] || 0, hideMode);
+            }
+            out.bank = redacted;
+            out.devDeckRemaining = redactBankCount(out.devDeckRemaining || 0, hideMode);
+        }
 
         // Fog Island: strip what's hidden under each fog tile before broadcast
         // so clients can't peek at the underlying terrain/number until reveal.

@@ -298,6 +298,9 @@ function generateFogIsland({ redTokensNotAdjacent, maxAttempts, rng }) {
                     number: null,
                     hiddenTerrain: terrain,
                     hiddenNumber,
+                    // Persists past reveal so setup-phase settlement placement
+                    // can still treat these vertices as off-limits.
+                    wasFog: true,
                 };
             }
             const number = terrain === TERRAINS.DESERT ? null : numbers.pop();

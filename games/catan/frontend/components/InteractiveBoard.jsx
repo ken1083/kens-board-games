@@ -431,8 +431,10 @@ export default function InteractiveBoard({
     // For placement-rule lookups, build a normalized state slice.
     // Includes `map` so Fog Island's fog-adjacency restrictions in
     // placementRules.js trigger client-side too (and the build-mode highlight
-    // skips fog-adjacent vertices/edges).
-    const placementState = { settlements, cities, roads, map };
+    // skips fog-adjacent vertices/edges). `phase` is included so the setup
+    // wasFog rule (settlements around originally-fog tiles stay blocked even
+    // after reveal) fires for the highlight-legal-spots pass.
+    const placementState = { settlements, cities, roads, map, phase: gameState?.phase };
 
     const pendingSetupRoad = gameState?.pendingSetupRoad ?? null;
 
@@ -458,7 +460,7 @@ export default function InteractiveBoard({
             );
         }
         return [];
-    }, [buildMode, currentPlayerColor, map, settlements, cities, roads]);
+    }, [buildMode, currentPlayerColor, map, settlements, cities, roads, gameState?.phase]);
 
     const validEdges = useMemo(() => {
         if (buildMode === 'road' || buildMode === 'road-free') {

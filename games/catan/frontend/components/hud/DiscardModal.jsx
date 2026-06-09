@@ -12,7 +12,7 @@ import { totalResources } from './playerHelpers.js';
 import { overlay, modalBox, primaryBtn, miniBtn } from './modalStyles.js';
 import { useDraggable } from './useDraggable.js';
 
-export default function DiscardModal({ gameState, currentPlayerId, sendAction }) {
+export default function DiscardModal({ gameState, currentPlayerId, sendAction, onClose }) {
     // Engine stores pendingDiscards as { playerId: requiredCount } (or absent).
     const pending = gameState?.pendingDiscards;
     const mustDiscard = pending?.[currentPlayerId];
@@ -55,24 +55,35 @@ export default function DiscardModal({ gameState, currentPlayerId, sendAction })
     return (
         <div style={overlay}>
             <div style={{ ...modalBox(you.color), transform }}>
-                <div {...handleProps} title="拖拽移动"
-                    style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 6, ...handleStyle }}>
-                    <div style={{
-                        width: 36, height: 36, borderRadius: '50%',
-                        background: pColor.soft,
-                        border: `2.5px solid ${pColor.fill}`,
-                        color: pColor.ink,
-                        display: 'flex', alignItems: 'center', justifyContent: 'center',
-                        fontWeight: 800, fontSize: 14,
-                    }}>{(you.name || '?')[0]}</div>
-                    <div>
-                        <div style={{ fontSize: 16, fontWeight: 700 }}>
-                            {you.name} · 强盗惩罚
-                        </div>
-                        <div style={{ fontSize: 12, color: HUD_PALETTE.inkSoft }}>
-                            手牌 {handSize} 张，需弃掉 <strong>{mustDiscard}</strong> 张。
+                <div style={{ display: 'flex', alignItems: 'flex-start', gap: 10, marginBottom: 6 }}>
+                    <div {...handleProps} title="拖拽移动"
+                        style={{ display: 'flex', alignItems: 'center', gap: 10, flex: 1, minWidth: 0, ...handleStyle }}>
+                        <div style={{
+                            width: 36, height: 36, borderRadius: '50%',
+                            background: pColor.soft,
+                            border: `2.5px solid ${pColor.fill}`,
+                            color: pColor.ink,
+                            display: 'flex', alignItems: 'center', justifyContent: 'center',
+                            fontWeight: 800, fontSize: 14,
+                        }}>{(you.name || '?')[0]}</div>
+                        <div>
+                            <div style={{ fontSize: 16, fontWeight: 700 }}>
+                                {you.name} · 强盗惩罚
+                            </div>
+                            <div style={{ fontSize: 12, color: HUD_PALETTE.inkSoft }}>
+                                手牌 {handSize} 张，需弃掉 <strong>{mustDiscard}</strong> 张。
+                            </div>
                         </div>
                     </div>
+                    {onClose && (
+                        <button type="button" onClick={onClose} title="暂时关闭（可从顶部红色徽章重开）" style={{
+                            padding: 0, width: 28, height: 28,
+                            background: 'transparent', color: HUD_PALETTE.inkSoft,
+                            border: 'none', borderRadius: 6,
+                            fontSize: 18, fontWeight: 600, cursor: 'pointer',
+                            fontFamily: 'inherit', flexShrink: 0,
+                        }}>×</button>
+                    )}
                 </div>
 
                 <div style={{

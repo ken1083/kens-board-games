@@ -262,13 +262,18 @@ function RobberTable({ gameState, robber, largestArmyId }) {
                             <td style={{ ...tdStyle, fontVariantNumeric: 'tabular-nums', textAlign: 'center' }}>{b.lost || 0}</td>
                             <td colSpan={3} style={{ ...tdStyle, fontVariantNumeric: 'tabular-nums' }}>
                                 <span style={{ fontWeight: 800 }}>{b.blockedTotal || 0}</span>
-                                {blockedRes.length > 0 && (
+                                {(blockedRes.length > 0 || (b.blockedGold || 0) > 0) && (
                                     <span style={{ color: HUD_PALETTE.inkSoft, fontWeight: 500, marginLeft: 3 }}>
                                         （{blockedRes.map((r, idx) => (
                                             <span key={r} style={{ display: 'inline-flex', alignItems: 'center', marginLeft: idx ? 4 : 0, verticalAlign: 'middle' }}>
                                                 <InlineGlyph token={r.toLowerCase()} size={13} />{blk[r]}
                                             </span>
-                                        ))}）
+                                        ))}
+                                        {(b.blockedGold || 0) > 0 && (
+                                            <span style={{ display: 'inline-flex', alignItems: 'center', marginLeft: blockedRes.length ? 4 : 0, verticalAlign: 'middle' }}>
+                                                金矿{b.blockedGold}
+                                            </span>
+                                        )}）
                                     </span>
                                 )}
                             </td>

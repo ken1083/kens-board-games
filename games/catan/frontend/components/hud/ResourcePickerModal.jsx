@@ -16,6 +16,7 @@ export default function ResourcePickerModal({
     count = 1,
     onPick,
     onCancel,
+    cancelLabel = '取消',
 }) {
     const [picks, setPicks] = useState([]);
     const { transform, handleProps, handleStyle } = useDraggable();
@@ -75,7 +76,7 @@ export default function ResourcePickerModal({
                 </div>
                 {onCancel && (
                     <div style={{ textAlign: 'right' }}>
-                        <button type="button" onClick={onCancel} style={secondaryBtn()}>取消</button>
+                        <button type="button" onClick={onCancel} style={secondaryBtn()}>{cancelLabel}</button>
                     </div>
                 )}
             </div>

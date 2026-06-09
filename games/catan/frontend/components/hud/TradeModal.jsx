@@ -376,7 +376,18 @@ function BankTradeBody({ gameState, you, sendAction }) {
     const incWant = (r) => setWant(prev => {
         const total = Object.values(prev).reduce((a, b) => a + b, 0);
         if (total >= maxBuys) return prev;                       // can't afford more
-        if ((gameState.bank?.[r] || 0) <= prev[r]) return prev;  // bank is out of stock
+        // Hidden Bank: stock can be a number (exact), null (full mode "some,
+        // hidden"), 0 (verifiably empty), or { available, bucket, label }
+        // (range mode). Cap the +button only when we can prove the bank is at
+        // or below the current pick count; otherwise let it through and let
+        // the engine validate on submit.
+        const stock = gameState.bank?.[r];
+        if (stock === null) return { ...prev, [r]: prev[r] + 1 };
+        if (typeof stock === 'object') {
+            if (!stock.available) return prev;
+            return { ...prev, [r]: prev[r] + 1 };
+        }
+        if ((stock || 0) <= prev[r]) return prev;
         return { ...prev, [r]: prev[r] + 1 };
     });
     const decWant = (r) => setWant(prev => (prev[r] <= 0 ? prev : { ...prev, [r]: prev[r] - 1 }));
@@ -437,7 +448,13 @@ function BankWantRow({ want, giveRes, bank, remaining, inc, dec }) {
             {RES_LIST.map(r => {
                 const isGive = r === giveRes;
                 const count = want[r] || 0;
-                const bankHas = bank[r] || 0;
+                // Stock shapes (see incWant): number | null | 0 | {available,bucket,label}.
+                // Treat null and `{available:true}` as unlimited for the +button gate.
+                const stock = bank[r];
+                let bankHas;
+                if (stock === null) bankHas = Infinity;
+                else if (typeof stock === 'object') bankHas = stock.available ? Infinity : 0;
+                else bankHas = stock || 0;
                 const canInc = !isGive && !!giveRes && remaining > 0 && count < bankHas;
                 const canDec = count > 0;
                 return (

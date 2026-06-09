@@ -21,6 +21,7 @@ import { isValidRoomId } from '../../../../shared/validators';
 import { getEnabledGames } from '@shared/game-registry';
 import { useParams, useNavigate } from 'react-router-dom';
 import ThemeToggle from '../components/ThemeToggle';
+import { parseInlineTokens } from '../components/game/InlineGlyph';
 
 export default function GameMenu() {
     const { gameId } = useParams();
@@ -179,7 +180,7 @@ export default function GameMenu() {
         rules?.sections?.length > 0 ? (
             <div className="space-y-3 sm:space-y-4">
                 {rules.brief && (
-                    <p className="text-xs sm:text-sm text-neutral-500 dark:text-neutral-400 leading-relaxed px-1">{rules.brief}</p>
+                    <p className="text-xs sm:text-sm text-neutral-500 dark:text-neutral-400 leading-relaxed px-1">{parseInlineTokens(rules.brief)}</p>
                 )}
                 {rules.sections.map((step, i) => (
                     <div key={i} className="bg-white dark:bg-neutral-900 rounded-2xl border border-neutral-100 dark:border-neutral-800 p-4 sm:p-5 flex gap-3 sm:gap-4 shadow-sm">
@@ -190,10 +191,10 @@ export default function GameMenu() {
                             <p className="text-[10px] font-bold text-neutral-400 dark:text-neutral-500 uppercase tracking-widest mb-1">{step.label}</p>
                             <p className="font-bold text-neutral-800 dark:text-neutral-200 text-sm sm:text-base mb-1.5">{step.title}</p>
                             <div className="space-y-2">
-                                <p className="text-xs sm:text-sm">{step.body}</p>
+                                <p className="text-xs sm:text-sm">{parseInlineTokens(step.body)}</p>
                                 {step.list && (
                                     <ol className="list-decimal list-inside ml-2 space-y-1 text-xs sm:text-sm">
-                                        {step.list.map((item, j) => <li key={j}>{item}</li>)}
+                                        {step.list.map((item, j) => <li key={j}>{parseInlineTokens(item)}</li>)}
                                     </ol>
                                 )}
                             </div>
@@ -237,7 +238,7 @@ export default function GameMenu() {
                         <h1 className="text-2xl font-bold text-neutral-900 dark:text-neutral-50">{gameDef.name_ch}</h1>
                         <p className="text-base font-medium text-neutral-500 dark:text-neutral-400 mb-1">{gameDef.name_en}</p>
                         {rules?.brief && (
-                            <p className="text-sm text-neutral-500 leading-relaxed text-justify mt-3">{rules.brief}</p>
+                            <p className="text-sm text-neutral-500 leading-relaxed text-justify mt-3">{parseInlineTokens(rules.brief)}</p>
                         )}
                     </header>
 

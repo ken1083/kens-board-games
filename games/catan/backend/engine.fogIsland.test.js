@@ -290,6 +290,35 @@ describe('Fog Island · gold production', () => {
         expect(s.pendingGoldChoices).toBeUndefined();
     });
 
+    it('records a robber-blocked gold pick in stats and emits a chat line', () => {
+        const s = fogIslandState({
+            innerHidden: defaultInner(),
+            outerTiles: defaultOuter(),
+        });
+        const tile = s.map.find(h => h.q === 0 && h.r === 0);
+        tile.terrain = TERRAINS.GOLD;
+        tile.number = 6;
+        delete tile.hiddenTerrain;
+        delete tile.hiddenNumber;
+        s.settlements.push({ q: 0, r: 0, vertex: 0, color: s.players[0].color });
+        // Robber sits ON the gold hex → blocks the pick.
+        s.robberHex = { q: 0, r: 0 };
+        s.phase = PHASES.TURN_START;
+        s.turnFlags = { hasRolled: false, devCardPlayed: false };
+
+        const rng = () => 2 / 6;   // total 6
+        const res = engine.processAction(s, 'p0', { type: ACTIONS.ROLL_DICE, payload: {} }, { rng });
+        expect(res.success).toBe(true);
+        expect(s.diceRoll.total).toBe(6);
+        // No gold pick queued.
+        expect(s.pendingGoldChoices?.p0 ?? 0).toBe(0);
+        // Stats: one blocked gold credited to p0.
+        expect(s.stats.blockedGold?.p0).toBe(1);
+        // Chat: a robber-blocked line mentioning gold (金矿).
+        const chat = res.chatMessages || [];
+        expect(chat.some(m => m.includes('被强盗挡住') && m.includes('金矿'))).toBe(true);
+    });
+
     it('two SETTLEMENTS on gold also queue 2 picks (same as a city)', () => {
         const s = fogIslandState({
             innerHidden: defaultInner(),
@@ -341,5 +370,58 @@ describe('Fog Island · per-viewer redaction', () => {
         // Sanity: the underlying state still has the hidden fields.
         const internal = s.map.find(t => t.terrain === TERRAINS.FOG);
         expect(internal.hiddenTerrain).toBeDefined();
+    });
+});
+
+// ─────────────────────────────────────────────────────────────────────────
+// Robber cannot land on an unrevealed FOG tile
+// ─────────────────────────────────────────────────────────────────────────
+
+describe('Fog Island · robber placement', () => {
+    it('rejects MOVE_ROBBER onto an unrevealed FOG tile', () => {
+        const s = fogIslandState({
+            innerHidden: defaultInner(),
+            outerTiles: defaultOuter(),
+        });
+        // Move into MOVE_ROBBER phase as p0.
+        s.phase = PHASES.MOVE_ROBBER;
+        s.phaseStack = [PHASES.MAIN_PHASE];
+        s.turnFlags = { hasRolled: true, devCardPlayed: false };
+
+        // Pick an inner fog hex as the target.
+        const fogTile = s.map.find(t => t.terrain === TERRAINS.FOG);
+        expect(fogTile).toBeDefined();
+
+        const res = engine.processAction(s, 'p0', {
+            type: ACTIONS.MOVE_ROBBER,
+            payload: { q: fogTile.q, r: fogTile.r },
+        });
+        expect(res.error).toBe(ERRORS.INVALID_ROBBER_HEX);
+        // Robber didn't move.
+        expect(s.robberHex).not.toEqual({ q: fogTile.q, r: fogTile.r });
+    });
+
+    it('allows MOVE_ROBBER onto a revealed fog tile', () => {
+        const s = fogIslandState({
+            innerHidden: defaultInner(),
+            outerTiles: defaultOuter(),
+        });
+        s.phase = PHASES.MOVE_ROBBER;
+        s.phaseStack = [PHASES.MAIN_PHASE];
+        s.turnFlags = { hasRolled: true, devCardPlayed: false };
+
+        // Reveal a fog tile to HILLS so it's a legal robber target.
+        const fogTile = s.map.find(t => t.terrain === TERRAINS.FOG);
+        fogTile.terrain = TERRAINS.HILLS;
+        fogTile.number = 6;
+        delete fogTile.hiddenTerrain;
+        delete fogTile.hiddenNumber;
+
+        const res = engine.processAction(s, 'p0', {
+            type: ACTIONS.MOVE_ROBBER,
+            payload: { q: fogTile.q, r: fogTile.r },
+        });
+        expect(res.success).toBe(true);
+        expect(s.robberHex).toEqual({ q: fogTile.q, r: fogTile.r });
     });
 });

@@ -10,7 +10,7 @@ import { totalResources } from './playerHelpers.js';
 import { overlay, modalBox } from './modalStyles.js';
 import { useDraggable } from './useDraggable.js';
 
-export default function StealPicker({ gameState, currentPlayerId, sendAction }) {
+export default function StealPicker({ gameState, currentPlayerId, sendAction, onClose }) {
     const { transform, handleProps, handleStyle } = useDraggable();
     // Engine stores candidates in pendingSteal during MOVE_ROBBER phase.
     // Only the current player (the robber) should see this modal.
@@ -26,11 +26,23 @@ export default function StealPicker({ gameState, currentPlayerId, sendAction }) 
     return (
         <div style={overlay}>
             <div style={{ ...modalBox('red'), transform }}>
-                <div {...handleProps} title="拖拽移动" style={{ marginBottom: 14, ...handleStyle }}>
-                    <div style={{ fontSize: 16, fontWeight: 700, marginBottom: 6 }}>偷牌</div>
-                    <div style={{ fontSize: 12, color: HUD_PALETTE.inkSoft }}>
-                        强盗已就位 — 选一名相邻对手偷取一张随机手牌。
+                <div style={{ display: 'flex', alignItems: 'flex-start', gap: 10, marginBottom: 14 }}>
+                    <div {...handleProps} title="拖拽移动"
+                        style={{ flex: 1, minWidth: 0, ...handleStyle }}>
+                        <div style={{ fontSize: 16, fontWeight: 700, marginBottom: 6 }}>偷牌</div>
+                        <div style={{ fontSize: 12, color: HUD_PALETTE.inkSoft }}>
+                            强盗已就位 — 选一名相邻对手偷取一张随机手牌。
+                        </div>
                     </div>
+                    {onClose && (
+                        <button type="button" onClick={onClose} title="暂时关闭（可从顶部红色徽章重开）" style={{
+                            padding: 0, width: 28, height: 28,
+                            background: 'transparent', color: HUD_PALETTE.inkSoft,
+                            border: 'none', borderRadius: 6,
+                            fontSize: 18, fontWeight: 600, cursor: 'pointer',
+                            fontFamily: 'inherit', flexShrink: 0,
+                        }}>×</button>
+                    )}
                 </div>
                 <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
                     {victims.map(victimId => {

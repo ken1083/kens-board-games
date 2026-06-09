@@ -15,7 +15,7 @@ import {
     adjacentVertices, verticesOfEdge,
     hexesAtVertex, hexesAtEdge,
 } from './hexGeometry.js';
-import { TERRAINS } from './constants.js';
+import { TERRAINS, PHASES } from './constants.js';
 
 // ─── Lookup helpers ──────────────────────────────────────────────────────
 
@@ -41,6 +41,21 @@ function fogHexKeys(state) {
     if (!state.map) return out;
     for (const t of state.map) {
         if (t.terrain === TERRAINS.FOG) out.add(`${t.q},${t.r}`);
+    }
+    return out;
+}
+
+/**
+ * Set of "q,r" keys for every tile that was originally FOG (still set after
+ * reveal). Used during setup to keep originally-fog vertices off-limits even
+ * after a fog tile has been flipped — players shouldn't be able to race to
+ * the inner island via reveal during setup placement.
+ */
+function originallyFogHexKeys(state) {
+    const out = new Set();
+    if (!state.map) return out;
+    for (const t of state.map) {
+        if (t.wasFog) out.add(`${t.q},${t.r}`);
     }
     return out;
 }
@@ -84,6 +99,19 @@ export function canPlaceSettlement(state, color, q, r, v, { ignoreRoadRule = fal
     if (fog.size > 0) {
         for (const hex of hexesAtVertex(q, r, v)) {
             if (fog.has(`${hex.q},${hex.r}`)) return false;
+        }
+    }
+
+    // Fog Island, setup phase only: also reject vertices touching tiles that
+    // were originally fog but have since been revealed. Reveals during another
+    // player's setup road shouldn't open up sealed-off territory for the next
+    // setup settlement. The rule lapses once setup completes.
+    if (state.phase === PHASES.SETUP_ROUND_1 || state.phase === PHASES.SETUP_ROUND_2) {
+        const wasFog = originallyFogHexKeys(state);
+        if (wasFog.size > 0) {
+            for (const hex of hexesAtVertex(q, r, v)) {
+                if (wasFog.has(`${hex.q},${hex.r}`)) return false;
+            }
         }
     }
 

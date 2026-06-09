@@ -98,6 +98,12 @@ describe('isLegalRobberTarget', () => {
         const s = buildState(true);
         expect(isLegalRobberTarget(s, 'me', 0, 0)).toBe(false);
     });
+    it('rejects a fog tile (Fog Island) even when otherwise legal', () => {
+        const s = buildState(true);
+        // Turn an empty, non-protected hex into FOG and confirm it's rejected.
+        s.map.find(h => h.q === 10 && h.r === 0).terrain = 'FOG';
+        expect(isLegalRobberTarget(s, 'me', 10, 0)).toBe(false);
+    });
 });
 
 describe('hasLegalRobberTarget', () => {

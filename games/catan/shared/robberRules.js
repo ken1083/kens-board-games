@@ -10,6 +10,7 @@
 // ─────────────────────────────────────────────────────────────────────────
 
 import { vertexKey } from './hexGeometry.js';
+import { TERRAINS } from './constants.js';
 
 export const FRIENDLY_ROBBER_VP_THRESHOLD = 2;
 
@@ -53,15 +54,19 @@ export function isFriendlyRobberLegal(gameState, currentPlayerId, q, r) {
 /**
  * True if (q, r) is a legal robber target overall:
  *   • the hex exists on the map,
- *   • it is not the robber's current hex (the robber must move), and
+ *   • it is not the robber's current hex (the robber must move),
+ *   • it is not an unrevealed FOG tile (Fog Island only — fog hexes are
+ *     sealed off until a road reveals them, so the robber can't land there
+ *     either; this no-ops on Classic boards), and
  *   • it satisfies the friendly-robber rule.
  */
 export function isLegalRobberTarget(gameState, currentPlayerId, q, r) {
-    const exists = gameState.map?.some(h => h.q === q && h.r === r);
-    if (!exists) return false;
+    const tile = gameState.map?.find(h => h.q === q && h.r === r);
+    if (!tile) return false;
     if (gameState.robberHex && gameState.robberHex.q === q && gameState.robberHex.r === r) {
         return false;
     }
+    if (tile.terrain === TERRAINS.FOG) return false;
     return isFriendlyRobberLegal(gameState, currentPlayerId, q, r);
 }
 
