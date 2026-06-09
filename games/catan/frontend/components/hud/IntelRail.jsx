@@ -18,12 +18,22 @@ import { getPlayerRoadLength } from './roadLength.js';
 
 // Authoritative bank counts come from the server: the engine maintains
 // gameState.bank as the global remainder, and getStateForPlayer does not
-// redact it. (Deriving bank locally from player hands would be wrong here —
-// opponent resources are zeroed by Phase 9 hidden-info filtering.)
+// redact it by default. (Deriving bank locally from player hands would be wrong
+// here — opponent resources are zeroed by Phase 9 hidden-info filtering.)
+//
+// `hiddenBank` variant: getStateForPlayer encodes per-resource and dev-deck
+// stock as one of:
+//   • number                              — exact (off mode)
+//   • null  / 0                           — full mode: "some, count hidden" / "empty"
+//   • { available, bucket, label }        — range mode
+// All shapes flow through here unchanged; BankCard formats them downstream.
 function computeBank(gameState) {
     const bank = { WOOD: 0, BRICK: 0, SHEEP: 0, WHEAT: 0, ORE: 0 };
     Object.assign(bank, gameState?.bank || {});
-    bank.DEV = gameState?.devDeckRemaining ?? 0;
+    // Preserve null (full-mode "count hidden") and objects (range mode).
+    // Only fall back to 0 when the field is completely absent (undefined).
+    const dev = gameState?.devDeckRemaining;
+    bank.DEV = dev !== undefined ? dev : 0;
     return bank;
 }
 
@@ -189,7 +199,7 @@ function BankCard({ bank }) {
                 flex: '0 1 auto', minHeight: 0, justifyItems: 'center', alignItems: 'start',
             }}>
                 {RES_LIST.map(r => (
-                    <div key={r} title={RES_LABEL_CH[r] || r} style={{
+                    <div key={r} title={`${RES_LABEL_CH[r] || r}${bankTooltip(bank[r])}`} style={{
                         position: 'relative', width: '100%', maxWidth: 30,
                     }}>
                         <div style={{
@@ -198,18 +208,7 @@ function BankCard({ bank }) {
                         }}>
                             <ResourceCardFace resource={r} showLabel={false} />
                         </div>
-                        <span style={{
-                            position: 'absolute', right: -3, bottom: -4,
-                            minWidth: 15, height: 15, padding: '0 3px',
-                            borderRadius: 8, boxSizing: 'border-box',
-                            background: HUD_PALETTE.ink, color: '#fbf6e9',
-                            fontSize: 10, fontWeight: 800, lineHeight: 1,
-                            display: 'flex', alignItems: 'center', justifyContent: 'center',
-                            fontVariantNumeric: 'tabular-nums',
-                            boxShadow: '0 1px 2px rgba(0,0,0,0.30)',
-                        }}>
-                            {Math.max(0, bank[r])}
-                        </span>
+                        <BankStockBadge value={bank[r]} />
                     </div>
                 ))}
             </div>
@@ -240,11 +239,12 @@ function BankCard({ bank }) {
                     }}>
                         发展卡牌堆
                     </span>
-                    <span style={{
+                    <span title={`发展卡牌堆${bankTooltip(bank.DEV)}`} style={{
                         fontSize: 13, fontWeight: 800,
                         color: HUD_PALETTE.ink, fontVariantNumeric: 'tabular-nums', flexShrink: 0,
+                        display: 'inline-flex', alignItems: 'baseline', gap: 4,
                     }}>
-                        {bank.DEV}
+                        <BankStockInline value={bank.DEV} />
                     </span>
                 </div>
             </div>
@@ -413,3 +413,90 @@ const railLabel = {
     fontSize: 9, fontWeight: 700, color: HUD_PALETTE.inkSoft,
     letterSpacing: 0.6, textTransform: 'uppercase', marginBottom: 6,
 };
+
+// ─── Bank-stock display ──────────────────────────────────────────────────
+// Three shapes from getStateForPlayer:
+//   number                        → off mode, exact
+//   null / 0                      → full mode, "some, hidden" / "empty"
+//   { available, bucket, label }  → range mode (filled pips)
+
+// Resources top out at 19 (bucket idx 0-4); dev deck goes to 25 (bucket idx 5).
+const BANK_PIPS_MAX_RES = 4;   // resource badge — 4 pips at most
+const BANK_PIPS_MAX_DEV = 5;   // dev-deck inline — 5 pips at most
+
+// Suffix for the `title` (native tooltip) — appended to "木"/"砖"/… so hover
+// surfaces the exact range under range mode while staying empty otherwise.
+function bankTooltip(value) {
+    if (value && typeof value === 'object' && 'label' in value) return ` · ${value.label}`;
+    if (value === null) return ' · ???';
+    return '';
+}
+
+// Badge for the resource-card corner. Pips for range mode, '?' for full mode,
+// numeral otherwise.
+function BankStockBadge({ value }) {
+    const isRange = value && typeof value === 'object' && 'bucket' in value;
+    const isHidden = value === null;
+    // 4 pips × 2px + 3 gaps × 2px = 14px content + 6px padding = 20px min.
+    const minW = isRange ? 20 : 15;
+    return (
+        <span style={{
+            position: 'absolute', right: -3, bottom: -4,
+            minWidth: minW, height: 15, padding: '0 3px',
+            borderRadius: 8, boxSizing: 'border-box',
+            background: HUD_PALETTE.ink, color: '#fbf6e9',
+            fontSize: 10, fontWeight: 800, lineHeight: 1,
+            display: 'flex', alignItems: 'center', justifyContent: 'center',
+            fontVariantNumeric: 'tabular-nums',
+            boxShadow: '0 1px 2px rgba(0,0,0,0.30)',
+        }}>
+            {isRange ? <PipsIndicator filled={value.bucket} max={BANK_PIPS_MAX_RES} />
+                : isHidden ? '?'
+                    : Math.max(0, value)}
+        </span>
+    );
+}
+
+// Inline (baseline-aligned) version used in the dev-deck row. Numeral when off,
+// '?' when full, pips when range.
+// The row background is cream so pips must use dark ink colours (not cream).
+function BankStockInline({ value }) {
+    const isRange = value && typeof value === 'object' && 'bucket' in value;
+    const isHidden = value === null;
+    if (isRange) return (
+        <PipsIndicator
+            filled={value.bucket}
+            max={BANK_PIPS_MAX_DEV}
+            filledColor={HUD_PALETTE.ink}
+            emptyColor="rgba(0,0,0,0.15)"
+        />
+    );
+    if (isHidden) return '?';
+    return value;
+}
+
+// Signal-bar pip strip. `filled` bars are solid, the rest translucent.
+// Defaults to cream-on-dark (for the badge corner on a dark ink background).
+// Pass dark filledColor/emptyColor for the cream dev-deck row.
+// gap:2 is used instead of 1 so sub-pixel rounding can't produce unequal spaces.
+function PipsIndicator({
+    filled, max,
+    filledColor = '#fbf6e9',
+    emptyColor = 'rgba(251,246,233,0.30)',
+}) {
+    const pips = [];
+    for (let i = 0; i < max; i++) {
+        pips.push(
+            <span key={i} style={{
+                width: 2, height: 8, borderRadius: 1,
+                background: i < filled ? filledColor : emptyColor,
+                display: 'inline-block',
+            }} />
+        );
+    }
+    return (
+        <span style={{ display: 'inline-flex', alignItems: 'center', gap: 2 }}>
+            {pips}
+        </span>
+    );
+}

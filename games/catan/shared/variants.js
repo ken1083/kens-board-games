@@ -61,6 +61,23 @@ export const CATAN_VARIANTS = [
             + '减少运气波动。不使用牌堆，下一次结果仍不可预测。',
     },
     {
+        key: 'hiddenBank',
+        type: 'enum',
+        default: 'off',
+        options: [
+            { value: 'off',   label: '关 — 显示精确数量' },
+            { value: 'range', label: '显示区间（如 10-14）' },
+            { value: 'full',  label: '完全隐藏（?）' },
+        ],
+        label: '隐藏银行存量',
+        hint: 'Hidden bank',
+        description: '银行各资源剩余数量与发展卡牌堆的显示策略。'
+            + '「显示区间」按 5 张为一档显示填充进度条，悬停可查看具体区间（如 15-19）。'
+            + '「完全隐藏」以 "?" 取代数字。'
+            + '银行/港口交易在「区间」「完全隐藏」下都仍能感知资源是否有库存（空时按钮置灰），'
+            + '但具体数量保密，玩家无法通过减法精确推断对手手牌或预测银行不足触发的产出跳过。',
+    },
+    {
         key: 'discardLimit',
         type: 'number',
         default: 7,
@@ -129,7 +146,12 @@ export function validateVariantBag(bag) {
     const out = {};
     for (const def of CATAN_VARIANTS) {
         if (!(def.key in bag)) continue;
-        const value = bag[def.key];
+        let value = bag[def.key];
+        // Legacy migration: hiddenBank used to be a boolean (false / true).
+        // Map old saves so rooms upgraded mid-session don't get rejected.
+        if (def.key === 'hiddenBank' && typeof value === 'boolean') {
+            value = value ? 'full' : 'off';
+        }
         if (def.type === 'boolean') {
             if (typeof value !== 'boolean') return null;
         } else if (def.type === 'enum') {

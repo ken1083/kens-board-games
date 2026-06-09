@@ -96,7 +96,18 @@ export default function BottomDock({
     };
     const dice = gameState?.diceRoll || { d1: 1, d2: 1, total: 2, seq: 0 };
     const devGroups = groupDevCards(you.devCards);
-    const devDeckLeft = gameState?.devDeckRemaining ?? gameState?.devDeck?.length ?? 0;
+    // Hidden Bank: server may redact devDeckRemaining as:
+    //   • `null`  (full mode, some-but-hidden)
+    //   • `0`     (verifiably empty)
+    //   • `{ available, bucket, label }`  (range mode)
+    //   • number  (off mode)
+    // Treat any "available > 0" signal as plenty for affordability gating —
+    // the engine still enforces the actual stock when BUY_DEV_CARD lands.
+    const devDeckRaw = gameState?.devDeckRemaining ?? gameState?.devDeck?.length ?? 0;
+    let devDeckLeft;
+    if (devDeckRaw === null) devDeckLeft = Infinity;
+    else if (typeof devDeckRaw === 'object') devDeckLeft = devDeckRaw.available ? Infinity : 0;
+    else devDeckLeft = devDeckRaw;
     // Pending-trade badge: any open offer whose target list includes us.
     const pt = gameState?.pendingTrade;
     const hasOfferForMe = !!(pt && pt.proposerId !== you.id &&

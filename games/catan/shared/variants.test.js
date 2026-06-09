@@ -43,6 +43,7 @@ describe('defaultVariants()', () => {
             redTokensNotAdjacent: true,
             friendlyRobber: true,
             balancedDice: false,
+            hiddenBank: 'off',
             discardLimit: 7,
             goalVp: null,
             turnLimitSec: null,
@@ -109,6 +110,22 @@ describe('validateVariantBag()', () => {
     it('enforces range on an auto-capable number too', () => {
         expect(validateVariantBag({ goalVp: 4 })).toBeNull();
         expect(validateVariantBag({ goalVp: 21 })).toBeNull();
+    });
+
+    // ── hiddenBank: enum with legacy boolean migration ──────────────────
+    it('accepts each hiddenBank enum value', () => {
+        expect(validateVariantBag({ hiddenBank: 'off'   })).toEqual({ hiddenBank: 'off'   });
+        expect(validateVariantBag({ hiddenBank: 'range' })).toEqual({ hiddenBank: 'range' });
+        expect(validateVariantBag({ hiddenBank: 'full'  })).toEqual({ hiddenBank: 'full'  });
+    });
+
+    it('migrates legacy boolean hiddenBank to off / full', () => {
+        expect(validateVariantBag({ hiddenBank: false })).toEqual({ hiddenBank: 'off'  });
+        expect(validateVariantBag({ hiddenBank: true  })).toEqual({ hiddenBank: 'full' });
+    });
+
+    it('rejects an unknown hiddenBank string', () => {
+        expect(validateVariantBag({ hiddenBank: 'partial' })).toBeNull();
     });
 
     // ── turnLimitSec enum (incl. null = unlimited) ───────────────────────

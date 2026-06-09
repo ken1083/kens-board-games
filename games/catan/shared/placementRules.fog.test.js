@@ -11,7 +11,7 @@
 
 import { describe, it, expect } from 'vitest';
 import { canPlaceSettlement, canPlaceRoad, canPlaceSetupRoad } from './placementRules.js';
-import { TERRAINS } from './constants.js';
+import { TERRAINS, PHASES } from './constants.js';
 import { hexesAtVertex, hexesAtEdge, verticesOfEdge } from './hexGeometry.js';
 
 // Minimal map: a single FOG tile at (1, 0). fogHexKeys only collects FOG
@@ -68,5 +68,39 @@ describe('Fog Island placement · roads', () => {
         // Setup road on edge 4 of (2,0) borders fog → rejected even though it
         // touches the just-placed settlement.
         expect(canPlaceSetupRoad(FOG_AT_1_0, 'red', 2, 0, 4, justPlaced)).toBe(false);
+    });
+});
+
+describe('Fog Island placement · setup wasFog rule', () => {
+    // Tile at (1, 0) is no longer FOG (it was revealed to HILLS) but still
+    // carries wasFog: true so setup placement around it stays blocked.
+    const REVEALED_AT_1_0 = {
+        settlements: [], cities: [], roads: [],
+        map: [{ q: 1, r: 0, terrain: TERRAINS.HILLS, number: 8, wasFog: true }],
+    };
+
+    it('rejects a setup settlement on a vertex touching a revealed-but-originally-fog tile', () => {
+        const state = { ...REVEALED_AT_1_0, phase: PHASES.SETUP_ROUND_1 };
+        expect(canPlaceSettlement(state, 'red', 2, 0, 5, { ignoreRoadRule: true })).toBe(false);
+    });
+
+    it('also rejects in SETUP_ROUND_2', () => {
+        const state = { ...REVEALED_AT_1_0, phase: PHASES.SETUP_ROUND_2 };
+        expect(canPlaceSettlement(state, 'red', 2, 0, 5, { ignoreRoadRule: true })).toBe(false);
+    });
+
+    it('allows the same vertex once setup is done (rule lapses in MAIN_PHASE)', () => {
+        const state = { ...REVEALED_AT_1_0, phase: PHASES.MAIN_PHASE };
+        // ignoreRoadRule because we only care about the wasFog gate here.
+        expect(canPlaceSettlement(state, 'red', 2, 0, 5, { ignoreRoadRule: true })).toBe(true);
+    });
+
+    it('no-op when wasFog is absent (Classic board)', () => {
+        const classic = {
+            settlements: [], cities: [], roads: [],
+            map: [{ q: 1, r: 0, terrain: TERRAINS.HILLS, number: 8 }],
+            phase: PHASES.SETUP_ROUND_1,
+        };
+        expect(canPlaceSettlement(classic, 'red', 2, 0, 5, { ignoreRoadRule: true })).toBe(true);
     });
 });

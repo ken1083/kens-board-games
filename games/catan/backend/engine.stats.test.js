@@ -446,6 +446,7 @@ describe('stats · endGameStats assembly', () => {
         expect(st.trade.p1).toEqual({ player: 5, bank: 3 });
         expect(st.robber.p1).toEqual({
             blocked: { WOOD: 2, BRICK: 0, SHEEP: 0, WHEAT: 1, ORE: 0 },
+            blockedGold: 0,
             blockedTotal: 3, knights: 4, took: 4, lost: 2,
         });
         expect(st.dev.p1).toEqual({ bought: 6, knight: 4, road: 0, yop: 0, mono: 1, vp: 1 });
