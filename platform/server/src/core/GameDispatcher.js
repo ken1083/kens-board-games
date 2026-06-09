@@ -109,6 +109,26 @@ class GameDispatcher {
         return gameState;
     }
 
+    // ── Turn-timer hooks (optional per engine) ─────────────────────────────
+    // The platform arms a setTimeout from gameState.turnDeadline; these let it
+    // refresh the deadline after an action and resolve a timeout generically.
+    refreshTurnDeadline(gameType, gameState) {
+        if (!gameState) return;
+        const engine = this.getGameEngine(gameType);
+        if (engine && typeof engine.refreshTurnDeadline === 'function') {
+            engine.refreshTurnDeadline(gameState);
+        }
+    }
+
+    processTimeout(gameType, gameState, opts = {}) {
+        if (!gameState) return null;
+        const engine = this.getGameEngine(gameType);
+        if (engine && typeof engine.processTimeout === 'function') {
+            return engine.processTimeout(gameState, opts);
+        }
+        return null;
+    }
+
     // ═══════════════════════════════════════════════════════════════════════════════════
     // 【方法5】registerGameEngine(gameType, engine) - 注册新游戏引擎(未来扩展)
     // 目的：动态注册新的游戏引擎，支持游戏插件化
