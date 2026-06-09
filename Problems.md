@@ -10,25 +10,29 @@ This file tracks fixed issues (with the PR that closed each) and remaining work,
 
 # Critical Priority
 
-1. **Bank resources error** - The bank should show global remaining resource in bank, but currently show 19-Hand for each player.
+-
 
 ---
 
 # 🟠 High Priority — Remaining
 
-1. **[H1] No authentication — `playerId` is client-controlled** — `useIdentity.js` generates a UUID in `localStorage` and sends it as `socket.handshake.auth.playerId`. The server trusts it (`platform/server/src/index.js`). Because `playerId` is observable in `ROOM_UPDATED` payloads, anyone in the same room can copy a peer's ID, reconnect under it, and impersonate them — including the host (with `RESTART_GAME` / `END_GAME` powers). Acceptable for trusted-friend LAN play; not acceptable for any internet exposure. **Fix:** server-issued session token per join, kept server-side, validated on every event.
+1. **No authentication — `playerId` is client-controlled** — `useIdentity.js` generates a UUID in `localStorage` and sends it as `socket.handshake.auth.playerId`. The server trusts it (`platform/server/src/index.js`). Because `playerId` is observable in `ROOM_UPDATED` payloads, anyone in the same room can copy a peer's ID, reconnect under it, and impersonate them — including the host (with `RESTART_GAME` / `END_GAME` powers). Acceptable for trusted-friend LAN play; not acceptable for any internet exposure. **Fix:** server-issued session token per join, kept server-side, validated on every event.
 
-2. **[H6] CORS wide-open + no rate limiting** — `origin: '*'` in the Socket.io config + no chat throttle + no `GAME_ACTION` rate limit means a trivially abusable surface if the server is internet-facing. For LAN only this is fine. Before any public exposure: tighten CORS to known origins, add token-bucket throttle per socket for chat and game actions.
+2. **CORS wide-open + no rate limiting** — `origin: '*'` in the Socket.io config + no chat throttle + no `GAME_ACTION` rate limit means a trivially abusable surface if the server is internet-facing. For LAN only this is fine. Before any public exposure: tighten CORS to known origins, add token-bucket throttle per socket for chat and game actions.
 
-3. **Friendly Robber mode**
+3. **Balanced map for catan** - currently, catan token distribution is random (only make sure 6 and 8 do not side-to-side when setting is on), may lead to unbalanced resource distribution (a vertex with 8+9+5 while another with 2+12+3). A new variant will score the vertex and make sure the map is balanced.
+
+4. **CATAN: 从 settlement 到 city 的虚影重叠问题** - road/city/settlement will show a 虚影 when player try to build it, but city 是从 settlement upgrade 而来的，which means its 虚影会重叠 with settlement 导致看不清。
+
+5. **Catan rule update** - need to update catan rule to updated version
 
 ---
 
 # 🟡 Medium Priority — Remaining
 
-1. **Flag claiming timing** — In Battle Line, a player can currently only claim a flag at the end of their turn (after placing and drawing). Consider allowing claim at any time during the turn, especially during tactical card play. *(Original "Medium 1".)*
+1. **Flag claiming timing** — In Battle Line, a player can currently only claim a flag at the end of their turn (after placing and drawing). Consider allowing claim at any time during the turn, especially during tactical card play.
 
-2. **Room password option** — 让房主在创建房间的时候选择是否需要密码加入房间。If yes, set password before creation; other players prompted on join. *(Original "Medium 2".)*
+2. **Room password option** — 让房主在创建房间的时候选择是否需要密码加入房间。If yes, set password before creation; other players prompted on join. 
 
 3. **No `express.json()` body-size limit** — Non-issue today (no REST endpoints accept bodies) but worth setting before adding any REST API.
 

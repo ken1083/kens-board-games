@@ -617,17 +617,19 @@ function VariantRow({ variant, current, playerCount, canEdit, onChange }) {
     let readonlyValue;
     if (variant.type === 'enum') {
         readonlyValue = variant.options.find(o => o.value === current)?.label ?? String(current);
-        editor = (
-            <select
-                value={current}
-                onChange={(e) => onChange(e.target.value)}
-                className={VARIANT_SELECT_CLASS}
-            >
-                {variant.options.map(o => (
-                    <option key={o.value} value={o.value}>{o.label}</option>
-                ))}
-            </select>
-        );
+        editor = variant.slider
+            ? <EnumSlider options={variant.options} value={current} onChange={onChange} />
+            : (
+                <select
+                    value={current}
+                    onChange={(e) => onChange(e.target.value)}
+                    className={VARIANT_SELECT_CLASS}
+                >
+                    {variant.options.map(o => (
+                        <option key={o.value} value={o.value}>{o.label}</option>
+                    ))}
+                </select>
+            );
     } else if (variant.type === 'number') {
         // Default state: null for nullable variants (engine resolves per player
         // count), else the static `default`. The slider always shows a concrete
@@ -688,10 +690,45 @@ function VariantRow({ variant, current, playerCount, canEdit, onChange }) {
 }
 
 // ═══════════════════════════════════════════════════════════════════════════
+// EnumSlider - 离散档位拖动条 (用于 slider:true 的 enum 变体，如回合时限)
+//   在预设选项间吸附滑动，显示当前档位标签
+// ═══════════════════════════════════════════════════════════════════════════
+function EnumSlider({ options, value, onChange }) {
+    const idxFromValue = Math.max(0, options.findIndex(o => o.value === value));
+    // Local state so the thumb tracks the user instantly instead of fighting the
+    // async server round-trip; re-sync when the confirmed value changes.
+    const [idx, setIdx] = useState(idxFromValue);
+    useEffect(() => { setIdx(idxFromValue); }, [idxFromValue]);
+    return (
+        <div className="flex items-center gap-2">
+            <input
+                type="range"
+                min={0}
+                max={options.length - 1}
+                step={1}
+                value={idx}
+                onChange={(e) => {
+                    const i = Number(e.target.value);
+                    setIdx(i);
+                    onChange(options[i].value);
+                }}
+                className="w-24 accent-blue-600 cursor-pointer"
+            />
+            <span className="min-w-[3.5rem] text-right text-sm font-black tabular-nums text-blue-600 dark:text-blue-400 whitespace-nowrap">
+                {options[idx].label}
+            </span>
+        </div>
+    );
+}
+
+// ═══════════════════════════════════════════════════════════════════════════
 // NumberSlider - 数字轴拖动条 (用于 number 变体设置)
 //   [min] ──○────── [max]  value
 // ═══════════════════════════════════════════════════════════════════════════
 function NumberSlider({ value, min, max, step = 1, onChange }) {
+    // Local state for an instantly-responsive thumb; re-sync on confirmed value.
+    const [v, setV] = useState(value);
+    useEffect(() => { setV(value); }, [value]);
     return (
         <div className="flex items-center gap-2">
             <span className="text-[10px] font-semibold text-neutral-400 dark:text-neutral-500 tabular-nums">{min}</span>
@@ -700,12 +737,16 @@ function NumberSlider({ value, min, max, step = 1, onChange }) {
                 min={min}
                 max={max}
                 step={step}
-                value={value}
-                onChange={(e) => onChange(Number(e.target.value))}
+                value={v}
+                onChange={(e) => {
+                    const n = Number(e.target.value);
+                    setV(n);
+                    onChange(n);
+                }}
                 className="w-24 accent-blue-600 cursor-pointer"
             />
             <span className="text-[10px] font-semibold text-neutral-400 dark:text-neutral-500 tabular-nums">{max}</span>
-            <span className="min-w-[2.5ch] text-center text-sm font-black tabular-nums text-blue-600 dark:text-blue-400">{value}</span>
+            <span className="min-w-[2.5ch] text-center text-sm font-black tabular-nums text-blue-600 dark:text-blue-400">{v}</span>
         </div>
     );
 }

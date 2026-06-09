@@ -9,8 +9,9 @@
 //   - subscribes to live state via useGameState(...),
 //   - sends actions via socket.emit('GAME_ACTION', { type, payload }).
 //
-// For UI dev WITHOUT a running room, see games/catan/frontend/previewState.js
-// (auto-discovered by platform/web/src/lib/previewRegistry.js).
+// For UI dev WITHOUT a running room, see games/catan/frontend/devScenarios.js
+// (auto-discovered by platform/web/src/lib/dev/devRegistry.js; opened via the
+// Dev Scenarios lobby panel at /dev/:gameId/:scenarioId).
 
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useParams } from 'react-router-dom';
@@ -252,6 +253,20 @@ export default function Board({ gameDef, initialRoomData, initialGameState, onBa
                  || gameState.phase === PHASES.SETUP_ROUND_2;
     const isRoadBuilding = gameState.phase === PHASES.ROAD_BUILDING;
     const isYourTurn = gameState.currentPlayerIndex === youSeatIndex;
+
+    // When YOUR turn ends (incl. a turn-limit timeout that auto-ends it), close
+    // any action panels you left open — an unconfirmed trade / build / dev-card
+    // pick silently vanishes (nothing happens; cards are not consumed).
+    const wasYourTurnRef = useRef(isYourTurn);
+    useEffect(() => {
+        if (wasYourTurnRef.current && !isYourTurn) {
+            setTradeOpen(false);
+            setBuildMode(null);
+            setDevPrompt(null);
+        }
+        wasYourTurnRef.current = isYourTurn;
+    }, [isYourTurn]);
+
     const effectiveBuildMode = (isSetup && isYourTurn)
         ? (gameState.pendingSetupRoad ? 'road-setup' : 'settlement-setup')
         : (isRoadBuilding && isYourTurn)

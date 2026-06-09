@@ -46,6 +46,7 @@ describe('defaultVariants()', () => {
             hiddenBank: 'off',
             discardLimit: 7,
             goalVp: null,
+            turnLimitSec: null,
         });
     });
 
@@ -125,6 +126,33 @@ describe('validateVariantBag()', () => {
 
     it('rejects an unknown hiddenBank string', () => {
         expect(validateVariantBag({ hiddenBank: 'partial' })).toBeNull();
+    });
+
+    // ── turnLimitSec enum (incl. null = unlimited) ───────────────────────
+    it('accepts valid turnLimitSec enum values incl. null', () => {
+        expect(validateVariantBag({ turnLimitSec: 60 })).toEqual({ turnLimitSec: 60 });
+        expect(validateVariantBag({ turnLimitSec: 900 })).toEqual({ turnLimitSec: 900 });
+        expect(validateVariantBag({ turnLimitSec: null })).toEqual({ turnLimitSec: null });
+    });
+
+    it('rejects a turnLimitSec value that is not an option', () => {
+        expect(validateVariantBag({ turnLimitSec: 45 })).toBeNull();
+        expect(validateVariantBag({ turnLimitSec: '60' })).toBeNull();
+    });
+});
+
+describe('turnLimitSec', () => {
+    const v = CATAN_VARIANTS.find(x => x.key === 'turnLimitSec');
+    it('is an enum rendered as a slider, defaulting to unlimited (null)', () => {
+        expect(v.type).toBe('enum');
+        expect(v.slider).toBe(true);
+        expect(v.default).toBeNull();
+    });
+    it('describeVariants resolves its label', () => {
+        const byKey = Object.fromEntries(describeVariants({ turnLimitSec: 60 }, 4).map(o => [o.key, o]));
+        expect(byKey.turnLimitSec.value).toBe('1 分钟');
+        const dflt = Object.fromEntries(describeVariants({}, 4).map(o => [o.key, o]));
+        expect(dflt.turnLimitSec.value).toBe('无限制');
     });
 });
 

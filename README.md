@@ -82,15 +82,18 @@ npm run test:watch    # 监视模式
 
 ## 开发工具
 
-### Dev Preview Panel（开发预览面板）
+### Dev Scenarios（开发场景）
 
-在开发模式下，可以在大厅直接预览游戏中期局面，无需启动完整的服务器和房间：
+在开发模式下，可以在大厅直接打开任意游戏的指定局面，面向浏览器 agent 验证（确定性、可用 URL 直达），也方便人工查看：
 
-1. 在游戏的 `frontend/previewState.js` 中定义预览场景
-2. 大厅中会自动显示"预览"面板，可选择不同的游戏和场景
-3. 支持 A/B 视角切换（不同玩家的视角对比）
+1. 在游戏的 `frontend/devScenarios.js` 中定义场景（`scenarios` + 机器人 `presets`）
+2. 大厅的 `DevPanel` 自动列出，每个场景提供三种模式：
+   - **view**：静态局面，查布局/排版（无服务器，浏览器内用种子化引擎 replay）
+   - **animate**：播放状态序列，看动画（掷骰、FlyingCards 等）；`window.__dev` 可逐帧步进
+   - **live**：真实引擎 + 脚本机器人跑后端
+3. 任意座位视角通过 `?seat=` 切换；URL 形如 `/dev/:gameId/:scenarioId?mode=view|animate|live`
 
-详见 [DEV_PREVIEW.md](./DEV_PREVIEW.md)。
+详见 [DEV_SCENARIOS.md](./DEV_SCENARIOS.md)。
 
 ---
 

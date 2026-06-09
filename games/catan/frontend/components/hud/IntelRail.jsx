@@ -5,7 +5,7 @@
 // (player 1 first, player 2 second, …). The viewer's own card is tagged
 // "(你)". Pure render of derived gameState — no actions dispatched from here.
 
-import React from 'react';
+import React, { useState, useEffect } from 'react';
 import { HUD_PALETTE, PLAYER_COLORS } from '../theme.js';
 import { RES_LIST, RES_LABEL_CH } from '../resources.jsx';
 import { ResourceCardFace } from '../ResourceCard.jsx';
@@ -37,11 +37,47 @@ function computeBank(gameState) {
     return bank;
 }
 
+/**
+ * Live remaining seconds until `deadline` (epoch ms), ticking each second.
+ * Returns null when there's no deadline (timer off / END_GAME).
+ */
+function useCountdown(deadline) {
+    const [now, setNow] = useState(() => Date.now());
+    useEffect(() => {
+        if (!deadline) return undefined;
+        setNow(Date.now());
+        const id = setInterval(() => setNow(Date.now()), 1000);
+        return () => clearInterval(id);
+    }, [deadline]);
+    if (!deadline) return null;
+    return Math.max(0, Math.ceil((deadline - now) / 1000));
+}
+
+/**
+ * The set of player ids the turn timer is currently waiting on — mirrors the
+ * engine's deadline priority: gold-pickers, else discarders, else the current
+ * player. Empty when there's no active deadline.
+ */
+function waitingPlayerIds(gameState) {
+    if (!gameState?.turnDeadline) return new Set();
+    const gold = gameState.pendingGoldChoices;
+    if (gold && Object.keys(gold).length) return new Set(Object.keys(gold));
+    if (gameState.phase === 'WAIT_DISCARD' && gameState.pendingDiscards) {
+        return new Set(Object.keys(gameState.pendingDiscards));
+    }
+    const cur = gameState.players?.[gameState.currentPlayerIndex];
+    return cur ? new Set([cur.id]) : new Set();
+}
+
 export default function IntelRail({ gameState, currentPlayerId, playerSlotRefs, hideBank = false }) {
     const bank = computeBank(gameState);
     const players = gameState?.players || [];
     const currentIdx = gameState?.currentPlayerIndex ?? 0;
     const current = players[currentIdx];
+
+    // Turn-timer countdown: one ticking value shown on whoever the timer waits on.
+    const secondsLeft = useCountdown(gameState?.turnDeadline);
+    const waiting = waitingPlayerIds(gameState);
 
     // Active room rules surfaced as read-only chips — table-driven so any new
     // variant shows up here automatically. goalVp is the accent (win condition);
@@ -125,6 +161,7 @@ export default function IntelRail({ gameState, currentPlayerId, playerSlotRefs, 
                             player={p}
                             isCurrent={p.id === current?.id}
                             you={p.id === currentPlayerId}
+                            countdown={waiting.has(p.id) ? secondsLeft : null}
                         />
                     </div>
                 ))}
@@ -215,7 +252,9 @@ function BankCard({ bank }) {
     );
 }
 
-function PlayerIntelCard({ gameState, player, isCurrent, you = false }) {
+const fmtCountdown = (s) => (s >= 60 ? `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}` : `${s}s`);
+
+function PlayerIntelCard({ gameState, player, isCurrent, you = false, countdown = null }) {
     const p = PLAYER_COLORS[player.color] || PLAYER_COLORS.red;
     const vp = calcVP(gameState, player.color);
     const cards = totalResources(player);
@@ -273,6 +312,15 @@ function PlayerIntelCard({ gameState, player, isCurrent, you = false }) {
                                 background: p.fill, color: '#fff',
                                 letterSpacing: 0.5, textTransform: 'uppercase', fontWeight: 700,
                             }}>turn</span>
+                        )}
+                        {countdown != null && (
+                            <span style={{
+                                fontSize: 9, padding: '1px 5px', borderRadius: 8,
+                                background: countdown <= 10 ? 'rgba(239,68,68,0.15)' : 'rgba(0,0,0,0.06)',
+                                color: countdown <= 10 ? '#ef4444' : HUD_PALETTE.inkSoft,
+                                fontWeight: 800, fontVariantNumeric: 'tabular-nums',
+                                whiteSpace: 'nowrap',
+                            }}>⏱ {fmtCountdown(countdown)}</span>
                         )}
                     </div>
                     <div style={{

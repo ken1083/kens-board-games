@@ -86,7 +86,7 @@ games/[game-id]/
 └── frontend/
     ├── index.js               # Default export: React component
     ├── Board.jsx              # Actual game UI
-    └── previewState.js        # (optional) Dev preview scenarios — see DEV_PREVIEW.md
+    └── devScenarios.js        # (optional) Dev scenarios + bot presets — see DEV_SCENARIOS.md
 ```
 
 ### Game Registration (shared/game-registry.js)
@@ -231,7 +231,8 @@ Use `logger.info()`, `logger.warn()`, `logger.error()`, `logger.debug()`.
 - **ESM everywhere**: Entire codebase uses ESM (`import`/`export`). `platform/server/package.json` has `"type": "module"`. The CJS bootstrap `platform/server/src/start.cjs` exists only to register a `MODULE_NOT_FOUND` hint before the ESM imports load (ESM imports are hoisted, so an in-file `process.on` would register too late).
 - **Room status flow**: `'lobby'` (players joining) → `'playing'` (game active) → `'closed'`
 - **Spectators**: Join as `seated: false`, can call `TAKE_SEAT` if seat available; `START_GAME` requires all seats filled
-- **Dev Preview Panel**: A dev-only (`import.meta.env.DEV`) panel in the Lobby that renders static mid-game snapshots for any game that provides `games/[id]/frontend/previewState.js`. Server is never contacted; `socket.emit` is globally no-op'd via `setPreviewMode()` in `platform/web/src/core/services/socket.js`. Auto-discovered via Vite eager glob in `platform/web/src/lib/previewRegistry.js`. See `DEV_PREVIEW.md` for full details.
+- **Dev Scenarios**: A dev-only (`import.meta.env.DEV`) system. Each game optionally ships `games/[id]/frontend/devScenarios.js` (`scenarios` + bot `presets`), auto-discovered by `platform/web/src/lib/dev/devRegistry.js` and listed in the Lobby's `DevPanel`. One scenario feeds three modes via `/dev/:gameId/:scenarioId?mode=view|animate|live`: **view**/**animate** replay the real engine in-browser with a seeded RNG (no server; states fed to the component via `devChannel.injectInbound`; `window.__dev` stepper for agents), **live** spawns scripted bots and seeds a real room via `DEV_SEED_STATE`. An anti-drift test replays every scenario through the real engine. See `DEV_SCENARIOS.md` for full details.
+- **Seedable-RNG invariant (battle-line + catan)**: these engines accept an optional final `{ rng = Math.random }` arg on `initializeGame`/`processAction` and route all shuffles/dice/draws through it (`shared/rng.js#createRng`). Dev-scenario `replay` determinism depends on this — any *new* randomness added to those engines MUST use the injected `rng`, never `Math.random` directly. The default (no-rng) path is unchanged, so server/tests are unaffected.
 
 ## Common Workflows
 
@@ -250,9 +251,9 @@ If opponent's hidden data appears on their screen:
 2. Add the field to the redaction logic before broadcast
 3. Write a test in `index.integration.test.mjs` to prevent regression
 
-### Add Preview Scenarios to a Game
+### Add Dev Scenarios to a Game
 
-Create `games/[game-id]/frontend/previewState.js` exporting `getPreviewScenarios({ A, B })`. The panel auto-discovers it on next dev server start. See `DEV_PREVIEW.md` for the full contract, enable/disable controls, and existing scenarios.
+Create `games/[game-id]/frontend/devScenarios.js` exporting `scenarios` (and `presets` for live bots). Use `seed.replay` (action script, drift-proof, animatable) where the state is legally reachable; `seed.state` (literal factory) for contrived boards. Reference players by **seat index** (the platform maps index→real id per mode). Add the game to `platform/web/src/lib/dev/devScenarios.drift.test.mjs`. See `DEV_SCENARIOS.md` for the full contract, the `/dev/...` URLs, the `window.__dev` stepper, and the seedable-RNG requirement.
 
 ### Debug Socket Events
 
@@ -297,4 +298,4 @@ This file is **not automatically updated**. When should you refresh it?
 - Documented commands fail or have changed
 - The "Game Module Structure" no longer matches reality
 
-**Keep it in sync with:** `ADD_NEW_GAME.md`, `DEV_PREVIEW.md` (if those change, CLAUDE.md likely needs updating too)
+**Keep it in sync with:** `ADD_NEW_GAME.md`, `DEV_SCENARIOS.md` (if those change, CLAUDE.md likely needs updating too)
