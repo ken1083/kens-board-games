@@ -36,7 +36,7 @@ export function handleBuildRoad(gameState, current, payload) {
     gameState.roads.push(road);
     current.piecesLeft.ROAD -= 1;
 
-    const messages = [`{{road}} ${current.name} ${isFree ? '免费放置' : '建造'}了道路`];
+    const messages = [`{{road:${current.color}}} ${current.name} ${isFree ? '免费放置' : '建造'}了道路`];
     // Fog Island: reveal any fog tiles the road's endpoints touch.
     messages.push(...revealFogAroundRoad(gameState, road, current));
     messages.push(...updateLongestRoad(gameState));
@@ -73,7 +73,7 @@ export function handleBuildSettlement(gameState, current, payload) {
     current.piecesLeft.SETTLEMENT -= 1;
     current.score += 1;
 
-    const messages = [`{{settlement}} ${current.name} 建造了村庄`];
+    const messages = [`{{settlement:${current.color}}} ${current.name} 建造了村庄`];
     // New settlement may cut an opponent's road chain → recompute holder.
     messages.push(...updateLongestRoad(gameState));
     const winMsg = checkVictory(gameState, current);
@@ -105,7 +105,7 @@ export function handleBuildCity(gameState, current, payload) {
     current.piecesLeft.CITY -= 1;
     current.score += 1;   // city = 2 VP, settlement was 1 → net +1
 
-    const messages = [`{{city}} ${current.name} 升级到城市`];
+    const messages = [`{{city:${current.color}}} ${current.name} 升级到城市`];
     const winMsg = checkVictory(gameState, current);
     if (winMsg) messages.push(winMsg);
     return { success: true, chatMessages: messages };
@@ -197,7 +197,7 @@ function playKnight(gameState, current) {
     gameState.phaseStack.push(gameState.phase);
     current.knightsPlayed = (current.knightsPlayed || 0) + 1;
 
-    const messages = [`{{knight}} ${current.name} 出了一张骑士卡`];
+    const messages = [`{{knight:${current.color}}} ${current.name} 出了一张骑士卡`];
     messages.push(...enterMoveRobber(gameState, current));
     messages.push(...updateLargestArmy(gameState));
     // Largest army may have just bumped the player's score → re-check victory.
@@ -212,7 +212,7 @@ function playRoadBuilding(gameState, current) {
     if (current.piecesLeft.ROAD <= 0) {
         return {
             success: true,
-            chatMessages: [`{{road}} ${current.name} 出了修路卡，但没有道路可放`],
+            chatMessages: [`{{road:${current.color}}} ${current.name} 出了修路卡，但没有道路可放`],
         };
     }
     // Leaving MAIN_PHASE invalidates any open offer — drop it (see playKnight).
@@ -223,7 +223,7 @@ function playRoadBuilding(gameState, current) {
     gameState.pendingRoadBuilding = { roadsLeft: Math.min(2, current.piecesLeft.ROAD) };
     return {
         success: true,
-        chatMessages: [`{{road}} ${current.name} 出了修路卡 — 免费放置 ${gameState.pendingRoadBuilding.roadsLeft} 条道路`],
+        chatMessages: [`{{road:${current.color}}} ${current.name} 出了修路卡 — 免费放置 ${gameState.pendingRoadBuilding.roadsLeft} 条道路`],
     };
 }
 

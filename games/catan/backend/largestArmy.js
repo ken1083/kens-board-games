@@ -56,7 +56,7 @@ export function updateLargestArmy(state) {
             const p = state.players.find(pp => pp.id === newHolder);
             if (p) {
                 p.score += LARGEST_ARMY_VP;
-                messages.push(`{{knight}} ${p.name} 获得最大军团 (+${LARGEST_ARMY_VP} VP)`);
+                messages.push(`{{knight:${p.color}}} ${p.name} 获得最大军团 (+${LARGEST_ARMY_VP} VP)`);
             }
         }
     }

@@ -126,11 +126,11 @@ export function updateLongestRoad(state) {
             const p = state.players.find(pp => pp.id === newHolder);
             if (p) {
                 p.score += LONGEST_ROAD_VP;
-                messages.push(`{{road}} ${p.name} 获得最长路 (+${LONGEST_ROAD_VP} VP)`);
+                messages.push(`{{road:${p.color}}} ${p.name} 获得最长路 (+${LONGEST_ROAD_VP} VP)`);
             }
         } else if (oldHolder) {
             const p = state.players.find(pp => pp.id === oldHolder);
-            messages.push(`{{road}} ${p?.name ?? '上家'} 失去最长路`);
+            messages.push(`{{road${p?.color ? ':' + p.color : ''}}} ${p?.name ?? '上家'} 失去最长路`);
         }
     }
     state.longestRoad = { holderId: newHolder, length: newLen };

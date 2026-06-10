@@ -95,7 +95,7 @@ describe('PLACE_SETTLEMENT — round 1', () => {
         expect(s.settlements[0]).toMatchObject({ q: 0, r: 0, vertex: 0, color: 'red' });
         expect(s.players[0].score).toBe(1);
         expect(s.pendingSetupRoad).toEqual({ q: 0, r: 0, vertex: 0 });
-        expect(res.chatMessages).toEqual(['{{settlement}} Alice 放置了村庄']);
+        expect(res.chatMessages).toEqual(['{{settlement:red}} Alice 放置了村庄']);
     });
 
     it('rejects a settlement on an already-occupied vertex (distance rule)', () => {
@@ -140,7 +140,7 @@ describe('PLACE_ROAD — round 1 advance', () => {
         expect(s.pendingSetupRoad).toBeNull();
         expect(s.currentPlayerIndex).toBe(1);
         expect(s.phase).toBe(PHASES.SETUP_ROUND_1);
-        expect(res.chatMessages).toEqual(['{{road}} Alice 放置了道路']);
+        expect(res.chatMessages).toEqual(['{{road:red}} Alice 放置了道路']);
     });
 
     it('rejects a road that does not touch the just-placed settlement', () => {
@@ -238,7 +238,7 @@ describe('Round-2 resource bootstrap', () => {
             type: ACTIONS.PLACE_SETTLEMENT,
             payload: { q: 0, r: 0, vertex: 0 },
         });
-        expect(res.chatMessages).toEqual(['{{settlement}} Alice 放置了村庄']);
+        expect(res.chatMessages).toEqual(['{{settlement:red}} Alice 放置了村庄']);
     });
 });
 
@@ -582,7 +582,7 @@ describe('Phase 5 · BUILD_ROAD', () => {
         expect(s.players[0].resources.BRICK).toBe(0);
         expect(s.players[0].piecesLeft.ROAD).toBe(startStock - 1);
         expect(s.bank.WOOD).toBe(startBankWood + 1);
-        expect(res.chatMessages).toEqual(['{{road}} Alice 建造了道路']);
+        expect(res.chatMessages).toEqual(['{{road:red}} Alice 建造了道路']);
     });
 
     it('insufficient resources → INSUFFICIENT_RESOURCES (resources untouched)', () => {
@@ -646,7 +646,7 @@ describe('Phase 5 · BUILD_SETTLEMENT', () => {
         expect(s.players[0].resources).toMatchObject({ WOOD: 0, BRICK: 0, SHEEP: 0, WHEAT: 0 });
         expect(s.players[0].piecesLeft.SETTLEMENT).toBe(startStock - 1);
         expect(s.players[0].score).toBe(1);
-        expect(res.chatMessages).toEqual(['{{settlement}} Alice 建造了村庄']);
+        expect(res.chatMessages).toEqual(['{{settlement:red}} Alice 建造了村庄']);
     });
 
     it('no own road at target vertex → INVALID_SETTLEMENT_SPOT (road rule)', () => {
@@ -722,7 +722,7 @@ describe('Phase 5 · BUILD_CITY', () => {
         expect(s.players[0].piecesLeft.SETTLEMENT).toBe(startSettleStock + 1);
         expect(s.players[0].resources).toMatchObject({ WHEAT: 0, ORE: 0 });
         expect(s.players[0].score).toBe(2);
-        expect(res.chatMessages).toEqual(['{{city}} Alice 升级到城市']);
+        expect(res.chatMessages).toEqual(['{{city:red}} Alice 升级到城市']);
     });
 
     it('no own settlement at target → INVALID_CITY_SPOT', () => {

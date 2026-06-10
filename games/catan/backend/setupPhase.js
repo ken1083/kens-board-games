@@ -43,12 +43,13 @@ function grantBootstrapResources(gameState, current, q, r, vertex) {
     return Object.entries(gained);
 }
 
-function settlementMessage(playerName, resourcesGained) {
+function settlementMessage(playerName, color, resourcesGained) {
+    const glyph = `{{settlement:${color}}}`;
     if (!resourcesGained || resourcesGained.length === 0) {
-        return `{{settlement}} ${playerName} 放置了村庄`;
+        return `${glyph} ${playerName} 放置了村庄`;
     }
     const parts = resourcesGained.map(([res, n]) => `{{${res.toLowerCase()}}}×${n}`);
-    return `{{settlement}} ${playerName} 放置了村庄，获得 ${parts.join(' ')}`;
+    return `${glyph} ${playerName} 放置了村庄，获得 ${parts.join(' ')}`;
 }
 
 export function handlePlaceSettlement(gameState, current, payload) {
@@ -70,7 +71,7 @@ export function handlePlaceSettlement(gameState, current, payload) {
 
     return {
         success: true,
-        chatMessages: [settlementMessage(current.name, resourcesGained)],
+        chatMessages: [settlementMessage(current.name, current.color, resourcesGained)],
     };
 }
 
@@ -88,7 +89,7 @@ export function handlePlaceRoad(gameState, current, payload) {
     current.piecesLeft.ROAD -= 1;
     gameState.pendingSetupRoad = null;
 
-    const messages = [`{{road}} ${current.name} 放置了道路`];
+    const messages = [`{{road:${current.color}}} ${current.name} 放置了道路`];
     // Fog Island: reveal any fog tiles the road's endpoints touch. Reveal
     // happens BEFORE setup-turn advance so a gold pick blocks progression.
     messages.push(...revealFogAroundRoad(gameState, road, current));

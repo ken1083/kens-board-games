@@ -19,6 +19,14 @@
 
 import React from 'react';
 
+// ─── Player piece colors (Catan) ─────────────────────────────────────────
+const PIECE_COLORS = {
+    red:    { fill: 'oklch(0.55 0.20 25)',  stroke: 'oklch(0.28 0.12 25)' },
+    blue:   { fill: 'oklch(0.48 0.15 250)', stroke: 'oklch(0.24 0.10 250)' },
+    orange: { fill: 'oklch(0.72 0.17 55)',  stroke: 'oklch(0.42 0.13 55)' },
+    purple: { fill: 'oklch(0.50 0.18 305)', stroke: 'oklch(0.28 0.13 305)' },
+};
+
 // ─── Glyph registry ──────────────────────────────────────────────────────
 
 const GLYPHS = {
@@ -106,11 +114,11 @@ const GLYPHS = {
     knight: {
         title: '骑士',
         viewBox: '-8 -8 16 16',
-        render: () => (
+        render: (c) => (
             <g>
                 <path
                     d="M -5 -6 L 5 -6 L 5 0 Q 5 5 0 7 Q -5 5 -5 0 Z"
-                    fill="#c93d3d" stroke="#5e1818" strokeWidth="0.7" strokeLinejoin="round"
+                    fill={c?.fill || '#c93d3d'} stroke={c?.stroke || '#5e1818'} strokeWidth="0.7" strokeLinejoin="round"
                 />
                 <path
                     d="M 0 -4 L 0 4 M -3 0 L 3 0"
@@ -122,18 +130,20 @@ const GLYPHS = {
     road: {
         title: '道路',
         viewBox: '-8 -8 16 16',
-        render: () => (
+        render: (c) => (
             <rect
                 x="-7" y="-1.6" width="14" height="3.2" rx="1"
-                fill="#a26a3f" stroke="#4a2d18" strokeWidth="0.7"
+                fill={c?.fill || '#a26a3f'}
+                stroke={c?.stroke || '#4a2d18'}
+                strokeWidth="0.7"
             />
         ),
     },
     settlement: {
         title: '村庄',
         viewBox: '-8 -8 16 16',
-        render: () => (
-            <g fill="#c93d3d" stroke="#5e1818" strokeWidth="0.7" strokeLinejoin="round">
+        render: (c) => (
+            <g fill={c?.fill || '#c93d3d'} stroke={c?.stroke || '#5e1818'} strokeWidth="0.7" strokeLinejoin="round">
                 <path d="M -5 -1 L 5 -1 L 5 6 L -5 6 Z" />
                 <path d="M -6 -1 L 0 -6.5 L 6 -1 Z" />
             </g>
@@ -142,8 +152,8 @@ const GLYPHS = {
     city: {
         title: '城市',
         viewBox: '-8 -8 16 16',
-        render: () => (
-            <g fill="#c93d3d" stroke="#5e1818" strokeWidth="0.7" strokeLinejoin="round">
+        render: (c) => (
+            <g fill={c?.fill || '#c93d3d'} stroke={c?.stroke || '#5e1818'} strokeWidth="0.7" strokeLinejoin="round">
                 <path d="M -7 -1 L 2 -1 L 2 6 L -7 6 Z" />
                 <path d="M -7.5 -1 L -2.5 -6 L 2.5 -1 Z" />
                 <rect x="2" y="-4" width="5" height="10" />
@@ -210,9 +220,10 @@ const GLYPHS = {
 
 // ─── Component ───────────────────────────────────────────────────────────
 
-export function InlineGlyph({ token, size = '1.1em' }) {
+export function InlineGlyph({ token, color, size = '1.1em' }) {
     const glyph = GLYPHS[token];
     if (!glyph) return <span>{`{{${token}}}`}</span>;
+    const pieceColor = PIECE_COLORS[color] || null;
 
     return (
         <svg
@@ -231,14 +242,14 @@ export function InlineGlyph({ token, size = '1.1em' }) {
             {/* Native hover tooltip — names the icon on hover, everywhere
                 InlineGlyph is used (rules panel, chat, stats panel headers). */}
             <title>{glyph.title}</title>
-            {glyph.render()}
+            {glyph.render(pieceColor)}
         </svg>
     );
 }
 
 // ─── Token parser ────────────────────────────────────────────────────────
 
-const TOKEN_RE = /\{\{(\w[\w-]*)\}\}/g;
+const TOKEN_RE = /\{\{(\w[\w-]*)(?::(\w+))?\}\}/g;
 
 export function parseInlineTokens(text) {
     if (typeof text !== 'string') return text;
@@ -254,7 +265,7 @@ export function parseInlineTokens(text) {
         if (match.index > lastIndex) {
             parts.push(text.slice(lastIndex, match.index));
         }
-        parts.push(<InlineGlyph key={`g${key++}`} token={match[1].toLowerCase()} />);
+        parts.push(<InlineGlyph key={`g${key++}`} token={match[1].toLowerCase()} color={match[2]} />);
         lastIndex = match.index + match[0].length;
     }
     if (lastIndex < text.length) parts.push(text.slice(lastIndex));
