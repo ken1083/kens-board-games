@@ -1686,3 +1686,24 @@ describe('rng seam (determinism)', () => {
     expect(s1.map).not.toEqual(s2.map);
   });
 });
+
+describe('gameState.message cleared after processAction', () => {
+    it('clears message after a successful setup action so stale text does not re-appear in chat', () => {
+        const s = engine.initializeGame(FOUR_PLAYERS, {}, { rng: () => 0 });
+        expect(s.message).toBeTruthy();
+        engine.processAction(s, 'p0', {
+            type: ACTIONS.PLACE_SETTLEMENT,
+            payload: { q: 0, r: 0, vertex: 0 },
+        });
+        expect(s.message).toBe('');
+    });
+
+    it('clears message after a successful ROLL_DICE action', () => {
+        const s = engine.initializeGame(FOUR_PLAYERS, {}, { rng: () => 0 });
+        s.phase = PHASES.TURN_START;
+        s.currentPlayerIndex = 0;
+        s.pendingSetupRoad = null;
+        engine.processAction(s, 'p0', { type: ACTIONS.ROLL_DICE }, { rng: () => 0.1 });
+        expect(s.message).toBe('');
+    });
+});

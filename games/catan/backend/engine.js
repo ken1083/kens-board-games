@@ -142,6 +142,9 @@ class CatanEngine {
         if (result && result.chatMessages) {
             result.chatMessages.push(...forfeitUnfulfillableGold(gameState));
         }
+        if (result && result.success) {
+            gameState.message = '';
+        }
         setTurnDeadline(gameState);
         return result;
     }
@@ -240,6 +243,10 @@ class CatanEngine {
             if (forfeit.length) {
                 result.chatMessages = [...(result.chatMessages || []), ...forfeit];
             }
+            // Clear the initial setup message so useGameState.appendStateMessage
+            // doesn't re-append it to chat after every action (Catan uses the
+            // chatMessages array for action log entries; message stays stale otherwise).
+            gameState.message = '';
         }
         return result;
     }
