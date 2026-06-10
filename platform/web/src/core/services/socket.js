@@ -17,6 +17,7 @@
 
 import { io } from 'socket.io-client';
 import { getPlayerId } from '@hooks/useIdentity';
+import { CLIENT_EVENTS, SERVER_EVENTS } from '@shared/events';
 
 const isLocalDev = import.meta.env.DEV && window.location.hostname === 'localhost';
 const SERVER_URL = import.meta.env.VITE_SOCKET_URL || (isLocalDev ? 'http://localhost:3000' : '');
@@ -62,8 +63,13 @@ export function clearLastRoomContext() {
 }
 
 socket.on('connect', () => {
+    // Inactive-tab gate: once this tab has been superseded (SESSION_TAKEOVER),
+    // it must NOT re-emit REJOIN_ROOM on auto-reconnect — that would steal the
+    // session back from the new active tab (ping-pong). Cleared only by a full
+    // page reload, which is the explicit "make this tab active again" gesture.
+    if (_isInactiveTab) return;
     if (_lastRoomContext && !_previewMode) {
-        socket.emit('REJOIN_ROOM', _lastRoomContext);
+        socket.emit(CLIENT_EVENTS.REJOIN_ROOM, _lastRoomContext);
     }
 });
 
@@ -74,7 +80,7 @@ socket.on('connect', () => {
 let _isInactiveTab = false;
 const _inactiveTabSubscribers = new Set();
 
-socket.on('SESSION_TAKEOVER', () => {
+socket.on(SERVER_EVENTS.SESSION_TAKEOVER, () => {
     _isInactiveTab = true;
     _inactiveTabSubscribers.forEach(cb => cb(true));
 });

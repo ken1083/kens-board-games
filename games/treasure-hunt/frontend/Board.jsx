@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useParams } from 'react-router-dom';
 import { socket } from '@services/socket';
+import { CLIENT_EVENTS } from '@shared/events';
 import { useIdentity } from '../../../platform/web/src/hooks/useIdentity';
 import { rules } from '../shared/rules';
 import { THEME } from './theme';
@@ -70,7 +71,7 @@ export default function TreasureHuntBoard({ gameDef, initialRoomData, initialGam
         if (gameState.winner) return;
 
         if (isSetupPhase) {
-            socket.emit('GAME_ACTION', { payload: { r, c } });
+            socket.emit(CLIENT_EVENTS.GAME_ACTION, { payload: { r, c } });
             return;
         }
 
@@ -85,7 +86,7 @@ export default function TreasureHuntBoard({ gameDef, initialRoomData, initialGam
 
     const handleConfirmInGameAction = () => {
         if (!inGameSelection) return;
-        socket.emit('GAME_ACTION', {
+        socket.emit(CLIENT_EVENTS.GAME_ACTION, {
             type: gameState.phase,
             payload: inGameSelection
         });
@@ -97,8 +98,8 @@ export default function TreasureHuntBoard({ gameDef, initialRoomData, initialGam
             gameDef={gameDef}
             roomId={roomId}
             isHost={isHost}
-            onEndGame={() => socket.emit('END_GAME')}
-            onRestartGame={() => socket.emit('RESTART_GAME')}
+            onEndGame={() => socket.emit(CLIENT_EVENTS.END_GAME)}
+            onRestartGame={() => socket.emit(CLIENT_EVENTS.RESTART_GAME)}
             onBackToLobby={onBackToLobby}
             errorMsg={errorMsg}
             chatLog={chatLog}

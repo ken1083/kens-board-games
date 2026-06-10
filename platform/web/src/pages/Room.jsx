@@ -10,8 +10,9 @@
  * 6. 顶部栏：[离开] [大厅]  ·  [ROOM CODE] [Theme]
  */
 
-import { useState, useEffect, useMemo } from 'react';
+import { useState, useEffect, useMemo, useRef } from 'react';
 import { socket, setLastRoomContext, clearLastRoomContext } from '../core/services/socket';
+import { CLIENT_EVENTS, SERVER_EVENTS } from '@shared/events';
 import { cn } from '../lib/utils';
 import {
     Crown, Play, Pencil, Home, LogOut, ArrowLeft, Copy, Check,
@@ -46,6 +47,12 @@ export default function Room() {
     const [renameError, setRenameError] = useState('');
     const [copied, setCopied] = useState(false);
 
+    // handleGameStarted 的兜底需要"当前"room，但把 room 放进 effect 依赖
+    // 会导致每次 ROOM_UPDATED 都重新订阅所有监听器。用 ref 镜像最新值，
+    // 监听器只注册一次。
+    const roomRef = useRef(null);
+    useEffect(() => { roomRef.current = room; }, [room]);
+
     // ═══════════════════════════════════════════════════════════════════════════
     // Socket 事件订阅
     // ═══════════════════════════════════════════════════════════════════════════
@@ -55,7 +62,7 @@ export default function Room() {
         if (!normalizedRoomId) return;
 
         if (!socket.connected) socket.connect();
-        socket.emit('REJOIN_ROOM', { roomId: normalizedRoomId, gameId });
+        socket.emit(CLIENT_EVENTS.REJOIN_ROOM, { roomId: normalizedRoomId, gameId });
         setLastRoomContext({ roomId: normalizedRoomId, gameId });
 
         const handleRoomUpdated = (updatedRoom) => {
@@ -74,7 +81,7 @@ export default function Room() {
         const handleGameStarted = (data) => {
             const targetRoomId = data.room?.id || data.roomId || data.id;
             if (targetRoomId === normalizedRoomId) {
-                navigate(`/${gameId}/${normalizedRoomId}/play`, { state: { gameState: data.gameState, room: data.room || room } });
+                navigate(`/${gameId}/${normalizedRoomId}/play`, { state: { gameState: data.gameState, room: data.room || roomRef.current } });
             }
         };
         const handleRejoinFailed = () => {
@@ -82,16 +89,16 @@ export default function Room() {
             navigate(`/${gameId}`);
         };
 
-        socket.on('ROOM_UPDATED', handleRoomUpdated);
-        socket.on('ACTIVE_ROOMS_INFO', handleActiveRooms);
-        socket.on('GAME_STARTED', handleGameStarted);
-        socket.on('REJOIN_FAILED', handleRejoinFailed);
+        socket.on(SERVER_EVENTS.ROOM_UPDATED, handleRoomUpdated);
+        socket.on(SERVER_EVENTS.ACTIVE_ROOMS_INFO, handleActiveRooms);
+        socket.on(SERVER_EVENTS.GAME_STARTED, handleGameStarted);
+        socket.on(SERVER_EVENTS.REJOIN_FAILED, handleRejoinFailed);
 
         return () => {
-            socket.off('ROOM_UPDATED', handleRoomUpdated);
-            socket.off('ACTIVE_ROOMS_INFO', handleActiveRooms);
-            socket.off('GAME_STARTED', handleGameStarted);
-            socket.off('REJOIN_FAILED', handleRejoinFailed);
+            socket.off(SERVER_EVENTS.ROOM_UPDATED, handleRoomUpdated);
+            socket.off(SERVER_EVENTS.ACTIVE_ROOMS_INFO, handleActiveRooms);
+            socket.off(SERVER_EVENTS.GAME_STARTED, handleGameStarted);
+            socket.off(SERVER_EVENTS.REJOIN_FAILED, handleRejoinFailed);
             clearLastRoomContext();
         };
     }, [roomId, gameId, navigate, showToast, updateActiveRoom]);
@@ -137,7 +144,7 @@ export default function Room() {
     // ═══════════════════════════════════════════════════════════════════════════
 
     const handleStartGame = () => {
-        socket.emit('START_GAME', {}, (res) => {
+        socket.emit(CLIENT_EVENTS.START_GAME, {}, (res) => {
             if (!res?.success) showToast(res?.error || "无法开始游戏", "error");
         });
     };
@@ -146,14 +153,14 @@ export default function Room() {
     const handleTakeSeat = (seatIndex) => {
         if (room?.status !== 'lobby') return;
         if (isSeated && mySeatIndex === seatIndex) return; // 点的是自己的座位，no-op
-        socket.emit('TAKE_SEAT', { seatIndex }, (res) => {
+        socket.emit(CLIENT_EVENTS.TAKE_SEAT, { seatIndex }, (res) => {
             if (!res?.success) showToast(res?.error || "入座失败", "error");
         });
     };
 
     const handleLeaveSeat = () => {
         if (!isSeated) return;
-        socket.emit('LEAVE_SEAT', {}, (res) => {
+        socket.emit(CLIENT_EVENTS.LEAVE_SEAT, {}, (res) => {
             if (!res?.success) showToast(res?.error || "离座失败", "error");
         });
     };
@@ -179,7 +186,7 @@ export default function Room() {
             return;
         }
         setRenameError('');
-        socket.emit('RENAME', trimmed);
+        socket.emit(CLIENT_EVENTS.RENAME, trimmed);
         setIsRenaming(false);
         setNewName('');
     };
@@ -191,14 +198,14 @@ export default function Room() {
     };
 
     const changeSetting = (key, value) => {
-        if (isMeHost) socket.emit('CHANGE_SETTINGS', { [key]: value });
+        if (isMeHost) socket.emit(CLIENT_EVENTS.CHANGE_SETTINGS, { [key]: value });
     };
 
     const handleLeaveToLobby = () => navigate('/');
 
     const handleHardLeaveRoom = () => {
-        socket.emit('LEAVE_ROOM');
-        removeActiveRoom(roomId);
+        socket.emit(CLIENT_EVENTS.LEAVE_ROOM);
+        removeActiveRoom(roomId?.trim().toUpperCase(), gameId);
         navigate(`/${gameId}`);
     };
 
@@ -208,7 +215,7 @@ export default function Room() {
             await navigator.clipboard.writeText(room.id);
             setCopied(true);
             setTimeout(() => setCopied(false), 1500);
-        } catch (e) {
+        } catch {
             showToast('复制失败，请手动复制', 'error');
         }
     };

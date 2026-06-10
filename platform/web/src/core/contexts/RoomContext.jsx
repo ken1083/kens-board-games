@@ -1,7 +1,12 @@
 import React, { createContext, useContext, useState, useEffect, useCallback } from 'react';
 import { socket } from '../services/socket';
+import { SERVER_EVENTS } from '@shared/events';
 
 const RoomContext = createContext();
+
+// 房间号只在 `gameType:roomId` 复合键下唯一（不同游戏可能撞出同一个 4 位
+// 房号），所以所有查找/更新都必须同时匹配 gameType 与 id。
+const sameRoom = (a, b) => a.id === b.id && a.gameType === b.gameType;
 
 export const useRoom = () => {
     const context = useContext(RoomContext);
@@ -23,7 +28,7 @@ export const RoomProvider = ({ children }) => {
 
         const handleRoomUpdated = (updatedRoom) => {
             setActiveRooms(prev => {
-                const index = prev.findIndex(r => r.id === updatedRoom.id);
+                const index = prev.findIndex(r => sameRoom(r, updatedRoom));
                 if (index !== -1) {
                     const newList = [...prev];
                     newList[index] = updatedRoom;
@@ -34,13 +39,13 @@ export const RoomProvider = ({ children }) => {
             });
         };
 
-        socket.on('ACTIVE_ROOMS_INFO', handleActiveRoomsInfo);
-        socket.on('ROOM_UPDATED', handleRoomUpdated);
+        socket.on(SERVER_EVENTS.ACTIVE_ROOMS_INFO, handleActiveRoomsInfo);
+        socket.on(SERVER_EVENTS.ROOM_UPDATED, handleRoomUpdated);
 
         return () => {
             // 只移除自己注册的监听器，不影响其他组件
-            socket.off('ACTIVE_ROOMS_INFO', handleActiveRoomsInfo);
-            socket.off('ROOM_UPDATED', handleRoomUpdated);
+            socket.off(SERVER_EVENTS.ACTIVE_ROOMS_INFO, handleActiveRoomsInfo);
+            socket.off(SERVER_EVENTS.ROOM_UPDATED, handleRoomUpdated);
         };
     }, []);
 
@@ -48,13 +53,15 @@ export const RoomProvider = ({ children }) => {
         return activeRooms.find(r => r.gameType === gameId);
     }, [activeRooms]);
 
-    const removeActiveRoom = useCallback((roomId) => {
-        setActiveRooms(prev => prev.filter(r => r.id !== roomId));
+    const removeActiveRoom = useCallback((roomId, gameType) => {
+        setActiveRooms(prev => prev.filter(r =>
+            !(r.id === roomId && (gameType == null || r.gameType === gameType))
+        ));
     }, []);
 
     const updateActiveRoom = useCallback((updatedRoom) => {
         setActiveRooms(prev => {
-            const index = prev.findIndex(r => r.id === updatedRoom.id);
+            const index = prev.findIndex(r => sameRoom(r, updatedRoom));
             if (index !== -1) {
                 const newList = [...prev];
                 newList[index] = updatedRoom;

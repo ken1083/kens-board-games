@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react';
 import { socket } from '@services/socket';
+import { CLIENT_EVENTS } from '@shared/events';
 import { GAME_PHASES } from '../../shared/constants';
 import { cn } from '@utils/utils';
 import { Dice } from './Dice';
@@ -90,7 +91,7 @@ export function PlayerAction({ gameState, playerId, isMyTurn, currentPlayer, inG
                     <button
                         onClick={() => {
                             if (tempAssamDir !== null) {
-                                socket.emit('GAME_ACTION', { type: 'TURN_ASSAM', payload: { direction: tempAssamDir } });
+                                socket.emit(CLIENT_EVENTS.GAME_ACTION, { type: 'TURN_ASSAM', payload: { direction: tempAssamDir } });
                                 setTempAssamDir(null);
                             }
                         }}
@@ -112,7 +113,7 @@ export function PlayerAction({ gameState, playerId, isMyTurn, currentPlayer, inG
 
         // 模拟动画时间
         setTimeout(() => {
-            socket.emit('GAME_ACTION', { type: 'ROLL_DICE' });
+            socket.emit(CLIENT_EVENTS.GAME_ACTION, { type: 'ROLL_DICE' });
             setIsRolling(false);
         }, 800);
     };
@@ -162,7 +163,7 @@ export function PlayerAction({ gameState, playerId, isMyTurn, currentPlayer, inG
         if (!isMyTurn || gameState.phase !== GAME_PHASES.PAY_TAX) return null;
 
         const handlePay = () => {
-            socket.emit('GAME_ACTION', { type: 'CONFIRM_PAYMENT' });
+            socket.emit(CLIENT_EVENTS.GAME_ACTION, { type: 'CONFIRM_PAYMENT' });
         };
 
         return (
@@ -191,7 +192,7 @@ export function PlayerAction({ gameState, playerId, isMyTurn, currentPlayer, inG
     // ==========================================
     const handleConfirmRug = () => {
         if (inGameSelection && inGameSelection.length === 2) {
-            socket.emit('GAME_ACTION', {
+            socket.emit(CLIENT_EVENTS.GAME_ACTION, {
                 type: 'PLACE_RUG',
                 payload: { rugC1: inGameSelection[0], rugC2: inGameSelection[1] }
             });

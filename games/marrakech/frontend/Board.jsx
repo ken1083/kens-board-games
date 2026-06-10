@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useParams } from 'react-router-dom';
 import { socket } from '@services/socket';
+import { CLIENT_EVENTS } from '@shared/events';
 import { useIdentity } from '../../../platform/web/src/hooks/useIdentity';
 import { rules } from '../shared/rules';
 import { THEME } from './theme';
@@ -100,8 +101,8 @@ export default function MarrakechBoard({ gameDef, initialRoomData, initialGameSt
             gameDef={gameDef}
             roomId={roomId}
             isHost={isHost}
-            onEndGame={() => socket.emit('END_GAME')}
-            onRestartGame={() => socket.emit('RESTART_GAME')}
+            onEndGame={() => socket.emit(CLIENT_EVENTS.END_GAME)}
+            onRestartGame={() => socket.emit(CLIENT_EVENTS.RESTART_GAME)}
             onBackToLobby={onBackToLobby}
             errorMsg={errorMsg}
             chatLog={chatLog}

@@ -21,7 +21,7 @@ function readInitialTheme() {
     try {
         const stored = localStorage.getItem(STORAGE_KEY);
         if (stored === 'light' || stored === 'dark') return stored;
-    } catch (e) { /* ignore */ }
+    } catch { /* ignore */ }
     return 'light'; // 默认 light，按用户要求
 }
 
@@ -35,7 +35,7 @@ export function ThemeProvider({ children }) {
         else root.classList.remove('dark');
         try {
             localStorage.setItem(STORAGE_KEY, theme);
-        } catch (e) { /* ignore */ }
+        } catch { /* ignore */ }
     }, [theme]);
 
     const setTheme = (t) => {

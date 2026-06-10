@@ -1,6 +1,7 @@
 import React, { useState, useMemo, useEffect } from 'react';
 import { useParams } from 'react-router-dom';
 import { socket } from '@services/socket';
+import { CLIENT_EVENTS } from '@shared/events';
 import { useIdentity } from '@hooks/useIdentity';
 import { useGameState } from '@hooks/useGameState';
 import { GameLayout } from '@/components/game/GameLayout';
@@ -91,7 +92,7 @@ export default function BattleLineBoard({ gameDef, initialRoomData, initialGameS
     // --- Core Action Handlers (Moved up for scoping) ---
 
     const confirmScoutDraw = () => {
-        socket.emit('GAME_ACTION', {
+        socket.emit(CLIENT_EVENTS.GAME_ACTION, {
             type: ACTION_TYPES.RESOLVE_GUILE,
             payload: { drawSet: scoutDrawCounts }
         });
@@ -100,7 +101,7 @@ export default function BattleLineBoard({ gameDef, initialRoomData, initialGameS
 
     const confirmScoutReturn = () => {
         if (scoutReturnIdx === null) return;
-        socket.emit('GAME_ACTION', {
+        socket.emit(CLIENT_EVENTS.GAME_ACTION, {
             type: ACTION_TYPES.RESOLVE_GUILE,
             payload: { handIndex: scoutReturnIdx }
         });
@@ -109,7 +110,7 @@ export default function BattleLineBoard({ gameDef, initialRoomData, initialGameS
 
     const confirmDeserterTarget = () => {
         if (!pendingDeserterTarget) return;
-        socket.emit('GAME_ACTION', {
+        socket.emit(CLIENT_EVENTS.GAME_ACTION, {
             type: ACTION_TYPES.RESOLVE_GUILE,
             payload: { flagIndex: pendingDeserterTarget.flagIndex, cardIndex: pendingDeserterTarget.cardIndex }
         });
@@ -118,7 +119,7 @@ export default function BattleLineBoard({ gameDef, initialRoomData, initialGameS
 
     const confirmRedeploySource = () => {
         if (!pendingRedeploySource) return;
-        socket.emit('GAME_ACTION', {
+        socket.emit(CLIENT_EVENTS.GAME_ACTION, {
             type: ACTION_TYPES.RESOLVE_GUILE,
             payload: { flagIndex: pendingRedeploySource.flagIndex, cardIndex: pendingRedeploySource.cardIndex }
         });
@@ -127,7 +128,7 @@ export default function BattleLineBoard({ gameDef, initialRoomData, initialGameS
 
     const confirmTraitorSource = () => {
         if (!pendingTraitorSource) return;
-        socket.emit('GAME_ACTION', {
+        socket.emit(CLIENT_EVENTS.GAME_ACTION, {
             type: ACTION_TYPES.RESOLVE_GUILE,
             payload: { flagIndex: pendingTraitorSource.flagIndex, cardIndex: pendingTraitorSource.cardIndex }
         });
@@ -136,7 +137,7 @@ export default function BattleLineBoard({ gameDef, initialRoomData, initialGameS
 
     const handleTraitorMove = (targetIdx) => {
         if (!isMyTurn || traitorAction?.step !== 'SELECT_DESTINATION') return;
-        socket.emit('GAME_ACTION', {
+        socket.emit(CLIENT_EVENTS.GAME_ACTION, {
             type: ACTION_TYPES.RESOLVE_GUILE,
             payload: { destinationFlagIndex: targetIdx }
         });
@@ -145,7 +146,7 @@ export default function BattleLineBoard({ gameDef, initialRoomData, initialGameS
 
     const handleRedeployMove = (targetIdx) => {
         if (!isMyTurn || redeployAction?.step !== 'SELECT_DESTINATION') return;
-        socket.emit('GAME_ACTION', {
+        socket.emit(CLIENT_EVENTS.GAME_ACTION, {
             type: ACTION_TYPES.RESOLVE_GUILE,
             payload: { destinationFlagIndex: targetIdx }
         });
@@ -153,7 +154,7 @@ export default function BattleLineBoard({ gameDef, initialRoomData, initialGameS
 
     const handleRedeployDiscard = () => {
         if (!isMyTurn || redeployAction?.step !== 'SELECT_DESTINATION') return;
-        socket.emit('GAME_ACTION', {
+        socket.emit(CLIENT_EVENTS.GAME_ACTION, {
             type: ACTION_TYPES.RESOLVE_GUILE,
             payload: { isDiscard: true }
         });
@@ -165,7 +166,7 @@ export default function BattleLineBoard({ gameDef, initialRoomData, initialGameS
             setErrorMsg('请先选择一个牌库（部队牌或技能牌）进行抽牌。');
             return;
         }
-        socket.emit('GAME_ACTION', {
+        socket.emit(CLIENT_EVENTS.GAME_ACTION, {
             type: ACTION_TYPES.DRAW_CARD,
             payload: { deckType: selectedDeck }
         });
@@ -173,14 +174,14 @@ export default function BattleLineBoard({ gameDef, initialRoomData, initialGameS
     };
 
     const handleClaim = (idx) => {
-        socket.emit('GAME_ACTION', {
+        socket.emit(CLIENT_EVENTS.GAME_ACTION, {
             type: ACTION_TYPES.CLAIM_FLAG,
             payload: { flagIndex: idx }
         });
     };
 
     const handleEndTurn = () => {
-        socket.emit('GAME_ACTION', {
+        socket.emit(CLIENT_EVENTS.GAME_ACTION, {
             type: ACTION_TYPES.END_TURN
         });
     };
@@ -189,7 +190,7 @@ export default function BattleLineBoard({ gameDef, initialRoomData, initialGameS
         if (selectedCardIdx !== null && selectedFlagIdx !== null) {
             const card = myPlayer?.hand[selectedCardIdx];
             if (card?.type === TACTICS_TYPES.GUILE) {
-                socket.emit('GAME_ACTION', {
+                socket.emit(CLIENT_EVENTS.GAME_ACTION, {
                     type: ACTION_TYPES.PLAY_GUILE,
                     payload: { cardIndex: selectedCardIdx }
                 });
@@ -197,7 +198,7 @@ export default function BattleLineBoard({ gameDef, initialRoomData, initialGameS
                 setSelectedFlagIdx(null);
                 return;
             }
-            socket.emit('GAME_ACTION', {
+            socket.emit(CLIENT_EVENTS.GAME_ACTION, {
                 type: ACTION_TYPES.PLAY_CARD,
                 payload: {
                     cardIndex: selectedCardIdx,
@@ -207,7 +208,7 @@ export default function BattleLineBoard({ gameDef, initialRoomData, initialGameS
             setSelectedCardIdx(null);
             setSelectedFlagIdx(null);
         } else if (selectedCardIdx !== null && isDiscardSelected) {
-            socket.emit('GAME_ACTION', {
+            socket.emit(CLIENT_EVENTS.GAME_ACTION, {
                 type: ACTION_TYPES.DISCARD_CARD,
                 payload: {
                     cardIndex: selectedCardIdx
@@ -218,7 +219,7 @@ export default function BattleLineBoard({ gameDef, initialRoomData, initialGameS
         } else if (selectedCardIdx !== null) {
             const card = myPlayer?.hand[selectedCardIdx];
             if (card?.type === TACTICS_TYPES.GUILE) {
-                socket.emit('GAME_ACTION', {
+                socket.emit(CLIENT_EVENTS.GAME_ACTION, {
                     type: ACTION_TYPES.PLAY_GUILE,
                     payload: { cardIndex: selectedCardIdx }
                 });
@@ -668,8 +669,8 @@ export default function BattleLineBoard({ gameDef, initialRoomData, initialGameS
                 gameDef={gameDef}
                 roomId={roomId}
                 isHost={isHost}
-                onEndGame={() => socket.emit('END_GAME')}
-                onRestartGame={() => socket.emit('RESTART_GAME')}
+                onEndGame={() => socket.emit(CLIENT_EVENTS.END_GAME)}
+                onRestartGame={() => socket.emit(CLIENT_EVENTS.RESTART_GAME)}
                 onBackToLobby={onBackToLobby}
                 errorMsg={errorMsg}
                 chatLog={chatLog}
