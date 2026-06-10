@@ -103,7 +103,11 @@ export default function BottomDock({
     //   • number  (off mode)
     // Treat any "available > 0" signal as plenty for affordability gating —
     // the engine still enforces the actual stock when BUY_DEV_CARD lands.
-    const devDeckRaw = gameState?.devDeckRemaining ?? gameState?.devDeck?.length ?? 0;
+    // Must NOT use ?? here: null means "full-hidden, deck has cards" and must
+    // reach the `=== null` branch below. ?? collapses null → 0 (wrong).
+    const devDeckRaw = gameState?.devDeckRemaining !== undefined
+        ? gameState.devDeckRemaining
+        : (gameState?.devDeck?.length ?? 0);
     let devDeckLeft;
     if (devDeckRaw === null) devDeckLeft = Infinity;
     else if (typeof devDeckRaw === 'object') devDeckLeft = devDeckRaw.available ? Infinity : 0;
@@ -186,10 +190,10 @@ export default function BottomDock({
                             const playable = hasUnlocked && phaseOk && isYourTurn && !devPlayedThisTurn;
                             const reason = isVp ? '胜利点卡 — 终局自动结算'
                                 : !isYourTurn ? '不是你的回合'
-                                : devPlayedThisTurn ? '本回合已出过发展卡'
-                                : !hasUnlocked ? '本回合刚买，下回合才能出'
-                                : !phaseOk ? (g.type === DEV_CARDS.KNIGHT ? '此阶段不能出' : '请先掷骰')
-                                : `出 ${meta.name}`;
+                                    : devPlayedThisTurn ? '本回合已出过发展卡'
+                                        : !hasUnlocked ? '本回合刚买，下回合才能出'
+                                            : !phaseOk ? (g.type === DEV_CARDS.KNIGHT ? '此阶段不能出' : '请先掷骰')
+                                                : `出 ${meta.name}`;
                             return (
                                 <button
                                     key={g.type}

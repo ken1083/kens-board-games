@@ -48,13 +48,13 @@ export const CATAN_VARIANTS = [
         default: true,
         label: '友好强盗',
         hint: 'Friendly robber',
-        description: '严格版友好强盗：分数 ≤ 2 的玩家受保护，强盗不能放在与受保护对手建筑相邻的格子上。'
+        description: '友好强盗：分数 ≤ 2 的玩家受保护，强盗不能放在与受保护玩家建筑相邻的格子上。'
             + '若全盘没有任何合法格子，强盗留在原地、本回合无人被偷。',
     },
     {
         key: 'balancedDice',
         type: 'boolean',
-        default: false,
+        default: true,
         label: '平衡骰',
         hint: 'Balanced dice',
         description: '加权骰子：每次掷骰偏向"出得偏少"的点数，使整局点数分布更接近理论钟形曲线，'
@@ -65,15 +65,15 @@ export const CATAN_VARIANTS = [
         type: 'enum',
         default: 'off',
         options: [
-            { value: 'off',   label: '关 — 显示精确数量' },
-            { value: 'range', label: '显示区间（如 10-14）' },
-            { value: 'full',  label: '完全隐藏（?）' },
+            { value: 'off', label: '公开银行存量' },
+            { value: 'half-hidden', label: '半公开银行存量' },
+            { value: 'fully-hidden', label: '隐藏银行存量' },
         ],
         label: '隐藏银行存量',
         hint: 'Hidden bank',
         description: '银行各资源剩余数量与发展卡牌堆的显示策略。'
-            + '「显示区间」按 5 张为一档显示填充进度条，悬停可查看具体区间（如 15-19）。'
-            + '「完全隐藏」以 "?" 取代数字。'
+            + '「半公开」按 5 张为一档显示填充进度条，悬停可查看具体区间（如 15-19）。'
+            + '「隐藏」以 "?" 取代数字。'
             + '银行/港口交易在「区间」「完全隐藏」下都仍能感知资源是否有库存（空时按钮置灰），'
             + '但具体数量保密，玩家无法通过减法精确推断对手手牌或预测银行不足触发的产出跳过。',
     },
@@ -86,7 +86,7 @@ export const CATAN_VARIANTS = [
         step: 1,
         label: '弃牌上限',
         hint: 'Discard limit',
-        description: '掷出 7 时，手牌超过此上限的玩家弃掉 ⌊一半⌋（官方默认 7）。',
+        description: '掷出 7 时，手牌超过此上限的玩家弃掉 ⌊一半⌋。',
     },
     {
         key: 'goalVp',
@@ -99,7 +99,7 @@ export const CATAN_VARIANTS = [
         resolveDefault: (playerCount) => getVpToWin(playerCount),
         label: '胜利点',
         hint: 'Goal VP',
-        description: '获胜所需胜利点。默认按人数（2 人 15、3-4 人 10）；也可固定为 5–20。',
+        description: '获胜所需胜利点。默认根据人数动态调整（2人对局为15点，3-4人对局为10点）。允许手动固定在 5–20 点之间。',
         warn: (v) => {
             if (v == null) return null;
             if (v < 10) return '胜利点偏低，对局可能很快结束';
@@ -150,7 +150,7 @@ export function validateVariantBag(bag) {
         // Legacy migration: hiddenBank used to be a boolean (false / true).
         // Map old saves so rooms upgraded mid-session don't get rejected.
         if (def.key === 'hiddenBank' && typeof value === 'boolean') {
-            value = value ? 'full' : 'off';
+            value = value ? 'fully-hidden' : 'off';
         }
         if (def.type === 'boolean') {
             if (typeof value !== 'boolean') return null;

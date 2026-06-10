@@ -10,7 +10,9 @@ This file tracks fixed issues (with the PR that closed each) and remaining work,
 
 # Critical Priority
 
--
+1. **Timer not same for catan** - The timer should be same for all player, but I played a 3 player game with 2 minutes timer. The timer for player A setup phase t, Player A and player B see the t start from 2 minutes, but player C see t start from 3:30. Also, t of player A and player B has a few seconds different.
+
+2. The map in the game may overflow in y, make the map itself zoomable.
 
 ---
 
@@ -23,6 +25,8 @@ This file tracks fixed issues (with the PR that closed each) and remaining work,
 3. **Balanced map for catan** - currently, catan token distribution is random (only make sure 6 and 8 do not side-to-side when setting is on), may lead to unbalanced resource distribution (a vertex with 8+9+5 while another with 2+12+3). A new variant will score the vertex and make sure the map is balanced.
 
 4. **CATAN: 从 settlement 到 city 的虚影重叠问题** - road/city/settlement will show a 虚影 when player try to build it, but city 是从 settlement upgrade 而来的，which means its 虚影会重叠 with settlement 导致看不清。
+
+5. **Robber validation for catan** - In friendly robber mode, robber cannot place on a tile that next to a player with <=2 VP. Does the validation counts the player VP card?
 
 ---
 

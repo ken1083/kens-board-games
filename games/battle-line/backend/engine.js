@@ -261,9 +261,17 @@ class BattleLineEngine {
             return unclaimedFlags.some(f => (f.cards[opponentId]?.length || 0) > 0);
         }
         if (card.id === 'TRAITOR') {
-            return unclaimedFlags.some(f =>
+            const hasSource = unclaimedFlags.some(f =>
                 (f.cards[opponentId] || []).some(c => !c.type) // troops have no .type field
             );
+            if (!hasSource) return false;
+            // Also need a destination: player's side of some unclaimed flag with room
+            return unclaimedFlags.some(f => {
+                const limit = this.getEffectiveEnv(f) === FLAG_ENVIRONMENT.MUD
+                    ? GAME_CONFIG.CARDS_PER_FLAG_MUD
+                    : GAME_CONFIG.CARDS_PER_FLAG;
+                return (f.cards[playerId]?.length || 0) < limit;
+            });
         }
         // Unknown Guile — fail closed so we don't unstick a misconfigured card.
         return false;
@@ -387,6 +395,14 @@ class BattleLineEngine {
                 f.cards[opponentId].some(c => c.type === undefined)
             );
             if (!hasOpponentTroopCards) return { error: '对手在未完成旗帜上没有可以策反的部队牌。' };
+            const hasDestination = gameState.flags.some(f => {
+                if (f.status !== FLAG_STATUS.UNCLAIMED) return false;
+                const limit = this.getEffectiveEnv(f) === FLAG_ENVIRONMENT.MUD
+                    ? GAME_CONFIG.CARDS_PER_FLAG_MUD
+                    : GAME_CONFIG.CARDS_PER_FLAG;
+                return (f.cards[playerId]?.length || 0) < limit;
+            });
+            if (!hasDestination) return { error: '你的每面未完成旗帜都已满，无法放置被策反的部队牌。' };
         } else if (playedCard.id !== 'SCOUT') {
             return { error: '目前还不支持该诡计卡。' };
         }
