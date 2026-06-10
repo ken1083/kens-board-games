@@ -1,0 +1,23 @@
+# 测试门禁（CI 层）：每次 push / PR 在 GitHub 上跑全量测试 + 前端 lint。
+# 与本地 .githooks/pre-push 互补 —— 本地 hook 可被 --no-verify 绕过，
+# CI 是真正不可绕过的最后一道闸。配合分支保护规则（Settings → Branches →
+# Require status checks）可以阻止失败的 PR 被合并。
+name: test
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm test
+      - run: npm run lint --workspace platform/web

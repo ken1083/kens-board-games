@@ -256,6 +256,10 @@ function turnStartState() {
     // Friendly robber now defaults ON, so disable it here; the friendly-robber
     // rule has its own dedicated suite (engine.friendlyRobber.test.js).
     s.settings.friendlyRobber = false;
+    // Balanced dice also defaults ON; these fixtures assert plain-2d6 rng
+    // mapping, so force it off (engine.balancedDice.test.js covers the variant).
+    s.settings.balancedDice = false;
+    delete s.diceBalance;
     s.phase = PHASES.TURN_START;
     s.currentPlayerIndex = 0;
     s.pendingSetupRoad = null;

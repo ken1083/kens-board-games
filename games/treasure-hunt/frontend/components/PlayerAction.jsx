@@ -1,4 +1,5 @@
 import { socket } from '@services/socket';
+import { CLIENT_EVENTS } from '@shared/events';
 
 export function PlayerAction({ gameState, playerId, isSetupPhase, isMyTurn, currentPlayer, inGameSelection, onConfirmInGameAction }) {
     if (gameState.winner) return null;
@@ -41,7 +42,7 @@ export function PlayerAction({ gameState, playerId, isSetupPhase, isMyTurn, curr
             {isSetupPhase && ((gameState.playerConfigCount && gameState.playerConfigCount[playerId]) ?? 0) < 2 && (gameState.setupTempSelection && gameState.setupTempSelection[playerId]) && (
                 <button
                     onClick={() => {
-                        socket.emit('GAME_ACTION', { type: 'CONFIRM_SETUP_SELECTION', payload: {} });
+                        socket.emit(CLIENT_EVENTS.GAME_ACTION, { type: 'CONFIRM_SETUP_SELECTION', payload: {} });
                     }}
                     className="px-6 py-2 bg-emerald-500 hover:bg-emerald-600 text-white font-black text-md rounded-xl shadow-[0_8px_24px_rgba(16,185,129,0.4)] transition-all flex items-center gap-2 animate-bounce cursor-pointer border-[2px] border-emerald-400 active:scale-95"
                 >

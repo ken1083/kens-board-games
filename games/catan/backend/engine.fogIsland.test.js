@@ -22,8 +22,10 @@ function fogIslandState({
     phase = PHASES.MAIN_PHASE,
     currentPlayerIndex = 0,
 }) {
+    // balancedDice defaults ON; these fixtures force specific rolls via
+    // plain-2d6 rng mapping, so turn it off.
     const base = engine.initializeGame(FOUR, {
-        settings: { catan: { map: MAPS.FOG_ISLAND } },
+        settings: { catan: { map: MAPS.FOG_ISLAND, balancedDice: false } },
     }, { rng: () => 0 });
 
     const innerByKey = new Map(innerHidden.map(h => [`${h.q},${h.r}`, h]));

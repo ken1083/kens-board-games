@@ -42,7 +42,7 @@ describe('defaultVariants()', () => {
             map: 'CLASSIC',
             redTokensNotAdjacent: true,
             friendlyRobber: true,
-            balancedDice: false,
+            balancedDice: true,
             hiddenBank: 'off',
             discardLimit: 7,
             goalVp: null,
@@ -112,16 +112,21 @@ describe('validateVariantBag()', () => {
         expect(validateVariantBag({ goalVp: 21 })).toBeNull();
     });
 
-    // ── hiddenBank: enum with legacy boolean migration ──────────────────
+    // ── hiddenBank: enum with legacy migrations ──────────────────────────
     it('accepts each hiddenBank enum value', () => {
-        expect(validateVariantBag({ hiddenBank: 'off'   })).toEqual({ hiddenBank: 'off'   });
-        expect(validateVariantBag({ hiddenBank: 'range' })).toEqual({ hiddenBank: 'range' });
-        expect(validateVariantBag({ hiddenBank: 'full'  })).toEqual({ hiddenBank: 'full'  });
+        expect(validateVariantBag({ hiddenBank: 'off'          })).toEqual({ hiddenBank: 'off'          });
+        expect(validateVariantBag({ hiddenBank: 'half-hidden'  })).toEqual({ hiddenBank: 'half-hidden'  });
+        expect(validateVariantBag({ hiddenBank: 'fully-hidden' })).toEqual({ hiddenBank: 'fully-hidden' });
     });
 
-    it('migrates legacy boolean hiddenBank to off / full', () => {
-        expect(validateVariantBag({ hiddenBank: false })).toEqual({ hiddenBank: 'off'  });
-        expect(validateVariantBag({ hiddenBank: true  })).toEqual({ hiddenBank: 'full' });
+    it('migrates legacy boolean hiddenBank to off / fully-hidden', () => {
+        expect(validateVariantBag({ hiddenBank: false })).toEqual({ hiddenBank: 'off'          });
+        expect(validateVariantBag({ hiddenBank: true  })).toEqual({ hiddenBank: 'fully-hidden' });
+    });
+
+    it('migrates the legacy range/full enum names', () => {
+        expect(validateVariantBag({ hiddenBank: 'range' })).toEqual({ hiddenBank: 'half-hidden'  });
+        expect(validateVariantBag({ hiddenBank: 'full'  })).toEqual({ hiddenBank: 'fully-hidden' });
     });
 
     it('rejects an unknown hiddenBank string', () => {

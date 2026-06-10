@@ -6,20 +6,18 @@ export default function Dialog({ toast, confirmState, onDismissToast, onConfirm,
   const [toastVisible, setToastVisible] = useState(false);
   const [modalVisible, setModalVisible] = useState(false);
 
+  // 可见性必须比 toast/confirmState 晚一帧再翻转：元素先以"隐藏"样式挂载，
+  // 下一帧再切到"可见"，CSS transition 才有动画起点。用 rAF 延迟 setState
+  // （effect 内同步 setState 会触发级联渲染，被 lint 禁止；动画本来也需要
+  // 这个跨帧间隔）。
   useEffect(() => {
-    if (toast) {
-      setToastVisible(true);
-    } else {
-      setToastVisible(false);
-    }
+    const id = requestAnimationFrame(() => setToastVisible(!!toast));
+    return () => cancelAnimationFrame(id);
   }, [toast]);
 
   useEffect(() => {
-    if (confirmState) {
-      setModalVisible(true);
-    } else {
-      setModalVisible(false);
-    }
+    const id = requestAnimationFrame(() => setModalVisible(!!confirmState));
+    return () => cancelAnimationFrame(id);
   }, [confirmState]);
 
   // Toast Component

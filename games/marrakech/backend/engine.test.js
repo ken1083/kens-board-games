@@ -176,3 +176,34 @@ describe('initializeGame basics', () => {
         expect(state.winner).toBeNull();
     });
 });
+
+// ─────────────────────────────────────────────────────────────────────────
+// Seedable RNG — initializeGame / processAction accept an injected rng
+// (dev-scenario replay determinism; default Math.random path unchanged)
+// ─────────────────────────────────────────────────────────────────────────
+describe('seedable rng', () => {
+    it('same rng seed → identical shuffled rug piles', () => {
+        const seq = () => {
+            let i = 0;
+            return () => ((i = (i * 9301 + 49297) % 233280) / 233280);
+        };
+        const a = engine.initializeGame(mockPlayers2P(), {}, { rng: seq() });
+        const b = engine.initializeGame(mockPlayers2P(), {}, { rng: seq() });
+        expect(a.players[0].rugInventory).toEqual(b.players[0].rugInventory);
+        expect(a.players[0].currentRugColor).toBe(b.players[0].currentRugColor);
+    });
+
+    it('ROLL_DICE routes through the injected rng', () => {
+        const state = engine.initializeGame(mockPlayers2P(), {}, { rng: () => 0 });
+        engine.processAction(state, 'A', { type: 'TURN_ASSAM', payload: { direction: DIRECTIONS.UP } });
+        // rng() = 0 → first die face is always picked
+        const res = engine.processAction(state, 'A', { type: 'ROLL_DICE' }, { rng: () => 0 });
+        expect(res.success).toBe(true);
+        expect(state.latestDiceRoll).toBe(1);
+    });
+
+    it('still works with no rng arg (defaults to Math.random)', () => {
+        const state = engine.initializeGame(mockPlayers2P());
+        expect(state.players[0].rugInventory.length).toBeGreaterThan(0);
+    });
+});

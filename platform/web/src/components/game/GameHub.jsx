@@ -16,21 +16,17 @@ export function GameHub({
 }) {
     const [activeTab, setActiveTab] = useState('chat');
     const [lastSeenCount, setLastSeenCount] = useState(chatLog.length);
-    const [hasUnread, setHasUnread] = useState(false);
 
-    // Track unread messages
+    // 未读追踪：hasUnread 完全可由（是否聚焦聊天、消息数、已读数）推导，
+    // 不需要独立 state。唯一要存的是 lastSeenCount —— 聚焦聊天期间随消息
+    // 数同步（rAF 延迟一帧，避免 effect 内同步 setState 触发级联渲染）。
+    const isFocusingChat = isMobileModalOpen || (!isCollapsed && activeTab === 'chat');
     useEffect(() => {
-        const isFocusingChat = isMobileModalOpen || (!isCollapsed && activeTab === 'chat');
-
-        if (isFocusingChat) {
-            setLastSeenCount(chatLog.length);
-            setHasUnread(false);
-        } else {
-            if (chatLog.length > lastSeenCount) {
-                setHasUnread(true);
-            }
-        }
-    }, [chatLog.length, isMobileModalOpen, isCollapsed, activeTab, lastSeenCount]);
+        if (!isFocusingChat) return;
+        const id = requestAnimationFrame(() => setLastSeenCount(chatLog.length));
+        return () => cancelAnimationFrame(id);
+    }, [isFocusingChat, chatLog.length]);
+    const hasUnread = !isFocusingChat && chatLog.length > lastSeenCount;
 
     const renderContent = () => {
         if (activeTab === 'chat') {

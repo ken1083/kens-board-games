@@ -2,12 +2,16 @@ import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
 import path from 'path'
 import { createRequire } from 'module'
+import { fileURLToPath } from 'url'
+
+// ESM 没有内建 __dirname，从 import.meta.url 推导
+const __dirname = path.dirname(fileURLToPath(import.meta.url))
 
 const req = createRequire(import.meta.url)
 function pkgDir(pkgPath) {
   try {
     return path.dirname(req.resolve(`${pkgPath}/package.json`))
-  } catch (e) {
+  } catch {
     return path.resolve(__dirname, `node_modules/${pkgPath}`)
   }
 }

@@ -41,14 +41,19 @@ export default function Game() {
         return () => setPreviewMode(false);
     }, [isPreview]);
 
+    // 如果状态丢失（刷新页面），跳转回房间大厅重新获取。
+    // navigate 不能在 render 期间调用（React 会告警），所以放进 effect。
+    const missingState = !!gameDef && !initialGameState;
+    useEffect(() => {
+        if (missingState) navigate(`/${gameId}/${roomId}`, { replace: true });
+    }, [missingState, gameId, roomId, navigate]);
+
     // 1. 验证游戏定义是否存在
     if (!gameDef) {
         return <ErrorScreen onBackToLobby={() => navigate('/')} />;
     }
 
-    // 如果状态丢失（刷新页面），跳转回房间大厅重新获取
     if (!initialGameState) {
-        navigate(`/${gameId}/${roomId}`);
         return null;
     }
 

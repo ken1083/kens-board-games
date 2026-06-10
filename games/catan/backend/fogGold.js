@@ -1,0 +1,140 @@
+// ─── Fog Island helpers + gold resource picker ──────────────────────────
+// Fog reveal on road placement, pending gold-pick bookkeeping, and the
+// PICK_GOLD_RESOURCE handler (incl. the bank-empty forfeit safeguard).
+
+import { PHASES, RESOURCES, TERRAINS, ERRORS } from '../shared/constants.js';
+import { hexesAtVertex, verticesOfEdge } from '../shared/hexGeometry.js';
+import { TERRAIN_TO_RESOURCE, TERRAIN_LABEL, advanceSetupTurn } from './engineHelpers.js';
+
+/**
+ * Increment a pending gold-pick counter for `pid`. Created lazily on first
+ * use — keeps the field absent on Classic maps (so older test fixtures and
+ * preview states never see it).
+ */
+export function queueGoldPick(gameState, pid, count = 1) {
+    if (!gameState.pendingGoldChoices) gameState.pendingGoldChoices = {};
+    gameState.pendingGoldChoices[pid] = (gameState.pendingGoldChoices[pid] || 0) + count;
+}
+
+/** True iff any player has an outstanding gold pick. */
+export function hasPendingGold(gameState) {
+    const m = gameState.pendingGoldChoices;
+    if (!m) return false;
+    for (const v of Object.values(m)) if (v > 0) return true;
+    return false;
+}
+
+/**
+ * Reveal any fog tiles incident to either endpoint of the newly-placed road
+ * `(q, r, edge)`. For each revealed tile, grant the road's owner 1 of the
+ * underlying resource — except gold, which queues a pending pick instead.
+ *
+ * Returns chat messages describing each reveal.
+ */
+export function revealFogAroundRoad(gameState, road, owner) {
+    const messages = [];
+    const ends = verticesOfEdge(road.q, road.r, road.edge);
+    const seenHex = new Set();
+    for (const v of ends) {
+        for (const hex of hexesAtVertex(v.q, v.r, v.vertex)) {
+            const key = `${hex.q},${hex.r}`;
+            if (seenHex.has(key)) continue;
+            seenHex.add(key);
+            const tile = gameState.map.find(t => t.q === hex.q && t.r === hex.r);
+            if (!tile || tile.terrain !== TERRAINS.FOG) continue;
+
+            // Flip fog → underlying terrain.
+            const revealedTerrain = tile.hiddenTerrain;
+            const revealedNumber = tile.hiddenNumber ?? null;
+            tile.terrain = revealedTerrain;
+            tile.number = revealedNumber;
+            delete tile.hiddenTerrain;
+            delete tile.hiddenNumber;
+
+            const label = TERRAIN_LABEL[revealedTerrain] || '';
+            if (revealedTerrain === TERRAINS.GOLD) {
+                queueGoldPick(gameState, owner.id, 1);
+                messages.push(`{{robber}} ${owner.name} 揭开 ${label} — 任选 1 种资源`);
+            } else if (revealedTerrain === TERRAINS.DESERT) {
+                messages.push(`{{robber}} ${owner.name} 揭开 ${label}`);
+            } else {
+                const res = TERRAIN_TO_RESOURCE[revealedTerrain];
+                if (res && gameState.bank[res] > 0) {
+                    gameState.bank[res] -= 1;
+                    owner.resources[res] = (owner.resources[res] || 0) + 1;
+                    if (gameState.stats?.production?.[owner.id]) {
+                        gameState.stats.production[owner.id][res] += 1;
+                    }
+                    messages.push(`{{robber}} ${owner.name} 揭开 ${label}，获得 {{${res.toLowerCase()}}}×1`);
+                } else {
+                    messages.push(`{{robber}} ${owner.name} 揭开 ${label} — 银行无 {{${(res || '').toLowerCase()}}}`);
+                }
+            }
+        }
+    }
+    return messages;
+}
+
+export function handlePickGoldResource(gameState, player, payload) {
+    const owed = gameState.pendingGoldChoices?.[player.id];
+    if (!owed || owed <= 0) return { error: ERRORS.NO_PENDING_GOLD };
+
+    const resource = payload?.resource;
+    if (!resource || !RESOURCES[resource]) return { error: ERRORS.INVALID_GOLD_PICK };
+    if ((gameState.bank[resource] ?? 0) <= 0) return { error: ERRORS.INSUFFICIENT_RESOURCES };
+
+    gameState.bank[resource] -= 1;
+    player.resources[resource] = (player.resources[resource] || 0) + 1;
+    if (gameState.stats?.production?.[player.id]) {
+        gameState.stats.production[player.id][resource] += 1;
+    }
+
+    gameState.pendingGoldChoices[player.id] = owed - 1;
+    if (gameState.pendingGoldChoices[player.id] <= 0) {
+        delete gameState.pendingGoldChoices[player.id];
+    }
+    if (Object.keys(gameState.pendingGoldChoices).length === 0) {
+        delete gameState.pendingGoldChoices;
+    }
+
+    const messages = [`{{robber}} ${player.name} 从金矿取得 {{${resource.toLowerCase()}}}×1`];
+
+    // If the pick happened during a setup road that revealed gold, advance
+    // the setup turn once the player has finished picking.
+    const isSetup = gameState.phase === PHASES.SETUP_ROUND_1
+        || gameState.phase === PHASES.SETUP_ROUND_2;
+    if (isSetup && !hasPendingGold(gameState) && gameState.pendingSetupRoad === null) {
+        messages.push(...advanceSetupTurn(gameState));
+    }
+
+    return { success: true, chatMessages: messages };
+}
+
+/**
+ * Safeguard: a gold pick the bank can never pay (ALL five resources at 0)
+ * would otherwise wait forever — the picker can submit nothing and the auto-
+ * resolver finds no stock. Forfeit any such outstanding picks. Runs after every
+ * successful action / timeout, so it catches both the producing roll emptying
+ * the bank and a pick draining the last card. No-op unless the bank is fully
+ * empty (practically unreachable in a normal game). Returns chat messages.
+ */
+export function forfeitUnfulfillableGold(gameState) {
+    if (!hasPendingGold(gameState)) return [];
+    const bankEmpty = Object.keys(RESOURCES).every(r => (gameState.bank[r] || 0) <= 0);
+    if (!bankEmpty) return [];
+
+    const messages = [];
+    for (const pid of Object.keys(gameState.pendingGoldChoices)) {
+        const p = gameState.players.find(x => x.id === pid);
+        if (p) messages.push(`{{robber}} 银行已空，${p.name} 放弃剩余金矿选择`);
+    }
+    delete gameState.pendingGoldChoices;
+
+    // Setup was blocked waiting on this gold to advance the turn — unblock it.
+    const isSetup = gameState.phase === PHASES.SETUP_ROUND_1
+        || gameState.phase === PHASES.SETUP_ROUND_2;
+    if (isSetup && gameState.pendingSetupRoad === null) {
+        messages.push(...advanceSetupTurn(gameState));
+    }
+    return messages;
+}

@@ -23,6 +23,10 @@ function turnStartState() {
     // Classic robber mechanics here (steal from any opponent); friendly robber
     // now defaults ON so disable it for these fixtures.
     s.settings.friendlyRobber = false;
+    // Balanced dice also defaults ON; these fixtures assert plain-2d6 rng
+    // mapping, so force it off.
+    s.settings.balancedDice = false;
+    delete s.diceBalance;
     s.phase = PHASES.TURN_START;
     s.currentPlayerIndex = 0;
     s.pendingSetupRoad = null;

@@ -26,4 +26,14 @@ export default defineConfig([
       'no-unused-vars': ['error', { varsIgnorePattern: '^[A-Z_]' }],
     },
   },
+  {
+    // Context 模块按 React 惯例同时导出 Provider 组件与配套 hook
+    // (useTheme / useDialog / useRoom)；InlineGlyph 同时导出解析工具函数。
+    // 该规则只影响 HMR fast-refresh 的粒度（编辑这些文件会整页刷新），
+    // 不是正确性问题 —— 对这几个文件关闭。
+    files: ['src/core/contexts/*.jsx', 'src/components/game/InlineGlyph.jsx'],
+    rules: {
+      'react-refresh/only-export-components': 'off',
+    },
+  },
 ])

@@ -150,6 +150,23 @@ describe('canPlayerPlay', () => {
         expect(engine.canPlayerPlay(state, 'A')).toBe(false);
     });
 
+    it('returns false when TRAITOR has a source but every unclaimed flag is full on player side', () => {
+        // 8 flags claimed, 1 unclaimed. Unclaimed flag: player A has 3 cards (full),
+        // opponent B has 1 troop (valid source). No destination exists for the stolen card.
+        const state = makeState();
+        state.players.A.hand = [morale('TRAITOR')];
+        state.flags.forEach((f, i) => {
+            if (i < 8) {
+                f.status = FLAG_STATUS.P1_CLAIMED;
+                f.claimedBy = 'A';
+            } else {
+                f.cards.A = [troop('Black', 1), troop('Black', 2), troop('Black', 3)]; // full
+                f.cards.B = [troop('Pink', 5)]; // valid troop source
+            }
+        });
+        expect(engine.canPlayerPlay(state, 'A')).toBe(false);
+    });
+
     it('returns true when DESERTER has at least one opponent card to target (H2 positive)', () => {
         const state = makeState();
         state.players.A.hand = [morale('DESERTER')];

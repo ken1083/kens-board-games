@@ -12,17 +12,26 @@ import { isValidAssamTurn, isValidRugPlacement, isOutOfBounds } from '../shared/
 
 /**
  * Fisher-Yates (Knuth) Shuffle algorithm for unbiased O(n) shuffling.
+ * Routes through the injected rng so dev-scenario replays are deterministic.
  */
-function shuffle(array) {
+function shuffle(array, rng = Math.random) {
     for (let i = array.length - 1; i > 0; i--) {
-        const j = Math.floor(Math.random() * (i + 1));
+        const j = Math.floor(rng() * (i + 1));
         [array[i], array[j]] = [array[j], array[i]];
     }
     return array;
 }
 
 class Marrakech {
-    initializeGame(players) {
+    /**
+     * @param {Array<{playerId:string, name:string}>} players
+     * @param {object} [_roomData]       unused (kept for the engine contract)
+     * @param {object} [opts]
+     * @param {() => number} [opts.rng]  Injectable RNG (defaults to Math.random).
+     *   Seedable-RNG invariant: ALL randomness (rug-pile shuffles, movement
+     *   dice) must go through this rng — never Math.random directly.
+     */
+    initializeGame(players, _roomData = {}, { rng = Math.random } = {}) {
         // 创建 7x7 棋盘
         const board = Array(BOARD_SIZE).fill(null).map(() => Array(BOARD_SIZE).fill(null));
 
@@ -55,7 +64,7 @@ class Marrakech {
             }
 
             // Shuffle their draw pile
-            shuffle(playerRugs);
+            shuffle(playerRugs, rng);
             let firstRugColor = playerRugs.pop();
 
             // C5: Public per-color counter mirroring what's left in rugInventory.
@@ -101,7 +110,7 @@ class Marrakech {
         };
     }
 
-    processAction(gameState, socketId, action) {
+    processAction(gameState, socketId, action, { rng = Math.random } = {}) {
         if (gameState.winner) return { error: "游戏已结束！" };
 
         const currentPlayer = gameState.players[gameState.turnIndex];
@@ -113,7 +122,7 @@ class Marrakech {
             case GAME_PHASES.MOVE_ASSAM_TURN:
                 return this.handleAssamTurn(gameState, action, currentPlayer);
             case GAME_PHASES.MOVE_ASSAM_ROLL:
-                return this.handleAssamRollAndMove(gameState, action, currentPlayer);
+                return this.handleAssamRollAndMove(gameState, action, currentPlayer, rng);
             case GAME_PHASES.PAY_TAX:
                 return this.handlePayTax(gameState, action, currentPlayer);
             case GAME_PHASES.PLACE_RUG:
@@ -139,11 +148,11 @@ class Marrakech {
         return { success: true };
     }
 
-    handleAssamRollAndMove(gameState, action, currentPlayer) {
+    handleAssamRollAndMove(gameState, action, currentPlayer, rng = Math.random) {
         if (action.type !== 'ROLL_DICE') return { error: "当前应该掷骰子" };
 
         // 1. 掷骰子
-        const steps = MOVE_DICE_FACES[Math.floor(Math.random() * MOVE_DICE_FACES.length)];
+        const steps = MOVE_DICE_FACES[Math.floor(rng() * MOVE_DICE_FACES.length)];
         gameState.latestDiceRoll = steps;
 
         // 2. 移动与出界处理

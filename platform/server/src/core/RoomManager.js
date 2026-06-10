@@ -341,6 +341,16 @@ class RoomManager {
         const room = this.rooms.get(`${gameType}:${roomId}`);
         if (!room) return null;
 
+        // 游戏进行中、且该玩家已入座（是对局参与者）：不能直接移除——
+        // gameState 仍引用其 playerId，移除会让对局永久卡死。改为标记离线
+        // （与断线同等对待），玩家随时可 REJOIN 回来继续。观战者照常移除。
+        const player = room.players.find(p => p.playerId === playerId);
+        if (room.status === 'playing' && player?.seated) {
+            player.online = false;
+            player.offlineSince = Date.now();
+            return { destroyed: false, room, markedOffline: true };
+        }
+
         room.players = room.players.filter(p => p.playerId !== playerId);
 
         if (room.players.length === 0) {

@@ -3,6 +3,7 @@
 // then seeds it with a replay-derived final state (real ids baked in → no remap).
 import { io as ioc } from 'socket.io-client';
 import { socket } from '@services/socket';
+import { CLIENT_EVENTS, SERVER_EVENTS } from '@shared/events';
 import { runScenario } from './engineRunner.js';
 import { assignIds } from './devRegistry.js';
 
@@ -37,7 +38,7 @@ function makeReactor(sock, botId, presets, script, delayMs) {
       if (pending) return;
       const action = actionFor(state); if (!action) return;
       const sig = JSON.stringify(action); if (sig === lastSig) return; lastSig = sig;
-      pending = setTimeout(() => { pending = null; try { sock.emit('GAME_ACTION', action); } catch (e) { console.warn('[liveSession] emit failed', e); } }, delayMs);
+      pending = setTimeout(() => { pending = null; try { sock.emit(CLIENT_EVENTS.GAME_ACTION, action); } catch (e) { console.warn('[liveSession] emit failed', e); } }, delayMs);
     },
     cancel() { if (pending) { clearTimeout(pending); pending = null; } },
   };
@@ -52,12 +53,12 @@ export async function startLiveSession(scenario, { hostPlayerId, seed, speed = 7
   const seatCount = scenario.seats.length;
   const botCount = seatCount - 1;
 
-  const created = await emitAck(socket, 'JOIN_OR_CREATE_ROOM', { roomId: null, playerName: 'Debug Host', gameType: scenario.gameId });
+  const created = await emitAck(socket, CLIENT_EVENTS.JOIN_OR_CREATE_ROOM, { roomId: null, playerName: 'Debug Host', gameType: scenario.gameId });
   if (!created?.success) throw new Error(created?.error || 'Create failed');
   const roomId = created.room.id;
 
-  const settled = waitFor(socket, 'ROOM_UPDATED');
-  socket.emit('CHANGE_SETTINGS', { maxPlayers: seatCount });
+  const settled = waitFor(socket, SERVER_EVENTS.ROOM_UPDATED);
+  socket.emit(CLIENT_EVENTS.CHANGE_SETTINGS, { maxPlayers: seatCount });
   await settled;
 
   const baseUrl = window.location.origin;
@@ -66,15 +67,15 @@ export async function startLiveSession(scenario, { hostPlayerId, seed, speed = 7
     const botId = `bot-${i + 1}-${String(roomId).slice(0, 8)}`;
     const sock = ioc(baseUrl, { auth: { playerId: botId }, transports: ['websocket'], forceNew: true, reconnection: false });
     await new Promise((resolve, reject) => { const t = setTimeout(() => reject(new Error(`Bot ${i} connect timeout`)), 3000); sock.once('connect', () => { clearTimeout(t); resolve(); }); sock.once('connect_error', reject); });
-    const jr = await emitAck(sock, 'JOIN_OR_CREATE_ROOM', { roomId, playerName: `Bot ${i + 1}`, gameType: scenario.gameId });
+    const jr = await emitAck(sock, CLIENT_EVENTS.JOIN_OR_CREATE_ROOM, { roomId, playerName: `Bot ${i + 1}`, gameType: scenario.gameId });
     if (!jr?.success) { sock.disconnect(); throw new Error(`Bot ${i} join failed: ${jr?.error}`); }
-    await emitAck(sock, 'TAKE_SEAT', { seatIndex: i + 1 });
+    await emitAck(sock, CLIENT_EVENTS.TAKE_SEAT, { seatIndex: i + 1 });
     bots.push({ sock, botId });
   }
 
-  await emitAck(socket, 'TAKE_SEAT', { seatIndex: 0 });
-  const started = waitFor(socket, 'GAME_STARTED', 5000);
-  const startAck = await emitAck(socket, 'START_GAME', {});
+  await emitAck(socket, CLIENT_EVENTS.TAKE_SEAT, { seatIndex: 0 });
+  const started = waitFor(socket, SERVER_EVENTS.GAME_STARTED, 5000);
+  const startAck = await emitAck(socket, CLIENT_EVENTS.START_GAME, {});
   if (!startAck?.success) throw new Error(startAck?.error || 'Start failed');
   const startedPayload = await started;
   let finalState = startedPayload.gameState;
@@ -87,8 +88,8 @@ export async function startLiveSession(scenario, { hostPlayerId, seed, speed = 7
     // redacts per player on broadcast. A redacted seed would strip devDeck / zero
     // opponent resources and corrupt live play.
     const { finalState: seeded } = await runScenario(scenario.gameId, scenario, { ids, viewerId: hostPlayerId, seed, redact: false });
-    const echo = waitFor(socket, 'GAME_STATE_UPDATED', 3000);
-    socket.emit('DEV_SEED_STATE', { roomId, gameType: scenario.gameId, gameState: seeded });
+    const echo = waitFor(socket, SERVER_EVENTS.GAME_STATE_UPDATED, 3000);
+    socket.emit(CLIENT_EVENTS.DEV_SEED_STATE, { roomId, gameType: scenario.gameId, gameState: seeded });
     finalState = await echo;
   }
 
@@ -98,7 +99,7 @@ export async function startLiveSession(scenario, { hostPlayerId, seed, speed = 7
     const script = scenario.bots?.[i + 1] || {};
     const reactor = makeReactor(b.sock, b.botId, scenario.presets, script, speed);
     b.reactor = reactor;
-    b.sock.on('GAME_STATE_UPDATED', (s) => reactor.onState(s));
+    b.sock.on(SERVER_EVENTS.GAME_STATE_UPDATED, (s) => reactor.onState(s));
   }
 
   return {

@@ -5,6 +5,7 @@
 
 import { useState, useCallback } from 'react';
 import { socket } from '@services/socket';
+import { CLIENT_EVENTS } from '@shared/events';
 
 export function useTreasureHuntGame(initialGameState) {
     const [gameState, setGameState] = useState(initialGameState);
@@ -16,19 +17,19 @@ export function useTreasureHuntGame(initialGameState) {
     }, []);
 
     const placePiece = useCallback((r, c) => {
-        socket.emit('GAME_ACTION', { type: 'PLACE_X', payload: { r, c } });
+        socket.emit(CLIENT_EVENTS.GAME_ACTION, { type: 'PLACE_X', payload: { r, c } });
     }, []);
 
     const movePlayer = useCallback((r, c) => {
-        socket.emit('GAME_ACTION', { type: 'MOVE', payload: { r, c } });
+        socket.emit(CLIENT_EVENTS.GAME_ACTION, { type: 'MOVE', payload: { r, c } });
     }, []);
 
     const setupTarget = useCallback((r, c) => {
-        socket.emit('GAME_ACTION', { type: 'SETUP_TARGET', payload: { r, c } });
+        socket.emit(CLIENT_EVENTS.GAME_ACTION, { type: 'SETUP_TARGET', payload: { r, c } });
     }, []);
 
     const setupStart = useCallback((r, c) => {
-        socket.emit('GAME_ACTION', { type: 'SETUP_START', payload: { r, c } });
+        socket.emit(CLIENT_EVENTS.GAME_ACTION, { type: 'SETUP_START', payload: { r, c } });
     }, []);
 
     const addChatMessage = useCallback((msg) => {

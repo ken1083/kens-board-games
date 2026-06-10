@@ -15,6 +15,7 @@ import { useState, useEffect } from 'react';
 import { useRoom } from '../core/contexts/RoomContext';
 import { useDialog } from '../core/contexts/DialogContext';
 import { socket } from '../core/services/socket';
+import { CLIENT_EVENTS } from '@shared/events';
 import { cn } from '../lib/utils';
 import { User, Hash, ArrowLeft, BookOpen, Info, ArrowRight } from 'lucide-react';
 import { isValidRoomId } from '../../../../shared/validators';
@@ -58,11 +59,14 @@ export default function GameMenu() {
         }
 
         setIsLoading(true);
-        const finalName = name.trim() || `Player ${Math.floor(Math.random() * 99)}`;
+        // 名字留空时直接发空串 —— 服务端 sanitizeName 的 fallback 会生成
+        // "Player N" 随机名（RoomManager 对 create/join 两条路径都兜底）。
+        // 不在前端调用 Math.random：组件内的非纯函数会被 react 编译器规则拒绝。
+        const finalName = name.trim();
 
         const userTypedCode = roomCode.trim();
         socket.emit(
-            'JOIN_OR_CREATE_ROOM',
+            CLIENT_EVENTS.JOIN_OR_CREATE_ROOM,
             {
                 roomId: userTypedCode,
                 playerName: finalName,

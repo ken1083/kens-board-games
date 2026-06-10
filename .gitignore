@@ -40,3 +40,6 @@ coverage/
 # Claude Code workspace metadata + worktrees (never commit; worktrees are
 # local sandboxes that GitHub interprets as broken submodule pointers)
 .claude/
+
+# Room snapshot persistence (runtime data)
+platform/server/data/
