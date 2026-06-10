@@ -22,7 +22,13 @@ function seqRng(values) {
 const ROLL_SEVEN = () => seqRng([0.9, 0.0]);
 
 function stateWith(settings, phase) {
-    const s = engine.initializeGame(FOUR_PLAYERS, { settings: { catan: settings } }, { rng: () => 0 });
+    // balancedDice defaults ON; these fixtures assert plain-2d6 rng mapping,
+    // so force it off unless a test opts back in.
+    const s = engine.initializeGame(
+        FOUR_PLAYERS,
+        { settings: { catan: { balancedDice: false, ...settings } } },
+        { rng: () => 0 },
+    );
     s.phase = phase;
     s.currentPlayerIndex = 0;
     s.pendingSetupRoad = null;

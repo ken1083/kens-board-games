@@ -7,7 +7,7 @@
 //   - reads roomId from URL params,
 //   - reads playerId from useIdentity(),
 //   - subscribes to live state via useGameState(...),
-//   - sends actions via socket.emit('GAME_ACTION', { type, payload }).
+//   - sends actions via socket.emit(CLIENT_EVENTS.GAME_ACTION, { type, payload }).
 //
 // For UI dev WITHOUT a running room, see games/catan/frontend/devScenarios.js
 // (auto-discovered by platform/web/src/lib/dev/devRegistry.js; opened via the
@@ -16,6 +16,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useParams } from 'react-router-dom';
 import { socket } from '@services/socket';
+import { CLIENT_EVENTS } from '@shared/events';
 import { useIdentity } from '@hooks/useIdentity';
 import { useGameState } from '@hooks/useGameState';
 import { GameTopNav } from '../../../platform/web/src/components/game/GameTopNav';
@@ -95,7 +96,7 @@ export default function Board({ gameDef, initialRoomData, initialGameState, onBa
 
     // Generic action dispatcher matching the existing platform protocol.
     const sendAction = (type, payload = {}) => {
-        socket.emit('GAME_ACTION', { type, payload });
+        socket.emit(CLIENT_EVENTS.GAME_ACTION, { type, payload });
     };
 
     const boardWrapperRef = useRef(null);
@@ -336,8 +337,8 @@ export default function Board({ gameDef, initialRoomData, initialGameState, onBa
                         gameDef={gameDef}
                         roomId={roomId}
                         isHost={isHost}
-                        onEndGame={() => socket.emit('END_GAME')}
-                        onRestartGame={() => socket.emit('RESTART_GAME')}
+                        onEndGame={() => socket.emit(CLIENT_EVENTS.END_GAME)}
+                        onRestartGame={() => socket.emit(CLIENT_EVENTS.RESTART_GAME)}
                         onBackToLobby={onBackToLobby}
                     />
                 </div>

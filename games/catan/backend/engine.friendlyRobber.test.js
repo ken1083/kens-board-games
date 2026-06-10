@@ -112,6 +112,9 @@ describe('friendly robber ON · auto-skip when no legal hex', () => {
     it('roll of 7 with every non-current hex protected → robber stays, MAIN_PHASE', () => {
         const s = engine.initializeGame(FOUR_PLAYERS, {}, { rng: () => 0 });
         s.settings.friendlyRobber = true;
+        // balancedDice defaults ON; this test forces a 7 via plain-2d6 rng mapping.
+        s.settings.balancedDice = false;
+        delete s.diceBalance;
         s.phase = PHASES.TURN_START;
         s.currentPlayerIndex = 0;
         s.pendingSetupRoad = null;

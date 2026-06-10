@@ -95,9 +95,9 @@ describe('getStateForPlayer · devDeck', () => {
 });
 
 describe('getStateForPlayer · hiddenBank variant', () => {
-    it('full mode: non-zero bank counts → null, empty → 0', () => {
+    it('fully-hidden mode: non-zero bank counts → null, empty → 0', () => {
         const s = makeState();
-        s.settings = { ...s.settings, hiddenBank: 'full' };
+        s.settings = { ...s.settings, hiddenBank: 'fully-hidden' };
         s.bank = { WOOD: 14, BRICK: 0, SHEEP: 17, WHEAT: 16, ORE: 13 };
         s.devDeck = [DEV_CARDS.KNIGHT, DEV_CARDS.VP];
         const view = engine.getStateForPlayer(s, 'p0');
@@ -105,17 +105,17 @@ describe('getStateForPlayer · hiddenBank variant', () => {
         expect(view.devDeckRemaining).toBeNull();
     });
 
-    it('full mode: empty dev deck still surfaces as 0 (not null)', () => {
+    it('fully-hidden mode: empty dev deck still surfaces as 0 (not null)', () => {
         const s = makeState();
-        s.settings = { ...s.settings, hiddenBank: 'full' };
+        s.settings = { ...s.settings, hiddenBank: 'fully-hidden' };
         s.devDeck = [];
         const view = engine.getStateForPlayer(s, 'p0');
         expect(view.devDeckRemaining).toBe(0);
     });
 
-    it('range mode: per-resource counts bucket into { available, bucket, label }', () => {
+    it('half-hidden mode: per-resource counts bucket into { available, bucket, label }', () => {
         const s = makeState();
-        s.settings = { ...s.settings, hiddenBank: 'range' };
+        s.settings = { ...s.settings, hiddenBank: 'half-hidden' };
         s.bank = { WOOD: 14, BRICK: 0, SHEEP: 17, WHEAT: 4, ORE: 9 };
         s.devDeck = new Array(22).fill(DEV_CARDS.KNIGHT);
         const view = engine.getStateForPlayer(s, 'p0');
@@ -128,15 +128,26 @@ describe('getStateForPlayer · hiddenBank variant', () => {
         expect(view.devDeckRemaining).toEqual({ available: true, bucket: 5, label: '20-25' });
     });
 
-    it('range mode: empty dev deck is still bucket 0 / "空"', () => {
+    it('half-hidden mode: empty dev deck is still bucket 0 / "空"', () => {
         const s = makeState();
-        s.settings = { ...s.settings, hiddenBank: 'range' };
+        s.settings = { ...s.settings, hiddenBank: 'half-hidden' };
         s.devDeck = [];
         const view = engine.getStateForPlayer(s, 'p0');
         expect(view.devDeckRemaining).toEqual({ available: false, bucket: 0, label: '空' });
     });
 
-    it('legacy boolean hiddenBank: true still hides like full mode', () => {
+    it('legacy enum names: range buckets, full hides', () => {
+        const s = makeState();
+        s.settings = { ...s.settings, hiddenBank: 'range' };
+        s.bank = { WOOD: 14, BRICK: 0, SHEEP: 17, WHEAT: 16, ORE: 13 };
+        let view = engine.getStateForPlayer(s, 'p0');
+        expect(view.bank.WOOD).toEqual({ available: true, bucket: 3, label: '10-14' });
+        s.settings = { ...s.settings, hiddenBank: 'full' };
+        view = engine.getStateForPlayer(s, 'p0');
+        expect(view.bank).toEqual({ WOOD: null, BRICK: 0, SHEEP: null, WHEAT: null, ORE: null });
+    });
+
+    it('legacy boolean hiddenBank: true still hides like fully-hidden mode', () => {
         const s = makeState();
         s.settings = { ...s.settings, hiddenBank: true };
         s.bank = { WOOD: 14, BRICK: 0, SHEEP: 17, WHEAT: 16, ORE: 13 };
@@ -146,7 +157,7 @@ describe('getStateForPlayer · hiddenBank variant', () => {
 
     it('does not affect the engine-side bank object (only the broadcast)', () => {
         const s = makeState();
-        s.settings = { ...s.settings, hiddenBank: 'range' };
+        s.settings = { ...s.settings, hiddenBank: 'half-hidden' };
         s.bank = { WOOD: 14, BRICK: 0, SHEEP: 17, WHEAT: 16, ORE: 13 };
         engine.getStateForPlayer(s, 'p0');
         expect(s.bank).toEqual({ WOOD: 14, BRICK: 0, SHEEP: 17, WHEAT: 16, ORE: 13 });

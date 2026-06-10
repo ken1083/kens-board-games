@@ -12,8 +12,18 @@ const FOUR_PLAYERS = [
 ];
 
 describe('balanced dice · variant wiring', () => {
-    it('off by default → no diceBalance tracker', () => {
+    it('on by default → seeds a diceBalance tracker', () => {
         const s = engine.initializeGame(FOUR_PLAYERS, {}, { rng: () => 0 });
+        expect(s.settings.balancedDice).toBe(true);
+        expect(s.diceBalance).toBeDefined();
+    });
+
+    it('off → no diceBalance tracker', () => {
+        const s = engine.initializeGame(
+            FOUR_PLAYERS,
+            { settings: { catan: { balancedDice: false } } },
+            { rng: () => 0 },
+        );
         expect(s.settings.balancedDice).toBe(false);
         expect(s.diceBalance).toBeUndefined();
     });

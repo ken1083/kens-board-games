@@ -128,6 +128,20 @@ export const CATAN_VARIANTS = [
     },
 ];
 
+/**
+ * Normalize a hiddenBank value to the canonical enum.
+ * Accepts the current values ('off' / 'half-hidden' / 'fully-hidden') plus
+ * two legacy generations: the boolean schema (false / true) and the first
+ * enum naming ('range' / 'full'). Unknown values pass through unchanged so
+ * the enum validation can reject them.
+ */
+export function normalizeHiddenBank(value) {
+    if (value === true || value === 'full') return 'fully-hidden';
+    if (value === false) return 'off';
+    if (value === 'range') return 'half-hidden';
+    return value;
+}
+
 /** A fresh settings bag with every variant at its declared default. */
 export function defaultVariants() {
     const out = {};
@@ -147,10 +161,10 @@ export function validateVariantBag(bag) {
     for (const def of CATAN_VARIANTS) {
         if (!(def.key in bag)) continue;
         let value = bag[def.key];
-        // Legacy migration: hiddenBank used to be a boolean (false / true).
-        // Map old saves so rooms upgraded mid-session don't get rejected.
-        if (def.key === 'hiddenBank' && typeof value === 'boolean') {
-            value = value ? 'fully-hidden' : 'off';
+        // Legacy migration: hiddenBank was a boolean, then a 'range'/'full'
+        // enum. Map old values so saved rooms / dev scenarios don't get rejected.
+        if (def.key === 'hiddenBank') {
+            value = normalizeHiddenBank(value);
         }
         if (def.type === 'boolean') {
             if (typeof value !== 'boolean') return null;
