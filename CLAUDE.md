@@ -27,6 +27,19 @@ npm run test:watch
 npm run lint --workspace platform/web
 ```
 
+### Test Gate（测试门禁）
+
+两层门禁，自动拦截失败的代码进入仓库：
+
+- **本地 pre-push hook**（`.githooks/pre-push`）：`git push` 前自动跑 `npm test`，
+  失败则中止 push。根 `package.json` 的 `"prepare"` 脚本在 `npm install` 时执行
+  `git config core.hooksPath .githooks` 自动启用。紧急绕过：`git push --no-verify`。
+- **CI**（`.github/workflows/test.yml`）：每次 push / PR 在 GitHub 上跑 `npm test` +
+  前端 lint。本地 hook 可被绕过，CI 是不可绕过的最后一道闸（配合分支保护规则
+  Require status checks 可阻止失败的 PR 合并）。
+
+ESLint 是零容忍基线：`npm run lint --workspace platform/web` 必须 0 错误 0 警告。
+
 ## Project Architecture
 
 ### Plug-and-Play Framework
@@ -54,8 +67,11 @@ OnlineGames/
 ├── platform/
 │   ├── server/
 │   │   ├── src/
-│   │   │   ├── index.js             # Express + Socket.io entrypoint
+│   │   │   ├── index.js             # Express + Socket.io entrypoint (thin: setup + start/stop)
 │   │   │   ├── core/                # RoomManager, GameDispatcher
+│   │   │   ├── handlers/            # Socket event handlers: context.js (sessions/timers/
+│   │   │   │                        #   broadcast helpers + safeOn/onWithSession wrappers),
+│   │   │   │                        #   roomHandlers, gameHandlers, devHandlers
 │   │   │   ├── middlewares/
 │   │   │   └── utils/               # logger
 │   │   └── package.json
@@ -226,19 +242,41 @@ Use `logger.info()`, `logger.warn()`, `logger.error()`, `logger.debug()`.
 
 ## Key Codebase Patterns
 
+- **Socket 事件名必须用常量**: `shared/events.js` 是事件名的唯一权威表
+  （`CLIENT_EVENTS` / `SERVER_EVENTS`）。所有 src 代码的 `socket.emit/on` 必须引用常量
+  （如 `socket.emit(CLIENT_EVENTS.GAME_ACTION, ...)`），禁止字符串字面量。
+  **测试文件是唯一例外**：测试刻意用原始字符串（`emit('GAME_ACTION', ...)`），作为线上
+  契约的"另一端"兜底捕捉常量表自身的 typo。Socket.io 保留事件（`connect`/`disconnect`）
+  保持字面量。
+- **游戏目录命名约定**: 新游戏的 gameSpec `id` 必须与 `games/<目录名>` 完全一致
+  （小写 kebab-case，如 `seven-wonders`）。`treasure_hunt`/`battle_line` 是约定确立前的
+  历史豁免，豁免表禁止增长 —— 由 `shared/game-registry.test.mjs` 强制执行。
 - **Immutable room updates**: `RoomManager.updateSettings()` whitelists fields and validates ranges
 - **Game mode validation**: Server enforces that mode is in `gameSpec.gamePlay.gameModes`
 - **ESM everywhere**: Entire codebase uses ESM (`import`/`export`). `platform/server/package.json` has `"type": "module"`. The CJS bootstrap `platform/server/src/start.cjs` exists only to register a `MODULE_NOT_FOUND` hint before the ESM imports load (ESM imports are hoisted, so an in-file `process.on` would register too late).
 - **Room status flow**: `'lobby'` (players joining) → `'playing'` (game active) → `'closed'`
 - **Spectators**: Join as `seated: false`, can call `TAKE_SEAT` if seat available; `START_GAME` requires all seats filled
 - **Dev Scenarios**: A dev-only (`import.meta.env.DEV`) system. Each game optionally ships `games/[id]/frontend/devScenarios.js` (`scenarios` + bot `presets`), auto-discovered by `platform/web/src/lib/dev/devRegistry.js` and listed in the Lobby's `DevPanel`. One scenario feeds three modes via `/dev/:gameId/:scenarioId?mode=view|animate|live`: **view**/**animate** replay the real engine in-browser with a seeded RNG (no server; states fed to the component via `devChannel.injectInbound`; `window.__dev` stepper for agents), **live** spawns scripted bots and seeds a real room via `DEV_SEED_STATE`. An anti-drift test replays every scenario through the real engine. See `DEV_SCENARIOS.md` for full details.
-- **Seedable-RNG invariant (battle-line + catan)**: these engines accept an optional final `{ rng = Math.random }` arg on `initializeGame`/`processAction` and route all shuffles/dice/draws through it (`shared/rng.js#createRng`). Dev-scenario `replay` determinism depends on this — any *new* randomness added to those engines MUST use the injected `rng`, never `Math.random` directly. The default (no-rng) path is unchanged, so server/tests are unaffected.
+- **Seedable-RNG invariant (battle-line + catan + marrakech)**: these engines accept an optional final `{ rng = Math.random }` arg on `initializeGame`/`processAction` and route all shuffles/dice/draws through it (`shared/rng.js#createRng`). Dev-scenario `replay` determinism depends on this — any *new* randomness added to those engines MUST use the injected `rng`, never `Math.random` directly. The default (no-rng) path is unchanged, so server/tests are unaffected. (treasure-hunt has no randomness.)
+- **Catan engine is modular**: `games/catan/backend/engine.js` is a thin shell (init / dispatch / redaction / timer hooks); phase logic lives in sibling modules `engineHelpers.js`, `setupPhase.js`, `turnLoop.js`, `buildDev.js`, `trading.js`, `fogGold.js`, `turnTimer.js`.
+- **Mid-game leave = mark offline**: `RoomManager.leaveRoom` does NOT remove a seated player while `room.status === 'playing'` — it marks them offline (gameState still references their playerId; removal would soft-lock the game). Spectators are removed normally.
+- **房间快照持久化（重启不丢局）**: `core/RoomPersistence.js` 把整个 `rooms` Map
+  （含 gameState）防抖快照到 `platform/server/data/rooms.snapshot.json`（gitignored，
+  原子写：tmp+rename）。触发点是 `handlers/context.js` 的 `emitPerPlayer`（所有状态变更
+  的广播咽喉点）；不广播的路径（建房回调、房间销毁）手动调 `notifyRoomsMutated()` ——
+  **新增这类路径时必须记得调它**。启动时 `start()` 恢复快照：全员标记 offline
+  （等客户端 REJOIN_ROOM 激活），playing 房间重新武装回合计时器（过期 deadline 会立即
+  触发一次超时自动操作，属预期）。快照是内存的镜像而非历史日志 —— 房间销毁/被 24h
+  sweep 后自然从快照消失。`playerSessions` 不持久化（REJOIN_ROOM 重建）。测试环境
+  （NODE_ENV=test）默认禁用，用 `ROOM_SNAPSHOT_PATH` 显式指向临时文件可启用（空串=禁用）。
+  引擎 gameState 结构发生不兼容变化时，把 `RoomPersistence.js` 的 `SNAPSHOT_VERSION` +1。
 
 ## Common Workflows
 
 ### Add a New Game
 
-1. Create `games/my-game/` with the structure above
+1. Create `games/my-game/` with the structure above — **目录名必须与 gameSpec `id`
+   完全一致**（小写 kebab-case；`shared/game-registry.test.mjs` 会拦截不一致的命名）
 2. Implement `backend/engine.js` (class with `initializeGame`, `processAction`)
 3. Implement `frontend/index.js` (React component)
 4. Add to `shared/game-registry.js` with `enabled: true`
@@ -257,7 +295,7 @@ Create `games/[game-id]/frontend/devScenarios.js` exporting `scenarios` (and `pr
 
 ### Debug Socket Events
 
-Check `platform/server/src/index.js` for event handlers. Common events:
+Event handlers live in `platform/server/src/handlers/` (roomHandlers / gameHandlers / devHandlers; shared sessions, turn timers and broadcast helpers in `handlers/context.js`). Every handler registers via `safeOn` (try/catch backstop — malformed payloads can't crash the process) or `onWithSession` (resolves the playerId-keyed session first). Common events:
 - `CONNECTION` / `DISCONNECT` — Session lifecycle
 - `CREATE_ROOM`, `JOIN_ROOM` — Room formation
 - `GAME_ACTION` — In-game moves
@@ -276,6 +314,18 @@ Do not claim a UI/animation feature is complete until it has been visually verif
 
 ## Tooling / Environment section.\n\n## Windows Shell Edits
 Never use PowerShell sed-style stream commands to edit source files (corrupts UTF-8). Always use the Edit tool for file modifications.
+
+## Communication Style（向用户解释的要求）
+
+**解释任何变动 / 概念 / 设计决策时，必须附带具体例子，且例子是"补充"而非"替代"** ——
+先给常规的文字解释（是什么、为什么、影响什么），再用例子把抽象的解释落地。只给例子不给
+解释、或只给解释不给例子，都不合格。
+
+例（解释"事件名改用常量"时）：
+- ✅ 正确：先解释 "所有 socket 事件名集中到 shared/events.js，typo 从静默失效变成
+  立即报错"，再补例子 "比如以前写 `socket.emit('GAME_ACTOIN', ...)` 拼错了只会没反应，
+  现在写 `CLIENT_EVENTS.GAME_ACTOIN` 会直接抛 undefined 错误"。
+- ❌ 不合格：只丢一段 before/after 代码不解释为什么；或只讲原理不给一个具体场景。
 
 ## Maintaining CLAUDE.md
 

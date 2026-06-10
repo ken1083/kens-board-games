@@ -21,7 +21,11 @@ games/[你的游戏ID]/
     └── Board.jsx          # 游戏主UI面板
 ```
 
-建议你的文件夹名称使用 `kebab-case`（如 `my-awesome-game`）。
+**命名约定（强制）**：文件夹名称使用小写 `kebab-case`（如 `my-awesome-game`），
+且 `gameSpec.json` 的 `id` 必须与文件夹名**完全一致**。这是由
+`shared/game-registry.test.mjs` 强制执行的测试门禁 —— id 与目录名不一致时
+`npm test` 会失败（`treasure_hunt`/`battle_line` 是约定确立前的历史豁免，豁免表
+不允许增长）。
 
 ---
 
@@ -33,7 +37,7 @@ games/[你的游戏ID]/
 
 ```json
 {
-    "id": "my_game_id",
+    "id": "my-awesome-game",
     "name_ch": "我的游戏",
     "name_en": "My Game",
     "icon": "🎲",

@@ -1,0 +1,15 @@
+#!/bin/sh
+# 测试门禁（pre-push hook）：git push 前自动跑全量测试，失败则中止 push。
+# 由根 package.json 的 "prepare" 脚本在 npm install 时自动启用
+# （git config core.hooksPath .githooks）。
+# 紧急绕过（不推荐）：git push --no-verify
+echo "[pre-push] Running test gate (npm test)..."
+npm test
+status=$?
+if [ $status -ne 0 ]; then
+  echo ""
+  echo "[pre-push] ❌ 测试未通过，push 已中止。修复后再推送；紧急情况可用 git push --no-verify 绕过。"
+  exit $status
+fi
+echo "[pre-push] ✅ 测试通过，继续 push。"
+exit 0
