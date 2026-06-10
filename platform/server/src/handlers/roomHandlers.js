@@ -8,6 +8,27 @@ import { isValidRoomId } from '../../../../shared/validators.js';
 import { CLIENT_EVENTS, SERVER_EVENTS } from '../../../../shared/events.js';
 import { createSocketBinder } from './context.js';
 
+// 强制"一游一房"：把玩家从所有与 targetRoomId 不同的同类型房间里踢出。
+// targetRoomId 可以是 null（新建房间时还没有目标 ID）。
+function evictFromSameTypeRooms(targetRoomId, gameType, playerId, socket, ctx) {
+    const { roomManager, emitPerPlayer, notifyRoomsMutated, viewRoomForPlayer } = ctx;
+    const sameTypeRooms = roomManager
+        .findRoomsByPlayerId(playerId)
+        .filter(r => r.gameType === gameType && r.id !== targetRoomId);
+    for (const staleRoom of sameTypeRooms) {
+        const leaveResult = roomManager.leaveRoom(staleRoom.gameType, staleRoom.id, playerId);
+        if (leaveResult && !leaveResult.destroyed) {
+            emitPerPlayer(leaveResult.room, SERVER_EVENTS.ROOM_UPDATED, v => v);
+        } else if (leaveResult && leaveResult.destroyed) {
+            notifyRoomsMutated();
+        }
+    }
+    if (sameTypeRooms.length > 0) {
+        const remaining = roomManager.findRoomsByPlayerId(playerId);
+        socket.emit(SERVER_EVENTS.ACTIVE_ROOMS_INFO, remaining.map(r => viewRoomForPlayer(r, playerId)));
+    }
+}
+
 export function registerRoomHandlers(ctx, socket, playerId) {
     const {
         roomManager, playerSessions,
@@ -44,19 +65,8 @@ export function registerRoomHandlers(ctx, socket, playerId) {
             if (r !== socket.id) socket.leave(r);
         });
 
-        // 强制"一游一房"限制
-        const existingRooms = roomManager.findRoomsByPlayerId(playerId);
-        const sameTypeRoom = existingRooms.find(r => r.gameType === gameType && r.id !== roomId);
-        if (sameTypeRoom) {
-            const leaveResult = roomManager.leaveRoom(sameTypeRoom.gameType, sameTypeRoom.id, playerId);
-            if (leaveResult && !leaveResult.destroyed) {
-                emitPerPlayer(leaveResult.room, SERVER_EVENTS.ROOM_UPDATED, v => v);
-            } else if (leaveResult && leaveResult.destroyed) {
-                notifyRoomsMutated();   // 房间销毁不广播，但快照必须更新
-            }
-            const playerRooms = roomManager.findRoomsByPlayerId(playerId);
-            socket.emit(SERVER_EVENTS.ACTIVE_ROOMS_INFO, playerRooms.map(r => viewRoomForPlayer(r, playerId)));
-        }
+        // 强制"一游一房"限制 — 清除所有其它同类型房间（历史遗留可能不止一个）
+        evictFromSameTypeRooms(roomId, gameType, playerId, socket, ctx);
 
         if (!roomId) {
             const room = roomManager.createRoom(playerId, socket.id, playerName, gameType);
@@ -103,6 +113,9 @@ export function registerRoomHandlers(ctx, socket, playerId) {
         currentRooms.forEach(r => {
             if (r !== socket.id && r !== compositeRoomId) socket.leave(r);
         });
+
+        // 强制"一游一房"：REJOIN 同样需要清除其它同类型房间
+        evictFromSameTypeRooms(normalizedRoomId, gameId, playerId, socket, ctx);
 
         const room = roomManager.rejoinRoom(gameId, normalizedRoomId, playerId, socket.id);
         if (room) {

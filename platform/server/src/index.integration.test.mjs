@@ -686,3 +686,63 @@ describe('Catan: 3-player setup happy path', () => {
         expect(last.text).toContain(starterName);
     });
 });
+
+// ═════════════════════════════════════════════════════════════════════════
+// 一游一房 — player cannot occupy more than one room per game type
+// ═════════════════════════════════════════════════════════════════════════
+describe('一游一房: one room per game type enforcement', () => {
+    it('JOIN_OR_CREATE_ROOM evicts player from ALL same-type rooms, not just one', async () => {
+        const a = await connect('pA');
+
+        // Create two battle_line rooms manually by injecting directly into roomManager
+        // so we can bypass the normal handler (simulating stale state).
+        const r1 = roomManager.createRoom('pA', null, 'Alice', 'battle_line');
+        const r2 = roomManager.createRoom('pA', null, 'Alice', 'battle_line');
+        // Manually add pA to r2 as well (createRoom already puts pA in r1,
+        // joinRoom would put them in r2; simulate multi-room stale state by
+        // directly pushing into r2's player list).
+        r2.players.push({ playerId: 'pA', socketId: null, name: 'Alice', isHost: false,
+            online: false, offlineSince: null, seated: false, seatIndex: null });
+        // Verify both rooms are visible to pA
+        expect(roomManager.findRoomsByPlayerId('pA').filter(r => r.gameType === 'battle_line')).toHaveLength(2);
+
+        // Now pA joins / creates a THIRD room — the handler must clean up both stale rooms
+        const resp = await joinRoom(a, { roomId: null, playerName: 'Alice', gameType: 'battle_line' });
+        expect(resp.success).toBe(true);
+        const newRoomId = resp.room.id;
+
+        // Only the new room should remain
+        const remaining = roomManager.findRoomsByPlayerId('pA').filter(r => r.gameType === 'battle_line');
+        expect(remaining).toHaveLength(1);
+        expect(remaining[0].id).toBe(newRoomId);
+    });
+
+    it('REJOIN_ROOM evicts player from all other same-type rooms', async () => {
+        const a = await connect('pB');
+
+        // Create the real room pB will rejoin
+        const createResp = await joinRoom(a, { roomId: null, playerName: 'Bob', gameType: 'battle_line' });
+        expect(createResp.success).toBe(true);
+        const targetRoomId = createResp.room.id;
+
+        // Inject a second stale battle_line room with pB already in it
+        const stale = roomManager.createRoom('pOther', null, 'Other', 'battle_line');
+        stale.players.push({ playerId: 'pB', socketId: null, name: 'Bob', isHost: false,
+            online: false, offlineSince: null, seated: false, seatIndex: null });
+        expect(roomManager.findRoomsByPlayerId('pB').filter(r => r.gameType === 'battle_line')).toHaveLength(2);
+
+        // Simulate refresh: disconnect, reconnect, rejoin
+        a.disconnect();
+        liveClients.delete(a);
+        await new Promise(r => setTimeout(r, 50));
+
+        const b = await connect('pB');
+        b.emit('REJOIN_ROOM', { roomId: targetRoomId, gameId: 'battle_line' });
+        await waitFor(b, 'ROOM_UPDATED');
+
+        // After rejoin pB must only be in the target room
+        const remaining = roomManager.findRoomsByPlayerId('pB').filter(r => r.gameType === 'battle_line');
+        expect(remaining).toHaveLength(1);
+        expect(remaining[0].id).toBe(targetRoomId);
+    });
+});
