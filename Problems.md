@@ -12,8 +12,6 @@ This file tracks fixed issues (with the PR that closed each) and remaining work,
 
 1. **Timer not same for catan** - The timer should be same for all player, but I played a 3 player game with 2 minutes timer. The timer for player A setup phase t, Player A and player B see the t start from 2 minutes, but player C see t start from 3:30. Also, t of player A and player B has a few seconds different.
 
-2. The map in the game may overflow in y, make the map itself zoomable.
-
 ---
 
 # 🟠 High Priority — Remaining
