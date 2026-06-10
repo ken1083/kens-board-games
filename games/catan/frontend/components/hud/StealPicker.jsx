@@ -71,7 +71,7 @@ export default function StealPicker({ gameState, currentPlayerId, sendAction, on
                                     border: `2.5px solid ${p.fill}`,
                                     display: 'flex', alignItems: 'center', justifyContent: 'center',
                                     fontWeight: 800, fontSize: 14,
-                                }}>{(pl.name || '?')[0]}</div>
+                                }}>{[...(pl.name || '?')][0]}</div>
                                 <div style={{ fontSize: 12, fontWeight: 700 }}>{pl.name}</div>
                                 <div style={{ fontSize: 10, color: HUD_PALETTE.inkSoft }}>{cards} 张牌</div>
                             </button>

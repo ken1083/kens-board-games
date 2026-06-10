@@ -339,7 +339,7 @@ export default function Room() {
                                     style={{ backgroundColor: seatColor, '--tw-ring-color': seatColor }}
                                     title={seat.name}
                                 >
-                                    {seat.name?.[0]?.toUpperCase() || '?'}
+                                    {([...(seat.name || '')][0] || '?').toUpperCase()}
                                 </div>
                                 <div className="text-xs font-semibold text-neutral-900 dark:text-neutral-100 max-w-[80px] truncate" title={seat.name}>{seat.name}</div>
                                 <div className="flex gap-1 min-h-[18px]">

@@ -81,7 +81,7 @@ function WinnerHeader({ winner, wColor, onClose, handleProps, handleStyle }) {
                 background: wColor.soft, border: `3px solid ${wColor.fill}`, color: wColor.ink,
                 display: 'flex', alignItems: 'center', justifyContent: 'center',
                 fontWeight: 800, fontSize: 16, flexShrink: 0,
-            }}>{(winner?.name || '?')[0]}</div>
+            }}>{[...(winner?.name || '?')][0]}</div>
             <div>
                 <div style={{
                     fontSize: 11, letterSpacing: 0.8, textTransform: 'uppercase',

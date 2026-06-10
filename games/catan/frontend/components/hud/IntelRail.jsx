@@ -296,7 +296,7 @@ function PlayerIntelCard({ gameState, player, isCurrent, you = false, countdown 
                     fontWeight: 800, fontSize: 11,
                     flex: '0 0 auto',
                 }}>
-                    {(player.name || '?')[0]}
+                    {[...(player.name || '?')][0]}
                 </div>
                 <div style={{ flex: 1, minWidth: 0 }}>
                     <div style={{

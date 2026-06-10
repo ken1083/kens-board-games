@@ -65,7 +65,7 @@ export default function DiscardModal({ gameState, currentPlayerId, sendAction, o
                             color: pColor.ink,
                             display: 'flex', alignItems: 'center', justifyContent: 'center',
                             fontWeight: 800, fontSize: 14,
-                        }}>{(you.name || '?')[0]}</div>
+                        }}>{[...(you.name || '?')][0]}</div>
                         <div>
                             <div style={{ fontSize: 16, fontWeight: 700 }}>
                                 {you.name} · 强盗惩罚
