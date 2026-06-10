@@ -1,0 +1,36 @@
+// ─────────────────────────────────────────────────────────────────────────
+// Dev-only handlers.
+// ─────────────────────────────────────────────────────────────────────────
+
+import { CLIENT_EVENTS, SERVER_EVENTS } from '../../../../shared/events.js';
+import { createSocketBinder } from './context.js';
+
+export function registerDevHandlers(ctx, socket, playerId) {
+    const { roomManager, gameDispatcher, emitPerPlayer, armTurnTimer } = ctx;
+    const { safeOn } = createSocketBinder(ctx, socket, playerId);
+
+    // ── DEV_SEED_STATE ────────────────────────────────────────────────────
+    // Dev-only escape hatch for the debug-game tool: the host of an active
+    // room may overwrite the live gameState with a prepared snapshot so the
+    // debug session can jump to a target scenario without replaying setup.
+    //
+    // Guards (all required):
+    //   • NODE_ENV !== 'production' — disabled entirely in prod builds.
+    //   • Caller must be host of the room.
+    //   • Room must be in 'playing' status (so room.gameState already exists
+    //     and the broadcast path makes sense).
+    safeOn(CLIENT_EVENTS.DEV_SEED_STATE, ({ roomId, gameType, gameState } = {}) => {
+        if (process.env.NODE_ENV === 'production') return;
+        if (!roomId || !gameType || !gameState) return;
+        const room = roomManager.getRoom(gameType, roomId);
+        if (!room || room.status !== 'playing') return;
+        if (room.hostId !== playerId) return;
+        room.gameState = gameState;
+        gameDispatcher.refreshTurnDeadline(room.gameType, room.gameState);
+        emitPerPlayer(room, SERVER_EVENTS.GAME_STATE_UPDATED, view => ({
+            ...view.gameState,
+            roomId,
+        }));
+        armTurnTimer(room);
+    });
+}

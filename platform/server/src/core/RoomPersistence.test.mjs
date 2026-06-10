@@ -1,0 +1,158 @@
+// RoomPersistence — 房间快照的存取/恢复语义。
+// 用假的 roomManager（{ rooms: Map, gameRegistry }）+ 临时目录里的快照文件，
+// 不触碰真实的 platform/server/data/。
+
+import { describe, it, expect, beforeEach, afterEach } from 'vitest';
+import fs from 'fs';
+import os from 'os';
+import path from 'path';
+import { RoomPersistence } from './RoomPersistence.js';
+
+let tmpDir;
+let snapshotPath;
+
+const fakeManager = () => ({
+    rooms: new Map(),
+    gameRegistry: [{ id: 'battle_line' }, { id: 'catan' }],
+});
+
+const makeRoom = (over = {}) => ({
+    id: 'AAAA',
+    gameType: 'battle_line',
+    hostId: 'p1',
+    status: 'playing',
+    settings: { maxPlayers: 2, mode: 'CLASSIC' },
+    players: [
+        { playerId: 'p1', socketId: 's1', name: 'Alice', isHost: true, online: true, offlineSince: null, seated: true, seatIndex: 0 },
+        { playerId: 'p2', socketId: 's2', name: 'Bob', isHost: false, online: true, offlineSince: null, seated: true, seatIndex: 1 },
+    ],
+    gameState: { phase: 'MAIN', secretDeck: ['A', 'B'], turn: 'p1' },
+    ...over,
+});
+
+beforeEach(() => {
+    tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'room-persist-'));
+    snapshotPath = path.join(tmpDir, 'rooms.snapshot.json');
+});
+
+afterEach(() => {
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+});
+
+describe('RoomPersistence — save/load round-trip', () => {
+    it('restores rooms (incl. gameState) and marks every player offline', async () => {
+        const m1 = fakeManager();
+        m1.rooms.set('battle_line:AAAA', makeRoom());
+        const p1 = new RoomPersistence({ filePath: snapshotPath });
+        p1.attach(m1);
+        await p1.saveNow();
+
+        const m2 = fakeManager();
+        const p2 = new RoomPersistence({ filePath: snapshotPath });
+        p2.attach(m2);
+        const restored = p2.load();
+
+        expect(restored).toBe(1);
+        const room = m2.rooms.get('battle_line:AAAA');
+        expect(room.status).toBe('playing');
+        expect(room.gameState).toEqual({ phase: 'MAIN', secretDeck: ['A', 'B'], turn: 'p1' });
+        // 旧进程的 socket 全部失效 → 全员离线、socketId 清空、offlineSince 计时开始
+        for (const p of room.players) {
+            expect(p.online).toBe(false);
+            expect(p.socketId).toBeNull();
+            expect(typeof p.offlineSince).toBe('number');
+        }
+    });
+
+    it('a destroyed room disappears from the next snapshot (file mirrors memory)', async () => {
+        const m = fakeManager();
+        m.rooms.set('battle_line:AAAA', makeRoom());
+        m.rooms.set('catan:BBBB', makeRoom({ id: 'BBBB', gameType: 'catan' }));
+        const p = new RoomPersistence({ filePath: snapshotPath });
+        p.attach(m);
+        await p.saveNow();
+
+        m.rooms.delete('battle_line:AAAA');   // 房间销毁
+        await p.saveNow();
+
+        const m2 = fakeManager();
+        const p2 = new RoomPersistence({ filePath: snapshotPath });
+        p2.attach(m2);
+        expect(p2.load()).toBe(1);
+        expect(m2.rooms.has('battle_line:AAAA')).toBe(false);
+        expect(m2.rooms.has('catan:BBBB')).toBe(true);
+    });
+});
+
+describe('RoomPersistence — degraded loads never throw', () => {
+    it('no snapshot file → 0 restored', () => {
+        const p = new RoomPersistence({ filePath: snapshotPath });
+        p.attach(fakeManager());
+        expect(p.load()).toBe(0);
+    });
+
+    it('corrupt JSON → 0 restored, no throw', () => {
+        fs.writeFileSync(snapshotPath, '{ not valid json !!!', 'utf8');
+        const p = new RoomPersistence({ filePath: snapshotPath });
+        p.attach(fakeManager());
+        expect(p.load()).toBe(0);
+    });
+
+    it('version mismatch → snapshot ignored entirely', () => {
+        fs.writeFileSync(snapshotPath, JSON.stringify({ version: 999, rooms: [makeRoom()] }), 'utf8');
+        const p = new RoomPersistence({ filePath: snapshotPath });
+        p.attach(fakeManager());
+        expect(p.load()).toBe(0);
+    });
+
+    it('rooms with unknown gameType are skipped, known ones still restore', async () => {
+        const m1 = fakeManager();
+        m1.rooms.set('battle_line:AAAA', makeRoom());
+        m1.rooms.set('ghost_game:CCCC', makeRoom({ id: 'CCCC', gameType: 'ghost_game' }));
+        const p1 = new RoomPersistence({ filePath: snapshotPath });
+        p1.attach(m1);
+        await p1.saveNow();
+
+        const m2 = fakeManager();   // registry 不含 ghost_game
+        const p2 = new RoomPersistence({ filePath: snapshotPath });
+        p2.attach(m2);
+        expect(p2.load()).toBe(1);
+        expect(m2.rooms.has('ghost_game:CCCC')).toBe(false);
+    });
+});
+
+describe('RoomPersistence — disabled mode & write semantics', () => {
+    it('filePath=null disables everything (no file ever written)', async () => {
+        const m = fakeManager();
+        m.rooms.set('battle_line:AAAA', makeRoom());
+        const p = new RoomPersistence({ filePath: null });
+        p.attach(m);
+        p.scheduleSave();
+        await p.saveNow();
+        await p.stop();
+        expect(fs.existsSync(snapshotPath)).toBe(false);
+        expect(p.load()).toBe(0);
+    });
+
+    it('scheduleSave debounces: many calls within the window → one write', async () => {
+        const m = fakeManager();
+        m.rooms.set('battle_line:AAAA', makeRoom());
+        const p = new RoomPersistence({ filePath: snapshotPath, debounceMs: 30 });
+        p.attach(m);
+        for (let i = 0; i < 50; i++) p.scheduleSave();
+        expect(fs.existsSync(snapshotPath)).toBe(false);   // 窗口未到，尚未写盘
+        await new Promise(r => setTimeout(r, 120));
+        expect(fs.existsSync(snapshotPath)).toBe(true);
+        expect(fs.existsSync(`${snapshotPath}.tmp`)).toBe(false);   // 原子写完成后无残留
+    });
+
+    it('stop() flushes a pending debounced save', async () => {
+        const m = fakeManager();
+        m.rooms.set('battle_line:AAAA', makeRoom());
+        const p = new RoomPersistence({ filePath: snapshotPath, debounceMs: 60_000 });
+        p.attach(m);
+        p.scheduleSave();                  // 一小时级防抖，正常等不到
+        await p.stop();                    // 停机必须立即落盘
+        expect(fs.existsSync(snapshotPath)).toBe(true);
+    });
+});

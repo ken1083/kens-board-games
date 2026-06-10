@@ -1,0 +1,148 @@
+// ─────────────────────────────────────────────────────────────────────────
+// RoomPersistence — 房间（含 gameState）的磁盘快照，让服务器重启不丢局。
+//
+// 设计：
+//   • 单个 JSON 文件镜像整个 roomManager.rooms Map。不是日志、不是历史——
+//     房间被销毁 / 被 sweep 后，下一次快照自然不再包含它，文件不会无限增长。
+//   • 防抖保存（默认 1s）：所有状态变更最终都触发 emitPerPlayer 广播，
+//     handler context 在那里调用 scheduleSave()；高频操作合并为一次磁盘写。
+//   • 原子写入：先写 .tmp 再 rename。写到一半进程崩溃时旧快照仍完整。
+//   • 恢复语义：进程重启后所有旧 socket 都已死，恢复时把每个玩家标记为
+//     offline（socketId=null, offlineSince=now）。客户端重连会自动 REJOIN_ROOM
+//     把人"激活"回来；没人回来的房间由既有的 24h sweep 照常回收 —— 快照
+//     不引入新的生命周期规则，只是让既有规则跨进程生效。
+//   • playerSessions 不持久化：会话由 REJOIN_ROOM 在重连时重建。
+//
+// 开关：
+//   • ROOM_SNAPSHOT_PATH 显式指定路径（测试指向临时文件）；设为空串 = 禁用。
+//   • 未设置时：NODE_ENV=test 下禁用（vitest 默认 NODE_ENV=test），
+//     其它环境用默认路径 platform/server/data/rooms.snapshot.json。
+// ─────────────────────────────────────────────────────────────────────────
+
+import fs from 'fs';
+import fsp from 'fs/promises';
+import path from 'path';
+import { fileURLToPath } from 'url';
+import logger from '../utils/logger.js';
+
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+
+// 快照格式版本。引擎的 gameState 结构发生不兼容变化时手动 +1，
+// 旧快照会被整体忽略（宁可丢局，不可让引擎读到旧结构后崩溃）。
+const SNAPSHOT_VERSION = 1;
+
+export function resolveSnapshotPath() {
+    if (process.env.ROOM_SNAPSHOT_PATH !== undefined) {
+        return process.env.ROOM_SNAPSHOT_PATH || null;   // '' → 禁用
+    }
+    if (process.env.NODE_ENV === 'test') return null;     // 测试默认关闭
+    return path.resolve(__dirname, '../../data/rooms.snapshot.json');
+}
+
+export class RoomPersistence {
+    /**
+     * @param {object} opts
+     * @param {string|null} opts.filePath   null = 禁用（所有方法变 no-op）
+     * @param {number} [opts.debounceMs]    防抖窗口
+     */
+    constructor({ filePath, debounceMs = 1000 } = {}) {
+        this.filePath = filePath || null;
+        this.debounceMs = debounceMs;
+        this.enabled = !!this.filePath;
+        this.roomManager = null;
+        this._timer = null;
+        this._writeChain = Promise.resolve();   // 串行化写入，防止两次 save 交错
+    }
+
+    attach(roomManager) {
+        this.roomManager = roomManager;
+    }
+
+    /**
+     * 启动时调用：把快照读回 roomManager.rooms。
+     * 返回恢复的房间数。任何读取/解析失败都降级为"空启动"，绝不抛出。
+     */
+    load() {
+        if (!this.enabled || !this.roomManager) return 0;
+        let raw;
+        try {
+            raw = fs.readFileSync(this.filePath, 'utf8');
+        } catch {
+            return 0;   // 还没有快照（首次启动）
+        }
+        let data;
+        try {
+            data = JSON.parse(raw);
+        } catch (err) {
+            logger.warn(`[persistence] 快照损坏（JSON 解析失败），空启动: ${err.message}`);
+            return 0;
+        }
+        if (!data || data.version !== SNAPSHOT_VERSION || !Array.isArray(data.rooms)) {
+            logger.warn('[persistence] 快照版本不匹配，空启动');
+            return 0;
+        }
+
+        const now = Date.now();
+        let restored = 0;
+        for (const room of data.rooms) {
+            if (!room || typeof room.id !== 'string' || typeof room.gameType !== 'string') continue;
+            // 注册表里已不存在的游戏（被禁用/删除）→ 跳过，避免后续引擎查找崩溃。
+            if (!this.roomManager.gameRegistry.find(g => g.id === room.gameType)) {
+                logger.warn(`[persistence] 跳过房间 ${room.gameType}:${room.id} — 未知 gameType`);
+                continue;
+            }
+            // 旧进程的 socket 全部失效：全员标记离线，等客户端 REJOIN_ROOM 激活；
+            // offlineSince 从现在起算，无人认领的房间 24h 后被 sweep 回收。
+            for (const p of room.players || []) {
+                p.online = false;
+                p.socketId = null;
+                p.offlineSince = now;
+            }
+            this.roomManager.rooms.set(`${room.gameType}:${room.id}`, room);
+            restored++;
+        }
+        return restored;
+    }
+
+    /** 任何房间变更后调用（防抖）。窗口内的多次调用合并为一次写盘。 */
+    scheduleSave() {
+        if (!this.enabled) return;
+        if (this._timer) return;   // 已有待写任务
+        this._timer = setTimeout(() => {
+            this._timer = null;
+            this.saveNow().catch(err => logger.error('[persistence] 保存失败:', err));
+        }, this.debounceMs);
+        if (this._timer.unref) this._timer.unref();   // 不阻塞进程退出
+    }
+
+    /** 立即落盘（原子写：tmp + rename）。多次并发调用按序串行执行。 */
+    saveNow() {
+        if (!this.enabled || !this.roomManager) return Promise.resolve();
+        this._writeChain = this._writeChain.then(async () => {
+            const payload = JSON.stringify({
+                version: SNAPSHOT_VERSION,
+                savedAt: new Date().toISOString(),
+                rooms: [...this.roomManager.rooms.values()],
+            });
+            await fsp.mkdir(path.dirname(this.filePath), { recursive: true });
+            const tmp = `${this.filePath}.tmp`;
+            await fsp.writeFile(tmp, payload, 'utf8');
+            await fsp.rename(tmp, this.filePath);
+        });
+        return this._writeChain;
+    }
+
+    /** 优雅停机：取消待写任务并立即落盘最终状态。 */
+    async stop() {
+        if (this._timer) {
+            clearTimeout(this._timer);
+            this._timer = null;
+        }
+        if (!this.enabled) return;
+        try {
+            await this.saveNow();
+        } catch (err) {
+            logger.error('[persistence] 停机落盘失败:', err);
+        }
+    }
+}

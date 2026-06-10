@@ -466,6 +466,40 @@ describe('RoomManager — leaveRoom', () => {
         const fixed = roomManager.leaveRoom('battle_line', 'AAAA', 'p1');
         expect(fixed.destroyed).toBe(true);
     });
+
+    it('marks a seated player offline instead of removing them mid-game', () => {
+        const room = roomManager.createRoom('p1', 's1', 'Alice', 'battle_line', 'AAAA');
+        roomManager.joinRoom('AAAA', 'p2', 's2', 'Bob', 'battle_line');
+        roomManager.takeSeat('battle_line', 'AAAA', 'p1', 0);
+        roomManager.takeSeat('battle_line', 'AAAA', 'p2', 1);
+        room.status = 'playing';
+
+        const result = roomManager.leaveRoom('battle_line', 'AAAA', 'p1');
+        expect(result.destroyed).toBe(false);
+        expect(result.markedOffline).toBe(true);
+        // 玩家仍在房间里（gameState 引用保持有效），但已离线
+        const p1 = result.room.players.find(p => p.playerId === 'p1');
+        expect(p1).toBeDefined();
+        expect(p1.online).toBe(false);
+        expect(typeof p1.offlineSince).toBe('number');
+        // 仍可重连回来
+        const rejoined = roomManager.rejoinRoom('battle_line', 'AAAA', 'p1', 's1b');
+        expect(rejoined.players.find(p => p.playerId === 'p1').online).toBe(true);
+    });
+
+    it('still removes a spectator (not seated) while the game is playing', () => {
+        const room = roomManager.createRoom('p1', 's1', 'Alice', 'battle_line', 'AAAA');
+        roomManager.joinRoom('AAAA', 'p2', 's2', 'Bob', 'battle_line');
+        roomManager.joinRoom('AAAA', 'p3', 's3', 'Eve', 'battle_line');
+        roomManager.takeSeat('battle_line', 'AAAA', 'p1', 0);
+        roomManager.takeSeat('battle_line', 'AAAA', 'p2', 1);
+        room.status = 'playing';
+
+        const result = roomManager.leaveRoom('battle_line', 'AAAA', 'p3');
+        expect(result.destroyed).toBe(false);
+        expect(result.markedOffline).toBeUndefined();
+        expect(result.room.players.some(p => p.playerId === 'p3')).toBe(false);
+    });
 });
 
 // ═══════════════════════════════════════════════════════════════════════════

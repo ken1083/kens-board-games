@@ -194,6 +194,74 @@ describe('H4: malformed GAME_ACTION yields GAME_ERROR without disconnect', () =>
 });
 
 // ═════════════════════════════════════════════════════════════════════════
+// Malformed platform payloads must never crash the process (safeOn backstop
+// + type guards). Each junk emit is followed by a normal op to prove the
+// server is still alive and the socket still works.
+// ═════════════════════════════════════════════════════════════════════════
+describe('Malformed payloads on platform events do not crash the server', () => {
+    it('non-string CHAT_MESSAGE / numeric roomIds are ignored, server stays up', async () => {
+        const [a, b] = await Promise.all([connect('pA'), connect('pB')]);
+        const createResp = await joinRoom(a, { roomId: null, playerName: 'Alice', gameType: 'battle_line' });
+        const roomId = createResp.room.id;
+        await joinRoom(b, { roomId, playerName: 'Bob', gameType: 'battle_line' });
+
+        // Junk that used to throw inside handlers (.trim()/.toUpperCase() on
+        // non-strings, destructuring null payloads):
+        a.emit('CHAT_MESSAGE', 12345);
+        a.emit('CHAT_MESSAGE', { text: 'object' });
+        a.emit('REJOIN_ROOM', { roomId: 9999, gameId: 'battle_line' });
+        a.emit('REJOIN_ROOM', null);
+        a.emit('JOIN_OR_CREATE_ROOM', null);
+
+        const badRoomId = await emitAck(a, 'JOIN_OR_CREATE_ROOM', {
+            roomId: 1234, playerName: 'Alice', gameType: 'battle_line',
+        });
+        expect(badRoomId.success).toBe(false);
+
+        // Server is still alive and the original room still works.
+        const chatPromise = waitFor(b, 'NEW_CHAT_MESSAGE', 2000);
+        a.emit('CHAT_MESSAGE', 'still alive');
+        const msg = await chatPromise;
+        expect(msg.text).toBe('still alive');
+        expect(a.connected).toBe(true);
+    });
+});
+
+// ═════════════════════════════════════════════════════════════════════════
+// Mid-game LEAVE_ROOM marks the seated player offline (not removed) so the
+// running gameState never references a vanished player.
+// ═════════════════════════════════════════════════════════════════════════
+describe('LEAVE_ROOM during a running game marks the player offline', () => {
+    it('the leaver stays in room.players as offline and can rejoin', async () => {
+        const [a, b] = await Promise.all([connect('pA'), connect('pB')]);
+        const createResp = await joinRoom(a, { roomId: null, playerName: 'Alice', gameType: 'battle_line' });
+        const roomId = createResp.room.id;
+        await joinRoom(b, { roomId, playerName: 'Bob', gameType: 'battle_line' });
+        await seatAll([a, b]);
+        await Promise.all([
+            waitFor(a, 'GAME_STARTED', 3000),
+            waitFor(b, 'GAME_STARTED', 3000),
+            emitAck(a, 'START_GAME', {}),
+        ]);
+
+        const updatePromise = waitFor(b, 'ROOM_UPDATED', 2000);
+        a.emit('LEAVE_ROOM');
+        const updated = await updatePromise;
+
+        const leaver = updated.players.find(p => p.name === 'Alice');
+        expect(leaver).toBeDefined();
+        expect(leaver.online).toBe(false);
+        expect(updated.status).toBe('playing');
+
+        // The leaver can come back into the running game.
+        const rejoinPromise = waitFor(a, 'GAME_STARTED', 2000);
+        a.emit('REJOIN_ROOM', { roomId, gameId: 'battle_line' });
+        const rejoined = await rejoinPromise;
+        expect(rejoined.roomId).toBe(roomId);
+    });
+});
+
+// ═════════════════════════════════════════════════════════════════════════
 // H5 regression — JOIN_OR_CREATE_ROOM validates gameType against registry
 // ═════════════════════════════════════════════════════════════════════════
 describe('H5: JOIN_OR_CREATE_ROOM rejects unknown gameType', () => {

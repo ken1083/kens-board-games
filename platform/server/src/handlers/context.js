@@ -1,0 +1,201 @@
+// ─────────────────────────────────────────────────────────────────────────
+// Handler context — shared per-server state & helpers for all socket handlers.
+//
+// createHandlerContext() owns the session map, the turn timers and the
+// broadcast helpers; createSocketBinder() wraps socket.on with the two
+// cross-cutting concerns every handler needs:
+//
+//   safeOn        — try/catch so a malformed payload (or a handler bug) logs
+//                   and answers the callback instead of crashing the process.
+//                   Socket.io does NOT trap exceptions in event handlers.
+//   onWithSession — resolves the player's session (keyed by stable playerId)
+//                   before invoking the handler; absent session → optional
+//                   callback error / silent return.
+// ─────────────────────────────────────────────────────────────────────────
+
+import logger from '../utils/logger.js';
+import { SERVER_EVENTS } from '../../../../shared/events.js';
+
+export function createHandlerContext({ io, roomManager, gameDispatcher, onRoomsMutated = null }) {
+    // playerSessions: Map { playerId → { gameType, roomId, socketId } }
+    // Keyed by stable playerId (not ephemeral socket.id) so refresh /
+    // auto-reconnect keep the session intact. socketId is stored so the
+    // disconnect handler can tell whether a disconnecting socket is the
+    // player's CURRENT socket or a superseded one (stale-socket guard).
+    const playerSessions = new Map();
+
+    // roomKey ("gameType:roomId") → setTimeout handle (turn timer)
+    const roomTimers = new Map();
+
+    // ── Duplicate-tab takeover ────────────────────────────────────────────
+    // If a player already has a session bound to a different socket AND that
+    // socket is still connected, notify it that it is being superseded. The
+    // refresh case (old socket already disconnected) is a no-op.
+    function notifyTakeover(playerId, currentSocket) {
+        const prev = playerSessions.get(playerId);
+        if (!prev) return;
+        if (prev.socketId === currentSocket.id) return;
+        const oldSocket = io.sockets.sockets.get(prev.socketId);
+        if (oldSocket && oldSocket.connected) {
+            oldSocket.emit(SERVER_EVENTS.SESSION_TAKEOVER);
+        }
+    }
+
+    // ── Per-player view helpers (C1-C6 fix) ──────────────────────────────
+    // Strip opponents' hidden info before sending any state over the wire.
+
+    /**
+     * Return a copy of `room` whose gameState has been redacted for
+     * `viewerPlayerId`. No-op for rooms without a running game.
+     */
+    function viewRoomForPlayer(room, viewerPlayerId) {
+        if (!room || !room.gameState || room.status !== 'playing') return room;
+        return {
+            ...room,
+            gameState: gameDispatcher.getStateForPlayer(
+                room.gameType, room.gameState, viewerPlayerId
+            )
+        };
+    }
+
+    /**
+     * Emit one event to every connected player in `room`, redacting per
+     * viewer. `buildPayload(view)` receives the player-specific room view.
+     * Pass `excludeSocketId` to skip a particular socket.
+     */
+    function emitPerPlayer(room, eventName, buildPayload, excludeSocketId = null) {
+        if (!room || !Array.isArray(room.players)) return;
+        for (const player of room.players) {
+            if (!player.socketId) continue;
+            if (excludeSocketId && player.socketId === excludeSocketId) continue;
+            const view = viewRoomForPlayer(room, player.playerId);
+            io.to(player.socketId).emit(eventName, buildPayload(view));
+        }
+        // 持久化钩子：每个状态变更最终都经过这里广播 —— 这是触发房间快照
+        // 防抖保存的统一咽喉点（不广播的变更路径需手动调 notifyRoomsMutated）。
+        if (onRoomsMutated) onRoomsMutated();
+    }
+
+    /** 不经过 emitPerPlayer 的变更路径（建房回调、房间销毁）手动触发持久化。 */
+    function notifyRoomsMutated() {
+        if (onRoomsMutated) onRoomsMutated();
+    }
+
+    /** Broadcast a system chat line to everyone in a composite room. */
+    function sendSystemChat(compositeRoomId, text, extra = {}) {
+        io.to(compositeRoomId).emit(SERVER_EVENTS.NEW_CHAT_MESSAGE, {
+            sender: '系统',
+            text,
+            time: Date.now(),
+            ...extra,
+        });
+    }
+
+    // ── Turn timer (server-authoritative) ────────────────────────────────
+    // A room with a running game may carry a gameState.turnDeadline (set by
+    // the engine when the turn-limit variant is on). We arm a single
+    // setTimeout per room from that deadline; on expiry the engine
+    // auto-resolves the current phase and we re-arm from the fresh deadline.
+    // The timer keeps running through disconnects so an AFK player never
+    // stalls play.
+
+    function clearTurnTimer(roomKey) {
+        const h = roomTimers.get(roomKey);
+        if (h) { clearTimeout(h); roomTimers.delete(roomKey); }
+    }
+
+    function armTurnTimer(room) {
+        if (!room) return;
+        const roomKey = `${room.gameType}:${room.id}`;
+        clearTurnTimer(roomKey);
+        if (room.status !== 'playing') return;
+        const deadline = room.gameState?.turnDeadline;
+        if (typeof deadline !== 'number') return;
+        const delay = Math.max(0, deadline - Date.now());
+        roomTimers.set(roomKey, setTimeout(() => handleTurnTimeout(room), delay));
+    }
+
+    function handleTurnTimeout(room) {
+        const roomKey = `${room.gameType}:${room.id}`;
+        roomTimers.delete(roomKey);
+        if (!room || room.status !== 'playing' || !room.gameState) return;
+        let res;
+        try {
+            res = gameDispatcher.processTimeout(room.gameType, room.gameState, { rng: Math.random });
+        } catch (err) {
+            logger.error('turn-timeout engine threw:', err);
+            return;
+        }
+        if (res && Array.isArray(res.chatMessages)) {
+            for (const text of res.chatMessages) {
+                sendSystemChat(roomKey, text, { isSystem: true });
+            }
+        }
+        emitPerPlayer(room, SERVER_EVENTS.GAME_STATE_UPDATED, view => ({
+            ...view.gameState,
+            roomId: room.id,
+        }));
+        armTurnTimer(room);   // re-arm from the fresh turnDeadline (or stop if null)
+    }
+
+    return {
+        io,
+        roomManager,
+        gameDispatcher,
+        playerSessions,
+        roomTimers,
+        notifyTakeover,
+        viewRoomForPlayer,
+        emitPerPlayer,
+        notifyRoomsMutated,
+        sendSystemChat,
+        clearTurnTimer,
+        armTurnTimer,
+    };
+}
+
+/**
+ * Per-socket registration helpers.
+ * Every handler module registers its events through these wrappers.
+ */
+export function createSocketBinder(ctx, socket, playerId) {
+    /**
+     * socket.on with a try/catch backstop. A handler exception (e.g. a
+     * non-string payload hitting .trim()) is logged and — when the client
+     * passed an ack callback — answered with a generic failure, instead of
+     * crashing the whole Node process.
+     */
+    const safeOn = (event, handler) => {
+        socket.on(event, (...args) => {
+            try {
+                handler(...args);
+            } catch (err) {
+                logger.error(`[${event}] handler threw (playerId=${playerId}):`, err);
+                const cb = args[args.length - 1];
+                if (typeof cb === 'function') {
+                    cb({ success: false, error: '❌ 服务器处理请求时出错' });
+                }
+            }
+        });
+    };
+
+    /**
+     * safeOn + session resolution. The handler receives (session, payload,
+     * callback). Without a session: answer the callback (unless `silent`)
+     * and return.
+     */
+    const onWithSession = (event, handler, { silent = false } = {}) => {
+        safeOn(event, (payload, callback) => {
+            const session = ctx.playerSessions.get(playerId);
+            if (!session) {
+                if (!silent && typeof callback === 'function') {
+                    callback({ success: false, error: '❌ 未连接到房间' });
+                }
+                return;
+            }
+            handler(session, payload, callback);
+        });
+    };
+
+    return { safeOn, onWithSession };
+}
