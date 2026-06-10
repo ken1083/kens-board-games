@@ -26,8 +26,6 @@ This file tracks fixed issues (with the PR that closed each) and remaining work,
 
 4. **CATAN: 从 settlement 到 city 的虚影重叠问题** - road/city/settlement will show a 虚影 when player try to build it, but city 是从 settlement upgrade 而来的，which means its 虚影会重叠 with settlement 导致看不清。
 
-5. **Robber validation for catan** - In friendly robber mode, robber cannot place on a tile that next to a player with <=2 VP. Does the validation counts the player VP card?
-
 ---
 
 # 🟡 Medium Priority — Remaining
