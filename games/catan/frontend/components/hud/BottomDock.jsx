@@ -132,6 +132,18 @@ export default function BottomDock({
     const canMainPhase = isYourTurn && phase === PHASES.MAIN_PHASE;
     const canRoll = isYourTurn && phase === PHASES.TURN_START && !isRolling;
 
+    useEffect(() => {
+        const handleKeyDown = (e) => {
+            if (e.ctrlKey || e.altKey || e.metaKey) return;
+            const tag = document.activeElement?.tagName;
+            if (tag === 'INPUT' || tag === 'TEXTAREA' || document.activeElement?.contentEditable === 'true') return;
+            if (e.key.toLowerCase() === 'r' && canRoll) sendAction(ACTIONS.ROLL_DICE);
+            if (e.key.toLowerCase() === 'e' && canMainPhase) sendAction(ACTIONS.END_TURN);
+        };
+        document.addEventListener('keydown', handleKeyDown);
+        return () => document.removeEventListener('keydown', handleKeyDown);
+    }, [canRoll, canMainPhase, sendAction]);
+
     const togglePiece = (kind) => onSelectBuild?.(buildMode === kind ? null : kind);
 
     return (
