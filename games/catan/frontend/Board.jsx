@@ -102,6 +102,14 @@ export default function Board({ gameDef, initialRoomData, initialGameState, onBa
     const boardWrapperRef = useRef(null);
     const canvasRef = useRef(null);
 
+    // ── Map zoom / pan ────────────────────────────────────────────────────
+    const [mapTransform, setMapTransform] = useState({ scale: 1, x: 0, y: 0 });
+    const mapTransformRef = useRef({ scale: 1, x: 0, y: 0 });
+    mapTransformRef.current = mapTransform;
+    const mapDragRef = useRef(null);    // { startX, startY, panX, panY }
+    const mapDraggedRef = useRef(false); // true when last mousedown moved > 5 px
+    const mapPinchRef = useRef(null);   // { dist, midX, midY } for pinch zoom
+
     // Per-color refs into IntelRail player cards — used as destination anchors
     // for the flying-card animation. Stable across renders so React keeps
     // attaching to the same DOM nodes.
@@ -323,6 +331,116 @@ export default function Board({ gameDef, initialRoomData, initialGameState, onBa
     const currentPlayer = gameState.players?.[gameState.currentPlayerIndex ?? 0];
     const isYouCurrent = currentPlayer?.id === youPlayer?.id;
 
+    // ── Map zoom / pan effects ────────────────────────────────────────────
+    // Non-passive wheel listener (passive:false needed to call preventDefault).
+    useEffect(() => {
+        const el = boardWrapperRef.current;
+        if (!el) return undefined;
+        const onWheel = (e) => {
+            e.preventDefault();
+            const rect = el.getBoundingClientRect();
+            const cx = e.clientX - rect.left;
+            const cy = e.clientY - rect.top;
+            const factor = e.deltaY < 0 ? 1.1 : 0.9;
+            setMapTransform(prev => {
+                const s = Math.max(0.35, Math.min(4, prev.scale * factor));
+                const dx = (cx - prev.x) / prev.scale;
+                const dy = (cy - prev.y) / prev.scale;
+                return { scale: s, x: cx - dx * s, y: cy - dy * s };
+            });
+        };
+        el.addEventListener('wheel', onWheel, { passive: false });
+        return () => el.removeEventListener('wheel', onWheel);
+    }, []); // boardWrapperRef.current is stable
+
+    // Document-level mouse listeners for smooth drag (handles leaving the element).
+    useEffect(() => {
+        const onMove = (e) => {
+            if (!mapDragRef.current) return;
+            const dx = e.clientX - mapDragRef.current.startX;
+            const dy = e.clientY - mapDragRef.current.startY;
+            if (!mapDraggedRef.current && Math.hypot(dx, dy) > 5) mapDraggedRef.current = true;
+            if (!mapDraggedRef.current) return;
+            const { panX, panY } = mapDragRef.current;
+            setMapTransform(prev => ({ ...prev, x: panX + dx, y: panY + dy }));
+        };
+        const onUp = () => { mapDragRef.current = null; };
+        document.addEventListener('mousemove', onMove);
+        document.addEventListener('mouseup', onUp);
+        return () => {
+            document.removeEventListener('mousemove', onMove);
+            document.removeEventListener('mouseup', onUp);
+        };
+    }, []);
+
+    // Non-passive touchmove for pinch zoom and touch pan.
+    useEffect(() => {
+        const el = boardWrapperRef.current;
+        if (!el) return undefined;
+        const onTouchMove = (e) => {
+            if (e.touches.length === 2 && mapPinchRef.current) {
+                e.preventDefault();
+                const t = e.touches;
+                const newDist = Math.hypot(t[1].clientX - t[0].clientX, t[1].clientY - t[0].clientY);
+                const factor = newDist / mapPinchRef.current.dist;
+                const rect = el.getBoundingClientRect();
+                const cx = mapPinchRef.current.midX - rect.left;
+                const cy = mapPinchRef.current.midY - rect.top;
+                setMapTransform(prev => {
+                    const s = Math.max(0.35, Math.min(4, prev.scale * factor));
+                    const dx = (cx - prev.x) / prev.scale;
+                    const dy = (cy - prev.y) / prev.scale;
+                    return { scale: s, x: cx - dx * s, y: cy - dy * s };
+                });
+                mapPinchRef.current = { ...mapPinchRef.current, dist: newDist };
+            } else if (e.touches.length === 1 && mapDragRef.current) {
+                e.preventDefault();
+                const dx = e.touches[0].clientX - mapDragRef.current.startX;
+                const dy = e.touches[0].clientY - mapDragRef.current.startY;
+                mapDraggedRef.current = true;
+                const { panX, panY } = mapDragRef.current;
+                setMapTransform(prev => ({ ...prev, x: panX + dx, y: panY + dy }));
+            }
+        };
+        el.addEventListener('touchmove', onTouchMove, { passive: false });
+        return () => el.removeEventListener('touchmove', onTouchMove);
+    }, []);
+
+    const handleMapMouseDown = (e) => {
+        if (e.button !== 0 || e.defaultPrevented) return;
+        mapDraggedRef.current = false;
+        mapDragRef.current = {
+            startX: e.clientX, startY: e.clientY,
+            panX: mapTransformRef.current.x, panY: mapTransformRef.current.y,
+        };
+    };
+    // Capture-phase click intercept: if mousedown turned into a drag, swallow
+    // the synthetic click so SVG placement handlers don't fire accidentally.
+    const handleMapClickCapture = (e) => {
+        if (mapDraggedRef.current) { mapDraggedRef.current = false; e.stopPropagation(); }
+    };
+    // Double-click anywhere on the board resets zoom/pan.
+    const handleMapDoubleClick = () => setMapTransform({ scale: 1, x: 0, y: 0 });
+    const handleMapTouchStart = (e) => {
+        const t = e.touches;
+        if (t.length === 2) {
+            mapDragRef.current = null;
+            mapPinchRef.current = {
+                dist: Math.hypot(t[1].clientX - t[0].clientX, t[1].clientY - t[0].clientY),
+                midX: (t[0].clientX + t[1].clientX) / 2,
+                midY: (t[0].clientY + t[1].clientY) / 2,
+            };
+        } else if (t.length === 1) {
+            mapPinchRef.current = null;
+            mapDraggedRef.current = false;
+            mapDragRef.current = {
+                startX: t[0].clientX, startY: t[0].clientY,
+                panX: mapTransformRef.current.x, panY: mapTransformRef.current.y,
+            };
+        }
+    };
+    const handleMapTouchEnd = () => { mapDragRef.current = null; mapPinchRef.current = null; };
+
     return (
         <div
             style={{ height: '100dvh', display: 'flex', overflow: 'hidden' }}
@@ -382,12 +500,15 @@ export default function Board({ gameDef, initialRoomData, initialGameState, onBa
                     {/* [row 0, col 1] Board area */}
                     <div
                         ref={boardWrapperRef}
+                        onMouseDown={handleMapMouseDown}
+                        onClickCapture={handleMapClickCapture}
+                        onDoubleClick={handleMapDoubleClick}
+                        onTouchStart={handleMapTouchStart}
+                        onTouchEnd={handleMapTouchEnd}
                         style={{
                             gridRow: 1, gridColumn: 2,
                             position: 'relative',
                             overflow: 'hidden',
-                            display: 'flex', alignItems: 'center', justifyContent: 'center',
-                            padding: '40px 8px 8px',
                         }}
                     >
                         <TurnBanner gameState={gameState} currentPlayerId={currentPlayerId} />
@@ -425,10 +546,16 @@ export default function Board({ gameDef, initialRoomData, initialGameState, onBa
                             ].filter(Boolean)}
                         />
 
-                        {/* Fill the entire column — let preserveAspectRatio in the SVG
-                            handle aspect-fit. The SVG's viewBox is tight to content,
-                            so it scales as big as the column geometry allows. */}
-                        <div style={{ width: '100%', height: '100%' }}>
+                        {/* Zoom / pan layer — fills the full board cell.
+                            The CSS transform is applied here; all absolutely-
+                            positioned overlays (TurnBanner, banners, etc.) sit
+                            outside this div and are unaffected by zoom. */}
+                        <div style={{
+                            position: 'absolute', inset: 0,
+                            transform: `translate(${mapTransform.x}px, ${mapTransform.y}px) scale(${mapTransform.scale})`,
+                            transformOrigin: '0 0',
+                            cursor: 'grab',
+                        }}>
                             <InteractiveBoard
                                 gameState={gameState}
                                 buildMode={effectiveBuildMode}
