@@ -307,6 +307,19 @@ Event handlers live in `platform/server/src/handlers/` (roomHandlers / gameHandl
 - **Games can't have their own node_modules**: Path aliases in Vite force shared React/DOM from `platform/web/node_modules`
 - **Synthetic registry pattern in tests**: Tests inject a `TEST_REGISTRY` directly onto `roomManager.gameRegistry` rather than relying on the real `shared/game-registry.js` import — keeps test setup explicit and independent of game-list churn.
 
+## Frontend Change Workflow (MANDATORY)
+
+**When making any frontend change** (component edits, style updates, new UI features, animation changes) — invoke the `frontend-change-workflow` skill BEFORE writing any code. No exceptions, even for "small" changes.
+
+```
+Skill: frontend-change-workflow
+```
+
+The skill enforces three steps in order:
+1. `npm test` — run first, confirm backend is green
+2. Update `devScenarios.js` — cover the changed state in the affected game
+3. Plan browser verification — state which scenario + mode, then **ask the user** before running Playwright
+
 ## Testing / Verification section.\n\n## Verification Before Claiming Done
 Do not claim a UI/animation feature is complete until it has been visually verified. If browser/debug-panel verification is unavailable, explicitly state the feature is unverified and list exactly what the user should manually check.
 
