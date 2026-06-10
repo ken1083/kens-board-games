@@ -18,6 +18,11 @@ const PHASE_LABEL = {
     END_GAME:      '游戏结束',
 };
 
+const KEY_HINT = {
+    TURN_START: '(按 R 掷骰)',
+    MAIN_PHASE: '(按 E 结束回合)',
+};
+
 function setupBannerText(gameState, current, isYou) {
     const round = gameState.phase === PHASES.SETUP_ROUND_1 ? '1' : '2';
     if (isYou) {
@@ -37,9 +42,10 @@ export default function TurnBanner({ gameState, currentPlayerId }) {
                  || gameState?.phase === PHASES.SETUP_ROUND_2;
     const isYou = currentPlayerId && current.id === currentPlayerId;
 
+    const hint = KEY_HINT[gameState?.phase];
     const text = isSetup
         ? setupBannerText(gameState, current, isYou)
-        : `${current.name} (${current.color}) · ${PHASE_LABEL[gameState?.phase] || gameState?.phase || ''}`;
+        : `${current.name} (${current.color}) · ${PHASE_LABEL[gameState?.phase] || gameState?.phase || ''}${hint ? ` ${hint}` : ''}`;
 
     return (
         <div style={{
