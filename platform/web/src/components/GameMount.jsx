@@ -1,4 +1,5 @@
 import { Suspense } from 'react';
+import OfflinePlayersBanner from './game/OfflinePlayersBanner';
 
 const LoadingScreen = () => (
     <div className="min-h-screen flex items-center justify-center bg-neutral-100">
@@ -33,6 +34,9 @@ export default function GameMount({ GameComponent, gameDef, onBackToLobby, ...pr
     if (!GameComponent) return <ErrorScreen onBackToLobby={onBackToLobby} />;
     return (
         <Suspense fallback={<LoadingScreen />}>
+            {/* Platform-level: surfaces offline seated players above any game's
+                layout. Game-agnostic — no per-game wiring. */}
+            <OfflinePlayersBanner />
             <GameComponent gameDef={gameDef} onBackToLobby={onBackToLobby} {...props} />
         </Suspense>
     );
