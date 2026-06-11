@@ -277,7 +277,96 @@ export const scenarios = [
         },
     },
 
-    // ── Scenario 2: END_GAME with populated stats overlay ─────────────────
+    // ── Scenario 2: city build-mode — ghost-over-settlement overlap ───────
+    //
+    // Main phase, seat 0 (你) is current and has rolled, holds 2 settlements
+    // (upgrade targets) + 1 existing city, and can afford a city (3 麦 · 4 矿).
+    // Open 建造 → 城市 to enter city build-mode: each upgradable settlement is
+    // replaced by a clean city ghost (the underlying house is hidden), while the
+    // already-built city and opponents' settlements stay visible. Use `view`
+    // mode and click the city build option to inspect the ghost rendering.
+    {
+        id: 'city-upgrade',
+        label: '建城市 · 虚影',
+        description: '主阶段，玩家1（你）可升级 2 个村庄为城市（资源充足）。开"建造→城市"查看城市虚影是否与村庄重叠。',
+        seats: [
+            { name: '玩家1 (你)' },
+            { name: '玩家2' },
+            { name: '玩家3' },
+            { name: '玩家4' },
+        ],
+        seed: {
+            state: ({ ids }) => {
+                const [id0, id1, id2, id3] = ids;
+                const players = [
+                    {
+                        id: id0, name: '玩家1 (你)', color: PLAYER_COLOR_ORDER[0], score: 4,
+                        resources: { WOOD: 1, BRICK: 1, SHEEP: 1, WHEAT: 3, ORE: 4 },
+                        devCards: [], playedDevCards: [], knightsPlayed: 0,
+                        piecesLeft: { ROAD: 12, SETTLEMENT: 2, CITY: 3 },
+                    },
+                    {
+                        id: id1, name: '玩家2', color: PLAYER_COLOR_ORDER[1], score: 3,
+                        resources: { WOOD: 1, BRICK: 1, SHEEP: 1, WHEAT: 1, ORE: 1 },
+                        devCards: [], playedDevCards: [], knightsPlayed: 0,
+                        piecesLeft: { ROAD: 13, SETTLEMENT: 4, CITY: 4 },
+                    },
+                    {
+                        id: id2, name: '玩家3', color: PLAYER_COLOR_ORDER[2], score: 3,
+                        resources: { WOOD: 0, BRICK: 0, SHEEP: 1, WHEAT: 1, ORE: 0 },
+                        devCards: [], playedDevCards: [], knightsPlayed: 0,
+                        piecesLeft: { ROAD: 14, SETTLEMENT: 4, CITY: 4 },
+                    },
+                    {
+                        id: id3, name: '玩家4', color: PLAYER_COLOR_ORDER[3], score: 2,
+                        resources: { WOOD: 0, BRICK: 1, SHEEP: 0, WHEAT: 0, ORE: 0 },
+                        devCards: [], playedDevCards: [], knightsPlayed: 0,
+                        piecesLeft: { ROAD: 14, SETTLEMENT: 4, CITY: 4 },
+                    },
+                ];
+                return {
+                    phase: PHASES.MAIN_PHASE,
+                    phaseStack: [],
+                    currentPlayerIndex: 0,
+                    message: '主阶段 — 建造 / 交易 / 买卡 / 结束回合',
+                    map: DEFAULT_MAP,
+                    ports: DEFAULT_PORTS,
+                    settlements: [
+                        { q: 0,  r: -1, vertex: 4, color: PLAYER_COLOR_ORDER[0] },  // 你 — upgrade target
+                        { q: -2, r:  0, vertex: 0, color: PLAYER_COLOR_ORDER[0] },  // 你 — upgrade target
+                        { q: -1, r:  1, vertex: 0, color: PLAYER_COLOR_ORDER[1] },  // 对手
+                        { q: 1,  r:  1, vertex: 2, color: PLAYER_COLOR_ORDER[2] },  // 对手
+                    ],
+                    cities: [
+                        { q: -1, r:  0, vertex: 4, color: PLAYER_COLOR_ORDER[0] },  // 你 — already a city
+                    ],
+                    roads: [
+                        { q: 0,  r: -1, edge: 4, color: PLAYER_COLOR_ORDER[0] },
+                        { q: -1, r:  0, edge: 4, color: PLAYER_COLOR_ORDER[0] },
+                        { q: -2, r:  0, edge: 1, color: PLAYER_COLOR_ORDER[0] },
+                    ],
+                    robberHex: { q: 0, r: 0 },
+                    players,
+                    bank: { WOOD: 15, BRICK: 15, SHEEP: 15, WHEAT: 14, ORE: 14 },
+                    diceRoll: { d1: 4, d2: 4, total: 8, seq: 2 },
+                    devDeckRemaining: 25,
+                    turnFlags: { hasRolled: true, devCardPlayed: false },
+                    longestRoad: { holderId: null, length: 0 },
+                    largestArmy: { holderId: null, count: 0 },
+                    pendingSetupRoad: null,
+                    stats: null,
+                    endGameStats: null,
+                };
+            },
+        },
+        bots: {
+            1: { onMyTurn: 'minimal', onDiscard: 'highest' },
+            2: { onMyTurn: 'minimal', onDiscard: 'highest' },
+            3: { onMyTurn: 'minimal', onDiscard: 'highest' },
+        },
+    },
+
+    // ── Scenario 3: END_GAME with populated stats overlay ─────────────────
     {
         id: 'end-game',
         label: '终局 · 战绩',

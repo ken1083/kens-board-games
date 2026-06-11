@@ -26,7 +26,7 @@ import {
 import { Settlement, City, Road, Robber } from './Pieces.jsx';
 import { ResGlyph, TERRAIN_OF_RESOURCE } from './resources.jsx';
 import {
-    allLandVertices, allLandEdges,
+    allLandVertices, allLandEdges, vertexKey,
 } from '../../shared/hexGeometry.js';
 import {
     canPlaceSettlement, canPlaceCity, canPlaceRoad, canPlaceSetupRoad,
@@ -476,6 +476,16 @@ export default function InteractiveBoard({
         return [];
     }, [buildMode, currentPlayerColor, map, settlements, cities, roads, pendingSetupRoad]);
 
+    // In city build-mode the upgrade targets ARE the player's own settlements,
+    // so the ghost City renders on the exact vertex of the placed Settlement and
+    // the two pieces smear together (the city upgrades FROM the settlement). Hide
+    // the underlying settlement at each upgrade-target vertex so the city ghost
+    // reads cleanly on an empty spot.
+    const cityUpgradeKeys = useMemo(() => {
+        if (buildMode !== 'city') return null;
+        return new Set(validVertices.map(v => v.key));
+    }, [buildMode, validVertices]);
+
     const zoom = buildMode ? 0.92 : 1;
     const vbW = halfW * 2 * zoom;
     const vbH = halfH * 2 * zoom;
@@ -656,6 +666,9 @@ export default function InteractiveBoard({
 
             {/* settlements */}
             {settlements.map((s, i) => {
+                // In city build-mode, hide the settlement the player is about to
+                // upgrade so the city ghost isn't muddled by the house beneath it.
+                if (cityUpgradeKeys?.has(vertexKey(s.q, s.r, s.vertex))) return null;
                 const v = vertexAt(s.q, s.r, s.vertex);
                 return (
                     <g key={`stl-${i}`} transform={`translate(${v.x}, ${v.y})`}>

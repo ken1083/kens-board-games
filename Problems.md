@@ -6,6 +6,8 @@ This file tracks fixed issues (with the PR that closed each) and remaining work,
 
 # ✅ Recently Fixed
 
+- **CATAN: 城市虚影与定居点重叠** — In city build-mode the upgrade targets ARE the player's own settlements, so the ghost `City` rendered on the exact vertex of the placed `Settlement` and the two pieces smeared together. Fixed in `InteractiveBoard.jsx`: a `cityUpgradeKeys` set hides the underlying settlement at each upgrade-target vertex while city build-mode is active, so the city ghost reads cleanly on an empty spot (already-built cities and opponents' settlements stay visible). New `city-upgrade` dev scenario covers the state.
+
 ---
 
 # Critical Priority
@@ -19,10 +21,6 @@ This file tracks fixed issues (with the PR that closed each) and remaining work,
 1. **No authentication — `playerId` is client-controlled** — `useIdentity.js` generates a UUID in `localStorage` and sends it as `socket.handshake.auth.playerId`. The server trusts it (`platform/server/src/index.js`). Because `playerId` is observable in `ROOM_UPDATED` payloads, anyone in the same room can copy a peer's ID, reconnect under it, and impersonate them — including the host (with `RESTART_GAME` / `END_GAME` powers). Acceptable for trusted-friend LAN play; not acceptable for any internet exposure. **Fix:** server-issued session token per join, kept server-side, validated on every event.
 
 2. **CORS wide-open + no rate limiting** — `origin: '*'` in the Socket.io config + no chat throttle + no `GAME_ACTION` rate limit means a trivially abusable surface if the server is internet-facing. For LAN only this is fine. Before any public exposure: tighten CORS to known origins, add token-bucket throttle per socket for chat and game actions.
-
-3. **Balanced map for catan** - currently, catan token distribution is random (only make sure 6 and 8 do not side-to-side when setting is on), may lead to unbalanced resource distribution (a vertex with 8+9+5 while another with 2+12+3). A new variant will score the vertex and make sure the map is balanced.
-
-4. **CATAN: 从 settlement 到 city 的虚影重叠问题** - road/city/settlement will show a 虚影 when player try to build it, but city 是从 settlement upgrade 而来的，which means its 虚影会重叠 with settlement 导致看不清。
 
 ---
 
