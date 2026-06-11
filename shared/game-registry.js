@@ -11,6 +11,10 @@ import catanSpec from '../games/catan/gameSpec.json' with { type: 'json' };
 import { rules as catanRules } from '../games/catan/shared/rules.js';
 import { CATAN_VARIANTS } from '../games/catan/shared/variants.js';
 
+import noThanksSpec from '../games/no-thanks/gameSpec.json' with { type: 'json' };
+import { rules as noThanksRules } from '../games/no-thanks/shared/rules.js';
+import { NO_THANKS_VARIANTS } from '../games/no-thanks/shared/variants.js';
+
 export const GAME_REGISTRY = [
     {
         // 展开基础信息与参数
@@ -72,6 +76,20 @@ export const GAME_REGISTRY = [
         // Declarative variant schema — drives room-settings validation
         // (RoomManager) and the room UI's auto-rendered setting rows.
         variants: CATAN_VARIANTS,
+    },
+    {
+        ...noThanksSpec,
+        // Metadata/rules are registered now. Keep disabled until the engine and
+        // frontend exist, so the platform does not try to load missing modules.
+        enabled: true,
+
+        backend: {
+            enginePath: '../games/no-thanks/backend/engine.js'
+        },
+
+        rules: noThanksRules,
+
+        variants: NO_THANKS_VARIANTS,
     }
 ];
 

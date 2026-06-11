@@ -1,0 +1,25 @@
+{
+    "id": "no-thanks",
+    "name_ch": "不了，谢谢！",
+    "name_en": "No Thanks!",
+    "icon": "🙅🫸",
+    "description": "3-7人轻量卡牌策略游戏",
+    "version": "1.0.0",
+    "author": "Thorsten Gimmler",
+    "gamePlay": {
+        "maxPlayers": 7,
+        "minPlayers": 3,
+        "isTeamBased": false,
+        "gameModes": [
+            "CLASSIC"
+        ],
+        "defaultMode": "CLASSIC"
+    },
+    "tags": [
+        "card-game",
+        "push-your-luck",
+        "auction",
+        "turn-based",
+        "family"
+    ]
+}
