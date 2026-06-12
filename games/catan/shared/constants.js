@@ -15,7 +15,8 @@ export const TERRAINS = {
 export const MAPS = {
     CLASSIC: 'CLASSIC',         // 官方 19 格大六边形
     FOG_ISLAND: 'FOG_ISLAND',   // 31 格迷雾岛：中央 7 格初始被迷雾覆盖，其中 1 格为金矿
-    MALAYSIA: 'MALAYSIA'        // 44 格马来西亚：半岛 + 婆罗洲双陆地，两块独立不相连
+    MALAYSIA: 'MALAYSIA',       // 44 格马来西亚：半岛 + 婆罗洲双陆地，两块独立不相连
+    POND: 'POND',               // 24 格池塘：数据驱动地图，3 格数字每局随机
 };
 
 // 资源类型
