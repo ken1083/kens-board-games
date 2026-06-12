@@ -6,6 +6,8 @@ This file tracks fixed issues (with the PR that closed each) and remaining work,
 
 # ✅ Recently Fixed
 
+- **CATAN: 城市虚影与定居点重叠** — In city build-mode the upgrade targets ARE the player's own settlements, so the ghost `City` rendered on the exact vertex of the placed `Settlement` and the two pieces smeared together. Fixed in `InteractiveBoard.jsx`: a `cityUpgradeKeys` set hides the underlying settlement at each upgrade-target vertex while city build-mode is active, so the city ghost reads cleanly on an empty spot (already-built cities and opponents' settlements stay visible). New `city-upgrade` dev scenario covers the state.
+
 ---
 
 # Critical Priority

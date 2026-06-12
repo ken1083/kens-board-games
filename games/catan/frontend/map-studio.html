@@ -1,0 +1,537 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Catan · 地图工坊 Map Studio</title>
+<style>
+  :root {
+    --sea: #2e6ca6; --land: #d8c39a; --land-stroke: #8a6b3e;
+    --ghost: #6f93b5; --vtx: #f6f1e6; --vtx-sel: #ffcf3f;
+    --plank: #6e4a22; --plank-ink: #2a1808;
+    --panel: #f6f1e6; --ink: #1f1b15; --rule: #d6cdb8; --wood: #b8763e; --wood-dark: #2b2014;
+    --ok: #2a8a55; --err: #c0392b;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; font-family: system-ui, "Segoe UI", sans-serif; color: var(--ink); }
+  body { display: flex; background: #14304b; }
+  #board-wrap { flex: 1 1 auto; display: flex; align-items: center; justify-content: center; min-width: 0; }
+  svg { width: 100%; height: 100vh; display: block; border: 2px solid rgba(255,255,255,0.28); }
+  #panel { flex: 0 0 340px; background: var(--panel); border-left: 3px solid var(--wood-dark);
+           display: flex; flex-direction: column; height: 100vh; overflow: hidden; }
+  /* step tabs */
+  #steps { display: flex; border-bottom: 2px solid var(--rule); }
+  .step-tab { flex: 1 1 0; padding: 10px 4px; font-size: 12px; text-align: center; cursor: pointer;
+              background: #e7dcc4; border: none; border-right: 1px solid var(--rule); color: #6b6255; }
+  .step-tab:last-child { border-right: none; }
+  .step-tab.active { background: var(--panel); color: var(--ink); font-weight: 700; box-shadow: inset 0 -3px 0 var(--wood); }
+  .step-tab .n { display: inline-block; width: 18px; height: 18px; line-height: 18px; border-radius: 50%;
+                 background: #c9b48c; color: #fff; font-size: 11px; margin-right: 4px; }
+  .step-tab.active .n { background: var(--wood); }
+  #body { flex: 1 1 auto; overflow-y: auto; padding: 14px 16px; }
+  #body h2 { margin: 0 0 6px; font-size: 15px; }
+  #body p.hint { margin: 0 0 12px; font-size: 12px; color: #6b6255; line-height: 1.55; }
+  #status { padding: 8px 16px; font-size: 12px; min-height: 32px; background: #efe7d3;
+            border-top: 1px solid var(--rule); border-bottom: 1px solid var(--rule); display: flex; align-items: center; }
+  #status.err { color: var(--err); } #status.ok { color: var(--ok); }
+  .btn { padding: 8px 12px; border: none; border-radius: 6px; cursor: pointer; font-size: 13px; font-weight: 600; }
+  .btn.wood { background: var(--wood); color: #fff; } .btn.wood:hover { background: #a3652f; }
+  .btn.ghost { background: #ddd; color: #333; } .btn.ghost:hover { background: #ccc; }
+  .btn-row { display: flex; gap: 8px; flex-wrap: wrap; margin: 10px 0; }
+  .btn-row .btn { flex: 1 1 auto; }
+  .stat { font-size: 12px; margin: 4px 0; }
+  .stat b { font-variant-numeric: tabular-nums; }
+  table.dist { width: 100%; border-collapse: collapse; font-size: 12px; margin-top: 6px; }
+  table.dist th, table.dist td { padding: 3px 5px; text-align: left; border-bottom: 1px solid var(--rule); }
+  table.dist input { width: 48px; font-size: 12px; padding: 2px 4px; }
+  .sumline { font-size: 12px; margin-top: 8px; padding: 6px 8px; border-radius: 5px; }
+  .sumline.ok { background: #dff0e4; color: var(--ok); } .sumline.err { background: #f6dcd8; color: var(--err); }
+  .port-row { display: flex; align-items: center; gap: 6px; padding: 5px 7px; margin-bottom: 5px;
+              background: #fff; border: 1px solid var(--rule); border-radius: 6px; font-size: 12px; }
+  .port-row .idx { font-weight: 700; width: 16px; color: var(--wood); }
+  .port-row code { font-size: 11px; color: #555; flex: 1 1 auto; }
+  .port-row button { border: none; background: #e0503a; color: #fff; border-radius: 4px; cursor: pointer; padding: 2px 6px; }
+  pre.out { background: #1e1e1e; color: #d4d4d4; font-size: 11px; padding: 10px; border-radius: 6px;
+            overflow: auto; max-height: 240px; white-space: pre; }
+  /* svg classes */
+  .ghost-hex { fill: var(--ghost); fill-opacity: .12; stroke: var(--ghost); stroke-width: 1.4;
+               stroke-dasharray: 4 4; cursor: pointer; }
+  .ghost-hex:hover { fill-opacity: .35; }
+  .land-hex { fill: var(--land); stroke: var(--land-stroke); stroke-width: 2.4; stroke-linejoin: round; }
+  .land-hex.clickable { cursor: pointer; }
+  .land-hex.clickable:hover { fill: #c7ad77; }
+  .land-hex.massA { fill: #d8c39a; } .land-hex.massB { fill: #cdc59e; }
+  .hex-lbl { font-size: 11px; fill: #6b5a36; text-anchor: middle; pointer-events: none; opacity: .55; }
+  .vtx { fill: var(--vtx); stroke: #8a6b3e; stroke-width: 1.5; cursor: pointer; }
+  .vtx:hover { fill: #fff; } .vtx.sel { fill: var(--vtx-sel); stroke: #b8860b; stroke-width: 2.5; }
+  .vtx.coastal { stroke: #2a7; }
+  .port-badge { cursor: pointer; } .port-badge:hover .coin { stroke: #e0503a; stroke-width: 3; }
+</style>
+</head>
+<body>
+<div id="board-wrap"><svg id="svg" xmlns="http://www.w3.org/2000/svg"></svg></div>
+<div id="panel">
+  <div id="steps">
+    <button class="step-tab" data-step="1"><span class="n">1</span>地图</button>
+    <button class="step-tab" data-step="2"><span class="n">2</span>港口</button>
+    <button class="step-tab" data-step="3"><span class="n">3</span>分布</button>
+    <button class="step-tab" data-step="4"><span class="n">4</span>导出</button>
+  </div>
+  <div id="body"></div>
+  <div id="status">—</div>
+</div>
+
+<script type="module">
+// ─── Geometry (verbatim from theme.js / hexGeometry.js / InteractiveBoard.jsx) ──
+const SIZE = 55, HW = Math.sqrt(3) * SIZE;
+const HEX_VERTS = [[0,-SIZE],[HW/2,-SIZE/2],[HW/2,SIZE/2],[0,SIZE],[-HW/2,SIZE/2],[-HW/2,-SIZE/2]];
+const hexToPx = (q,r) => ({ x: SIZE*Math.sqrt(3)*(q + r/2), y: SIZE*3/2*r });
+const vertexAt = (q,r,i) => { const {x,y}=hexToPx(q,r); return { x:x+HEX_VERTS[i][0], y:y+HEX_VERTS[i][1] }; };
+const VHN = {0:[{dq:0,dr:-1},{dq:1,dr:-1}],1:[{dq:1,dr:-1},{dq:1,dr:0}],2:[{dq:1,dr:0},{dq:0,dr:1}],
+             3:[{dq:0,dr:1},{dq:-1,dr:1}],4:[{dq:-1,dr:1},{dq:-1,dr:0}],5:[{dq:-1,dr:0},{dq:0,dr:-1}]};
+const VRM = {0:[2,4],1:[3,5],2:[4,0],3:[5,1],4:[0,2],5:[1,3]};
+const EHN = {0:{dq:1,dr:-1},1:{dq:1,dr:0},2:{dq:0,dr:1},3:{dq:-1,dr:1},4:{dq:-1,dr:0},5:{dq:0,dr:-1}};
+function vertexKey(q,r,v){ const c=[[q,r,v]]; const ns=VHN[v],rs=VRM[v];
+  c.push([q+ns[0].dq,r+ns[0].dr,rs[0]]); c.push([q+ns[1].dq,r+ns[1].dr,rs[1]]);
+  c.sort((a,b)=>a[0]-b[0]||a[1]-b[1]||a[2]-b[2]); return `${c[0][0]},${c[0][1]},${c[0][2]}`; }
+function edgeKey(q,r,e){ const n=EHN[e]; const a=[q,r,e],b=[q+n.dq,r+n.dr,(e+3)%6];
+  const [k]=[a,b].sort((x,y)=>x[0]-y[0]||x[1]-y[1]||x[2]-y[2]); return `${k[0]},${k[1]},${k[2]}`; }
+const verticesOfEdge=(q,r,e)=>[{q,r,vertex:e},{q,r,vertex:(e+1)%6}];
+const HEX_NB=[[1,0],[1,-1],[0,-1],[-1,0],[-1,1],[0,1]];
+function portBadgePos({q,r,edge}){ const O=0.25; const c=hexToPx(q,r);
+  const a=HEX_VERTS[edge],b=HEX_VERTS[(edge+1)%6];
+  return { x:c.x+(a[0]+b[0])/2*O, y:c.y+(a[1]+b[1])/2*O }; }
+const portMooring=({q,r,edge})=>[vertexAt(q,r,edge),vertexAt(q,r,(edge+1)%6)];
+
+// ─── Candidate field (paint surface) + current-Malaysia seed ───────────────
+const FIELD_ROWS = 10, FIELD_COLS = 16;
+const candidates = [];
+for (let r = 0; r < FIELD_ROWS; r++) {
+  const q0 = -Math.floor(r/2);
+  for (let c = 0; c < FIELD_COLS; c++) candidates.push({ q: q0 + c, r });
+}
+const MAL_BITMAP = ['11010000000110','11110000001111','01111000001111','01110000011000',
+                    '00111000011100','00111001111000','00011001110000'];
+const malaysiaSeed = [];
+MAL_BITMAP.forEach((row,r)=>{ for(let col=0;col<row.length;col++) if(row[col]==='1') malaysiaSeed.push(`${col-Math.floor(r/2)},${r}`); });
+
+// ─── State ─────────────────────────────────────────────────────────────────
+const TERRAINS = ['FOREST','HILLS','PASTURE','FIELDS','MOUNTAINS','DESERT','GOLD'];
+const T_LABEL = { FOREST:'🌲森林', HILLS:'🧱丘陵', PASTURE:'🐑牧场', FIELDS:'🌾农田', MOUNTAINS:'⛰️山脉', DESERT:'🏜️沙漠', GOLD:'🪙金矿' };
+const NUMBERS = [2,3,4,5,6,8,9,10,11,12];
+const RESOURCES = ['WOOD','BRICK','SHEEP','WHEAT','ORE'];
+const R_LABEL = { WOOD:'🌲木', BRICK:'🧱砖', SHEEP:'🐑羊', WHEAT:'🌾麦', ORE:'⛰️矿' };
+
+let step = 1;
+const active = new Set();                  // "q,r"
+const ports = [];                          // { id, seaHex, vKeys:[k1,k2], ratio, resource }
+let selVtx = null, nextId = 1;
+const terrainBag = Object.fromEntries(TERRAINS.map(t=>[t,0]));
+const numberBag = Object.fromEntries(NUMBERS.map(n=>[n,0]));
+
+const svg = document.getElementById('svg');
+const bodyEl = document.getElementById('body');
+const statusEl = document.getElementById('status');
+const NS = 'http://www.w3.org/2000/svg';
+const el = (n,a={}) => { const e=document.createElementNS(NS,n); for(const[k,v]of Object.entries(a)) e.setAttribute(k,v); return e; };
+function setStatus(m, kind=''){ statusEl.textContent = m; statusEl.className = kind; }
+
+// ─── Camera (zoom / pan) ────────────────────────────────────────────────────
+// cam=null means "auto-fit on next renderBoard()"; reset it when changing steps.
+let cam = null;
+
+function fitCam() {
+  const vb = (step === 1) ? fieldViewBox() : activeViewBox();
+  cam = { x: vb.x, y: vb.y, w: vb.w, h: vb.h };
+}
+function setCamAttr() {
+  svg.setAttribute('viewBox', `${cam.x} ${cam.y} ${cam.w} ${cam.h}`);
+}
+
+// Wheel zoom — lower ZOOM_SPEED = less sensitive (browser default ≈ 0.10)
+const ZOOM_SPEED = 0.06;
+svg.addEventListener('wheel', e => {
+  e.preventDefault();
+  if (!cam) fitCam();
+  const rect = svg.getBoundingClientRect();
+  const px = (e.clientX - rect.left) / rect.width;
+  const py = (e.clientY - rect.top) / rect.height;
+  const svgX = cam.x + cam.w * px, svgY = cam.y + cam.h * py;
+  const factor = e.deltaY > 0 ? 1 + ZOOM_SPEED : 1 - ZOOM_SPEED;
+  const nw = cam.w * factor, nh = cam.h * factor;
+  cam = { x: svgX - nw * px, y: svgY - nh * py, w: nw, h: nh };
+  setCamAttr();
+}, { passive: false });
+
+// Pan — middle-click drag
+let panStart = null;
+svg.addEventListener('mousedown', e => {
+  if (e.button !== 1) return;
+  e.preventDefault();
+  if (!cam) fitCam();
+  panStart = { cx: e.clientX, cy: e.clientY, cam: { ...cam } };
+});
+window.addEventListener('mousemove', e => {
+  if (!panStart) return;
+  const rect = svg.getBoundingClientRect();
+  const dx = (e.clientX - panStart.cx) / rect.width  * panStart.cam.w;
+  const dy = (e.clientY - panStart.cy) / rect.height * panStart.cam.h;
+  cam = { ...panStart.cam, x: panStart.cam.x - dx, y: panStart.cam.y - dy };
+  setCamAttr();
+});
+window.addEventListener('mouseup', e => { if (e.button === 1) panStart = null; });
+
+// F key — re-fit view
+window.addEventListener('keydown', e => {
+  if ((e.key === 'f' || e.key === 'F') && !e.ctrlKey && !e.metaKey) { cam = null; renderBoard(); }
+});
+
+// ─── Derived geometry from the active set ──────────────────────────────────
+function derive() {
+  const land = [...active].map(s=>{ const[q,r]=s.split(',').map(Number); return {q,r}; });
+  const vertices = new Map();
+  for (const h of land) for (let v=0;v<6;v++){ const k=vertexKey(h.q,h.r,v);
+    if(!vertices.has(k)){ const p=vertexAt(h.q,h.r,v); vertices.set(k,{key:k,x:p.x,y:p.y,coastal:false}); } }
+  const edgePair = new Map(); const seen = new Set();
+  for (const h of land) for (let e=0;e<6;e++){ const ek=edgeKey(h.q,h.r,e); if(seen.has(ek))continue; seen.add(ek);
+    const [a,b]=verticesOfEdge(h.q,h.r,e);
+    const ka=vertexKey(a.q,a.r,a.vertex), kb=vertexKey(b.q,b.r,b.vertex);
+    const n=EHN[e]; const repA={q:h.q,r:h.r,edge:e}; const repB={q:h.q+n.dq,r:h.r+n.dr,edge:(e+3)%6};
+    const aL=active.has(`${repA.q},${repA.r}`), bL=active.has(`${repB.q},${repB.r}`);
+    const coastal = aL!==bL; let seaHex=null;
+    if(coastal){ seaHex=aL?repB:repA; vertices.get(ka).coastal=true; vertices.get(kb).coastal=true; }
+    edgePair.set([ka,kb].sort().join('|'), { seaHex, coastal });
+  }
+  return { land, vertices, edgePair };
+}
+function masses() {                          // flood-fill active into components
+  const seen=new Set(), comps=[];
+  for (const s of active) {
+    if (seen.has(s)) continue; seen.add(s);
+    const [sq,sr]=s.split(',').map(Number); const comp=[{q:sq,r:sr}]; const st=[[sq,sr]];
+    while(st.length){ const[q,r]=st.pop(); for(const[dq,dr]of HEX_NB){ const k=`${q+dq},${r+dr}`;
+      if(active.has(k)&&!seen.has(k)){ seen.add(k); comp.push({q:q+dq,r:r+dr}); st.push([q+dq,r+dr]); } } }
+    comps.push(comp);
+  }
+  return comps;
+}
+function massIndexByKey() {                  // "q,r" → mass index (for tinting)
+  const m = masses(); const out = new Map();
+  m.forEach((comp,i)=>comp.forEach(c=>out.set(`${c.q},${c.r}`,i)));
+  return out;
+}
+function pruneInvalidPorts() {
+  const { edgePair } = derive();
+  for (let i=ports.length-1;i>=0;i--){
+    const pk = ports[i].vKeys.slice().sort().join('|');
+    const e = edgePair.get(pk);
+    if (!e || !e.coastal) ports.splice(i,1);
+  }
+}
+
+// ─── ViewBox over the whole candidate field (stable while painting) ────────
+function fieldViewBox() {
+  let minX=Infinity,minY=Infinity,maxX=-Infinity,maxY=-Infinity;
+  for (const c of candidates){ const p=hexToPx(c.q,c.r);
+    for(const v of HEX_VERTS){ const x=p.x+v[0],y=p.y+v[1];
+      if(x<minX)minX=x; if(x>maxX)maxX=x; if(y<minY)minY=y; if(y>maxY)maxY=y; } }
+  const PAD=60; return { x:minX-PAD, y:minY-PAD, w:(maxX-minX)+PAD*2, h:(maxY-minY)+PAD*2 };
+}
+function activeViewBox() {
+  if (!active.size) return fieldViewBox();
+  let minX=Infinity,minY=Infinity,maxX=-Infinity,maxY=-Infinity;
+  for (const s of active){ const[q,r]=s.split(',').map(Number); const p=hexToPx(q,r);
+    for(const v of HEX_VERTS){ const x=p.x+v[0],y=p.y+v[1];
+      if(x<minX)minX=x; if(x>maxX)maxX=x; if(y<minY)minY=y; if(y>maxY)maxY=y; } }
+  const PAD=80; return { x:minX-PAD, y:minY-PAD, w:(maxX-minX)+PAD*2, h:(maxY-minY)+PAD*2 };
+}
+
+// ─── SVG render ────────────────────────────────────────────────────────────
+function hexPoints(x,y){ const s=SIZE;
+  return [[0,-s],[Math.sqrt(3)*s/2,-s/2],[Math.sqrt(3)*s/2,s/2],[0,s],[-Math.sqrt(3)*s/2,s/2],[-Math.sqrt(3)*s/2,-s/2]]
+    .map(p=>[p[0]+x,p[1]+y].join(',')).join(' '); }
+
+function renderBoard() {
+  svg.innerHTML='';
+  if (!cam) fitCam();
+  setCamAttr();
+  svg.appendChild(el('rect',{x:cam.x,y:cam.y,width:cam.w,height:cam.h,fill:'var(--sea)'}));
+  // viewBox border — dashed rect just inside the edge
+  const B=6;
+  svg.appendChild(el('rect',{x:cam.x+B,y:cam.y+B,width:cam.w-B*2,height:cam.h-B*2,
+    fill:'none',stroke:'rgba(255,255,255,0.22)','stroke-width':3,'stroke-dasharray':'12 8','pointer-events':'none'}));
+
+  // STEP 1 — ghost candidates (paintable)
+  if (step===1) {
+    for (const c of candidates) {
+      if (active.has(`${c.q},${c.r}`)) continue;
+      const {x,y}=hexToPx(c.q,c.r);
+      const g=el('polygon',{points:hexPoints(x,y),class:'ghost-hex'});
+      g.addEventListener('click',()=>toggleHex(c.q,c.r));
+      svg.appendChild(g);
+    }
+  }
+
+  // active land hexes (tinted by mass on steps ≥2)
+  const massIdx = (step>=2)? massIndexByKey() : null;
+  for (const s of active) {
+    const [q,r]=s.split(',').map(Number); const {x,y}=hexToPx(q,r);
+    const cls = ['land-hex'];
+    if (step===1) cls.push('clickable');
+    if (massIdx) cls.push(massIdx.get(s)===0?'massA':'massB');
+    const poly=el('polygon',{points:hexPoints(x,y),class:cls.join(' ')});
+    if (step===1) poly.addEventListener('click',()=>toggleHex(q,r));
+    svg.appendChild(poly);
+    const t=el('text',{x,y:y+4,class:'hex-lbl'}); t.textContent=`${q},${r}`; svg.appendChild(t);
+  }
+
+  // STEP 2 — ports + vertices
+  if (step===2) {
+    const { vertices } = derive();
+    for (const p of ports) {
+      const badge=portBadgePos(p.seaHex); const [v1,v2]=portMooring(p.seaHex);
+      for (const v of [v1,v2]) {
+        const ang=Math.atan2(v.y-badge.y,v.x-badge.x)*180/Math.PI;
+        const dist=Math.hypot(v.x-badge.x,v.y-badge.y);
+        const g=el('g',{transform:`translate(${badge.x},${badge.y}) rotate(${ang})`});
+        g.appendChild(el('rect',{x:0,y:-3,width:dist,height:6,fill:'var(--plank)',stroke:'var(--plank-ink)','stroke-width':1.2}));
+        svg.appendChild(g);
+      }
+      const bg=el('g',{transform:`translate(${badge.x},${badge.y})`,class:'port-badge'});
+      bg.appendChild(el('circle',{class:'coin',r:17,fill:'#f3e0b0',stroke:'#7a5a28','stroke-width':2}));
+      const t=el('text',{'text-anchor':'middle',y:5,'font-size':13,'font-weight':700,fill:'#5a4220'});
+      t.textContent = p.ratio==='2:1' ? (R_LABEL[p.resource]||'2:1') : '3:1';
+      bg.appendChild(t); bg.addEventListener('click',()=>removePort(p.id)); svg.appendChild(bg);
+    }
+    for (const v of vertices.values()) {
+      const cls=['vtx']; if(v.coastal)cls.push('coastal'); if(selVtx===v.key)cls.push('sel');
+      const dot=el('circle',{cx:v.x,cy:v.y,r:selVtx===v.key?8:6,class:cls.join(' ')});
+      dot.addEventListener('click',()=>clickVertex(v.key)); svg.appendChild(dot);
+    }
+  }
+}
+
+// ─── Step 1 · paint ────────────────────────────────────────────────────────
+function toggleHex(q,r){
+  const k=`${q},${r}`;
+  if(active.has(k)) active.delete(k); else active.add(k);
+  setStatus(`已激活 ${active.size} 格 · ${masses().length} 块陆地`);
+  renderBoard();
+  if(step===1) renderBody();   // refresh counts
+}
+
+// ─── Step 2 · ports ────────────────────────────────────────────────────────
+function clickVertex(key){
+  if(!selVtx){ selVtx=key; setStatus('已选第一个顶点，点相邻海岸顶点完成港口。'); renderBoard(); return; }
+  if(selVtx===key){ selVtx=null; setStatus('已取消选择。'); renderBoard(); return; }
+  const pk=[selVtx,key].sort().join('|');
+  const { edgePair }=derive(); const edge=edgePair.get(pk);
+  if(!edge){ selVtx=key; setStatus('两个顶点不相邻，已改选这个为第一个。','err'); renderBoard(); return; }
+  if(!edge.coastal){ setStatus('这条边在内陆，不能建港。','err'); selVtx=null; renderBoard(); return; }
+  if(ports.some(p=>p.vKeys.slice().sort().join('|')===pk)){ setStatus('这条海岸边已有港口。','err'); selVtx=null; renderBoard(); return; }
+  ports.push({ id:nextId++, seaHex:edge.seaHex, vKeys:[selVtx,key], ratio:'3:1', resource:null });
+  selVtx=null; setStatus(`已添加港口 #${ports.length}。`,'ok'); renderBoard(); renderBody();
+}
+function removePort(id){ const i=ports.findIndex(p=>p.id===id); if(i<0)return;
+  ports.splice(i,1); setStatus('已删除港口。'); renderBoard(); renderBody(); }
+
+// ─── Download helper ───────────────────────────────────────────────────────
+function download(obj, filename){
+  const blob=new Blob([JSON.stringify(obj,null,2)],{type:'application/json'});
+  const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download=filename;
+  a.click(); URL.revokeObjectURL(a.href); setStatus(`已下载 ${filename}`,'ok');
+}
+function landArray(){ return [...active].map(s=>{ const[q,r]=s.split(',').map(Number); return {q,r}; }); }
+function portArray(){ return ports.map(p=>({ q:p.seaHex.q, r:p.seaHex.r, edge:p.seaHex.edge, ratio:p.ratio, resource:p.resource })); }
+function fullDef(){
+  return { name:'custom-map', land:landArray(), masses:masses(), ports:portArray(),
+           terrainBag:{...terrainBag}, numberBag:Object.fromEntries(Object.entries(numberBag)) };
+}
+
+// ─── Import (resume) ───────────────────────────────────────────────────────
+function importDef(obj){
+  active.clear(); ports.length=0; selVtx=null;
+  for(const c of (obj.land||[])) active.add(`${c.q},${c.r}`);
+  pruneInvalidPorts();
+  const { edgePair }=derive();
+  for(const p of (obj.ports||[])){
+    // recover vKeys from the sea-hex edge
+    const [a,b]=verticesOfEdge(p.q,p.r,p.edge);
+    const ka=vertexKey(a.q,a.r,a.vertex), kb=vertexKey(b.q,b.r,b.vertex);
+    ports.push({ id:nextId++, seaHex:{q:p.q,r:p.r,edge:p.edge}, vKeys:[ka,kb], ratio:p.ratio||'3:1', resource:p.resource??null });
+  }
+  if(obj.terrainBag) for(const t of TERRAINS) terrainBag[t]=obj.terrainBag[t]??0;
+  if(obj.numberBag) for(const n of NUMBERS) numberBag[n]=obj.numberBag[n]??0;
+  setStatus('已导入地图定义。','ok'); renderBoard(); renderBody();
+}
+
+// ─── Panel body per step ───────────────────────────────────────────────────
+function btn(label,cls,fn){ const b=document.createElement('button'); b.className=`btn ${cls}`; b.textContent=label; b.onclick=fn; return b; }
+
+function renderBody(){
+  bodyEl.innerHTML='';
+  if(step===1) bodyStep1();
+  if(step===2) bodyStep2();
+  if(step===3) bodyStep3();
+  if(step===4) bodyStep4();
+}
+
+function bodyStep1(){
+  bodyEl.insertAdjacentHTML('beforeend',
+    `<h2>① 画地图</h2><p class="hint">点击虚线幽灵格 <b>激活</b> 为陆地；再点已激活的格可 <b>取消</b>。
+     不用 bitmap，直接画你要的形状。系统自动识别连通的"陆地块"（如东马/西马分离即 2 块）。</p>`);
+  const info=document.createElement('div');
+  info.innerHTML=`<div class="stat">已激活：<b>${active.size}</b> 格</div>
+                  <div class="stat">陆地块：<b>${masses().length}</b> 块（${masses().map(m=>m.length).join(' / ')}）</div>`;
+  bodyEl.appendChild(info);
+  const row1=document.createElement('div'); row1.className='btn-row';
+  row1.appendChild(btn('载入当前马来西亚','ghost',()=>{ active.clear(); for(const k of malaysiaSeed)active.add(k);
+    setStatus('已载入马来西亚 44 格。'); renderBoard(); renderBody(); }));
+  row1.appendChild(btn('全部清空','ghost',()=>{ if(!active.size||confirm('清空所有陆地？')){ active.clear(); ports.length=0;
+    setStatus('已清空。'); renderBoard(); renderBody(); } }));
+  bodyEl.appendChild(row1);
+  const row2=document.createElement('div'); row2.className='btn-row';
+  row2.appendChild(btn('⬇ 下载地图数据','wood',()=>download({ name:'custom-map', land:landArray(), masses:masses() },'map.land.json')));
+  const imp=document.createElement('label'); imp.className='btn ghost'; imp.style.flex='1 1 auto'; imp.textContent='⬆ 导入 JSON';
+  const inp=document.createElement('input'); inp.type='file'; inp.accept='.json'; inp.style.display='none';
+  inp.onchange=e=>{ const f=e.target.files[0]; if(!f)return; const rd=new FileReader();
+    rd.onload=()=>{ try{ importDef(JSON.parse(rd.result)); }catch(err){ setStatus('JSON 解析失败：'+err.message,'err'); } }; rd.readAsText(f); };
+  imp.appendChild(inp); row2.appendChild(imp); bodyEl.appendChild(row2);
+}
+
+function bodyStep2(){
+  if(!active.size){ bodyEl.innerHTML=`<h2>② 港口</h2><p class="hint">请先在第 1 步画出陆地。</p>`; return; }
+  pruneInvalidPorts();
+  bodyEl.insertAdjacentHTML('beforeend',
+    `<h2>② 选港口</h2><p class="hint">点 1 个顶点 → 再点 <b>相邻的海岸顶点</b>，即生成港口（海上浮标 + 两条木板）。
+     绿色描边=海岸顶点。点浮标或下方 ✕ 删除。端口数据以 <b>海格</b> <code>{q,r,edge}</code> 表示，朝海摆放。</p>`);
+  const list=document.createElement('div');
+  ports.forEach((p,i)=>{
+    const row=document.createElement('div'); row.className='port-row';
+    row.insertAdjacentHTML('beforeend',`<span class="idx">#${i+1}</span><code>{q:${p.seaHex.q}, r:${p.seaHex.r}, edge:${p.seaHex.edge}}</code>`);
+    const sel=document.createElement('select');
+    const opts=[['3:1','3:1 通用'],...RESOURCES.map(r=>[`2:1|${r}`,`2:1 ${R_LABEL[r]}`])];
+    for(const[val,lbl]of opts){ const o=document.createElement('option'); o.value=val; o.textContent=lbl;
+      if((p.ratio==='3:1'&&val==='3:1')||(p.ratio==='2:1'&&val===`2:1|${p.resource}`))o.selected=true; sel.appendChild(o); }
+    sel.onchange=()=>{ if(sel.value==='3:1'){p.ratio='3:1';p.resource=null;} else {p.ratio='2:1';p.resource=sel.value.split('|')[1];} renderBoard(); };
+    row.appendChild(sel);
+    const b=document.createElement('button'); b.textContent='✕'; b.onclick=()=>removePort(p.id); row.appendChild(b);
+    list.appendChild(row);
+  });
+  bodyEl.appendChild(list);
+  bodyEl.insertAdjacentHTML('beforeend',`<div class="stat" style="margin-top:8px">共 <b>${ports.length}</b> 个港口</div>`);
+  const r=document.createElement('div'); r.className='btn-row';
+  r.appendChild(btn('⬇ 下载港口数据','wood',()=>download({ ports:portArray() },'map.ports.json')));
+  bodyEl.appendChild(r);
+}
+
+function bodyStep3(){
+  if(!active.size){ bodyEl.innerHTML=`<h2>③ 分布</h2><p class="hint">请先画出陆地。</p>`; return; }
+  const total=active.size;
+  const desert=terrainBag.DESERT||0;
+  const producing=total-desert;                       // desert = only non-producing
+  bodyEl.insertAdjacentHTML('beforeend',
+    `<h2>③ 资源 / Token 分布</h2><p class="hint">设定每种地形的格数（合计须 = 激活格数 ${total}），
+     以及每个数字 token 的个数（合计须 = 产出格 = 激活 − 沙漠）。仅沙漠不产出。</p>`);
+  // terrain table
+  const tt=document.createElement('table'); tt.className='dist';
+  tt.insertAdjacentHTML('beforeend','<tr><th>地形</th><th>格数</th></tr>');
+  for(const t of TERRAINS){ const tr=document.createElement('tr');
+    tr.insertAdjacentHTML('beforeend',`<td>${T_LABEL[t]}</td>`);
+    const td=document.createElement('td'); const inp=document.createElement('input');
+    inp.type='number'; inp.min=0; inp.value=terrainBag[t];
+    inp.oninput=()=>{ terrainBag[t]=Math.max(0,parseInt(inp.value)||0); renderBody(); };
+    td.appendChild(inp); tr.appendChild(td); tt.appendChild(tr); }
+  bodyEl.appendChild(tt);
+  const tSum=TERRAINS.reduce((a,t)=>a+(terrainBag[t]||0),0);
+  const tLine=document.createElement('div'); tLine.className=`sumline ${tSum===total?'ok':'err'}`;
+  tLine.textContent=`地形合计 ${tSum} / 需要 ${total}` + (tSum===total?' ✓':' ✗');
+  bodyEl.appendChild(tLine);
+  // number table
+  const nt=document.createElement('table'); nt.className='dist'; nt.style.marginTop='14px';
+  nt.insertAdjacentHTML('beforeend','<tr><th>数字</th><th>个数</th><th>概率</th></tr>');
+  const pips={2:1,3:2,4:3,5:4,6:5,8:5,9:4,10:3,11:2,12:1};
+  for(const n of NUMBERS){ const tr=document.createElement('tr');
+    tr.insertAdjacentHTML('beforeend',`<td>${n}${n===6||n===8?' 🔴':''}</td>`);
+    const td=document.createElement('td'); const inp=document.createElement('input');
+    inp.type='number'; inp.min=0; inp.value=numberBag[n];
+    inp.oninput=()=>{ numberBag[n]=Math.max(0,parseInt(inp.value)||0); renderBody(); };
+    td.appendChild(inp); tr.appendChild(td);
+    tr.insertAdjacentHTML('beforeend',`<td>${'•'.repeat(pips[n])}</td>`); nt.appendChild(tr); }
+  bodyEl.appendChild(nt);
+  const nSum=NUMBERS.reduce((a,n)=>a+(numberBag[n]||0),0);
+  const nLine=document.createElement('div'); nLine.className=`sumline ${nSum===producing?'ok':'err'}`;
+  nLine.textContent=`Token 合计 ${nSum} / 需要 ${producing}` + (nSum===producing?' ✓':' ✗');
+  bodyEl.appendChild(nLine);
+  // helpers
+  const r=document.createElement('div'); r.className='btn-row'; r.style.marginTop='12px';
+  // Malaysia default: one concrete realization of the runtime "+2 bonus"
+  // mechanic — 40 base (8×5) + 2 bonus go to two resources (here 9× forest &
+  // hills) + 2 desert = 44. The real generator randomizes WHICH two get 9×.
+  r.appendChild(btn('马来西亚默认','ghost',()=>{
+    Object.assign(terrainBag,{FOREST:9,HILLS:9,PASTURE:8,FIELDS:8,MOUNTAINS:8,DESERT:2,GOLD:0});
+    Object.assign(numberBag,{2:4,3:4,4:5,5:4,6:4,8:4,9:4,10:5,11:4,12:4}); renderBody(); }));
+  r.appendChild(btn('清零','ghost',()=>{ for(const t of TERRAINS)terrainBag[t]=0; for(const n of NUMBERS)numberBag[n]=0; renderBody(); }));
+  bodyEl.appendChild(r);
+  const r2=document.createElement('div'); r2.className='btn-row';
+  r2.appendChild(btn('⬇ 下载分布数据','wood',()=>download({ terrainBag:{...terrainBag}, numberBag:{...numberBag} },'map.dist.json')));
+  bodyEl.appendChild(r2);
+}
+
+function bodyStep4(){
+  bodyEl.insertAdjacentHTML('beforeend',
+    `<h2>④ 导出</h2><p class="hint">下载完整地图定义（单个 JSON，含陆地 / 陆地块 / 港口 / 地形袋 / token 袋），
+     或复制可直接粘进 <code>mapGenerator.js</code> 的 JS 片段。</p>`);
+  const def=fullDef();
+  bodyEl.insertAdjacentHTML('beforeend',
+    `<div class="stat">陆地 <b>${def.land.length}</b> 格 · 陆地块 <b>${def.masses.length}</b> · 港口 <b>${def.ports.length}</b></div>`);
+  const r=document.createElement('div'); r.className='btn-row';
+  r.appendChild(btn('⬇ 下载完整定义 JSON','wood',()=>download(def,`${def.name}.mapdef.json`)));
+  bodyEl.appendChild(r);
+  // JS snippet
+  const landJs=def.land.map(c=>`    { q: ${c.q}, r: ${c.r} },`).join('\n');
+  const portJs=def.ports.map(p=>`    { q: ${p.q}, r: ${p.r}, edge: ${p.edge} },`).join('\n');
+  const terJs=TERRAINS.filter(t=>terrainBag[t]>0).map(t=>`    ...Array(${terrainBag[t]}).fill(TERRAINS.${t}),`).join('\n');
+  const numJs='[' + NUMBERS.flatMap(n=>Array(numberBag[n]).fill(n)).join(', ') + ']';
+  const snippet=
+`// ── Land coords ──
+const CUSTOM_LAND_COORDS = [
+${landJs}
+];
+
+// ── Port slots (sea-hex {q,r,edge}; ratios from a shuffled bag) ──
+const CUSTOM_PORT_SLOTS = [
+${portJs}
+];
+
+// ── Terrain bag ──
+const CUSTOM_TERRAIN_BAG = [
+${terJs}
+];
+
+// ── Number bag ──
+const CUSTOM_NUMBER_BAG = ${numJs};`;
+  const pre=document.createElement('pre'); pre.className='out'; pre.textContent=snippet; bodyEl.appendChild(pre);
+  const r2=document.createElement('div'); r2.className='btn-row';
+  r2.appendChild(btn('📋 复制 JS 片段','ghost',()=>{ navigator.clipboard.writeText(snippet); setStatus('已复制 JS 片段到剪贴板。','ok'); }));
+  bodyEl.appendChild(r2);
+}
+
+// ─── Step switching ────────────────────────────────────────────────────────
+document.querySelectorAll('.step-tab').forEach(tab=>{
+  tab.addEventListener('click',()=>{
+    step=+tab.dataset.step; selVtx=null; cam=null;
+    if(step>=2) pruneInvalidPorts();
+    document.querySelectorAll('.step-tab').forEach(t=>t.classList.toggle('active',t===tab));
+    renderBoard(); renderBody();
+  });
+});
+
+// ─── Boot — seed with current Malaysia for convenience ─────────────────────
+for(const k of malaysiaSeed) active.add(k);
+document.querySelector('.step-tab[data-step="1"]').classList.add('active');
+setStatus(`已载入马来西亚 44 格作为起点 · ${masses().length} 块陆地`);
+renderBoard(); renderBody();
+</script>
+</body>
+</html>
