@@ -539,17 +539,26 @@ function generateFromMapDef(mapDef, { redTokensNotAdjacent = true, maxAttempts =
     }
     const fixedTokens = expandBag(mapDef.numberBag).map(Number);
 
+    // Pre-flight checks — terrain bag composition is fixed, so desert count,
+    // producing count, and nFill are all constant across reshuffle attempts.
+    const desertCount = terrainList.filter(t => t === TERRAINS.DESERT).length;
+    const producingCount = land.length - desertCount;
+    const nFill = producingCount - fixedTokens.length;
+    if (nFill < 0) {
+        throw new Error(
+            `mapDef "${mapDef.name}": numberBag has ${fixedTokens.length} tokens > ${producingCount} producing tiles`,
+        );
+    }
+    if (nFill > ALL_NUMBERS.length) {
+        throw new Error(
+            `mapDef "${mapDef.name}": needs ${nFill} fill tokens but only ${ALL_NUMBERS.length} distinct numbers exist; add more to numberBag`,
+        );
+    }
+
     let map;
     for (let attempt = 0; attempt < maxAttempts; attempt++) {
         const terrains = shuffle(terrainList, rng);
         const assigned = land.map((c, i) => ({ q: c.q, r: c.r, terrain: terrains[i] }));
-        const producing = assigned.filter(h => h.terrain !== TERRAINS.DESERT);
-        const nFill = producing.length - fixedTokens.length;
-        if (nFill < 0) {
-            throw new Error(
-                `mapDef "${mapDef.name}": numberBag has ${fixedTokens.length} tokens > ${producing.length} producing tiles`,
-            );
-        }
         const fill = shuffle(ALL_NUMBERS, rng).slice(0, nFill);
         const tokens = shuffle([...fixedTokens, ...fill], rng);
         let t = 0;
