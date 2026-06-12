@@ -587,4 +587,63 @@ export const scenarios = [
             3: { onMyTurn: 'minimal', onDiscard: 'highest' },
         },
     },
+
+    // ── Scenario 6: Pond map (24 格, data-driven mapdef) ──────────────────
+    //
+    // View-only look at the 24-tile Pond board. Terrain/numbers are random
+    // placeholder (regenerated each load) from the generic mapdef generator —
+    // 20 fixed tokens + 3 random distinct fill tokens. Ports: fixed slots,
+    // shuffled types. No buildings — pure silhouette/token/port preview.
+    {
+        id: 'pond-map',
+        label: '池塘地图 · 预览',
+        description: '24 格单陆地。8 港口位置固定、种类每局随机；20 枚固定数字 + 3 枚每局随机的互不相同数字。',
+        seats: [
+            { name: '玩家1 (你)' },
+            { name: '玩家2' },
+            { name: '玩家3' },
+            { name: '玩家4' },
+        ],
+        seed: {
+            state: ({ ids }) => {
+                const { map, ports, robberHex } = generateBoard({ variant: MAPS.POND });
+                const mk = (i, score, res) => ({
+                    id: ids[i], name: `玩家${i + 1}${i === 0 ? ' (你)' : ''}`,
+                    color: PLAYER_COLOR_ORDER[i], score,
+                    resources: res, devCards: [], playedDevCards: [], knightsPlayed: 0,
+                    piecesLeft: { ROAD: 15, SETTLEMENT: 5, CITY: 4 },
+                });
+                return {
+                    phase: PHASES.MAIN_PHASE,
+                    phaseStack: [],
+                    currentPlayerIndex: 0,
+                    message: '池塘地图预览 — 地形为随机占位',
+                    map, ports, robberHex,
+                    settlements: [],
+                    cities: [],
+                    roads: [],
+                    players: [
+                        mk(0, 2, { WOOD: 1, BRICK: 1, SHEEP: 1, WHEAT: 1, ORE: 1 }),
+                        mk(1, 2, { WOOD: 1, BRICK: 1, SHEEP: 1, WHEAT: 1, ORE: 1 }),
+                        mk(2, 2, { WOOD: 1, BRICK: 1, SHEEP: 1, WHEAT: 1, ORE: 1 }),
+                        mk(3, 2, { WOOD: 1, BRICK: 1, SHEEP: 1, WHEAT: 1, ORE: 1 }),
+                    ],
+                    bank: { WOOD: 19, BRICK: 19, SHEEP: 19, WHEAT: 19, ORE: 19 },
+                    diceRoll: { d1: 3, d2: 4, total: 7, seq: 1 },
+                    devDeckRemaining: 25,
+                    turnFlags: { hasRolled: true, devCardPlayed: false },
+                    longestRoad: { holderId: null, length: 0 },
+                    largestArmy: { holderId: null, count: 0 },
+                    pendingSetupRoad: null,
+                    stats: null,
+                    endGameStats: null,
+                };
+            },
+        },
+        bots: {
+            1: { onMyTurn: 'minimal', onDiscard: 'highest' },
+            2: { onMyTurn: 'minimal', onDiscard: 'highest' },
+            3: { onMyTurn: 'minimal', onDiscard: 'highest' },
+        },
+    },
 ];
