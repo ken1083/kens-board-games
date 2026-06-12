@@ -82,12 +82,14 @@ class RoomManager {
         const initialMode = gameDef?.gamePlay?.defaultMode || 'CLASSIC';
 
         const safeName = sanitizeName(hostName) || `Player ${Math.floor(Math.random() * 99)}`;
+        const now = Date.now();
 
         const room = {
             id: roomId,
             gameType: gameType,
             hostId: hostPlayerId,
             status: 'lobby',
+            createdAt: now,             // 房间创建时刻（历史事实，重启时原样保留）
             settings: { maxPlayers: initialMaxPlayers, mode: initialMode },
             players: [
                 {
@@ -97,6 +99,8 @@ class RoomManager {
                     isHost: true,
                     online: true,
                     offlineSince: null, // H5: 用于 sweepInactiveRooms 判断
+                    firstJoinedAt: now, // 该玩家首次进入本房（历史事实）
+                    lastJoinedAt: now,  // 最近一次进入/重连（用于"最近在最上"排序）
                     seated: false,      // 新加入默认观战
                     seatIndex: null
                 }
@@ -136,6 +140,7 @@ class RoomManager {
             existingPlayer.socketId = socketId;
             existingPlayer.online = true;
             existingPlayer.offlineSince = null; // H5
+            existingPlayer.lastJoinedAt = Date.now();
             return { room, isNew: false, isRejoin: true };
         }
 
@@ -148,6 +153,7 @@ class RoomManager {
         // 服务端 hardening：清洗 + 循环去重
         const base = sanitizeName(playerName) || `Player ${Math.floor(Math.random() * 99)}`;
         const finalName = findUniqueName(base, room.players);
+        const now = Date.now();
 
         room.players.push({
             playerId,
@@ -156,6 +162,8 @@ class RoomManager {
             isHost: false,
             online: true,
             offlineSince: null, // H5
+            firstJoinedAt: now,
+            lastJoinedAt: now,
             seated: false,      // 新加入默认观战
             seatIndex: null
         });
@@ -172,6 +180,7 @@ class RoomManager {
             player.socketId = socketId;
             player.online = true;
             player.offlineSince = null; // H5
+            player.lastJoinedAt = Date.now();
             return room;
         }
         return null;
