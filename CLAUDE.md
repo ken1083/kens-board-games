@@ -301,6 +301,53 @@ Event handlers live in `platform/server/src/handlers/` (roomHandlers / gameHandl
 - `GAME_ACTION` — In-game moves
 - `ROOM_UPDATED` — Broadcast to all players in room
 
+## Running Dev in a Git Worktree (Port Isolation)
+
+多个 worktree 同时跑 `npm run dev` 会端口冲突（后端默认 3000，前端 Vite 默认 5173）。
+用 `.env.local`（gitignored）给每个 worktree 分配独立端口。
+
+### 两处需要端口配置
+
+| 进程 | 环境变量 | 默认值 | 配置文件 |
+|------|---------|--------|---------|
+| Express/Socket.io 后端 | `PORT` | 3000 | `platform/server/.env.local` |
+| Vite proxy target | `VITE_API_PORT` | 3000 | `platform/web/.env.local` |
+
+后端已在 `index.js:84` 读取 `process.env.PORT`，直接支持。Vite proxy 需要一次性代码改动：
+
+**`platform/web/vite.config.js`（改一行）：**
+```js
+// Before:
+target: 'http://localhost:3000',
+// After:
+target: `http://localhost:${process.env.VITE_API_PORT || 3000}`,
+```
+
+Vite 会自动加载 `.env.local`。后端用 nodemon，需要在 `platform/server/package.json` 的 dev script 加 `--env-file`：
+```json
+"dev": "nodemon --env-file .env.local src/start.cjs"
+```
+注意：`.env.local` 不存在时 nodemon 会报错，所以该文件必须存在（哪怕是空文件）。主 worktree 留空即可，端口保持 3000 默认。
+
+### 每个新 Worktree 的初始化步骤
+
+**在新 worktree 开始工作前执行一次：**
+
+1. 确认 `vite.config.js` proxy target 已改为读 `VITE_API_PORT`（如未改则改之）
+2. 确认 `platform/server/package.json` dev script 已加 `--env-file .env.local`（如未改则改之）
+3. 选一个未被占用的端口（如 3001、3002……避开主 worktree 的 3000）
+4. 创建 `platform/server/.env.local`：
+   ```
+   PORT=3001
+   ```
+5. 创建 `platform/web/.env.local`：
+   ```
+   VITE_API_PORT=3001
+   ```
+
+两个文件均已在 `.gitignore` 覆盖范围内（`*.local` 模式）。
+步骤 1-2 是 tracked 文件的改动，只需做一次后合入主分支，后续 worktree 不必重复。
+
 ## Known Issues & Workarounds
 
 - **Vite proxy for Socket.io**: Configured in `vite.config.js`; dev server proxies `/socket.io` to `localhost:3000`
