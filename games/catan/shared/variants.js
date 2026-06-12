@@ -28,11 +28,13 @@ export const CATAN_VARIANTS = [
         options: [
             { value: 'CLASSIC', label: '经典 (19 格)' },
             { value: 'FOG_ISLAND', label: '迷雾岛 (31 格)' },
+            { value: 'MALAYSIA', label: '马来西亚 (44 格)' },
         ],
         label: '地图',
         hint: 'Map',
         description: '经典为官方 19 格大六边形。迷雾岛为 31 格，中央 7 格初始被迷雾覆盖，'
-            + '道路触及时翻开，其中 1 格为金矿（任选 1 种资源）。',
+            + '道路触及时翻开，其中 1 格为金矿（任选 1 种资源）。'
+            + '马来西亚为 44 格双陆地（半岛 + 婆罗洲），两块陆地独立不相连（南海天堑分隔），每局随机加入 2 格加成地形（各不重复且非沙漠）。',
     },
     {
         key: 'redTokensNotAdjacent',

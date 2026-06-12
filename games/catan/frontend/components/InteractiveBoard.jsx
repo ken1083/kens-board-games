@@ -406,26 +406,32 @@ export default function InteractiveBoard({
         || null;
     const fogHexes = map.filter(h => h.terrain === TERRAINS.FOG);
 
-    // viewBox bounds — derived from the actual map + port extents so both the
-    // classic radius-2 board AND the Fog Island radius-3 layout fit snugly.
-    // The 28 px pad gives room for port badges and the cast-shadow of pieces.
-    const { halfW, halfH } = useMemo(() => {
-        let maxX = 0, maxY = 0;
+    // viewBox bounds — the ACTUAL bounding box of the map + port extents, so any
+    // layout fits snugly AND centered regardless of where its coords sit. Classic
+    // / Fog Island are centered on (0,0); Malaysia's coords are all positive, so
+    // we can't assume a symmetric box around the origin. The 28 px pad gives room
+    // for port badges and the cast-shadow of pieces.
+    const bounds = useMemo(() => {
+        let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
         const probe = (q, r) => {
             const c = hexToPx(q, r);
             for (const v of HEX_VERTS) {
-                const ax = Math.abs(c.x + v[0]);
-                const ay = Math.abs(c.y + v[1]);
-                if (ax > maxX) maxX = ax;
-                if (ay > maxY) maxY = ay;
+                const x = c.x + v[0], y = c.y + v[1];
+                if (x < minX) minX = x;
+                if (x > maxX) maxX = x;
+                if (y < minY) minY = y;
+                if (y > maxY) maxY = y;
             }
         };
         for (const h of map) probe(h.q, h.r);
         for (const p of ports) probe(p.q, p.r);
-        // Fall back to the classic bounds when map/ports are empty (e.g. during
-        // the very first render before initialGameState resolves).
-        if (maxX === 0) return { halfW: HW * 3.25, halfH: SIZE * 5.15 };
-        return { halfW: maxX + 28, halfH: maxY + 28 };
+        const PAD = 40;   // room for port badges + build-mode placement highlights
+        // Fall back to classic-ish bounds when map/ports are empty (e.g. the very
+        // first render before initialGameState resolves).
+        if (!Number.isFinite(minX)) {
+            return { x: -HW * 3.25, y: -SIZE * 5.15, w: HW * 6.5, h: SIZE * 10.3 };
+        }
+        return { x: minX - PAD, y: minY - PAD, w: (maxX - minX) + PAD * 2, h: (maxY - minY) + PAD * 2 };
     }, [map, ports]);
 
     // For placement-rule lookups, build a normalized state slice.
@@ -486,9 +492,17 @@ export default function InteractiveBoard({
         return new Set(validVertices.map(v => v.key));
     }, [buildMode, validVertices]);
 
-    const zoom = buildMode ? 0.92 : 1;
-    const vbW = halfW * 2 * zoom;
-    const vbH = halfH * 2 * zoom;
+    // Build/setup mode draws placement highlights (haloed vertex/edge frames)
+    // that extend beyond the tiles, so widen the viewBox a touch to keep the
+    // outermost tiles + their frames from clipping. (The old code zoomed IN
+    // here, which clipped once the viewBox became a tight bounding box.)
+    const margin = buildMode ? 1.06 : 1;
+    const cx = bounds.x + bounds.w / 2;
+    const cy = bounds.y + bounds.h / 2;
+    const vbW = bounds.w * margin;
+    const vbH = bounds.h * margin;
+    const vbX = cx - vbW / 2;
+    const vbY = cy - vbH / 2;
     const tintFill = (PLAYER_COLORS[currentPlayerColor] || PLAYER_COLORS.red).fill;
 
     // Which placement hit-target the pointer is currently over. Keyed
@@ -498,7 +512,7 @@ export default function InteractiveBoard({
 
     return (
         <svg
-            viewBox={`${-vbW / 2} ${-vbH / 2} ${vbW} ${vbH}`}
+            viewBox={`${vbX} ${vbY} ${vbW} ${vbH}`}
             preserveAspectRatio="xMidYMid meet"
             style={{
                 width: '100%', height: '100%', display: 'block',

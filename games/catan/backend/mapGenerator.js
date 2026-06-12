@@ -56,6 +56,28 @@ const FOG_INNER_COORDS = [
 ];
 const FOG_INNER_KEYS = new Set(FOG_INNER_COORDS.map(c => `${c.q},${c.r}`));
 
+// ─── Malaysia land slots (44 tiles, hand-authored bitmap) ─────────────────
+// Offset grid rows (1 = land). Converted to axial via q = col − ⌊row/2⌋,
+// r = row, so the engine's hexToPx reproduces the drawn silhouette: a thin
+// western "Peninsular" mass and an eastern "Borneo" blob, separated by the
+// South China Sea. The two masses are intentionally UNCONNECTED — no bridge —
+// so each is its own self-contained play area.
+const MALAYSIA_BITMAP = [
+    '11010000000110',
+    '11110000001111',
+    '01111000001111',
+    '01110000011000',
+    '00111000011100',
+    '00111001111000',
+    '00011001110000',
+];
+const MALAYSIA_LAND_COORDS = [];
+MALAYSIA_BITMAP.forEach((row, r) => {
+    for (let col = 0; col < row.length; col++) {
+        if (row[col] === '1') MALAYSIA_LAND_COORDS.push({ q: col - Math.floor(r / 2), r });
+    }
+});
+
 // ─── Port slots (9 fixed positions on the outer sea ring) ────────────────
 
 // Official Catan port positions: 9 ports on the outer sea ring (radius 3),
@@ -150,8 +172,79 @@ const FOG_ISLAND_NUMBER_BAG = [
     12, 12,
 ];
 
+// Malaysia terrain + token distributions.
+//
+// 44 tiles = 40 base resources (8× each of 5) + 2 runtime bonus resources + 2
+// deserts. The 2 deserts are placed ONE PER LAND MASS (see generateMalaysia),
+// so neither Peninsular nor Borneo can end up with both. The 2 bonus tiles are
+// two non-desert, non-duplicate terrains picked by shuffling the 5-item pool —
+// so each game two resource types appear 9× and three appear 8×, the pair
+// rotating per game for minor asymmetry without imbalance.
+const MALAYSIA_RESOURCE_BASE = [
+    ...Array(8).fill(TERRAINS.FOREST),
+    ...Array(8).fill(TERRAINS.PASTURE),
+    ...Array(8).fill(TERRAINS.FIELDS),
+    ...Array(8).fill(TERRAINS.HILLS),
+    ...Array(8).fill(TERRAINS.MOUNTAINS),
+];
+
+// Shuffled each generation; first two items become the bonus pair (guaranteed
+// unique and non-desert because the pool only contains the 5 resource types).
+const MALAYSIA_BONUS_TERRAIN_POOL = [
+    TERRAINS.FOREST, TERRAINS.PASTURE, TERRAINS.FIELDS,
+    TERRAINS.HILLS, TERRAINS.MOUNTAINS,
+];
+
+// 42 tokens for 42 producing tiles (44 − 2 desert).
+// 2 and 12 boosted to 4× (normally very rare on Classic) so large-board rare
+// rolls remain relevant. 4 and 10 get 5× as a mid-high sweet spot. 6 and 8
+// stay at 4× (same as other numbers) to reduce single-hex dominance.
+const MALAYSIA_NUMBER_BAG = [
+    2, 2, 2, 2,
+    3, 3, 3, 3,
+    4, 4, 4, 4, 4,
+    5, 5, 5, 5,
+    6, 6, 6, 6,
+    8, 8, 8, 8,
+    9, 9, 9, 9,
+    10, 10, 10, 10, 10,
+    11, 11, 11, 11,
+    12, 12, 12, 12,
+];
+
 const PORT_BAG = [
     { ratio: '3:1', resource: null },
+    { ratio: '3:1', resource: null },
+    { ratio: '3:1', resource: null },
+    { ratio: '3:1', resource: null },
+    { ratio: '2:1', resource: RESOURCES.WOOD },
+    { ratio: '2:1', resource: RESOURCES.BRICK },
+    { ratio: '2:1', resource: RESOURCES.SHEEP },
+    { ratio: '2:1', resource: RESOURCES.WHEAT },
+    { ratio: '2:1', resource: RESOURCES.ORE },
+];
+
+// ─── Malaysia ports (8 slots, hand-authored in port-editor.html) ──────────
+// Each slot is a SEA-hex edge `{ q, r, edge }` facing the coast — its two
+// vertices (edge, edge+1) are the dock moorings, same encoding as the other
+// maps. 4 on Peninsular, 4 on Borneo. The two masses are separate, so the
+// bag (below) is shuffled across all 8 slots globally — a given mass gets a
+// random 4 of them.
+const MALAYSIA_PORT_SLOTS = [
+    { q: 3, r: 3, edge: 4 },     // 半岛
+    { q: 6, r: 4, edge: 2 },     // 半岛
+    { q: 7, r: 6, edge: 5 },     // 半岛
+    { q: 2, r: 0, edge: 3 },     // 半岛
+    { q: 13, r: 0, edge: 3 },    // 婆罗洲
+    { q: 10, r: 3, edge: 5 },    // 婆罗洲
+    { q: 0, r: 7, edge: 0 },     // 婆罗洲
+    { q: -1, r: 4, edge: 0 },    // 婆罗洲
+];
+
+// Malaysia port bag: 3 generic 3:1 + one 2:1 per resource = 8 (matches the 8
+// slots 1:1, shuffled). Every game has exactly one 2:1 of each resource and
+// three 3:1 — only WHICH slot gets which is random.
+const MALAYSIA_PORT_BAG = [
     { ratio: '3:1', resource: null },
     { ratio: '3:1', resource: null },
     { ratio: '3:1', resource: null },
@@ -210,6 +303,39 @@ function redTokensValid(hexes) {
     }
     return true;
 }
+
+/**
+ * Flood-fill land coords into connected components via hex adjacency.
+ * Malaysia returns exactly 2: Peninsular and Borneo.
+ */
+function landComponents(coords) {
+    const inSet = new Set(coords.map(c => `${c.q},${c.r}`));
+    const seen = new Set();
+    const comps = [];
+    for (const start of coords) {
+        const sk = `${start.q},${start.r}`;
+        if (seen.has(sk)) continue;
+        seen.add(sk);
+        const comp = [{ q: start.q, r: start.r }];
+        const stack = [start];
+        while (stack.length) {
+            const cur = stack.pop();
+            for (const nb of hexNeighbors(cur.q, cur.r)) {
+                const nk = `${nb.q},${nb.r}`;
+                if (inSet.has(nk) && !seen.has(nk)) {
+                    seen.add(nk);
+                    comp.push({ q: nb.q, r: nb.r });
+                    stack.push(nb);
+                }
+            }
+        }
+        comps.push(comp);
+    }
+    return comps;
+}
+
+// Precomputed once: [Peninsular coords, Borneo coords] — the 2 separate masses.
+const MALAYSIA_MASSES = landComponents(MALAYSIA_LAND_COORDS);
 
 // ─── Classic generator ──────────────────────────────────────────────────
 
@@ -326,6 +452,56 @@ function generateFogIsland({ redTokensNotAdjacent, maxAttempts, rng }) {
     return { map, ports, robberHex };
 }
 
+// ─── Malaysia generator ──────────────────────────────────────────────────
+
+function generateMalaysia({ redTokensNotAdjacent, maxAttempts, rng }) {
+    // Choose 2 non-desert, non-duplicate bonus terrains → 40 base + 2 = 42 resources.
+    const bonus = shuffle(MALAYSIA_BONUS_TERRAIN_POOL, rng).slice(0, 2);
+
+    let map;
+    for (let attempt = 0; attempt < maxAttempts; attempt++) {
+        const resources = shuffle([...MALAYSIA_RESOURCE_BASE, ...bonus], rng);
+
+        // Assign terrain per mass: each mass gets (size − 1) resources + exactly
+        // 1 desert, so neither Peninsular nor Borneo can hold both deserts.
+        const terrainByKey = new Map();
+        let cursor = 0;
+        for (const mass of MALAYSIA_MASSES) {
+            const take = mass.length - 1;
+            const massTerrains = shuffle(
+                [...resources.slice(cursor, cursor + take), TERRAINS.DESERT],
+                rng,
+            );
+            cursor += take;
+            mass.forEach((c, i) => terrainByKey.set(`${c.q},${c.r}`, massTerrains[i]));
+        }
+
+        const tokens = shuffle(MALAYSIA_NUMBER_BAG, rng);
+        map = MALAYSIA_LAND_COORDS.map(c => {
+            const terrain = terrainByKey.get(`${c.q},${c.r}`);
+            const number = terrain === TERRAINS.DESERT ? null : tokens.pop();
+            return { q: c.q, r: c.r, terrain, number };
+        });
+        if (!redTokensNotAdjacent || redTokensValid(map)) break;
+    }
+
+    // Peninsular and Borneo are two SEPARATE land masses with no connection —
+    // there is no bridge. Players build within whichever mass they reach.
+
+    // 8 fixed port slots, bag shuffled across them 1:1.
+    const portKinds = shuffle(MALAYSIA_PORT_BAG, rng);
+    const ports = MALAYSIA_PORT_SLOTS.map((slot, i) => ({
+        ...slot,
+        ratio: portKinds[i].ratio,
+        resource: portKinds[i].resource,
+    }));
+
+    const desert = map.find(h => h.terrain === TERRAINS.DESERT);
+    const robberHex = desert ? { q: desert.q, r: desert.r } : { q: 0, r: 0 };
+
+    return { map, ports, robberHex };
+}
+
 // ─── Main entrypoint ─────────────────────────────────────────────────────
 
 /**
@@ -347,6 +523,9 @@ export function generateBoard({
     if (variant === MAPS.FOG_ISLAND) {
         return generateFogIsland({ redTokensNotAdjacent, maxAttempts, rng });
     }
+    if (variant === MAPS.MALAYSIA) {
+        return generateMalaysia({ redTokensNotAdjacent, maxAttempts, rng });
+    }
     return generateClassic({ redTokensNotAdjacent, maxAttempts, rng });
 }
 
@@ -356,4 +535,6 @@ export {
     FOG_ISLAND_LAND_COORDS,
     FOG_INNER_COORDS,
     FOG_INNER_KEYS,
+    MALAYSIA_LAND_COORDS,
+    MALAYSIA_MASSES,
 };

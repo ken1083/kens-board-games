@@ -13,7 +13,8 @@ import {
     canPlaceSettlement, canPlaceSetupRoad, canPlaceRoad,
 } from '../shared/placementRules.js';
 import { allLandVertices, allLandEdges } from '../shared/hexGeometry.js';
-import { TERRAINS, PHASES, DEV_CARDS } from '../shared/constants.js';
+import { TERRAINS, PHASES, DEV_CARDS, MAPS } from '../shared/constants.js';
+import { generateBoard } from '../backend/mapGenerator.js';
 import { PLAYER_COLOR_ORDER } from './components/theme.js';
 
 // ─── Helpers (internal) ──────────────────────────────────────────────────
@@ -516,6 +517,72 @@ export const scenarios = [
         },
         bots: {
             1: { onMyTurn: 'minimal', onTradeOffer: 'accept', onDiscard: 'highest' },
+            2: { onMyTurn: 'minimal', onDiscard: 'highest' },
+            3: { onMyTurn: 'minimal', onDiscard: 'highest' },
+        },
+    },
+
+    // ── Scenario 5: Malaysia map (44 格, placeholder tiles) ───────────────
+    //
+    // View-only look at the 44-tile Malaysia board: peninsula + Borneo as two
+    // SEPARATE, unconnected land masses (no bridge). Terrain/numbers are RANDOM
+    // placeholder (regenerated each load) — tuned later.
+    {
+        id: 'malaysia-map',
+        label: '马来西亚地图 · 预览',
+        description: '44 格双陆地（半岛+婆罗洲），两块互不连通、各自独立。8格×5地形+2沙漠+2随机加成地形（不重复不为沙漠）共44格，42枚数字token。',
+        seats: [
+            { name: '玩家1 (你)' },
+            { name: '玩家2' },
+            { name: '玩家3' },
+            { name: '玩家4' },
+        ],
+        seed: {
+            state: ({ ids }) => {
+                const { map, ports, robberHex } = generateBoard({ variant: MAPS.MALAYSIA });
+                const mk = (i, score, res) => ({
+                    id: ids[i], name: `玩家${i + 1}${i === 0 ? ' (你)' : ''}`,
+                    color: PLAYER_COLOR_ORDER[i], score,
+                    resources: res, devCards: [], playedDevCards: [], knightsPlayed: 0,
+                    piecesLeft: { ROAD: 12, SETTLEMENT: 3, CITY: 4 },
+                });
+                return {
+                    phase: PHASES.MAIN_PHASE,
+                    phaseStack: [],
+                    currentPlayerIndex: 0,
+                    message: '马来西亚地图预览 — 地形为随机占位',
+                    map, ports, robberHex,
+                    settlements: [
+                        { q: 1, r: 6, vertex: 2, color: PLAYER_COLOR_ORDER[0] },  // 半岛
+                        { q: 2, r: 2, vertex: 0, color: PLAYER_COLOR_ORDER[2] },  // 半岛
+                        { q: 11, r: 1, vertex: 0, color: PLAYER_COLOR_ORDER[1] }, // 婆罗洲
+                        { q: 9, r: 4, vertex: 0, color: PLAYER_COLOR_ORDER[3] },  // 婆罗洲
+                    ],
+                    cities: [],
+                    roads: [
+                        { q: 2, r: 2, edge: 1, color: PLAYER_COLOR_ORDER[2] },    // 半岛内部路
+                        { q: 11, r: 1, edge: 1, color: PLAYER_COLOR_ORDER[1] },   // 婆罗洲内部路
+                    ],
+                    players: [
+                        mk(0, 3, { WOOD: 2, BRICK: 2, SHEEP: 1, WHEAT: 2, ORE: 1 }),
+                        mk(1, 2, { WOOD: 1, BRICK: 1, SHEEP: 1, WHEAT: 1, ORE: 1 }),
+                        mk(2, 2, { WOOD: 1, BRICK: 0, SHEEP: 1, WHEAT: 1, ORE: 0 }),
+                        mk(3, 1, { WOOD: 0, BRICK: 1, SHEEP: 0, WHEAT: 0, ORE: 1 }),
+                    ],
+                    bank: { WOOD: 19, BRICK: 19, SHEEP: 19, WHEAT: 19, ORE: 19 },
+                    diceRoll: { d1: 3, d2: 4, total: 7, seq: 1 },
+                    devDeckRemaining: 25,
+                    turnFlags: { hasRolled: true, devCardPlayed: false },
+                    longestRoad: { holderId: null, length: 0 },
+                    largestArmy: { holderId: null, count: 0 },
+                    pendingSetupRoad: null,
+                    stats: null,
+                    endGameStats: null,
+                };
+            },
+        },
+        bots: {
+            1: { onMyTurn: 'minimal', onDiscard: 'highest' },
             2: { onMyTurn: 'minimal', onDiscard: 'highest' },
             3: { onMyTurn: 'minimal', onDiscard: 'highest' },
         },
