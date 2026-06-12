@@ -91,12 +91,18 @@ export class RoomPersistence {
                 logger.warn(`[persistence] 跳过房间 ${room.gameType}:${room.id} — 未知 gameType`);
                 continue;
             }
+            // createdAt 是历史事实，原样保留；老快照（无该字段）回填为 now，
+            // 这样新增时间戳字段无需 +SNAPSHOT_VERSION（字段是增量、向后兼容）。
+            if (typeof room.createdAt !== 'number') room.createdAt = now;
             // 旧进程的 socket 全部失效：全员标记离线，等客户端 REJOIN_ROOM 激活；
             // offlineSince 从现在起算，无人认领的房间 24h 后被 sweep 回收。
+            // firstJoinedAt/lastJoinedAt 同为历史事实，保留；缺失则回填 now。
             for (const p of room.players || []) {
                 p.online = false;
                 p.socketId = null;
                 p.offlineSince = now;
+                if (typeof p.firstJoinedAt !== 'number') p.firstJoinedAt = now;
+                if (typeof p.lastJoinedAt !== 'number') p.lastJoinedAt = now;
             }
             this.roomManager.rooms.set(`${room.gameType}:${room.id}`, room);
             restored++;
