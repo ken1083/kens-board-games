@@ -579,6 +579,12 @@ export default function InteractiveBoard({
                 whole HUD (intel rail / board / bank / dock) sits on one
                 unbroken background. */}
 
+            {/* ViewBox boundary — dashed outline at the viewBox edge so you
+                can see exactly where the content area clips. */}
+            {/* <rect x={vbX} y={vbY} width={vbW} height={vbH}
+                fill="none" stroke="rgba(255,255,255,0.20)" strokeWidth={3}
+                strokeDasharray="12 8" pointerEvents="none" /> */}
+
             {/* wood plank under the island */}
             <g filter="url(#island-shadow)">
                 {map.map(h => {

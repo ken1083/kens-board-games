@@ -16,7 +16,7 @@
   html, body { margin: 0; height: 100%; font-family: system-ui, "Segoe UI", sans-serif; color: var(--ink); }
   body { display: flex; background: #14304b; }
   #board-wrap { flex: 1 1 auto; display: flex; align-items: center; justify-content: center; min-width: 0; }
-  svg { width: 100%; height: 100vh; display: block; }
+  svg { width: 100%; height: 100vh; display: block; border: 2px solid rgba(255,255,255,0.28); }
   #panel { flex: 0 0 340px; background: var(--panel); border-left: 3px solid var(--wood-dark);
            display: flex; flex-direction: column; height: 100vh; overflow: hidden; }
   /* step tabs */
@@ -136,6 +136,56 @@ const NS = 'http://www.w3.org/2000/svg';
 const el = (n,a={}) => { const e=document.createElementNS(NS,n); for(const[k,v]of Object.entries(a)) e.setAttribute(k,v); return e; };
 function setStatus(m, kind=''){ statusEl.textContent = m; statusEl.className = kind; }
 
+// ─── Camera (zoom / pan) ────────────────────────────────────────────────────
+// cam=null means "auto-fit on next renderBoard()"; reset it when changing steps.
+let cam = null;
+
+function fitCam() {
+  const vb = (step === 1) ? fieldViewBox() : activeViewBox();
+  cam = { x: vb.x, y: vb.y, w: vb.w, h: vb.h };
+}
+function setCamAttr() {
+  svg.setAttribute('viewBox', `${cam.x} ${cam.y} ${cam.w} ${cam.h}`);
+}
+
+// Wheel zoom — lower ZOOM_SPEED = less sensitive (browser default ≈ 0.10)
+const ZOOM_SPEED = 0.06;
+svg.addEventListener('wheel', e => {
+  e.preventDefault();
+  if (!cam) fitCam();
+  const rect = svg.getBoundingClientRect();
+  const px = (e.clientX - rect.left) / rect.width;
+  const py = (e.clientY - rect.top) / rect.height;
+  const svgX = cam.x + cam.w * px, svgY = cam.y + cam.h * py;
+  const factor = e.deltaY > 0 ? 1 + ZOOM_SPEED : 1 - ZOOM_SPEED;
+  const nw = cam.w * factor, nh = cam.h * factor;
+  cam = { x: svgX - nw * px, y: svgY - nh * py, w: nw, h: nh };
+  setCamAttr();
+}, { passive: false });
+
+// Pan — middle-click drag
+let panStart = null;
+svg.addEventListener('mousedown', e => {
+  if (e.button !== 1) return;
+  e.preventDefault();
+  if (!cam) fitCam();
+  panStart = { cx: e.clientX, cy: e.clientY, cam: { ...cam } };
+});
+window.addEventListener('mousemove', e => {
+  if (!panStart) return;
+  const rect = svg.getBoundingClientRect();
+  const dx = (e.clientX - panStart.cx) / rect.width  * panStart.cam.w;
+  const dy = (e.clientY - panStart.cy) / rect.height * panStart.cam.h;
+  cam = { ...panStart.cam, x: panStart.cam.x - dx, y: panStart.cam.y - dy };
+  setCamAttr();
+});
+window.addEventListener('mouseup', e => { if (e.button === 1) panStart = null; });
+
+// F key — re-fit view
+window.addEventListener('keydown', e => {
+  if ((e.key === 'f' || e.key === 'F') && !e.ctrlKey && !e.metaKey) { cam = null; renderBoard(); }
+});
+
 // ─── Derived geometry from the active set ──────────────────────────────────
 function derive() {
   const land = [...active].map(s=>{ const[q,r]=s.split(',').map(Number); return {q,r}; });
@@ -203,9 +253,13 @@ function hexPoints(x,y){ const s=SIZE;
 
 function renderBoard() {
   svg.innerHTML='';
-  const vb = (step===1) ? fieldViewBox() : activeViewBox();
-  svg.setAttribute('viewBox', `${vb.x} ${vb.y} ${vb.w} ${vb.h}`);
-  svg.appendChild(el('rect',{x:vb.x,y:vb.y,width:vb.w,height:vb.h,fill:'var(--sea)'}));
+  if (!cam) fitCam();
+  setCamAttr();
+  svg.appendChild(el('rect',{x:cam.x,y:cam.y,width:cam.w,height:cam.h,fill:'var(--sea)'}));
+  // viewBox border — dashed rect just inside the edge
+  const B=6;
+  svg.appendChild(el('rect',{x:cam.x+B,y:cam.y+B,width:cam.w-B*2,height:cam.h-B*2,
+    fill:'none',stroke:'rgba(255,255,255,0.22)','stroke-width':3,'stroke-dasharray':'12 8','pointer-events':'none'}));
 
   // STEP 1 — ghost candidates (paintable)
   if (step===1) {
@@ -466,7 +520,7 @@ const CUSTOM_NUMBER_BAG = ${numJs};`;
 // ─── Step switching ────────────────────────────────────────────────────────
 document.querySelectorAll('.step-tab').forEach(tab=>{
   tab.addEventListener('click',()=>{
-    step=+tab.dataset.step; selVtx=null;
+    step=+tab.dataset.step; selVtx=null; cam=null;
     if(step>=2) pruneInvalidPorts();
     document.querySelectorAll('.step-tab').forEach(t=>t.classList.toggle('active',t===tab));
     renderBoard(); renderBody();
