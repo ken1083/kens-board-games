@@ -745,4 +745,47 @@ describe('一游一房: one room per game type enforcement', () => {
         expect(remaining).toHaveLength(1);
         expect(remaining[0].id).toBe(targetRoomId);
     });
+
+    // ── eviction must run only AFTER the join/rejoin succeeds ──────────────
+    // Bug #2/#3: eviction used to fire before the join was known to succeed,
+    // so a failed join/rejoin would kick the player out of the room they were
+    // legitimately in, leaving them orphaned in zero rooms.
+
+    it('failed JOIN (target room already started) must NOT evict player from their current same-type room', async () => {
+        const a = await connect('pEvictJoin');
+
+        // P creates a lobby room A
+        const created = await joinRoom(a, { roomId: null, playerName: 'P', gameType: 'battle_line' });
+        expect(created.success).toBe(true);
+        const roomA = created.room.id;
+
+        // Inject an already-started battle_line room X that P will fail to join
+        const roomX = roomManager.createRoom('pOther', null, 'Other', 'battle_line');
+        roomX.status = 'playing';
+
+        // P attempts to join the started room — must be rejected
+        const resp = await joinRoom(a, { roomId: roomX.id, playerName: 'P', gameType: 'battle_line' });
+        expect(resp.success).toBe(false);
+
+        // The failed join must NOT have evicted P from room A
+        const rooms = roomManager.findRoomsByPlayerId('pEvictJoin').filter(r => r.gameType === 'battle_line');
+        expect(rooms.map(r => r.id)).toContain(roomA);
+    });
+
+    it('failed REJOIN (target room does not exist) must NOT evict player from their current same-type room', async () => {
+        const a = await connect('pEvictRejoin');
+
+        // P creates a lobby room A
+        const created = await joinRoom(a, { roomId: null, playerName: 'P', gameType: 'battle_line' });
+        expect(created.success).toBe(true);
+        const roomA = created.room.id;
+
+        // P tries to rejoin a non-existent same-type room
+        a.emit('REJOIN_ROOM', { roomId: 'ZZZZ', gameId: 'battle_line' });
+        await waitFor(a, 'REJOIN_FAILED');
+
+        // The failed rejoin must NOT have evicted P from room A
+        const rooms = roomManager.findRoomsByPlayerId('pEvictRejoin').filter(r => r.gameType === 'battle_line');
+        expect(rooms.map(r => r.id)).toContain(roomA);
+    });
 });

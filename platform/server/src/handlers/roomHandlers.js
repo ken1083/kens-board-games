@@ -65,13 +65,13 @@ export function registerRoomHandlers(ctx, socket, playerId) {
             if (r !== socket.id) socket.leave(r);
         });
 
-        // 强制"一游一房"限制 — 清除所有其它同类型房间（历史遗留可能不止一个）
-        evictFromSameTypeRooms(roomId, gameType, playerId, socket, ctx);
-
         if (!roomId) {
             const room = roomManager.createRoom(playerId, socket.id, playerName, gameType);
             const compositeRoomId = `${gameType}:${room.id}`;
             socket.join(compositeRoomId);
+            // 一游一房：建房成功后才清除其它同类型房间。早于此处会在一次
+            // 失败的加入里白白把玩家踢出原房间（bug #2）。
+            evictFromSameTypeRooms(room.id, gameType, playerId, socket, ctx);
             notifyTakeover(playerId, socket);
             playerSessions.set(playerId, { gameType, roomId: room.id, socketId: socket.id });
             notifyRoomsMutated();   // 建房只走回调、无广播 → 手动触发快照
@@ -92,6 +92,8 @@ export function registerRoomHandlers(ctx, socket, playerId) {
 
         const compositeRoomId = `${gameType}:${result.room.id}`;
         socket.join(compositeRoomId);
+        // 一游一房：加入成功后才清除其它同类型房间（同 bug #2，失败时绝不清）
+        evictFromSameTypeRooms(result.room.id, gameType, playerId, socket, ctx);
         notifyTakeover(playerId, socket);
         playerSessions.set(playerId, { gameType, roomId: result.room.id, socketId: socket.id });
 
@@ -114,12 +116,13 @@ export function registerRoomHandlers(ctx, socket, playerId) {
             if (r !== socket.id && r !== compositeRoomId) socket.leave(r);
         });
 
-        // 强制"一游一房"：REJOIN 同样需要清除其它同类型房间
-        evictFromSameTypeRooms(normalizedRoomId, gameId, playerId, socket, ctx);
-
         const room = roomManager.rejoinRoom(gameId, normalizedRoomId, playerId, socket.id);
         if (room) {
             socket.join(compositeRoomId);
+            // 一游一房：rejoin 成功后才清除其它同类型房间。早于此处会在 rejoin
+            // 失败（房间已销毁）时白白踢掉玩家所在的其它房间（bug #3）——而
+            // REJOIN 在每次自动重连时都会触发，一次网络抖动就可能误伤。
+            evictFromSameTypeRooms(normalizedRoomId, gameId, playerId, socket, ctx);
             notifyTakeover(playerId, socket);
             playerSessions.set(playerId, { gameType: gameId, roomId: room.id, socketId: socket.id });
 
