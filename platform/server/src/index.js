@@ -81,7 +81,7 @@ io.on('connection', (socket) => {
 
 let sweepIntervalHandle = null;
 
-async function start(port = process.env.PORT || 3001) {
+async function start(port = process.env.PORT || 3000) {
     await roomManager.initialize();
     await gameDispatcher.initialize();
 
