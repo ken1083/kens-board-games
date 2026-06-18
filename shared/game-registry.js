@@ -15,6 +15,9 @@ import noThanksSpec from '../games/no-thanks/gameSpec.json' with { type: 'json' 
 import { rules as noThanksRules } from '../games/no-thanks/shared/rules.js';
 import { NO_THANKS_VARIANTS } from '../games/no-thanks/shared/variants.js';
 
+import highSocietySpec from '../games/high-society/gameSpec.json' with { type: 'json' };
+import { rules as highSocietyRules } from '../games/high-society/shared/rules.js';
+
 export const GAME_REGISTRY = [
     {
         // 展开基础信息与参数
@@ -90,7 +93,16 @@ export const GAME_REGISTRY = [
         rules: noThanksRules,
 
         variants: NO_THANKS_VARIANTS,
-    }
+    },
+    {
+        ...highSocietySpec,
+        // 元数据/规则先注册；引擎和前端就绪后再置 enabled:true。
+        enabled: false,
+        backend: {
+            enginePath: '../games/high-society/backend/engine.js'
+        },
+        rules: highSocietyRules,
+    },
 ];
 
 export function getGameRegistry(gameId) {
