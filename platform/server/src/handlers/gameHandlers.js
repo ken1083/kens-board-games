@@ -1,15 +1,31 @@
 // ─────────────────────────────────────────────────────────────────────────
-// In-game handlers — start/restart/end game, game actions, chat.
+// In-game handlers — start/restart/end game, game actions, chat, reactions.
 // ─────────────────────────────────────────────────────────────────────────
 
 import logger from '../utils/logger.js';
 import { CLIENT_EVENTS, SERVER_EVENTS } from '../../../../shared/events.js';
 import { createSocketBinder } from './context.js';
 
+const REACTION_COOLDOWN_MS = 1500;   // per-player anti-spam window
+const REACTION_KEY_MAX = 24;         // short token only — not a chat bypass
+
+// Generic reaction key: a short opaque token the game interprets. Drop control
+// chars (code < 32 or DEL) by code point — avoids a control-char regex — then
+// trim and cap length; reject anything that empties out.
+function sanitizeReactionKey(raw) {
+    if (typeof raw !== 'string') return null;
+    const cleaned = Array.from(raw)
+        .filter((ch) => { const c = ch.charCodeAt(0); return c >= 32 && c !== 127; })
+        .join('')
+        .trim();
+    if (!cleaned) return null;
+    return cleaned.slice(0, REACTION_KEY_MAX);
+}
+
 export function registerGameHandlers(ctx, socket, playerId) {
     const {
         io, roomManager, gameDispatcher,
-        emitPerPlayer, sendSystemChat, clearTurnTimer, armTurnTimer,
+        emitPerPlayer, sendSystemChat, clearTurnTimer, armTurnTimer, reactionTimes,
     } = ctx;
     const { onWithSession } = createSocketBinder(ctx, socket, playerId);
 
@@ -175,5 +191,24 @@ export function registerGameHandlers(ctx, socket, playerId) {
                 });
             }
         }
+    }, { silent: true });
+
+    // Generic player reaction (e.g. No Thanks 起哄). Game-agnostic: the server
+    // only rate-limits and relays a short token to the room; the game decides
+    // what it means and how to render it. Ephemeral — never touches gameState
+    // or the chat log.
+    onWithSession(CLIENT_EVENTS.SEND_REACTION, (session, payload) => {
+        const key = sanitizeReactionKey(payload?.key);
+        if (!key) return;
+        const room = roomManager.getRoom(session.gameType, session.roomId);
+        if (!room || room.status !== 'playing') return;
+        if (!room.players.some(p => p.playerId === playerId)) return;
+
+        const now = Date.now();
+        if (now - (reactionTimes.get(playerId) || 0) < REACTION_COOLDOWN_MS) return;
+        reactionTimes.set(playerId, now);
+
+        io.to(`${session.gameType}:${session.roomId}`)
+            .emit(SERVER_EVENTS.PLAYER_REACTION, { playerId, key, at: now });
     }, { silent: true });
 }
