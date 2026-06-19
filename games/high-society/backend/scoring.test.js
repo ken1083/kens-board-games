@@ -86,4 +86,38 @@ describe('endGame', () => {
         expect(s.allCastOut).toBe(true);
         expect(s.winnerIds).toEqual([]);
     });
+    it('marks non-poorest players castOut=false', () => {
+        const s = {
+            players: [
+                { id: 'A', money: [1], tableau: [lux(5)] },
+                { id: 'B', money: [25], tableau: [lux(5)] },
+                { id: 'C', money: [20], tableau: [lux(5)] },
+            ],
+        };
+        endGame(s);
+        expect(s.players.find(p => p.id === 'B').castOut).toBe(false);
+        expect(s.players.find(p => p.id === 'C').castOut).toBe(false);
+    });
+    it('tiebreak: equal status and money -> higher single luxury wins', () => {
+        const s = {
+            players: [
+                { id: 'A', money: [1], tableau: [lux(2)] },        // poorest, out
+                { id: 'B', money: [20], tableau: [lux(9)] },       // status 9, money 20, hiLux 9
+                { id: 'C', money: [20], tableau: [lux(6), lux(3)] }, // status 9, money 20, hiLux 6
+            ],
+        };
+        endGame(s);
+        expect(s.winnerIds).toEqual(['B']);
+    });
+    it('returns multiple winnerIds when survivors tie on every criterion', () => {
+        const s = {
+            players: [
+                { id: 'A', money: [1], tableau: [lux(4)] },   // poorest, out
+                { id: 'B', money: [20], tableau: [lux(7)] },  // status 7, money 20, hiLux 7
+                { id: 'C', money: [20], tableau: [lux(7)] },  // identical -> tie
+            ],
+        };
+        endGame(s);
+        expect(s.winnerIds).toEqual(['B', 'C']);
+    });
 });
