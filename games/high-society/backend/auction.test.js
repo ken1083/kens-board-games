@@ -170,3 +170,42 @@ describe('4th green card ends the game', () => {
         expect(s.greenCount).toBe(4);
     });
 });
+
+describe('NORMAL turn advancement skips passed seats (4 players)', () => {
+    const lux = (v) => ({ id: `lux${v}`, type: 'LUXURY', value: v, green: false });
+    function base4(deck) {
+        return {
+            phase: 'AUCTION',
+            players: [makePlayer('A', 'A', 0), makePlayer('B', 'B', 1), makePlayer('C', 'C', 2), makePlayer('D', 'D', 3)],
+            deck: deck.slice(), discard: [], current: null, mode: null, greenCount: 0,
+            starter: 0, active: 0, highBid: 0, highBidder: null, passed: [],
+            winnerIds: null, allCastOut: false, log: [],
+        };
+    }
+    it('after a seat passes, advancement lands on the next still-active seat', () => {
+        const s = base4([lux(6), lux(7)]); revealNext(s); // active=0
+        handleBid(s, s.players[0], [2]);   // A=2, active->1
+        handlePass(s, s.players[1]);        // B passes, active->2
+        expect(s.passed).toContain(1);
+        expect(s.active).toBe(2);
+        handleBid(s, s.players[2], [4]);   // C=4, active should skip B(1) -> 3
+        expect(s.active).toBe(3);
+        handleBid(s, s.players[3], [6]);   // D=6, active should skip B(1) -> 0
+        expect(s.active).toBe(0);
+    });
+});
+
+describe('awardCard pushes non-fauxpas cards to tableau', () => {
+    const prestige = () => ({ id: 'prestige1', type: 'PRESTIGE', green: true });
+    const passe = () => ({ id: 'passe', type: 'DISGRACE', disgrace: 'PASSE', green: false });
+    const scandale = () => ({ id: 'scandale', type: 'DISGRACE', disgrace: 'SCANDALE', green: true });
+    it('prestige, passe, and scandale all go to the tableau', () => {
+        for (const card of [prestige(), passe(), scandale()]) {
+            const s = { discard: [], log: [] };
+            const p = { name: 'A', tableau: [], pendingFauxPas: false };
+            awardCard(s, p, card);
+            expect(p.tableau).toHaveLength(1);
+            expect(p.tableau[0]).toBe(card);
+        }
+    });
+});
