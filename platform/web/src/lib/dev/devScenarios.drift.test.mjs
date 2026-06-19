@@ -9,10 +9,13 @@ import battleLineEngine from '@games/battle-line/backend/engine.js';
 import { scenarios as battleLineScenarios } from '@games/battle-line/frontend/devScenarios.js';
 import catanEngine from '@games/catan/backend/engine.js';
 import { scenarios as catanScenarios } from '@games/catan/frontend/devScenarios.js';
+import highSocietyEngine from '@games/high-society/backend/engine.js';
+import { scenarios as highSocietyScenarios } from '@games/high-society/frontend/devScenarios.js';
 
 const GAMES = [
     { name: 'battle-line', engine: battleLineEngine, scenarios: battleLineScenarios },
     { name: 'catan', engine: catanEngine, scenarios: catanScenarios },
+    { name: 'high-society', engine: highSocietyEngine, scenarios: highSocietyScenarios },
 ];
 
 describe('dev scenarios — anti-drift', () => {
