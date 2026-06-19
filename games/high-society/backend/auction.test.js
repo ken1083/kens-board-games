@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { revealNext, handleBid, handlePass, bidTotal } from './auction.js';
+import { revealNext, handleBid, handlePass, bidTotal, awardCard } from './auction.js';
 import { makePlayer } from './deck.js';
 import { PHASES, MODES } from '../shared/constants.js';
 
@@ -81,5 +81,92 @@ describe('handlePass (NORMAL)', () => {
         expect(s.starter).toBe(0);
         expect(s.current).toMatchObject({ value: 9 });
         expect(s.phase).toBe(PHASES.AUCTION);
+    });
+});
+
+describe('REVERSE mode (disgrace cards)', () => {
+    const passe = () => ({ id: 'passe', type: 'DISGRACE', disgrace: 'PASSE', green: false });
+    const lux = (v) => ({ id: `lux${v}`, type: 'LUXURY', value: v, green: false });
+
+    function baseState(deck) {
+        return {
+            phase: 'AUCTION',
+            players: [makePlayer('A', 'A', 0), makePlayer('B', 'B', 1), makePlayer('C', 'C', 2)],
+            deck: deck.slice(), discard: [], current: null, mode: null, greenCount: 0,
+            starter: 0, active: 0, highBid: 0, highBidder: null, passed: [],
+            winnerIds: null, allCastOut: false, log: [],
+        };
+    }
+
+    it('reveals a disgrace into REVERSE mode', () => {
+        const s = baseState([passe(), lux(3)]); revealNext(s);
+        expect(s.mode).toBe('REVERSE');
+    });
+    it('first to pass takes the card, gets bid money back; others lose their bids', () => {
+        const s = baseState([passe(), lux(3)]); revealNext(s);
+        handleBid(s, s.players[0], [4]);   // A bids 4 to avoid, active -> B
+        const bMoneyBefore = s.players[1].money.slice();
+        handlePass(s, s.players[1]);        // B passes first -> B takes passe
+        const B = s.players[1];
+        expect(B.tableau.some(c => c.disgrace === 'PASSE')).toBe(true);
+        expect(B.money).toEqual(bMoneyBefore);   // B had no bid -> unchanged
+        expect(s.players[0].bid).toEqual([]);    // A lost its bid
+        expect(s.discard.length).toBeGreaterThan(0);
+        expect(s.starter).toBe(1);               // taker becomes next starter
+        expect(s.current).toMatchObject({ value: 3 }); // auto-revealed next
+    });
+    it('taker who DID bid gets their own bid refunded', () => {
+        const s = baseState([passe(), lux(3)]); revealNext(s);
+        handleBid(s, s.players[0], [4]);   // A=4, active -> B
+        handleBid(s, s.players[1], [6]);   // B=6, active -> C
+        const cBefore = s.players[2].money.slice();
+        handlePass(s, s.players[2]);        // C passes (no bid) -> C takes passe
+        expect(s.players[2].money).toEqual(cBefore);
+        expect(s.players[0].bid).toEqual([]);
+        expect(s.players[1].bid).toEqual([]);
+    });
+});
+
+describe('Faux Pas award', () => {
+    const fauxpas = () => ({ id: 'fauxpas', type: 'DISGRACE', disgrace: 'FAUX_PAS', green: false });
+    const lux = (v) => ({ id: `lux${v}`, type: 'LUXURY', value: v, green: false });
+
+    it('discards the lowest luxury when the taker has luxuries', () => {
+        const s = { discard: [], log: [] };
+        const p = { name: 'A', tableau: [lux(3), lux(8)], pendingFauxPas: false };
+        awardCard(s, p, fauxpas());
+        expect(p.tableau.map(c => c.value)).toEqual([8]);
+    });
+    it('sets pendingFauxPas when taker has no luxuries', () => {
+        const s = { discard: [], log: [] };
+        const p = { name: 'A', tableau: [], pendingFauxPas: false };
+        awardCard(s, p, fauxpas());
+        expect(p.pendingFauxPas).toBe(true);
+    });
+    it('a pending faux pas voids the next luxury gained', () => {
+        const s = { discard: [], log: [] };
+        const p = { name: 'A', tableau: [], pendingFauxPas: true };
+        awardCard(s, p, lux(9));
+        expect(p.tableau).toEqual([]);
+        expect(p.pendingFauxPas).toBe(false);
+    });
+});
+
+describe('4th green card ends the game', () => {
+    const scandale = () => ({ id: 'scandale', type: 'DISGRACE', disgrace: 'SCANDALE', green: true });
+    const lux = (v) => ({ id: `lux${v}`, type: 'LUXURY', value: v, green: false });
+
+    it('revealing the 4th green immediately ends', () => {
+        const s = {
+            phase: 'AUCTION',
+            players: [makePlayer('A', 'A', 0), makePlayer('B', 'B', 1), makePlayer('C', 'C', 2)],
+            deck: [scandale(), lux(5)], discard: [], current: null, mode: null,
+            greenCount: 3,
+            starter: 0, active: 0, highBid: 0, highBidder: null, passed: [],
+            winnerIds: null, allCastOut: false, log: [],
+        };
+        revealNext(s);
+        expect(s.phase).toBe('ENDED');
+        expect(s.greenCount).toBe(4);
     });
 });
