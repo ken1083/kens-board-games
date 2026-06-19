@@ -18,6 +18,7 @@
 // are shuffled.
 
 import { TERRAINS, RESOURCES, MAPS } from '../shared/constants.js';
+import pondMapDef from '../pond.mapdef.json' with { type: 'json' };
 
 // ─── Land hex slots ──────────────────────────────────────────────────────
 
@@ -502,6 +503,86 @@ function generateMalaysia({ redTokensNotAdjacent, maxAttempts, rng }) {
     return { map, ports, robberHex };
 }
 
+// ─── Generic mapdef generator (data-driven) ──────────────────────────────
+// Builds a board from a map-studio `.mapdef.json` export. Unlike the
+// hand-coded generators above, terrain / number / port distributions come
+// straight from the file. The "Pond" map is the first consumer.
+//
+//   mapDef = {
+//     name, land:[{q,r}], ports:[{q,r,edge,ratio,resource}],
+//     terrainBag:{TERRAIN:count}, numberBag:{ "n":count }
+//   }
+//
+// `numberBag` MAY declare FEWER tokens than there are producing tiles; the
+// shortfall is filled each game with DISTINCT random values from ALL_NUMBERS
+// (distinct from each other, but free to duplicate the declared bag). `masses`
+// is ignored — terrain and numbers draw from one global bag (Pond is a single
+// connected landmass; per-mass distribution is out of scope).
+
+const ALL_NUMBERS = [2, 3, 4, 5, 6, 8, 9, 10, 11, 12];
+
+function expandBag(bag) {
+    const out = [];
+    for (const [k, n] of Object.entries(bag)) {
+        for (let i = 0; i < n; i++) out.push(k);
+    }
+    return out;
+}
+
+function generateFromMapDef(mapDef, { redTokensNotAdjacent = true, maxAttempts = 200, rng = Math.random } = {}) {
+    const land = mapDef.land;
+    const terrainList = expandBag(mapDef.terrainBag);
+    if (terrainList.length !== land.length) {
+        throw new Error(
+            `mapDef "${mapDef.name}": terrainBag total ${terrainList.length} ≠ land count ${land.length}`,
+        );
+    }
+    const fixedTokens = expandBag(mapDef.numberBag).map(Number);
+
+    // Pre-flight checks — terrain bag composition is fixed, so desert count,
+    // producing count, and nFill are all constant across reshuffle attempts.
+    const desertCount = terrainList.filter(t => t === TERRAINS.DESERT).length;
+    const producingCount = land.length - desertCount;
+    const nFill = producingCount - fixedTokens.length;
+    if (nFill < 0) {
+        throw new Error(
+            `mapDef "${mapDef.name}": numberBag has ${fixedTokens.length} tokens > ${producingCount} producing tiles`,
+        );
+    }
+    if (nFill > ALL_NUMBERS.length) {
+        throw new Error(
+            `mapDef "${mapDef.name}": needs ${nFill} fill tokens but only ${ALL_NUMBERS.length} distinct numbers exist; add more to numberBag`,
+        );
+    }
+
+    let map;
+    for (let attempt = 0; attempt < maxAttempts; attempt++) {
+        const terrains = shuffle(terrainList, rng);
+        const assigned = land.map((c, i) => ({ q: c.q, r: c.r, terrain: terrains[i] }));
+        const fill = shuffle(ALL_NUMBERS, rng).slice(0, nFill);
+        const tokens = shuffle([...fixedTokens, ...fill], rng);
+        let t = 0;
+        map = assigned.map(h => (
+            h.terrain === TERRAINS.DESERT
+                ? { ...h, number: null }
+                : { ...h, number: tokens[t++] }
+        ));
+        if (!redTokensNotAdjacent || redTokensValid(map)) break;
+    }
+
+    const portKinds = shuffle(mapDef.ports.map(p => ({ ratio: p.ratio, resource: p.resource })), rng);
+    const ports = mapDef.ports.map((slot, i) => ({
+        q: slot.q, r: slot.r, edge: slot.edge,
+        ratio: portKinds[i].ratio,
+        resource: portKinds[i].resource,
+    }));
+
+    const desert = map.find(h => h.terrain === TERRAINS.DESERT);
+    const robberHex = desert ? { q: desert.q, r: desert.r } : { q: 0, r: 0 };
+
+    return { map, ports, robberHex };
+}
+
 // ─── Main entrypoint ─────────────────────────────────────────────────────
 
 /**
@@ -525,6 +606,9 @@ export function generateBoard({
     }
     if (variant === MAPS.MALAYSIA) {
         return generateMalaysia({ redTokensNotAdjacent, maxAttempts, rng });
+    }
+    if (variant === MAPS.POND) {
+        return generateFromMapDef(pondMapDef, { redTokensNotAdjacent, maxAttempts, rng });
     }
     return generateClassic({ redTokensNotAdjacent, maxAttempts, rng });
 }
