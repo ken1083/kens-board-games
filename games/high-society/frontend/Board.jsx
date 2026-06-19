@@ -409,7 +409,7 @@ export default function HighSocietyBoard({ gameDef, initialRoomData, initialGame
     const bidLabel = mode === 'REVERSE' ? 'Raise Bid' : 'Place Bid';
     const hint = mode === 'REVERSE'
         ? 'If you bow out now, you take this card but keep all your money.'
-        : 'Bow out to reclaim any money you've committed.';
+        : 'Bow out to reclaim any money you\'ve committed.';
 
     // passed seat indices this round
     const passedSet = new Set(passed || []);
