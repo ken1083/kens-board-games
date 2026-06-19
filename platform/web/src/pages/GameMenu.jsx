@@ -24,6 +24,30 @@ import { useParams, useNavigate } from 'react-router-dom';
 import ThemeToggle from '../components/ThemeToggle';
 import { parseInlineTokens } from '../components/game/InlineGlyph';
 
+function renderRuleList(items, ordered = true, depth = 0) {
+    const Tag = ordered ? 'ol' : 'ul';
+    const paddingClass = `ml-${depth * 4 + 2}`;
+    const listClass = ordered ? 'list-decimal' : 'list-disc';
+    const className = `${listClass} list-inside ${paddingClass} space-y-1 text-xs sm:text-sm`;
+
+    return (
+        <Tag className={className}>
+            {items.map((item, index) => {
+                if (typeof item === 'string') {
+                    return <li key={index}>{parseInlineTokens(item)}</li>;
+                }
+
+                return (
+                    <li key={index}>
+                        {item.text && <span>{parseInlineTokens(item.text)}</span>}
+                        {item.list && renderRuleList(item.list, true, depth + 1)}
+                    </li>
+                );
+            })}
+        </Tag>
+    );
+}
+
 export default function GameMenu() {
     const { gameId } = useParams();
     const navigate = useNavigate();
@@ -227,11 +251,7 @@ export default function GameMenu() {
                             <p className="font-bold text-neutral-800 dark:text-neutral-200 text-sm sm:text-base mb-1.5">{step.title}</p>
                             <div className="space-y-2">
                                 <p className="text-xs sm:text-sm">{parseInlineTokens(step.body)}</p>
-                                {step.list && (
-                                    <ol className="list-decimal list-inside ml-2 space-y-1 text-xs sm:text-sm">
-                                        {step.list.map((item, j) => <li key={j}>{parseInlineTokens(item)}</li>)}
-                                    </ol>
-                                )}
+                                {step.list && renderRuleList(step.list)}
                             </div>
                         </div>
                     </div>
