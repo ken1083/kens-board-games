@@ -79,12 +79,14 @@ export const GAME_REGISTRY = [
     },
     {
         ...noThanksSpec,
-        // Metadata/rules are registered now. Keep disabled until the engine and
-        // frontend exist, so the platform does not try to load missing modules.
         enabled: true,
 
         backend: {
             enginePath: '../games/no-thanks/backend/engine.js'
+        },
+
+        frontend: {
+            componentPath: () => import('../games/no-thanks/frontend/index.js')
         },
 
         rules: noThanksRules,
