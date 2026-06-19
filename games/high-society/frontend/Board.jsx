@@ -221,6 +221,14 @@ function PlayerRow({ player, isActive, isPassed, meSeat }) {
                 {player.name}
                 {isSelf && <span style={{ fontSize: 10, color: 'var(--sapphire-bright)', marginLeft: 4 }}>（你）</span>}
                 {isActive && <span className="turn-mark">◆</span>}
+                {player.pendingFauxPas && (
+                    <span
+                        className="fauxpas-flag"
+                        title="拿到失礼且手上没有奢侈品 —— 下一张获得的奢侈品会被作废"
+                    >
+                        ⚠ FAUX PAS PENDING
+                    </span>
+                )}
             </div>
             <div className="pc-tableau">
                 {player.tableau && player.tableau.length > 0

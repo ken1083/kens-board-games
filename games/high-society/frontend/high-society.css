@@ -438,6 +438,19 @@
   font-size: 12px;
   margin-left: 4px;
 }
+.pc-name .fauxpas-flag {
+  display: inline-block;
+  margin-left: 8px;
+  padding: 1px 6px;
+  border: 1px solid var(--danger-bright);
+  border-radius: 2px;
+  color: var(--danger-bright);
+  font-size: 8px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  vertical-align: middle;
+  white-space: nowrap;
+}
 .pc-tableau {
   flex: 1;
   display: flex;
