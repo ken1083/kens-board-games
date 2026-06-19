@@ -96,10 +96,12 @@ export const GAME_REGISTRY = [
     },
     {
         ...highSocietySpec,
-        // 引擎已就绪并通过全套单测；前端 componentPath 在前端任务补上。
         enabled: true,
         backend: {
             enginePath: '../games/high-society/backend/engine.js'
+        },
+        frontend: {
+            componentPath: () => import('../games/high-society/frontend/index.js')
         },
         rules: highSocietyRules,
     },
