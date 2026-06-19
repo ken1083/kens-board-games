@@ -17,8 +17,9 @@ import GameMenu from './pages/GameMenu';
 import Room from './pages/Room';
 import Game from './pages/Game';
 
-// Dev-only scenario route — tree-shaken from production builds.
+// Dev-only routes — tree-shaken from production builds.
 const DevScenario = import.meta.env.DEV ? lazy(() => import('./pages/DevScenario.jsx')) : null;
+const DevGallery = import.meta.env.DEV ? lazy(() => import('./pages/DevGallery.jsx')) : null;
 
 function App() {
   return (
@@ -45,6 +46,18 @@ function App() {
                 element={(
                   <Suspense fallback={<div className="min-h-screen flex items-center justify-center text-neutral-500">加载…</div>}>
                     <DevScenario />
+                  </Suspense>
+                )}
+              />
+            )}
+
+            {/* DEV-only: 资产画廊 — 手机宽度下隔离预览游戏视觉资产 */}
+            {import.meta.env.DEV && DevGallery && (
+              <Route
+                path="/dev-gallery/:gameId"
+                element={(
+                  <Suspense fallback={<div className="min-h-screen flex items-center justify-center text-neutral-500">加载…</div>}>
+                    <DevGallery />
                   </Suspense>
                 )}
               />
