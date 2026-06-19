@@ -96,8 +96,8 @@ export const GAME_REGISTRY = [
     },
     {
         ...highSocietySpec,
-        // 元数据/规则先注册；引擎和前端就绪后再置 enabled:true。
-        enabled: false,
+        // 引擎已就绪并通过全套单测；前端 componentPath 在前端任务补上。
+        enabled: true,
         backend: {
             enginePath: '../games/high-society/backend/engine.js'
         },
