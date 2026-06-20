@@ -70,6 +70,33 @@ export const scenarios = [
         },
     },
     {
+        id: 'big-pot',
+        label: '中局 · 大筹码堆',
+        description: '中央牌上累积大量筹码 — 桌面端 ChipPool 堆叠（faux-physics pile）的静态视觉验证。',
+        seats: [{ name: '你' }, { name: '玩家 2' }, { name: '玩家 3' }],
+        seed: {
+            state: ({ ids: [A, B, C] }) => ({
+                phase: GAME_PHASES.PLAYING,
+                settings: { hiddenTokens: false, cardScoreVisibility: CARD_SCORE_VISIBILITY.PUBLIC },
+                players: [
+                    { id: A, name: '你', seatIndex: 0, chips: 4, cards: [7, 8, 9, 20], score: 22 },
+                    { id: B, name: '玩家 2', seatIndex: 1, chips: 6, cards: [3, 5, 6], score: 0 },
+                    { id: C, name: '玩家 3', seatIndex: 2, chips: 2, cards: [25, 26, 27], score: 22 },
+                ],
+                deck: [12, 17, 21, 22, 30, 31, 32, 33],
+                removedCards: [4, 10, 14, 16, 18, 19, 23, 29, 34],
+                currentCard: 15,
+                currentCardChips: 12,
+                currentPlayerIndex: 0,
+                startPlayerIndex: 0,
+                winnerId: null,
+                winnerIds: [],
+                finalScores: null,
+                message: '轮到 你。牌上已堆满筹码。',
+            }),
+        },
+    },
+    {
         id: 'game-over',
         label: '游戏结束',
         description: '牌库耗尽，展示最终得分表和每位玩家的连续牌组。',
