@@ -1,0 +1,75 @@
+/* Per-game chrome theming. Activated by data-chrome="<name>" on a GameLayout
+   root (or any ancestor of the reused chrome — e.g. a game's own mobile shell).
+   Default (no attribute) keeps the platform's light look, so other games are
+   unaffected. Scoped under the attribute, so these overrides never leak.
+
+   Hooks (added to the shared components): .gl-bar (top nav / column headers),
+   .gl-col (intel & board columns), .gl-hub (chat/rules sidebar), .cp-root /
+   .cp-input (chat), .rp-root (rules). */
+
+/* ── petrol: No Thanks' dark green + gold ───────────────────────────────── */
+[data-chrome="petrol"] {
+    background: radial-gradient(140% 80% at 50% -5%, #102826 0%, #0c1a19 40%, #07100F 100%) !important;
+}
+
+/* Bars: top nav + intel/hub headers */
+[data-chrome="petrol"] .gl-bar {
+    background: rgba(7, 16, 15, 0.72) !important;
+    border-color: rgba(217, 174, 82, 0.2) !important;
+}
+[data-chrome="petrol"] .gl-bar h1,
+[data-chrome="petrol"] .gl-bar .gl-bar-title {
+    color: #eef4f2 !important;
+}
+[data-chrome="petrol"] .gl-bar .gl-bar-sub,
+[data-chrome="petrol"] .gl-bar .gl-bar-sub span {
+    color: #7e918e !important;
+}
+
+/* Columns: let the game's own dark panels show through */
+[data-chrome="petrol"] .gl-col {
+    background: transparent !important;
+    border-color: rgba(217, 174, 82, 0.14) !important;
+    box-shadow: none !important;
+}
+
+/* Chat / rules sidebar + its mobile modal */
+[data-chrome="petrol"] .gl-hub {
+    background: rgba(7, 16, 15, 0.55) !important;
+    border-color: rgba(217, 174, 82, 0.2) !important;
+}
+[data-chrome="petrol"] .cp-root {
+    background: transparent !important;
+    color: #cdd8d6;
+}
+/* chat message bubbles */
+[data-chrome="petrol"] .cp-root .bg-neutral-50 {
+    background: rgba(255, 255, 255, 0.04) !important;
+    border-color: rgba(217, 174, 82, 0.14) !important;
+}
+[data-chrome="petrol"] .cp-root .bg-neutral-50 .text-neutral-500 { color: #8aa09c !important; }
+[data-chrome="petrol"] .cp-root .bg-neutral-50 .text-neutral-700 { color: #cdd8d6 !important; }
+[data-chrome="petrol"] .cp-root .bg-blue-50 {
+    background: rgba(217, 174, 82, 0.12) !important;
+    border-color: rgba(217, 174, 82, 0.25) !important;
+}
+[data-chrome="petrol"] .cp-root .bg-blue-50 .text-blue-600,
+[data-chrome="petrol"] .cp-root .bg-blue-50 .text-blue-800 { color: #e7cd8a !important; }
+[data-chrome="petrol"] .cp-root .text-neutral-400 { color: #6f827f !important; }
+/* chat input */
+[data-chrome="petrol"] .cp-input {
+    background: rgba(255, 255, 255, 0.05) !important;
+    border-color: rgba(217, 174, 82, 0.2) !important;
+    color: #eef4f2 !important;
+}
+[data-chrome="petrol"] .cp-input::placeholder { color: #6f827f !important; }
+
+/* rules cards */
+[data-chrome="petrol"] .rp-root .bg-white\/80,
+[data-chrome="petrol"] .rp-root .bg-\[\#f4ebd8\] {
+    background: rgba(255, 255, 255, 0.03) !important;
+    border-color: rgba(217, 174, 82, 0.16) !important;
+    color: #b9c6c3 !important;
+}
+[data-chrome="petrol"] .rp-root .text-\[\#5D4037\] { color: #eef4f2 !important; }
+[data-chrome="petrol"] .rp-root .text-neutral-600 { color: #9fb0ad !important; }

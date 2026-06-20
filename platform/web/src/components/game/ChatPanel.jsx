@@ -20,7 +20,7 @@ export function ChatPanel({ chatLog, chatContainerRef, onSendChat }) {
     };
 
     return (
-        <div className="flex flex-col h-full bg-white/50 backdrop-blur-md">
+        <div className="cp-root flex flex-col h-full bg-white/50 backdrop-blur-md">
             <div className="flex-1 overflow-y-auto mb-3 space-y-3 p-4" ref={chatContainerRef}>
                 {chatLog.length === 0 && (
                     <div className="h-full flex items-center justify-center text-xs text-neutral-400 text-center">暂无通讯</div>
@@ -67,7 +67,7 @@ export function ChatPanel({ chatLog, chatContainerRef, onSendChat }) {
                     placeholder="输入消息..."
                     rows={1}
                     style={{ height: '42px' }}
-                    className="flex-1 px-3 py-2.5 bg-white border border-neutral-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500/20 text-sm shadow-sm resize-none max-h-[135px] overflow-y-auto transition-[height] duration-200"
+                    className="cp-input flex-1 px-3 py-2.5 bg-white border border-neutral-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500/20 text-sm shadow-sm resize-none max-h-[135px] overflow-y-auto transition-[height] duration-200"
                 />
                 <button
                     onClick={sendChat}

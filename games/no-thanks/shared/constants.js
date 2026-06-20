@@ -8,6 +8,24 @@ export const ACTIONS = {
     TAKE_CARD: 'TAKE_CARD',
 };
 
+// 手牌分数（card score）的可见性设置 —— 决定每位玩家面前的"数字牌分数合计"展示给谁看。
+//   PUBLIC 公开     : 所有人都能看到每位玩家的手牌分数。
+//   SELF   仅自己可见: 玩家只看到自己的手牌分数，别人显示为 '?'。
+//   HIDDEN 隐藏     : 谁都看不到手牌分数（包括自己），全部显示为 '?'。
+export const CARD_SCORE_VISIBILITY = {
+    PUBLIC: 'public',
+    SELF: 'self',
+    HIDDEN: 'hidden',
+};
+
+// redactPlayer 在数值不可见时填入的占位符：
+//   MASKED '?' 表示"此处有一个值，但对你保密"（手牌分数 / 筹码）。
+//   NOT_APPLICABLE '-' 表示"在当前配置下该值无从计算/不展示"（总分）。
+export const DISPLAY = {
+    MASKED: '?',
+    NOT_APPLICABLE: '-',
+};
+
 export const ERRORS = {
     GAME_OVER: '游戏已结束',
     INVALID_ACTION: '未知操作',

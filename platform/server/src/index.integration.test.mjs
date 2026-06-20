@@ -789,3 +789,58 @@ describe('一游一房: one room per game type enforcement', () => {
         expect(rooms.map(r => r.id)).toContain(roomA);
     });
 });
+
+// ═════════════════════════════════════════════════════════════════════════
+// Player reactions — generic, sanitized, throttled, ephemeral broadcast
+// ═════════════════════════════════════════════════════════════════════════
+describe('SEND_REACTION relays a sanitized reaction and throttles spam', () => {
+    async function startedRoom(idA, idB) {
+        const [a, b] = await Promise.all([connect(idA), connect(idB)]);
+        const createResp = await joinRoom(a, { roomId: null, playerName: 'Alice', gameType: 'battle_line' });
+        const roomId = createResp.room.id;
+        await joinRoom(b, { roomId, playerName: 'Bob', gameType: 'battle_line' });
+        await seatAll([a, b]);
+        await Promise.all([
+            waitFor(a, 'GAME_STARTED', 3000),
+            waitFor(b, 'GAME_STARTED', 3000),
+            emitAck(a, 'START_GAME', {}),
+        ]);
+        return { a, b, roomId };
+    }
+
+    const noCtrl = (s) => [...s].every(ch => ch.charCodeAt(0) >= 32 && ch.charCodeAt(0) !== 127);
+
+    it('relays a reaction to the room tagged with the sender id', async () => {
+        const { a, b } = await startedRoom('pRx1', 'pRx2');
+        const got = waitFor(b, 'PLAYER_REACTION', 2000);
+        a.emit('SEND_REACTION', { key: 'taunt-3' });
+        const payload = await got;
+        expect(payload).toMatchObject({ playerId: 'pRx1', key: 'taunt-3' });
+        expect(typeof payload.at).toBe('number');
+    });
+
+    it('strips control characters and caps key length', async () => {
+        const { a, b } = await startedRoom('pRx3', 'pRx4');
+        const got = waitFor(a, 'PLAYER_REACTION', 2000);
+        // bell control char + an over-long tail
+        b.emit('SEND_REACTION', { key: `taunt-${String.fromCharCode(7)}${'x'.repeat(40)}` });
+        const payload = await got;
+        expect(payload.key.length).toBeLessThanOrEqual(24);
+        expect(noCtrl(payload.key)).toBe(true);
+    });
+
+    it('drops a second reaction from the same player within the cooldown', async () => {
+        const { a, b } = await startedRoom('pRx5', 'pRx6');
+        const first = waitFor(b, 'PLAYER_REACTION', 2000);
+        a.emit('SEND_REACTION', { key: 'taunt-1' });
+        await first;
+        a.emit('SEND_REACTION', { key: 'taunt-2' });   // immediate — must be throttled
+        await expect(waitFor(b, 'PLAYER_REACTION', 400)).rejects.toThrow(/Timeout/);
+    });
+
+    it('ignores an empty/whitespace key', async () => {
+        const { a, b } = await startedRoom('pRx7', 'pRx8');
+        a.emit('SEND_REACTION', { key: '   ' });
+        await expect(waitFor(b, 'PLAYER_REACTION', 400)).rejects.toThrow(/Timeout/);
+    });
+});

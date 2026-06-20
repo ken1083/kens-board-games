@@ -1,4 +1,4 @@
-import { GAME_PHASES } from '../shared/constants.js';
+import { CARD_SCORE_VISIBILITY, DISPLAY, GAME_PHASES } from '../shared/constants.js';
 import { calculateCardScore, calculatePlayerScore } from './scoring.js';
 
 export function getPublicState(gameState, viewerPlayerId) {
@@ -11,14 +11,15 @@ export function getPublicState(gameState, viewerPlayerId) {
     } = gameState;
 
     const hiddenTokens = gameState.settings?.hiddenTokens ?? true;
-    const liveScoring = gameState.settings?.liveScoring ?? false;
+    const cardScoreVisibility = gameState.settings?.cardScoreVisibility
+        ?? CARD_SCORE_VISIBILITY.HIDDEN;
     const isGameOver = gameState.phase === GAME_PHASES.GAME_OVER;
 
     const players = Array.isArray(gameState.players)
         ? gameState.players.map(player => redactPlayer(player, {
             viewerPlayerId,
             hiddenTokens,
-            liveScoring,
+            cardScoreVisibility,
             isGameOver,
         }))
         : gameState.players;
@@ -31,26 +32,36 @@ export function getPublicState(gameState, viewerPlayerId) {
     };
 }
 
-function redactPlayer(player, { viewerPlayerId, hiddenTokens, liveScoring, isGameOver }) {
+// Per-player redaction of the three display fields (cardScore / chips / score).
+// Cards themselves are always public (they sit face-up on the table, as in the
+// physical game), so card-score hiding is only about NOT auto-summing them.
+//
+//   cardScore: number | '?'          ('?' = exists but hidden from this viewer)
+//   chips    : number | '?'
+//   score    : number | '-'          ('-' = not computable for this viewer)
+function redactPlayer(player, { viewerPlayerId, hiddenTokens, cardScoreVisibility, isGameOver }) {
     const isSelf = player.id === viewerPlayerId;
     const out = { ...player };
 
-    if (hiddenTokens && !isSelf && !isGameOver) {
-        out.chips = '?';
-    }
-
+    // Game over: reveal everything so the table can confirm the result.
     if (isGameOver) {
+        out.cardScore = calculateCardScore(player.cards);
+        out.chips = player.chips;
         out.score = calculatePlayerScore(player);
         return out;
     }
 
-    if (!liveScoring) {
-        delete out.score;
-        return out;
-    }
+    const cardKnown = cardScoreVisibility === CARD_SCORE_VISIBILITY.PUBLIC
+        || (cardScoreVisibility === CARD_SCORE_VISIBILITY.SELF && isSelf);
+    const tokenKnown = !hiddenTokens || isSelf;
 
-    out.score = hiddenTokens
-        ? calculateCardScore(player.cards)
-        : calculatePlayerScore(player);
+    out.cardScore = cardKnown ? calculateCardScore(player.cards) : DISPLAY.MASKED;
+    out.chips = tokenKnown ? player.chips : DISPLAY.MASKED;
+    // Total score needs BOTH halves known; otherwise there is nothing meaningful
+    // to show (and showing a partial number would leak the hidden half).
+    out.score = (cardKnown && tokenKnown)
+        ? calculatePlayerScore(player)
+        : DISPLAY.NOT_APPLICABLE;
+
     return out;
 }

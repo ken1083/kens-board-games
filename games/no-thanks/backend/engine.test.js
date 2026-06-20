@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import engine from './engine.js';
-import { ACTIONS, GAME_PHASES, SETUP } from '../shared/constants.js';
+import { ACTIONS, CARD_SCORE_VISIBILITY, GAME_PHASES, SETUP } from '../shared/constants.js';
 
 const players = (count) => Array.from({ length: count }, (_, index) => ({
     playerId: `p${index}`,
@@ -35,7 +35,9 @@ describe('No Thanks engine', () => {
 
         const result = engine.processAction(state, current.id, { type: ACTIONS.PASS_CARD });
 
-        expect(result).toEqual({ success: true });
+        expect(result.success).toBe(true);
+        expect(result.chatMessages).toHaveLength(1);
+        expect(result.chatMessages[0]).toContain('拒绝');
         expect(current.chips).toBe(10);
         expect(state.currentCardChips).toBe(1);
         expect(state.currentPlayerIndex).toBe(nextIndex);
@@ -62,7 +64,9 @@ describe('No Thanks engine', () => {
 
         const result = engine.processAction(state, current.id, { type: ACTIONS.TAKE_CARD });
 
-        expect(result).toEqual({ success: true });
+        expect(result.success).toBe(true);
+        expect(result.chatMessages).toHaveLength(1);
+        expect(result.chatMessages[0]).toContain('拿走');
         expect(current.cards).toEqual([10]);
         expect(current.chips).toBe(14);
         expect(state.currentCard).toBe(20);
@@ -85,7 +89,9 @@ describe('No Thanks engine', () => {
 
         const result = engine.processAction(state, current.id, { type: ACTIONS.TAKE_CARD });
 
-        expect(result).toEqual({ success: true });
+        expect(result.success).toBe(true);
+        expect(result.chatMessages).toHaveLength(2);
+        expect(result.chatMessages[1]).toContain('游戏结束');
         expect(state.phase).toBe(GAME_PHASES.GAME_OVER);
         expect(state.finalScores).toHaveLength(3);
         expect(state.finalScores.find(row => row.playerId === current.id)).toMatchObject({
@@ -107,64 +113,49 @@ describe('No Thanks engine', () => {
         expect(publicState.removedCardCount).toBe(SETUP.REMOVED_CARDS);
     });
 
-    it('defaults to hidden player tokens and no live scores', () => {
+    it('defaults to hidden tokens and hidden card scores', () => {
         const state = engine.initializeGame(players(3), {}, { rng: () => 0 });
-        state.players[0].cards = [10, 11];
-        state.players[1].cards = [20];
 
-        const publicState = engine.getStateForPlayer(state, state.players[0].id);
-
-        expect(state.settings).toEqual({ hiddenTokens: true, liveScoring: false });
-        expect(publicState.players[0].chips).toBe(11);
-        expect(publicState.players[1].chips).toBe('?');
-        expect(publicState.players[0].score).toBeUndefined();
-        expect(publicState.players[1].score).toBeUndefined();
+        expect(state.settings).toEqual({
+            hiddenTokens: true,
+            cardScoreVisibility: CARD_SCORE_VISIBILITY.HIDDEN,
+        });
     });
 
-    it('shows all player tokens when hiddenTokens is disabled', () => {
-        const state = engine.initializeGame(
-            players(3),
-            { settings: { 'no-thanks': { hiddenTokens: false } } },
-            { rng: () => 0 }
-        );
+    describe('card-score visibility matrix', () => {
+        const { PUBLIC, SELF, HIDDEN } = CARD_SCORE_VISIBILITY;
+        const MASKED = '?';
+        const NA = '-';
 
-        const publicState = engine.getStateForPlayer(state, state.players[0].id);
+        // Viewer is player[0] (self); player[1] is "another player".
+        // player[0]: cards [10, 20] → cardScore 30, chips 4 → score 26
+        // player[1]: cards [5, 8]   → cardScore 13, chips 2 → score 11
+        function viewAsSelf(cardScoreVisibility, hiddenTokens) {
+            const state = engine.initializeGame(
+                players(3),
+                { settings: { 'no-thanks': { cardScoreVisibility, hiddenTokens } } },
+                { rng: () => 0 }
+            );
+            state.players[0].cards = [10, 20];
+            state.players[0].chips = 4;
+            state.players[1].cards = [5, 8];
+            state.players[1].chips = 2;
+            return engine.getStateForPlayer(state, state.players[0].id);
+        }
 
-        expect(publicState.players.map(player => player.chips)).toEqual([11, 11, 11]);
-    });
-
-    it('shows hand-only live scores when hiddenTokens and liveScoring are enabled', () => {
-        const state = engine.initializeGame(
-            players(3),
-            { settings: { 'no-thanks': { hiddenTokens: true, liveScoring: true } } },
-            { rng: () => 0 }
-        );
-        state.players[0].cards = [10, 11];
-        state.players[0].chips = 4;
-        state.players[1].cards = [20];
-        state.players[1].chips = 2;
-
-        const publicState = engine.getStateForPlayer(state, state.players[0].id);
-
-        expect(publicState.players[0]).toMatchObject({ chips: 4, score: 10 });
-        expect(publicState.players[1]).toMatchObject({ chips: '?', score: 20 });
-    });
-
-    it('shows full live scores when hiddenTokens is disabled', () => {
-        const state = engine.initializeGame(
-            players(3),
-            { settings: { 'no-thanks': { hiddenTokens: false, liveScoring: true } } },
-            { rng: () => 0 }
-        );
-        state.players[0].cards = [10, 11];
-        state.players[0].chips = 4;
-        state.players[1].cards = [20];
-        state.players[1].chips = 2;
-
-        const publicState = engine.getStateForPlayer(state, state.players[0].id);
-
-        expect(publicState.players[0]).toMatchObject({ chips: 4, score: 6 });
-        expect(publicState.players[1]).toMatchObject({ chips: 2, score: 18 });
+        it.each([
+            // setting, hiddenTokens, self {cardScore,chips,score}, other {cardScore,chips,score}
+            [PUBLIC, true, { cardScore: 30, chips: 4, score: 26 }, { cardScore: 13, chips: MASKED, score: NA }],
+            [PUBLIC, false, { cardScore: 30, chips: 4, score: 26 }, { cardScore: 13, chips: 2, score: 11 }],
+            [SELF, true, { cardScore: 30, chips: 4, score: 26 }, { cardScore: MASKED, chips: MASKED, score: NA }],
+            [SELF, false, { cardScore: 30, chips: 4, score: 26 }, { cardScore: MASKED, chips: 2, score: NA }],
+            [HIDDEN, true, { cardScore: MASKED, chips: 4, score: NA }, { cardScore: MASKED, chips: MASKED, score: NA }],
+            [HIDDEN, false, { cardScore: MASKED, chips: 4, score: NA }, { cardScore: MASKED, chips: 2, score: NA }],
+        ])('cardScoreVisibility=%s hiddenTokens=%s', (cardScoreVisibility, hiddenTokens, self, other) => {
+            const view = viewAsSelf(cardScoreVisibility, hiddenTokens);
+            expect(view.players[0]).toMatchObject(self);
+            expect(view.players[1]).toMatchObject(other);
+        });
     });
 
     it('always exposes final scores and player token counts at game over', () => {
@@ -180,5 +171,36 @@ describe('No Thanks engine', () => {
         expect(publicState.finalScores).toHaveLength(3);
         expect(publicState.players.every(player => typeof player.chips === 'number')).toBe(true);
         expect(publicState.players.every(player => typeof player.score === 'number')).toBe(true);
+    });
+});
+
+describe('No Thanks lastAction (animation record)', () => {
+    it('emits a deal record with the opening card', () => {
+        const state = engine.initializeGame(players(3), {}, { rng: () => 0 });
+        expect(state.lastAction).toMatchObject({ seq: 1, kind: 'deal', actor: null, card: state.currentCard });
+    });
+
+    it('emits a pass record naming the actor, refused card, and a higher seq', () => {
+        const state = engine.initializeGame(players(3), {}, { rng: () => 0 });
+        const actor = state.players[state.currentPlayerIndex];
+        const card = state.currentCard;
+        engine.processAction(state, actor.id, { type: ACTIONS.PASS_CARD });
+        expect(state.lastAction).toMatchObject({ seq: 2, kind: 'pass', actor: actor.id, card });
+    });
+
+    it('emits a take record with the taken card and the freshly dealt next card', () => {
+        const state = engine.initializeGame(players(3), {}, { rng: () => 0 });
+        const actor = state.players[state.currentPlayerIndex];
+        const taken = state.currentCard;
+        engine.processAction(state, actor.id, { type: ACTIONS.TAKE_CARD });
+        expect(state.lastAction).toMatchObject({
+            seq: 2, kind: 'take', actor: actor.id, card: taken, nextCard: state.currentCard,
+        });
+    });
+
+    it('keeps lastAction visible through per-player redaction (no hidden info)', () => {
+        const state = engine.initializeGame(players(3), {}, { rng: () => 0 });
+        const view = engine.getStateForPlayer(state, state.players[1].id);
+        expect(view.lastAction).toMatchObject({ kind: 'deal' });
     });
 });

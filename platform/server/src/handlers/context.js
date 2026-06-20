@@ -27,6 +27,10 @@ export function createHandlerContext({ io, roomManager, gameDispatcher, onRoomsM
     // roomKey ("gameType:roomId") → setTimeout handle (turn timer)
     const roomTimers = new Map();
 
+    // playerId → last reaction timestamp (ms). Server-side throttle for the
+    // generic SEND_REACTION broadcast so it can't be used to spam the room.
+    const reactionTimes = new Map();
+
     // ── Duplicate-tab takeover ────────────────────────────────────────────
     // If a player already has a session bound to a different socket AND that
     // socket is still connected, notify it that it is being superseded. The
@@ -144,6 +148,7 @@ export function createHandlerContext({ io, roomManager, gameDispatcher, onRoomsM
         gameDispatcher,
         playerSessions,
         roomTimers,
+        reactionTimes,
         notifyTakeover,
         viewRoomForPlayer,
         emitPerPlayer,

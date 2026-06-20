@@ -88,6 +88,10 @@ export default function DevScenario() {
                         }, ms);
                     },
                     pause: () => clearInterval(timerRef.current),
+                    // Generic: dispatch an arbitrary inbound socket event to the
+                    // mounted game (e.g. PLAYER_REACTION) for previewing UI that
+                    // isn't driven by frames.
+                    inject: injectInbound,
                 };
                 // First frame after mount; auto-play in animate mode.
                 setTimeout(() => {

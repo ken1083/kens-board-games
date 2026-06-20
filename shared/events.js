@@ -28,6 +28,9 @@ export const CLIENT_EVENTS = {
     PLAYER_REJOINED: 'PLAYER_REJOINED',
     // 聊天
     CHAT_MESSAGE: 'CHAT_MESSAGE',
+    // 玩家互动（通用、跨游戏）：短 token 的临时反应（如「起哄」表情/喊话），
+    // 服务端限流后原样广播，不进 gameState、不进聊天记录。
+    SEND_REACTION: 'SEND_REACTION',
     // Dev-only（生产环境服务端直接忽略）
     DEV_SEED_STATE: 'DEV_SEED_STATE',
 };
@@ -43,4 +46,6 @@ export const SERVER_EVENTS = {
     FORCE_BACK_TO_ROOM: 'FORCE_BACK_TO_ROOM',
     REJOIN_FAILED: 'REJOIN_FAILED',
     SESSION_TAKEOVER: 'SESSION_TAKEOVER',
+    // 通用玩家反应广播（房间内所有人收到 { playerId, key, at }）。
+    PLAYER_REACTION: 'PLAYER_REACTION',
 };

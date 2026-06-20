@@ -28,7 +28,7 @@ export function RulesPanel({ rules }) {
     if (!rules) return <div className="p-4 text-center text-neutral-500">No rules available.</div>;
 
     return (
-        <div className="flex-1 overflow-y-auto w-full p-4 space-y-4 pb-8">
+        <div className="rp-root flex-1 overflow-y-auto w-full p-4 space-y-4 pb-8">
             <div className="text-xs text-[#7d6b55] leading-relaxed bg-[#f4ebd8] p-3 rounded-xl border border-[#e3d7c1] shadow-sm tracking-wide font-medium">
                 {parseInlineTokens(rules.brief)}
             </div>
