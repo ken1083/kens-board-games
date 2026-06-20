@@ -4,12 +4,6 @@ This file tracks fixed issues (with the PR that closed each) and remaining work,
 
 ---
 
-# ✅ Recently Fixed
-
-- **CATAN: 城市虚影与定居点重叠** — In city build-mode the upgrade targets ARE the player's own settlements, so the ghost `City` rendered on the exact vertex of the placed `Settlement` and the two pieces smeared together. Fixed in `InteractiveBoard.jsx`: a `cityUpgradeKeys` set hides the underlying settlement at each upgrade-target vertex while city build-mode is active, so the city ghost reads cleanly on an empty spot (already-built cities and opponents' settlements stay visible). New `city-upgrade` dev scenario covers the state.
-
----
-
 # Critical Priority
 
 1. **Timer not same for catan** - The timer should be same for all player, but I played a 3 player game with 2 minutes timer. The timer for player A setup phase t, Player A and player B see the t start from 2 minutes, but player C see t start from 3:30. Also, t of player A and player B has a few seconds different.
