@@ -49,27 +49,27 @@ const FLYING_CARDS_CLEAR_MS = 1300;
 // Map them to human-readable Chinese so the existing GameErrorBanner shows
 // something useful. Anything not in this map falls through unchanged.
 const ERROR_MESSAGES = {
-    WRONG_PHASE:             '此阶段不能进行该操作',
-    NOT_YOUR_TURN:           '不是你的回合',
-    MUST_PLACE_ROAD:         '请先放置道路',
-    MUST_PLACE_SETTLEMENT:   '请先放置村庄',
+    WRONG_PHASE: '此阶段不能进行该操作',
+    NOT_YOUR_TURN: '不是你的回合',
+    MUST_PLACE_ROAD: '请先放置道路',
+    MUST_PLACE_SETTLEMENT: '请先放置村庄',
     INVALID_SETTLEMENT_SPOT: '该位置不能建造村庄',
-    INVALID_ROAD_SPOT:       '该位置不能建造道路',
-    INVALID_DISCARD:         '弃牌数量不正确',
-    INVALID_ROBBER_HEX:      '强盗不能移到该位置',
-    INVALID_STEAL_TARGET:    '该玩家不是有效偷牌目标',
-    INSUFFICIENT_RESOURCES:  '资源不足',
-    INVALID_CITY_SPOT:       '该位置不能升级为城市',
-    OUT_OF_PIECES:           '该类型棋子已用完',
-    NO_DEV_CARDS_LEFT:       '发展卡牌堆已空',
-    CANT_PLAY_DEV_CARD:      '当前不能出该发展卡',
-    INVALID_DEV_CARD_PLAY:   '发展卡使用无效',
-    INVALID_TRADE:           '交易请求无效',
-    INVALID_BANK_TRADE:      '银行交易无效',
-    TRADE_NOT_OPEN:          '当前没有待回应的交易',
-    NOT_A_TRADE_TARGET:      '你不是该交易的目标',
+    INVALID_ROAD_SPOT: '该位置不能建造道路',
+    INVALID_DISCARD: '弃牌数量不正确',
+    INVALID_ROBBER_HEX: '强盗不能移到该位置',
+    INVALID_STEAL_TARGET: '该玩家不是有效偷牌目标',
+    INSUFFICIENT_RESOURCES: '资源不足',
+    INVALID_CITY_SPOT: '该位置不能升级为城市',
+    OUT_OF_PIECES: '该类型棋子已用完',
+    NO_DEV_CARDS_LEFT: '发展卡牌堆已空',
+    CANT_PLAY_DEV_CARD: '当前不能出该发展卡',
+    INVALID_DEV_CARD_PLAY: '发展卡使用无效',
+    INVALID_TRADE: '交易请求无效',
+    INVALID_BANK_TRADE: '银行交易无效',
+    TRADE_NOT_OPEN: '当前没有待回应的交易',
+    NOT_A_TRADE_TARGET: '你不是该交易的目标',
     TRADE_PARTNER_NOT_READY: '对方尚未接受该交易',
-    TRADE_IN_PROGRESS:       '已有一笔交易进行中，请先完成或撤销',
+    TRADE_IN_PROGRESS: '已有一笔交易进行中，请先完成或撤销',
 };
 
 // ─────────────────────────────────────────────────────────────────────────
@@ -114,8 +114,8 @@ export default function Board({ gameDef, initialRoomData, initialGameState, onBa
     // for the flying-card animation. Stable across renders so React keeps
     // attaching to the same DOM nodes.
     const playerSlotRefs = useMemo(() => ({
-        red:    React.createRef(),
-        blue:   React.createRef(),
+        red: React.createRef(),
+        blue: React.createRef(),
         orange: React.createRef(),
         purple: React.createRef(),
     }), []);
@@ -259,7 +259,7 @@ export default function Board({ gameDef, initialRoomData, initialGameState, onBa
     // These supersede whatever manual buildMode the player may have chosen.
     const youSeatIndex = gameState.players?.findIndex(p => p.id === currentPlayerId) ?? -1;
     const isSetup = gameState.phase === PHASES.SETUP_ROUND_1
-                 || gameState.phase === PHASES.SETUP_ROUND_2;
+        || gameState.phase === PHASES.SETUP_ROUND_2;
     const isRoadBuilding = gameState.phase === PHASES.ROAD_BUILDING;
     const isYourTurn = gameState.currentPlayerIndex === youSeatIndex;
 
@@ -341,7 +341,8 @@ export default function Board({ gameDef, initialRoomData, initialGameState, onBa
             const rect = el.getBoundingClientRect();
             const cx = e.clientX - rect.left;
             const cy = e.clientY - rect.top;
-            const factor = e.deltaY < 0 ? 1.1 : 0.9;
+            const zoomIntensity = 0.03;
+            const factor = e.deltaY < 0 ? 1 + zoomIntensity : 1 - zoomIntensity;
             setMapTransform(prev => {
                 const s = Math.max(0.35, Math.min(4, prev.scale * factor));
                 const dx = (cx - prev.x) / prev.scale;
@@ -723,9 +724,8 @@ export default function Board({ gameDef, initialRoomData, initialGameState, onBa
                 wrapper goes to `w-0` so no dead column is left behind.
                 Above lg, width follows the collapse state (80 vs 370). */}
             <div
-                className={`flex-shrink-0 transition-[width] duration-300 ease-in-out w-0 ${
-                    isHubCollapsed ? 'lg:w-20' : 'lg:w-[370px]'
-                }`}
+                className={`flex-shrink-0 transition-[width] duration-300 ease-in-out w-0 ${isHubCollapsed ? 'lg:w-20' : 'lg:w-[370px]'
+                    }`}
             >
                 <GameHub
                     chatLog={chatLog}

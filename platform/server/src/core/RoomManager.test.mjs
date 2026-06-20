@@ -783,3 +783,50 @@ describe('RoomManager — takeSeat / leaveSeat', () => {
         });
     });
 });
+
+// ═══════════════════════════════════════════════════════════════════════════
+// Timestamps — room.createdAt + per-player firstJoinedAt / lastJoinedAt
+// (createdAt/firstJoinedAt are historical facts; only lastJoinedAt advances on
+//  rejoin. Used by the lobby's "all active rooms" list to sort recent-first.)
+// ═══════════════════════════════════════════════════════════════════════════
+describe('RoomManager — timestamps', () => {
+    it('createRoom stamps room.createdAt and the host first/last join times', () => {
+        const before = Date.now();
+        const room = roomManager.createRoom('h1', 's1', 'Host', 'battle_line');
+        const after = Date.now();
+        expect(room.createdAt).toBeGreaterThanOrEqual(before);
+        expect(room.createdAt).toBeLessThanOrEqual(after);
+        const host = room.players[0];
+        expect(host.firstJoinedAt).toBe(room.createdAt);
+        expect(host.lastJoinedAt).toBe(room.createdAt);
+    });
+
+    it('joinRoom stamps a brand-new player with equal first/last join times', () => {
+        const room = roomManager.createRoom('h1', 's1', 'Host', 'battle_line');
+        const { room: r } = roomManager.joinRoom(room.id, 'p2', 's2', 'P2', 'battle_line');
+        const p2 = r.players.find(p => p.playerId === 'p2');
+        expect(typeof p2.firstJoinedAt).toBe('number');
+        expect(p2.lastJoinedAt).toBe(p2.firstJoinedAt);
+    });
+
+    it('rejoinRoom advances lastJoinedAt but preserves firstJoinedAt', async () => {
+        const room = roomManager.createRoom('h1', 's1', 'Host', 'battle_line');
+        const host = room.players[0];
+        const first = host.firstJoinedAt;
+        await new Promise(r => setTimeout(r, 3));
+        roomManager.rejoinRoom('battle_line', room.id, 'h1', 's1b');
+        expect(host.firstJoinedAt).toBe(first);
+        expect(host.lastJoinedAt).toBeGreaterThan(first);
+    });
+
+    it('joinRoom on an existing player advances lastJoinedAt, keeps firstJoinedAt', async () => {
+        const room = roomManager.createRoom('h1', 's1', 'Host', 'battle_line');
+        roomManager.joinRoom(room.id, 'p2', 's2', 'P2', 'battle_line');
+        const p2First = room.players.find(p => p.playerId === 'p2').firstJoinedAt;
+        await new Promise(r => setTimeout(r, 3));
+        roomManager.joinRoom(room.id, 'p2', 's2b', 'P2', 'battle_line');
+        const p2 = room.players.find(p => p.playerId === 'p2');
+        expect(p2.firstJoinedAt).toBe(p2First);
+        expect(p2.lastJoinedAt).toBeGreaterThan(p2First);
+    });
+});

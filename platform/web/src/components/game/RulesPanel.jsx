@@ -1,5 +1,29 @@
 import { parseInlineTokens } from './InlineGlyph.jsx';
 
+function renderRuleList(items, ordered = true, depth = 0) {
+    const Tag = ordered ? 'ol' : 'ul';
+    const paddingClass = depth === 0 ? 'pl-5' : depth === 1 ? 'pl-8' : 'pl-10';
+    const listClass = ordered ? 'list-decimal' : 'list-disc';
+    const className = `mt-2.5 ${paddingClass} ${listClass} space-y-1.5 marker:text-[#a89574] marker:font-bold`;
+
+    return (
+        <Tag className={className}>
+            {items.map((item, index) => {
+                if (typeof item === 'string') {
+                    return <li key={index}>{parseInlineTokens(item)}</li>;
+                }
+
+                return (
+                    <li key={index}>
+                        {item.text && <span>{parseInlineTokens(item.text)}</span>}
+                        {item.list && renderRuleList(item.list, true, depth + 1)}
+                    </li>
+                );
+            })}
+        </Tag>
+    );
+}
+
 export function RulesPanel({ rules }) {
     if (!rules) return <div className="p-4 text-center text-neutral-500">No rules available.</div>;
 
@@ -19,11 +43,7 @@ export function RulesPanel({ rules }) {
                     </div>
                     <div className="flex-1 text-xs text-neutral-600 leading-relaxed mt-2 p-1">
                         {parseInlineTokens(sec.body)}
-                        {sec.list && (
-                            <ul className="mt-2.5 pl-5 list-decimal space-y-1.5 marker:text-[#a89574] marker:font-bold">
-                                {sec.list.map((li, i) => <li key={i}>{parseInlineTokens(li)}</li>)}
-                            </ul>
-                        )}
+                        {sec.list && renderRuleList(sec.list)}
                     </div>
                 </div>
             ))}

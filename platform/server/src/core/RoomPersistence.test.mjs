@@ -64,6 +64,56 @@ describe('RoomPersistence — save/load round-trip', () => {
         }
     });
 
+    it('preserves historical timestamps (createdAt/firstJoinedAt/lastJoinedAt) across restart', async () => {
+        const m1 = fakeManager();
+        const room = makeRoom({
+            createdAt: 1000,
+            players: [
+                { playerId: 'p1', socketId: 's1', name: 'Alice', isHost: true, online: true,
+                  offlineSince: null, firstJoinedAt: 1000, lastJoinedAt: 2000, seated: true, seatIndex: 0 },
+            ],
+        });
+        m1.rooms.set('battle_line:AAAA', room);
+        const p1 = new RoomPersistence({ filePath: snapshotPath });
+        p1.attach(m1);
+        await p1.saveNow();
+
+        const m2 = fakeManager();
+        const p2 = new RoomPersistence({ filePath: snapshotPath });
+        p2.attach(m2);
+        p2.load();
+
+        const restored = m2.rooms.get('battle_line:AAAA');
+        // createdAt / firstJoinedAt / lastJoinedAt 是历史事实，重启原样保留
+        expect(restored.createdAt).toBe(1000);
+        expect(restored.players[0].firstJoinedAt).toBe(1000);
+        expect(restored.players[0].lastJoinedAt).toBe(2000);
+        // 只有 offlineSince 被重置为 now（既有语义）
+        expect(restored.players[0].offlineSince).toBeGreaterThan(2000);
+    });
+
+    it('backfills missing timestamps for pre-timestamp snapshots (no version bump needed)', async () => {
+        // 旧版快照：房间/玩家没有任何时间戳字段
+        const legacy = makeRoom();
+        delete legacy.createdAt;
+        for (const p of legacy.players) { delete p.firstJoinedAt; delete p.lastJoinedAt; }
+        fs.writeFileSync(snapshotPath, JSON.stringify({ version: 1, rooms: [legacy] }), 'utf8');
+
+        const m = fakeManager();
+        const p = new RoomPersistence({ filePath: snapshotPath });
+        p.attach(m);
+        const before = Date.now();
+        expect(p.load()).toBe(1);
+
+        const room = m.rooms.get('battle_line:AAAA');
+        expect(typeof room.createdAt).toBe('number');
+        expect(room.createdAt).toBeGreaterThanOrEqual(before);
+        for (const pl of room.players) {
+            expect(typeof pl.firstJoinedAt).toBe('number');
+            expect(typeof pl.lastJoinedAt).toBe('number');
+        }
+    });
+
     it('a destroyed room disappears from the next snapshot (file mirrors memory)', async () => {
         const m = fakeManager();
         m.rooms.set('battle_line:AAAA', makeRoom());

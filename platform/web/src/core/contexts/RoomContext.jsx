@@ -1,5 +1,6 @@
 import React, { createContext, useContext, useState, useEffect, useCallback } from 'react';
 import { socket } from '../services/socket';
+import { useIdentity } from '@hooks/useIdentity';
 import { SERVER_EVENTS } from '@shared/events';
 
 const RoomContext = createContext();
@@ -7,6 +8,11 @@ const RoomContext = createContext();
 // 房间号只在 `gameType:roomId` 复合键下唯一（不同游戏可能撞出同一个 4 位
 // 房号），所以所有查找/更新都必须同时匹配 gameType 与 id。
 const sameRoom = (a, b) => a.id === b.id && a.gameType === b.gameType;
+
+// 当前观看者在某房间里的"最近加入时刻"。用于把房间按"最近在最上"排序。
+// 房间快照里的 players[] 始终带本人的记录（只有 gameState 会被 redact）。
+const myLastJoinedAt = (room, playerId) =>
+    room.players?.find(p => p.playerId === playerId)?.lastJoinedAt ?? 0;
 
 export const useRoom = () => {
     const context = useContext(RoomContext);
@@ -18,6 +24,7 @@ export const useRoom = () => {
 
 export const RoomProvider = ({ children }) => {
     const [activeRooms, setActiveRooms] = useState([]);
+    const playerId = useIdentity();
 
     useEffect(() => {
         // ⚠️ 必须用命名函数引用，否则 socket.off('event') 会移除该事件的所有监听器
@@ -49,9 +56,14 @@ export const RoomProvider = ({ children }) => {
         };
     }, []);
 
-    const getActiveRoomByGame = useCallback((gameId) => {
-        return activeRooms.find(r => r.gameType === gameId);
-    }, [activeRooms]);
+    // 本游戏里玩家所在的全部房间，按"最近加入"降序（最近的在最前）。
+    // 一游一房约束对 lobby 生效、对进行中的房间不生效，所以这里可能不止一个
+    // （见 Problems.md Medium #4）；列全部 + 排序避免"继续游戏"跳进被遗弃的死局。
+    const getActiveRoomsByGame = useCallback((gameId) => {
+        return activeRooms
+            .filter(r => r.gameType === gameId)
+            .sort((a, b) => myLastJoinedAt(b, playerId) - myLastJoinedAt(a, playerId));
+    }, [activeRooms, playerId]);
 
     const removeActiveRoom = useCallback((roomId, gameType) => {
         setActiveRooms(prev => prev.filter(r =>
@@ -75,7 +87,7 @@ export const RoomProvider = ({ children }) => {
     const value = {
         activeRooms,
         setActiveRooms,
-        getActiveRoomByGame,
+        getActiveRoomsByGame,
         removeActiveRoom,
         updateActiveRoom
     };

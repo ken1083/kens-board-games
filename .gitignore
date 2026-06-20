@@ -43,3 +43,6 @@ coverage/
 
 # Room snapshot persistence (runtime data)
 platform/server/data/
+
+# Superpowers brainstorm mockups (local, ephemeral)
+.superpowers/

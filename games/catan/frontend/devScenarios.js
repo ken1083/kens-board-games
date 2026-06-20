@@ -13,7 +13,8 @@ import {
     canPlaceSettlement, canPlaceSetupRoad, canPlaceRoad,
 } from '../shared/placementRules.js';
 import { allLandVertices, allLandEdges } from '../shared/hexGeometry.js';
-import { TERRAINS, PHASES, DEV_CARDS } from '../shared/constants.js';
+import { TERRAINS, PHASES, DEV_CARDS, MAPS } from '../shared/constants.js';
+import { generateBoard } from '../backend/mapGenerator.js';
 import { PLAYER_COLOR_ORDER } from './components/theme.js';
 
 // ─── Helpers (internal) ──────────────────────────────────────────────────
@@ -277,7 +278,96 @@ export const scenarios = [
         },
     },
 
-    // ── Scenario 2: END_GAME with populated stats overlay ─────────────────
+    // ── Scenario 2: city build-mode — ghost-over-settlement overlap ───────
+    //
+    // Main phase, seat 0 (你) is current and has rolled, holds 2 settlements
+    // (upgrade targets) + 1 existing city, and can afford a city (3 麦 · 4 矿).
+    // Open 建造 → 城市 to enter city build-mode: each upgradable settlement is
+    // replaced by a clean city ghost (the underlying house is hidden), while the
+    // already-built city and opponents' settlements stay visible. Use `view`
+    // mode and click the city build option to inspect the ghost rendering.
+    {
+        id: 'city-upgrade',
+        label: '建城市 · 虚影',
+        description: '主阶段，玩家1（你）可升级 2 个村庄为城市（资源充足）。开"建造→城市"查看城市虚影是否与村庄重叠。',
+        seats: [
+            { name: '玩家1 (你)' },
+            { name: '玩家2' },
+            { name: '玩家3' },
+            { name: '玩家4' },
+        ],
+        seed: {
+            state: ({ ids }) => {
+                const [id0, id1, id2, id3] = ids;
+                const players = [
+                    {
+                        id: id0, name: '玩家1 (你)', color: PLAYER_COLOR_ORDER[0], score: 4,
+                        resources: { WOOD: 1, BRICK: 1, SHEEP: 1, WHEAT: 3, ORE: 4 },
+                        devCards: [], playedDevCards: [], knightsPlayed: 0,
+                        piecesLeft: { ROAD: 12, SETTLEMENT: 2, CITY: 3 },
+                    },
+                    {
+                        id: id1, name: '玩家2', color: PLAYER_COLOR_ORDER[1], score: 3,
+                        resources: { WOOD: 1, BRICK: 1, SHEEP: 1, WHEAT: 1, ORE: 1 },
+                        devCards: [], playedDevCards: [], knightsPlayed: 0,
+                        piecesLeft: { ROAD: 13, SETTLEMENT: 4, CITY: 4 },
+                    },
+                    {
+                        id: id2, name: '玩家3', color: PLAYER_COLOR_ORDER[2], score: 3,
+                        resources: { WOOD: 0, BRICK: 0, SHEEP: 1, WHEAT: 1, ORE: 0 },
+                        devCards: [], playedDevCards: [], knightsPlayed: 0,
+                        piecesLeft: { ROAD: 14, SETTLEMENT: 4, CITY: 4 },
+                    },
+                    {
+                        id: id3, name: '玩家4', color: PLAYER_COLOR_ORDER[3], score: 2,
+                        resources: { WOOD: 0, BRICK: 1, SHEEP: 0, WHEAT: 0, ORE: 0 },
+                        devCards: [], playedDevCards: [], knightsPlayed: 0,
+                        piecesLeft: { ROAD: 14, SETTLEMENT: 4, CITY: 4 },
+                    },
+                ];
+                return {
+                    phase: PHASES.MAIN_PHASE,
+                    phaseStack: [],
+                    currentPlayerIndex: 0,
+                    message: '主阶段 — 建造 / 交易 / 买卡 / 结束回合',
+                    map: DEFAULT_MAP,
+                    ports: DEFAULT_PORTS,
+                    settlements: [
+                        { q: 0,  r: -1, vertex: 4, color: PLAYER_COLOR_ORDER[0] },  // 你 — upgrade target
+                        { q: -2, r:  0, vertex: 0, color: PLAYER_COLOR_ORDER[0] },  // 你 — upgrade target
+                        { q: -1, r:  1, vertex: 0, color: PLAYER_COLOR_ORDER[1] },  // 对手
+                        { q: 1,  r:  1, vertex: 2, color: PLAYER_COLOR_ORDER[2] },  // 对手
+                    ],
+                    cities: [
+                        { q: -1, r:  0, vertex: 4, color: PLAYER_COLOR_ORDER[0] },  // 你 — already a city
+                    ],
+                    roads: [
+                        { q: 0,  r: -1, edge: 4, color: PLAYER_COLOR_ORDER[0] },
+                        { q: -1, r:  0, edge: 4, color: PLAYER_COLOR_ORDER[0] },
+                        { q: -2, r:  0, edge: 1, color: PLAYER_COLOR_ORDER[0] },
+                    ],
+                    robberHex: { q: 0, r: 0 },
+                    players,
+                    bank: { WOOD: 15, BRICK: 15, SHEEP: 15, WHEAT: 14, ORE: 14 },
+                    diceRoll: { d1: 4, d2: 4, total: 8, seq: 2 },
+                    devDeckRemaining: 25,
+                    turnFlags: { hasRolled: true, devCardPlayed: false },
+                    longestRoad: { holderId: null, length: 0 },
+                    largestArmy: { holderId: null, count: 0 },
+                    pendingSetupRoad: null,
+                    stats: null,
+                    endGameStats: null,
+                };
+            },
+        },
+        bots: {
+            1: { onMyTurn: 'minimal', onDiscard: 'highest' },
+            2: { onMyTurn: 'minimal', onDiscard: 'highest' },
+            3: { onMyTurn: 'minimal', onDiscard: 'highest' },
+        },
+    },
+
+    // ── Scenario 3: END_GAME with populated stats overlay ─────────────────
     {
         id: 'end-game',
         label: '终局 · 战绩',
@@ -427,6 +517,131 @@ export const scenarios = [
         },
         bots: {
             1: { onMyTurn: 'minimal', onTradeOffer: 'accept', onDiscard: 'highest' },
+            2: { onMyTurn: 'minimal', onDiscard: 'highest' },
+            3: { onMyTurn: 'minimal', onDiscard: 'highest' },
+        },
+    },
+
+    // ── Scenario 5: Malaysia map (44 格, placeholder tiles) ───────────────
+    //
+    // View-only look at the 44-tile Malaysia board: peninsula + Borneo as two
+    // SEPARATE, unconnected land masses (no bridge). Terrain/numbers are RANDOM
+    // placeholder (regenerated each load) — tuned later.
+    {
+        id: 'malaysia-map',
+        label: '马来西亚地图 · 预览',
+        description: '44 格双陆地（半岛+婆罗洲），两块互不连通、各自独立。8格×5地形+2沙漠+2随机加成地形（不重复不为沙漠）共44格，42枚数字token。',
+        seats: [
+            { name: '玩家1 (你)' },
+            { name: '玩家2' },
+            { name: '玩家3' },
+            { name: '玩家4' },
+        ],
+        seed: {
+            state: ({ ids }) => {
+                const { map, ports, robberHex } = generateBoard({ variant: MAPS.MALAYSIA });
+                const mk = (i, score, res) => ({
+                    id: ids[i], name: `玩家${i + 1}${i === 0 ? ' (你)' : ''}`,
+                    color: PLAYER_COLOR_ORDER[i], score,
+                    resources: res, devCards: [], playedDevCards: [], knightsPlayed: 0,
+                    piecesLeft: { ROAD: 12, SETTLEMENT: 3, CITY: 4 },
+                });
+                return {
+                    phase: PHASES.MAIN_PHASE,
+                    phaseStack: [],
+                    currentPlayerIndex: 0,
+                    message: '马来西亚地图预览 — 地形为随机占位',
+                    map, ports, robberHex,
+                    settlements: [
+                        { q: 1, r: 6, vertex: 2, color: PLAYER_COLOR_ORDER[0] },  // 半岛
+                        { q: 2, r: 2, vertex: 0, color: PLAYER_COLOR_ORDER[2] },  // 半岛
+                        { q: 11, r: 1, vertex: 0, color: PLAYER_COLOR_ORDER[1] }, // 婆罗洲
+                        { q: 9, r: 4, vertex: 0, color: PLAYER_COLOR_ORDER[3] },  // 婆罗洲
+                    ],
+                    cities: [],
+                    roads: [
+                        { q: 2, r: 2, edge: 1, color: PLAYER_COLOR_ORDER[2] },    // 半岛内部路
+                        { q: 11, r: 1, edge: 1, color: PLAYER_COLOR_ORDER[1] },   // 婆罗洲内部路
+                    ],
+                    players: [
+                        mk(0, 3, { WOOD: 2, BRICK: 2, SHEEP: 1, WHEAT: 2, ORE: 1 }),
+                        mk(1, 2, { WOOD: 1, BRICK: 1, SHEEP: 1, WHEAT: 1, ORE: 1 }),
+                        mk(2, 2, { WOOD: 1, BRICK: 0, SHEEP: 1, WHEAT: 1, ORE: 0 }),
+                        mk(3, 1, { WOOD: 0, BRICK: 1, SHEEP: 0, WHEAT: 0, ORE: 1 }),
+                    ],
+                    bank: { WOOD: 19, BRICK: 19, SHEEP: 19, WHEAT: 19, ORE: 19 },
+                    diceRoll: { d1: 3, d2: 4, total: 7, seq: 1 },
+                    devDeckRemaining: 25,
+                    turnFlags: { hasRolled: true, devCardPlayed: false },
+                    longestRoad: { holderId: null, length: 0 },
+                    largestArmy: { holderId: null, count: 0 },
+                    pendingSetupRoad: null,
+                    stats: null,
+                    endGameStats: null,
+                };
+            },
+        },
+        bots: {
+            1: { onMyTurn: 'minimal', onDiscard: 'highest' },
+            2: { onMyTurn: 'minimal', onDiscard: 'highest' },
+            3: { onMyTurn: 'minimal', onDiscard: 'highest' },
+        },
+    },
+
+    // ── Scenario 6: Pond map (24 格, data-driven mapdef) ──────────────────
+    //
+    // View-only look at the 24-tile Pond board. Terrain/numbers are random
+    // placeholder (regenerated each load) from the generic mapdef generator —
+    // 20 fixed tokens + 3 random distinct fill tokens. Ports: fixed slots,
+    // shuffled types. No buildings — pure silhouette/token/port preview.
+    {
+        id: 'pond-map',
+        label: '池塘地图 · 预览',
+        description: '24 格单陆地。8 港口位置固定、种类每局随机；20 枚固定数字 + 3 枚每局随机的互不相同数字。',
+        seats: [
+            { name: '玩家1 (你)' },
+            { name: '玩家2' },
+            { name: '玩家3' },
+            { name: '玩家4' },
+        ],
+        seed: {
+            state: ({ ids }) => {
+                const { map, ports, robberHex } = generateBoard({ variant: MAPS.POND });
+                const mk = (i, score, res) => ({
+                    id: ids[i], name: `玩家${i + 1}${i === 0 ? ' (你)' : ''}`,
+                    color: PLAYER_COLOR_ORDER[i], score,
+                    resources: res, devCards: [], playedDevCards: [], knightsPlayed: 0,
+                    piecesLeft: { ROAD: 15, SETTLEMENT: 5, CITY: 4 },
+                });
+                return {
+                    phase: PHASES.MAIN_PHASE,
+                    phaseStack: [],
+                    currentPlayerIndex: 0,
+                    message: '池塘地图预览 — 地形为随机占位',
+                    map, ports, robberHex,
+                    settlements: [],
+                    cities: [],
+                    roads: [],
+                    players: [
+                        mk(0, 2, { WOOD: 1, BRICK: 1, SHEEP: 1, WHEAT: 1, ORE: 1 }),
+                        mk(1, 2, { WOOD: 1, BRICK: 1, SHEEP: 1, WHEAT: 1, ORE: 1 }),
+                        mk(2, 2, { WOOD: 1, BRICK: 1, SHEEP: 1, WHEAT: 1, ORE: 1 }),
+                        mk(3, 2, { WOOD: 1, BRICK: 1, SHEEP: 1, WHEAT: 1, ORE: 1 }),
+                    ],
+                    bank: { WOOD: 19, BRICK: 19, SHEEP: 19, WHEAT: 19, ORE: 19 },
+                    diceRoll: { d1: 3, d2: 4, total: 7, seq: 1 },
+                    devDeckRemaining: 25,
+                    turnFlags: { hasRolled: true, devCardPlayed: false },
+                    longestRoad: { holderId: null, length: 0 },
+                    largestArmy: { holderId: null, count: 0 },
+                    pendingSetupRoad: null,
+                    stats: null,
+                    endGameStats: null,
+                };
+            },
+        },
+        bots: {
+            1: { onMyTurn: 'minimal', onDiscard: 'highest' },
             2: { onMyTurn: 'minimal', onDiscard: 'highest' },
             3: { onMyTurn: 'minimal', onDiscard: 'highest' },
         },

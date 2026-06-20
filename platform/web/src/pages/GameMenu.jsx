@@ -17,12 +17,36 @@ import { useDialog } from '../core/contexts/DialogContext';
 import { socket } from '../core/services/socket';
 import { CLIENT_EVENTS } from '@shared/events';
 import { cn } from '../lib/utils';
-import { User, Hash, ArrowLeft, BookOpen, Info, ArrowRight } from 'lucide-react';
+import { User, Hash, ArrowLeft, BookOpen, Info, ArrowRight, ChevronDown, ChevronUp } from 'lucide-react';
 import { isValidRoomId } from '../../../../shared/validators';
 import { getEnabledGames } from '@shared/game-registry';
 import { useParams, useNavigate } from 'react-router-dom';
 import ThemeToggle from '../components/ThemeToggle';
 import { parseInlineTokens } from '../components/game/InlineGlyph';
+
+function renderRuleList(items, ordered = true, depth = 0) {
+    const Tag = ordered ? 'ol' : 'ul';
+    const paddingClass = `ml-${depth * 4 + 2}`;
+    const listClass = ordered ? 'list-decimal' : 'list-disc';
+    const className = `${listClass} list-inside ${paddingClass} space-y-1 text-xs sm:text-sm`;
+
+    return (
+        <Tag className={className}>
+            {items.map((item, index) => {
+                if (typeof item === 'string') {
+                    return <li key={index}>{parseInlineTokens(item)}</li>;
+                }
+
+                return (
+                    <li key={index}>
+                        {item.text && <span>{parseInlineTokens(item.text)}</span>}
+                        {item.list && renderRuleList(item.list, true, depth + 1)}
+                    </li>
+                );
+            })}
+        </Tag>
+    );
+}
 
 export default function GameMenu() {
     const { gameId } = useParams();
@@ -31,14 +55,17 @@ export default function GameMenu() {
 
     // ⚠️ Rules of Hooks: ALL hooks must be called unconditionally on every render.
     // Don't early-return before hooks. Use useEffect for side-effects like navigate().
-    const { getActiveRoomByGame, updateActiveRoom } = useRoom();
+    const { getActiveRoomsByGame, updateActiveRoom } = useRoom();
     const { showToast } = useDialog();
-    const activeRoomData = gameDef ? getActiveRoomByGame(gameId) : null;
+    // 本游戏里玩家所在的全部房间（最近加入在最前）。一游一房对进行中的房间
+    // 不生效，所以可能不止一个 —— 列全部，避免跳进被遗弃的房间。
+    const activeRoomsForGame = gameDef ? getActiveRoomsByGame(gameId) : [];
 
     const [name, setName] = useState('');
     const [roomCode, setRoomCode] = useState('');
     const [error, setError] = useState('');
     const [isLoading, setIsLoading] = useState(false);
+    const [roomsExpanded, setRoomsExpanded] = useState(true);
     // 手机/平板：tab 切换
     const [tab, setTab] = useState('join'); // 'join' | 'rules'
 
@@ -142,24 +169,52 @@ export default function GameMenu() {
                     </div>
                 )}
 
-                {/* 活动房间提醒 */}
-                {activeRoomData && activeRoomData.gameType === gameDef.id && (
-                    <div className="mt-2 p-3 bg-blue-50 dark:bg-blue-950/40 text-blue-700 dark:text-blue-300 text-xs font-semibold rounded-xl flex items-center justify-between gap-2 border border-blue-100 dark:border-blue-900">
-                        <div className="flex items-center gap-2 min-w-0">
-                            <Info className="shrink-0" size={14} />
-                            <span className="truncate">你有一个进行中的房间 (Room {activeRoomData.id})</span>
-                        </div>
+                {/* 活动房间列表（本游戏全部，最近在最上，可展开/收起） */}
+                {activeRoomsForGame.length > 0 && (
+                    <div className="mt-2 rounded-xl border border-blue-100 dark:border-blue-900 bg-blue-50 dark:bg-blue-950/40 overflow-hidden">
                         <button
                             type="button"
-                            onClick={(e) => {
-                                e.preventDefault();
-                                navigate(`/${gameId}/${activeRoomData.id}`);
-                            }}
-                            className="shrink-0 bg-blue-600 hover:bg-blue-700 dark:bg-blue-500 dark:hover:bg-blue-600 text-white px-2.5 py-1 rounded-md text-xs transition-colors flex items-center"
-                            aria-label="回到房间"
+                            onClick={(e) => { e.preventDefault(); setRoomsExpanded(v => !v); }}
+                            className="w-full flex items-center justify-between gap-2 px-3 py-2.5 text-blue-700 dark:text-blue-300 text-xs font-semibold"
+                            aria-expanded={roomsExpanded}
                         >
-                            <ArrowRight size={14} />
+                            <span className="flex items-center gap-2 min-w-0">
+                                <Info className="shrink-0" size={14} />
+                                <span className="truncate">
+                                    你在本游戏有 {activeRoomsForGame.length} 个进行中的房间
+                                </span>
+                            </span>
+                            {roomsExpanded
+                                ? <ChevronUp className="shrink-0" size={14} />
+                                : <ChevronDown className="shrink-0" size={14} />}
                         </button>
+                        {roomsExpanded && (
+                            <ul className="border-t border-blue-100 dark:border-blue-900 divide-y divide-blue-100 dark:divide-blue-900">
+                                {activeRoomsForGame.map((room) => (
+                                    <li key={room.id} className="flex items-center justify-between gap-2 px-3 py-2">
+                                        <div className="flex items-center gap-2 min-w-0">
+                                            <span className="font-mono font-bold text-sm text-blue-800 dark:text-blue-200">Room {room.id}</span>
+                                            <span className={cn(
+                                                "text-[10px] font-bold px-1.5 py-0.5 rounded-full shrink-0",
+                                                room.status === 'playing'
+                                                    ? "bg-emerald-100 text-emerald-700 dark:bg-emerald-900/50 dark:text-emerald-300"
+                                                    : "bg-neutral-200 text-neutral-600 dark:bg-neutral-800 dark:text-neutral-300"
+                                            )}>
+                                                {room.status === 'playing' ? '进行中' : '等待中'}
+                                            </span>
+                                        </div>
+                                        <button
+                                            type="button"
+                                            onClick={(e) => { e.preventDefault(); navigate(`/${gameId}/${room.id}`); }}
+                                            className="shrink-0 bg-blue-600 hover:bg-blue-700 dark:bg-blue-500 dark:hover:bg-blue-600 text-white px-2.5 py-1 rounded-md text-xs transition-colors flex items-center"
+                                            aria-label={`回到房间 ${room.id}`}
+                                        >
+                                            <ArrowRight size={14} />
+                                        </button>
+                                    </li>
+                                ))}
+                            </ul>
+                        )}
                     </div>
                 )}
             </div>
@@ -196,11 +251,7 @@ export default function GameMenu() {
                             <p className="font-bold text-neutral-800 dark:text-neutral-200 text-sm sm:text-base mb-1.5">{step.title}</p>
                             <div className="space-y-2">
                                 <p className="text-xs sm:text-sm">{parseInlineTokens(step.body)}</p>
-                                {step.list && (
-                                    <ol className="list-decimal list-inside ml-2 space-y-1 text-xs sm:text-sm">
-                                        {step.list.map((item, j) => <li key={j}>{parseInlineTokens(item)}</li>)}
-                                    </ol>
-                                )}
+                                {step.list && renderRuleList(step.list)}
                             </div>
                         </div>
                     </div>
