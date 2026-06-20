@@ -20,6 +20,6 @@ export const ERRORS = {
     INVALID_ACTION: '未知操作',
     NOT_YOUR_TURN: '不是你的回合',
     WRONG_PHASE: '当前阶段不能执行该操作',
-    CARD_NOT_IN_HAND: '出价包含你手中没有的钱牌',
-    BID_NOT_HIGHER: '新出价必须严格高于当前最高出价',
+    CARD_NOT_IN_HAND: '你手中没有这张钱牌',
+    BID_NOT_HIGHER: '新出价必须高于当前最高出价',
 };
