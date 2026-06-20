@@ -36,10 +36,12 @@ const STYLE = `
   --nt-cool:#8fb3ad; --nt-gold:#D9AE52; --nt-gold-soft:#e7cd8a; --nt-hint:#9a7b4a;
   --nt-line:rgba(217,174,82,.2); --nt-line-strong:rgba(217,174,82,.4); --nt-active-border:rgba(217,174,82,.55);
   --nt-surface:rgba(255,255,255,.03); --nt-surface-2:rgba(255,255,255,.05);
-  --nt-chip-bg:rgba(217,174,82,.14); --nt-you-bg:rgba(217,174,82,.04); --nt-active-bg:rgba(217,174,82,.05);
+  --nt-chip-bg:rgba(217,174,82,.14); --nt-active-bg:rgba(217,174,82,.05);
   --nt-btn-bg:rgba(217,174,82,.10); --nt-btn-bg-hover:rgba(217,174,82,.2);
-  --nt-panel:linear-gradient(180deg,#11201e,#0a1413); --nt-modal-bg:rgba(7,16,15,.97); --nt-bar-bg:#0a1614;
+  --nt-modal-bg:rgba(7,16,15,.97); --nt-bar-bg:#0a1614;
   --nt-deck-sh1:#13302d; --nt-deck-sh2:#0e2624;
+  --nt-me-bg:#D9AE52; --nt-me-fg:#1a1207;
+  --nt-win-band:linear-gradient(90deg, rgba(245,236,214,0) 0%, rgba(245,236,214,.92) 35%, rgba(245,236,214,.92) 65%, rgba(245,236,214,0) 100%);
 }
 [data-nt-theme="light"]{
   --nt-bg: radial-gradient(140% 80% at 50% -5%, #fbf7ec 0%, #f4ecd8 45%, #ead9b8 100%);
@@ -47,10 +49,12 @@ const STYLE = `
   --nt-cool:#5f817a; --nt-gold:#a8761a; --nt-gold-soft:#7d5f16; --nt-hint:#9a7b4a;
   --nt-line:rgba(168,118,26,.30); --nt-line-strong:rgba(168,118,26,.5); --nt-active-border:rgba(168,118,26,.6);
   --nt-surface:rgba(120,90,20,.06); --nt-surface-2:rgba(120,90,20,.10);
-  --nt-chip-bg:rgba(217,174,82,.26); --nt-you-bg:rgba(217,174,82,.12); --nt-active-bg:rgba(217,174,82,.16);
+  --nt-chip-bg:rgba(217,174,82,.26); --nt-active-bg:rgba(217,174,82,.16);
   --nt-btn-bg:rgba(168,118,26,.12); --nt-btn-bg-hover:rgba(168,118,26,.22);
-  --nt-panel:linear-gradient(180deg,#fffdf6,#f3ead4); --nt-modal-bg:rgba(250,246,236,.98); --nt-bar-bg:#f3ead4;
-  --nt-deck-sh1:#d9c9a1; --nt-deck-sh2:#cdbb8f;
+  --nt-modal-bg:rgba(250,246,236,.98); --nt-bar-bg:#f3ead4;
+  --nt-deck-sh1:#13302d; --nt-deck-sh2:#0e2624;
+  --nt-me-bg:#2c2a21; --nt-me-fg:#fbf7ec;
+  --nt-win-band:linear-gradient(90deg, rgba(217,174,82,0) 0%, rgba(217,174,82,.92) 35%, rgba(217,174,82,.92) 65%, rgba(217,174,82,0) 100%);
 }
 .nt-root{ height:100dvh; display:flex; flex-direction:column; overflow:hidden;
   background:var(--nt-bg) fixed;
@@ -70,6 +74,16 @@ const STYLE = `
 .nt-pot{ display:flex; align-items:center; justify-content:center; gap:6px; min-height:30px; }
 .nt-pot .lbl{ font-size:13px; color:var(--nt-gold); font-weight:600; }
 .nt-pot.zero .lbl{ color:var(--nt-faint); font-weight:400; font-size:10px; letter-spacing:.07em; text-transform:uppercase; }
+/* Desktop chip pool — a faux-physics pile of coins; newest drops in. */
+.nt-pot.pool{ flex-direction:column; gap:3px; }
+.nt-pool{ position:relative; width:96px; height:58px; }
+.nt-poolchip{ position:absolute; transform:translate(-50%,-50%); filter:drop-shadow(0 2px 3px rgba(0,0,0,.5)); }
+.nt-poolchip.drop{ animation:nt-pooldrop .34s cubic-bezier(.34,1.56,.64,1); }
+@keyframes nt-pooldrop{
+  0%{ transform:translate(-50%, calc(-50% - 18px)); opacity:0; }
+  55%{ opacity:1; }
+  100%{ transform:translate(-50%,-50%); } }
+@media (prefers-reduced-motion: reduce){ .nt-poolchip.drop{ animation:none; } }
 .nt-controls{ display:flex; gap:12px; justify-content:center; margin-bottom:24px; flex-wrap:wrap; }
 .nt-btn{ font-family:'Archivo'; font-size:14px; letter-spacing:.03em; color:var(--nt-ink);
   background:var(--nt-btn-bg); border:1px solid var(--nt-line-strong); padding:13px 22px;
@@ -83,11 +97,13 @@ const STYLE = `
 .nt-hint{ width:100%; text-align:center; font-size:11.5px; color:var(--nt-hint); margin-top:2px; }
 .nt-seat{ position:relative; border:1px solid var(--nt-line); border-radius:14px; padding:14px 16px; margin-bottom:12px; transition:.2s; }
 .nt-seat.active{ border-color:var(--nt-active-border); background:var(--nt-active-bg); }
-.nt-seat.you{ background:var(--nt-you-bg); }
 .nt-seathead{ display:flex; align-items:center; gap:10px; font-size:13px; color:var(--nt-ink-base); margin-bottom:10px; flex-wrap:wrap; }
 .nt-who{ font-family:'Fraunces',serif; font-style:italic; font-size:17px; color:var(--nt-ink); }
 .nt-tag{ font-size:10px; letter-spacing:.04em; padding:2px 7px; border-radius:999px;
   border:1px solid var(--nt-line-strong); color:var(--nt-gold); }
+/* "我" gets a solid high-contrast pill (own indicator), distinct from the
+   active-turn seat's border+bg so the two never read as the same effect. */
+.nt-tag.me{ background:var(--nt-me-bg); color:var(--nt-me-fg); border:none; font-weight:700; }
 .nt-chipline{ display:inline-flex; align-items:center; gap:5px; color:var(--nt-gold); font-size:13px; }
 .nt-stats{ margin-left:auto; display:inline-flex; gap:12px; align-items:center; }
 .nt-stat{ font-size:11px; letter-spacing:.05em; color:var(--nt-muted); }
@@ -140,14 +156,18 @@ const STYLE = `
   display:flex; align-items:center; justify-content:center; padding:24px; }
 .nt-stage{ width:100%; max-width:600px; text-align:center; }
 .nt-stage .nt-turn{ font-size:26px; }
+.nt-stage .nt-winbanner{ font-size:27px; }
 .nt-stage .nt-grid{ max-width:280px; }
-.nt-overlay{ position:fixed; inset:0; z-index:70; display:flex; align-items:center; justify-content:center;
-  background:rgba(5,11,10,.8); backdrop-filter:blur(6px); padding:20px; }
-.nt-panel{ background:var(--nt-panel); border:1px solid var(--nt-line-strong);
-  border-radius:18px; padding:30px 30px 26px; text-align:center; width:100%; max-width:340px;
-  box-shadow:0 30px 60px rgba(0,0,0,.6); }
-.nt-gotitle{ font-family:'Fraunces',serif; font-weight:300; font-size:32px; color:var(--nt-ink); }
-.nt-gosub{ font-size:11px; color:var(--nt-faint); letter-spacing:.16em; text-transform:uppercase; margin:2px 0 20px; }
+/* Winner banner (all sizes) + inline final ranking (no modal). */
+/* Full-width (1fr) centered banner: a band that's solid behind the text and
+   fades to transparent toward both ends. Colour is theme-set via --nt-win-band
+   (gold in light, champagne in dark). */
+.nt-winbanner{ width:100%; box-sizing:border-box; text-align:center;
+  font-family:'Fraunces',serif; font-style:italic; font-weight:500; font-size:23px;
+  letter-spacing:.02em; color:#1a1207; padding:14px 16px; margin-bottom:2px;
+  background:var(--nt-win-band); }
+.nt-results{ display:flex; flex-direction:column; gap:8px; max-width:340px; margin:6px auto 24px; }
+.nt-gosub{ font-size:11px; color:var(--nt-faint); letter-spacing:.16em; text-transform:uppercase; margin:2px 0 8px; }
 .nt-gorow{ display:flex; justify-content:space-between; gap:24px; padding:10px 14px; border-radius:10px;
   font-size:15px; color:var(--nt-ink-base); }
 .nt-gorow.win{ background:var(--nt-chip-bg); color:var(--nt-ink); border:1px solid var(--nt-line-strong); }
@@ -176,8 +196,35 @@ function useIsDesktop() {
     return desktop;
 }
 
+// ─── Chip pool (desktop): a faux-physics pile of coins for the pot ──────────
+// Positions are a pure function of the chip index (deterministic scatter), so
+// the pile is stable across re-renders and only grows; the newest chip drops in.
+const POOL_CAP = 24;            // pots rarely exceed ~15; label still shows true N
+const hash01 = (n) => { const x = Math.sin(n * 127.1) * 43758.5453; return x - Math.floor(x); };
+
+function ChipPool({ count }) {
+    const n = Math.min(count, POOL_CAP);
+    return (
+        <div className="nt-pool">
+            {Array.from({ length: n }, (_, i) => {
+                const x = (hash01(i * 2 + 1) - 0.5) * 46;   // scatter ±23px
+                const y = (hash01(i * 2 + 2) - 0.5) * 30;   // scatter ±15px
+                const rot = (hash01(i * 7 + 3) - 0.5) * 80; // ±40deg
+                return (
+                    <div key={i} className={`nt-poolchip${i === n - 1 ? ' drop' : ''}`}
+                        style={{ left: `calc(50% + ${x}px)`, top: `calc(50% + ${y}px)`, zIndex: i }}>
+                        <div className="nt-poolchip-rot" style={{ transform: `rotate(${rot}deg)` }}>
+                            <ChipIcon size={24} />
+                        </div>
+                    </div>
+                );
+            })}
+        </div>
+    );
+}
+
 // ─── Play area: deck | current card / cards-left | pot ──────────────────────
-function PlayArea({ gameState, centerHidden }) {
+function PlayArea({ gameState, centerHidden, pool = false }) {
     const { currentCard, currentCardChips, deckRemaining } = gameState;
     const potShow = Math.min(currentCardChips, 4);
     return (
@@ -197,23 +244,28 @@ function PlayArea({ gameState, centerHidden }) {
             </div>
             <div className="nt-cell nt-label">剩 {deckRemaining} 张</div>
             <div className="nt-cell">
-                <div className={`nt-pot ${currentCardChips ? '' : 'zero'}`}>
-                    {currentCardChips > 0 ? (
-                        <>
-                            <div style={{ display: 'flex' }}>
-                                {Array.from({ length: potShow }, (_, i) => (
-                                    <div key={i} style={{
-                                        marginLeft: i === 0 ? 0 : -15,
-                                        filter: 'drop-shadow(0 3px 6px rgba(0,0,0,.6))'
-                                    }}>
-                                        <ChipIcon size={26} />
-                                    </div>
-                                ))}
-                            </div>
-                            <span className="lbl">×{currentCardChips}</span>
-                        </>
-                    ) : <span className="lbl">无筹码</span>}
-                </div>
+                {currentCardChips <= 0 ? (
+                    <div className="nt-pot zero"><span className="lbl">无筹码</span></div>
+                ) : pool ? (
+                    <div className="nt-pot pool">
+                        <ChipPool count={currentCardChips} />
+                        <span className="lbl">×{currentCardChips}</span>
+                    </div>
+                ) : (
+                    <div className="nt-pot">
+                        <div style={{ display: 'flex' }}>
+                            {Array.from({ length: potShow }, (_, i) => (
+                                <div key={i} style={{
+                                    marginLeft: i === 0 ? 0 : -15,
+                                    filter: 'drop-shadow(0 3px 6px rgba(0,0,0,.6))'
+                                }}>
+                                    <ChipIcon size={26} />
+                                </div>
+                            ))}
+                        </div>
+                        <span className="lbl">×{currentCardChips}</span>
+                    </div>
+                )}
             </div>
         </div>
     );
@@ -221,13 +273,13 @@ function PlayArea({ gameState, centerHidden }) {
 
 // ─── A seat (self or opponent) — hands are always face-up (public table) ────
 function Seat({ player, seatIndex, isSelf, isCurrentTurn, bubble, canTaunt, tauntDisabled, onTaunt, handCardWidth = 40 }) {
-    const klass = `nt-seat${isCurrentTurn ? ' active' : ''}${isSelf ? ' you' : ''}`;
+    const klass = `nt-seat${isCurrentTurn ? ' active' : ''}`;
     return (
         <div className={klass}>
             {bubble && <div className="nt-bubble" key={bubble.token}>{bubble.text}</div>}
             <div className="nt-seathead">
                 <span className="nt-who">{player.name}</span>
-                {isSelf && <span className="nt-tag">我</span>}
+                {isSelf && <span className="nt-tag me">我</span>}
                 <span className="nt-chipline" id={`nt-chips-${seatIndex}`}><ChipIcon size={18} /> ×{chipText(player.chips)}</span>
                 <span className="nt-stats">
                     <span className={`nt-stat${isNum(player.cardScore) ? '' : ' dim'}`}>牌 <b>{player.cardScore}</b></span>
@@ -270,30 +322,22 @@ function VariantsSummary({ settings }) {
     );
 }
 
-// ─── Game over overlay ──────────────────────────────────────────────────────
-function GameOverOverlay({ finalScores, winnerIds, isHost, onRestart }) {
+// ─── Final results — inline ranking shown in the board area at game over ─────
+// No modal: the winner banner sits atop the stage and this list replaces the
+// action controls below the cards. Rematch is on the top nav (host).
+function FinalResults({ finalScores, winnerIds }) {
     return (
-        <div className="nt-overlay">
-            <div className="nt-panel">
-                <div className="nt-gotitle">游戏结束</div>
-                <div className="nt-gosub">分数最低者胜</div>
-                <div style={{ display: 'flex', flexDirection: 'column', gap: 8, marginBottom: 24 }}>
-                    {finalScores.map((row, i) => {
-                        const win = winnerIds.includes(row.playerId);
-                        return (
-                            <div key={row.playerId} className={`nt-gorow${win ? ' win' : ''}`}>
-                                <span>{win ? '🏆' : `${i + 1}.`} {row.name}</span>
-                                <span className="pts">{row.score} 分</span>
-                            </div>
-                        );
-                    })}
-                </div>
-                {isHost && (
-                    <button className="nt-btn primary" onClick={onRestart} style={{ width: '100%' }}>
-                        再来一局
-                    </button>
-                )}
-            </div>
+        <div className="nt-results">
+            <div className="nt-gosub">最终排名 · 分数最低者胜</div>
+            {finalScores.map((row, i) => {
+                const win = winnerIds.includes(row.playerId);
+                return (
+                    <div key={row.playerId} className={`nt-gorow${win ? ' win' : ''}`}>
+                        <span>{win ? '🏆' : `${i + 1}.`} {row.name}</span>
+                        <span className="pts">{row.score} 分</span>
+                    </div>
+                );
+            })}
         </div>
     );
 }
@@ -403,6 +447,10 @@ export default function NoThanksBoard({ gameDef, initialRoomData, initialGameSta
     const canPass = isMyTurn && isNum(selfPlayer?.chips) && selfPlayer.chips > 0;
     const canTaunt = !isGameOver && !isMyTurn && !!selfPlayer;
 
+    const winnerIds = gameState.winnerIds ?? [];
+    const winnerNames = (gameState.finalScores ?? [])
+        .filter(r => winnerIds.includes(r.playerId)).map(r => r.name).join('、');
+
     const sendAction = (type) => socket.emit(CLIENT_EVENTS.GAME_ACTION, { type });
     const restart = () => socket.emit(CLIENT_EVENTS.RESTART_GAME);
     const sendTaunt = () => {
@@ -422,41 +470,39 @@ export default function NoThanksBoard({ gameDef, initialRoomData, initialGameSta
 
     const stage = (
         <>
-            <div className="nt-turn">
-                {isGameOver ? '本局结束' : <>轮到 <b className={isMyTurn ? '' : 'other'}>{cur?.name}</b></>}
-            </div>
+            {isGameOver ? (
+                <div className="nt-winbanner">🏆 {winnerNames} {winnerIds.length > 1 ? '并列获胜' : '获胜'}</div>
+            ) : (
+                <div className="nt-turn">轮到 <b className={isMyTurn ? '' : 'other'}>{cur?.name}</b></div>
+            )}
             <div className="nt-status">{gameState.message}</div>
-            <PlayArea gameState={gameState} centerHidden={centerHidden} />
-            <div className="nt-controls">
-                {isMyTurn ? (
-                    <>
-                        <button className="nt-btn" onClick={() => sendAction(ACTIONS.PASS_CARD)} disabled={!canPass}>
-                            <span>🙅 不了谢谢 · 付 1</span><ChipIcon size={15} />
-                        </button>
-                        <button className="nt-btn primary" onClick={() => sendAction(ACTIONS.TAKE_CARD)}>
-                            <span>🫳 拿走 · {gameState.currentCard ?? ''}</span>
-                            {gameState.currentCardChips > 0 && (
-                                <span className="nt-btn-chips">+{gameState.currentCardChips}<ChipIcon size={15} /></span>
-                            )}
-                        </button>
-                        {!canPass && <div className="nt-hint">没有筹码了 — 只能拿牌。</div>}
-                    </>
-                ) : !isGameOver ? (
-                    <div className="nt-hint">轮到 {cur?.name} 决定…</div>
-                ) : null}
-            </div>
-        </>
-    );
-
-    const overlays = (
-        <>
-            <FlyLayer flyers={flyers} onDone={removeFlyer} />
-            {isGameOver && gameState.finalScores && (
-                <GameOverOverlay finalScores={gameState.finalScores} winnerIds={gameState.winnerIds ?? []}
-                    isHost={isHost} onRestart={restart} />
+            <PlayArea gameState={gameState} centerHidden={centerHidden} pool={isDesktop} />
+            {isGameOver && gameState.finalScores ? (
+                <FinalResults finalScores={gameState.finalScores} winnerIds={winnerIds} />
+            ) : (
+                <div className="nt-controls">
+                    {isMyTurn ? (
+                        <>
+                            <button className="nt-btn" onClick={() => sendAction(ACTIONS.PASS_CARD)} disabled={!canPass}>
+                                <span>🙅 不了谢谢 · 付 1</span><ChipIcon size={15} />
+                            </button>
+                            <button className="nt-btn primary" onClick={() => sendAction(ACTIONS.TAKE_CARD)}>
+                                <span>🫳 拿走 · {gameState.currentCard ?? ''}</span>
+                                {gameState.currentCardChips > 0 && (
+                                    <span className="nt-btn-chips">+{gameState.currentCardChips}<ChipIcon size={15} /></span>
+                                )}
+                            </button>
+                            {!canPass && <div className="nt-hint">没有筹码了 — 只能拿牌。</div>}
+                        </>
+                    ) : (
+                        <div className="nt-hint">轮到 {cur?.name} 决定…</div>
+                    )}
+                </div>
             )}
         </>
     );
+
+    const overlays = <FlyLayer flyers={flyers} onDone={removeFlyer} />;
 
     // ── Desktop (≥ lg): custom Catan-style shell. Top nav spans intel+board
     //    (no per-column header), a single continuous petrol surface (no stage
