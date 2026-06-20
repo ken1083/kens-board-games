@@ -1,0 +1,17 @@
+{
+    "id": "high-society",
+    "name_ch": "上流社会",
+    "name_en": "High Society",
+    "icon": "💎",
+    "description": "3-5人竞拍身份与挥霍金钱的卡牌游戏",
+    "version": "1.0.0",
+    "author": "Reiner Knizia",
+    "gamePlay": {
+        "maxPlayers": 5,
+        "minPlayers": 3,
+        "isTeamBased": false,
+        "gameModes": ["CLASSIC"],
+        "defaultMode": "CLASSIC"
+    },
+    "tags": ["card-game", "auction", "economic", "turn-based", "bluffing"]
+}
