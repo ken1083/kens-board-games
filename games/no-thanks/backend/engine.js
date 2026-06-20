@@ -145,7 +145,8 @@ class NoThanksEngine {
         gameState.currentCard = nextCard;
         refreshPlayerScores(gameState.players);
         gameState.message = `${currentPlayer.name} 拿走了 ${takenCard}${chipSuffix}。请继续决定下一张牌。`;
-        return { success: true, chatMessages: [takeMessage] };
+        const flipMessage = `{{card}} 翻开新牌 ${nextCard}。`;
+        return { success: true, chatMessages: [takeMessage, flipMessage] };
     }
 
     advanceTurn(gameState) {
