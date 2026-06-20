@@ -25,14 +25,14 @@ export function GameTopNav({ gameDef, roomId, isHost, onEndGame, onRestartGame, 
     return (
         <>
             {/* Mobile Top Nav */}
-            <div className="lg:hidden h-16 flex justify-between items-center px-4 shrink-0 border-b border-[#e3d7c1]/50 bg-white/50 backdrop-blur-md z-10 w-full mb-1">
+            <div className="gl-bar lg:hidden h-16 flex justify-between items-center px-4 shrink-0 border-b border-[#e3d7c1]/50 bg-white/50 backdrop-blur-md z-10 w-full mb-1">
                 <div className="flex items-center gap-2 overflow-hidden">
                     <span className="text-2xl drop-shadow-sm shrink-0">{gameDef?.icon || '🎮'}</span>
                     <div className="flex flex-col truncate">
-                        <h1 className="text-sm font-black text-[#5D4037] leading-tight truncate">
+                        <h1 className="gl-bar-title text-sm font-black text-[#5D4037] leading-tight truncate">
                             {gameDef?.name_ch || '游戏进行中'}
                         </h1>
-                        <div className="font-black text-[#8d7c67]/60 tracking-widest uppercase text-[8px] flex items-center gap-1.5 truncate">
+                        <div className="gl-bar-sub font-black text-[#8d7c67]/60 tracking-widest uppercase text-[8px] flex items-center gap-1.5 truncate">
                             <span>{gameDef?.name_en || ''}</span>
                             {gameModeLabel && <span className="text-amber-600/80"> // {gameModeLabel}</span>}
                             <span className="opacity-40">// Room {roomId}</span>
@@ -58,18 +58,18 @@ export function GameTopNav({ gameDef, roomId, isHost, onEndGame, onRestartGame, 
             </div>
 
             {/* Desktop Top Nav */}
-            <div className="hidden lg:flex h-20 justify-between items-center px-6 shrink-0 border-b border-[#e3d7c1]/50 bg-white/50 backdrop-blur-md z-10 w-full">
+            <div className="gl-bar hidden lg:flex h-20 justify-between items-center px-6 shrink-0 border-b border-[#e3d7c1]/50 bg-white/50 backdrop-blur-md z-10 w-full">
                 <div className="flex items-center gap-6">
                     <div className="flex items-center gap-3">
                         <span className="text-3xl drop-shadow-sm">{gameDef?.icon || '🎮'}</span>
                         <div>
-                            <h1 className="text-xl font-black text-[#5D4037] tracking-tight leading-none mt-3.5 mb-1">
+                            <h1 className="gl-bar-title text-xl font-black text-[#5D4037] tracking-tight leading-none mt-3.5 mb-1">
                                 {gameDef?.name_ch || 'In Game'}
                             </h1>
                             <div className="text-[10px] text-[#8d7c67] font-black uppercase tracking-widest">{gameDef?.name_en || ''}</div>
                         </div>
                     </div>
-                    <div className="font-black text-[#8d7c67]/75 tracking-[0.1em] uppercase text-xs -mt-0.5 pl-2 flex items-center">
+                    <div className="gl-bar-sub font-black text-[#8d7c67]/75 tracking-[0.1em] uppercase text-xs -mt-0.5 pl-2 flex items-center">
                         {gameModeLabel && <span className="text-amber-700/80 mr-2 flex items-center bg-[#f4ebd8] px-2 py-0.5 rounded shadow-sm border border-[#e8c070]/50">{gameModeLabel}</span>}
                         Room // {roomId}
                     </div>

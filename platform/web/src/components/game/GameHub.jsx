@@ -39,12 +39,12 @@ export function GameHub({
         <>
             {/* Desktop HUB */}
             <div className={cn(
-                "hidden lg:flex flex-col h-full overflow-hidden min-h-0 bg-white/50 backdrop-blur-md border-l border-[#e3d7c1]/50 z-10 shadow-[-4px_0_24px_rgba(0,0,0,0.03)] transition-all duration-300 ease-in-out",
+                "gl-hub hidden lg:flex flex-col h-full overflow-hidden min-h-0 bg-white/50 backdrop-blur-md border-l border-[#e3d7c1]/50 z-10 shadow-[-4px_0_24px_rgba(0,0,0,0.03)] transition-all duration-300 ease-in-out",
                 isCollapsed ? "w-20" : "w-full"
             )}>
                 {/* Header / Toggle */}
                 <div className={cn(
-                    "h-20 flex items-center shrink-0 border-b border-[#e3d7c1]/50 bg-white/30 gap-3 px-6 transition-all duration-300",
+                    "gl-bar h-20 flex items-center shrink-0 border-b border-[#e3d7c1]/50 bg-white/30 gap-3 px-6 transition-all duration-300",
                     isCollapsed ? "justify-center" : "justify-start"
                 )}>
                     <button
@@ -56,7 +56,7 @@ export function GameHub({
 
                     {!isCollapsed && (
                         <div className="flex-1 flex items-center justify-between animate-in fade-in slide-in-from-left-2 duration-300 overflow-hidden">
-                            <span className="font-bold text-lg text-neutral-800 tracking-tight whitespace-nowrap">
+                            <span className="gl-bar-title font-bold text-lg text-neutral-800 tracking-tight whitespace-nowrap">
                                 {activeTab === 'chat' ? '通讯频道' : '游戏规则'}
                             </span>
 

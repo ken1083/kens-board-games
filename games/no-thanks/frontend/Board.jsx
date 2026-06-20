@@ -86,14 +86,14 @@ const STYLE = `
   justify-content:center; box-shadow:0 8px 24px rgba(0,0,0,.5); cursor:pointer; z-index:40; transition:transform .14s; }
 .nt-fab:active{ transform:scale(.94); }
 .nt-modal{ position:fixed; inset:0; z-index:60; display:flex; flex-direction:column;
-  background:rgba(245,245,245,.97); backdrop-filter:blur(8px); }
+  background:rgba(7,16,15,.97); backdrop-filter:blur(8px); }
 .nt-modalbar{ height:60px; display:flex; align-items:center; justify-content:space-between;
-  padding:0 14px; border-bottom:1px solid #e5e5e5; background:#fff; flex-shrink:0; }
-.nt-tabs{ display:flex; gap:6px; background:#f1f1f1; padding:4px; border-radius:12px; }
+  padding:0 14px; border-bottom:1px solid rgba(217,174,82,.2); background:#0a1614; flex-shrink:0; }
+.nt-tabs{ display:flex; gap:6px; background:rgba(255,255,255,.05); padding:4px; border-radius:12px; }
 .nt-tab{ display:flex; align-items:center; gap:6px; padding:6px 14px; border-radius:8px; border:none;
-  background:transparent; font-size:14px; font-weight:600; color:#737373; cursor:pointer; }
-.nt-tab.on{ background:#fff; box-shadow:0 1px 3px rgba(0,0,0,.1); color:#2563eb; }
-.nt-tab.on.rules{ color:#a89574; }
+  background:transparent; font-size:14px; font-weight:600; color:#8aa09c; cursor:pointer; }
+.nt-tab.on{ background:rgba(217,174,82,.16); color:#e7cd8a; }
+.nt-tab.on.rules{ color:#e7cd8a; }
 .nt-modalbody{ flex:1; overflow:hidden; display:flex; flex-direction:column; }
 .nt-rail{ height:100%; overflow-y:auto;
   background:radial-gradient(140% 90% at 50% -10%, #102826 0%, #0c1a19 50%, #07100F 100%);
@@ -419,6 +419,7 @@ export default function NoThanksBoard({ gameDef, initialRoomData, initialGameSta
                     onSendChat={sendChat}
                     rules={rules}
                     intelTitle="玩家"
+                    theme="petrol"
                     intelSlot={(
                         <div className="nt-rail">
                             <VariantsSummary settings={gameState.settings} />
@@ -436,7 +437,7 @@ export default function NoThanksBoard({ gameDef, initialRoomData, initialGameSta
     return (
         <>
             <style>{STYLE}</style>
-            <div className="nt-root">
+            <div className="nt-root" data-chrome="petrol">
                 <GameTopNav
                     gameDef={gameDef}
                     roomId={roomId}
@@ -476,7 +477,7 @@ export default function NoThanksBoard({ gameDef, initialRoomData, initialGameSta
                                 </button>
                             </div>
                             <button onClick={() => setHubOpen(false)}
-                                    style={{ padding: 8, background: '#f1f1f1', borderRadius: 999, border: 'none', cursor: 'pointer' }}>
+                                    style={{ padding: 8, background: 'rgba(255,255,255,.06)', color: '#cdd8d6', borderRadius: 999, border: 'none', cursor: 'pointer' }}>
                                 <X size={20} />
                             </button>
                         </div>

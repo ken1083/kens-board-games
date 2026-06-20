@@ -4,6 +4,7 @@ import { GameHub } from './GameHub';
 import { GameErrorBanner } from './GameErrorBanner';
 import { cn } from '@utils/utils';
 import { X, Users } from 'lucide-react';
+import './chromeTheme.css';
 
 export function GameLayout({
     gameDef,
@@ -29,6 +30,7 @@ export function GameLayout({
     hideIntel = false,
     hideHub = false,
     intelTitle = 'Player Intel',
+    theme = 'default',
 }) {
     const [mobileModalOpen, setMobileModalOpen] = useState(false);
     const [isMobileIntelOpen, setIsMobileIntelOpen] = useState(false);
@@ -43,15 +45,15 @@ export function GameLayout({
     );
 
     return (
-        <div className={`h-[100dvh] overflow-hidden flex flex-col lg:grid ${desktopGridCols} ${themeThemeBg || 'bg-white'} font-sans transition-all duration-500 ease-in-out`}>
+        <div data-chrome={theme} className={`h-[100dvh] overflow-hidden flex flex-col lg:grid ${desktopGridCols} ${themeThemeBg || 'bg-white'} font-sans transition-all duration-500 ease-in-out`}>
             
             <GameErrorBanner errorMsg={errorMsg} />
 
             {/* COLUMN 1: INTEL (Optional) */}
             {!hideIntel && (
-                <div className="hidden lg:flex flex-col h-full overflow-hidden min-h-0 bg-white/50 backdrop-blur-md border-r border-[#e3d7c1]/50 z-10 shadow-[4px_0_24px_rgba(0,0,0,0.03)]">
-                    <div className="h-20 flex items-center justify-between px-6 shrink-0 border-b border-[#e3d7c1]/50 bg-white/30 gap-2">
-                        <span className="font-bold text-xl text-neutral-800 tracking-wide px-5">
+                <div className="gl-col hidden lg:flex flex-col h-full overflow-hidden min-h-0 bg-white/50 backdrop-blur-md border-r border-[#e3d7c1]/50 z-10 shadow-[4px_0_24px_rgba(0,0,0,0.03)]">
+                    <div className="gl-bar h-20 flex items-center justify-between px-6 shrink-0 border-b border-[#e3d7c1]/50 bg-white/30 gap-2">
+                        <span className="gl-bar-title font-bold text-xl text-neutral-800 tracking-wide px-5">
                             {intelTitle}
                         </span>
                     </div>
@@ -62,7 +64,7 @@ export function GameLayout({
             )}
 
             {/* COLUMN 2: MAIN BOARD */}
-            <div className="flex-1 flex flex-col h-full min-h-0 bg-neutral-50/50 relative overflow-hidden shadow-inner">
+            <div className="gl-col flex-1 flex flex-col h-full min-h-0 bg-neutral-50/50 relative overflow-hidden shadow-inner">
                 <GameTopNav 
                     gameDef={gameDef}
                     roomId={roomId}
