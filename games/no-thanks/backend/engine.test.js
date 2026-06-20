@@ -65,8 +65,10 @@ describe('No Thanks engine', () => {
         const result = engine.processAction(state, current.id, { type: ACTIONS.TAKE_CARD });
 
         expect(result.success).toBe(true);
-        expect(result.chatMessages).toHaveLength(1);
+        expect(result.chatMessages).toHaveLength(2);
         expect(result.chatMessages[0]).toContain('拿走');
+        expect(result.chatMessages[1]).toContain('{{card}}');
+        expect(result.chatMessages[1]).toContain('翻开新牌 20');
         expect(current.cards).toEqual([10]);
         expect(current.chips).toBe(14);
         expect(state.currentCard).toBe(20);

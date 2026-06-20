@@ -4,6 +4,7 @@
     "name_en": "No Thanks!",
     "icon": "🙅🫸",
     "description": "3-7人轻量卡牌策略游戏",
+    "supportsTheme": true,
     "version": "1.0.0",
     "author": "Thorsten Gimmler",
     "gamePlay": {

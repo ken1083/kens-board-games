@@ -216,6 +216,24 @@ const GLYPHS = {
             </g>
         ),
     },
+
+    // ── Number card (No Thanks) — value-keyed via the token param: {{card:15}}.
+    //    Self-contained petrol/gold mini-card (no game-asset import); the param
+    //    is the face value, rendered as the parchment numeral. ──
+    card: {
+        title: '牌',
+        viewBox: '-6 -8 12 16',
+        ratio: 12 / 16,   // portrait (≈ the real 5:7 card), so it isn't squashed
+        render: (_c, val) => (
+            <g>
+                <rect x="-5" y="-7" width="10" height="14" rx="1.6"
+                      fill="#15302d" stroke="#D9AE52" strokeWidth="0.8" />
+                <text x="0" y="0.5" textAnchor="middle" dominantBaseline="central"
+                      fontFamily="Fraunces, serif" fontWeight="600" fontSize="8"
+                      fill="#F2E9D4">{val ?? ''}</text>
+            </g>
+        ),
+    },
 };
 
 // ─── Component ───────────────────────────────────────────────────────────
@@ -224,11 +242,14 @@ export function InlineGlyph({ token, color, size = '1.1em' }) {
     const glyph = GLYPHS[token];
     if (!glyph) return <span>{`{{${token}}}`}</span>;
     const pieceColor = PIECE_COLORS[color] || null;
+    // Glyphs default to a square box; a few (e.g. the portrait number card) opt
+    // into their own aspect ratio so they aren't squashed to a square.
+    const width = glyph.ratio ? `calc(${size} * ${glyph.ratio})` : size;
 
     return (
         <svg
             viewBox={glyph.viewBox}
-            width={size}
+            width={width}
             height={size}
             aria-label={glyph.title}
             role="img"
@@ -242,7 +263,7 @@ export function InlineGlyph({ token, color, size = '1.1em' }) {
             {/* Native hover tooltip — names the icon on hover, everywhere
                 InlineGlyph is used (rules panel, chat, stats panel headers). */}
             <title>{glyph.title}</title>
-            {glyph.render(pieceColor)}
+            {glyph.render(pieceColor, color)}
         </svg>
     );
 }
