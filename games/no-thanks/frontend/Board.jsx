@@ -67,6 +67,8 @@ const STYLE = `
   border:1px solid rgba(217,174,82,.35); background:rgba(255,255,255,.03); cursor:pointer; transition:.16s; }
 .nt-speak:hover:not(:disabled){ border-color:#D9AE52; background:rgba(217,174,82,.16); }
 .nt-speak:disabled{ opacity:.3; cursor:default; }
+.nt-handrow{ display:flex; align-items:flex-end; gap:10px; }
+.nt-handrow .nt-speak{ margin-left:auto; flex-shrink:0; }
 .nt-bubble{ position:absolute; left:20px; top:-2px; transform:translateY(-100%); z-index:6;
   background:linear-gradient(180deg,#fbeec6,#e7cd8a); color:#2a1d07;
   font-family:'Fraunces',serif; font-weight:500; font-size:15px; line-height:1;
@@ -187,19 +189,20 @@ function Seat({ player, seatIndex, isSelf, isCurrentTurn, bubble, canTaunt, taun
             <div className="nt-seathead">
                 <span className="nt-who">{player.name}</span>
                 {isSelf && <span className="nt-tag">我</span>}
-                {isCurrentTurn && <span className="nt-tag">回合</span>}
                 <span className="nt-chipline" id={`nt-chips-${seatIndex}`}><ChipIcon size={18} /> ×{chipText(player.chips)}</span>
                 <span className="nt-stats">
                     <span className={`nt-stat${isNum(player.cardScore) ? '' : ' dim'}`}>牌 <b>{player.cardScore}</b></span>
                     <span className={`nt-stat${isNum(player.score) ? '' : ' dim'}`}>分 <b>{player.score}</b></span>
-                    {isSelf && (
-                        <button className="nt-speak" disabled={!canTaunt || tauntDisabled}
-                                onClick={onTaunt} title="起哄当前玩家" aria-label="起哄">📣</button>
-                    )}
                 </span>
             </div>
-            <div id={`nt-hand-${seatIndex}`}>
-                <PlayerHand cards={player.cards} cardWidth={40} />
+            <div className="nt-handrow">
+                <div id={`nt-hand-${seatIndex}`}>
+                    <PlayerHand cards={player.cards} cardWidth={40} />
+                </div>
+                {isSelf && (
+                    <button className="nt-speak" disabled={!canTaunt || tauntDisabled}
+                            onClick={onTaunt} title="起哄当前玩家" aria-label="起哄">📣</button>
+                )}
             </div>
         </div>
     );
