@@ -11,11 +11,6 @@ import { GameHub } from '@/components/game/GameHub';
 import { GameErrorBanner } from '@/components/game/GameErrorBanner';
 import { ChatPanel } from '@/components/game/ChatPanel';
 import { RulesPanel } from '@/components/game/RulesPanel';
-// Per-game chrome theming (data-chrome="petrol"). GameLayout imports this too,
-// but No Thanks builds its own shell and uses GameTopNav/GameHub directly — so
-// without this import the petrol dark overrides for .gl-bar (top nav) and
-// .gl-hub (sidebar) never load and the chrome falls back to its light Tailwind look.
-import '@/components/game/chromeTheme.css';
 import { NumberCard, CardBack, ChipIcon, PlayerHand } from './assets.jsx';
 import { FlyLayer } from './FlyLayer.jsx';
 import { ACTIONS, DISPLAY, GAME_PHASES } from '../shared/constants.js';
