@@ -4,7 +4,6 @@ import { GameHub } from './GameHub';
 import { GameErrorBanner } from './GameErrorBanner';
 import { cn } from '@utils/utils';
 import { X, Users } from 'lucide-react';
-import './chromeTheme.css';
 
 export function GameLayout({
     gameDef,

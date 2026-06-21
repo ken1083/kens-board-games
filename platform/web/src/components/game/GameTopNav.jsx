@@ -1,6 +1,11 @@
 import { XCircle, Home, RotateCcw, Users } from 'lucide-react';
 import { useDialog } from '@core/contexts/DialogContext';
 import ThemeToggle from '../ThemeToggle';
+// Per-game chrome theming (data-chrome="<name>"). Co-located with GameTopNav —
+// the one chrome component always present whether a game uses GameLayout or
+// builds its own shell (e.g. No Thanks) — so the [data-chrome] overrides for
+// .gl-bar / .gl-hub / etc. always load wherever the reused chrome appears.
+import './chromeTheme.css';
 
 export function GameTopNav({ gameDef, roomId, isHost, onEndGame, onRestartGame, onBackToLobby, onToggleIntel, gameModeLabel }) {
     const { confirm } = useDialog();
