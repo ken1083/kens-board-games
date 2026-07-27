@@ -17,7 +17,7 @@ import { createHandlerContext } from './handlers/context.js';
 import { registerRoomHandlers } from './handlers/roomHandlers.js';
 import { registerGameHandlers } from './handlers/gameHandlers.js';
 import { registerDevHandlers } from './handlers/devHandlers.js';
-import { authenticateSocket, createDevelopmentSessionHandler, createSessionHandler, getSessionSecret } from './middlewares/auth.js';
+import { authenticateSocket, createDevelopmentSessionHandler, createSessionHandler, developmentSessionsEnabled, getSessionSecret } from './middlewares/auth.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -27,7 +27,7 @@ const sessionSecret = getSessionSecret(process.env);
 const secureCookies = process.env.RENDER_EXTERNAL_URL?.startsWith('https://') === true;
 
 app.get('/api/session', createSessionHandler(sessionSecret, secureCookies));
-const developmentSessions = process.env.NODE_ENV !== 'production';
+const developmentSessions = developmentSessionsEnabled();
 if (developmentSessions) app.get('/api/dev/session', createDevelopmentSessionHandler(sessionSecret));
 
 // 提供前端静态文件(HTML/CSS/JS) (针对 LAN 部署)

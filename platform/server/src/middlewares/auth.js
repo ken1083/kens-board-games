@@ -7,6 +7,12 @@ const PLAYER_ID = /^[A-Za-z0-9_-]{1,64}$/;
 const SESSION_MAX_AGE = 365 * 24 * 60 * 60 * 1000;
 const DEVELOPMENT_SECRET = 'development-session-secret-not-for-production';
 
+export function developmentSessionsEnabled(env = process.env, argv = process.argv) {
+    return argv.includes('--enable-development-sessions')
+        && env.NODE_ENV !== 'production'
+        && typeof env.RENDER_EXTERNAL_URL !== 'string';
+}
+
 export function getSessionSecret(env = process.env) {
     if (env.NODE_ENV !== 'production') return DEVELOPMENT_SECRET;
 

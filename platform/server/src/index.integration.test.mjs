@@ -8,7 +8,9 @@ import { SESSION_COOKIE, getSessionSecret, signSession } from './middlewares/aut
 // Import roomManager from index.js (not directly) so we get the SAME singleton
 // instance the server uses. Importing './core/RoomManager.js' separately would
 // give Vitest a different module record than the CJS `require` the server uses.
+process.argv.push('--enable-development-sessions');
 const { start, stop, server, io: serverIo, roomManager } = await import('./index.js');
+process.argv.pop();
 
 let port;
 

@@ -14,6 +14,7 @@
     "start": "npm run start --workspace platform/server",
     "prepare": "git config core.hooksPath .githooks",
     "dev": "concurrently \"npm run dev --workspace platform/web\" \"npm run dev --workspace platform/server\"",
+    "dev:server": "npm run dev --workspace platform/server",
     "dev:lan": "concurrently \"npm run dev --workspace platform/web -- --host\" \"npm run dev --workspace platform/server\"",
     "start:lan": "npm run build --workspace platform/web && node platform/server/src/start.cjs",
     "test": "vitest run",

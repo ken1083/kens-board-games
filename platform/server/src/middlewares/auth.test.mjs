@@ -3,6 +3,7 @@ import {
     SESSION_COOKIE,
     authenticateSocket,
     createSessionHandler,
+    developmentSessionsEnabled,
     getSessionSecret,
     readCookie,
     signSession,
@@ -12,6 +13,29 @@ import {
 const secret = 'test-secret-that-is-at-least-32-bytes';
 
 describe('signed anonymous sessions', () => {
+    it('disables development sessions by default without NODE_ENV', () => {
+        expect(developmentSessionsEnabled({}, ['node', 'start.cjs'])).toBe(false);
+    });
+
+    it('enables development sessions only with the local opt-in', () => {
+        expect(developmentSessionsEnabled({}, ['node', 'start.cjs', '--enable-development-sessions']))
+            .toBe(true);
+    });
+
+    it('disables development sessions in production despite the opt-in', () => {
+        expect(developmentSessionsEnabled(
+            { NODE_ENV: 'production' },
+            ['node', 'start.cjs', '--enable-development-sessions'],
+        )).toBe(false);
+    });
+
+    it('disables development sessions when Render is configured despite the opt-in', () => {
+        expect(developmentSessionsEnabled(
+            { RENDER_EXTERNAL_URL: 'https://example.onrender.com' },
+            ['node', 'start.cjs', '--enable-development-sessions'],
+        )).toBe(false);
+    });
+
     it('round-trips a signed player id', () => {
         const token = signSession('player_A', secret, 1_000);
 
