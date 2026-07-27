@@ -62,10 +62,9 @@ export function createFixedWindowLimiter({ limit, windowMs, maxKeys = 10_000, no
             }
             if (!entry) {
                 if (entries.size >= maxKeys) {
-                    // Fixed windows expire in Map insertion order.
+                    // This scan is bounded by maxKeys and only runs at capacity.
                     for (const [storedKey, storedEntry] of entries) {
-                        if (storedEntry.resetAt > time) break;
-                        entries.delete(storedKey);
+                        if (storedEntry.resetAt <= time) entries.delete(storedKey);
                     }
                 }
                 if (entries.size >= maxKeys) return false;
