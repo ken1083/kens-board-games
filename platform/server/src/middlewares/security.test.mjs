@@ -85,4 +85,23 @@ describe('transport security', () => {
         now = 1001;
         expect(limiter.allow('a')).toBe(true);
     });
+
+    it('rejects an unseen key while the key capacity is active', () => {
+        const limiter = createFixedWindowLimiter({ limit: 1, windowMs: 1000, maxKeys: 2 });
+        expect(limiter.allow('a')).toBe(true);
+        expect(limiter.allow('b')).toBe(true);
+        expect(limiter.allow('c')).toBe(false);
+    });
+
+    it('reclaims expired key capacity for an unseen key', () => {
+        let now = 0;
+        const limiter = createFixedWindowLimiter({
+            limit: 1, windowMs: 1000, maxKeys: 2, now: () => now,
+        });
+        expect(limiter.allow('a')).toBe(true);
+        expect(limiter.allow('b')).toBe(true);
+
+        now = 1000;
+        expect(limiter.allow('c')).toBe(true);
+    });
 });

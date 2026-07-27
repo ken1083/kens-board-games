@@ -1,13 +1,18 @@
 import { beforeEach, expect, test, vi } from 'vitest';
-import { SERVER_EVENTS } from '@shared/events';
+import { CLIENT_EVENTS, SERVER_EVENTS } from '@shared/events';
 import { useGameState } from './useGameState.js';
 
 const harness = vi.hoisted(() => ({
     cleanup: null,
     listeners: new Map(),
     socket: {
-        connected: true,
-        emit: vi.fn(),
+        connected: false,
+        connect: vi.fn(() => harness.listeners.get(SERVER_EVENTS.REJOIN_FAILED)?.()),
+        emit: vi.fn((event) => {
+            if (event === CLIENT_EVENTS.REJOIN_ROOM) {
+                harness.listeners.get(SERVER_EVENTS.REJOIN_FAILED)?.();
+            }
+        }),
         off: vi.fn(),
         on: vi.fn((event, handler) => harness.listeners.set(event, handler)),
     },
@@ -31,7 +36,7 @@ beforeEach(() => {
     vi.clearAllMocks();
 });
 
-test('REJOIN_FAILED returns an active game to its room and cleans up', () => {
+test('subscribes before reconnecting and rejoining, then cleans up', () => {
     const onBackToLobby = vi.fn();
     const onBackToRoom = vi.fn();
 
@@ -46,8 +51,12 @@ test('REJOIN_FAILED returns an active game to its room and cleans up', () => {
     const handler = harness.listeners.get(SERVER_EVENTS.REJOIN_FAILED);
     expect(handler).toEqual(expect.any(Function));
 
-    handler();
-    expect(onBackToRoom).toHaveBeenCalledOnce();
+    expect(harness.socket.connect).toHaveBeenCalledOnce();
+    expect(harness.socket.emit).toHaveBeenCalledWith(
+        CLIENT_EVENTS.REJOIN_ROOM,
+        { roomId: 'ABCD', gameId: 'marrakech' },
+    );
+    expect(onBackToRoom).toHaveBeenCalledTimes(2);
     expect(onBackToLobby).not.toHaveBeenCalled();
 
     harness.cleanup();
