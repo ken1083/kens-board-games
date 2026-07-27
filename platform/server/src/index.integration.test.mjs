@@ -1,5 +1,6 @@
 import { describe, it, expect, beforeAll, afterAll, beforeEach, afterEach } from 'vitest';
 import { io as ioc } from 'socket.io-client';
+import { SESSION_COOKIE, getSessionSecret, signSession } from './middlewares/auth.js';
 
 // Bring up the real server on an ephemeral port. index.js exports `start` and
 // only auto-listens when run directly (require.main === module), so importing
@@ -25,6 +26,24 @@ beforeEach(() => {
     roomManager.rooms.clear();
 });
 
+it('issues a signed anonymous session', async () => {
+    const response = await fetch(`http://localhost:${port}/api/session`);
+    expect(response.status).toBe(200);
+    expect(response.headers.get('set-cookie')).toMatch(/kb_session=.*HttpOnly.*SameSite=Lax/);
+    expect(await response.json()).toEqual({ playerId: expect.any(String) });
+});
+
+it('rejects a socket without a signed session cookie', async () => {
+    const client = ioc(`http://localhost:${port}`, {
+        transports: ['websocket'], forceNew: true, reconnection: false,
+    });
+    await expect(new Promise((resolve, reject) => {
+        client.once('connect', resolve);
+        client.once('connect_error', reject);
+    })).rejects.toThrow(/unauthorized/);
+    client.close();
+});
+
 // Track clients made during a test so afterEach can clean up even on failure.
 const liveClients = new Set();
 afterEach(() => {
@@ -37,7 +56,9 @@ afterEach(() => {
 // ─── helpers ─────────────────────────────────────────────────────────────
 function connect(playerId) {
     const client = ioc(`http://localhost:${port}`, {
-        auth: { playerId },
+        extraHeaders: {
+            Cookie: `${SESSION_COOKIE}=${signSession(playerId, getSessionSecret(process.env))}`,
+        },
         transports: ['websocket'],
         forceNew: true,
         reconnection: false,

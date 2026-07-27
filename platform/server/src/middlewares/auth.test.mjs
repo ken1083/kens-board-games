@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
     SESSION_COOKIE,
+    authenticateSocket,
     createSessionHandler,
     getSessionSecret,
     readCookie,
@@ -21,6 +22,13 @@ describe('signed anonymous sessions', () => {
         const token = signSession('player_A', secret, 1_000);
 
         expect(verifySession(`${token}x`, secret, 1_001)).toBeNull();
+    });
+
+    it('rejects an equal-length signature mutation', () => {
+        const [payload, signature] = signSession('player_A', secret, 1_000).split('.');
+        const mutated = `${signature[0] === 'a' ? 'b' : 'a'}${signature.slice(1)}`;
+
+        expect(verifySession(`${payload}.${mutated}`, secret, 1_001)).toBeNull();
     });
 
     it('rejects a token older than 365 days', () => {
@@ -56,5 +64,23 @@ describe('signed anonymous sessions', () => {
         expect(headers['Set-Cookie']).toContain('Secure');
         expect(headers['Set-Cookie']).toContain('SameSite=Lax');
         expect(res.body).toEqual({ playerId: expect.any(String) });
+    });
+
+    it('accepts a socket with a valid signed session cookie', () => {
+        const socket = { request: { headers: { cookie: `${SESSION_COOKIE}=${signSession('player_A', secret)}` } }, data: {} };
+        const next = error => { expect(error).toBeUndefined(); };
+
+        authenticateSocket(secret)(socket, next);
+
+        expect(socket.data.playerId).toBe('player_A');
+    });
+
+    it('rejects a socket without a signed session cookie', () => {
+        const socket = { request: { headers: {} }, data: {} };
+        const next = error => { expect(error).toMatchObject({ message: 'unauthorized' }); };
+
+        authenticateSocket(secret)(socket, next);
+
+        expect(socket.data.playerId).toBeUndefined();
     });
 });

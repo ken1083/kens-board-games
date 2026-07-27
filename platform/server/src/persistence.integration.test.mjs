@@ -10,6 +10,7 @@ import { io as ioc } from 'socket.io-client';
 import fs from 'fs';
 import os from 'os';
 import path from 'path';
+import { SESSION_COOKIE, getSessionSecret, signSession } from './middlewares/auth.js';
 
 const snapshotPath = path.join(
     fs.mkdtempSync(path.join(os.tmpdir(), 'persist-int-')),
@@ -34,7 +35,9 @@ describe('persistence wiring: rooms survive a stop/start cycle', () => {
         const port = server.address().port;
 
         const client = ioc(`http://localhost:${port}`, {
-            auth: { playerId: 'persist-p1' },
+            extraHeaders: {
+                Cookie: `${SESSION_COOKIE}=${signSession('persist-p1', getSessionSecret(process.env))}`,
+            },
             transports: ['websocket'],
             forceNew: true,
             reconnection: false,

@@ -17,11 +17,16 @@ import { createHandlerContext } from './handlers/context.js';
 import { registerRoomHandlers } from './handlers/roomHandlers.js';
 import { registerGameHandlers } from './handlers/gameHandlers.js';
 import { registerDevHandlers } from './handlers/devHandlers.js';
+import { authenticateSocket, createSessionHandler, getSessionSecret } from './middlewares/auth.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
 const app = express();
+const sessionSecret = getSessionSecret(process.env);
+const secureCookies = process.env.RENDER_EXTERNAL_URL?.startsWith('https://') === true;
+
+app.get('/api/session', createSessionHandler(sessionSecret, secureCookies));
 
 // 提供前端静态文件(HTML/CSS/JS) (针对 LAN 部署)
 const distPath = path.join(__dirname, '../../web/dist');
@@ -41,6 +46,8 @@ const io = new Server(server, {
     }
 });
 
+io.use(authenticateSocket(sessionSecret));
+
 // Room snapshot persistence — server restarts no longer kill running games.
 // Disabled under NODE_ENV=test unless ROOM_SNAPSHOT_PATH is set explicitly.
 const persistence = new RoomPersistence({ filePath: resolveSnapshotPath() });
@@ -56,15 +63,10 @@ const ctx = createHandlerContext({
 });
 
 io.on('connection', (socket) => {
-    const { playerId } = socket.handshake.auth;
-    if (!playerId) {
-        logger.warn('Player connected without playerId');
-    }
-    else {
-        logger.info('Player connected:', playerId);
-        const playerRooms = roomManager.findRoomsByPlayerId(playerId);
-        socket.emit(SERVER_EVENTS.ACTIVE_ROOMS_INFO, playerRooms.map(r => ctx.viewRoomForPlayer(r, playerId)));
-    }
+    const { playerId } = socket.data;
+    logger.info('Player connected:', playerId);
+    const playerRooms = roomManager.findRoomsByPlayerId(playerId);
+    socket.emit(SERVER_EVENTS.ACTIVE_ROOMS_INFO, playerRooms.map(r => ctx.viewRoomForPlayer(r, playerId)));
 
     registerRoomHandlers(ctx, socket, playerId);
     registerGameHandlers(ctx, socket, playerId);

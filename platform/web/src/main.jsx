@@ -17,9 +17,17 @@ import { createRoot } from 'react-dom/client'
 import { BrowserRouter } from 'react-router'
 import './index.css'  // 全局样式：Tailwind CSS + 自定义class
 import App from './App.jsx'  // 核心应用路由器组件
+import { setPlayerId } from './hooks/useIdentity.js'
+import { socket } from './core/services/socket.js'
 
 // 创建React根对象并渲染
-createRoot(document.getElementById('root')).render(
+async function bootstrap() {
+  const response = await fetch('/api/session')
+  if (!response.ok) throw new Error(`Session bootstrap failed: ${response.status}`)
+  const { playerId } = await response.json()
+  setPlayerId(playerId)
+  socket.connect()
+  createRoot(document.getElementById('root')).render(
   <StrictMode>
     <BrowserRouter>
       {/* App是全局路由器，负责管理所有页面状态切换 */}
@@ -27,3 +35,9 @@ createRoot(document.getElementById('root')).render(
     </BrowserRouter>
   </StrictMode>,
 )
+}
+
+bootstrap().catch((error) => {
+  console.error(error)
+  document.getElementById('root').textContent = 'Unable to start the game. Please refresh.'
+})
