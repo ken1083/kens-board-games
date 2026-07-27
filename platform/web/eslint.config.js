@@ -24,6 +24,9 @@ export default defineConfig([
     },
     rules: {
       'no-unused-vars': ['error', { varsIgnorePattern: '^[A-Z_]' }],
+      // ESLint 10/Hooks 7 additions; preserve the pre-upgrade lint policy.
+      'preserve-caught-error': 'off',
+      'react-hooks/set-state-in-effect': 'off',
     },
   },
   {
