@@ -1,0 +1,60 @@
+import { describe, expect, it } from 'vitest';
+import {
+    SESSION_COOKIE,
+    createSessionHandler,
+    getSessionSecret,
+    readCookie,
+    signSession,
+    verifySession,
+} from './auth.js';
+
+const secret = 'test-secret-that-is-at-least-32-bytes';
+
+describe('signed anonymous sessions', () => {
+    it('round-trips a signed player id', () => {
+        const token = signSession('player_A', secret, 1_000);
+
+        expect(verifySession(token, secret, 1_001)).toBe('player_A');
+    });
+
+    it('rejects a modified token', () => {
+        const token = signSession('player_A', secret, 1_000);
+
+        expect(verifySession(`${token}x`, secret, 1_001)).toBeNull();
+    });
+
+    it('rejects a token older than 365 days', () => {
+        const token = signSession('player_A', secret, 1_000);
+
+        expect(verifySession(token, secret, 1_000 + 366 * 86_400_000)).toBeNull();
+    });
+
+    it('rejects invalid player ids before signing', () => {
+        expect(() => signSession('player id', secret, 1_000)).toThrow(/playerId/);
+    });
+
+    it('reads only the named cookie', () => {
+        expect(readCookie(`other=x; ${SESSION_COOKIE}=signed.value`, SESSION_COOKIE))
+            .toBe('signed.value');
+    });
+
+    it('requires a strong production secret', () => {
+        expect(() => getSessionSecret({ NODE_ENV: 'production', SESSION_SECRET: 'short' }))
+            .toThrow(/SESSION_SECRET/);
+    });
+
+    it('issues an HttpOnly SameSite cookie and returns only playerId', () => {
+        const headers = {};
+        const res = {
+            setHeader: (key, value) => { headers[key] = value; },
+            json: value => { res.body = value; },
+        };
+
+        createSessionHandler(secret, true)({ headers: {} }, res);
+
+        expect(headers['Set-Cookie']).toContain('HttpOnly');
+        expect(headers['Set-Cookie']).toContain('Secure');
+        expect(headers['Set-Cookie']).toContain('SameSite=Lax');
+        expect(res.body).toEqual({ playerId: expect.any(String) });
+    });
+});
