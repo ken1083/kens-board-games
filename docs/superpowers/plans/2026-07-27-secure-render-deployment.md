@@ -73,8 +73,6 @@ Use this content, keeping the architecture rules but omitting Claude-specific tu
 - LAN development: `npm run dev:lan`
 - Test: `npm test`
 - Frontend lint: `npm run lint --workspace platform/web`
-- Production build: `npm run build`
-- Production start: `npm start`
 
 ## Architecture
 
@@ -141,6 +139,7 @@ git commit -m "docs: add Codex repository guidance"
 
 **Files:**
 - Modify: `package.json`
+- Modify: `AGENTS.md`
 - Modify: `platform/server/package.json`
 - Modify: `platform/server/src/index.js`
 - Modify: `platform/web/package.json`
@@ -187,6 +186,13 @@ Add these exact keys to root `package.json`:
 ```
 
 Keep all existing scripts.
+After adding the scripts, add these two lines under `## Commands` in
+`AGENTS.md`:
+
+```markdown
+- Production build: `npm run build`
+- Production start: `npm start`
+```
 
 - [ ] **Step 3: Install audited direct dependencies and remove unused ones**
 
@@ -233,7 +239,7 @@ Expected: `rg` returns no matches, audit reports zero production vulnerabilities
 - [ ] **Step 6: Commit**
 
 ```bash
-git add package.json package-lock.json platform/server/package.json platform/server/src/index.js platform/web/package.json platform/web/src
+git add AGENTS.md package.json package-lock.json platform/server/package.json platform/server/src/index.js platform/web/package.json platform/web/src
 git add -u platform/server/package-lock.json platform/web/package-lock.json
 git commit -m "build: update vulnerable production dependencies"
 ```
