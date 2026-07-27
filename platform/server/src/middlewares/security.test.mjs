@@ -26,6 +26,42 @@ describe('transport security', () => {
             .toThrow(/RENDER_EXTERNAL_URL/);
     });
 
+    it.each([
+        'http://localhost:3000',
+        'http://127.0.0.1:3000',
+        'http://[::1]:3000',
+    ])('allows production HTTP on the loopback host %s', (renderUrl) => {
+        expect(() => validateProductionConfig({
+            NODE_ENV: 'production',
+            RENDER_EXTERNAL_URL: renderUrl,
+        })).not.toThrow();
+    });
+
+    it.each([
+        'http://example.com',
+        'http://localhost.example.com:3000',
+        'http://evil.example@localhost:3000',
+        'http://localhost@evil.example:3000',
+        'https://user:pass@kens.onrender.com',
+    ])('rejects a public HTTP or credential-bearing production URL %s', (renderUrl) => {
+        expect(() => validateProductionConfig({
+            NODE_ENV: 'production',
+            RENDER_EXTERNAL_URL: renderUrl,
+        })).toThrow(/RENDER_EXTERNAL_URL/);
+    });
+
+    it.each([
+        '',
+        'not-a-url',
+        'http://',
+        'http://localhost:bad-port',
+    ])('rejects malformed production URL %j', (renderUrl) => {
+        expect(() => validateProductionConfig({
+            NODE_ENV: 'production',
+            RENDER_EXTERNAL_URL: renderUrl,
+        })).toThrow(/RENDER_EXTERNAL_URL/);
+    });
+
     it('uses the first forwarded source address', () => {
         expect(clientAddress({ headers: { 'x-forwarded-for': '203.0.113.4, 10.0.0.1' } }))
             .toBe('203.0.113.4');

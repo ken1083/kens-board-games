@@ -20,9 +20,16 @@ export function isAllowedOrigin(origin, env = process.env) {
 export function validateProductionConfig(env = process.env) {
     if (env.NODE_ENV !== 'production') return;
     try {
-        if (new URL(env.RENDER_EXTERNAL_URL).protocol !== 'https:') throw new Error();
+        const url = new URL(env.RENDER_EXTERNAL_URL);
+        const loopbackHttp = url.protocol === 'http:' &&
+            ['localhost', '127.0.0.1', '[::1]'].includes(url.hostname);
+        if (url.username || url.password || (url.protocol !== 'https:' && !loopbackHttp)) {
+            throw new Error();
+        }
     } catch {
-        throw new Error('RENDER_EXTERNAL_URL must be a valid https URL in production');
+        throw new Error(
+            'RENDER_EXTERNAL_URL must be a valid https URL or an http loopback URL in production'
+        );
     }
 }
 
