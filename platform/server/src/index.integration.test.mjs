@@ -32,7 +32,25 @@ it('issues a signed anonymous session', async () => {
     const response = await fetch(`http://localhost:${port}/api/session`);
     expect(response.status).toBe(200);
     expect(response.headers.get('set-cookie')).toMatch(/kb_session=.*HttpOnly.*SameSite=Lax/);
+    expect(response.headers.get('content-security-policy')).toContain("default-src 'self'");
+    expect(response.headers.get('x-content-type-options')).toBe('nosniff');
+    expect(response.headers.get('referrer-policy')).toBe('no-referrer');
+    expect(response.headers.get('permissions-policy')).toBe('camera=(), microphone=(), geolocation=()');
     expect(await response.json()).toEqual({ playerId: expect.any(String) });
+});
+
+it('throttles the twenty-first join/create request from one session', async () => {
+    const client = await connect('join-spammer');
+    let response;
+    for (let i = 0; i < 21; i++) {
+        response = await emitAck(client, 'JOIN_OR_CREATE_ROOM', {
+            roomId: null, playerName: 'Spam', gameType: 'battle_line',
+        });
+    }
+    expect(response).toEqual({
+        success: false,
+        error: '请求过于频繁，请稍后再试',
+    });
 });
 
 it('rejects a socket without a signed session cookie', async () => {

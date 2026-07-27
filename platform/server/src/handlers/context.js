@@ -15,6 +15,7 @@
 
 import logger from '../utils/logger.js';
 import { SERVER_EVENTS } from '../../../../shared/events.js';
+import { createFixedWindowLimiter } from '../middlewares/security.js';
 
 export function createHandlerContext({ io, roomManager, gameDispatcher, onRoomsMutated = null }) {
     // playerSessions: Map { playerId → { gameType, roomId, socketId } }
@@ -30,6 +31,7 @@ export function createHandlerContext({ io, roomManager, gameDispatcher, onRoomsM
     // playerId → last reaction timestamp (ms). Server-side throttle for the
     // generic SEND_REACTION broadcast so it can't be used to spam the room.
     const reactionTimes = new Map();
+    const joinAddressLimiter = createFixedWindowLimiter({ limit: 60, windowMs: 60_000 });
 
     // ── Duplicate-tab takeover ────────────────────────────────────────────
     // If a player already has a session bound to a different socket AND that
@@ -149,6 +151,7 @@ export function createHandlerContext({ io, roomManager, gameDispatcher, onRoomsM
         playerSessions,
         roomTimers,
         reactionTimes,
+        joinAddressLimiter,
         notifyTakeover,
         viewRoomForPlayer,
         emitPerPlayer,

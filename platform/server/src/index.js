@@ -18,6 +18,7 @@ import { registerRoomHandlers } from './handlers/roomHandlers.js';
 import { registerGameHandlers } from './handlers/gameHandlers.js';
 import { registerDevHandlers } from './handlers/devHandlers.js';
 import { authenticateSocket, createDevelopmentSessionHandler, createSessionHandler, developmentSessionsEnabled, getSessionSecret } from './middlewares/auth.js';
+import { clientAddress, createFixedWindowLimiter, isAllowedOrigin, securityHeaders, validateProductionConfig } from './middlewares/security.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -26,6 +27,7 @@ const app = express();
 const sessionSecret = getSessionSecret(process.env);
 const secureCookies = process.env.RENDER_EXTERNAL_URL?.startsWith('https://') === true;
 
+app.use(securityHeaders);
 app.get('/api/session', createSessionHandler(sessionSecret, secureCookies));
 const developmentSessions = developmentSessionsEnabled();
 if (developmentSessions) app.get('/api/dev/session', createDevelopmentSessionHandler(sessionSecret));
@@ -40,12 +42,26 @@ app.get('*', (req, res) => {
 });
 
 const server = http.createServer(app);
+const connectionLimiter = createFixedWindowLimiter({ limit: 30, windowMs: 60_000 });
 
 const io = new Server(server, {
+    maxHttpBufferSize: 16 * 1024,
     cors: {
-        origin: '*',
+        origin: (origin, done) => done(null, isAllowedOrigin(origin, process.env)),
         methods: ['GET', 'POST']
-    }
+    },
+    allowRequest: (req, done) => {
+        const address = clientAddress(req);
+        if (!isAllowedOrigin(req.headers.origin, process.env)) {
+            logger.warn(`Rejected socket connection: origin (address=${address})`);
+            return done('forbidden origin', false);
+        }
+        if (process.env.NODE_ENV === 'production' && !connectionLimiter.allow(address)) {
+            logger.warn(`Rejected socket connection: rate limit (address=${address})`);
+            return done('too many connections', false);
+        }
+        return done(null, true);
+    },
 });
 
 io.use(authenticateSocket(sessionSecret, developmentSessions));
@@ -66,6 +82,12 @@ const ctx = createHandlerContext({
 
 io.on('connection', (socket) => {
     const { playerId } = socket.data;
+    const packetLimiter = createFixedWindowLimiter({ limit: 120, windowMs: 10_000 });
+    socket.use((_, next) => {
+        if (packetLimiter.allow('socket')) return next();
+        logger.warn(`Disconnected socket: event rate limit (address=${clientAddress(socket.request)})`);
+        socket.disconnect(true);
+    });
     logger.info('Player connected:', playerId);
     const playerRooms = roomManager.findRoomsByPlayerId(playerId);
     socket.emit(SERVER_EVENTS.ACTIVE_ROOMS_INFO, playerRooms.map(r => ctx.viewRoomForPlayer(r, playerId)));
@@ -84,6 +106,7 @@ io.on('connection', (socket) => {
 let sweepIntervalHandle = null;
 
 async function start(port = process.env.PORT || 3000) {
+    validateProductionConfig(process.env);
     await roomManager.initialize();
     await gameDispatcher.initialize();
 
@@ -142,6 +165,8 @@ async function stop() {
     }
     for (const h of ctx.roomTimers.values()) clearTimeout(h);
     ctx.roomTimers.clear();
+    connectionLimiter.clear();
+    ctx.joinAddressLimiter.clear();
     await persistence.stop();   // 取消待写任务并把最终状态落盘
     await new Promise((resolve) => io.close(() => resolve()));
     await new Promise((resolve) => {
