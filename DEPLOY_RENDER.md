@@ -27,8 +27,11 @@ Read failures in **Service > Logs**. Confirm the Blueprint is using Node
 command is `npm start`.
 
 To retry a failed or stale deployment, use **Manual Deploy > Deploy latest
-commit**. To return to a known working release, open **Deploys**, select a
-previous successful deploy, then choose **Rollback**.
+commit**. To return to a known working release, open **Deploys**, select one
+of the two most recent previous successful deploys, choose **Rollback**, then
+confirm **Rollback to this deploy**. Dashboard rollback disables auto-deploys;
+after fixing the issue, re-enable Auto-Deploy in **Service > Settings** before
+expecting future commits to deploy.
 
 Free web services spin down after 15 minutes without inbound HTTP or WebSocket
 traffic. The next request or connection takes about one minute to start the
@@ -37,4 +40,5 @@ discard rooms; this deployment accepts that loss.
 
 Sources: [Render Blueprints](https://render.com/docs/blueprint-spec), [Render
 environment variables](https://render.com/docs/environment-variables), and
-[Render free-instance behavior](https://render.com/docs/free).
+[Render free-instance behavior](https://render.com/docs/free), and [Render
+rollbacks](https://render.com/docs/rollbacks).
