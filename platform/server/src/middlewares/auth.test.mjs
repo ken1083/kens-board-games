@@ -75,6 +75,11 @@ describe('signed anonymous sessions', () => {
             .toThrow(/SESSION_SECRET/);
     });
 
+    it('rejects a production secret shorter than 32 characters', () => {
+        expect(() => getSessionSecret({ NODE_ENV: 'production', SESSION_SECRET: 'a'.repeat(31) }))
+            .toThrow(/SESSION_SECRET/);
+    });
+
     it('issues an HttpOnly SameSite cookie and returns only playerId', () => {
         const headers = {};
         const res = {

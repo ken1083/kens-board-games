@@ -39,6 +39,13 @@ it('issues a signed anonymous session', async () => {
     expect(await response.json()).toEqual({ playerId: expect.any(String) });
 });
 
+it('reports process health without exposing state', async () => {
+    const response = await fetch(`http://localhost:${port}/healthz`);
+
+    expect(response.status).toBe(200);
+    expect(await response.json()).toEqual({ ok: true });
+});
+
 it('throttles the twenty-first join/create request from one session', async () => {
     const client = await connect('join-spammer');
     let response;

@@ -1,0 +1,40 @@
+# Deploy To Render
+
+This Blueprint deploys one free Render web service. It serves the built client
+and Socket.IO from the same origin. Render provides `RENDER_EXTERNAL_URL`, so
+production uses that URL for socket-origin validation and secure session
+cookies. Development sessions remain disabled in production.
+
+## First Deploy
+
+1. Push the completed branch to GitHub.
+2. Create a Render account and connect the GitHub repository.
+3. Open **Blueprints**, choose **New Blueprint Instance**, select the
+   repository, and apply `render.yaml`.
+4. Wait for the build and `/healthz` check to succeed. Copy the generated
+   `onrender.com` URL shown in the service header.
+5. In two private/incognito browser sessions at that URL, create a room, join
+   it, start a game, and send chat messages.
+
+Render generates `SESSION_SECRET`; never copy it into the repository. Room
+codes are identifiers, not secrets. `ROOM_SNAPSHOT_PATH` is deliberately
+empty: rooms are lost when the service sleeps, restarts, or deploys.
+
+## Troubleshooting And Recovery
+
+Read failures in **Service > Logs**. Confirm the Blueprint is using Node
+`22.22.0`, the build command is `npm ci && npm run build`, and the start
+command is `npm start`.
+
+To retry a failed or stale deployment, use **Manual Deploy > Deploy latest
+commit**. To return to a known working release, open **Deploys**, select a
+previous successful deploy, then choose **Rollback**.
+
+Free web services spin down after 15 minutes without inbound HTTP or WebSocket
+traffic. The next request or connection takes about one minute to start the
+service. Render's filesystem is ephemeral, so restarts, redeploys, and sleep
+discard rooms; this deployment accepts that loss.
+
+Sources: [Render Blueprints](https://render.com/docs/blueprint-spec), [Render
+environment variables](https://render.com/docs/environment-variables), and
+[Render free-instance behavior](https://render.com/docs/free).

@@ -1,0 +1,16 @@
+services:
+  - type: web
+    name: kens-board-game
+    runtime: node
+    plan: free
+    buildCommand: npm ci && npm run build
+    startCommand: npm start
+    healthCheckPath: /healthz
+    autoDeployTrigger: commit
+    envVars:
+      - key: SESSION_SECRET
+        generateValue: true
+      - key: ROOM_SNAPSHOT_PATH
+        value: ""
+      - key: NODE_VERSION
+        value: "22.22.0"

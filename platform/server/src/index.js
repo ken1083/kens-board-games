@@ -29,6 +29,7 @@ const secureCookies = process.env.RENDER_EXTERNAL_URL?.startsWith('https://') ==
 
 app.use(securityHeaders);
 app.get('/api/session', createSessionHandler(sessionSecret, secureCookies));
+app.get('/healthz', (_req, res) => res.json({ ok: true }));
 const developmentSessions = developmentSessionsEnabled();
 if (developmentSessions) app.get('/api/dev/session', createDevelopmentSessionHandler(sessionSecret));
 
