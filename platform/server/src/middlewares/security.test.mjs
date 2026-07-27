@@ -12,6 +12,15 @@ describe('transport security', () => {
         expect(isAllowedOrigin(undefined, env)).toBe(false);
     });
 
+    it('rejects missing production origins or configuration', () => {
+        const origin = 'https://kens.onrender.com';
+        expect(isAllowedOrigin(undefined, { NODE_ENV: 'production' })).toBe(false);
+        expect(isAllowedOrigin(origin, { NODE_ENV: 'production' })).toBe(false);
+        expect(isAllowedOrigin('', { NODE_ENV: 'production', RENDER_EXTERNAL_URL: origin })).toBe(false);
+        expect(isAllowedOrigin(origin, { NODE_ENV: 'production', RENDER_EXTERNAL_URL: '' })).toBe(false);
+        expect(isAllowedOrigin(' ', { NODE_ENV: 'production', RENDER_EXTERNAL_URL: ' ' })).toBe(false);
+    });
+
     it('rejects production startup without a Render URL', () => {
         expect(() => validateProductionConfig({ NODE_ENV: 'production' }))
             .toThrow(/RENDER_EXTERNAL_URL/);
