@@ -61,10 +61,6 @@ export default function Room() {
         const normalizedRoomId = roomId?.trim().toUpperCase();
         if (!normalizedRoomId) return;
 
-        if (!socket.connected) socket.connect();
-        socket.emit(CLIENT_EVENTS.REJOIN_ROOM, { roomId: normalizedRoomId, gameId });
-        setLastRoomContext({ roomId: normalizedRoomId, gameId });
-
         const handleRoomUpdated = (updatedRoom) => {
             if (updatedRoom.id === normalizedRoomId) {
                 setRoom(updatedRoom);
@@ -93,6 +89,10 @@ export default function Room() {
         socket.on(SERVER_EVENTS.ACTIVE_ROOMS_INFO, handleActiveRooms);
         socket.on(SERVER_EVENTS.GAME_STARTED, handleGameStarted);
         socket.on(SERVER_EVENTS.REJOIN_FAILED, handleRejoinFailed);
+
+        if (!socket.connected) socket.connect();
+        socket.emit(CLIENT_EVENTS.REJOIN_ROOM, { roomId: normalizedRoomId, gameId });
+        setLastRoomContext({ roomId: normalizedRoomId, gameId });
 
         return () => {
             socket.off(SERVER_EVENTS.ROOM_UPDATED, handleRoomUpdated);
