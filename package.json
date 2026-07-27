@@ -2,11 +2,16 @@
   "name": "onlinegames-workspace",
   "type": "module",
   "private": true,
+  "engines": {
+    "node": ">=22.12 <23"
+  },
   "workspaces": [
     "platform/web",
     "platform/server"
   ],
   "scripts": {
+    "build": "npm run build --workspace platform/web",
+    "start": "npm run start --workspace platform/server",
     "prepare": "git config core.hooksPath .githooks",
     "dev": "concurrently \"npm run dev --workspace platform/web\" \"npm run dev --workspace platform/server\"",
     "dev:lan": "concurrently \"npm run dev --workspace platform/web -- --host\" \"npm run dev --workspace platform/server\"",

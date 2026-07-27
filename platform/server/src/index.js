@@ -6,7 +6,6 @@
 import express from 'express';
 import http from 'http';
 import { Server } from 'socket.io';
-import cors from 'cors';
 import path from 'path';
 import { fileURLToPath, pathToFileURL } from 'url';
 import roomManager from './core/RoomManager.js';
@@ -23,7 +22,6 @@ const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
 const app = express();
-app.use(cors());
 
 // 提供前端静态文件(HTML/CSS/JS) (针对 LAN 部署)
 const distPath = path.join(__dirname, '../../web/dist');

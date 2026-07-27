@@ -3,7 +3,7 @@
 // asset primitives can be polished mobile-first in isolation (no game state,
 // no layout). Route: /dev-gallery/:gameId. Tree-shaken from production builds.
 import { Suspense, lazy } from 'react';
-import { useParams, Link } from 'react-router-dom';
+import { useParams, Link } from 'react-router';
 
 const FRAME_W = 390; // iPhone 12–15 logical width — our mobile-first target.
 

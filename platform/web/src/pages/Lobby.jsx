@@ -10,7 +10,7 @@
 import { cn } from '@utils/utils';
 import { getEnabledGames, GAME_REGISTRY } from '@shared/game-registry';
 import { Gamepad2, ArrowRight, Lock } from 'lucide-react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate } from 'react-router';
 import ThemeToggle from '../components/ThemeToggle';
 import { DevPanel } from '../components/DevPanel';
 

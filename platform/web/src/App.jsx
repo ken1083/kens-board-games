@@ -7,7 +7,7 @@
  */
 
 import { lazy, Suspense } from 'react';
-import { Routes, Route } from 'react-router-dom';
+import { Routes, Route } from 'react-router';
 import { ThemeProvider } from './core/contexts/ThemeContext';
 import { DialogProvider } from './core/contexts/DialogContext';
 import { RoomProvider } from './core/contexts/RoomContext';

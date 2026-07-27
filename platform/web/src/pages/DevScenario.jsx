@@ -1,7 +1,7 @@
 // platform/web/src/pages/DevScenario.jsx
 // DEV-only route: /dev/:gameId/:scenarioId?mode=view|animate|live&seat=0&seed=&speed=
 import { useEffect, useRef, useState } from 'react';
-import { useParams, useSearchParams, useNavigate } from 'react-router-dom';
+import { useParams, useSearchParams, useNavigate } from 'react-router';
 import { getEnabledGames } from '@shared/game-registry';
 import { setPreviewMode } from '../core/services/socket';
 import { useIdentity } from '@hooks/useIdentity';

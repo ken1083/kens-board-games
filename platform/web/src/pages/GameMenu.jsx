@@ -20,7 +20,7 @@ import { cn } from '../lib/utils';
 import { User, Hash, ArrowLeft, BookOpen, Info, ArrowRight, ChevronDown, ChevronUp } from 'lucide-react';
 import { isValidRoomId } from '../../../../shared/validators';
 import { getEnabledGames } from '@shared/game-registry';
-import { useParams, useNavigate } from 'react-router-dom';
+import { useParams, useNavigate } from 'react-router';
 import ThemeToggle from '../components/ThemeToggle';
 import { parseInlineTokens } from '../components/game/InlineGlyph';
 

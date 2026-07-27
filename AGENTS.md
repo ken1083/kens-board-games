@@ -3,6 +3,8 @@
 ## Commands
 
 - Install: `npm install`
+- Production build: `npm run build`
+- Production start: `npm start`
 - Develop: `npm run dev`
 - LAN development: `npm run dev:lan`
 - Test: `npm test`

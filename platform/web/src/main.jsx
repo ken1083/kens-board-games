@@ -14,7 +14,7 @@
 
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
-import { BrowserRouter } from 'react-router-dom'
+import { BrowserRouter } from 'react-router'
 import './index.css'  // 全局样式：Tailwind CSS + 自定义class
 import App from './App.jsx'  // 核心应用路由器组件
 

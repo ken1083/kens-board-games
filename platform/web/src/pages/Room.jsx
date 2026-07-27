@@ -18,7 +18,7 @@ import {
     Crown, Play, Pencil, Home, LogOut, ArrowLeft, Copy, Check,
     UserPlus, Eye, Settings2, HelpCircle
 } from 'lucide-react';
-import { useParams, useNavigate } from 'react-router-dom';
+import { useParams, useNavigate } from 'react-router';
 import { getEnabledGames } from '@shared/game-registry';
 import { PLAYER_COLORS } from '@shared/constants';
 import { useDialog } from '../core/contexts/DialogContext';

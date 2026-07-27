@@ -1,6 +1,6 @@
 import { useEffect } from 'react';
 import { getEnabledGames } from '@shared/game-registry';
-import { useParams, useLocation, useNavigate } from 'react-router-dom';
+import { useParams, useLocation, useNavigate } from 'react-router';
 import { setPreviewMode } from '../core/services/socket';
 import GameMount from '../components/GameMount';
 import { getLazyGameComponent } from '../lib/lazyGameComponent';
