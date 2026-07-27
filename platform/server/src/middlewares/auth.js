@@ -87,10 +87,18 @@ export function createSessionHandler(secret, secure) {
     };
 }
 
-export function authenticateSocket(secret) {
+export function createDevelopmentSessionHandler(secret) {
+    return (_req, res) => {
+        const playerId = randomUUID();
+        res.json({ playerId, session: signSession(playerId, secret) });
+    };
+}
+
+export function authenticateSocket(secret, allowDevelopmentSession = false) {
     return (socket, next) => {
+        const developmentSession = allowDevelopmentSession && socket.handshake?.auth?.developmentSession;
         const playerId = verifySession(
-            readCookie(socket.request?.headers?.cookie, SESSION_COOKIE),
+            developmentSession || readCookie(socket.request?.headers?.cookie, SESSION_COOKIE),
             secret,
         );
         if (!playerId) {

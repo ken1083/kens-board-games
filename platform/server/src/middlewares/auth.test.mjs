@@ -83,4 +83,22 @@ describe('signed anonymous sessions', () => {
 
         expect(socket.data.playerId).toBeUndefined();
     });
+
+    it('accepts a signed development session only when enabled', () => {
+        const socket = { request: { headers: {} }, handshake: { auth: { developmentSession: signSession('dev_bot', secret) } }, data: {} };
+        const next = error => { expect(error).toBeUndefined(); };
+
+        authenticateSocket(secret, true)(socket, next);
+
+        expect(socket.data.playerId).toBe('dev_bot');
+    });
+
+    it('rejects a signed development session when disabled', () => {
+        const socket = { request: { headers: {} }, handshake: { auth: { developmentSession: signSession('dev_bot', secret) } }, data: {} };
+        const next = error => { expect(error).toMatchObject({ message: 'unauthorized' }); };
+
+        authenticateSocket(secret)(socket, next);
+
+        expect(socket.data.playerId).toBeUndefined();
+    });
 });

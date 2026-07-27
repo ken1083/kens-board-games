@@ -44,6 +44,37 @@ it('rejects a socket without a signed session cookie', async () => {
     client.close();
 });
 
+it('issues a signed development bot session', async () => {
+    const response = await fetch(`http://localhost:${port}/api/dev/session`);
+    expect(response.status).toBe(200);
+    const { playerId, session } = await response.json();
+    expect(playerId).toEqual(expect.any(String));
+    expect(session).toEqual(expect.any(String));
+
+    const client = ioc(`http://localhost:${port}`, {
+        auth: { developmentSession: session }, transports: ['websocket'], forceNew: true, reconnection: false,
+    });
+    liveClients.add(client);
+    await new Promise((resolve, reject) => {
+        client.once('connect', resolve);
+        client.once('connect_error', reject);
+    });
+    const joined = await emitAck(client, 'JOIN_OR_CREATE_ROOM', {
+        roomId: null, playerName: 'Dev Bot', gameType: 'battle_line',
+    });
+    expect(joined.room.hostId).toBe(playerId);
+});
+
+it('uses the signed cookie identity instead of forged socket auth', async () => {
+    const client = await connect('pA', { playerId: 'pB' });
+    const joined = await emitAck(client, 'JOIN_OR_CREATE_ROOM', {
+        roomId: null, playerName: 'Alice', gameType: 'battle_line',
+    });
+
+    expect(joined.room.hostId).toBe('pA');
+    expect(roomManager.findRoomsByPlayerId('pB')).toHaveLength(0);
+});
+
 // Track clients made during a test so afterEach can clean up even on failure.
 const liveClients = new Set();
 afterEach(() => {
@@ -54,11 +85,12 @@ afterEach(() => {
 });
 
 // ─── helpers ─────────────────────────────────────────────────────────────
-function connect(playerId) {
+function connect(playerId, auth) {
     const client = ioc(`http://localhost:${port}`, {
         extraHeaders: {
             Cookie: `${SESSION_COOKIE}=${signSession(playerId, getSessionSecret(process.env))}`,
         },
+        auth,
         transports: ['websocket'],
         forceNew: true,
         reconnection: false,
