@@ -15,6 +15,7 @@
 // fresh on every action; we never bypass the validator.
 import { describe, it, expect, beforeAll, afterAll, beforeEach, afterEach } from 'vitest';
 import { io as ioc } from 'socket.io-client';
+import { SESSION_COOKIE, getSessionSecret, signSession } from './middlewares/auth.js';
 
 const { start, stop, server, roomManager } = await import('./index.js');
 
@@ -35,7 +36,9 @@ afterEach(() => {
 
 function connect(playerId) {
     const client = ioc(`http://localhost:${port}`, {
-        auth: { playerId },
+        extraHeaders: {
+            Cookie: `${SESSION_COOKIE}=${signSession(playerId, getSessionSecret(process.env))}`,
+        },
         transports: ['websocket'],
         forceNew: true,
         reconnection: false,

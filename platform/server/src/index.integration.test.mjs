@@ -1,5 +1,6 @@
 import { describe, it, expect, beforeAll, afterAll, beforeEach, afterEach } from 'vitest';
 import { io as ioc } from 'socket.io-client';
+import { SESSION_COOKIE, getSessionSecret, signSession } from './middlewares/auth.js';
 
 // Bring up the real server on an ephemeral port. index.js exports `start` and
 // only auto-listens when run directly (require.main === module), so importing
@@ -7,7 +8,9 @@ import { io as ioc } from 'socket.io-client';
 // Import roomManager from index.js (not directly) so we get the SAME singleton
 // instance the server uses. Importing './core/RoomManager.js' separately would
 // give Vitest a different module record than the CJS `require` the server uses.
+process.argv.push('--enable-development-sessions');
 const { start, stop, server, io: serverIo, roomManager } = await import('./index.js');
+process.argv.pop();
 
 let port;
 
@@ -25,6 +28,80 @@ beforeEach(() => {
     roomManager.rooms.clear();
 });
 
+it('issues a signed anonymous session', async () => {
+    const response = await fetch(`http://localhost:${port}/api/session`);
+    expect(response.status).toBe(200);
+    expect(response.headers.get('set-cookie')).toMatch(/kb_session=.*HttpOnly.*SameSite=Lax/);
+    expect(response.headers.get('content-security-policy')).toContain("default-src 'self'");
+    expect(response.headers.get('x-content-type-options')).toBe('nosniff');
+    expect(response.headers.get('referrer-policy')).toBe('no-referrer');
+    expect(response.headers.get('permissions-policy')).toBe('camera=(), microphone=(), geolocation=()');
+    expect(await response.json()).toEqual({ playerId: expect.any(String) });
+});
+
+it('reports process health without exposing state', async () => {
+    const response = await fetch(`http://localhost:${port}/healthz`);
+
+    expect(response.status).toBe(200);
+    expect(await response.json()).toEqual({ ok: true });
+});
+
+it('throttles the twenty-first join/create request from one session', async () => {
+    const client = await connect('join-spammer');
+    let response;
+    for (let i = 0; i < 21; i++) {
+        response = await emitAck(client, 'JOIN_OR_CREATE_ROOM', {
+            roomId: null, playerName: 'Spam', gameType: 'battle_line',
+        });
+    }
+    expect(response).toEqual({
+        success: false,
+        error: '请求过于频繁，请稍后再试',
+    });
+});
+
+it('rejects a socket without a signed session cookie', async () => {
+    const client = ioc(`http://localhost:${port}`, {
+        transports: ['websocket'], forceNew: true, reconnection: false,
+    });
+    await expect(new Promise((resolve, reject) => {
+        client.once('connect', resolve);
+        client.once('connect_error', reject);
+    })).rejects.toThrow(/unauthorized/);
+    client.close();
+});
+
+it('issues a signed development bot session', async () => {
+    const response = await fetch(`http://localhost:${port}/api/dev/session`);
+    expect(response.status).toBe(200);
+    const { playerId, session } = await response.json();
+    expect(playerId).toEqual(expect.any(String));
+    expect(session).toEqual(expect.any(String));
+
+    const client = ioc(`http://localhost:${port}`, {
+        auth: { developmentSession: session }, transports: ['websocket'], forceNew: true, reconnection: false,
+    });
+    liveClients.add(client);
+    await new Promise((resolve, reject) => {
+        client.once('connect', resolve);
+        client.once('connect_error', reject);
+    });
+    const joined = await emitAck(client, 'JOIN_OR_CREATE_ROOM', {
+        roomId: null, playerName: 'Dev Bot', gameType: 'battle_line',
+    });
+    expect(joined.room.hostId).toBe(playerId);
+});
+
+it('uses the signed cookie identity instead of forged socket auth', async () => {
+    const client = await connect('pA', { playerId: 'pB' });
+    const joined = await emitAck(client, 'JOIN_OR_CREATE_ROOM', {
+        roomId: null, playerName: 'Alice', gameType: 'battle_line',
+    });
+
+    expect(joined.room.hostId).toBe('pA');
+    expect(roomManager.findRoomsByPlayerId('pB')).toHaveLength(0);
+});
+
 // Track clients made during a test so afterEach can clean up even on failure.
 const liveClients = new Set();
 afterEach(() => {
@@ -35,9 +112,12 @@ afterEach(() => {
 });
 
 // ─── helpers ─────────────────────────────────────────────────────────────
-function connect(playerId) {
+function connect(playerId, auth) {
     const client = ioc(`http://localhost:${port}`, {
-        auth: { playerId },
+        extraHeaders: {
+            Cookie: `${SESSION_COOKIE}=${signSession(playerId, getSessionSecret(process.env))}`,
+        },
+        auth,
         transports: ['websocket'],
         forceNew: true,
         reconnection: false,

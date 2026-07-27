@@ -2,7 +2,7 @@
 // each row links to the three /dev modes (view / animate / live). Replaces the
 // old DevPreviewPanel + DebugGamePanel.
 import { useMemo, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link } from 'react-router';
 import { Wrench } from 'lucide-react';
 import { listScenarios } from '../lib/dev/devRegistry.js';
 

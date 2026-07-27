@@ -16,15 +16,11 @@
  */
 
 import { io } from 'socket.io-client';
-import { getPlayerId } from '@hooks/useIdentity';
 import { CLIENT_EVENTS, SERVER_EVENTS } from '@shared/events';
 
-const isLocalDev = import.meta.env.DEV && window.location.hostname === 'localhost';
-const SERVER_URL = import.meta.env.VITE_SOCKET_URL || (isLocalDev ? 'http://localhost:3000' : '');
-
-export const socket = io(SERVER_URL, {
-  autoConnect: true,
-  auth: { playerId: getPlayerId() }
+export const socket = io(import.meta.env.VITE_SOCKET_URL || '', {
+  autoConnect: false,
+  transports: ['websocket'],
 });
 
 // ─── Preview mode: globally no-op socket.emit ────────────────────────────────

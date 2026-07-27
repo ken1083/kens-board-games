@@ -1,4 +1,4 @@
-import { useParams } from 'react-router-dom';
+import { useParams } from 'react-router';
 import { WifiOff } from 'lucide-react';
 import { useRoomPresence } from '@hooks/useRoomPresence';
 

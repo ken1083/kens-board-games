@@ -7,6 +7,7 @@ import logger from '../utils/logger.js';
 import { isValidRoomId } from '../../../../shared/validators.js';
 import { CLIENT_EVENTS, SERVER_EVENTS } from '../../../../shared/events.js';
 import { createSocketBinder } from './context.js';
+import { clientAddress, createFixedWindowLimiter } from '../middlewares/security.js';
 
 // 强制"一游一房"：把玩家从所有与 targetRoomId 不同的同类型房间里踢出。
 // targetRoomId 可以是 null（新建房间时还没有目标 ID）。
@@ -32,11 +33,22 @@ function evictFromSameTypeRooms(targetRoomId, gameType, playerId, socket, ctx) {
 export function registerRoomHandlers(ctx, socket, playerId) {
     const {
         roomManager, playerSessions,
-        notifyTakeover, viewRoomForPlayer, emitPerPlayer, notifyRoomsMutated, clearTurnTimer,
+        notifyTakeover, viewRoomForPlayer, emitPerPlayer, notifyRoomsMutated, clearTurnTimer, joinAddressLimiter,
     } = ctx;
     const { safeOn, onWithSession } = createSocketBinder(ctx, socket, playerId);
+    const joinLimiter = createFixedWindowLimiter({ limit: 20, windowMs: 60_000 });
 
     safeOn(CLIENT_EVENTS.JOIN_OR_CREATE_ROOM, (payload, callback) => {
+        const address = clientAddress(socket.request);
+        if (!joinLimiter.allow('join') ||
+            (process.env.NODE_ENV === 'production' && !joinAddressLimiter.allow(address))) {
+            if (!socket.data.joinLimitLogged) {
+                socket.data.joinLimitLogged = true;
+                logger.warn(`Rejected join request: rate limit (address=${address})`);
+            }
+            if (callback) callback({ success: false, error: '请求过于频繁，请稍后再试' });
+            return;
+        }
         if (!payload || typeof payload !== 'object') {
             if (callback) callback({ success: false, error: '❌ 无效的请求' });
             return;

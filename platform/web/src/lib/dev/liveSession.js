@@ -64,8 +64,10 @@ export async function startLiveSession(scenario, { hostPlayerId, seed, speed = 7
   const baseUrl = window.location.origin;
   const bots = [];
   for (let i = 0; i < botCount; i++) {
-    const botId = `bot-${i + 1}-${String(roomId).slice(0, 8)}`;
-    const sock = ioc(baseUrl, { auth: { playerId: botId }, transports: ['websocket'], forceNew: true, reconnection: false });
+    const response = await fetch('/api/dev/session');
+    if (!response.ok) throw new Error(`Bot session failed: ${response.status}`);
+    const { playerId: botId, session } = await response.json();
+    const sock = ioc(baseUrl, { auth: { developmentSession: session }, transports: ['websocket'], forceNew: true, reconnection: false });
     await new Promise((resolve, reject) => { const t = setTimeout(() => reject(new Error(`Bot ${i} connect timeout`)), 3000); sock.once('connect', () => { clearTimeout(t); resolve(); }); sock.once('connect_error', reject); });
     const jr = await emitAck(sock, CLIENT_EVENTS.JOIN_OR_CREATE_ROOM, { roomId, playerName: `Bot ${i + 1}`, gameType: scenario.gameId });
     if (!jr?.success) { sock.disconnect(); throw new Error(`Bot ${i} join failed: ${jr?.error}`); }

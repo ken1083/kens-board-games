@@ -6,7 +6,6 @@
 import express from 'express';
 import http from 'http';
 import { Server } from 'socket.io';
-import cors from 'cors';
 import path from 'path';
 import { fileURLToPath, pathToFileURL } from 'url';
 import roomManager from './core/RoomManager.js';
@@ -18,12 +17,21 @@ import { createHandlerContext } from './handlers/context.js';
 import { registerRoomHandlers } from './handlers/roomHandlers.js';
 import { registerGameHandlers } from './handlers/gameHandlers.js';
 import { registerDevHandlers } from './handlers/devHandlers.js';
+import { authenticateSocket, createDevelopmentSessionHandler, createSessionHandler, developmentSessionsEnabled, getSessionSecret } from './middlewares/auth.js';
+import { clientAddress, createFixedWindowLimiter, isAllowedOrigin, securityHeaders, validateProductionConfig } from './middlewares/security.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
 const app = express();
-app.use(cors());
+const sessionSecret = getSessionSecret(process.env);
+const secureCookies = process.env.RENDER_EXTERNAL_URL?.startsWith('https://') === true;
+
+app.use(securityHeaders);
+app.get('/api/session', createSessionHandler(sessionSecret, secureCookies));
+app.get('/healthz', (_req, res) => res.json({ ok: true }));
+const developmentSessions = developmentSessionsEnabled();
+if (developmentSessions) app.get('/api/dev/session', createDevelopmentSessionHandler(sessionSecret));
 
 // 提供前端静态文件(HTML/CSS/JS) (针对 LAN 部署)
 const distPath = path.join(__dirname, '../../web/dist');
@@ -35,13 +43,29 @@ app.get('*', (req, res) => {
 });
 
 const server = http.createServer(app);
+const connectionLimiter = createFixedWindowLimiter({ limit: 30, windowMs: 60_000 });
 
 const io = new Server(server, {
+    maxHttpBufferSize: 16 * 1024,
     cors: {
-        origin: '*',
+        origin: (origin, done) => done(null, isAllowedOrigin(origin, process.env)),
         methods: ['GET', 'POST']
-    }
+    },
+    allowRequest: (req, done) => {
+        const address = clientAddress(req);
+        if (!isAllowedOrigin(req.headers.origin, process.env)) {
+            logger.warn(`Rejected socket connection: origin (address=${address})`);
+            return done('forbidden origin', false);
+        }
+        if (process.env.NODE_ENV === 'production' && !connectionLimiter.allow(address)) {
+            logger.warn(`Rejected socket connection: rate limit (address=${address})`);
+            return done('too many connections', false);
+        }
+        return done(null, true);
+    },
 });
+
+io.use(authenticateSocket(sessionSecret, developmentSessions));
 
 // Room snapshot persistence — server restarts no longer kill running games.
 // Disabled under NODE_ENV=test unless ROOM_SNAPSHOT_PATH is set explicitly.
@@ -58,15 +82,16 @@ const ctx = createHandlerContext({
 });
 
 io.on('connection', (socket) => {
-    const { playerId } = socket.handshake.auth;
-    if (!playerId) {
-        logger.warn('Player connected without playerId');
-    }
-    else {
-        logger.info('Player connected:', playerId);
-        const playerRooms = roomManager.findRoomsByPlayerId(playerId);
-        socket.emit(SERVER_EVENTS.ACTIVE_ROOMS_INFO, playerRooms.map(r => ctx.viewRoomForPlayer(r, playerId)));
-    }
+    const { playerId } = socket.data;
+    const packetLimiter = createFixedWindowLimiter({ limit: 120, windowMs: 10_000 });
+    socket.use((_, next) => {
+        if (packetLimiter.allow('socket')) return next();
+        logger.warn(`Disconnected socket: event rate limit (address=${clientAddress(socket.request)})`);
+        socket.disconnect(true);
+    });
+    logger.info('Player connected:', playerId);
+    const playerRooms = roomManager.findRoomsByPlayerId(playerId);
+    socket.emit(SERVER_EVENTS.ACTIVE_ROOMS_INFO, playerRooms.map(r => ctx.viewRoomForPlayer(r, playerId)));
 
     registerRoomHandlers(ctx, socket, playerId);
     registerGameHandlers(ctx, socket, playerId);
@@ -82,6 +107,7 @@ io.on('connection', (socket) => {
 let sweepIntervalHandle = null;
 
 async function start(port = process.env.PORT || 3000) {
+    validateProductionConfig(process.env);
     await roomManager.initialize();
     await gameDispatcher.initialize();
 
@@ -140,6 +166,8 @@ async function stop() {
     }
     for (const h of ctx.roomTimers.values()) clearTimeout(h);
     ctx.roomTimers.clear();
+    connectionLimiter.clear();
+    ctx.joinAddressLimiter.clear();
     await persistence.stop();   // 取消待写任务并把最终状态落盘
     await new Promise((resolve) => io.close(() => resolve()));
     await new Promise((resolve) => {

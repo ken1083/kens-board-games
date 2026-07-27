@@ -46,3 +46,6 @@ platform/server/data/
 
 # Superpowers brainstorm mockups (local, ephemeral)
 .superpowers/
+
+# Local git worktrees
+.worktrees/
