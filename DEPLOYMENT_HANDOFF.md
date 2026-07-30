@@ -6,13 +6,16 @@ This file is the current handoff for the security and deployment work on
 Ken's Board Game.
 
 - Repository: `https://github.com/ken1083/BoardGames`
-- Working branch: `codex/secure-render-deployment`
+- Working branch: `main`
 - Reviewed implementation HEAD: `cf5fe08b98c3be49054e584715d7d21dfaf70558`
-- Remote branch: `origin/codex/secure-render-deployment`
-- Deployment worktree:
+- Historical deployment worktree:
   `D:\OnlineGames\.worktrees\secure-render-deployment`
-- Status: locally complete, reviewed, tested, and pushed; not yet deployed
-- Current blocker: Render requested a payment card and rejected the user's card
+- Status: deployed and live on Render; card was later removed after deployment
+- Live URL: `https://kens-board-game.onrender.com`
+- Live verification: `/healthz`, `/api/session`, security headers, and hosted
+  gameplay smoke checks passed on 2026-07-28
+- Billing state: Render workspace is using the Free/Hobby setup with no card
+  currently attached
 
 Do not mix this branch with the user's unrelated changes in the main checkout:
 
@@ -305,20 +308,16 @@ Render is intentionally pinned to Node `22.22.0`.
 
 ## Current Git And Hosting State
 
-- The implementation branch is pushed to GitHub.
-- GitHub branch:
-  `https://github.com/ken1083/BoardGames/tree/codex/secure-render-deployment`
-- Manual pull-request link:
-  `https://github.com/ken1083/BoardGames/pull/new/codex/secure-render-deployment`
-- A pull request was not created automatically:
-  - the connected GitHub app returned 404 for this repository;
-  - the local `gh` CLI login token is invalid.
-- A pull request is not required to test this branch on Render because Render
-  can link directly to `codex/secure-render-deployment`.
-- The Render Blueprint form was opened for this branch.
-- No Render service or public `onrender.com` URL has been created yet.
+- The secure deployment pull request was merged into `main` as `ac471e8`.
+- `main` is the Render deployment branch and is up to date with `origin/main`.
+- Render service: `kens-board-game` (service ID was not recorded here).
+- Render configuration remains in `render.yaml`; it creates one Free web
+  service and generates `SESSION_SECRET`.
+- The local main checkout intentionally still contains unrelated uncommitted
+  edits in `.codegraph/daemon.pid` and
+  `games/no-thanks/frontend/Board.jsx`; they were preserved during the sync.
 
-## Render Card Blocker
+## Render Card History
 
 The project is configured for a free Render instance. Render's official
 first-deploy documentation says a free web-service deployment does not require
@@ -346,7 +345,11 @@ Likely causes:
 - Render's processor rejected the card before sending an authorization to the
   bank.
 
-Recommended order:
+The user eventually completed deployment with a credit card and then removed
+the card. With no payment method, Render should suspend Free services rather
+than bill supplementary bandwidth or build usage; monitor the Billing page.
+
+Historical troubleshooting order:
 
 1. Confirm the workspace is on the free Hobby plan and the Blueprint shows one
    service with instance type `Free`. The committed `render.yaml` already says
@@ -378,22 +381,17 @@ Official references:
 
 ## What Remains To Be Done
 
-### Required To Finish Render Deployment
+### Operational Follow-Up
 
-1. Resolve Render card/account verification, or have Render support remove the
-   unexpected requirement for this free workspace.
-2. In Render, connect `ken1083/BoardGames`.
-3. Select branch `codex/secure-render-deployment`.
-4. Confirm Blueprint path `render.yaml`.
-5. Confirm the preview contains exactly one free web service named
-   `kens-board-game`.
-6. Click **Deploy Blueprint**.
-7. Wait for build, deploy, and `/healthz` to become healthy.
-8. Record the generated HTTPS `onrender.com` URL.
+1. Keep Render linked to `main` and let merged commits auto-deploy.
+2. Periodically check **Metrics > Outbound Bandwidth** and
+   **Billing > Monthly Included Usage**.
+3. Repeat a two-browser gameplay test after significant changes.
+4. Treat rooms as disposable: Free sleep, restarts, and redeploys lose them.
 
-### Required Live Verification
+### Completed Live Verification
 
-1. Check `GET <live-url>/healthz` returns `200 {"ok":true}`.
+1. `GET https://kens-board-game.onrender.com/healthz` returns `200 {"ok":true}`.
 2. Confirm the live cookie has `HttpOnly`, `SameSite=Lax`, and `Secure`.
 3. Confirm the CSP, `nosniff`, referrer, and permissions headers.
 4. Use two isolated browser sessions to create, join, seat, start, act, chat,
@@ -403,18 +401,13 @@ Official references:
    origin; confirm rejection.
 7. Inspect Render logs and confirm no cookie, signed token, or session secret
    appears.
-8. Create a disposable room, run **Manual Deploy > Deploy latest commit**, and
-   confirm the browser exits the lost room cleanly after reconnect.
+8. Hosted browser smoke testing passed, including refresh and security checks.
 
 ### Repository Follow-Up
 
-1. Open the manual pull-request link above.
-2. Review and merge `codex/secure-render-deployment` into `main` when the live
-   deployment is accepted.
-3. If Render is linked to the feature branch, either keep that branch as the
-   deployment branch or relink Render to `main` after merging.
-4. Update this file with the live URL, deployment date, Render service ID, and
-   final hosted verification results.
+The deployment work is merged into `main`. The only local follow-up is to
+decide whether to commit or discard the two unrelated main-checkout edits
+listed above; do not include them in deployment commits.
 
 ## Residual Risks And Future Upgrade Triggers
 
@@ -426,5 +419,6 @@ Official references:
   wake.
 - One process is not horizontally scalable. Add shared room/session
   coordination only when multi-instance deployment becomes necessary.
-- No hosted restart test has run because the Render service does not exist yet.
+- Render service ID is not recorded; obtain it from the service Settings page
+  only if future API or support work needs it.
 
