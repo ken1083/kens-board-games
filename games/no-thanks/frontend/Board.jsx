@@ -176,8 +176,8 @@ const STYLE = `
 
 // Taunt phrases (demo set + a few extras). Sent as an index in a `taunt-<i>` token.
 const TAUNTS = [
-    '拿吧拿吧', '这张血赚', '别怂', '信我', '就你了', '机不可失', '怕了？', '不敢拿',
-    '稳的', '犹豫就输了', '这波不亏', '快拿快拿', '别想了',
+    '拿吧拿吧', '这张血赚', '别怂', '信我', '就你了', '机不可失', '怕了？', '不敢拿？',
+    '稳的', '犹豫就输了', '这波不亏', '快拿快拿', '别想了', '2000 years later...', 'Hello?',
 ];
 
 const isNum = (v) => typeof v === 'number';
