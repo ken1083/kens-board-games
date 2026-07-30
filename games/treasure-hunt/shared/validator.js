@@ -16,7 +16,7 @@ import {
  */
 export function isOutOfBounds(r, c) {
     // 互动区域严格限制在 [1, 9] 范围内 (11x11 symmetric grid)
-    return r < 1 || r > 9 || c < 1 || c > 9;
+    return !Number.isInteger(r) || !Number.isInteger(c) || r < 1 || r > 9 || c < 1 || c > 9;
 }
 
 /**

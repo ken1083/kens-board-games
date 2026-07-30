@@ -183,17 +183,85 @@ describe('canPlayerPlay', () => {
         expect(engine.canPlayerPlay(state, 'A')).toBe(true);
     });
 
-    it('SCOUT is always usable when canPlayTactics holds', () => {
+    it('SCOUT is usable when canPlayTactics holds and a draw card remains', () => {
         const state = makeState();
         state.players.A.hand = [morale('SCOUT')];
         state.flags.forEach(f => { f.cards = { A: [], B: [] }; });
         expect(engine.canPlayerPlay(state, 'A')).toBe(true);
+    });
+
+    it('treats SCOUT as unplayable when both draw decks are empty', () => {
+        const state = makeState({ troopDeck: [], tacticsDeck: [] });
+        state.players.A.hand = [morale('SCOUT')];
+        state.flags.forEach(f => { f.cards = { A: [], B: [] }; });
+
+        expect(engine.canPlayerPlay(state, 'A')).toBe(false);
+
+        const result = engine.processAction(state, 'A', {
+            type: 'PLAY_GUILE',
+            payload: { cardIndex: 0 },
+        });
+        expect(result.error).toBeTruthy();
+        expect(state.players.A.hand).toHaveLength(1);
+        expect(state.subPhase).toBe('PLAYING');
     });
 });
 
 // ─────────────────────────────────────────────────────────────────────────
 // tryAutoClaim
 // ─────────────────────────────────────────────────────────────────────────
+describe('handleScoutResolution', () => {
+    it('rejects forged excessive draw counts without drawing cards', () => {
+        const state = makeState({
+            guileAction: { type: 'SCOUT', step: 'DRAWING' },
+        });
+        const originalDeckLength = state.troopDeck.length;
+        const originalHandLength = state.players.A.hand.length;
+
+        const result = engine.handleScoutResolution(state, 'A', {
+            drawSet: { troop: 999, tactics: 0 },
+        });
+
+        expect(result).toEqual({ error: '抽牌方案无效' });
+        expect(state.troopDeck).toHaveLength(originalDeckLength);
+        expect(state.players.A.hand).toHaveLength(originalHandLength);
+    });
+
+    it('draws every remaining card when fewer than three remain', () => {
+        const state = makeState({
+            troopDeck: [troop('Black', 1)],
+            tacticsDeck: [morale('REDEPLOY')],
+            guileAction: { type: 'SCOUT', step: 'DRAWING' },
+        });
+        const originalHandLength = state.players.A.hand.length;
+
+        const result = engine.handleScoutResolution(state, 'A', {
+            drawSet: { troop: 1, tactics: 1 },
+        });
+
+        expect(result).toEqual({ success: true });
+        expect(state.players.A.hand).toHaveLength(originalHandLength + 2);
+        expect(state.guileAction.step).toBe('RETURNING_FIRST');
+    });
+
+    it('rejects a draw count larger than its selected deck', () => {
+        const state = makeState({
+            troopDeck: [],
+            tacticsDeck: [morale('REDEPLOY'), morale('DESERTER'), morale('TRAITOR')],
+            guileAction: { type: 'SCOUT', step: 'DRAWING' },
+        });
+        const originalHandLength = state.players.A.hand.length;
+
+        const result = engine.handleScoutResolution(state, 'A', {
+            drawSet: { troop: 3, tactics: 0 },
+        });
+
+        expect(result).toEqual({ error: '抽牌方案无效' });
+        expect(state.players.A.hand).toHaveLength(originalHandLength);
+        expect(state.guileAction.step).toBe('DRAWING');
+    });
+});
+
 describe('tryAutoClaim', () => {
     it('claims for the winner when both sides full', () => {
         const state = makeState();

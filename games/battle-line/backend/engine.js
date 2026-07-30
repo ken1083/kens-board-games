@@ -242,14 +242,16 @@ class BattleLineEngine {
      * rejected, so the game cannot advance.
      *
      * Per card:
-     *   - SCOUT:    always playable (when canPlayTactics holds); no target needed.
+     *   - SCOUT:    needs at least one card remaining across both draw decks.
      *   - REDEPLOY: needs ≥1 of the player's OWN cards on an UNCLAIMED flag.
      *   - DESERTER: needs ≥1 OPPONENT card on an UNCLAIMED flag.
      *   - TRAITOR:  needs ≥1 OPPONENT TROOP (no .type field) on an UNCLAIMED flag.
      *               Morale / tactics cards on the field do not count.
      */
     canPlayGuileCard(gameState, playerId, card) {
-        if (card.id === 'SCOUT') return true;
+        if (card.id === 'SCOUT') {
+            return (gameState.troopDeck?.length || 0) + (gameState.tacticsDeck?.length || 0) > 0;
+        }
 
         const opponentId = Object.keys(gameState.players).find(id => id !== playerId);
         const unclaimedFlags = gameState.flags.filter(f => f.status === FLAG_STATUS.UNCLAIMED);
@@ -379,7 +381,11 @@ class BattleLineEngine {
         }
 
         // 2. Card Specific Validations
-        if (playedCard.id === 'REDEPLOY') {
+        if (playedCard.id === 'SCOUT') {
+            if (!this.canPlayGuileCard(gameState, playerId, playedCard)) {
+                return { error: '牌库已空，无法使用侦察。' };
+            }
+        } else if (playedCard.id === 'REDEPLOY') {
             const hasCardsOnField = gameState.flags.some(f =>
                 f.status === FLAG_STATUS.UNCLAIMED && f.cards[playerId].length > 0
             );
@@ -403,7 +409,7 @@ class BattleLineEngine {
                 return (f.cards[playerId]?.length || 0) < limit;
             });
             if (!hasDestination) return { error: '你的每面未完成旗帜都已满，无法放置被策反的部队牌。' };
-        } else if (playedCard.id !== 'SCOUT') {
+        } else {
             return { error: '目前还不支持该诡计卡。' };
         }
 
@@ -643,10 +649,17 @@ class BattleLineEngine {
         const action = gameState.guileAction;
 
         if (action.step === 'DRAWING') {
-            const { troop: troopCount, tactics: tacticsCount } = payload.drawSet || {};
+            const { troop: troopCount, tactics: tacticsCount } = payload?.drawSet || {};
+            const troopAvailable = gameState.troopDeck?.length || 0;
+            const tacticsAvailable = gameState.tacticsDeck?.length || 0;
+            const requiredDraw = Math.min(3, troopAvailable + tacticsAvailable);
 
-            if (troopCount === undefined || tacticsCount === undefined) return { error: '抽牌方案无效' };
-            if (troopCount + tacticsCount === 0) return { error: '请选择抽牌方案' };
+            if (!Number.isInteger(troopCount) || !Number.isInteger(tacticsCount) ||
+                troopCount < 0 || tacticsCount < 0 || requiredDraw === 0 ||
+                troopCount + tacticsCount !== requiredDraw ||
+                troopCount > troopAvailable || tacticsCount > tacticsAvailable) {
+                return { error: '抽牌方案无效' };
+            }
 
             let actualTroop = 0;
             for (let i = 0; i < troopCount; i++) {

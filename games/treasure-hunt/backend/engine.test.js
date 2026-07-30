@@ -147,3 +147,33 @@ describe('getStateForPlayer (C6: winner reveal & spectator)', () => {
         expect(view.winner).toBe(state.winner);
     });
 });
+
+describe('server-side coordinate validation', () => {
+    it('rejects a setup selection on a board coordinate label', () => {
+        const state = engine.initializeGame(mockPlayers2P());
+
+        const result = engine.processAction(state, 'A', {
+            type: 'SETUP_TARGET',
+            payload: { r: 0, c: 1 },
+        });
+
+        expect(result.error).toBeTruthy();
+        expect(state.setupTempSelection.A).toBeNull();
+    });
+
+    it('rejects a move from the playable grid to a board coordinate label', () => {
+        const state = engine.initializeGame(mockPlayers2P());
+        state.phase = 'MOVE';
+        state.turnIndex = 0;
+        state.players[0].currentPos = { r: 1, c: 1 };
+        state.players[0].targetPos = { r: 9, c: 9 };
+
+        const result = engine.processAction(state, 'A', {
+            type: 'MOVE',
+            payload: { r: 0, c: 1 },
+        });
+
+        expect(result.error).toBeTruthy();
+        expect(state.players[0].currentPos).toEqual({ r: 1, c: 1 });
+    });
+});

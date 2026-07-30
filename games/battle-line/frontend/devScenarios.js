@@ -3,7 +3,7 @@
 // use `seed.replay` (valid-by-construction); contrived/terminal boards use a
 // literal `seed.state` factory. Battle Line has no bots, so no `bots` field →
 // the panel offers View + Animate only (no live mode).
-import { FLAG_STATUS, FLAG_ENVIRONMENT } from '../shared/constants.js';
+import { FLAG_STATUS, FLAG_ENVIRONMENT, TACTICS_CARDS } from '../shared/constants.js';
 
 const troop = (suit, value) => ({ id: `${suit}-${value}`, suit, value });
 
@@ -39,6 +39,33 @@ export const scenarios = [
                     [B]: { id: B, name: '蓝方 Opp', color: '#2563eb', hand: [], claimedCount: 0, claimChances: 3, tacticsPlayed: 0, usedLeader: false },
                 },
                 message: '红方 You 赢得了战争！',
+            }),
+        },
+    },
+    {
+        id: 'scout-two-cards-left',
+        label: 'Scout · 仅剩 2 张',
+        description: 'Scout 抽牌阶段仅剩 1 张部队牌与 1 张技能牌，用于验证确认按钮的启用状态与视觉样式一致。',
+        seats: [{ name: '红方 You' }, { name: '蓝方 Opp' }],
+        seed: {
+            state: ({ ids: [A, B] }) => ({
+                mode: 'TACTICS', phase: 'PLAYING', subPhase: 'RESOLVING_GUILE', turn: A, winner: null,
+                troopDeck: [troop('Black', 1)],
+                tacticsDeck: [TACTICS_CARDS.REDEPLOY],
+                discardPile: [TACTICS_CARDS.SCOUT],
+                guileAction: { type: 'SCOUT', step: 'DRAWING' },
+                flags: Array.from({ length: 9 }, () => ({
+                    status: FLAG_STATUS.UNCLAIMED,
+                    environment: FLAG_ENVIRONMENT.NONE,
+                    claimedBy: null,
+                    completedOrder: [],
+                    cards: { [A]: [], [B]: [] },
+                })),
+                players: {
+                    [A]: { id: A, name: '红方 You', color: '#dc2626', hand: [troop('Purple', 4)], claimedCount: 0, claimChances: 3, tacticsPlayed: 1, usedLeader: false },
+                    [B]: { id: B, name: '蓝方 Opp', color: '#2563eb', hand: [troop('Teal', 6)], claimedCount: 0, claimChances: 3, tacticsPlayed: 1, usedLeader: false },
+                },
+                message: '请选择剩余的 2 张牌完成侦察抽牌。',
             }),
         },
     },

@@ -50,7 +50,7 @@ export default function BattleLineBoard({ gameDef, initialRoomData, initialGameS
     const [pendingTraitorSource, setPendingTraitorSource] = useState(null); // { flagIndex, cardIndex }
     const [traitorTarget, setTraitorTarget] = useState(null); // { type: 'FLAG', index: number }
 
-    const isTacticsMode = initialRoomData?.settings?.mode === 'TACTICS';
+    const isTacticsMode = gameState?.mode === 'TACTICS';
     const isMyTurn = gameState?.turn === playerId;
     const isDrawingPhase = gameState?.subPhase === 'DRAWING' && isMyTurn;
     const isGuileResolving = gameState?.subPhase === 'RESOLVING_GUILE' && isMyTurn;
@@ -813,7 +813,7 @@ export default function BattleLineBoard({ gameDef, initialRoomData, initialGameS
                                     onClick={handleMainAction}
                                     className={`w-full py-3.5 rounded-xl font-bold title-font text-[16px] uppercase tracking-[0.2em] transition-all
                                         ${(redeployAction?.step === 'SELECT_DESTINATION' || (redeployAction?.step === 'SELECT_SOURCE' && pendingRedeploySource) || traitorAction?.step === 'SELECT_DESTINATION' || (traitorAction?.step === 'SELECT_SOURCE' && pendingTraitorSource)) ? 'mt-0' : 'mt-6'}
-                                        ${(!isMyTurn || (gameState.subPhase === 'PLAYING' && (selectedCardIdx === null || (selectedFlagIdx === null && !isDiscardSelected && !isGuileSelected))) || (scoutAction?.step === 'DRAWING' && scoutDrawCounts.troop + scoutDrawCounts.tactics < 3) || ((scoutAction?.step === 'RETURNING_FIRST' || scoutAction?.step === 'RETURNING_SECOND') && scoutReturnIdx === null) || (redeployAction?.step === 'SELECT_SOURCE' && pendingRedeploySource === null) || (deserterAction?.step === 'SELECT_TARGET' && pendingDeserterTarget === null) || (redeployAction?.step === 'SELECT_DESTINATION' && !redeployTarget) || (traitorAction?.step === 'SELECT_SOURCE' && pendingTraitorSource === null) || (traitorAction?.step === 'SELECT_DESTINATION' && !traitorTarget))
+                                        ${(!isMyTurn || (gameState.subPhase === 'PLAYING' && (selectedCardIdx === null || (selectedFlagIdx === null && !isDiscardSelected && !isGuileSelected))) || (scoutAction?.step === 'DRAWING' && scoutDrawCounts.troop + scoutDrawCounts.tactics < Math.min(3, (gameState.troopDeck?.length || 0) + (gameState.tacticsDeck?.length || 0))) || ((scoutAction?.step === 'RETURNING_FIRST' || scoutAction?.step === 'RETURNING_SECOND') && scoutReturnIdx === null) || (redeployAction?.step === 'SELECT_SOURCE' && pendingRedeploySource === null) || (deserterAction?.step === 'SELECT_TARGET' && pendingDeserterTarget === null) || (redeployAction?.step === 'SELECT_DESTINATION' && !redeployTarget) || (traitorAction?.step === 'SELECT_SOURCE' && pendingTraitorSource === null) || (traitorAction?.step === 'SELECT_DESTINATION' && !traitorTarget))
                                             ? 'bg-black/40 text-white/20 border border-white/5 cursor-not-allowed text-opacity-20'
                                             : 'bg-[#f0d090] text-[#2d1e1a] shadow-[0_4px_20px_rgba(0,0,0,0.4)] border border-[#b8860b] hover:bg-[#ffdf9f] hover:scale-105 active:scale-95'
                                         }`}

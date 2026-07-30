@@ -40,6 +40,13 @@ hidden information stays redacted.
 - Run `npm test`; frontend changes also require zero-warning lint and browser
   verification through an existing dev scenario.
 - Invoke `frontend-change-workflow` before frontend code changes.
+- When reviewing or changing behavior, inspect every relevant layer and file,
+  including frontend, shared contracts/rules, backend, and tests. Do not skip
+  frontend files because the server is authoritative. Example: a backend draw
+  validator must be checked against the frontend payload and button limits.
+- When explaining a rule, bug, fix, or tradeoff, include at least one concrete
+  example alongside the theory. Example: show both the rejected malicious
+  payload and a valid payload when describing input validation.
 - Preserve UTF-8. Use `apply_patch`; do not rewrite source through PowerShell
   pipelines.
 - Do not revert unrelated dirty-worktree changes.

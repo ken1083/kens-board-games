@@ -17,7 +17,7 @@ import {
     TREASURE_HUNT_COLORS as COLORS           // 玩家棋子颜色
 } from '../shared/constants.js';
 
-import { isOutOfBounds } from '../shared/validator.js';
+import { isBlocked, isLetterCell, isOutOfBounds } from '../shared/validator.js';
 
 // Inline timestamp helper — engine is ESM and the server's logger is CJS, so we
 // duplicate the format here for the rare engine-side log. Output matches the
@@ -383,9 +383,6 @@ class TreasureHunt {
         const targetPlayer = gameState.players[targetIdx];
         const executor = gameState.players[executorIdx];
 
-        // 获取点击格子的内容
-        const cellVal = gameState.board[r][c];
-
         // 初始化该玩家的配置计数(如果还没有)
         if (!(socketId in gameState.playerConfigCount)) {
             gameState.playerConfigCount[socketId] = 0;
@@ -403,7 +400,7 @@ class TreasureHunt {
         // ═══════════════════════════════════════════════════════════════════════════════
         if (configCount === 0) {
             // 验证：藏宝点只能在边缘的字母格上(A-H)
-            if (cellVal.length !== 1 || cellVal === 'X' || cellVal === 'x' || cellVal === '') {
+            if (!isLetterCell(gameState.board, r, c)) {
                 return { error: "藏宝点只能在边缘的字母格上！" };
             }
 
@@ -419,7 +416,7 @@ class TreasureHunt {
         // ═══════════════════════════════════════════════════════════════════════════════
         if (configCount === 1) {
             // 验证：出发点也必须在边缘的字母格上(A-H)
-            if (cellVal.length !== 1 || cellVal === 'X' || cellVal === 'x' || cellVal === '') {
+            if (!isLetterCell(gameState.board, r, c)) {
                 return { error: "出发点必须在边缘的字母格上！" };
             }
 
@@ -602,6 +599,10 @@ class TreasureHunt {
             return { error: "现在应该移动！" };
         }
 
+        if (isOutOfBounds(r, c)) {
+            return { error: "移动的位置不在棋盘范围内！" };
+        }
+
         // 计算要移动的距离
         const dr = Math.abs(r - currentPlayer.currentPos.r);
         const dc = Math.abs(c - currentPlayer.currentPos.c);
@@ -612,7 +613,7 @@ class TreasureHunt {
         }
 
         // 验证：目标位置不能是障碍
-        if (gameState.board[r][c] === 'X' || gameState.board[r][c] === 'x') {
+        if (isBlocked(gameState.board, r, c)) {
             return { error: "前面的区域以后再来探索吧！" };
         }
 
