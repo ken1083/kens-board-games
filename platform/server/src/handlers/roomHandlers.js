@@ -193,10 +193,6 @@ export function registerRoomHandlers(ctx, socket, playerId) {
     });
 
     onWithSession(CLIENT_EVENTS.LEAVE_ROOM, (session) => {
-        // Stale-socket guard (same reasoning as `disconnect`): a LEAVE_ROOM
-        // from a superseded socket must not remove the live player.
-        if (session.socketId !== socket.id) return;
-
         const result = roomManager.leaveRoom(session.gameType, session.roomId, playerId);
         playerSessions.delete(playerId);
         const compositeRoomId = `${session.gameType}:${session.roomId}`;
@@ -214,11 +210,6 @@ export function registerRoomHandlers(ctx, socket, playerId) {
     }, { silent: true });
 
     onWithSession('disconnect', (session) => {
-        // Stale-socket guard: a late disconnect from a superseded socket (the
-        // player already rejoined on a newer socket) must NOT flip the live
-        // player offline. Only act if this socket IS the player's current one.
-        if (session.socketId !== socket.id) return;
-
         const room = roomManager.markPlayerOffline(session.gameType, session.roomId, playerId);
         playerSessions.delete(playerId);
 

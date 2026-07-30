@@ -641,6 +641,34 @@ describe('Session resilience: refresh keeps player connected', () => {
         await takeoverOnA;
     });
 
+    it('a superseded socket cannot mutate the current player session', async () => {
+        const a = await connect('stale-auth-player');
+        const created = await joinRoom(a, {
+            roomId: null, playerName: 'Original', gameType: 'battle_line',
+        });
+        const roomId = created.room.id;
+
+        const b = await connect('stale-auth-player');
+        b.emit('REJOIN_ROOM', { roomId, gameId: 'battle_line' });
+        await waitFor(b, 'ROOM_UPDATED');
+
+        a.emit('RENAME', 'Attacker');
+        const staleSeat = await emitAck(a, 'TAKE_SEAT', { seatIndex: 0 });
+        expect(staleSeat.success).toBe(false);
+
+        let player = roomManager.getRoom('battle_line', roomId)
+            .players.find(p => p.playerId === 'stale-auth-player');
+        expect(player.name).toBe('Original');
+
+        const renamed = waitFor(b, 'ROOM_UPDATED');
+        b.emit('RENAME', 'Current');
+        await renamed;
+
+        player = roomManager.getRoom('battle_line', roomId)
+            .players.find(p => p.playerId === 'stale-auth-player');
+        expect(player.name).toBe('Current');
+    });
+
     it('the normal refresh path does NOT emit SESSION_TAKEOVER', async () => {
         const a = await connect('pW');
         const createResp = await joinRoom(a, {

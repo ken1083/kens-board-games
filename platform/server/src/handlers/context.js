@@ -195,7 +195,7 @@ export function createSocketBinder(ctx, socket, playerId) {
     const onWithSession = (event, handler, { silent = false } = {}) => {
         safeOn(event, (payload, callback) => {
             const session = ctx.playerSessions.get(playerId);
-            if (!session) {
+            if (!session || session.socketId !== socket.id) {
                 if (!silent && typeof callback === 'function') {
                     callback({ success: false, error: '❌ 未连接到房间' });
                 }
