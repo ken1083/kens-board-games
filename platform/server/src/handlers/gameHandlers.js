@@ -5,7 +5,7 @@
 import logger from '../utils/logger.js';
 import { CLIENT_EVENTS, SERVER_EVENTS } from '../../../../shared/events.js';
 import { createSocketBinder } from './context.js';
-import { clientAddress, createFixedWindowLimiter } from '../middlewares/security.js';
+import { clientAddress } from '../middlewares/security.js';
 
 const REACTION_COOLDOWN_MS = 1500;   // per-player anti-spam window
 const REACTION_KEY_MAX = 24;         // short token only — not a chat bypass
@@ -26,10 +26,9 @@ function sanitizeReactionKey(raw) {
 export function registerGameHandlers(ctx, socket, playerId) {
     const {
         io, roomManager, gameDispatcher,
-        emitPerPlayer, sendSystemChat, clearTurnTimer, armTurnTimer, reactionTimes,
+        emitPerPlayer, sendSystemChat, clearTurnTimer, armTurnTimer, reactionTimes, chatSessionLimiter,
     } = ctx;
     const { onWithSession } = createSocketBinder(ctx, socket, playerId);
-    const chatLimiter = createFixedWindowLimiter({ limit: 10, windowMs: 10_000 });
 
     onWithSession(CLIENT_EVENTS.START_GAME, (session, _payload, callback) => {
         const room = roomManager.getRoom(session.gameType, session.roomId);
@@ -179,7 +178,7 @@ export function registerGameHandlers(ctx, socket, playerId) {
     }, { silent: true });
 
     onWithSession(CLIENT_EVENTS.CHAT_MESSAGE, (session, text) => {
-        if (!chatLimiter.allow('chat')) {
+        if (!chatSessionLimiter.allow(playerId)) {
             if (!socket.data.chatLimitLogged) {
                 socket.data.chatLimitLogged = true;
                 logger.warn(`Rejected chat message: rate limit (address=${clientAddress(socket.request)})`);

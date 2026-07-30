@@ -32,6 +32,8 @@ export function createHandlerContext({ io, roomManager, gameDispatcher, onRoomsM
     // generic SEND_REACTION broadcast so it can't be used to spam the room.
     const reactionTimes = new Map();
     const joinAddressLimiter = createFixedWindowLimiter({ limit: 60, windowMs: 60_000 });
+    const joinSessionLimiter = createFixedWindowLimiter({ limit: 20, windowMs: 60_000 });
+    const chatSessionLimiter = createFixedWindowLimiter({ limit: 10, windowMs: 10_000 });
 
     // ── Duplicate-tab takeover ────────────────────────────────────────────
     // If a player already has a session bound to a different socket AND that
@@ -152,6 +154,8 @@ export function createHandlerContext({ io, roomManager, gameDispatcher, onRoomsM
         roomTimers,
         reactionTimes,
         joinAddressLimiter,
+        joinSessionLimiter,
+        chatSessionLimiter,
         notifyTakeover,
         viewRoomForPlayer,
         emitPerPlayer,
