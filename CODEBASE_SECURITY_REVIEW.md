@@ -92,7 +92,14 @@ around the un-blockable coordinate-label perimeter.
 
 ---
 
-### 3. High: a superseded Socket.IO connection remains authorized
+### 3. Solved (formerly High): superseded Socket.IO connections remained authorized
+
+**Status: Solved on 2026-07-31.** `onWithSession()` now requires the incoming
+socket to match the session's current `socketId`, so every session-bound room
+and game event rejects a superseded connection at one common authorization
+point. The takeover overlay is mounted above all frontend routes. An integration
+test proves that the old socket cannot rename or take a seat after takeover,
+while the current socket can still rename normally.
 
 Session takeover only sends a notification from
 [`platform/server/src/handlers/context.js:40`](platform/server/src/handlers/context.js#L40).
@@ -120,7 +127,13 @@ same player.
 
 ---
 
-### 4. High: documented per-session rate limits are actually per socket
+### 4. Solved (formerly High): join and chat rate limits are now per session
+
+**Status: Solved on 2026-07-31.** Join and chat limiters now live in the shared
+server handler context and use the signed `playerId` as their key. Concurrent
+or replacement sockets therefore consume one 20-join-per-minute budget and one
+10-chat-per-ten-seconds budget. Integration tests cover concurrent join
+attempts, chat after takeover, and independent-player budgets.
 
 The join limiter is created separately for every socket at
 [`platform/server/src/handlers/roomHandlers.js:39`](platform/server/src/handlers/roomHandlers.js#L39).
@@ -146,7 +159,13 @@ seconds instead of the documented 10.
 
 ---
 
-### 5. High operational risk: Render does not wait for CI
+### 5. Solved (formerly High operational risk): Render now waits for CI
+
+**Status: Solved on 2026-07-31.** `render.yaml` now uses
+`autoDeployTrigger: checksPass`. Automatic deployments wait for the existing
+GitHub Actions job, which runs the full tests, frontend lint, production build,
+and production dependency audit. Manual operator-triggered deployments remain
+an explicit administrative override.
 
 [`render.yaml:9`](render.yaml#L9) uses `autoDeployTrigger: commit`, while the
 Render build command at [`render.yaml:6`](render.yaml#L6) only installs
@@ -467,9 +486,10 @@ Reference / 参考资料:
 
 ## Remediation Plan / 修复计划
 
-### Step 1: Gate production deployment on CI
+### Step 1: Completed - gate production deployment on CI
 
-Change `autoDeployTrigger` from `commit` to `checksPass`.
+Completed on 2026-07-31. Change `autoDeployTrigger` from `commit` to
+`checksPass`.
 
 把 `autoDeployTrigger` 从 `commit` 改为 `checksPass`，确保测试、lint 和依赖
 审计通过后才部署。
@@ -485,18 +505,18 @@ movement reuse the shared letter-cell and blocked-cell helpers.
 `min(3, 剩余牌数)`，并且不能超过对应牌库的实际数量。Treasure Hunt 的共享
 边界验证器要求整数坐标，设置和移动流程会复用共享的字母格与阻挡格验证函数。
 
-### Step 3: Enforce one active socket per player
+### Step 3: Completed - enforce one active socket per player
 
-Add the stale-socket check once inside `onWithSession()` so every
+Completed on 2026-07-31. Add the stale-socket check once inside `onWithSession()` so every
 session-bound event is protected. Add an integration test proving that an old
 socket cannot mutate state after takeover.
 
 在 `onWithSession()` 中统一检查旧 socket，这样所有依赖会话的事件都会受到
 保护。添加集成测试，证明旧 socket 在会话被接管后无法继续修改状态。
 
-### Step 4: Make join and chat limits truly session-scoped
+### Step 4: Completed - make join and chat limits truly session-scoped
 
-Move the join and chat limiters into shared server context and key them by
+Completed on 2026-07-31. Move the join and chat limiters into shared server context and key them by
 `playerId`. Add reconnect and concurrent-socket tests.
 
 把加入和聊天限流器移动到共享的服务端 context，并使用 `playerId` 作为限流
