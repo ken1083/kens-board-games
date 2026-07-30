@@ -11,7 +11,9 @@ Fix high issues 3–5 in `CODEBASE_SECURITY_REVIEW.md`:
 2. Join and chat limits reset per socket instead of following the signed session.
 3. Render automatically deploys commits before CI checks finish.
 
-Keep the existing single-process architecture, signed anonymous identity, fixed-window limiter, GitHub Actions workflow, and duplicate-tab user experience. Add no dependencies.
+Also complete the inactive-tab experience so takeover is visible on every route, including a live game.
+
+Keep the existing single-process architecture, signed anonymous identity, fixed-window limiter, GitHub Actions workflow, and duplicate-tab controls. Add no dependencies.
 
 ## Current Architecture
 
@@ -41,6 +43,22 @@ Absent and stale sessions follow the wrapper's existing silent or callback-error
 ### Example
 
 Socket A joins as player P. Socket B then rejoins with P's signed session and becomes current. A emits `RENAME` with `"Attacker"`; the wrapper stops the event before `RoomManager` runs, leaving the name unchanged. B emits `RENAME` with `"Valid"`; its socket ID matches and the rename succeeds.
+
+## Inactive-Tab Frontend
+
+### Current gap
+
+The socket service already records `SESSION_TAKEOVER`, and the room page renders `InactiveTabOverlay`. The separate live-game route does not render that overlay, so a superseded game tab can remain visually interactive even though the server rejects its state-changing events after the authorization fix.
+
+### Design
+
+Mount the existing `useTabActive()` and `InactiveTabOverlay` once in `App`, above `Routes`. Remove the duplicated hook and overlay rendering from `Room`.
+
+This provides one platform-level takeover boundary for the room, game, and any future route. The overlay remains user feedback; the server-side socket check remains the security control. Refreshing the inactive tab keeps the existing behavior of making that tab active again.
+
+### Example
+
+Tab A is on `/catan/AB12/play`. Tab B takes over the same signed player session. Tab A immediately renders `InactiveTabOverlay` above the game controls. A custom client that bypasses the overlay still cannot mutate state because its socket ID no longer matches the current session.
 
 ## Issue 4: Session-Scoped Rate Limits
 
@@ -91,6 +109,8 @@ Follow test-driven development for server behavior:
 3. Add an integration test where P's ten-message chat budget survives takeover/reconnect while another player remains unaffected.
 4. Verify the Render Blueprint contains `autoDeployTrigger: checksPass`. The configuration change is a trivial declarative edit and does not justify a new parser or dependency.
 
+Before frontend edits, run the full test suite as the repository's frontend workflow baseline. No game `devScenarios.js` change is appropriate because takeover is platform/socket state rather than an engine snapshot. After the frontend edit, use the live app to verify a two-tab takeover while the superseded tab is on a `/play` route.
+
 After focused red/green runs, run:
 
 - `npm test`
@@ -99,7 +119,7 @@ After focused red/green runs, run:
 - `npm audit`
 - `npm audit --omit=dev`
 
-No browser verification is required because no frontend behavior changes.
+Browser verification is required for the inactive-tab overlay.
 
 ## Documentation
 
@@ -111,13 +131,15 @@ After verification, update the English status and remediation entries for findin
 - `platform/server/src/handlers/roomHandlers.js`
 - `platform/server/src/handlers/gameHandlers.js`
 - `platform/server/src/index.integration.test.mjs`
+- `platform/web/src/App.jsx`
+- `platform/web/src/pages/Room.jsx`
 - `render.yaml`
 - `CODEBASE_SECURITY_REVIEW.md`
 
-No frontend, engine, shared-contract, or dependency changes are planned.
+No game-engine, shared-contract, or dependency changes are planned.
 
 ## Risks and Boundaries
 
-- A superseded tab may remain visually interactive in some routes, but server-side state changes are rejected. Improving that user experience is separate from this security fix.
+- The overlay blocks ordinary interaction but is not trusted for authorization; the server rejects stale-socket events independently.
 - Limits are process-local, matching the accepted single-process deployment constraint. Shared storage is only needed if horizontal scaling is introduced.
 - `checksPass` gates automatic deployments; it cannot prevent an operator from deliberately starting a manual deployment.
