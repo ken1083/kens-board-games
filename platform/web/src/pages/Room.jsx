@@ -10,8 +10,13 @@
  * 6. 顶部栏：[离开] [大厅]  ·  [ROOM CODE] [Theme]
  */
 
-import { useState, useEffect, useMemo, useRef } from 'react';
-import { socket, setLastRoomContext, clearLastRoomContext } from '../core/services/socket';
+import { useState, useEffect, useMemo, useRef, useCallback } from 'react';
+import {
+    socket,
+    setLastRoomContext,
+    clearLastRoomContext,
+    SOCKET_ACK_TIMEOUT_MS,
+} from '../core/services/socket';
 import { CLIENT_EVENTS, SERVER_EVENTS } from '@shared/events';
 import { cn } from '../lib/utils';
 import {
@@ -43,12 +48,29 @@ export default function Room() {
     const [newName, setNewName] = useState('');
     const [renameError, setRenameError] = useState('');
     const [copied, setCopied] = useState(false);
+    const [rejoinError, setRejoinError] = useState('');
 
     // handleGameStarted 的兜底需要"当前"room，但把 room 放进 effect 依赖
     // 会导致每次 ROOM_UPDATED 都重新订阅所有监听器。用 ref 镜像最新值，
     // 监听器只注册一次。
     const roomRef = useRef(null);
     useEffect(() => { roomRef.current = room; }, [room]);
+
+    const requestRejoin = useCallback(() => {
+        const normalizedRoomId = roomId?.trim().toUpperCase();
+        if (!normalizedRoomId) return;
+
+        setRejoinError('');
+        socket.timeout(SOCKET_ACK_TIMEOUT_MS).emit(
+            CLIENT_EVENTS.REJOIN_ROOM,
+            { roomId: normalizedRoomId, gameId },
+            (timeoutError) => {
+                if (timeoutError) {
+                    setRejoinError('连接服务器超时，请检查网络后重试');
+                }
+            },
+        );
+    }, [roomId, gameId]);
 
     // ═══════════════════════════════════════════════════════════════════════════
     // Socket 事件订阅
@@ -87,7 +109,7 @@ export default function Room() {
         socket.on(SERVER_EVENTS.GAME_STARTED, handleGameStarted);
         socket.on(SERVER_EVENTS.REJOIN_FAILED, handleRejoinFailed);
 
-        socket.emit(CLIENT_EVENTS.REJOIN_ROOM, { roomId: normalizedRoomId, gameId });
+        requestRejoin();
         setLastRoomContext({ roomId: normalizedRoomId, gameId });
 
         return () => {
@@ -97,7 +119,7 @@ export default function Room() {
             socket.off(SERVER_EVENTS.REJOIN_FAILED, handleRejoinFailed);
             clearLastRoomContext();
         };
-    }, [roomId, gameId, navigate, showToast, updateActiveRoom]);
+    }, [roomId, gameId, navigate, showToast, updateActiveRoom, requestRejoin]);
 
     // ═══════════════════════════════════════════════════════════════════════════
     // 状态派生
@@ -221,6 +243,34 @@ export default function Room() {
     // ═══════════════════════════════════════════════════════════════════════════
 
     if (!room) {
+        if (rejoinError) {
+            return (
+                <div className="min-h-screen flex items-center justify-center bg-neutral-100 dark:bg-neutral-950 px-5">
+                    <div className="max-w-sm text-center space-y-4">
+                        <p role="alert" className="text-red-600 dark:text-red-400 font-semibold">
+                            {rejoinError}
+                        </p>
+                        <div className="flex justify-center gap-3">
+                            <button
+                                type="button"
+                                onClick={requestRejoin}
+                                className="px-4 py-2 rounded-xl bg-blue-600 text-white font-bold"
+                            >
+                                重试
+                            </button>
+                            <button
+                                type="button"
+                                onClick={() => navigate(`/${gameId}`)}
+                                className="px-4 py-2 rounded-xl border border-neutral-300 dark:border-neutral-700 font-bold"
+                            >
+                                返回游戏菜单
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            );
+        }
+
         return (
             <>
                 <div className="min-h-screen flex items-center justify-center bg-neutral-100 dark:bg-neutral-950">

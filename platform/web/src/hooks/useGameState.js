@@ -1,5 +1,10 @@
 import { useState, useEffect, useRef } from 'react';
-import { socket, setLastRoomContext, clearLastRoomContext } from '@services/socket';
+import {
+    socket,
+    setLastRoomContext,
+    clearLastRoomContext,
+    SOCKET_ACK_TIMEOUT_MS,
+} from '@services/socket';
 import { CLIENT_EVENTS, SERVER_EVENTS } from '@shared/events';
 
 const mkSystemMsg = (text) => ({ sender: '系统', text, time: Date.now(), isSystem: true });
@@ -90,7 +95,15 @@ export function useGameState({
         socket.on(SERVER_EVENTS.FORCE_BACK_TO_ROOM, handleForceBack);
         socket.on(SERVER_EVENTS.REJOIN_FAILED, handleForceBack);
 
-        socket.emit(CLIENT_EVENTS.REJOIN_ROOM, { roomId: normalizedRoomId, gameId });
+        socket.timeout(SOCKET_ACK_TIMEOUT_MS).emit(
+            CLIENT_EVENTS.REJOIN_ROOM,
+            { roomId: normalizedRoomId, gameId },
+            (timeoutError) => {
+                if (timeoutError) {
+                    setErrorMsg('连接服务器超时，请检查网络后重试');
+                }
+            },
+        );
         setLastRoomContext({ roomId: normalizedRoomId, gameId });
 
         return () => {

@@ -13,7 +13,7 @@ test('Room subscribes before REJOIN_ROOM and leaves connecting to RoomProvider',
         'GAME_STARTED',
         'REJOIN_FAILED',
     ].map(event => source.indexOf(`socket.on(SERVER_EVENTS.${event}`));
-    const rejoinIndex = source.indexOf('socket.emit(CLIENT_EVENTS.REJOIN_ROOM');
+    const rejoinIndex = source.indexOf('requestRejoin();');
 
     expect(listenerIndexes).not.toContain(-1);
     expect(rejoinIndex).toBeGreaterThan(Math.max(...listenerIndexes));
