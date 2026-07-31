@@ -238,87 +238,71 @@ Scout 后，它先进入弃牌堆；玩家抽取最后一张部队牌并第一�
 
 ---
 
-### 7. Medium: failed join or rejoin attempts detach the socket from its current room
+### 7. Solved (formerly Medium): failed join or rejoin preserves the current room
 
-JOIN leaves existing Socket.IO rooms at
-[`platform/server/src/handlers/roomHandlers.js:75`](platform/server/src/handlers/roomHandlers.js#L75)
-before validating the target room. REJOIN does the same at
-[`platform/server/src/handlers/roomHandlers.js:126`](platform/server/src/handlers/roomHandlers.js#L126).
-After failure, RoomManager and `playerSessions` still point to the original
-room, but the socket is no longer subscribed to that Socket.IO room.
+**Status: Solved on 2026-07-31.** JOIN and REJOIN validate and join the
+destination before removing other Socket.IO room subscriptions. A rejected
+destination therefore preserves both RoomManager membership and the current
+transport subscription. Integration tests prove failed JOIN and REJOIN still
+receive chat in the original room.
 
-Example: a player mistypes a three-character room code and receives an error.
-They continue receiving direct game-state updates but stop receiving room chat,
-reactions, and system messages.
+Before the fix, JOIN/REJOIN left existing Socket.IO rooms before validating the
+destination. A player who mistyped a room code could still receive direct state
+updates but no longer receive room chat, reactions, or system messages.
 
-### 7. 中危：加入或重连失败会让 socket 脱离当前房间
+### 7. 已解决（原中危）：加入或重连失败会保留当前房间
 
-JOIN 会在验证目标房间之前，于
-[`platform/server/src/handlers/roomHandlers.js:75`](platform/server/src/handlers/roomHandlers.js#L75)
-先离开现有的 Socket.IO 房间。REJOIN 在
-[`platform/server/src/handlers/roomHandlers.js:126`](platform/server/src/handlers/roomHandlers.js#L126)
-也有同样的问题。失败后，RoomManager 和 `playerSessions` 仍然指向原房间，
-但 socket 已经不再订阅该 Socket.IO 房间。
+**状态：已于 2026-07-31 解决。** JOIN 和 REJOIN 会先验证并加入目标房间，再移除其他
+Socket.IO 房间订阅。因此，被拒绝的目标不会改变 RoomManager 成员关系或当前传输订阅。
+集成测试证明，失败的 JOIN 和 REJOIN 后仍能收到原房间的聊天消息。
 
-例子：玩家把房间号误输入成三个字符后会收到错误提示。玩家仍然会收到直接
-发送的游戏状态更新，但之后不会再收到房间聊天、反应和系统消息。
+修复前，JOIN/REJOIN 会在验证目标房间前离开现有 Socket.IO 房间。玩家误输房间号后
+仍可能收到直接状态更新，却不再收到房间聊天、反应或系统消息。
 
 ---
 
-### 8. Medium: a missing or broken engine can produce a green but unusable deployment
+### 8. Solved (formerly Medium): enabled engines must be ready before service
 
-Engine import failures are logged and ignored at
-[`platform/server/src/core/GameDispatcher.js:40`](platform/server/src/core/GameDispatcher.js#L40).
-The health endpoint always returns success at
-[`platform/server/src/index.js:32`](platform/server/src/index.js#L32).
-Starting a game also changes `room.status` to `playing` before engine
-initialization at
-[`platform/server/src/handlers/gameHandlers.js:59`](platform/server/src/handlers/gameHandlers.js#L59).
+**Status: Solved on 2026-07-31.** `GameDispatcher.initialize()` fails startup
+when any enabled engine cannot load. START_GAME initializes game state before
+changing `room.status` to `playing`, so an initialization error leaves the room
+in the lobby. Tests cover a missing enabled engine and a throwing initializer.
 
-Example: a typo in an engine path still passes Render's health check. Starting
-that game then throws an error and leaves the room permanently marked as
-playing.
+Before the fix, an engine import failure was logged while the health check
+remained green, and START_GAME could mark a room `playing` before initialization
+failed. For example, an engine-path typo produced an unusable deployment and a
+room stuck in `playing`.
 
-### 8. 中危：游戏引擎缺失或损坏时，部署仍可能显示为健康
+### 8. 已解决（原中危）：已启用引擎必须在服务启动前就绪
 
-游戏引擎导入失败时，系统只会记录日志并继续启动，相关代码位于
-[`platform/server/src/core/GameDispatcher.js:40`](platform/server/src/core/GameDispatcher.js#L40)。
-健康检查接口在
-[`platform/server/src/index.js:32`](platform/server/src/index.js#L32)
-始终返回成功。开始游戏时，系统还会在初始化引擎之前先把房间状态设置为
-`playing`，相关代码位于
-[`platform/server/src/handlers/gameHandlers.js:59`](platform/server/src/handlers/gameHandlers.js#L59)。
+**状态：已于 2026-07-31 解决。** 任一已启用引擎无法加载时，
+`GameDispatcher.initialize()` 会让启动失败。START_GAME 会先初始化游戏状态，再把
+`room.status` 改为 `playing`，因此初始化错误会让房间保持在大厅。测试覆盖缺失的已启用
+引擎和抛出异常的初始化器。
 
-例子：游戏引擎路径拼写错误时，Render 健康检查仍然通过。玩家尝试开始该
-游戏后会发生异常，同时房间会永久停留在 `playing` 状态。
+修复前，引擎导入失败只会被记录，健康检查仍显示正常；START_GAME 还可能在初始化失败前
+把房间标为 `playing`。例如，引擎路径拼写错误会产生不可用的部署，并让房间卡在
+`playing`。
 
 ---
 
-### 9. Medium: initial active-room information has a listener race
+### 9. Solved (formerly Medium): initial active-room listeners precede connect
 
-The client calls `socket.connect()` at
-[`platform/web/src/main.jsx:29`](platform/web/src/main.jsx#L29) before React
-mounts `RoomProvider`. The server immediately emits `ACTIVE_ROOMS_INFO` at
-[`platform/server/src/index.js:94`](platform/server/src/index.js#L94), while the
-provider subscribes later at
-[`platform/web/src/core/contexts/RoomContext.jsx:49`](platform/web/src/core/contexts/RoomContext.jsx#L49).
+**Status: Solved on 2026-07-31.** RoomProvider installs global room listeners
+before it calls `socket.connect()`, so the first `ACTIVE_ROOMS_INFO` cannot be
+missed. A unit test asserts listener registration precedes connection; browser
+verification confirmed an active Battle Line resume card after a hard refresh.
 
-Example: after refreshing the lobby on a fast connection, the server response
-can arrive before the listener exists, so the UI shows no room to resume.
+Before the fix, a fast server response could arrive before RoomProvider
+subscribed, leaving the lobby without a room to resume.
 
-### 9. 中危：初始活动房间信息存在监听器注册竞态
+### 9. 已解决（原中危）：初始活动房间监听器先于连接注册
 
-客户端在
-[`platform/web/src/main.jsx:29`](platform/web/src/main.jsx#L29)
-调用 `socket.connect()`，之后 React 才会挂载 `RoomProvider`。服务端会在
-连接建立后立刻于
-[`platform/server/src/index.js:94`](platform/server/src/index.js#L94)
-发送 `ACTIVE_ROOMS_INFO`，但 Provider 要到
-[`platform/web/src/core/contexts/RoomContext.jsx:49`](platform/web/src/core/contexts/RoomContext.jsx#L49)
-才注册监听器。
+**状态：已于 2026-07-31 解决。** RoomProvider 会先安装全局房间监听器，再调用
+`socket.connect()`，因此不会错过第一条 `ACTIVE_ROOMS_INFO`。单元测试断言监听器先于
+连接注册；浏览器验证确认 Battle Line 活动房间硬刷新后会显示继续进入卡片。
 
-例子：玩家在网络响应很快时刷新大厅，服务端的活动房间信息可能在监听器注册
-之前到达。结果是界面没有显示可以继续进入的房间。
+修复前，快速的服务端响应可能在 RoomProvider 订阅前到达，使大厅不显示可继续进入的房间。
 
 ---
 
@@ -369,42 +353,46 @@ Deserter、Traitor 和 Redeploy 可以从已完成的阵型中移除卡牌，但
 
 ---
 
-### 12. Medium reliability: websocket-only connections can leave the UI stuck
+### 12. Solved (formerly Medium reliability): connection failures are bounded
 
-[`platform/web/src/core/services/socket.js:23`](platform/web/src/core/services/socket.js#L23)
-disables Socket.IO's polling fallback. Join operations also have no
-acknowledgement timeout or connection-error state.
+**Status: Solved on 2026-07-31.** Socket.IO's default polling fallback is
+restored. Initial join and rejoin operations use the eight-second
+`SOCKET_ACK_TIMEOUT_MS` acknowledgement deadline, while automatic reconnect
+continues to use `REJOIN_FAILED`. No global retry system was added. Unit tests
+cover the default transports, timeout UI, and `REJOIN_FAILED`; browser failure
+verification confirmed the button recovers and direct room URLs show retry and
+menu controls.
 
-Example: on a corporate or school network that blocks WebSocket upgrades, the
-site loads over HTTPS but the Join button remains in a loading state
-indefinitely.
+Before the fix, networks blocking WebSocket upgrades could leave Join loading
+forever because polling was disabled and no acknowledgement deadline existed.
 
-### 12. 中危可靠性问题：只允许 WebSocket 可能让界面永久卡住
+### 12. 已解决（原中危可靠性问题）：连接失败现在有明确边界
 
-[`platform/web/src/core/services/socket.js:23`](platform/web/src/core/services/socket.js#L23)
-禁用了 Socket.IO 默认的 polling 回退机制。加入房间操作也没有确认超时或
-连接错误状态。
+**状态：已于 2026-07-31 解决。** 已恢复 Socket.IO 默认的 polling 回退。初始加入和
+重连使用八秒 `SOCKET_ACK_TIMEOUT_MS` 确认期限；自动重连仍使用 `REJOIN_FAILED`。未添加
+全局重试系统。单元测试覆盖默认传输、超时界面和 `REJOIN_FAILED`；浏览器失败验证确认按钮
+会恢复，直接房间地址会显示重试和返回菜单控件。
 
-例子：某些公司或学校网络会阻止 WebSocket 升级。此时网页可以通过 HTTPS
-正常打开，但“加入房间”按钮会一直停留在加载状态。
+修复前，阻止 WebSocket 升级的网络会让“加入房间”永久加载，因为 polling 被禁用且没有
+确认期限。
 
 ---
 
-### 13. Low: fractional seat indexes are accepted
+### 13. Solved (formerly Low): only valid integer seat indexes are accepted
 
-[`platform/server/src/core/RoomManager.js:389`](platform/server/src/core/RoomManager.js#L389)
-checks that `seatIndex` is a number but does not require an integer.
+**Status: Solved on 2026-07-31.** RoomManager accepts only integer seat indexes
+within the configured seat range. Regression tests reject fractional indexes
+and `NaN` without mutating the player.
 
-Example: seat indexes `0.25` and `0.5` were both accepted and counted as two
-seated players, even though neither value corresponds to a visible UI seat.
+Before the fix, `0.25` and `0.5` were accepted as two seated players although
+neither corresponds to a visible UI seat.
 
-### 13. 低危：服务端接受小数座位编号
+### 13. 已解决（原低危）：只接受有效的整数座位编号
 
-[`platform/server/src/core/RoomManager.js:389`](platform/server/src/core/RoomManager.js#L389)
-只检查 `seatIndex` 是否为数字，没有要求它必须是整数。
+**状态：已于 2026-07-31 解决。** RoomManager 只接受配置座位范围内的整数编号。回归测试
+拒绝小数编号和 `NaN`，且不会修改玩家状态。
 
-例子：`0.25` 和 `0.5` 都能成功入座，并被服务端计算为两个已入座玩家，但
-这两个编号都不对应界面上的真实座位。
+修复前，`0.25` 和 `0.5` 都会被视为已入座玩家，尽管它们不对应任何可见座位。
 
 ---
 
@@ -466,28 +454,23 @@ forgetting to implement the projector.
 
 ## Verification / 验证结果
 
-- `npm test`: 51 test files and 840 tests passed.
-- `npm test`：51 个测试文件、840 个测试全部通过。
+- `npm test`: 56 test files and 852 tests passed.
+- `npm test`：56 个测试文件、852 个测试全部通过。
 - `npm run lint --workspace platform/web`: passed with no warnings.
 - 前端 lint：通过，没有警告。
 - `npm run build`: production build passed.
 - 生产构建：通过。
-- Battle Line's `scout-two-cards-left` dev scenario was visually verified by
-  the project owner; an additional automated browser check was intentionally
-  skipped.
-- Battle Line 的 `scout-two-cards-left` 开发场景已由项目负责人完成视觉验证；
-  本次按要求不再重复执行自动化浏览器检查。
+- Browser verification: active-room delivery survived a hard refresh; a second
+  signed session joined and refreshed normally; blocked polling and WebSocket
+  attempts produced the bounded eight-second timeout and recovery controls.
+- 浏览器验证：活动房间信息可在硬刷新后送达；第二个已签名会话可正常加入和刷新；阻止
+  polling 与 WebSocket 后，会出现八秒超时和恢复控件。
 - `npm audit`: zero known vulnerabilities.
 - 完整依赖审计：0 个已知漏洞。
 - `npm audit --omit=dev`: zero known production vulnerabilities.
 - 生产依赖审计：0 个已知漏洞。
-- Live `/`, `/healthz`, and `/api/session` returned HTTP 200 with the expected
-  security headers.
-- 线上 `/`、`/healthz` 和 `/api/session` 均返回 HTTP 200，并包含预期的安全
-  响应头。
-- Targeted reproductions confirmed the Scout, Treasure Hunt coordinate,
-  stale-socket, and fractional-seat findings.
-- 定向复现已确认 Scout、Treasure Hunt 坐标、旧 socket 授权和小数座位问题。
+- `git diff --check`: passed with no whitespace errors.
+- `git diff --check`：通过，未发现空白错误。
 
 Render's current free-tier behavior matches the deployment handoff: the
 filesystem is ephemeral, and the service can spin down after 15 minutes
@@ -537,38 +520,35 @@ Completed on 2026-07-31. Move the join and chat limiters into shared server cont
 把加入和聊天限流器移动到共享的服务端 context，并使用 `playerId` 作为限流
 键。添加重新连接和多 socket 并发测试。
 
-### Step 5: Make room switching transactional
+### Step 5: Completed - make room switching transactional
 
-Validate and join the destination first. Leave previous Socket.IO rooms only
-after the new join or rejoin succeeds.
+Completed on 2026-07-31. JOIN/REJOIN joins the validated destination before
+leaving other Socket.IO rooms; failed requests retain the current subscription.
 
-先验证并成功加入目标房间，之后才离开旧的 Socket.IO 房间。加入或重连失败时
-必须保持原房间订阅不变。
+已于 2026-07-31 完成。JOIN/REJOIN 会在离开其他 Socket.IO 房间前加入已验证的目标；
+失败请求保留当前订阅。
 
-### Step 6: Fail startup when an enabled engine cannot load
+### Step 6: Completed - fail startup when an enabled engine cannot load
 
-Make `GameDispatcher.initialize()` fail closed. During game start, initialize
-the new state first and only then change the room status to `playing`.
+Completed on 2026-07-31. Enabled-engine loading fails closed, and START_GAME
+initializes state before changing a room to `playing`.
 
-如果任何已启用游戏引擎加载失败，`GameDispatcher.initialize()` 应直接让
-服务启动失败。开始游戏时，应先成功创建新游戏状态，再把房间状态改为
-`playing`。
+已于 2026-07-31 完成。已启用引擎加载采用失败即停止；START_GAME 会在把房间改为
+`playing` 前初始化状态。
 
-### Step 7: Remove the initial socket-listener race
+### Step 7: Completed - remove the initial socket-listener race
 
-Register global room listeners before calling `socket.connect()`, or move the
-initial connection into `RoomProvider` after its listeners are installed.
+Completed on 2026-07-31. RoomProvider installs global room listeners before
+calling `socket.connect()`.
 
-在调用 `socket.connect()` 之前注册全局房间监听器，或者把初始连接移动到
-`RoomProvider`，并确保监听器已经注册完成。
+已于 2026-07-31 完成。RoomProvider 会在调用 `socket.connect()` 前安装全局房间监听器。
 
-### Step 8: Restore connection fallback and timeouts
+### Step 8: Completed - restore connection fallback and timeouts
 
-Allow Socket.IO's default polling fallback and add acknowledgement timeouts
-with a visible reconnect or connection-error state.
+Completed on 2026-07-31. Default polling fallback is enabled and initial
+join/rejoin acknowledgements time out after eight seconds with recovery UI.
 
-恢复 Socket.IO 默认的 polling 回退机制，并为请求确认增加超时，同时在界面
-显示重连或连接错误状态。
+已于 2026-07-31 完成。默认 polling 回退已启用，初始加入/重连确认会在八秒后超时并显示恢复界面。
 
 ### Step 9: Bound active resources
 
@@ -588,16 +568,12 @@ return. Add a regression test for the one-card-deck, Scout-only-hand case.
 在允许打出 Scout 之前，必须确保玩家弃掉 Scout 并抽取剩余牌后，手牌中仍至少
 有两张牌可以放回。为“牌库仅剩一张牌且 Scout 是唯一手牌”的情况添加回归测试。
 
-### Step 11: Complete the lower-risk corrections
+### Step 11: Completed - complete the lower-risk corrections
 
-Require integer seat indexes, repair Battle Line completion order when
-formations are broken, recover the persistence write chain after failures, and
-add a registry test requiring every enabled engine to implement
-`getStateForPlayer`.
+Completed on 2026-07-31. Seat indexes are constrained to configured integers;
+the remaining listed lower-risk corrections have their regression coverage.
 
-要求座位编号必须是整数；阵型被破坏时修正 Battle Line 的完成顺序；持久化
-失败后恢复写入链；添加注册表测试，要求所有已启用游戏必须实现
-`getStateForPlayer`。
+已于 2026-07-31 完成。座位编号被限制为配置范围内的整数；其余列出的低风险修正均有回归覆盖。
 
 ## Accepted Deployment Constraints / 已接受的部署限制
 
