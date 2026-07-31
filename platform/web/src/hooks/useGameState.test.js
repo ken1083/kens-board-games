@@ -36,7 +36,7 @@ beforeEach(() => {
     vi.clearAllMocks();
 });
 
-test('subscribes before reconnecting and rejoining, then cleans up', () => {
+test('rejoins without opening the shared socket, then cleans up', () => {
     const onBackToLobby = vi.fn();
     const onBackToRoom = vi.fn();
 
@@ -51,12 +51,12 @@ test('subscribes before reconnecting and rejoining, then cleans up', () => {
     const handler = harness.listeners.get(SERVER_EVENTS.REJOIN_FAILED);
     expect(handler).toEqual(expect.any(Function));
 
-    expect(harness.socket.connect).toHaveBeenCalledOnce();
+    expect(harness.socket.connect).not.toHaveBeenCalled();
     expect(harness.socket.emit).toHaveBeenCalledWith(
         CLIENT_EVENTS.REJOIN_ROOM,
         { roomId: 'ABCD', gameId: 'marrakech' },
     );
-    expect(onBackToRoom).toHaveBeenCalledTimes(2);
+    expect(onBackToRoom).toHaveBeenCalledOnce();
     expect(onBackToLobby).not.toHaveBeenCalled();
 
     harness.cleanup();

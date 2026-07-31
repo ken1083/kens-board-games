@@ -90,7 +90,6 @@ export function useGameState({
         socket.on(SERVER_EVENTS.FORCE_BACK_TO_ROOM, handleForceBack);
         socket.on(SERVER_EVENTS.REJOIN_FAILED, handleForceBack);
 
-        if (!socket.connected) socket.connect();
         socket.emit(CLIENT_EVENTS.REJOIN_ROOM, { roomId: normalizedRoomId, gameId });
         setLastRoomContext({ roomId: normalizedRoomId, gameId });
 

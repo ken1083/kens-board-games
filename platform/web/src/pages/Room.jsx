@@ -87,7 +87,6 @@ export default function Room() {
         socket.on(SERVER_EVENTS.GAME_STARTED, handleGameStarted);
         socket.on(SERVER_EVENTS.REJOIN_FAILED, handleRejoinFailed);
 
-        if (!socket.connected) socket.connect();
         socket.emit(CLIENT_EVENTS.REJOIN_ROOM, { roomId: normalizedRoomId, gameId });
         setLastRoomContext({ roomId: normalizedRoomId, gameId });
 
