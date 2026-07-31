@@ -9,7 +9,9 @@ import { SESSION_COOKIE, getSessionSecret, signSession } from './middlewares/aut
 // instance the server uses. Importing './core/RoomManager.js' separately would
 // give Vitest a different module record than the CJS `require` the server uses.
 process.argv.push('--enable-development-sessions');
-const { start, stop, server, io: serverIo, roomManager } = await import('./index.js');
+const {
+    start, stop, server, io: serverIo, roomManager, gameDispatcher,
+} = await import('./index.js');
 process.argv.pop();
 
 let port;
@@ -219,6 +221,40 @@ function setMaxPlayers(hostClient, maxPlayers) {
         hostClient.emit('CHANGE_SETTINGS', { maxPlayers });
     });
 }
+
+it('keeps a room in the lobby when engine initialization throws', async () => {
+    const [host, guest] = await Promise.all([
+        connect('start-failure-host'),
+        connect('start-failure-guest'),
+    ]);
+    const created = await joinRoom(host, {
+        roomId: null, playerName: 'Host', gameType: 'battle_line',
+    });
+    await joinRoom(guest, {
+        roomId: created.room.id,
+        playerName: 'Guest', gameType: 'battle_line',
+    });
+    await seatAll([host, guest]);
+
+    const room = roomManager.getRoom('battle_line', created.room.id);
+    const previousState = room.gameState;
+    const originalEngine = gameDispatcher.engines.battle_line;
+    gameDispatcher.engines.battle_line = {
+        ...originalEngine,
+        initializeGame() {
+            throw new Error('synthetic initialization failure');
+        },
+    };
+
+    try {
+        const response = await emitAck(host, 'START_GAME', {});
+        expect(response.success).toBe(false);
+        expect(room.status).toBe('lobby');
+        expect(room.gameState).toBe(previousState);
+    } finally {
+        gameDispatcher.engines.battle_line = originalEngine;
+    }
+});
 
 // ═════════════════════════════════════════════════════════════════════════
 // C1 regression — hidden-info redaction at the wire

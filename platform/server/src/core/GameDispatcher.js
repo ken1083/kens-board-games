@@ -16,31 +16,24 @@ import { GAME_REGISTRY } from '../../../../shared/game-registry.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
-class GameDispatcher {
+export class GameDispatcher {
     // 构造函数：初始化游戏引擎映射表
     constructor() {
         this.engines = {};
     }
     
     async initialize() {
-        // GAME_REGISTRY is now a static import (ESM); engines are still loaded
-        // dynamically because their paths are data-driven.
         for (const game of GAME_REGISTRY) {
-            if (game.enabled && game.backend && game.backend.enginePath) {
-                try {
-                    // enginePath 是相对于 shared/ 目录的，用拼装路径解析
-                    const sharedDir = path.resolve(__dirname, '../../../../shared');
-                    const fullPath = path.resolve(sharedDir, game.backend.enginePath);
-                    // pathToFileURL handles Windows drive letters correctly
-                    // (file:///D:/... vs the malformed file://D:/...).
-                    const engineModule = await import(pathToFileURL(fullPath).href);
-                    const engine = engineModule.default || engineModule;
-                    this.engines[game.id] = engine;
-                    logger.info(`✅ 已加载游戏引擎: ${game.id}`);
-                } catch (error) {
-                    logger.error(`❌ 加载游戏引擎失败: ${game.id}`, error);
-                }
+            if (!game.enabled) continue;
+            if (!game.backend?.enginePath) {
+                throw new Error(`Missing engine path for enabled game: ${game.id}`);
             }
+            const sharedDir = path.resolve(__dirname, '../../../../shared');
+            const fullPath = path.resolve(sharedDir, game.backend.enginePath);
+            const engineModule = await import(pathToFileURL(fullPath).href);
+            const engine = engineModule.default || engineModule;
+            this.engines[game.id] = engine;
+            logger.info(`✅ 已加载游戏引擎: ${game.id}`);
         }
     }
 

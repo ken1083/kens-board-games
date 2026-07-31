@@ -55,8 +55,11 @@ export function registerGameHandlers(ctx, socket, playerId) {
             return;
         }
 
+        const gameState = gameDispatcher.initializeGame(
+            room.gameType, seatedPlayers, room
+        );
+        room.gameState = gameState;
         room.status = 'playing';
-        room.gameState = gameDispatcher.initializeGame(room.gameType, seatedPlayers, room);
         // Per-player redaction: each player gets a view of room.gameState
         // tailored to what they're allowed to see.
         emitPerPlayer(room, SERVER_EVENTS.GAME_STARTED, view => ({
