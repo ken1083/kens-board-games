@@ -48,6 +48,7 @@ export const RoomProvider = ({ children }) => {
 
         socket.on(SERVER_EVENTS.ACTIVE_ROOMS_INFO, handleActiveRoomsInfo);
         socket.on(SERVER_EVENTS.ROOM_UPDATED, handleRoomUpdated);
+        if (!socket.connected) socket.connect();
 
         return () => {
             // 只移除自己注册的监听器，不影响其他组件
