@@ -14,7 +14,7 @@
 import { useState, useEffect } from 'react';
 import { useRoom } from '../core/contexts/RoomContext';
 import { useDialog } from '../core/contexts/DialogContext';
-import { socket } from '../core/services/socket';
+import { socket, SOCKET_ACK_TIMEOUT_MS } from '../core/services/socket';
 import { CLIENT_EVENTS } from '@shared/events';
 import { cn } from '../lib/utils';
 import { User, Hash, ArrowLeft, BookOpen, Info, ArrowRight, ChevronDown, ChevronUp } from 'lucide-react';
@@ -92,15 +92,19 @@ export default function GameMenu() {
         const finalName = name.trim();
 
         const userTypedCode = roomCode.trim();
-        socket.emit(
+        socket.timeout(SOCKET_ACK_TIMEOUT_MS).emit(
             CLIENT_EVENTS.JOIN_OR_CREATE_ROOM,
             {
                 roomId: userTypedCode,
                 playerName: finalName,
                 gameType: gameDef.id
             },
-            (res) => {
+            (timeoutError, res) => {
                 setIsLoading(false);
+                if (timeoutError) {
+                    setError('连接服务器超时，请检查网络后重试');
+                    return;
+                }
                 if (res.success) {
                     updateActiveRoom(res.room);
                     // 用户输入了一个不存在的房间号 → 服务器自动创建了它。

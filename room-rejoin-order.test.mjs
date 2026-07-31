@@ -6,19 +6,16 @@ const source = readFileSync(
     'utf8'
 );
 
-test('Room subscribes before connect or REJOIN_ROOM can produce responses', () => {
+test('Room subscribes before REJOIN_ROOM and leaves connecting to RoomProvider', () => {
     const listenerIndexes = [
         'ROOM_UPDATED',
         'ACTIVE_ROOMS_INFO',
         'GAME_STARTED',
         'REJOIN_FAILED',
     ].map(event => source.indexOf(`socket.on(SERVER_EVENTS.${event}`));
-    const responseBoundaryIndexes = [
-        source.indexOf('socket.connect()'),
-        source.indexOf('socket.emit(CLIENT_EVENTS.REJOIN_ROOM'),
-    ];
+    const rejoinIndex = source.indexOf('requestRejoin();');
 
     expect(listenerIndexes).not.toContain(-1);
-    expect(responseBoundaryIndexes).not.toContain(-1);
-    expect(Math.min(...responseBoundaryIndexes)).toBeGreaterThan(Math.max(...listenerIndexes));
+    expect(rejoinIndex).toBeGreaterThan(Math.max(...listenerIndexes));
+    expect(source).not.toContain('socket.connect()');
 });

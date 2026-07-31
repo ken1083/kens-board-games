@@ -9,7 +9,9 @@ import { SESSION_COOKIE, getSessionSecret, signSession } from './middlewares/aut
 // instance the server uses. Importing './core/RoomManager.js' separately would
 // give Vitest a different module record than the CJS `require` the server uses.
 process.argv.push('--enable-development-sessions');
-const { start, stop, server, io: serverIo, roomManager } = await import('./index.js');
+const {
+    start, stop, server, io: serverIo, roomManager, gameDispatcher,
+} = await import('./index.js');
 process.argv.pop();
 
 let port;
@@ -219,6 +221,40 @@ function setMaxPlayers(hostClient, maxPlayers) {
         hostClient.emit('CHANGE_SETTINGS', { maxPlayers });
     });
 }
+
+it('keeps a room in the lobby when engine initialization throws', async () => {
+    const [host, guest] = await Promise.all([
+        connect('start-failure-host'),
+        connect('start-failure-guest'),
+    ]);
+    const created = await joinRoom(host, {
+        roomId: null, playerName: 'Host', gameType: 'battle_line',
+    });
+    await joinRoom(guest, {
+        roomId: created.room.id,
+        playerName: 'Guest', gameType: 'battle_line',
+    });
+    await seatAll([host, guest]);
+
+    const room = roomManager.getRoom('battle_line', created.room.id);
+    const previousState = room.gameState;
+    const originalEngine = gameDispatcher.engines.battle_line;
+    gameDispatcher.engines.battle_line = {
+        ...originalEngine,
+        initializeGame() {
+            throw new Error('synthetic initialization failure');
+        },
+    };
+
+    try {
+        const response = await emitAck(host, 'START_GAME', {});
+        expect(response.success).toBe(false);
+        expect(room.status).toBe('lobby');
+        expect(room.gameState).toBe(previousState);
+    } finally {
+        gameDispatcher.engines.battle_line = originalEngine;
+    }
+});
 
 // ═════════════════════════════════════════════════════════════════════════
 // C1 regression — hidden-info redaction at the wire
@@ -627,10 +663,13 @@ describe('Session resilience: refresh keeps player connected', () => {
         liveClients.delete(a);
 
         const b = await connect('pX');
-        b.emit('REJOIN_ROOM', { roomId, gameId: 'battle_line' });
-        // ROOM_UPDATED comes back on the rejoining socket itself; await it
-        // to be sure REJOIN_ROOM has been fully processed before we act.
-        await waitFor(b, 'ROOM_UPDATED');
+        const roomUpdated = waitFor(b, 'ROOM_UPDATED');
+        const rejoined = await emitAck(b, 'REJOIN_ROOM', {
+            roomId,
+            gameId: 'battle_line',
+        });
+        expect(rejoined).toEqual({ success: true });
+        await roomUpdated;
 
         // The whole point: an action from socketB must succeed (no 未连接到房间).
         const seatAck = await emitAck(b, 'TAKE_SEAT', { seatIndex: 0 });
@@ -944,42 +983,71 @@ describe('一游一房: one room per game type enforcement', () => {
     // so a failed join/rejoin would kick the player out of the room they were
     // legitimately in, leaving them orphaned in zero rooms.
 
-    it('failed JOIN (target room already started) must NOT evict player from their current same-type room', async () => {
-        const a = await connect('pEvictJoin');
-
-        // P creates a lobby room A
-        const created = await joinRoom(a, { roomId: null, playerName: 'P', gameType: 'battle_line' });
-        expect(created.success).toBe(true);
+    it('failed JOIN keeps the socket subscribed to its current room', async () => {
+        const [a, b] = await Promise.all([
+            connect('pFailedJoin'),
+            connect('pFailedJoinPeer'),
+        ]);
+        const created = await joinRoom(a, {
+            roomId: null, playerName: 'Alice', gameType: 'battle_line',
+        });
         const roomA = created.room.id;
+        await joinRoom(b, {
+            roomId: roomA, playerName: 'Bob', gameType: 'battle_line',
+        });
 
-        // Inject an already-started battle_line room X that P will fail to join
-        const roomX = roomManager.createRoom('pOther', null, 'Other', 'battle_line');
+        const roomX = roomManager.createRoom(
+            'pOtherJoin', null, 'Other', 'battle_line'
+        );
         roomX.status = 'playing';
 
-        // P attempts to join the started room — must be rejected
-        const resp = await joinRoom(a, { roomId: roomX.id, playerName: 'P', gameType: 'battle_line' });
-        expect(resp.success).toBe(false);
+        const rejected = await joinRoom(a, {
+            roomId: roomX.id, playerName: 'Alice', gameType: 'battle_line',
+        });
+        expect(rejected.success).toBe(false);
+        expect(roomManager.findRoomsByPlayerId('pFailedJoin')
+            .map(room => room.id)).toContain(roomA);
 
-        // The failed join must NOT have evicted P from room A
-        const rooms = roomManager.findRoomsByPlayerId('pEvictJoin').filter(r => r.gameType === 'battle_line');
-        expect(rooms.map(r => r.id)).toContain(roomA);
+        const received = waitFor(a, 'NEW_CHAT_MESSAGE', 1_000);
+        b.emit('CHAT_MESSAGE', 'still subscribed');
+        await expect(received).resolves.toMatchObject({
+            sender: 'Bob',
+            text: 'still subscribed',
+        });
     });
 
-    it('failed REJOIN (target room does not exist) must NOT evict player from their current same-type room', async () => {
-        const a = await connect('pEvictRejoin');
-
-        // P creates a lobby room A
-        const created = await joinRoom(a, { roomId: null, playerName: 'P', gameType: 'battle_line' });
-        expect(created.success).toBe(true);
+    it('failed REJOIN keeps the socket subscribed to its current room', async () => {
+        const [a, b] = await Promise.all([
+            connect('pFailedRejoin'),
+            connect('pFailedRejoinPeer'),
+        ]);
+        const created = await joinRoom(a, {
+            roomId: null, playerName: 'Alice', gameType: 'battle_line',
+        });
         const roomA = created.room.id;
+        await joinRoom(b, {
+            roomId: roomA, playerName: 'Bob', gameType: 'battle_line',
+        });
 
-        // P tries to rejoin a non-existent same-type room
-        a.emit('REJOIN_ROOM', { roomId: 'ZZZZ', gameId: 'battle_line' });
-        await waitFor(a, 'REJOIN_FAILED');
+        const failedEvent = waitFor(a, 'REJOIN_FAILED');
+        const rejected = await emitAck(a, 'REJOIN_ROOM', {
+            roomId: 'ZZZZ',
+            gameId: 'battle_line',
+        });
+        expect(rejected).toEqual({
+            success: false,
+            error: '❌ 房间不存在或您不在该房间中',
+        });
+        await failedEvent;
+        expect(roomManager.findRoomsByPlayerId('pFailedRejoin')
+            .map(room => room.id)).toContain(roomA);
 
-        // The failed rejoin must NOT have evicted P from room A
-        const rooms = roomManager.findRoomsByPlayerId('pEvictRejoin').filter(r => r.gameType === 'battle_line');
-        expect(rooms.map(r => r.id)).toContain(roomA);
+        const received = waitFor(a, 'NEW_CHAT_MESSAGE', 1_000);
+        b.emit('CHAT_MESSAGE', 'still subscribed');
+        await expect(received).resolves.toMatchObject({
+            sender: 'Bob',
+            text: 'still subscribed',
+        });
     });
 });
 

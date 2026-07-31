@@ -9,6 +9,14 @@ import { CLIENT_EVENTS, SERVER_EVENTS } from '../../../../shared/events.js';
 import { createSocketBinder } from './context.js';
 import { clientAddress } from '../middlewares/security.js';
 
+function leaveOtherSocketRooms(socket, destinationRoomId) {
+    for (const joinedRoom of socket.rooms) {
+        if (joinedRoom !== socket.id && joinedRoom !== destinationRoomId) {
+            socket.leave(joinedRoom);
+        }
+    }
+}
+
 // 强制"一游一房"：把玩家从所有与 targetRoomId 不同的同类型房间里踢出。
 // targetRoomId 可以是 null（新建房间时还没有目标 ID）。
 function evictFromSameTypeRooms(targetRoomId, gameType, playerId, socket, ctx) {
@@ -71,15 +79,11 @@ export function registerRoomHandlers(ctx, socket, playerId) {
 
         roomId = roomId ? roomId.toUpperCase() : null;
 
-        const currentRooms = Array.from(socket.rooms);
-        currentRooms.forEach(r => {
-            if (r !== socket.id) socket.leave(r);
-        });
-
         if (!roomId) {
             const room = roomManager.createRoom(playerId, socket.id, playerName, gameType);
             const compositeRoomId = `${gameType}:${room.id}`;
             socket.join(compositeRoomId);
+            leaveOtherSocketRooms(socket, compositeRoomId);
             // 一游一房：建房成功后才清除其它同类型房间。早于此处会在一次
             // 失败的加入里白白把玩家踢出原房间（bug #2）。
             evictFromSameTypeRooms(room.id, gameType, playerId, socket, ctx);
@@ -103,6 +107,7 @@ export function registerRoomHandlers(ctx, socket, playerId) {
 
         const compositeRoomId = `${gameType}:${result.room.id}`;
         socket.join(compositeRoomId);
+        leaveOtherSocketRooms(socket, compositeRoomId);
         // 一游一房：加入成功后才清除其它同类型房间（同 bug #2，失败时绝不清）
         evictFromSameTypeRooms(result.room.id, gameType, playerId, socket, ctx);
         notifyTakeover(playerId, socket);
@@ -114,22 +119,30 @@ export function registerRoomHandlers(ctx, socket, playerId) {
         if (callback) callback({ success: true, room: viewRoomForPlayer(result.room, playerId), isNew: !!result.isNew });
     });
 
-    safeOn(CLIENT_EVENTS.REJOIN_ROOM, (payload) => {
-        if (!payload || typeof payload !== 'object') return;
+    safeOn(CLIENT_EVENTS.REJOIN_ROOM, (payload, callback) => {
+        if (!payload || typeof payload !== 'object') {
+            if (callback) callback({
+                success: false,
+                error: '❌ 无效的重连请求',
+            });
+            return;
+        }
         const { roomId, gameId } = payload;
-        if (typeof roomId !== 'string' || typeof gameId !== 'string' || !roomId || !gameId) return;
+        if (typeof roomId !== 'string' || typeof gameId !== 'string' || !roomId || !gameId) {
+            if (callback) callback({
+                success: false,
+                error: '❌ 无效的重连请求',
+            });
+            return;
+        }
         const normalizedRoomId = roomId.trim().toUpperCase();
 
         const compositeRoomId = `${gameId}:${normalizedRoomId}`;
 
-        const currentRooms = Array.from(socket.rooms);
-        currentRooms.forEach(r => {
-            if (r !== socket.id && r !== compositeRoomId) socket.leave(r);
-        });
-
         const room = roomManager.rejoinRoom(gameId, normalizedRoomId, playerId, socket.id);
         if (room) {
             socket.join(compositeRoomId);
+            leaveOtherSocketRooms(socket, compositeRoomId);
             // 一游一房：rejoin 成功后才清除其它同类型房间。早于此处会在 rejoin
             // 失败（房间已销毁）时白白踢掉玩家所在的其它房间（bug #3）——而
             // REJOIN 在每次自动重连时都会触发，一次网络抖动就可能误伤。
@@ -148,9 +161,14 @@ export function registerRoomHandlers(ctx, socket, playerId) {
             }
             // 其他人也要被告知该玩家回来了 (per-player redaction)
             emitPerPlayer(room, SERVER_EVENTS.ROOM_UPDATED, v => v, socket.id);
+            if (callback) callback({ success: true });
         } else {
             logger.info(`[Rejoin Failed] Player ${playerId} tried to rejoin non-existent room ${compositeRoomId}`);
             socket.emit(SERVER_EVENTS.REJOIN_FAILED);
+            if (callback) callback({
+                success: false,
+                error: '❌ 房间不存在或您不在该房间中',
+            });
         }
     });
 

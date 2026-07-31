@@ -1,5 +1,10 @@
 import { useState, useEffect, useRef } from 'react';
-import { socket, setLastRoomContext, clearLastRoomContext } from '@services/socket';
+import {
+    socket,
+    setLastRoomContext,
+    clearLastRoomContext,
+    SOCKET_ACK_TIMEOUT_MS,
+} from '@services/socket';
 import { CLIENT_EVENTS, SERVER_EVENTS } from '@shared/events';
 
 const mkSystemMsg = (text) => ({ sender: '系统', text, time: Date.now(), isSystem: true });
@@ -30,6 +35,8 @@ export function useGameState({
     const normalizedRoomId = roomId?.trim().toUpperCase();
 
     useEffect(() => {
+        let active = true;
+
         const scrollChatSoon = () => {
             setTimeout(() => {
                 if (chatContainerRef.current) {
@@ -90,11 +97,21 @@ export function useGameState({
         socket.on(SERVER_EVENTS.FORCE_BACK_TO_ROOM, handleForceBack);
         socket.on(SERVER_EVENTS.REJOIN_FAILED, handleForceBack);
 
-        if (!socket.connected) socket.connect();
-        socket.emit(CLIENT_EVENTS.REJOIN_ROOM, { roomId: normalizedRoomId, gameId });
-        setLastRoomContext({ roomId: normalizedRoomId, gameId });
+        socket.timeout(SOCKET_ACK_TIMEOUT_MS).emit(
+            CLIENT_EVENTS.REJOIN_ROOM,
+            { roomId: normalizedRoomId, gameId },
+            (timeoutError, response) => {
+                if (!active) return;
+                if (timeoutError) {
+                    setErrorMsg('连接服务器超时，请检查网络后重试');
+                } else if (response?.success) {
+                    setLastRoomContext({ roomId: normalizedRoomId, gameId });
+                }
+            },
+        );
 
         return () => {
+            active = false;
             socket.off(SERVER_EVENTS.GAME_STATE_UPDATED, handleUpdate);
             socket.off(SERVER_EVENTS.GAME_STARTED, handleGameRestart);
             socket.off(SERVER_EVENTS.GAME_ERROR, handleError);

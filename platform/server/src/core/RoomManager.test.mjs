@@ -729,6 +729,20 @@ describe('RoomManager — takeSeat / leaveSeat', () => {
             expect(roomManager.takeSeat('marrakech', 'MK00', 'p1', {}).success).toBe(false);
         });
 
+        it('rejects fractional and NaN seatIndex without mutating the player', () => {
+            for (const invalidSeat of [0.25, 0.5, Number.NaN]) {
+                const result = roomManager.takeSeat(
+                    'marrakech', 'MK00', 'p1', invalidSeat
+                );
+                const player = roomManager.getRoom('marrakech', 'MK00')
+                    .players.find(p => p.playerId === 'p1');
+
+                expect(result.success).toBe(false);
+                expect(player.seated).toBe(false);
+                expect(player.seatIndex).toBeNull();
+            }
+        });
+
         it('rejects taking a seat while game is in progress', () => {
             const room = roomManager.getRoom('marrakech', 'MK00');
             room.status = 'playing';

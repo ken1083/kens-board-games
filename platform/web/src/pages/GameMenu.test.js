@@ -1,0 +1,82 @@
+import { beforeEach, expect, test, vi } from 'vitest';
+import { CLIENT_EVENTS } from '@shared/events';
+
+const harness = vi.hoisted(() => ({
+    callback: null,
+    hookIndex: 0,
+    states: [],
+    socket: {
+        emit: vi.fn((event, _payload, callback) => {
+            if (event === CLIENT_EVENTS.JOIN_OR_CREATE_ROOM) harness.callback = callback;
+        }),
+        timeout: vi.fn(() => harness.socket),
+    },
+}));
+
+vi.mock('react', () => ({
+    useEffect: vi.fn(),
+    useState: initial => {
+        const index = harness.hookIndex++;
+        if (!(index in harness.states)) {
+            harness.states[index] = typeof initial === 'function' ? initial() : initial;
+        }
+        return [harness.states[index], value => {
+            harness.states[index] = typeof value === 'function'
+                ? value(harness.states[index])
+                : value;
+        }];
+    },
+}));
+vi.mock('../core/services/socket', () => ({ SOCKET_ACK_TIMEOUT_MS: 8_000, socket: harness.socket }));
+vi.mock('react-router', () => ({ useNavigate: () => vi.fn(), useParams: () => ({ gameId: 'marrakech' }) }));
+vi.mock('@shared/game-registry', () => ({
+    getEnabledGames: () => [{ id: 'marrakech', icon: '🧶', name_ch: 'Marrakech', name_en: 'Marrakech', rules: {} }],
+}));
+vi.mock('../core/contexts/RoomContext', () => ({
+    useRoom: () => ({ getActiveRoomsByGame: () => [], updateActiveRoom: vi.fn() }),
+}));
+vi.mock('../core/contexts/DialogContext', () => ({ useDialog: () => ({ showToast: vi.fn() }) }));
+vi.mock('../components/ThemeToggle', () => ({ default: () => null }));
+vi.mock('../components/game/InlineGlyph', () => ({ parseInlineTokens: value => value }));
+vi.mock('lucide-react', () => ({
+    ArrowLeft: () => null, ArrowRight: () => null, BookOpen: () => null, ChevronDown: () => null,
+    ChevronUp: () => null, Hash: () => null, Info: () => null, User: () => null,
+}));
+
+import GameMenu from './GameMenu.jsx';
+
+function renderMenu() {
+    harness.hookIndex = 0;
+    return GameMenu();
+}
+
+function findAll(element, predicate, found = []) {
+    if (element == null || typeof element !== 'object') return found;
+    if (predicate(element)) found.push(element);
+    const children = element.props?.children;
+    for (const child of Array.isArray(children) ? children : [children]) {
+        findAll(child, predicate, found);
+    }
+    return found;
+}
+
+beforeEach(() => {
+    harness.callback = null;
+    harness.hookIndex = 0;
+    harness.states = [];
+    vi.clearAllMocks();
+});
+
+test('clears Game Menu loading and shows an error when joining times out', () => {
+    let tree = renderMenu();
+    findAll(tree, node => node.type === 'form')[0].props.onSubmit({ preventDefault: vi.fn() });
+    tree = renderMenu();
+    expect(findAll(tree, node => node.type === 'button' && node.props.type === 'submit')[0].props.disabled)
+        .toBe(true);
+
+    harness.callback(new Error('operation has timed out'));
+    tree = renderMenu();
+    expect(findAll(tree, node => node.props?.children === '连接服务器超时，请检查网络后重试')).toHaveLength(2);
+    expect(findAll(tree, node => node.type === 'button' && node.props.type === 'submit')[0].props.disabled)
+        .toBe(false);
+});
