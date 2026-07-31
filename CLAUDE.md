@@ -211,7 +211,7 @@ Cleanup must call `socket.off(event, namedFunction)` with the same handler refer
 
 **Common current-socket guard in `onWithSession`.** The shared binder requires `session.socketId === socket.id` before every session-bound event reaches its handler. `disconnect` and `LEAVE_ROOM` both use this binder, preserving the removal guard so a late event from a superseded socket cannot clobber a live session. Any new session-bound event, especially one that removes a session, must register through `onWithSession`.
 
-**Client re-emits `REJOIN_ROOM` on every (re)connect.** `platform/web/src/core/services/socket.js` registers a `socket.on('connect', ...)` listener that re-emits REJOIN_ROOM using `lastRoomContext`. Mount-time emit alone misses the Socket.io auto-reconnect path. Any new page that holds an active session must call `setLastRoomContext({ roomId, gameId })` on mount and `clearLastRoomContext()` on unmount.
+**Client re-emits `REJOIN_ROOM` on every (re)connect.** `platform/web/src/core/services/socket.js` registers a `socket.on('connect', ...)` listener that re-emits REJOIN_ROOM using `lastRoomContext`. Mount-time emit alone misses the Socket.io auto-reconnect path. Any new page that holds an active session must call `setLastRoomContext({ roomId, gameId })` after a successful initial join/rejoin acknowledgement and `clearLastRoomContext()` on unmount.
 
 **Transactional room switching.** JOIN/REJOIN must join and validate the destination before leaving old Socket.IO rooms. A failed destination must preserve both RoomManager membership and the current transport subscription.
 

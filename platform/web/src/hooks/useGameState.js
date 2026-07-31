@@ -98,13 +98,14 @@ export function useGameState({
         socket.timeout(SOCKET_ACK_TIMEOUT_MS).emit(
             CLIENT_EVENTS.REJOIN_ROOM,
             { roomId: normalizedRoomId, gameId },
-            (timeoutError) => {
+            (timeoutError, response) => {
                 if (timeoutError) {
                     setErrorMsg('连接服务器超时，请检查网络后重试');
+                } else if (response?.success) {
+                    setLastRoomContext({ roomId: normalizedRoomId, gameId });
                 }
             },
         );
-        setLastRoomContext({ roomId: normalizedRoomId, gameId });
 
         return () => {
             socket.off(SERVER_EVENTS.GAME_STATE_UPDATED, handleUpdate);
