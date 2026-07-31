@@ -944,42 +944,64 @@ describe('一游一房: one room per game type enforcement', () => {
     // so a failed join/rejoin would kick the player out of the room they were
     // legitimately in, leaving them orphaned in zero rooms.
 
-    it('failed JOIN (target room already started) must NOT evict player from their current same-type room', async () => {
-        const a = await connect('pEvictJoin');
-
-        // P creates a lobby room A
-        const created = await joinRoom(a, { roomId: null, playerName: 'P', gameType: 'battle_line' });
-        expect(created.success).toBe(true);
+    it('failed JOIN keeps the socket subscribed to its current room', async () => {
+        const [a, b] = await Promise.all([
+            connect('pFailedJoin'),
+            connect('pFailedJoinPeer'),
+        ]);
+        const created = await joinRoom(a, {
+            roomId: null, playerName: 'Alice', gameType: 'battle_line',
+        });
         const roomA = created.room.id;
+        await joinRoom(b, {
+            roomId: roomA, playerName: 'Bob', gameType: 'battle_line',
+        });
 
-        // Inject an already-started battle_line room X that P will fail to join
-        const roomX = roomManager.createRoom('pOther', null, 'Other', 'battle_line');
+        const roomX = roomManager.createRoom(
+            'pOtherJoin', null, 'Other', 'battle_line'
+        );
         roomX.status = 'playing';
 
-        // P attempts to join the started room — must be rejected
-        const resp = await joinRoom(a, { roomId: roomX.id, playerName: 'P', gameType: 'battle_line' });
-        expect(resp.success).toBe(false);
+        const rejected = await joinRoom(a, {
+            roomId: roomX.id, playerName: 'Alice', gameType: 'battle_line',
+        });
+        expect(rejected.success).toBe(false);
+        expect(roomManager.findRoomsByPlayerId('pFailedJoin')
+            .map(room => room.id)).toContain(roomA);
 
-        // The failed join must NOT have evicted P from room A
-        const rooms = roomManager.findRoomsByPlayerId('pEvictJoin').filter(r => r.gameType === 'battle_line');
-        expect(rooms.map(r => r.id)).toContain(roomA);
+        const received = waitFor(a, 'NEW_CHAT_MESSAGE', 1_000);
+        b.emit('CHAT_MESSAGE', 'still subscribed');
+        await expect(received).resolves.toMatchObject({
+            sender: 'Bob',
+            text: 'still subscribed',
+        });
     });
 
-    it('failed REJOIN (target room does not exist) must NOT evict player from their current same-type room', async () => {
-        const a = await connect('pEvictRejoin');
-
-        // P creates a lobby room A
-        const created = await joinRoom(a, { roomId: null, playerName: 'P', gameType: 'battle_line' });
-        expect(created.success).toBe(true);
+    it('failed REJOIN keeps the socket subscribed to its current room', async () => {
+        const [a, b] = await Promise.all([
+            connect('pFailedRejoin'),
+            connect('pFailedRejoinPeer'),
+        ]);
+        const created = await joinRoom(a, {
+            roomId: null, playerName: 'Alice', gameType: 'battle_line',
+        });
         const roomA = created.room.id;
+        await joinRoom(b, {
+            roomId: roomA, playerName: 'Bob', gameType: 'battle_line',
+        });
 
-        // P tries to rejoin a non-existent same-type room
+        const failed = waitFor(a, 'REJOIN_FAILED');
         a.emit('REJOIN_ROOM', { roomId: 'ZZZZ', gameId: 'battle_line' });
-        await waitFor(a, 'REJOIN_FAILED');
+        await failed;
+        expect(roomManager.findRoomsByPlayerId('pFailedRejoin')
+            .map(room => room.id)).toContain(roomA);
 
-        // The failed rejoin must NOT have evicted P from room A
-        const rooms = roomManager.findRoomsByPlayerId('pEvictRejoin').filter(r => r.gameType === 'battle_line');
-        expect(rooms.map(r => r.id)).toContain(roomA);
+        const received = waitFor(a, 'NEW_CHAT_MESSAGE', 1_000);
+        b.emit('CHAT_MESSAGE', 'still subscribed');
+        await expect(received).resolves.toMatchObject({
+            sender: 'Bob',
+            text: 'still subscribed',
+        });
     });
 });
 
