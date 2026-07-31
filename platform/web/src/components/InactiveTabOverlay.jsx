@@ -15,7 +15,7 @@ export default function InactiveTabOverlay() {
   const handleClose = () => window.close();
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-neutral-900/70 dark:bg-neutral-950/80 backdrop-blur-sm">
+    <div className="fixed inset-0 z-[10001] flex items-center justify-center bg-neutral-900/70 dark:bg-neutral-950/80 backdrop-blur-sm">
       <div className="max-w-sm mx-4 rounded-2xl bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 shadow-2xl p-6 text-center">
         <h2 className="text-xl font-bold text-neutral-900 dark:text-neutral-50 mb-3">
           此标签页已停用

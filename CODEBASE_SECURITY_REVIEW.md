@@ -92,83 +92,117 @@ around the un-blockable coordinate-label perimeter.
 
 ---
 
-### 3. High: a superseded Socket.IO connection remains authorized
+### 3. Solved (formerly High): superseded Socket.IO connections remained authorized
 
-Session takeover only sends a notification from
+**Status: Solved on 2026-07-31.** `onWithSession()` now requires the incoming
+socket to match the session's current `socketId`, so every session-bound room
+and game event rejects a superseded connection at one common authorization
+point. The takeover overlay is mounted above all frontend routes. An integration
+test proves that the old socket cannot rename or take a seat after takeover,
+while the current socket can still rename normally.
+
+Before the fix, session takeover only sent a notification from
 [`platform/server/src/handlers/context.js:40`](platform/server/src/handlers/context.js#L40).
-The shared `onWithSession()` handler does not verify
+The shared `onWithSession()` handler did not verify
 `session.socketId === socket.id` at
 [`platform/server/src/handlers/context.js:195`](platform/server/src/handlers/context.js#L195).
-The old socket can therefore continue sending game actions, renames, chat,
+The old socket could therefore continue sending game actions, renames, chat,
 settings changes, seat changes, restart requests, and end-game requests.
 
-Example: after socket B took over the session, socket A remained connected and
-successfully renamed the player. During a live game, both tabs can act as the
-same player.
+Before-fix example: after socket B took over the session, socket A remained
+connected and successfully renamed the player. During a live game, both tabs
+could act as the same player.
 
-### 3. 高危：被新连接取代的旧 Socket.IO 连接仍然拥有操作权限
+### 3. 已解决（原高危）：被新连接取代的旧 Socket.IO 连接仍然拥有操作权限
 
-会话接管目前只会在
+**状态：已于 2026-07-31 解决。** `onWithSession()` 现在会检查传入 socket 是否
+匹配会话当前的 `socketId`，因此所有基于会话的房间和游戏事件都会在同一个授权
+点拒绝被取代的连接。接管遮罩现已覆盖所有前端路由。集成测试证明旧 socket 在
+接管后无法改名或占座，而当前 socket 仍可正常改名。
+
+修复前，会话接管只会在
 [`platform/server/src/handlers/context.js:40`](platform/server/src/handlers/context.js#L40)
 向旧连接发送通知。共享的 `onWithSession()` 处理器没有在
 [`platform/server/src/handlers/context.js:195`](platform/server/src/handlers/context.js#L195)
 验证 `session.socketId === socket.id`。因此，旧连接仍然可以发送游戏动作、
 改名、聊天、修改设置、换座、重新开始和结束游戏等请求。
 
-例子：socket B 接管会话后，socket A 仍保持连接，并成功修改了玩家名称。在
-游戏进行中，两个标签页可以同时以同一个玩家身份进行操作。
+修复前的例子：socket B 接管会话后，socket A 仍保持连接，并成功修改了玩家
+名称。在游戏进行中，两个标签页可以同时以同一个玩家身份进行操作。
 
 ---
 
-### 4. High: documented per-session rate limits are actually per socket
+### 4. Solved (formerly High): join and chat rate limits are now per session
 
-The join limiter is created separately for every socket at
+**Status: Solved on 2026-07-31.** Join and chat limiters now live in the shared
+server handler context and use the signed `playerId` as their key. Concurrent
+or replacement sockets therefore consume one 20-join-per-minute budget and one
+10-chat-per-ten-seconds budget. Integration tests cover concurrent join
+attempts, chat after takeover, and independent-player budgets.
+
+Before the fix, the join limiter was created separately for every socket at
 [`platform/server/src/handlers/roomHandlers.js:39`](platform/server/src/handlers/roomHandlers.js#L39).
-Chat uses the same per-socket design at
+Chat used the same per-socket design at
 [`platform/server/src/handlers/gameHandlers.js:32`](platform/server/src/handlers/gameHandlers.js#L32).
-Reconnecting or opening another socket resets both limits.
+Reconnecting or opening another socket reset both limits.
 
-Example: three sockets using the same signed session receive 60 join attempts
-instead of 20. Thirty concurrent sockets can send 300 chat messages per ten
-seconds instead of the documented 10.
+Before-fix example: three sockets using the same signed session received 60
+join attempts instead of 20. Thirty concurrent sockets could send 300 chat
+messages per ten seconds instead of the documented 10.
 
-### 4. 高危：文档所说的“每个会话限流”实际上是“每个 Socket 限流”
+### 4. 已解决（原高危）：加入和聊天限流现已按会话生效
 
-加入房间的限流器会在每个 socket 注册时单独创建，相关代码位于
+**状态：已于 2026-07-31 解决。** 加入和聊天限流器现在位于共享的服务端
+context 中，并以签名的 `playerId` 为键。并发或替换 socket 因此共享每分钟
+20 次加入和每 10 秒 10 条聊天的限额；集成测试也覆盖了独立玩家各自的限额。
+
+修复前，加入房间的限流器会在每个 socket 注册时单独创建，相关代码位于
 [`platform/server/src/handlers/roomHandlers.js:39`](platform/server/src/handlers/roomHandlers.js#L39)。
 聊天限流器也采用相同设计，相关代码位于
 [`platform/server/src/handlers/gameHandlers.js:32`](platform/server/src/handlers/gameHandlers.js#L32)。
 重新连接或建立另一个 socket 就会得到一套新的限流计数。
 
-例子：同一个签名会话建立三个 socket 后，可以进行 60 次加入尝试，而不是
-文档中的 20 次。建立 30 个并发 socket 后，每十秒最多可以发送 300 条聊天
-消息，而不是文档中的 10 条。
+修复前的例子：同一个签名会话建立三个 socket 后，可以进行 60 次加入尝试，
+而不是文档中的 20 次。建立 30 个并发 socket 后，每十秒最多可以发送 300 条
+聊天消息，而不是文档中的 10 条。
 
 ---
 
-### 5. High operational risk: Render does not wait for CI
+### 5. Solved (formerly High operational risk): Render now waits for CI
 
-[`render.yaml:9`](render.yaml#L9) uses `autoDeployTrigger: commit`, while the
-Render build command at [`render.yaml:6`](render.yaml#L6) only installs
-dependencies and builds the frontend. Tests, lint, and audit run separately in
-GitHub Actions and are not deployment gates.
+**Status: Solved on 2026-07-31.** `render.yaml` now uses
+`autoDeployTrigger: checksPass`. Automatic deployments wait for the existing
+GitHub Actions job, which runs the full tests, frontend lint, production build,
+and production dependency audit. Manual operator-triggered deployments remain
+an explicit administrative override.
 
-Example: a commit that builds successfully but fails every server test can
-still deploy before CI finishes. Render supports
+Before the fix, [`render.yaml:9`](render.yaml#L9) used
+`autoDeployTrigger: commit`, while the Render build command at
+[`render.yaml:6`](render.yaml#L6) only installed dependencies and built the
+frontend. Tests, lint, and audit ran separately in GitHub Actions and were not
+deployment gates.
+
+Before-fix example: a commit that built successfully but failed every server
+test could still deploy before CI finished. Render supports
 `autoDeployTrigger: checksPass` for this workflow.
 
 Reference:
 [Render Blueprint specification](https://render.com/docs/blueprint-spec)
 
-### 5. 高危运维风险：Render 不会等待 CI 检查完成
+### 5. 已解决（原高危运维风险）：Render 现会等待 CI
 
-[`render.yaml:9`](render.yaml#L9) 使用 `autoDeployTrigger: commit`，而
+**状态：已于 2026-07-31 解决。** `render.yaml` 现在使用
+`autoDeployTrigger: checksPass`。自动部署会等待现有 GitHub Actions 任务中的
+完整测试、前端 lint、生产构建和生产依赖审计通过。运维人员手动触发部署仍是
+明确的管理覆盖。
+
+修复前，[`render.yaml:9`](render.yaml#L9) 使用 `autoDeployTrigger: commit`，而
 [`render.yaml:6`](render.yaml#L6) 的 Render 构建命令只会安装依赖并构建
 前端。测试、lint 和 audit 在 GitHub Actions 中独立运行，但不是部署的前置
 条件。
 
-例子：某个提交可以成功完成前端构建，但同时让所有服务端测试失败。Render
-仍可能在 CI 完成之前把这个提交部署到线上。Render 已经提供
+修复前的例子：某个提交可以成功完成前端构建，但同时让所有服务端测试失败。
+Render 仍可能在 CI 完成之前把这个提交部署到线上。Render 已经提供
 `autoDeployTrigger: checksPass` 来解决这一问题。
 
 参考资料：
@@ -467,9 +501,10 @@ Reference / 参考资料:
 
 ## Remediation Plan / 修复计划
 
-### Step 1: Gate production deployment on CI
+### Step 1: Completed - gate production deployment on CI
 
-Change `autoDeployTrigger` from `commit` to `checksPass`.
+Completed on 2026-07-31. Change `autoDeployTrigger` from `commit` to
+`checksPass`.
 
 把 `autoDeployTrigger` 从 `commit` 改为 `checksPass`，确保测试、lint 和依赖
 审计通过后才部署。
@@ -485,18 +520,18 @@ movement reuse the shared letter-cell and blocked-cell helpers.
 `min(3, 剩余牌数)`，并且不能超过对应牌库的实际数量。Treasure Hunt 的共享
 边界验证器要求整数坐标，设置和移动流程会复用共享的字母格与阻挡格验证函数。
 
-### Step 3: Enforce one active socket per player
+### Step 3: Completed - enforce one active socket per player
 
-Add the stale-socket check once inside `onWithSession()` so every
+Completed on 2026-07-31. Add the stale-socket check once inside `onWithSession()` so every
 session-bound event is protected. Add an integration test proving that an old
 socket cannot mutate state after takeover.
 
 在 `onWithSession()` 中统一检查旧 socket，这样所有依赖会话的事件都会受到
 保护。添加集成测试，证明旧 socket 在会话被接管后无法继续修改状态。
 
-### Step 4: Make join and chat limits truly session-scoped
+### Step 4: Completed - make join and chat limits truly session-scoped
 
-Move the join and chat limiters into shared server context and key them by
+Completed on 2026-07-31. Move the join and chat limiters into shared server context and key them by
 `playerId`. Add reconnect and concurrent-socket tests.
 
 把加入和聊天限流器移动到共享的服务端 context，并使用 `playerId` 作为限流

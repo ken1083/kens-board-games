@@ -60,6 +60,34 @@ it('throttles the twenty-first join/create request from one session', async () =
     });
 });
 
+it('shares one join/create budget across sockets with the same session', async () => {
+    const [a, b, other] = await Promise.all([
+        connect('shared-join-player'),
+        connect('shared-join-player'),
+        connect('independent-join-player'),
+    ]);
+
+    for (const client of [a, b]) {
+        for (let i = 0; i < 10; i++) {
+            const response = await emitAck(client, 'JOIN_OR_CREATE_ROOM', {});
+            expect(response.success).toBe(false);
+        }
+    }
+
+    const blocked = await emitAck(a, 'JOIN_OR_CREATE_ROOM', {
+        roomId: null, playerName: 'Blocked', gameType: 'battle_line',
+    });
+    expect(blocked).toEqual({
+        success: false,
+        error: '请求过于频繁，请稍后再试',
+    });
+
+    const allowed = await emitAck(other, 'JOIN_OR_CREATE_ROOM', {
+        roomId: null, playerName: 'Allowed', gameType: 'battle_line',
+    });
+    expect(allowed.success).toBe(true);
+});
+
 it('rejects a socket without a signed session cookie', async () => {
     const client = ioc(`http://localhost:${port}`, {
         transports: ['websocket'], forceNew: true, reconnection: false,
@@ -137,6 +165,28 @@ function waitFor(socket, eventName, timeoutMs = 2000) {
             timeoutMs
         );
         socket.once(eventName, (data) => { clearTimeout(t); resolve(data); });
+    });
+}
+
+function waitForCount(socket, eventName, count, timeoutMs = 2000) {
+    return new Promise((resolve, reject) => {
+        const values = [];
+        const cleanup = () => {
+            clearTimeout(timer);
+            socket.off(eventName, handler);
+        };
+        const handler = (value) => {
+            values.push(value);
+            if (values.length === count) {
+                cleanup();
+                resolve(values);
+            }
+        };
+        const timer = setTimeout(() => {
+            cleanup();
+            reject(new Error(`Timeout waiting for ${count} ${eventName} events`));
+        }, timeoutMs);
+        socket.on(eventName, handler);
     });
 }
 
@@ -639,6 +689,69 @@ describe('Session resilience: refresh keeps player connected', () => {
 
         // socketA must receive SESSION_TAKEOVER.
         await takeoverOnA;
+    });
+
+    it('a superseded socket cannot mutate the current player session', async () => {
+        const a = await connect('stale-auth-player');
+        const created = await joinRoom(a, {
+            roomId: null, playerName: 'Original', gameType: 'battle_line',
+        });
+        const roomId = created.room.id;
+
+        const b = await connect('stale-auth-player');
+        b.emit('REJOIN_ROOM', { roomId, gameId: 'battle_line' });
+        await waitFor(b, 'ROOM_UPDATED');
+
+        a.emit('RENAME', 'Attacker');
+        const staleSeat = await emitAck(a, 'TAKE_SEAT', { seatIndex: 0 });
+        expect(staleSeat.success).toBe(false);
+
+        let player = roomManager.getRoom('battle_line', roomId)
+            .players.find(p => p.playerId === 'stale-auth-player');
+        expect(player.name).toBe('Original');
+
+        const renamed = waitFor(b, 'ROOM_UPDATED');
+        b.emit('RENAME', 'Current');
+        await renamed;
+
+        player = roomManager.getRoom('battle_line', roomId)
+            .players.find(p => p.playerId === 'stale-auth-player');
+        expect(player.name).toBe('Current');
+    });
+
+    it('keeps the chat budget across session takeover', async () => {
+        const a = await connect('shared-chat-player');
+        const created = await joinRoom(a, {
+            roomId: null, playerName: 'Shared', gameType: 'battle_line',
+        });
+        const roomId = created.room.id;
+
+        const observer = await connect('independent-chat-player');
+        const joined = await joinRoom(observer, {
+            roomId, playerName: 'Observer', gameType: 'battle_line',
+        });
+        expect(joined.success).toBe(true);
+
+        const tenMessages = waitForCount(observer, 'NEW_CHAT_MESSAGE', 10);
+        for (let i = 0; i < 10; i++) {
+            a.emit('CHAT_MESSAGE', `message-${i}`);
+        }
+        await tenMessages;
+
+        const b = await connect('shared-chat-player');
+        b.emit('REJOIN_ROOM', { roomId, gameId: 'battle_line' });
+        await waitFor(b, 'ROOM_UPDATED');
+
+        const blockedMessage = waitFor(observer, 'NEW_CHAT_MESSAGE', 150);
+        b.emit('CHAT_MESSAGE', 'blocked-eleventh-message');
+        await expect(blockedMessage).rejects.toThrow(/Timeout waiting for NEW_CHAT_MESSAGE/);
+
+        const validMessage = waitFor(b, 'NEW_CHAT_MESSAGE');
+        observer.emit('CHAT_MESSAGE', 'independent-player-message');
+        expect(await validMessage).toMatchObject({
+            sender: 'Observer',
+            text: 'independent-player-message',
+        });
     });
 
     it('the normal refresh path does NOT emit SESSION_TAKEOVER', async () => {

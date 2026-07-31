@@ -168,6 +168,8 @@ async function stop() {
     ctx.roomTimers.clear();
     connectionLimiter.clear();
     ctx.joinAddressLimiter.clear();
+    ctx.joinSessionLimiter.clear();
+    ctx.chatSessionLimiter.clear();
     await persistence.stop();   // 取消待写任务并把最终状态落盘
     await new Promise((resolve) => io.close(() => resolve()));
     await new Promise((resolve) => {

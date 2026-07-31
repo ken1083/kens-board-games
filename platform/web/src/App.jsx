@@ -11,6 +11,8 @@ import { Routes, Route } from 'react-router';
 import { ThemeProvider } from './core/contexts/ThemeContext';
 import { DialogProvider } from './core/contexts/DialogContext';
 import { RoomProvider } from './core/contexts/RoomContext';
+import InactiveTabOverlay from './components/InactiveTabOverlay';
+import { useTabActive } from './hooks/useTabActive';
 
 import Lobby from './pages/Lobby';
 import GameMenu from './pages/GameMenu';
@@ -22,10 +24,13 @@ const DevScenario = import.meta.env.DEV ? lazy(() => import('./pages/DevScenario
 const DevGallery = import.meta.env.DEV ? lazy(() => import('./pages/DevGallery.jsx')) : null;
 
 function App() {
+  const isTabActive = useTabActive();
+
   return (
     <ThemeProvider>
       <DialogProvider>
         <RoomProvider>
+          {!isTabActive && <InactiveTabOverlay />}
           <Routes>
             {/* 视图1: HOME_LOBBY - 游戏列表页面 */}
             <Route path="/" element={<Lobby />} />
