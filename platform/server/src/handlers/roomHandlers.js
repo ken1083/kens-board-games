@@ -119,10 +119,22 @@ export function registerRoomHandlers(ctx, socket, playerId) {
         if (callback) callback({ success: true, room: viewRoomForPlayer(result.room, playerId), isNew: !!result.isNew });
     });
 
-    safeOn(CLIENT_EVENTS.REJOIN_ROOM, (payload) => {
-        if (!payload || typeof payload !== 'object') return;
+    safeOn(CLIENT_EVENTS.REJOIN_ROOM, (payload, callback) => {
+        if (!payload || typeof payload !== 'object') {
+            if (callback) callback({
+                success: false,
+                error: '❌ 无效的重连请求',
+            });
+            return;
+        }
         const { roomId, gameId } = payload;
-        if (typeof roomId !== 'string' || typeof gameId !== 'string' || !roomId || !gameId) return;
+        if (typeof roomId !== 'string' || typeof gameId !== 'string' || !roomId || !gameId) {
+            if (callback) callback({
+                success: false,
+                error: '❌ 无效的重连请求',
+            });
+            return;
+        }
         const normalizedRoomId = roomId.trim().toUpperCase();
 
         const compositeRoomId = `${gameId}:${normalizedRoomId}`;
@@ -149,9 +161,14 @@ export function registerRoomHandlers(ctx, socket, playerId) {
             }
             // 其他人也要被告知该玩家回来了 (per-player redaction)
             emitPerPlayer(room, SERVER_EVENTS.ROOM_UPDATED, v => v, socket.id);
+            if (callback) callback({ success: true });
         } else {
             logger.info(`[Rejoin Failed] Player ${playerId} tried to rejoin non-existent room ${compositeRoomId}`);
             socket.emit(SERVER_EVENTS.REJOIN_FAILED);
+            if (callback) callback({
+                success: false,
+                error: '❌ 房间不存在或您不在该房间中',
+            });
         }
     });
 

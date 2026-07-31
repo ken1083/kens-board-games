@@ -18,9 +18,10 @@
 import { io } from 'socket.io-client';
 import { CLIENT_EVENTS, SERVER_EVENTS } from '@shared/events';
 
+export const SOCKET_ACK_TIMEOUT_MS = 8_000;
+
 export const socket = io(import.meta.env.VITE_SOCKET_URL || '', {
   autoConnect: false,
-  transports: ['websocket'],
 });
 
 // ─── Preview mode: globally no-op socket.emit ────────────────────────────────

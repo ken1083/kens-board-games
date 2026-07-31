@@ -663,10 +663,13 @@ describe('Session resilience: refresh keeps player connected', () => {
         liveClients.delete(a);
 
         const b = await connect('pX');
-        b.emit('REJOIN_ROOM', { roomId, gameId: 'battle_line' });
-        // ROOM_UPDATED comes back on the rejoining socket itself; await it
-        // to be sure REJOIN_ROOM has been fully processed before we act.
-        await waitFor(b, 'ROOM_UPDATED');
+        const roomUpdated = waitFor(b, 'ROOM_UPDATED');
+        const rejoined = await emitAck(b, 'REJOIN_ROOM', {
+            roomId,
+            gameId: 'battle_line',
+        });
+        expect(rejoined).toEqual({ success: true });
+        await roomUpdated;
 
         // The whole point: an action from socketB must succeed (no 未连接到房间).
         const seatAck = await emitAck(b, 'TAKE_SEAT', { seatIndex: 0 });
@@ -1026,9 +1029,16 @@ describe('一游一房: one room per game type enforcement', () => {
             roomId: roomA, playerName: 'Bob', gameType: 'battle_line',
         });
 
-        const failed = waitFor(a, 'REJOIN_FAILED');
-        a.emit('REJOIN_ROOM', { roomId: 'ZZZZ', gameId: 'battle_line' });
-        await failed;
+        const failedEvent = waitFor(a, 'REJOIN_FAILED');
+        const rejected = await emitAck(a, 'REJOIN_ROOM', {
+            roomId: 'ZZZZ',
+            gameId: 'battle_line',
+        });
+        expect(rejected).toEqual({
+            success: false,
+            error: '❌ 房间不存在或您不在该房间中',
+        });
+        await failedEvent;
         expect(roomManager.findRoomsByPlayerId('pFailedRejoin')
             .map(room => room.id)).toContain(roomA);
 
