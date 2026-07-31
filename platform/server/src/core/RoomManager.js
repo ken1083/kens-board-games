@@ -387,7 +387,7 @@ class RoomManager {
         if (room.status !== 'lobby') return { success: false, error: '❌ 游戏已开始，无法入座' };
 
         const maxSeats = room.settings.maxPlayers;
-        if (typeof seatIndex !== 'number' || seatIndex < 0 || seatIndex >= maxSeats) {
+        if (!Number.isInteger(seatIndex) || seatIndex < 0 || seatIndex >= maxSeats) {
             return { success: false, error: '❌ 无效的座位' };
         }
 
