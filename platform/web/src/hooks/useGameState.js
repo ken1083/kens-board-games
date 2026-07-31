@@ -35,6 +35,8 @@ export function useGameState({
     const normalizedRoomId = roomId?.trim().toUpperCase();
 
     useEffect(() => {
+        let active = true;
+
         const scrollChatSoon = () => {
             setTimeout(() => {
                 if (chatContainerRef.current) {
@@ -99,6 +101,7 @@ export function useGameState({
             CLIENT_EVENTS.REJOIN_ROOM,
             { roomId: normalizedRoomId, gameId },
             (timeoutError, response) => {
+                if (!active) return;
                 if (timeoutError) {
                     setErrorMsg('连接服务器超时，请检查网络后重试');
                 } else if (response?.success) {
@@ -108,6 +111,7 @@ export function useGameState({
         );
 
         return () => {
+            active = false;
             socket.off(SERVER_EVENTS.GAME_STATE_UPDATED, handleUpdate);
             socket.off(SERVER_EVENTS.GAME_STARTED, handleGameRestart);
             socket.off(SERVER_EVENTS.GAME_ERROR, handleError);

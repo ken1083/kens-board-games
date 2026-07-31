@@ -35,3 +35,21 @@ Fixed the duplicate initial game rejoin caused by saving reconnect context befor
 - The context write is in the same successful-acknowledgement branch as `Room.jsx`; no route owns `socket.connect` except `RoomProvider`.
 - The regression fails if context is restored before acknowledgement or the acknowledgement success guard is removed.
 - No UI output changed, so no dev-scenario or visual verification was applicable; no dependencies or renderer were added.
+
+## Fresh Fix Cycle
+
+### RED
+
+`npm.cmd test -- platform/web/src/hooks/useGameState.test.js` exited 1: 2 tests failed. A successful acknowledgement after cleanup restored `{ roomId: 'ABCD', gameId: 'marrakech' }`, and a timeout after cleanup called `setErrorMsg` once.
+
+### GREEN
+
+`npm.cmd test -- platform/web/src/hooks/useGameState.test.js platform/web/src/pages/Room.test.js platform/web/src/core/contexts/RoomContext.test.js` exited 0: 3 files, 9 tests passed. The effect-local active guard ignores delayed success and timeout acknowledgements after cleanup while retaining existing success, timeout, failure, and provider-connect coverage.
+
+### Full Verification
+
+- `npm.cmd run lint --workspace platform/web` exited 0.
+- `npm.cmd test` exited 0: 56 files, 856 tests passed.
+- `npm.cmd run build` exited 0.
+- `npm.cmd audit` exited 0: 0 vulnerabilities.
+- `npm.cmd audit --omit=dev` exited 0: 0 vulnerabilities.

@@ -134,6 +134,36 @@ test('does not save game room context when the initial rejoin acknowledgement fa
     expect(harness.lastRoomContext).toBeNull();
 });
 
+test('ignores a successful initial rejoin acknowledgement after unmount', () => {
+    useGameState({
+        roomId: 'ABCD',
+        gameId: 'marrakech',
+        initialGameState: {},
+        onBackToLobby: vi.fn(),
+        onBackToRoom: vi.fn(),
+    });
+
+    harness.cleanup();
+    harness.emitCallback(null, { success: true });
+
+    expect(harness.lastRoomContext).toBeNull();
+});
+
+test('ignores a timed-out initial rejoin acknowledgement after unmount', () => {
+    useGameState({
+        roomId: 'ABCD',
+        gameId: 'marrakech',
+        initialGameState: {},
+        onBackToLobby: vi.fn(),
+        onBackToRoom: vi.fn(),
+    });
+
+    harness.cleanup();
+    harness.emitCallback(new Error('operation has timed out'));
+
+    expect(harness.setErrorMsg).not.toHaveBeenCalled();
+});
+
 test('a disconnected game route under RoomProvider emits exactly one initial rejoin', () => {
     useGameState({
         roomId: 'ABCD',
