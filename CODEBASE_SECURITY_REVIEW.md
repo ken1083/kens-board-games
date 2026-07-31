@@ -7,7 +7,12 @@ Reviewed HEAD / 审查版本: `022ee8a79b32c9d428d8fa130a47920b90565d3d`
 
 ## Findings / 审查发现
 
-### 6. Medium: Battle Line Scout can soft-lock a game with only one card available
+### 6. [Resolved] Medium: Battle Line Scout can soft-lock a game with only one card available
+
+**Resolution (2026-07-31):** Scout now completes after the first return when
+the player's hand is empty; otherwise the second return remains required.
+Regression coverage is in
+[`games/battle-line/backend/engine.test.js`](games/battle-line/backend/engine.test.js).
 
 Scout is playable when at least one draw card remains at
 [`games/battle-line/backend/engine.js:253`](games/battle-line/backend/engine.js#L253),
@@ -58,7 +63,12 @@ remain online, the sweeper does not reclaim their rooms.
 
 ---
 
-### 11. Medium: Battle Line preserves obsolete formation-completion priority
+### 11. [Resolved] Medium: Battle Line preserves obsolete formation-completion priority
+
+**Resolution (2026-07-31):** Deserter, Traitor, and Redeploy now invalidate a
+player's stale `completedOrder` entry when removing a formation card.
+Regression coverage is in
+[`games/battle-line/backend/engine.test.js`](games/battle-line/backend/engine.test.js).
 
 Formation completion order is stored at
 [`games/battle-line/backend/engine.js:167`](games/battle-line/backend/engine.js#L167).

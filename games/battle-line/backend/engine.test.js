@@ -211,6 +211,27 @@ describe('canPlayerPlay', () => {
 // tryAutoClaim
 // ─────────────────────────────────────────────────────────────────────────
 describe('handleScoutResolution', () => {
+    it('finishes Scout after the first return when no second card exists', () => {
+        const state = makeState({
+            troopDeck: [troop('Black', 1)],
+            tacticsDeck: [],
+        });
+        state.players.A.hand = [morale('SCOUT')];
+
+        expect(engine.processAction(state, 'A', {
+            type: 'PLAY_GUILE',
+            payload: { cardIndex: 0 },
+        })).toEqual({ success: true });
+        expect(engine.handleScoutResolution(state, 'A', {
+            drawSet: { troop: 1, tactics: 0 },
+        })).toEqual({ success: true });
+        expect(engine.handleScoutResolution(state, 'A', { handIndex: 0 })).toEqual({ success: true });
+
+        expect(state.players.A.hand).toEqual([]);
+        expect(state.guileAction).toBeUndefined();
+        expect(state.subPhase).toBe('CLAIMING');
+    });
+
     it('rejects forged excessive draw counts without drawing cards', () => {
         const state = makeState({
             guileAction: { type: 'SCOUT', step: 'DRAWING' },
@@ -310,6 +331,51 @@ describe('tryAutoClaim', () => {
         state.flags[0].cards.A = [troop('Black', 3), troop('Black', 4), troop('Black', 5)];
         state.flags[0].cards.B = [troop('Pink', 5), troop('Purple', 6), troop('Teal', 7)];
         expect(engine.tryAutoClaim(state, 0)).toBe(false);
+    });
+});
+
+describe('formation completion order invalidation', () => {
+    it('does not let a broken formation keep its original tie priority', () => {
+        const state = makeState({
+            mode: 'CLASSIC',
+            troopDeck: [],
+            subPhase: 'RESOLVING_GUILE',
+            turn: 'B',
+            guileAction: { type: 'DESERTER', step: 'SELECT_TARGET' },
+            players: {
+                A: { ...makeState().players.A, hand: [troop('Teal', 10), troop('Black', 5)] },
+                B: { ...makeState().players.B, hand: [troop('Pink', 6)], tacticsPlayed: 1 },
+            },
+        });
+        state.flags[0].cards.A = [troop('Black', 1), troop('Black', 4), troop('Black', 8)];
+        state.flags[0].cards.B = [troop('Pink', 1), troop('Pink', 3)];
+        state.flags[0].completedOrder = ['A'];
+
+        expect(engine.processAction(state, 'B', {
+            type: 'RESOLVE_GUILE',
+            payload: { flagIndex: 0, cardIndex: 2 },
+        }).success).toBe(true);
+        expect(state.flags[0].completedOrder).toEqual([]);
+
+        expect(engine.processAction(state, 'B', { type: 'END_TURN' }).success).toBe(true);
+        expect(engine.processAction(state, 'A', {
+            type: 'PLAY_CARD',
+            payload: { cardIndex: 0, flagIndex: 1 },
+        }).success).toBe(true);
+        expect(engine.processAction(state, 'A', { type: 'END_TURN' }).success).toBe(true);
+        expect(engine.processAction(state, 'B', {
+            type: 'PLAY_CARD',
+            payload: { cardIndex: 0, flagIndex: 0 },
+        }).success).toBe(true);
+        expect(state.flags[0].completedOrder).toEqual(['B']);
+        expect(engine.processAction(state, 'B', { type: 'END_TURN' }).success).toBe(true);
+        expect(engine.processAction(state, 'A', {
+            type: 'PLAY_CARD',
+            payload: { cardIndex: 0, flagIndex: 0 },
+        }).success).toBe(true);
+
+        expect(state.flags[0].completedOrder).toEqual(['B', 'A']);
+        expect(state.flags[0].claimedBy).toBe('B');
     });
 });
 
