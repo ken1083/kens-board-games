@@ -64,9 +64,11 @@ export default function Room() {
         socket.timeout(SOCKET_ACK_TIMEOUT_MS).emit(
             CLIENT_EVENTS.REJOIN_ROOM,
             { roomId: normalizedRoomId, gameId },
-            (timeoutError) => {
+            (timeoutError, response) => {
                 if (timeoutError) {
                     setRejoinError('连接服务器超时，请检查网络后重试');
+                } else if (response?.success) {
+                    setLastRoomContext({ roomId: normalizedRoomId, gameId });
                 }
             },
         );
@@ -110,7 +112,6 @@ export default function Room() {
         socket.on(SERVER_EVENTS.REJOIN_FAILED, handleRejoinFailed);
 
         requestRejoin();
-        setLastRoomContext({ roomId: normalizedRoomId, gameId });
 
         return () => {
             socket.off(SERVER_EVENTS.ROOM_UPDATED, handleRoomUpdated);
