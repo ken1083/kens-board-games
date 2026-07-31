@@ -496,6 +496,7 @@ class BattleLineEngine {
 
         // Remove card from opponent's side and add to discard pile
         flag.cards[opponentId].splice(cardIndex, 1);
+        this.invalidateCompletion(flag, opponentId);
         gameState.discardPile.push(card);
 
         const resolutionMsg = `${player.name} 弃置了对手在旗帜 ${flagIndex + 1} 上的 ${cardName}。`;
@@ -545,6 +546,7 @@ class BattleLineEngine {
 
             // Remove from source and add to destination
             gameState.flags[sourceFlagIndex].cards[opponentId].splice(sourceCardIndex, 1);
+            this.invalidateCompletion(gameState.flags[sourceFlagIndex], opponentId);
             destFlag.cards[playerId].push(card);
 
             // Sort and check completion for the destination flag
@@ -596,6 +598,7 @@ class BattleLineEngine {
             if (isDiscard) {
                 // Remove from source and add to discard pile
                 gameState.flags[sourceFlagIndex].cards[playerId].splice(sourceCardIndex, 1);
+                this.invalidateCompletion(gameState.flags[sourceFlagIndex], playerId);
                 gameState.discardPile.push(card);
                 gameState.message = `${player.name} 弃置了 ${cardName} 并完成了重新部署。`;
             } else {
@@ -617,6 +620,7 @@ class BattleLineEngine {
 
                 // Move card
                 gameState.flags[sourceFlagIndex].cards[playerId].splice(sourceCardIndex, 1);
+                this.invalidateCompletion(gameState.flags[sourceFlagIndex], playerId);
                 destFlag.cards[playerId].push(card);
 
                 // Sort and check completion for the destination flag
@@ -700,6 +704,12 @@ class BattleLineEngine {
             deck.push(card);
 
             if (action.step === 'RETURNING_FIRST') {
+                if (player.hand.length === 0) {
+                    delete gameState.guileAction;
+                    gameState.subPhase = 'CLAIMING';
+                    gameState.message = `${player.name} 完成了侦察。现在可以申领旗帜或结束回合。`;
+                    return { success: true };
+                }
                 action.step = 'RETURNING_SECOND';
                 gameState.message = `${player.name} 已将1张手牌放回${deckName}顶。请选择第 2 张放回牌库顶。`;
                 return { success: true };
@@ -719,6 +729,10 @@ class BattleLineEngine {
         if (flag.environment.includes(FLAG_ENVIRONMENT.FOG)) return FLAG_ENVIRONMENT.FOG;
         if (flag.environment.includes(FLAG_ENVIRONMENT.MUD)) return FLAG_ENVIRONMENT.MUD;
         return FLAG_ENVIRONMENT.NONE;
+    }
+
+    invalidateCompletion(flag, playerId) {
+        flag.completedOrder = flag.completedOrder.filter(id => id !== playerId);
     }
 
     /**
