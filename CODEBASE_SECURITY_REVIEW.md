@@ -454,8 +454,8 @@ forgetting to implement the projector.
 
 ## Verification / 验证结果
 
-- `npm test`: 56 test files and 852 tests passed.
-- `npm test`：56 个测试文件、852 个测试全部通过。
+- `npm test`: 56 test files and 856 tests passed.
+- `npm test`：56 个测试文件、856 个测试全部通过。
 - `npm run lint --workspace platform/web`: passed with no warnings.
 - 前端 lint：通过，没有警告。
 - `npm run build`: production build passed.
