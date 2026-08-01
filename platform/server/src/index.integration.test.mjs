@@ -61,6 +61,41 @@ it('rejects a new socket when the server already has eight live sockets', async 
     expect(serverIo.engine.clientsCount).toBe(8);
 });
 
+it('closes one of two concurrent handshakes that race past socket capacity', async () => {
+    for (let i = 0; i < 7; i++) await connect(`race-existing-${i}`);
+
+    const originalGenerateId = serverIo.engine.generateId;
+    let entered = 0;
+    let releaseGate;
+    let resolveBothEntered;
+    const gate = new Promise(resolve => { releaseGate = resolve; });
+    const bothEntered = new Promise(resolve => { resolveBothEntered = resolve; });
+    let attempts;
+    serverIo.engine.generateId = async function delayedGenerateId(request) {
+        entered++;
+        if (entered === 2) resolveBothEntered();
+        await gate;
+        return originalGenerateId.call(this, request);
+    };
+
+    try {
+        attempts = [connect('race-a'), connect('race-b')];
+        await Promise.race([
+            bothEntered,
+            new Promise((_, reject) => setTimeout(() => reject(new Error('Concurrent handshakes did not arrive')), 2000)),
+        ]);
+        releaseGate();
+        const results = await Promise.allSettled(attempts);
+
+        expect(results.filter(result => result.status === 'fulfilled')).toHaveLength(1);
+        await waitForClientCount(8);
+    } finally {
+        releaseGate();
+        serverIo.engine.generateId = originalGenerateId;
+        if (attempts) await Promise.allSettled(attempts);
+    }
+});
+
 it('throttles the twenty-first join/create request from one session', async () => {
     const client = await connect('join-spammer');
     let response;
@@ -169,11 +204,7 @@ afterEach(async () => {
         try { c.removeAllListeners(); c.disconnect(); } catch { /* noop */ }
     }
     liveClients.clear();
-    const deadline = Date.now() + 2000;
-    while (serverIo.engine.clientsCount > 0) {
-        if (Date.now() >= deadline) throw new Error('Timed out waiting for socket cleanup');
-        await new Promise(resolve => setTimeout(resolve, 10));
-    }
+    await waitForClientCount(0);
 });
 
 // ─── helpers ─────────────────────────────────────────────────────────────
@@ -193,6 +224,14 @@ function connect(playerId, auth) {
         client.once('connect', () => { clearTimeout(t); resolve(client); });
         client.once('connect_error', (e) => { clearTimeout(t); reject(e); });
     });
+}
+
+async function waitForClientCount(expected, timeoutMs = 2000) {
+    const deadline = Date.now() + timeoutMs;
+    while (serverIo.engine.clientsCount !== expected) {
+        if (Date.now() >= deadline) throw new Error(`Timed out waiting for ${expected} live sockets`);
+        await new Promise(resolve => setTimeout(resolve, 10));
+    }
 }
 
 function waitFor(socket, eventName, timeoutMs = 2000) {

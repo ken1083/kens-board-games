@@ -97,4 +97,3 @@
 - [ ] **Step 3: Run `npm.cmd run build`** and require exit code 0.
 - [ ] **Step 4: Inspect `git diff --check`, `git status --short`, and the final diff** to confirm no temporary or unrelated files are included.
 - [ ] **Step 5: Commit the scoped implementation and documentation** on `agent/issue10-resource-limits`.
-

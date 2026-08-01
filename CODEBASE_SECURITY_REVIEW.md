@@ -55,7 +55,7 @@ and [`platform/server/src/index.integration.test.mjs`](platform/server/src/index
 The server has no maximum live socket or room count. New anonymous identities
 can continuously create rooms. The sweeper only removes a room when all of its
 players are offline at
-[`platform/server/src/core/RoomManager.js:217`](platform/server/src/core/RoomManager.js#L217).
+[`platform/server/src/core/RoomManager.js:228`](platform/server/src/core/RoomManager.js#L228).
 
 Example: a client can remain below the 30-connections-per-minute limit while
 accumulating about 1,800 connected rooms per hour. Because those bot players
@@ -70,7 +70,7 @@ remain online, the sweeper does not reclaim their rooms.
 
 服务端没有设置存活 socket 或房间的最大数量。新的匿名身份可以持续创建
 房间。清理器只会在房间内所有玩家都离线时删除房间，相关代码位于
-[`platform/server/src/core/RoomManager.js:217`](platform/server/src/core/RoomManager.js#L217)。
+[`platform/server/src/core/RoomManager.js:228`](platform/server/src/core/RoomManager.js#L228)。
 
 例子：攻击者可以一直保持在每分钟 30 个新连接的限制以下，但每小时仍能累积
 约 1,800 个在线房间。由于这些机器人玩家一直保持在线，清理器不会回收这些

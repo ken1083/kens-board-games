@@ -55,4 +55,3 @@ future structured action logger will later standardize these records.
 - Persistence skips excess rooms and over-member rooms.
 - Existing reaction integration tests continue to prove cooldown behavior while
   the bounded limiter replaces the historical map.
-
