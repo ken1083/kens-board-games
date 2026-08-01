@@ -92,7 +92,12 @@ Deserter、Traitor 和 Redeploy 可以从已完成的阵型中移除卡牌，但
 
 ---
 
-### 14. Conditional: one snapshot failure poisons all later persistence writes
+### 14. [Resolved] Conditional: one snapshot failure poisons all later persistence writes
+
+**Resolution (2026-08-01):** Each save still returns its own rejecting promise,
+but the internal queue now stores a recovered tail so the next write executes.
+Regression coverage is in
+[`platform/server/src/core/RoomPersistence.test.mjs`](platform/server/src/core/RoomPersistence.test.mjs).
 
 [`platform/server/src/core/RoomPersistence.js:125`](platform/server/src/core/RoomPersistence.js#L125)
 chains writes without recovering a rejected promise. After one disk or rename
@@ -206,6 +211,21 @@ implement `getStateForPlayer`.
 
 阵型被破坏时修正 Battle Line 的完成顺序；持久化失败后恢复写入链；并要求所有
 已启用游戏引擎实现 `getStateForPlayer`。
+
+## Future observability design: server action logging
+
+Design a whole-server action logging policy in a separate change. It should
+define structured fields and severity for room lifecycle actions, game actions,
+session takeover/disconnect, capacity rejection, persistence failure/recovery,
+and server start/stop, while redacting cookies, signed session tokens, hidden
+game state, and other secrets.
+
+Issue 14 continues to use the existing persistence error logs. Do not add a
+success log for every snapshot write: debounced writes can be frequent, and
+per-write success logging would add noise without an operational requirement.
+The future logging design should decide whether recovery is represented by one
+transition event (`failed` -> `healthy`) rather than one event per successful
+write.
 
 ## Accepted Deployment Constraints / 已接受的部署限制
 

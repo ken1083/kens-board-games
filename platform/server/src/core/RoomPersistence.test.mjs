@@ -205,4 +205,23 @@ describe('RoomPersistence — disabled mode & write semantics', () => {
         await p.stop();                    // 停机必须立即落盘
         expect(fs.existsSync(snapshotPath)).toBe(true);
     });
+
+    it('a later save runs after an earlier filesystem failure', async () => {
+        const blockedDir = path.join(tmpDir, 'blocked');
+        const blockedSnapshot = path.join(blockedDir, 'rooms.snapshot.json');
+        fs.writeFileSync(blockedDir, 'not a directory', 'utf8');
+
+        const m = fakeManager();
+        m.rooms.set('battle_line:AAAA', makeRoom());
+        const p = new RoomPersistence({ filePath: blockedSnapshot });
+        p.attach(m);
+
+        await expect(p.saveNow()).rejects.toThrow();
+
+        fs.rmSync(blockedDir);
+        fs.mkdirSync(blockedDir);
+
+        await expect(p.saveNow()).resolves.toBeUndefined();
+        expect(fs.existsSync(blockedSnapshot)).toBe(true);
+    });
 });
