@@ -92,7 +92,12 @@ Deserter、Traitor 和 Redeploy 可以从已完成的阵型中移除卡牌，但
 
 ---
 
-### 14. Conditional: one snapshot failure poisons all later persistence writes
+### 14. [Resolved] Conditional: one snapshot failure poisons all later persistence writes
+
+**Resolution (2026-08-01):** Each save still returns its own rejecting promise,
+but the internal queue now stores a recovered tail so the next write executes.
+Regression coverage is in
+[`platform/server/src/core/RoomPersistence.test.mjs`](platform/server/src/core/RoomPersistence.test.mjs).
 
 [`platform/server/src/core/RoomPersistence.js:125`](platform/server/src/core/RoomPersistence.js#L125)
 chains writes without recovering a rejected promise. After one disk or rename

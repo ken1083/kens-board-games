@@ -124,7 +124,7 @@ export class RoomPersistence {
     /** 立即落盘（原子写：tmp + rename）。多次并发调用按序串行执行。 */
     saveNow() {
         if (!this.enabled || !this.roomManager) return Promise.resolve();
-        this._writeChain = this._writeChain.then(async () => {
+        const write = this._writeChain.then(async () => {
             const payload = JSON.stringify({
                 version: SNAPSHOT_VERSION,
                 savedAt: new Date().toISOString(),
@@ -135,7 +135,8 @@ export class RoomPersistence {
             await fsp.writeFile(tmp, payload, 'utf8');
             await fsp.rename(tmp, this.filePath);
         });
-        return this._writeChain;
+        this._writeChain = write.catch(() => {});
+        return write;
     }
 
     /** 优雅停机：取消待写任务并立即落盘最终状态。 */
