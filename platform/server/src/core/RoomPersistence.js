@@ -24,6 +24,7 @@ import fsp from 'fs/promises';
 import path from 'path';
 import { fileURLToPath } from 'url';
 import logger from '../utils/logger.js';
+import { MAX_ROOM_MEMBERS, MAX_ROOMS_PER_GAME } from '../resourceLimits.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
@@ -84,11 +85,27 @@ export class RoomPersistence {
 
         const now = Date.now();
         let restored = 0;
+        const restoredRoomsByGame = new Map();
+        for (const room of this.roomManager.rooms.values()) {
+            restoredRoomsByGame.set(
+                room.gameType,
+                (restoredRoomsByGame.get(room.gameType) || 0) + 1,
+            );
+        }
         for (const room of data.rooms) {
             if (!room || typeof room.id !== 'string' || typeof room.gameType !== 'string') continue;
             // 注册表里已不存在的游戏（被禁用/删除）→ 跳过，避免后续引擎查找崩溃。
             if (!this.roomManager.gameRegistry.find(g => g.id === room.gameType)) {
                 logger.warn(`[persistence] 跳过房间 ${room.gameType}:${room.id} — 未知 gameType`);
+                continue;
+            }
+            if (!Array.isArray(room.players) || room.players.length > MAX_ROOM_MEMBERS) {
+                logger.warn(`[persistence] Skipped room ${room.gameType}:${room.id}: member capacity (current=${Array.isArray(room.players) ? room.players.length : 'invalid'}, limit=${MAX_ROOM_MEMBERS})`);
+                continue;
+            }
+            const restoredForGame = restoredRoomsByGame.get(room.gameType) || 0;
+            if (restoredForGame >= MAX_ROOMS_PER_GAME) {
+                logger.warn(`[persistence] Skipped room ${room.gameType}:${room.id}: room capacity (current=${restoredForGame}, limit=${MAX_ROOMS_PER_GAME})`);
                 continue;
             }
             // createdAt 是历史事实，原样保留；老快照（无该字段）回填为 now，
@@ -105,6 +122,7 @@ export class RoomPersistence {
                 if (typeof p.lastJoinedAt !== 'number') p.lastJoinedAt = now;
             }
             this.roomManager.rooms.set(`${room.gameType}:${room.id}`, room);
+            restoredRoomsByGame.set(room.gameType, restoredForGame + 1);
             restored++;
         }
         return restored;

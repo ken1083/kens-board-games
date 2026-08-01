@@ -7,7 +7,6 @@ import { CLIENT_EVENTS, SERVER_EVENTS } from '../../../../shared/events.js';
 import { createSocketBinder } from './context.js';
 import { clientAddress } from '../middlewares/security.js';
 
-const REACTION_COOLDOWN_MS = 1500;   // per-player anti-spam window
 const REACTION_KEY_MAX = 24;         // short token only — not a chat bypass
 
 // Generic reaction key: a short opaque token the game interprets. Drop control
@@ -26,7 +25,7 @@ function sanitizeReactionKey(raw) {
 export function registerGameHandlers(ctx, socket, playerId) {
     const {
         io, roomManager, gameDispatcher,
-        emitPerPlayer, sendSystemChat, clearTurnTimer, armTurnTimer, reactionTimes, chatSessionLimiter,
+        emitPerPlayer, sendSystemChat, clearTurnTimer, armTurnTimer, reactionLimiter, chatSessionLimiter,
     } = ctx;
     const { onWithSession } = createSocketBinder(ctx, socket, playerId);
 
@@ -215,9 +214,8 @@ export function registerGameHandlers(ctx, socket, playerId) {
         if (!room || room.status !== 'playing') return;
         if (!room.players.some(p => p.playerId === playerId)) return;
 
+        if (!reactionLimiter.allow(playerId)) return;
         const now = Date.now();
-        if (now - (reactionTimes.get(playerId) || 0) < REACTION_COOLDOWN_MS) return;
-        reactionTimes.set(playerId, now);
 
         io.to(`${session.gameType}:${session.roomId}`)
             .emit(SERVER_EVENTS.PLAYER_REACTION, { playerId, key, at: now });

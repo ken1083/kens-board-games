@@ -1,6 +1,11 @@
-import { describe, it, expect, beforeAll, afterAll, beforeEach, afterEach } from 'vitest';
+import { describe, it, expect, beforeAll, afterAll, beforeEach, afterEach, vi } from 'vitest';
 import { io as ioc } from 'socket.io-client';
 import { SESSION_COOKIE, getSessionSecret, signSession } from './middlewares/auth.js';
+
+vi.mock('./resourceLimits.js', async (importOriginal) => ({
+    ...await importOriginal(),
+    MAX_LIVE_SOCKETS: 8,
+}));
 
 // Bring up the real server on an ephemeral port. index.js exports `start` and
 // only auto-listens when run directly (require.main === module), so importing
@@ -48,6 +53,14 @@ it('reports process health without exposing state', async () => {
     expect(await response.json()).toEqual({ ok: true });
 });
 
+it('rejects a new socket when the server already has eight live sockets', async () => {
+    for (let i = 0; i < 8; i++) await connect(`capacity-${i}`);
+
+    expect(serverIo.engine.clientsCount).toBe(8);
+    await expect(connect('capacity-overflow')).rejects.toThrow();
+    expect(serverIo.engine.clientsCount).toBe(8);
+});
+
 it('throttles the twenty-first join/create request from one session', async () => {
     const client = await connect('join-spammer');
     let response;
@@ -60,6 +73,23 @@ it('throttles the twenty-first join/create request from one session', async () =
         success: false,
         error: '请求过于频繁，请稍后再试',
     });
+});
+
+it('returns a capacity error instead of creating room 51 for one game', async () => {
+    for (let i = 0; i < 50; i++) {
+        roomManager.createRoom(
+            `existing-${i}`, null, `Existing ${i}`, 'battle_line', String(i).padStart(4, '0'),
+        );
+    }
+    const client = await connect('room-capacity');
+    const rejected = await emitAck(client, 'JOIN_OR_CREATE_ROOM', {
+        roomId: null, playerName: 'Blocked', gameType: 'battle_line',
+    });
+    expect(rejected).toEqual({
+        success: false,
+        error: '该游戏的房间数量已达到服务器上限，请稍后再试',
+    });
+    expect([...roomManager.rooms.values()].filter(room => room.gameType === 'battle_line')).toHaveLength(50);
 });
 
 it('shares one join/create budget across sockets with the same session', async () => {
@@ -134,11 +164,16 @@ it('uses the signed cookie identity instead of forged socket auth', async () => 
 
 // Track clients made during a test so afterEach can clean up even on failure.
 const liveClients = new Set();
-afterEach(() => {
+afterEach(async () => {
     for (const c of liveClients) {
         try { c.removeAllListeners(); c.disconnect(); } catch { /* noop */ }
     }
     liveClients.clear();
+    const deadline = Date.now() + 2000;
+    while (serverIo.engine.clientsCount > 0) {
+        if (Date.now() >= deadline) throw new Error('Timed out waiting for socket cleanup');
+        await new Promise(resolve => setTimeout(resolve, 10));
+    }
 });
 
 // ─── helpers ─────────────────────────────────────────────────────────────

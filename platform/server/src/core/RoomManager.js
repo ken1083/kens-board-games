@@ -2,6 +2,7 @@
 // 服务端 hardening：客户端可能被绕过，所以服务器必须自行清洗、校验、去重。
 
 import logger from '../utils/logger.js';
+import { MAX_ROOM_MEMBERS, MAX_ROOMS_PER_GAME } from '../resourceLimits.js';
 import { GAME_REGISTRY } from '../../../../shared/game-registry.js';
 
 const MAX_NAME_LEN = 15;
@@ -74,6 +75,15 @@ class RoomManager {
     // ─── 创建 / 加入 / 重连 / 离开 ────────────────────────────────────────────
 
     createRoom(hostPlayerId, hostSocketId, hostName, gameType, forcedRoomId = null) {
+        let roomsForGame = 0;
+        for (const room of this.rooms.values()) {
+            if (room.gameType === gameType) roomsForGame++;
+        }
+        if (roomsForGame >= MAX_ROOMS_PER_GAME) {
+            logger.warn(`Rejected room creation: capacity (gameType=${gameType}, current=${roomsForGame}, limit=${MAX_ROOMS_PER_GAME})`);
+            return null;
+        }
+
         const roomId = forcedRoomId ? forcedRoomId.toUpperCase() : this.generateRoomId(gameType);
         const roomKey = `${gameType}:${roomId}`;
 
@@ -132,6 +142,7 @@ class RoomManager {
         if (!room) {
             logger.info(`[+] 连进未建立的房间 ${roomId} (${gameType})，现已自动开创它。`);
             room = this.createRoom(playerId, socketId, playerName, gameType, roomId);
+            if (!room) return { error: '该游戏的房间数量已达到服务器上限，请稍后再试' };
             return { room, isNew: true };
         }
 
@@ -142,6 +153,11 @@ class RoomManager {
             existingPlayer.offlineSince = null; // H5
             existingPlayer.lastJoinedAt = Date.now();
             return { room, isNew: false, isRejoin: true };
+        }
+
+        if (room.players.length >= MAX_ROOM_MEMBERS) {
+            logger.warn(`Rejected room join: capacity (gameType=${gameType}, roomId=${roomId}, current=${room.players.length}, limit=${MAX_ROOM_MEMBERS})`);
+            return { error: '这个房间已满（包括观战者）' };
         }
 
         if (room.status !== 'lobby') {

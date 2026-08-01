@@ -81,6 +81,10 @@ export function registerRoomHandlers(ctx, socket, playerId) {
 
         if (!roomId) {
             const room = roomManager.createRoom(playerId, socket.id, playerName, gameType);
+            if (!room) {
+                if (callback) callback({ success: false, error: '该游戏的房间数量已达到服务器上限，请稍后再试' });
+                return;
+            }
             const compositeRoomId = `${gameType}:${room.id}`;
             socket.join(compositeRoomId);
             leaveOtherSocketRooms(socket, compositeRoomId);

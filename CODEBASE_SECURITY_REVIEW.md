@@ -40,7 +40,17 @@ Scout 后，它先进入弃牌堆；玩家抽取最后一张部队牌并第一�
 
 ---
 
-### 10. Medium: sustained resource creation is not bounded
+### 10. [Resolved] Medium: sustained resource creation is not bounded
+
+**Resolution (2026-08-02):** The server now caps live sockets at 500, rooms
+at 50 per game, and retained members at 20 per room. The same room/member
+limits apply during snapshot restore, existing identities may still reconnect
+to a full room, and the historical reaction timestamp map was replaced with a
+500-key fixed-window limiter. Capacity rejection is covered in
+[`platform/server/src/core/RoomManager.test.mjs`](platform/server/src/core/RoomManager.test.mjs),
+[`platform/server/src/core/RoomPersistence.test.mjs`](platform/server/src/core/RoomPersistence.test.mjs),
+[`platform/server/src/handlers/context.test.mjs`](platform/server/src/handlers/context.test.mjs),
+and [`platform/server/src/index.integration.test.mjs`](platform/server/src/index.integration.test.mjs).
 
 The server has no maximum live socket or room count. New anonymous identities
 can continuously create rooms. The sweeper only removes a room when all of its
@@ -51,7 +61,12 @@ Example: a client can remain below the 30-connections-per-minute limit while
 accumulating about 1,800 connected rooms per hour. Because those bot players
 remain online, the sweeper does not reclaim their rooms.
 
-### 10. 中危：持续创建连接和房间没有总量上限
+### 10. [已解决] 中危：持续创建连接和房间没有总量上限
+
+**解决方案（2026-08-02）：** 服务端现在限制全局存活 socket 为 500、每种游戏房间为
+50、每个房间保留成员（含玩家、观战者和离线身份）为 20。快照恢复遵守相同的房间和成员
+上限；满房中的已有身份仍可重连。原本无界的 reaction 时间戳 Map 已替换为最多保留
+500 个身份键的固定窗口限流器。达到容量时拒绝新资源，不驱逐现有连接、房间或成员。
 
 服务端没有设置存活 socket 或房间的最大数量。新的匿名身份可以持续创建
 房间。清理器只会在房间内所有玩家都离线时删除房间，相关代码位于

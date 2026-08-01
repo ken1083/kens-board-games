@@ -126,6 +126,18 @@ describe('RoomManager — createRoom', () => {
         expect(room.players[0].seated).toBe(false);
         expect(room.players[0].seatIndex).toBeNull();
     });
+
+    it('rejects room 51 for one game without consuming another game budget', () => {
+        for (let i = 0; i < 50; i++) {
+            expect(roomManager.createRoom(
+                `p${i}`, `s${i}`, `Player ${i}`, 'battle_line', String(i).padStart(4, '0'),
+            )).not.toBeNull();
+        }
+
+        expect(roomManager.createRoom('blocked', 'blocked', 'Blocked', 'battle_line', '0050')).toBeNull();
+        expect(roomManager.createRoom('other', 'other', 'Other', 'treasure_hunt', '0050')).not.toBeNull();
+        expect([...roomManager.rooms.values()].filter(room => room.gameType === 'battle_line')).toHaveLength(50);
+    });
 });
 
 // ═══════════════════════════════════════════════════════════════════════════
@@ -170,6 +182,32 @@ describe('RoomManager — joinRoom', () => {
         room.status = 'playing';
         const result = roomManager.joinRoom('AAAA', 'p3', 's3', 'Charlie', 'battle_line');
         expect(result.error).toBeTruthy();
+    });
+
+    it('rejects a new identity when a room already retains 20 members', () => {
+        const room = roomManager.createRoom('p0', 's0', 'Player 0', 'marrakech', 'FULL');
+        for (let i = 1; i < 20; i++) {
+            expect(roomManager.joinRoom('FULL', `p${i}`, `s${i}`, `Player ${i}`, 'marrakech').error).toBeFalsy();
+        }
+
+        const rejected = roomManager.joinRoom('FULL', 'p20', 's20', 'Player 20', 'marrakech');
+        expect(rejected.error).toBeTruthy();
+        expect(room.players).toHaveLength(20);
+        expect(room.players.some(player => player.playerId === 'p20')).toBe(false);
+    });
+
+    it('allows a retained identity to reconnect when the room has 20 members', () => {
+        const room = roomManager.createRoom('p0', 's0', 'Player 0', 'marrakech', 'FULL');
+        for (let i = 1; i < 20; i++) {
+            roomManager.joinRoom('FULL', `p${i}`, `s${i}`, `Player ${i}`, 'marrakech');
+        }
+        roomManager.markPlayerOffline('marrakech', 'FULL', 'p0');
+
+        const rejoined = roomManager.joinRoom('FULL', 'p0', 'replacement-socket', 'Player 0', 'marrakech');
+        expect(rejoined.isRejoin).toBe(true);
+        expect(rejoined.room.players).toHaveLength(20);
+        expect(rejoined.room.players[0].socketId).toBe('replacement-socket');
+        expect(rejoined.room.players[0].online).toBe(true);
     });
 
     // ── H1: name collision loop ─────────────────────────────────────────────

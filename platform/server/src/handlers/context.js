@@ -16,6 +16,7 @@
 import logger from '../utils/logger.js';
 import { SERVER_EVENTS } from '../../../../shared/events.js';
 import { createFixedWindowLimiter } from '../middlewares/security.js';
+import { MAX_LIVE_SOCKETS } from '../resourceLimits.js';
 
 export function createHandlerContext({ io, roomManager, gameDispatcher, onRoomsMutated = null }) {
     // playerSessions: Map { playerId → { gameType, roomId, socketId } }
@@ -28,9 +29,11 @@ export function createHandlerContext({ io, roomManager, gameDispatcher, onRoomsM
     // roomKey ("gameType:roomId") → setTimeout handle (turn timer)
     const roomTimers = new Map();
 
-    // playerId → last reaction timestamp (ms). Server-side throttle for the
-    // generic SEND_REACTION broadcast so it can't be used to spam the room.
-    const reactionTimes = new Map();
+    const reactionLimiter = createFixedWindowLimiter({
+        limit: 1,
+        windowMs: 1500,
+        maxKeys: MAX_LIVE_SOCKETS,
+    });
     const joinAddressLimiter = createFixedWindowLimiter({ limit: 60, windowMs: 60_000 });
     const joinSessionLimiter = createFixedWindowLimiter({ limit: 20, windowMs: 60_000 });
     const chatSessionLimiter = createFixedWindowLimiter({ limit: 10, windowMs: 10_000 });
@@ -152,7 +155,7 @@ export function createHandlerContext({ io, roomManager, gameDispatcher, onRoomsM
         gameDispatcher,
         playerSessions,
         roomTimers,
-        reactionTimes,
+        reactionLimiter,
         joinAddressLimiter,
         joinSessionLimiter,
         chatSessionLimiter,

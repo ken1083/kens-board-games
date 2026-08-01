@@ -169,6 +169,65 @@ describe('RoomPersistence — degraded loads never throw', () => {
         expect(p2.load()).toBe(1);
         expect(m2.rooms.has('ghost_game:CCCC')).toBe(false);
     });
+
+    it('restores at most 50 rooms for each game', () => {
+        const rooms = Array.from({ length: 51 }, (_, i) => makeRoom({
+            id: String(i).padStart(4, '0'),
+        }));
+        fs.writeFileSync(snapshotPath, JSON.stringify({ version: 1, rooms }), 'utf8');
+
+        const manager = fakeManager();
+        const persistence = new RoomPersistence({ filePath: snapshotPath });
+        persistence.attach(manager);
+
+        expect(persistence.load()).toBe(50);
+        expect(manager.rooms).toHaveLength(50);
+        expect(manager.rooms.has('battle_line:0050')).toBe(false);
+    });
+
+    it('counts rooms already in memory against the restore limit', () => {
+        const manager = fakeManager();
+        for (let i = 0; i < 50; i++) {
+            const room = makeRoom({ id: String(i).padStart(4, '0') });
+            manager.rooms.set(`battle_line:${room.id}`, room);
+        }
+        fs.writeFileSync(
+            snapshotPath,
+            JSON.stringify({ version: 1, rooms: [makeRoom({ id: 'OVER' })] }),
+            'utf8',
+        );
+        const persistence = new RoomPersistence({ filePath: snapshotPath });
+        persistence.attach(manager);
+
+        expect(persistence.load()).toBe(0);
+        expect(manager.rooms).toHaveLength(50);
+        expect(manager.rooms.has('battle_line:OVER')).toBe(false);
+    });
+
+    it('skips a restored room instead of truncating its 21 members', () => {
+        const players = Array.from({ length: 21 }, (_, i) => ({
+            playerId: `p${i}`,
+            socketId: `s${i}`,
+            name: `Player ${i}`,
+            isHost: i === 0,
+            online: true,
+            offlineSince: null,
+            seated: i < 2,
+            seatIndex: i < 2 ? i : null,
+        }));
+        fs.writeFileSync(
+            snapshotPath,
+            JSON.stringify({ version: 1, rooms: [makeRoom({ players })] }),
+            'utf8',
+        );
+
+        const manager = fakeManager();
+        const persistence = new RoomPersistence({ filePath: snapshotPath });
+        persistence.attach(manager);
+
+        expect(persistence.load()).toBe(0);
+        expect(manager.rooms.has('battle_line:AAAA')).toBe(false);
+    });
 });
 
 describe('RoomPersistence — disabled mode & write semantics', () => {
