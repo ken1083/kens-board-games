@@ -4,6 +4,15 @@ import { useIdentity } from '@hooks/useIdentity';
 import { SERVER_EVENTS } from '@shared/events';
 
 const RoomContext = createContext();
+const CAPACITY_ERROR_MESSAGE = '服务器当前连接人数已满，请稍后重试。';
+
+const isSocketCapacityError = (error) => {
+    try {
+        return JSON.parse(error?.context?.responseText)?.message === 'server capacity reached';
+    } catch {
+        return false;
+    }
+};
 
 // 房间号只在 `gameType:roomId` 复合键下唯一（不同游戏可能撞出同一个 4 位
 // 房号），所以所有查找/更新都必须同时匹配 gameType 与 id。
@@ -24,6 +33,7 @@ export const useRoom = () => {
 
 export const RoomProvider = ({ children }) => {
     const [activeRooms, setActiveRooms] = useState([]);
+    const [connectionError, setConnectionError] = useState('');
     const playerId = useIdentity();
 
     useEffect(() => {
@@ -46,14 +56,24 @@ export const RoomProvider = ({ children }) => {
             });
         };
 
+        const handleConnectError = (error) => {
+            if (isSocketCapacityError(error)) setConnectionError(CAPACITY_ERROR_MESSAGE);
+        };
+
+        const handleConnect = () => setConnectionError('');
+
         socket.on(SERVER_EVENTS.ACTIVE_ROOMS_INFO, handleActiveRoomsInfo);
         socket.on(SERVER_EVENTS.ROOM_UPDATED, handleRoomUpdated);
+        socket.on('connect_error', handleConnectError);
+        socket.on('connect', handleConnect);
         if (!socket.connected) socket.connect();
 
         return () => {
             // 只移除自己注册的监听器，不影响其他组件
             socket.off(SERVER_EVENTS.ACTIVE_ROOMS_INFO, handleActiveRoomsInfo);
             socket.off(SERVER_EVENTS.ROOM_UPDATED, handleRoomUpdated);
+            socket.off('connect_error', handleConnectError);
+            socket.off('connect', handleConnect);
         };
     }, []);
 
@@ -95,6 +115,11 @@ export const RoomProvider = ({ children }) => {
 
     return (
         <RoomContext.Provider value={value}>
+            {connectionError && (
+                <div role="alert" className="fixed inset-x-4 top-4 z-[10000] rounded-xl bg-red-600 px-4 py-3 text-center font-semibold text-white shadow-lg">
+                    {connectionError}
+                </div>
+            )}
             {children}
         </RoomContext.Provider>
     );

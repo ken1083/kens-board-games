@@ -1,0 +1,3 @@
+export const MAX_LIVE_SOCKETS = 500;
+export const MAX_ROOMS_PER_GAME = 50;
+export const MAX_ROOM_MEMBERS = 20;

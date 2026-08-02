@@ -19,6 +19,7 @@ import { registerGameHandlers } from './handlers/gameHandlers.js';
 import { registerDevHandlers } from './handlers/devHandlers.js';
 import { authenticateSocket, createDevelopmentSessionHandler, createSessionHandler, developmentSessionsEnabled, getSessionSecret } from './middlewares/auth.js';
 import { clientAddress, createFixedWindowLimiter, isAllowedOrigin, securityHeaders, validateProductionConfig } from './middlewares/security.js';
+import { MAX_LIVE_SOCKETS } from './resourceLimits.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -57,12 +58,22 @@ const io = new Server(server, {
             logger.warn(`Rejected socket connection: origin (address=${address})`);
             return done('forbidden origin', false);
         }
+        if (io.engine.clientsCount >= MAX_LIVE_SOCKETS) {
+            logger.warn(`Rejected socket connection: capacity (current=${io.engine.clientsCount}, limit=${MAX_LIVE_SOCKETS}, address=${address})`);
+            return done('server capacity reached', false);
+        }
         if (process.env.NODE_ENV === 'production' && !connectionLimiter.allow(address)) {
             logger.warn(`Rejected socket connection: rate limit (address=${address})`);
             return done('too many connections', false);
         }
         return done(null, true);
     },
+});
+
+io.engine.on('connection', (rawSocket) => {
+    if (io.engine.clientsCount <= MAX_LIVE_SOCKETS) return;
+    logger.warn(`Closed socket connection: capacity overflow (current=${io.engine.clientsCount}, limit=${MAX_LIVE_SOCKETS})`);
+    rawSocket.close();
 });
 
 io.use(authenticateSocket(sessionSecret, developmentSessions));
@@ -170,6 +181,7 @@ async function stop() {
     ctx.joinAddressLimiter.clear();
     ctx.joinSessionLimiter.clear();
     ctx.chatSessionLimiter.clear();
+    ctx.reactionLimiter.clear();
     await persistence.stop();   // 取消待写任务并把最终状态落盘
     await new Promise((resolve) => io.close(() => resolve()));
     await new Promise((resolve) => {
