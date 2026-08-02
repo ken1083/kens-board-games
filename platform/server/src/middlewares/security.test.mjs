@@ -5,11 +5,14 @@ import {
 } from './security.js';
 
 describe('transport security', () => {
-    it('allows only the Render URL in production', () => {
+    it('allows a missing or exact Render origin in production', () => {
         const env = { NODE_ENV: 'production', RENDER_EXTERNAL_URL: 'https://kens.onrender.com' };
+        expect(isAllowedOrigin(undefined, env)).toBe(true);
         expect(isAllowedOrigin('https://kens.onrender.com', env)).toBe(true);
         expect(isAllowedOrigin('https://evil.example', env)).toBe(false);
-        expect(isAllowedOrigin(undefined, env)).toBe(false);
+        expect(isAllowedOrigin('', env)).toBe(false);
+        expect(isAllowedOrigin('null', env)).toBe(false);
+        expect(isAllowedOrigin(null, env)).toBe(false);
     });
 
     it('rejects missing production origins or configuration', () => {
