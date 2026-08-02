@@ -11,10 +11,10 @@ const CSP = [
 ].join('; ');
 
 export function isAllowedOrigin(origin, env = process.env) {
-    return env.NODE_ENV !== 'production' ||
-        (typeof origin === 'string' && origin.trim().length > 0 &&
-            typeof env.RENDER_EXTERNAL_URL === 'string' && env.RENDER_EXTERNAL_URL.trim().length > 0 &&
-            origin === env.RENDER_EXTERNAL_URL);
+    if (env.NODE_ENV !== 'production') return true;
+    if (typeof env.RENDER_EXTERNAL_URL !== 'string' || !env.RENDER_EXTERNAL_URL.trim()) return false;
+    return origin === undefined ||
+        (typeof origin === 'string' && origin.trim().length > 0 && origin === env.RENDER_EXTERNAL_URL);
 }
 
 export function validateProductionConfig(env = process.env) {
