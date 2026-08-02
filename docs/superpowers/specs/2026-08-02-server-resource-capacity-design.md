@@ -47,11 +47,20 @@ Each capacity boundary writes a warning containing the resource type, current
 count, limit, and game/room context where applicable. The separately documented
 future structured action logger will later standardize these records.
 
+The shared `RoomProvider` listens for Socket.IO `connect_error` events and
+recognizes the server's exact `server capacity reached` handshake response. It
+shows one global Chinese `role="alert"` banner on every route and clears it on
+the next successful connection. Socket.IO's existing automatic retries remain
+unchanged. Other connection failures keep the existing generic eight-second
+timeout message so capacity is not inferred from an unrelated network error.
+
 ## Tests
 
 - RoomManager rejects room 51 for one game while another game remains independent.
 - A room rejects member 21 but permits one of its 20 identities to reconnect.
 - The real Socket.IO handshake rejects a connection above a test-scoped live limit.
+- The shared frontend provider shows the capacity banner for the exact handshake
+  response, removes it after connection, and ignores unrelated connection errors.
 - Persistence skips excess rooms and over-member rooms.
 - Existing reaction integration tests continue to prove cooldown behavior while
   the bounded limiter replaces the historical map.
