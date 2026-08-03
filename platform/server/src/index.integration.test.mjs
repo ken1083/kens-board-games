@@ -17,7 +17,8 @@ vi.mock('./resourceLimits.js', async (importOriginal) => ({
 // give Vitest a different module record than the CJS `require` the server uses.
 process.argv.push('--enable-development-sessions');
 const {
-    start, stop, server, io: serverIo, roomManager, gameDispatcher, counters,
+    start, stop, stopOnSignal, handleRequestError,
+    server, io: serverIo, roomManager, gameDispatcher, counters,
 } = await import('./index.js');
 process.argv.pop();
 
@@ -80,9 +81,13 @@ it('reports process health without exposing state', async () => {
 it('logs the completed server lifecycle', async () => {
     const capture = captureLogs();
     try {
-        await stop();
+        await stopOnSignal('SIGTERM');
         expect(capture.records).toContainEqual(expect.objectContaining({
-            event: 'server.stopped', result: 'success', durationMs: expect.any(Number),
+            event: 'server.stop_requested', result: 'success', signal: 'SIGTERM',
+        }));
+        expect(capture.records).toContainEqual(expect.objectContaining({
+            event: 'server.stopped', result: 'success', signal: 'SIGTERM',
+            durationMs: expect.any(Number),
         }));
 
         await start(0);
@@ -96,6 +101,37 @@ it('logs the completed server lifecycle', async () => {
             await start(0);
             port = server.address().port;
         }
+    }
+});
+
+it('logs terminal HTTP failures without request metadata', () => {
+    const capture = captureLogs();
+    const res = {
+        headersSent: false,
+        status: vi.fn().mockReturnThis(),
+        json: vi.fn(),
+    };
+    try {
+        handleRequestError(
+            new Error('synthetic response failure'),
+            {
+                method: 'POST', path: '/api/fail', startedAt: performance.now(),
+                originalUrl: '/api/fail?token=HTTP_QUERY_SECRET',
+                headers: { cookie: 'HTTP_COOKIE_SECRET' },
+            },
+            res,
+        );
+
+        expect(capture.records).toContainEqual(expect.objectContaining({
+            event: 'http.request_failed', result: 'failed', method: 'POST',
+            path: '/api/fail', statusCode: 500, durationMs: expect.any(Number),
+            err: expect.any(Error),
+        }));
+        expect(res.status).toHaveBeenCalledWith(500);
+        expect(res.json).toHaveBeenCalledWith({ error: 'internal server error' });
+        expect(JSON.stringify(capture.records)).not.toMatch(/HTTP_(QUERY|COOKIE)_SECRET/);
+    } finally {
+        capture.restore();
     }
 });
 
@@ -713,15 +749,27 @@ it('logs game, chat, completion, and reaction outcomes without submitted data', 
         await joinRoom(guest, {
             roomId: created.room.id, playerName: 'Guest', gameType: 'battle_line',
         });
+        await emitAck(guest, 'START_GAME', {});
+        await emitAck(host, 'START_GAME', {});
         await seatAll([host, guest]);
         await Promise.all([
             waitFor(host, 'GAME_STARTED', 3000),
             waitFor(guest, 'GAME_STARTED', 3000),
             emitAck(host, 'START_GAME', {}),
         ]);
+        await emitAck(host, 'START_GAME', {});
+        guest.emit('RESTART_GAME');
+        await waitForRecord(capture.records, record =>
+            record.event === 'game.restarted' && record.result === 'rejected');
+        guest.emit('END_GAME');
+        await waitForRecord(capture.records, record =>
+            record.event === 'game.ended' && record.result === 'rejected');
 
         const room = roomManager.getRoom('battle_line', created.room.id);
         const actor = room.gameState.turn === 'logging-host' ? host : guest;
+        actor.emit('GAME_ACTION', ['MALFORMED_ACTION_SENTINEL']);
+        await waitForRecord(capture.records, record =>
+            record.event === 'game.action' && record.reason === 'invalid_payload');
         const accepted = waitFor(actor, 'GAME_STATE_UPDATED');
         actor.emit('GAME_ACTION', {
             type: 'PLAY_CARD',
@@ -753,6 +801,9 @@ it('logs game, chat, completion, and reaction outcomes without submitted data', 
         const chat = waitFor(guest, 'NEW_CHAT_MESSAGE');
         host.emit('CHAT_MESSAGE', 'private chat words');
         await chat;
+        host.emit('CHAT_MESSAGE', '   ');
+        await waitForRecord(capture.records, record =>
+            record.event === 'chat.message' && record.reason === 'invalid_or_empty');
 
         const reaction = waitFor(guest, 'PLAYER_REACTION');
         host.emit('SEND_REACTION', { key: 'REACTION_KEY_SENTINEL' });
@@ -767,11 +818,35 @@ it('logs game, chat, completion, and reaction outcomes without submitted data', 
         host.emit('END_GAME');
         await ended;
         await waitForRecord(capture.records, record => record.event === 'game.ended');
+        actor.emit('GAME_ACTION', { type: 'PLAY_CARD', payload: {} });
+        await waitForRecord(capture.records, record =>
+            record.event === 'game.action' && record.reason === 'game_not_playing');
 
         expect(capture.records).toEqual(expect.arrayContaining([
             expect.objectContaining({
+                event: 'game.started', result: 'rejected', reason: 'not_host',
+            }),
+            expect.objectContaining({
+                event: 'game.started', result: 'rejected',
+                reason: 'incorrect_seated_player_count',
+            }),
+            expect.objectContaining({
+                event: 'game.started', result: 'rejected', reason: 'already_playing',
+            }),
+            expect.objectContaining({
                 event: 'game.started', result: 'success', gameType: 'battle_line',
-                roomId: created.room.id, durationMs: expect.any(Number),
+                roomId: created.room.id, playerCount: 2, durationMs: expect.any(Number),
+            }),
+            expect.objectContaining({
+                event: 'game.restarted', result: 'rejected',
+                reason: 'not_host_or_not_playing',
+            }),
+            expect.objectContaining({
+                event: 'game.ended', result: 'rejected', reason: 'not_host',
+            }),
+            expect.objectContaining({
+                event: 'game.action', result: 'rejected', level: 'debug',
+                actionType: 'unknown', reason: 'invalid_payload',
             }),
             expect.objectContaining({
                 event: 'game.action', result: 'success', actionType: 'PLAY_CARD',
@@ -785,16 +860,22 @@ it('logs game, chat, completion, and reaction outcomes without submitted data', 
                 event: 'game.completed', result: 'success', reason: 'winner_declared',
                 completionSource: 'game_action',
             }),
-            expect.objectContaining({ event: 'game.restarted', result: 'success' }),
+            expect.objectContaining({
+                event: 'game.restarted', result: 'success', playerCount: 2,
+            }),
             expect.objectContaining({
                 event: 'game.ended', result: 'success', reason: 'host_request',
             }),
             expect.objectContaining({
                 event: 'chat.message', result: 'success', characterCount: 18,
             }),
+            expect.objectContaining({
+                event: 'game.action', result: 'rejected', level: 'debug',
+                reason: 'game_not_playing',
+            }),
         ]));
         const rejectedRecord = capture.records.find(record =>
-            record.event === 'game.action' && record.result === 'rejected');
+            record.event === 'game.action' && record.reason === 'rule_rejected');
         expect(rejectedRecord).toEqual({
             level: 'info', playerId: expect.any(String), socketId: expect.any(String),
             event: 'game.action', result: 'rejected', gameType: 'battle_line',
@@ -813,6 +894,7 @@ it('logs game, chat, completion, and reaction outcomes without submitted data', 
             'FORGED_RESOURCES_SENTINEL', 'ACTION_TOKEN_SENTINEL', 'FORGED_STATE_SENTINEL',
             'REJECTED_TOKEN_SENTINEL', 'REJECTED_STATE_SENTINEL', 'WINNER_OBJECT_SENTINEL',
             'private chat words', 'REACTION_KEY_SENTINEL', 'DROPPED_REACTION_SENTINEL',
+            'MALFORMED_ACTION_SENTINEL',
         ]) expect(serialized).not.toContain(sentinel);
     } finally {
         engine.processAction = originalProcessAction;
@@ -895,7 +977,7 @@ describe('H4: malformed GAME_ACTION yields GAME_ERROR without disconnect', () =>
         expect(a.connected).toBe(true);
     });
 
-    it('engine throwing on a malformed payload is trapped, not propagated', async () => {
+    it('rejects a non-object action before the engine and keeps the socket usable', async () => {
         const [a, b] = await Promise.all([connect('pA'), connect('pB')]);
         const createResp = await joinRoom(a, { roomId: null, playerName: 'Alice', gameType: 'battle_line' });
         const roomId = createResp.room.id;
@@ -907,8 +989,7 @@ describe('H4: malformed GAME_ACTION yields GAME_ERROR without disconnect', () =>
             emitAck(a, 'START_GAME', {}),
         ]);
 
-        // Send something the engine will choke on: missing `type` entirely.
-        // The dispatcher path will throw (action.type undefined).
+        // Structurally unusable input is rejected before the engine boundary.
         const errPromise = waitFor(a, 'GAME_ERROR', 2000);
         a.emit('GAME_ACTION', null);
         const err = await errPromise;

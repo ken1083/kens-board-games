@@ -29,8 +29,9 @@ export function validateProductionConfig(env = process.env) {
             throw new Error();
         }
     } catch {
-        throw new Error(
-            'RENDER_EXTERNAL_URL must be a valid https URL or an http loopback URL in production'
+        throw Object.assign(
+            new Error('RENDER_EXTERNAL_URL must be a valid https URL or an http loopback URL in production'),
+            { code: 'INVALID_CONFIGURATION' },
         );
     }
 }

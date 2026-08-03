@@ -290,6 +290,28 @@ describe('RoomPersistence — degraded loads never throw', () => {
             current: 21, limit: 20,
         }));
     });
+
+    it('aggregates malformed member containers instead of logging unsafe fields', () => {
+        fs.writeFileSync(snapshotPath, JSON.stringify({
+            version: 1,
+            rooms: [
+                makeRoom({ id: 'NULL', players: null }),
+                makeRoom({ id: 'MEMB', players: [null] }),
+            ],
+        }), 'utf8');
+
+        const manager = fakeManager();
+        const persistence = new RoomPersistence({ filePath: snapshotPath });
+        persistence.attach(manager);
+
+        expect(() => persistence.load()).not.toThrow();
+        expect(manager.rooms).toHaveLength(0);
+        expect(persistenceLogs.records).toContainEqual(expect.objectContaining({
+            event: 'persistence.loaded', result: 'restored', roomCount: 0, invalidRooms: 2,
+        }));
+        expect(persistenceLogs.records.some(record =>
+            record.event === 'persistence.room_skipped')).toBe(false);
+    });
 });
 
 describe('RoomPersistence — disabled mode & write semantics', () => {

@@ -136,12 +136,16 @@ export class RoomPersistence {
                 });
                 continue;
             }
-            if (!Array.isArray(room.players) || room.players.length > MAX_ROOM_MEMBERS) {
+            if (!Array.isArray(room.players) || room.players.some(player =>
+                !player || typeof player !== 'object' || Array.isArray(player))) {
+                invalidRooms++;
+                continue;
+            }
+            if (room.players.length > MAX_ROOM_MEMBERS) {
                 logger.warn({
                     event: 'persistence.room_skipped', result: 'rejected',
                     gameType: room.gameType, roomId: room.id, reason: 'member_capacity',
-                    current: Array.isArray(room.players) ? room.players.length : 'invalid',
-                    limit: MAX_ROOM_MEMBERS,
+                    current: room.players.length, limit: MAX_ROOM_MEMBERS,
                 });
                 continue;
             }

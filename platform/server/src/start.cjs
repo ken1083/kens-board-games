@@ -24,7 +24,9 @@ if (require.main === module) {
     import('./index.js')
         .then(mod => { runtimeLogger = mod.logger; return mod.start(); })
         .catch(err => {
-            const reason = err?.code === 'ERR_MODULE_NOT_FOUND' ? 'module_not_found' : 'startup_failed';
+            const reason = err?.code === 'ERR_MODULE_NOT_FOUND'
+                ? 'module_not_found'
+                : err?.code === 'INVALID_CONFIGURATION' ? 'invalid_configuration' : 'startup_failed';
             if (runtimeLogger) runtimeLogger.fatal({ event: 'server.fatal', result: 'failed', reason, err });
             else writeBootstrapFatal(err, reason);
             process.exitCode = 1;

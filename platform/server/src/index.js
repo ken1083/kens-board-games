@@ -45,7 +45,7 @@ app.get('*', (req, res) => {
     res.sendFile(path.join(distPath, 'index.html'));
 });
 
-app.use((err, req, res, _next) => {
+function handleRequestError(err, req, res, _next) {
     const statusCode = 500;
     logger.error({
         event: 'http.request_failed', result: 'failed', method: req.method,
@@ -53,7 +53,9 @@ app.use((err, req, res, _next) => {
         durationMs: Math.round(performance.now() - req.startedAt), err,
     });
     if (!res.headersSent) res.status(statusCode).json({ error: 'internal server error' });
-});
+}
+
+app.use(handleRequestError);
 
 const server = http.createServer(app);
 const connectionLimiter = createFixedWindowLimiter({ limit: 30, windowMs: 60_000 });
@@ -213,8 +215,7 @@ async function start(port = process.env.PORT || 3000) {
     if (process.env.NODE_ENV !== 'test') {
         for (const sig of ['SIGINT', 'SIGTERM']) {
             process.once(sig, () => {
-                logger.info({ event: 'server.stop_requested', result: 'success', signal: sig });
-                stop(sig).finally(() => process.exit(0));
+                stopOnSignal(sig).finally(() => process.exit(0));
             });
         }
     }
@@ -227,6 +228,11 @@ async function start(port = process.env.PORT || 3000) {
     });
 
     return server;
+}
+
+async function stopOnSignal(signal) {
+    logger.info({ event: 'server.stop_requested', result: 'success', signal });
+    await stop(signal);
 }
 
 async function stop(signal) {
@@ -267,6 +273,7 @@ if (import.meta.url === pathToFileURL(process.argv[1]).href) {
 }
 
 export {
-    app, server, io, start, stop, roomManager, gameDispatcher,
+    app, server, io, start, stop, stopOnSignal, handleRequestError,
+    roomManager, gameDispatcher,
     logger, counters, operationalMetrics,
 };

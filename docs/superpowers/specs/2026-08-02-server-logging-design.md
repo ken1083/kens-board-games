@@ -918,7 +918,7 @@ Action received outside an active game:
 {"level":"debug","event":"game.action","result":"rejected","gameType":"catan","roomId":"A7K2","playerId":"a63e83f8-61dd-44f3-bd08-753f47b924cb","socketId":"T4zM9v","actionType":"ROLL_DICE","reason":"game_not_playing","durationMs":0}
 ```
 
-Malformed action without a usable type:
+Structurally unusable action input (null, a primitive, or an array):
 
 ```json
 {"level":"debug","event":"game.action","result":"rejected","gameType":"catan","roomId":"A7K2","playerId":"a63e83f8-61dd-44f3-bd08-753f47b924cb","socketId":"T4zM9v","actionType":"unknown","reason":"invalid_payload","durationMs":0}
@@ -930,9 +930,11 @@ Engine exception:
 {"level":"error","event":"game.action","result":"failed","gameType":"catan","roomId":"A7K2","playerId":"a63e83f8-61dd-44f3-bd08-753f47b924cb","socketId":"T4zM9v","actionType":"ROLL_DICE","reason":"engine_exception","durationMs":2,"err":{"type":"TypeError","message":"engine action failed","stack":"TypeError: engine action failed..."}}
 ```
 
-`actionType` is accepted only when it is a string and is length-capped. No
-other part of `actionData`, engine results, emitted system chat, private
-messages, or updated state is logged.
+`actionType` is accepted only when it is a string and is length-capped. A
+legacy engine-valid object without `type` may still be processed and is logged
+as `actionType: "unknown"`; only structurally unusable non-object/array input is
+rejected as `invalid_payload`. No other part of `actionData`, engine results,
+emitted system chat, private messages, or updated state is logged.
 
 #### `game.timeout`
 

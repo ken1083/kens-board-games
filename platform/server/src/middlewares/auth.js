@@ -18,7 +18,10 @@ export function getSessionSecret(env = process.env) {
     if (env.NODE_ENV !== 'production') return DEVELOPMENT_SECRET;
 
     if (typeof env.SESSION_SECRET !== 'string' || env.SESSION_SECRET.length < 32) {
-        throw new Error('SESSION_SECRET must be at least 32 characters in production');
+        throw Object.assign(
+            new Error('SESSION_SECRET must be at least 32 characters in production'),
+            { code: 'INVALID_CONFIGURATION' },
+        );
     }
 
     return env.SESSION_SECRET;

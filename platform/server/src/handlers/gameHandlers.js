@@ -50,7 +50,7 @@ export function registerGameHandlers(ctx, socket, playerId) {
             socket.data.log.info({
                 event: 'game.started', result: 'rejected',
                 gameType: session.gameType, roomId: session.roomId,
-                reason: 'host_required', durationMs: Math.round(performance.now() - startedAt),
+                reason: 'not_host', durationMs: Math.round(performance.now() - startedAt),
             });
             if (callback) callback({ success: false, error: '❌ 只有房主可以开始游戏' });
             return;
@@ -59,7 +59,7 @@ export function registerGameHandlers(ctx, socket, playerId) {
             socket.data.log.info({
                 event: 'game.started', result: 'rejected',
                 gameType: session.gameType, roomId: session.roomId,
-                reason: 'already_started', durationMs: Math.round(performance.now() - startedAt),
+                reason: 'already_playing', durationMs: Math.round(performance.now() - startedAt),
             });
             if (callback) callback({ success: false, error: '❌ 游戏已经在进行中' });
             return;
@@ -71,7 +71,8 @@ export function registerGameHandlers(ctx, socket, playerId) {
             socket.data.log.info({
                 event: 'game.started', result: 'rejected',
                 gameType: session.gameType, roomId: session.roomId,
-                reason: 'seats_incomplete', durationMs: Math.round(performance.now() - startedAt),
+                reason: 'incorrect_seated_player_count',
+                durationMs: Math.round(performance.now() - startedAt),
             });
             if (callback) callback({
                 success: false,
@@ -105,6 +106,7 @@ export function registerGameHandlers(ctx, socket, playerId) {
         socket.data.log.info({
             event: 'game.started', result: 'success',
             gameType: session.gameType, roomId: session.roomId,
+            playerCount: seatedPlayers.length,
             durationMs: Math.round(performance.now() - startedAt),
         });
         if (callback) callback({ success: true });
@@ -113,13 +115,24 @@ export function registerGameHandlers(ctx, socket, playerId) {
     onWithSession(CLIENT_EVENTS.GAME_ACTION, (session, actionData) => {
         const actionType = safeActionType(actionData);
         const startedAt = performance.now();
+        if (!actionData || typeof actionData !== 'object' || Array.isArray(actionData)) {
+            ctx.counters.gameActions.rejected++;
+            socket.data.log.debug({
+                event: 'game.action', result: 'rejected',
+                gameType: session.gameType, roomId: session.roomId, actionType,
+                reason: 'invalid_payload',
+                durationMs: Math.round(performance.now() - startedAt),
+            });
+            socket.emit(SERVER_EVENTS.GAME_ERROR, '❌ 无效的操作请求');
+            return;
+        }
         const room = roomManager.getRoom(session.gameType, session.roomId);
         if (!room || room.status !== 'playing') {
             ctx.counters.gameActions.rejected++;
-            socket.data.log.info({
+            socket.data.log.debug({
                 event: 'game.action', result: 'rejected',
                 gameType: session.gameType, roomId: session.roomId, actionType,
-                reason: room ? 'not_playing' : 'room_not_found',
+                reason: 'game_not_playing',
                 durationMs: Math.round(performance.now() - startedAt),
             });
             return;
@@ -236,13 +249,14 @@ export function registerGameHandlers(ctx, socket, playerId) {
             socket.data.log.info({
                 event: 'game.restarted', result: 'success',
                 gameType: session.gameType, roomId: session.roomId,
+                playerCount: seatedPlayers.length,
                 durationMs: Math.round(performance.now() - startedAt),
             });
         } else {
             socket.data.log.info({
                 event: 'game.restarted', result: 'rejected',
                 gameType: session.gameType, roomId: session.roomId,
-                reason: !room ? 'room_not_found' : room.hostId !== playerId ? 'host_required' : 'not_playing',
+                reason: 'not_host_or_not_playing',
                 durationMs: Math.round(performance.now() - startedAt),
             });
         }
@@ -270,7 +284,7 @@ export function registerGameHandlers(ctx, socket, playerId) {
             socket.data.log.info({
                 event: 'game.ended', result: 'rejected',
                 gameType: session.gameType, roomId: session.roomId,
-                reason: room ? 'host_required' : 'room_not_found',
+                reason: room ? 'not_host' : 'room_not_found',
             });
         }
     }, { silent: true });

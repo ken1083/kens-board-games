@@ -1,7 +1,9 @@
 import { describe, expect, it, vi } from 'vitest';
 import { createHandlerContext, createSocketBinder } from './context.js';
+import { registerDevHandlers } from './devHandlers.js';
 import { createOperationalCounters } from '../utils/operationalMetrics.js';
 import logger from '../utils/logger.js';
+import { CLIENT_EVENTS } from '../../../../shared/events.js';
 
 function fakeSocket(id, records) {
     const handlers = {};
@@ -28,6 +30,25 @@ describe('handler context resource limits', () => {
             expect(ctx.reactionLimiter.allow(`player-${i}`)).toBe(true);
         }
         expect(ctx.reactionLimiter.allow('player-overflow')).toBe(false);
+    });
+});
+
+describe('development handler boundary', () => {
+    it('silently ignores a null seed payload in production', () => {
+        const previous = process.env.NODE_ENV;
+        const records = [];
+        const socket = fakeSocket('socket', records);
+        try {
+            process.env.NODE_ENV = 'production';
+            registerDevHandlers({ counters: createOperationalCounters() }, socket, 'player');
+
+            socket.handlers[CLIENT_EVENTS.DEV_SEED_STATE](null);
+
+            expect(records).toEqual([]);
+        } finally {
+            if (previous === undefined) delete process.env.NODE_ENV;
+            else process.env.NODE_ENV = previous;
+        }
     });
 });
 

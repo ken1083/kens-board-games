@@ -27,6 +27,15 @@ it('returns a safe rejection without logging submitted player identifiers', () =
     }
 });
 
+it('accepts the legacy untyped setup-selection object', () => {
+    const state = engine.initializeGame(mockPlayers2P());
+
+    expect(engine.processAction(state, 'A', {
+        payload: { r: 1, c: 1 },
+    })).toEqual({ success: true });
+    expect(state.setupTempSelection.A).toEqual({ r: 1, c: 1 });
+});
+
 // ─────────────────────────────────────────────────────────────────────────
 // getStateForPlayer — C6 redaction
 // In TH: target visible ONLY to the configurer (player at index (X_idx - 1) mod N).

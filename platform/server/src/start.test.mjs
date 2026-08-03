@@ -1,4 +1,6 @@
 import { createRequire } from 'node:module';
+import { spawnSync } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
 import { expect, it } from 'vitest';
 
 const require = createRequire(import.meta.url);
@@ -17,4 +19,30 @@ it('writes one structured fatal bootstrap record', () => {
         errorCode: 'ERR_MODULE_NOT_FOUND',
         err: { type: 'Error', message: "Cannot find package 'socket.io'" },
     });
+});
+
+it('classifies invalid production configuration before startup', () => {
+    const result = spawnSync(
+        process.execPath,
+        [fileURLToPath(new URL('./start.cjs', import.meta.url))],
+        {
+            encoding: 'utf8',
+            env: {
+                ...process.env,
+                NODE_ENV: 'production',
+                RENDER_EXTERNAL_URL: 'https://example.onrender.com',
+                ROOM_SNAPSHOT_PATH: '',
+                SESSION_SECRET: 'CONFIG_SECRET_SENTINEL',
+            },
+        },
+    );
+    const output = `${result.stdout}${result.stderr}`;
+    const records = output.trim().split('\n').filter(Boolean).map(JSON.parse);
+
+    expect(result.status).not.toBe(0);
+    expect(records).toEqual([expect.objectContaining({
+        event: 'server.fatal', result: 'failed', reason: 'invalid_configuration',
+        err: expect.objectContaining({ type: 'Error' }),
+    })]);
+    expect(output).not.toContain('CONFIG_SECRET_SENTINEL');
 });
