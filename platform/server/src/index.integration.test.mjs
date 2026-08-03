@@ -28,7 +28,9 @@ function captureLogs() {
     const records = [];
     const methods = ['debug', 'info', 'warn', 'error', 'fatal'];
     const spies = methods.map(level => vi.spyOn(logger, level)
-        .mockImplementation(fields => records.push({ level, ...fields })));
+        .mockImplementation(fields => records.push(
+            fields && typeof fields === 'object' ? { level, ...fields } : { level, msg: fields },
+        )));
     const child = vi.spyOn(logger, 'child').mockImplementation(bindings => Object.fromEntries(
         methods.map(level => [level, fields => records.push({ level, ...bindings, ...fields })]),
     ));
@@ -94,6 +96,48 @@ it('logs the completed server lifecycle', async () => {
             await start(0);
             port = server.address().port;
         }
+    }
+});
+
+it('logs each inactivity-swept room without an aggregate summary', async () => {
+    const previousTimeout = process.env.ROOM_OFFLINE_TIMEOUT_MS;
+    const previousInterval = process.env.ROOM_SWEEP_INTERVAL_MS;
+    const capture = captureLogs();
+    try {
+        await stop();
+        process.env.ROOM_OFFLINE_TIMEOUT_MS = '1';
+        process.env.ROOM_SWEEP_INTERVAL_MS = '10';
+        await start(0);
+        port = server.address().port;
+
+        for (const roomId of ['SWP1', 'SWP2']) {
+            roomManager.createRoom(`host-${roomId}`, null, 'Sweep Host', 'battle_line', roomId);
+            roomManager.markPlayerOffline('battle_line', roomId, `host-${roomId}`);
+        }
+        await waitForRecord(capture.records, () =>
+            capture.records.filter(record =>
+                record.event === 'room.destroyed' && record.reason === 'all_members_offline').length === 2);
+
+        expect(capture.records).toEqual(expect.arrayContaining([
+            expect.objectContaining({
+                event: 'room.destroyed', result: 'success', gameType: 'battle_line',
+                roomId: 'SWP1', reason: 'all_members_offline', offlineThresholdMs: 1,
+            }),
+            expect.objectContaining({
+                event: 'room.destroyed', result: 'success', gameType: 'battle_line',
+                roomId: 'SWP2', reason: 'all_members_offline', offlineThresholdMs: 1,
+            }),
+        ]));
+        expect(capture.records.some(record => record.msg?.startsWith('Swept '))).toBe(false);
+    } finally {
+        capture.restore();
+        if (server.listening) await stop();
+        if (previousTimeout === undefined) delete process.env.ROOM_OFFLINE_TIMEOUT_MS;
+        else process.env.ROOM_OFFLINE_TIMEOUT_MS = previousTimeout;
+        if (previousInterval === undefined) delete process.env.ROOM_SWEEP_INTERVAL_MS;
+        else process.env.ROOM_SWEEP_INTERVAL_MS = previousInterval;
+        await start(0);
+        port = server.address().port;
     }
 });
 
@@ -193,17 +237,28 @@ it('closes one of two concurrent handshakes that race past socket capacity', asy
 });
 
 it('throttles the twenty-first join/create request from one session', async () => {
-    const client = await connect('join-spammer');
-    let response;
-    for (let i = 0; i < 21; i++) {
-        response = await emitAck(client, 'JOIN_OR_CREATE_ROOM', {
-            roomId: null, playerName: 'Spam', gameType: 'battle_line',
+    const capture = captureLogs();
+    const droppedBefore = counters.rateLimitDrops.join;
+    try {
+        const client = await connect('join-spammer');
+        let response;
+        for (let i = 0; i < 21; i++) {
+            response = await emitAck(client, 'JOIN_OR_CREATE_ROOM', {
+                roomId: null, playerName: 'Spam', gameType: 'battle_line',
+            });
+        }
+        expect(response).toEqual({
+            success: false,
+            error: '请求过于频繁，请稍后再试',
         });
+        expect(capture.records).toContainEqual(expect.objectContaining({
+            event: 'security.rate_limited', result: 'rejected', scope: 'join_session',
+            limit: 20, windowMs: 60_000,
+        }));
+        expect(counters.rateLimitDrops.join).toBe(droppedBefore + 1);
+    } finally {
+        capture.restore();
     }
-    expect(response).toEqual({
-        success: false,
-        error: '请求过于频繁，请稍后再试',
-    });
 });
 
 it('returns a capacity error instead of creating room 51 for one game', async () => {
@@ -221,6 +276,197 @@ it('returns a capacity error instead of creating room 51 for one game', async ()
         error: '该游戏的房间数量已达到服务器上限，请稍后再试',
     });
     expect([...roomManager.rooms.values()].filter(room => room.gameType === 'battle_line')).toHaveLength(50);
+});
+
+it('logs successful room lifecycle outcomes without display names', async () => {
+    const capture = captureLogs();
+    const succeededBefore = counters.roomActions.success;
+    try {
+        const [alice, bob] = await Promise.all([
+            connect('room-log-alice'), connect('room-log-bob'),
+        ]);
+        const created = await joinRoom(alice, {
+            roomId: null, playerName: 'Alice', gameType: 'battle_line',
+        });
+        const roomId = created.room.id;
+        await joinRoom(bob, { roomId, playerName: 'Bob', gameType: 'battle_line' });
+        await emitAck(bob, 'REJOIN_ROOM', { roomId, gameId: 'battle_line' });
+
+        const renamed = waitFor(alice, 'ROOM_UPDATED');
+        bob.emit('RENAME', 'Bobby');
+        await renamed;
+        await setMaxPlayers(alice, 2);
+        expect(await emitAck(alice, 'TAKE_SEAT', { seatIndex: 0 })).toEqual({ success: true });
+        expect(await emitAck(alice, 'LEAVE_SEAT', {})).toEqual({ success: true });
+
+        const aliceRooms = waitFor(alice, 'ACTIVE_ROOMS_INFO');
+        alice.emit('LEAVE_ROOM', {});
+        await aliceRooms;
+        const bobRooms = waitFor(bob, 'ACTIVE_ROOMS_INFO');
+        bob.emit('LEAVE_ROOM', {});
+        await bobRooms;
+
+        const events = capture.records.filter(record => record.event?.startsWith('room.'));
+        expect(events).toEqual(expect.arrayContaining([
+            expect.objectContaining({ event: 'room.created', result: 'success', creation: 'explicit' }),
+            expect.objectContaining({ event: 'room.joined', result: 'success', joinType: 'new_member' }),
+            expect.objectContaining({ event: 'room.rejoined', result: 'success' }),
+            expect.objectContaining({ event: 'room.renamed', result: 'success' }),
+            expect.objectContaining({
+                event: 'room.settings_changed', result: 'success',
+                changedKeys: ['maxPlayers'], settings: { maxPlayers: 2 },
+            }),
+            expect.objectContaining({ event: 'room.seat_changed', result: 'success', action: 'take' }),
+            expect.objectContaining({ event: 'room.seat_changed', result: 'success', action: 'leave' }),
+            expect.objectContaining({ event: 'room.host_transferred', result: 'success' }),
+            expect.objectContaining({ event: 'room.left', result: 'success' }),
+            expect.objectContaining({ event: 'room.destroyed', result: 'success', reason: 'empty' }),
+        ]));
+        expect(JSON.stringify(events)).not.toContain('Alice');
+        expect(JSON.stringify(events)).not.toContain('Bob');
+        expect(Object.fromEntries([
+            'room.created', 'room.joined', 'room.rejoined', 'room.renamed',
+            'room.settings_changed', 'room.host_transferred', 'room.left', 'room.destroyed',
+        ].map(event => [event, events.filter(record => record.event === event).length])))
+            .toEqual({
+                'room.created': 1,
+                'room.joined': 1,
+                'room.rejoined': 1,
+                'room.renamed': 1,
+                'room.settings_changed': 1,
+                'room.host_transferred': 1,
+                'room.left': 1,
+                'room.destroyed': 1,
+            });
+        expect(events.filter(record => record.event === 'room.seat_changed')).toHaveLength(2);
+        expect(counters.roomActions.success).toBe(succeededBefore + 9);
+    } finally {
+        capture.restore();
+    }
+});
+
+it('logs active-room same-game eviction as joined_other_room', async () => {
+    const capture = captureLogs();
+    try {
+        const client = await connect('active-room-eviction');
+        const created = await joinRoom(client, {
+            roomId: null, playerName: 'Evicted', gameType: 'battle_line',
+        });
+        await emitAck(client, 'TAKE_SEAT', { seatIndex: 0 });
+        roomManager.getRoom('battle_line', created.room.id).status = 'playing';
+
+        await joinRoom(client, {
+            roomId: null, playerName: 'Evicted', gameType: 'battle_line',
+        });
+
+        expect(capture.records).toContainEqual(expect.objectContaining({
+            event: 'room.left', result: 'success', roomId: created.room.id,
+            leaveType: 'joined_other_room',
+        }));
+    } finally {
+        capture.restore();
+    }
+});
+
+it('logs stable reasons for rejected room operations', async () => {
+    const capture = captureLogs();
+    const rejectedBefore = counters.roomActions.rejected;
+    try {
+        const client = await connect('room-rejector');
+        await joinRoom(client, { roomId: 'ABC', playerName: 'Rejected', gameType: 'battle_line' });
+
+        const full = roomManager.createRoom('full-host', null, 'Full Host', 'battle_line', 'FULL');
+        full.players.push(...Array.from({ length: 19 }, (_, i) => ({
+            playerId: `full-${i}`, socketId: null, name: `Full ${i}`, online: false,
+            seated: false, seatIndex: null,
+        })));
+        await joinRoom(client, { roomId: 'FULL', playerName: 'Rejected', gameType: 'battle_line' });
+
+        const playing = roomManager.createRoom('playing-host', null, 'Playing Host', 'battle_line', 'PLAY');
+        playing.status = 'playing';
+        await joinRoom(client, { roomId: 'PLAY', playerName: 'Rejected', gameType: 'battle_line' });
+        await emitAck(client, 'REJOIN_ROOM', { roomId: 'NONE', gameId: 'battle_line' });
+        await emitAck(client, 'REJOIN_ROOM', {
+            roomId: 'BAD\nSECRET', gameId: 'battle_line',
+        });
+
+        for (let i = 0; [...roomManager.rooms.values()].filter(room => room.gameType === 'battle_line').length < 50; i++) {
+            roomManager.createRoom(`capacity-${i}`, null, `Capacity ${i}`, 'battle_line', i.toString(36).padStart(4, '0'));
+        }
+        await joinRoom(client, { roomId: null, playerName: 'Rejected', gameType: 'battle_line' });
+
+        roomManager.rooms.clear();
+        const host = await connect('room-rejection-host');
+        const created = await joinRoom(host, {
+            roomId: null, playerName: 'Host', gameType: 'battle_line',
+        });
+        await joinRoom(client, {
+            roomId: created.room.id, playerName: 'Rejected', gameType: 'battle_line',
+        });
+        client.emit('CHANGE_SETTINGS', { maxPlayers: 2 });
+        await waitForRecord(capture.records, record =>
+            record.event === 'room.settings_changed' && record.result === 'rejected');
+        await emitAck(host, 'TAKE_SEAT', { seatIndex: 0 });
+        await emitAck(client, 'TAKE_SEAT', { seatIndex: 0 });
+
+        expect(capture.records).toEqual(expect.arrayContaining([
+            expect.objectContaining({ event: 'room.created', result: 'rejected', reason: 'room_capacity', current: 50, limit: 50 }),
+            expect.objectContaining({ event: 'room.joined', result: 'rejected', reason: 'member_capacity', current: 20, limit: 20 }),
+            expect.objectContaining({ event: 'room.joined', result: 'rejected', reason: 'invalid_room_id' }),
+            expect.objectContaining({ event: 'room.joined', result: 'rejected', reason: 'game_in_progress' }),
+            expect.objectContaining({ event: 'room.rejoined', result: 'rejected', reason: 'room_or_member_not_found' }),
+            expect.objectContaining({ event: 'room.rejoined', result: 'rejected', reason: 'invalid_payload' }),
+            expect.objectContaining({ event: 'room.settings_changed', result: 'rejected', reason: 'not_applied' }),
+            expect.objectContaining({ event: 'room.seat_changed', result: 'rejected', reason: 'seat_occupied', action: 'take' }),
+        ]));
+        expect(JSON.stringify(capture.records.filter(record => record.event === 'room.rejoined')))
+            .not.toContain('SECRET');
+        expect(counters.roomActions.rejected).toBe(rejectedBefore + 8);
+    } finally {
+        capture.restore();
+    }
+});
+
+it('logs current and stale disconnect effects once', async () => {
+    const capture = captureLogs();
+    try {
+        const oldSocket = await connect('disconnect-player');
+        const created = await joinRoom(oldSocket, {
+            roomId: null, playerName: 'Disconnect Player', gameType: 'battle_line',
+        });
+        const newSocket = await connect('disconnect-player');
+        const oldSocketId = oldSocket.id;
+        const newSocketId = newSocket.id;
+        const takeover = waitFor(oldSocket, 'SESSION_TAKEOVER');
+        await emitAck(newSocket, 'REJOIN_ROOM', {
+            roomId: created.room.id, gameId: 'battle_line',
+        });
+        await takeover;
+
+        oldSocket.disconnect();
+        await waitForRecord(capture.records, record =>
+            record.event === 'socket.disconnected' && record.socketId === oldSocketId);
+        newSocket.disconnect();
+        await waitForRecord(capture.records, record => record.event === 'room.player_offline');
+
+        expect(capture.records).toEqual(expect.arrayContaining([
+            expect.objectContaining({
+                event: 'socket.disconnected', result: 'success',
+                socketId: oldSocketId, sessionState: 'stale', roomEffect: 'none',
+            }),
+            expect.objectContaining({
+                event: 'socket.disconnected', result: 'success',
+                socketId: newSocketId, sessionState: 'current', roomEffect: 'marked_offline',
+            }),
+            expect.objectContaining({
+                event: 'room.player_offline', result: 'success', reason: 'socket_disconnect',
+                socketId: newSocketId,
+            }),
+        ]));
+        expect(capture.records.filter(record => record.event === 'room.player_offline')).toHaveLength(1);
+    } finally {
+        capture.restore();
+    }
 });
 
 it('shares one join/create budget across sockets with the same session', async () => {
@@ -326,6 +572,14 @@ async function waitForClientCount(expected, timeoutMs = 2000) {
     const deadline = Date.now() + timeoutMs;
     while (serverIo.engine.clientsCount !== expected) {
         if (Date.now() >= deadline) throw new Error(`Timed out waiting for ${expected} live sockets`);
+        await new Promise(resolve => setTimeout(resolve, 10));
+    }
+}
+
+async function waitForRecord(records, predicate, timeoutMs = 2000) {
+    const deadline = Date.now() + timeoutMs;
+    while (!records.some(predicate)) {
+        if (Date.now() >= deadline) throw new Error('Timed out waiting for log record');
         await new Promise(resolve => setTimeout(resolve, 10));
     }
 }

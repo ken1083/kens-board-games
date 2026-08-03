@@ -1,7 +1,6 @@
 // ─── 玩家名验证 / 去重辅助 ────────────────────────────────────────────────────
 // 服务端 hardening：客户端可能被绕过，所以服务器必须自行清洗、校验、去重。
 
-import logger from '../utils/logger.js';
 import { MAX_ROOM_MEMBERS, MAX_ROOMS_PER_GAME } from '../resourceLimits.js';
 import { GAME_REGISTRY } from '../../../../shared/game-registry.js';
 
@@ -78,7 +77,6 @@ class RoomManager {
             if (room.gameType === gameType) roomsForGame++;
         }
         if (roomsForGame >= MAX_ROOMS_PER_GAME) {
-            logger.warn(`Rejected room creation: capacity (gameType=${gameType}, current=${roomsForGame}, limit=${MAX_ROOMS_PER_GAME})`);
             return null;
         }
 
@@ -138,9 +136,8 @@ class RoomManager {
         let room = this.rooms.get(roomKey);
 
         if (!room) {
-            logger.info(`[+] 连进未建立的房间 ${roomId} (${gameType})，现已自动开创它。`);
             room = this.createRoom(playerId, socketId, playerName, gameType, roomId);
-            if (!room) return { error: '该游戏的房间数量已达到服务器上限，请稍后再试' };
+            if (!room) return { error: '该游戏的房间数量已达到服务器上限，请稍后再试', code: 'room_capacity' };
             return { room, isNew: true };
         }
 
@@ -154,14 +151,13 @@ class RoomManager {
         }
 
         if (room.players.length >= MAX_ROOM_MEMBERS) {
-            logger.warn(`Rejected room join: capacity (gameType=${gameType}, roomId=${roomId}, current=${room.players.length}, limit=${MAX_ROOM_MEMBERS})`);
-            return { error: '这个房间已满（包括观战者）' };
+            return { error: '这个房间已满（包括观战者）', code: 'member_capacity' };
         }
 
         if (room.status !== 'lobby') {
             // 游戏进行中允许后来者进入观战，但不能入座
             // 简单处理：拒绝加入正在游戏中的房间
-            return { error: '❌ 这个房间的游戏早就开始了，不可硬闯！' };
+            return { error: '❌ 这个房间的游戏早就开始了，不可硬闯！', code: 'game_in_progress' };
         }
 
         // 服务端 hardening：清洗 + 循环去重
@@ -181,7 +177,6 @@ class RoomManager {
             seated: false,      // 新加入默认观战
             seatIndex: null
         });
-        logger.info(`[+] 玩家 ${playerId} 用名字 ${finalName} 加入房间 ${roomId} (${gameType}) 作为观战者`);
         return { room, isNew: false, isRejoin: false };
     }
 
@@ -363,6 +358,7 @@ class RoomManager {
     leaveRoom(gameType, roomId, playerId) {
         const room = this.rooms.get(`${gameType}:${roomId}`);
         if (!room) return null;
+        const previousHostId = room.hostId;
 
         // 游戏进行中、且该玩家已入座（是对局参与者）：不能直接移除——
         // gameState 仍引用其 playerId，移除会让对局永久卡死。改为标记离线
@@ -386,7 +382,10 @@ class RoomManager {
             room.players[0].isHost = true;
         }
 
-        return { destroyed: false, room };
+        const hostTransfer = previousHostId === playerId && room.hostId !== previousHostId
+            ? { previousHostId, playerId: room.hostId }
+            : undefined;
+        return { destroyed: false, room, hostTransfer };
     }
 
     // ─── 座位 / 观战 ─────────────────────────────────────────────────────────
@@ -397,23 +396,23 @@ class RoomManager {
      */
     takeSeat(gameType, roomId, playerId, seatIndex) {
         const room = this.rooms.get(`${gameType}:${roomId}`);
-        if (!room) return { success: false, error: '❌ 房间不存在' };
-        if (room.status !== 'lobby') return { success: false, error: '❌ 游戏已开始，无法入座' };
+        if (!room) return { success: false, code: 'room_not_found', error: '❌ 房间不存在' };
+        if (room.status !== 'lobby') return { success: false, code: 'game_in_progress', error: '❌ 游戏已开始，无法入座' };
 
         const maxSeats = room.settings.maxPlayers;
         if (!Number.isInteger(seatIndex) || seatIndex < 0 || seatIndex >= maxSeats) {
-            return { success: false, error: '❌ 无效的座位' };
+            return { success: false, code: 'invalid_seat', error: '❌ 无效的座位' };
         }
 
         const player = room.players.find(p => p.playerId === playerId);
-        if (!player) return { success: false, error: '❌ 你不在这个房间里' };
+        if (!player) return { success: false, code: 'member_not_found', error: '❌ 你不在这个房间里' };
 
         // 该座位已被占了？
         const occupant = room.players.find(p => p.seated && p.seatIndex === seatIndex);
         if (occupant) {
             // 自己点自己的座位 — no-op 成功
             if (occupant.playerId === playerId) return { success: true, room };
-            return { success: false, error: '❌ 该座位已被占用' };
+            return { success: false, code: 'seat_occupied', error: '❌ 该座位已被占用' };
         }
 
         // 入座 / 换座：直接覆写 seatIndex (原来未入座时 player.seated === false)
@@ -428,12 +427,12 @@ class RoomManager {
      */
     leaveSeat(gameType, roomId, playerId) {
         const room = this.rooms.get(`${gameType}:${roomId}`);
-        if (!room) return { success: false, error: '❌ 房间不存在' };
-        if (room.status !== 'lobby') return { success: false, error: '❌ 游戏已开始，无法离座' };
+        if (!room) return { success: false, code: 'room_not_found', error: '❌ 房间不存在' };
+        if (room.status !== 'lobby') return { success: false, code: 'game_in_progress', error: '❌ 游戏已开始，无法离座' };
 
         const player = room.players.find(p => p.playerId === playerId);
-        if (!player) return { success: false, error: '❌ 你不在这个房间里' };
-        if (!player.seated) return { success: false, error: '❌ 你还没入座' };
+        if (!player) return { success: false, code: 'member_not_found', error: '❌ 你不在这个房间里' };
+        if (!player.seated) return { success: false, code: 'already_unseated', error: '❌ 你还没入座' };
 
         player.seated = false;
         player.seatIndex = null;

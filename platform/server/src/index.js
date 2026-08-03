@@ -191,9 +191,15 @@ async function start(port = process.env.PORT || 3000) {
     sweepIntervalHandle = setInterval(() => {
         const destroyed = roomManager.sweepInactiveRooms(threshold);
         if (destroyed.length > 0) {
-            for (const d of destroyed) ctx.clearTurnTimer(`${d.gameType}:${d.roomId}`);
+            for (const d of destroyed) {
+                ctx.clearTurnTimer(`${d.gameType}:${d.roomId}`);
+                logger.info({
+                    event: 'room.destroyed', result: 'success',
+                    gameType: d.gameType, roomId: d.roomId,
+                    reason: 'all_members_offline', offlineThresholdMs: threshold,
+                });
+            }
             persistence.scheduleSave();   // 快照同步剔除被回收的房间
-            logger.info(`Swept ${destroyed.length} inactive room(s):`, destroyed);
         }
     }, interval);
     // 守护进程定时器：在 Node 单线程退出时不阻塞进程结束（无活跃句柄即可退出）

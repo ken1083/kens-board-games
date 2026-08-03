@@ -49,6 +49,11 @@ export function createHandlerContext({ io, roomManager, gameDispatcher, counters
         const oldSocket = io.sockets.sockets.get(prev.socketId);
         if (oldSocket && oldSocket.connected) {
             oldSocket.emit(SERVER_EVENTS.SESSION_TAKEOVER);
+            currentSocket.data.log.info({
+                event: 'session.takeover', result: 'success',
+                previousSocketId: prev.socketId, socketId: currentSocket.id,
+                gameType: prev.gameType, roomId: prev.roomId,
+            });
         }
     }
 
@@ -183,10 +188,14 @@ export function createSocketBinder(ctx, socket, playerId) {
      */
     const safeOn = (event, handler) => {
         socket.on(event, (...args) => {
+            const startedAt = Date.now();
             try {
                 handler(...args);
             } catch (err) {
-                logger.error(`[${event}] handler threw (playerId=${playerId}):`, err);
+                socket.data.log.error({
+                    event: 'socket.handler_failed', result: 'failed',
+                    clientEvent: event, durationMs: Date.now() - startedAt, err,
+                });
                 const cb = args[args.length - 1];
                 if (typeof cb === 'function') {
                     cb({ success: false, error: '❌ 服务器处理请求时出错' });
@@ -204,6 +213,15 @@ export function createSocketBinder(ctx, socket, playerId) {
         safeOn(event, (payload, callback) => {
             const session = ctx.playerSessions.get(playerId);
             if (!session || session.socketId !== socket.id) {
+                ctx.counters.staleSocketEvents++;
+                if (!socket.data.sessionRejectionLogged) {
+                    socket.data.sessionRejectionLogged = true;
+                    socket.data.log.warn({
+                        event: 'socket.event_rejected', result: 'rejected',
+                        clientEvent: event,
+                        reason: session ? 'stale_socket' : 'missing_session',
+                    });
+                }
                 if (!silent && typeof callback === 'function') {
                     callback({ success: false, error: '❌ 未连接到房间' });
                 }
