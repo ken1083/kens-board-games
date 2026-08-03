@@ -171,7 +171,6 @@ async function start(port = process.env.PORT || 3000) {
     // armTurnTimer 会立即触发一次超时自动操作（掷骰/弃牌等），属预期行为。
     const restored = persistence.load();
     if (restored > 0) {
-        logger.info(`[persistence] 已从快照恢复 ${restored} 个房间`);
         for (const room of roomManager.rooms.values()) {
             if (room.status === 'playing') ctx.armTurnTimer(room);
         }

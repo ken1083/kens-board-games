@@ -1,6 +1,7 @@
 import { describe, it, expect, beforeAll, afterAll, beforeEach, afterEach, vi } from 'vitest';
 import { io as ioc } from 'socket.io-client';
 import { SESSION_COOKIE, getSessionSecret, signSession } from './middlewares/auth.js';
+import { RoomPersistence } from './core/RoomPersistence.js';
 import logger from './utils/logger.js';
 
 vi.mock('./resourceLimits.js', async (importOriginal) => ({
@@ -21,6 +22,7 @@ const {
 process.argv.pop();
 
 let port;
+const startupInfoRecords = [];
 
 function captureLogs() {
     const records = [];
@@ -34,8 +36,16 @@ function captureLogs() {
 }
 
 beforeAll(async () => {
-    await start(0); // 0 = OS-assigned free port
-    port = server.address().port;
+    roomManager.rooms.set('battle_line:REST', { status: 'lobby' });
+    const load = vi.spyOn(RoomPersistence.prototype, 'load').mockReturnValue(1);
+    const info = vi.spyOn(logger, 'info').mockImplementation(fields => startupInfoRecords.push(fields));
+    try {
+        await start(0); // 0 = OS-assigned free port
+        port = server.address().port;
+    } finally {
+        info.mockRestore();
+        load.mockRestore();
+    }
 });
 
 afterAll(async () => {
@@ -85,6 +95,13 @@ it('logs the completed server lifecycle', async () => {
             port = server.address().port;
         }
     }
+});
+
+it('emits only object-first startup success records after restoring rooms', () => {
+    expect(startupInfoRecords).toContainEqual(expect.objectContaining({
+        event: 'server.started', result: 'success',
+    }));
+    expect(startupInfoRecords.every(fields => fields && typeof fields === 'object')).toBe(true);
 });
 
 it('logs an authenticated socket connection', async () => {
