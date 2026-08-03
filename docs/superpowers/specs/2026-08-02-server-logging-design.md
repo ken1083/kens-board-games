@@ -1,7 +1,7 @@
 # Server-Wide Operational Logging Design
 
 **Date:** 2026-08-02
-**Status:** Proposed for final review
+**Status:** Approved
 
 ## Goal
 
@@ -1016,6 +1016,12 @@ No snapshot yet:
 
 ```json
 {"level":"info","event":"persistence.loaded","result":"missing","roomCount":0,"durationMs":1}
+```
+
+Snapshot read failure other than a missing file:
+
+```json
+{"level":"error","event":"persistence.loaded","result":"failed","reason":"read_error","roomCount":0,"durationMs":2,"err":{"type":"EACCES","message":"permission denied","stack":"Error: permission denied..."}}
 ```
 
 Rooms restored:
