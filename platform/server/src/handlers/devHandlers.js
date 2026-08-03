@@ -31,6 +31,9 @@ export function registerDevHandlers(ctx, socket, playerId) {
             ...view.gameState,
             roomId,
         }));
+        socket.data.log.debug({
+            event: 'dev.state_seeded', result: 'success', gameType, roomId,
+        });
         armTurnTimer(room);
     });
 }

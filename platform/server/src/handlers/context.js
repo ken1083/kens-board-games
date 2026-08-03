@@ -135,11 +135,17 @@ export function createHandlerContext({ io, roomManager, gameDispatcher, counters
         const roomKey = `${room.gameType}:${room.id}`;
         roomTimers.delete(roomKey);
         if (!room || room.status !== 'playing' || !room.gameState) return;
+        const startedAt = performance.now();
+        const hadWinner = Boolean(room.gameState.winner);
         let res;
         try {
             res = gameDispatcher.processTimeout(room.gameType, room.gameState, { rng: Math.random });
         } catch (err) {
-            logger.error('turn-timeout engine threw:', err);
+            logger.error({
+                event: 'game.timeout', result: 'failed',
+                gameType: room.gameType, roomId: room.id,
+                reason: 'engine_exception', durationMs: Math.round(performance.now() - startedAt), err,
+            });
             return;
         }
         if (res && Array.isArray(res.chatMessages)) {
@@ -152,6 +158,18 @@ export function createHandlerContext({ io, roomManager, gameDispatcher, counters
             roomId: room.id,
         }));
         armTurnTimer(room);   // re-arm from the fresh turnDeadline (or stop if null)
+        logger.info({
+            event: 'game.timeout', result: 'success',
+            gameType: room.gameType, roomId: room.id,
+            durationMs: Math.round(performance.now() - startedAt),
+        });
+        if (!hadWinner && room.gameState.winner) {
+            logger.info({
+                event: 'game.completed', result: 'success',
+                gameType: room.gameType, roomId: room.id,
+                reason: 'winner_declared', completionSource: 'timeout',
+            });
+        }
     }
 
     return {

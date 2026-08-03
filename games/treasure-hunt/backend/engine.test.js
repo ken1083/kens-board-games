@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeEach } from 'vitest';
+import { describe, it, expect, beforeEach, vi } from 'vitest';
 import engine from './engine.js';
 
 // ─────────────────────────────────────────────────────────────────────────
@@ -13,6 +13,19 @@ const mockPlayers3P = () => [
     { playerId: 'B', name: 'Bob' },
     { playerId: 'C', name: 'Charlie' },
 ];
+
+it('returns a safe rejection without logging submitted player identifiers', () => {
+    const state = engine.initializeGame(mockPlayers2P());
+    const error = vi.spyOn(console, 'error').mockImplementation(() => {});
+    try {
+        expect(engine.processAction(state, 'SUBMITTED_PLAYER_ID_SECRET', {
+            type: 'SETUP_TARGET', payload: { r: 0, c: 0 },
+        })).toEqual({ error: expect.any(String) });
+        expect(error).not.toHaveBeenCalled();
+    } finally {
+        error.mockRestore();
+    }
+});
 
 // ─────────────────────────────────────────────────────────────────────────
 // getStateForPlayer — C6 redaction

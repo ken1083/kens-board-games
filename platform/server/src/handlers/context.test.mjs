@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { createHandlerContext, createSocketBinder } from './context.js';
 import { createOperationalCounters } from '../utils/operationalMetrics.js';
+import logger from '../utils/logger.js';
 
 function fakeSocket(id, records) {
     const handlers = {};
@@ -105,5 +106,76 @@ describe('handler context session outcomes', () => {
             event: 'socket.handler_failed', result: 'failed', clientEvent: 'BROKEN',
             err: expect.any(Error),
         }));
+    });
+});
+
+describe('turn timeout outcomes', () => {
+    it('logs a successful timeout and a winner transition without state', async () => {
+        vi.useFakeTimers();
+        const records = [];
+        const info = vi.spyOn(logger, 'info').mockImplementation(fields => records.push(fields));
+        const room = {
+            id: 'AAAA', gameType: 'catan', status: 'playing', players: [],
+            gameState: { turnDeadline: Date.now(), winner: null, privateState: 'TIMEOUT_STATE_SECRET' },
+        };
+        const ctx = createHandlerContext({
+            io: {}, roomManager: {}, counters: createOperationalCounters(),
+            gameDispatcher: {
+                processTimeout: (_gameType, state) => {
+                    state.winner = { id: 'TIMEOUT_WINNER_SECRET' };
+                    state.turnDeadline = null;
+                    return { success: true };
+                },
+            },
+        });
+
+        try {
+            ctx.armTurnTimer(room);
+            await vi.runAllTimersAsync();
+
+            expect(records).toEqual(expect.arrayContaining([
+                expect.objectContaining({
+                    event: 'game.timeout', result: 'success', gameType: 'catan', roomId: 'AAAA',
+                    durationMs: expect.any(Number),
+                }),
+                expect.objectContaining({
+                    event: 'game.completed', result: 'success', gameType: 'catan', roomId: 'AAAA',
+                    reason: 'winner_declared', completionSource: 'timeout',
+                }),
+            ]));
+            expect(JSON.stringify(records)).not.toContain('TIMEOUT_STATE_SECRET');
+            expect(JSON.stringify(records)).not.toContain('TIMEOUT_WINNER_SECRET');
+        } finally {
+            info.mockRestore();
+            vi.useRealTimers();
+        }
+    });
+
+    it('owns and logs timeout engine exceptions', async () => {
+        vi.useFakeTimers();
+        const records = [];
+        const error = vi.spyOn(logger, 'error').mockImplementation(fields => records.push(fields));
+        const room = {
+            id: 'AAAA', gameType: 'catan', status: 'playing', players: [],
+            gameState: { turnDeadline: Date.now() },
+        };
+        const ctx = createHandlerContext({
+            io: {}, roomManager: {}, counters: createOperationalCounters(),
+            gameDispatcher: { processTimeout: () => { throw new Error('timeout boom'); } },
+        });
+
+        try {
+            ctx.armTurnTimer(room);
+            await vi.runAllTimersAsync();
+
+            expect(records).toContainEqual(expect.objectContaining({
+                event: 'game.timeout', result: 'failed', reason: 'engine_exception',
+                gameType: 'catan', roomId: 'AAAA', err: expect.any(Error),
+                durationMs: expect.any(Number),
+            }));
+        } finally {
+            error.mockRestore();
+            vi.useRealTimers();
+        }
     });
 });

@@ -656,36 +656,167 @@ function setMaxPlayers(hostClient, maxPlayers) {
 }
 
 it('keeps a room in the lobby when engine initialization throws', async () => {
-    const [host, guest] = await Promise.all([
-        connect('start-failure-host'),
-        connect('start-failure-guest'),
-    ]);
-    const created = await joinRoom(host, {
-        roomId: null, playerName: 'Host', gameType: 'battle_line',
-    });
-    await joinRoom(guest, {
-        roomId: created.room.id,
-        playerName: 'Guest', gameType: 'battle_line',
-    });
-    await seatAll([host, guest]);
-
-    const room = roomManager.getRoom('battle_line', created.room.id);
-    const previousState = room.gameState;
+    const capture = captureLogs();
     const originalEngine = gameDispatcher.engines.battle_line;
-    gameDispatcher.engines.battle_line = {
-        ...originalEngine,
-        initializeGame() {
-            throw new Error('synthetic initialization failure');
-        },
-    };
-
     try {
+        const [host, guest] = await Promise.all([
+            connect('start-failure-host'),
+            connect('start-failure-guest'),
+        ]);
+        const created = await joinRoom(host, {
+            roomId: null, playerName: 'Host', gameType: 'battle_line',
+        });
+        await joinRoom(guest, {
+            roomId: created.room.id,
+            playerName: 'Guest', gameType: 'battle_line',
+        });
+        await seatAll([host, guest]);
+
+        const room = roomManager.getRoom('battle_line', created.room.id);
+        const previousState = room.gameState;
+        gameDispatcher.engines.battle_line = {
+            ...originalEngine,
+            initializeGame() {
+                throw new Error('synthetic initialization failure');
+            },
+        };
+
         const response = await emitAck(host, 'START_GAME', {});
         expect(response.success).toBe(false);
         expect(room.status).toBe('lobby');
         expect(room.gameState).toBe(previousState);
+        expect(capture.records).toContainEqual(expect.objectContaining({
+            event: 'game.started', result: 'failed', reason: 'engine_exception',
+            gameType: 'battle_line', roomId: created.room.id,
+            err: expect.any(Error), durationMs: expect.any(Number),
+        }));
+        expect(capture.records.some(record => record.event === 'socket.handler_failed')).toBe(false);
     } finally {
         gameDispatcher.engines.battle_line = originalEngine;
+        capture.restore();
+    }
+});
+
+it('logs game, chat, completion, and reaction outcomes without submitted data', async () => {
+    const capture = captureLogs();
+    const reactionBefore = structuredClone(counters.reactions);
+    const reactionDropsBefore = counters.rateLimitDrops.reaction;
+    const engine = gameDispatcher.engines.battle_line;
+    const originalProcessAction = engine.processAction;
+    try {
+        const [host, guest] = await Promise.all([
+            connect('logging-host'), connect('logging-guest'),
+        ]);
+        const created = await joinRoom(host, {
+            roomId: null, playerName: 'Host', gameType: 'battle_line',
+        });
+        await joinRoom(guest, {
+            roomId: created.room.id, playerName: 'Guest', gameType: 'battle_line',
+        });
+        await seatAll([host, guest]);
+        await Promise.all([
+            waitFor(host, 'GAME_STARTED', 3000),
+            waitFor(guest, 'GAME_STARTED', 3000),
+            emitAck(host, 'START_GAME', {}),
+        ]);
+
+        const room = roomManager.getRoom('battle_line', created.room.id);
+        const actor = room.gameState.turn === 'logging-host' ? host : guest;
+        const accepted = waitFor(actor, 'GAME_STATE_UPDATED');
+        actor.emit('GAME_ACTION', {
+            type: 'PLAY_CARD',
+            payload: {
+                cardIndex: 0, flagIndex: 0,
+                resources: 'FORGED_RESOURCES_SENTINEL',
+                token: 'ACTION_TOKEN_SENTINEL',
+                state: { private: 'FORGED_STATE_SENTINEL' },
+            },
+        });
+        await accepted;
+
+        const rejected = waitFor(actor, 'GAME_ERROR');
+        actor.emit('GAME_ACTION', {
+            type: 'PLAY_CARD',
+            payload: { token: 'REJECTED_TOKEN_SENTINEL', state: 'REJECTED_STATE_SENTINEL' },
+        });
+        await rejected;
+
+        engine.processAction = function (...args) {
+            const result = originalProcessAction.apply(this, args);
+            if (!result?.error) args[0].winner = { secret: 'WINNER_OBJECT_SENTINEL' };
+            return result;
+        };
+        const completed = waitFor(actor, 'GAME_STATE_UPDATED');
+        actor.emit('GAME_ACTION', { type: 'END_TURN', payload: {} });
+        await completed;
+
+        const chat = waitFor(guest, 'NEW_CHAT_MESSAGE');
+        host.emit('CHAT_MESSAGE', 'private chat words');
+        await chat;
+
+        const reaction = waitFor(guest, 'PLAYER_REACTION');
+        host.emit('SEND_REACTION', { key: 'REACTION_KEY_SENTINEL' });
+        await reaction;
+        host.emit('SEND_REACTION', { key: 'DROPPED_REACTION_SENTINEL' });
+        guest.emit('SEND_REACTION', { key: '   ' });
+
+        const restarted = waitFor(guest, 'GAME_STARTED');
+        host.emit('RESTART_GAME');
+        await restarted;
+        const ended = waitFor(guest, 'FORCE_BACK_TO_ROOM');
+        host.emit('END_GAME');
+        await ended;
+        await waitForRecord(capture.records, record => record.event === 'game.ended');
+
+        expect(capture.records).toEqual(expect.arrayContaining([
+            expect.objectContaining({
+                event: 'game.started', result: 'success', gameType: 'battle_line',
+                roomId: created.room.id, durationMs: expect.any(Number),
+            }),
+            expect.objectContaining({
+                event: 'game.action', result: 'success', actionType: 'PLAY_CARD',
+                durationMs: expect.any(Number),
+            }),
+            expect.objectContaining({
+                event: 'game.action', result: 'rejected', actionType: 'PLAY_CARD',
+                reason: 'rule_rejected', durationMs: expect.any(Number),
+            }),
+            expect.objectContaining({
+                event: 'game.completed', result: 'success', reason: 'winner_declared',
+                completionSource: 'game_action',
+            }),
+            expect.objectContaining({ event: 'game.restarted', result: 'success' }),
+            expect.objectContaining({
+                event: 'game.ended', result: 'success', reason: 'host_request',
+            }),
+            expect.objectContaining({
+                event: 'chat.message', result: 'success', characterCount: 18,
+            }),
+        ]));
+        const rejectedRecord = capture.records.find(record =>
+            record.event === 'game.action' && record.result === 'rejected');
+        expect(rejectedRecord).toEqual({
+            level: 'info', playerId: expect.any(String), socketId: expect.any(String),
+            event: 'game.action', result: 'rejected', gameType: 'battle_line',
+            roomId: created.room.id, actionType: 'PLAY_CARD', reason: 'rule_rejected',
+            durationMs: expect.any(Number),
+        });
+        expect(counters.reactions).toEqual({
+            accepted: reactionBefore.accepted + 1,
+            dropped: reactionBefore.dropped + 1,
+            invalid: reactionBefore.invalid + 1,
+        });
+        expect(counters.rateLimitDrops.reaction).toBe(reactionDropsBefore + 1);
+        expect(capture.records.some(record => record.event === 'reaction.sent')).toBe(false);
+        const serialized = JSON.stringify(capture.records);
+        for (const sentinel of [
+            'FORGED_RESOURCES_SENTINEL', 'ACTION_TOKEN_SENTINEL', 'FORGED_STATE_SENTINEL',
+            'REJECTED_TOKEN_SENTINEL', 'REJECTED_STATE_SENTINEL', 'WINNER_OBJECT_SENTINEL',
+            'private chat words', 'REACTION_KEY_SENTINEL', 'DROPPED_REACTION_SENTINEL',
+        ]) expect(serialized).not.toContain(sentinel);
+    } finally {
+        engine.processAction = originalProcessAction;
+        capture.restore();
     }
 });
 
