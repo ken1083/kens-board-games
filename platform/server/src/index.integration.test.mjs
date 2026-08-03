@@ -389,6 +389,13 @@ it('logs stable reasons for rejected room operations', async () => {
         await emitAck(client, 'REJOIN_ROOM', {
             roomId: 'BAD\nSECRET', gameId: 'battle_line',
         });
+        const malformedGameResponse = await emitAck(client, 'REJOIN_ROOM', {
+            roomId: 'NONE', gameId: 'BAD\nGAME_ID_SENTINEL',
+        });
+        expect(malformedGameResponse).toEqual({
+            success: false,
+            error: '❌ 无效的重连请求',
+        });
 
         for (let i = 0; [...roomManager.rooms.values()].filter(room => room.gameType === 'battle_line').length < 50; i++) {
             roomManager.createRoom(`capacity-${i}`, null, `Capacity ${i}`, 'battle_line', i.toString(36).padStart(4, '0'));
@@ -419,9 +426,11 @@ it('logs stable reasons for rejected room operations', async () => {
             expect.objectContaining({ event: 'room.settings_changed', result: 'rejected', reason: 'not_applied' }),
             expect.objectContaining({ event: 'room.seat_changed', result: 'rejected', reason: 'seat_occupied', action: 'take' }),
         ]));
-        expect(JSON.stringify(capture.records.filter(record => record.event === 'room.rejoined')))
-            .not.toContain('SECRET');
-        expect(counters.roomActions.rejected).toBe(rejectedBefore + 8);
+        const rejoinEvents = capture.records.filter(record => record.event === 'room.rejoined');
+        expect(rejoinEvents.filter(record => record.reason === 'invalid_payload')).toHaveLength(2);
+        expect(JSON.stringify(rejoinEvents)).not.toContain('SECRET');
+        expect(JSON.stringify(rejoinEvents)).not.toContain('GAME_ID_SENTINEL');
+        expect(counters.roomActions.rejected).toBe(rejectedBefore + 9);
     } finally {
         capture.restore();
     }

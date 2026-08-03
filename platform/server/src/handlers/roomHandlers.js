@@ -222,7 +222,8 @@ export function registerRoomHandlers(ctx, socket, playerId) {
             return;
         }
         const { roomId, gameId } = payload;
-        if (typeof roomId !== 'string' || typeof gameId !== 'string' || !roomId || !gameId) {
+        if (typeof roomId !== 'string' || typeof gameId !== 'string' || !roomId || !gameId ||
+            !roomManager.gameRegistry.some(game => game.id === gameId)) {
             ctx.counters.roomActions.rejected++;
             socket.data.log.debug({
                 event: 'room.rejoined', result: 'rejected', reason: 'invalid_payload',
