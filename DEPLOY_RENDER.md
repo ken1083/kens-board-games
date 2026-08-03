@@ -20,6 +20,22 @@ Render generates `SESSION_SECRET`; never copy it into the repository. Room
 codes are identifiers, not secrets. `ROOM_SNAPSHOT_PATH` is deliberately
 empty: rooms are lost when the service sleeps, restarts, or deploys.
 
+## Logs And Incident Investigation
+
+- Destination: Render Logs page via process stdout.
+- Retention: 7 days on the Hobby workspace.
+- Default: `LOG_LEVEL=info`; temporarily set `debug`, redeploy, then restore
+  `info`.
+- No application log files exist.
+- Start investigation with `level:error` or `level:fatal`.
+- Narrow by release and `instanceId`, then `playerId`/`gameType`/`roomId`.
+- Compare the nearest `ops.snapshot` for sockets, rooms, memory, event-loop
+  delay, and drops.
+- `persistence.write_failed` without a later `persistence.recovered` means
+  persistence remains unhealthy.
+- Configure a Render workspace log stream with 30-day external retention only
+  after a real incident is discovered too late for the 7-day window.
+
 ## Troubleshooting And Recovery
 
 Read failures in **Service > Logs**. Confirm the Blueprint is using Node
