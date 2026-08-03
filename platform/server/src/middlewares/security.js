@@ -1,3 +1,5 @@
+import { createHash } from 'node:crypto';
+
 const CSP = [
     "default-src 'self'",
     "script-src 'self'",
@@ -39,6 +41,10 @@ export function clientAddress(request) {
     return typeof value === 'string' && value.trim()
         ? value.split(',', 1)[0].trim()
         : request?.socket?.remoteAddress || 'unknown';
+}
+
+export function fingerprintClientAddress(request) {
+    return createHash('sha256').update(clientAddress(request)).digest('hex').slice(0, 12);
 }
 
 export function securityHeaders(_req, res, next) {

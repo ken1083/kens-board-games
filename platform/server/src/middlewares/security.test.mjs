@@ -1,6 +1,6 @@
 import { describe, it, expect, vi } from 'vitest';
 import {
-    isAllowedOrigin, validateProductionConfig, clientAddress, securityHeaders,
+    isAllowedOrigin, validateProductionConfig, clientAddress, fingerprintClientAddress, securityHeaders,
     createFixedWindowLimiter,
 } from './security.js';
 
@@ -68,6 +68,13 @@ describe('transport security', () => {
     it('uses the first forwarded source address', () => {
         expect(clientAddress({ headers: { 'x-forwarded-for': '203.0.113.4, 10.0.0.1' } }))
             .toBe('203.0.113.4');
+    });
+
+    it('fingerprints the normalized address without exposing it', () => {
+        const request = { headers: { 'x-forwarded-for': '203.0.113.9, 10.0.0.1' } };
+        expect(fingerprintClientAddress(request)).toMatch(/^[a-f0-9]{12}$/);
+        expect(fingerprintClientAddress(request)).toBe(fingerprintClientAddress(request));
+        expect(fingerprintClientAddress(request)).not.toContain('203.0.113.9');
     });
 
     it('sets the required browser headers', () => {

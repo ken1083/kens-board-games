@@ -1,5 +1,6 @@
 import { createHmac, randomUUID, timingSafeEqual } from 'node:crypto';
 import logger from '../utils/logger.js';
+import { fingerprintClientAddress } from './security.js';
 
 export const SESSION_COOKIE = 'kb_session';
 
@@ -108,7 +109,10 @@ export function authenticateSocket(secret, allowDevelopmentSession = false) {
             secret,
         );
         if (!playerId) {
-            logger.warn('Rejected socket session');
+            logger.warn({
+                event: 'socket.authentication_rejected', result: 'rejected',
+                reason: 'invalid_session', clientKey: fingerprintClientAddress(socket.request),
+            });
             next(new Error('unauthorized'));
             return;
         }

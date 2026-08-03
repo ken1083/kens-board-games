@@ -56,9 +56,7 @@ class RoomManager {
 
     // Kept as an async no-op so existing callers (server start, tests)
     // continue to work without changes after the ESM migration.
-    async initialize() {
-        logger.info('✅ RoomManager registry loaded');
-    }
+    async initialize() {}
 
     generateRoomId(gameType) {
         const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ0123456789';

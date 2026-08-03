@@ -18,7 +18,7 @@ import { SERVER_EVENTS } from '../../../../shared/events.js';
 import { createFixedWindowLimiter } from '../middlewares/security.js';
 import { MAX_LIVE_SOCKETS } from '../resourceLimits.js';
 
-export function createHandlerContext({ io, roomManager, gameDispatcher, onRoomsMutated = null }) {
+export function createHandlerContext({ io, roomManager, gameDispatcher, counters, onRoomsMutated = null }) {
     // playerSessions: Map { playerId → { gameType, roomId, socketId } }
     // Keyed by stable playerId (not ephemeral socket.id) so refresh /
     // auto-reconnect keep the session intact. socketId is stored so the
@@ -153,6 +153,7 @@ export function createHandlerContext({ io, roomManager, gameDispatcher, onRoomsM
         io,
         roomManager,
         gameDispatcher,
+        counters,
         playerSessions,
         roomTimers,
         reactionLimiter,

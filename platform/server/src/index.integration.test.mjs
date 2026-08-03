@@ -1,6 +1,7 @@
 import { describe, it, expect, beforeAll, afterAll, beforeEach, afterEach, vi } from 'vitest';
 import { io as ioc } from 'socket.io-client';
 import { SESSION_COOKIE, getSessionSecret, signSession } from './middlewares/auth.js';
+import logger from './utils/logger.js';
 
 vi.mock('./resourceLimits.js', async (importOriginal) => ({
     ...await importOriginal(),
@@ -15,11 +16,22 @@ vi.mock('./resourceLimits.js', async (importOriginal) => ({
 // give Vitest a different module record than the CJS `require` the server uses.
 process.argv.push('--enable-development-sessions');
 const {
-    start, stop, server, io: serverIo, roomManager, gameDispatcher,
+    start, stop, server, io: serverIo, roomManager, gameDispatcher, counters,
 } = await import('./index.js');
 process.argv.pop();
 
 let port;
+
+function captureLogs() {
+    const records = [];
+    const methods = ['debug', 'info', 'warn', 'error', 'fatal'];
+    const spies = methods.map(level => vi.spyOn(logger, level)
+        .mockImplementation(fields => records.push({ level, ...fields })));
+    const child = vi.spyOn(logger, 'child').mockImplementation(bindings => Object.fromEntries(
+        methods.map(level => [level, fields => records.push({ level, ...bindings, ...fields })]),
+    ));
+    return { records, restore: () => { child.mockRestore(); spies.forEach(spy => spy.mockRestore()); } };
+}
 
 beforeAll(async () => {
     await start(0); // 0 = OS-assigned free port
@@ -53,12 +65,79 @@ it('reports process health without exposing state', async () => {
     expect(await response.json()).toEqual({ ok: true });
 });
 
-it('rejects a new socket when the server already has eight live sockets', async () => {
-    for (let i = 0; i < 8; i++) await connect(`capacity-${i}`);
+it('logs the completed server lifecycle', async () => {
+    const capture = captureLogs();
+    try {
+        await stop();
+        expect(capture.records).toContainEqual(expect.objectContaining({
+            event: 'server.stopped', result: 'success', durationMs: expect.any(Number),
+        }));
 
-    expect(serverIo.engine.clientsCount).toBe(8);
-    await expect(connect('capacity-overflow')).rejects.toThrow();
-    expect(serverIo.engine.clientsCount).toBe(8);
+        await start(0);
+        port = server.address().port;
+        expect(capture.records).toContainEqual(expect.objectContaining({
+            event: 'server.started', result: 'success', port, durationMs: expect.any(Number),
+        }));
+    } finally {
+        capture.restore();
+        if (!server.listening) {
+            await start(0);
+            port = server.address().port;
+        }
+    }
+});
+
+it('logs an authenticated socket connection', async () => {
+    const capture = captureLogs();
+    const acceptedBefore = counters.connectionsAccepted;
+    try {
+        await connect('pA');
+        expect(capture.records).toContainEqual(expect.objectContaining({
+            event: 'socket.connected', result: 'success', playerId: 'pA',
+            socketId: expect.any(String),
+        }));
+        expect(counters.connectionsAccepted).toBe(acceptedBefore + 1);
+    } finally {
+        capture.restore();
+    }
+});
+
+it('rejects a new socket when the server already has eight live sockets', async () => {
+    const capture = captureLogs();
+    const rejectedBefore = counters.connectionsRejected.capacity;
+    try {
+        for (let i = 0; i < 8; i++) await connect(`capacity-${i}`);
+
+        expect(serverIo.engine.clientsCount).toBe(8);
+        await expect(connect('capacity-overflow')).rejects.toThrow();
+        expect(serverIo.engine.clientsCount).toBe(8);
+        expect(capture.records).toContainEqual(expect.objectContaining({
+            event: 'socket.connection_rejected', result: 'rejected', reason: 'capacity',
+            current: 8, limit: 8,
+        }));
+        expect(counters.connectionsRejected.capacity).toBe(rejectedBefore + 1);
+    } finally {
+        capture.restore();
+    }
+});
+
+it('disconnects and logs a socket that exceeds the event limit', async () => {
+    const capture = captureLogs();
+    const droppedBefore = counters.rateLimitDrops.socketEvent;
+    try {
+        const client = await connect('event-spammer');
+        const disconnected = new Promise(resolve => client.once('disconnect', resolve));
+        for (let i = 0; i < 121; i++) client.emit('UNHANDLED_EVENT');
+        await disconnected;
+
+        expect(capture.records).toContainEqual(expect.objectContaining({
+            event: 'security.rate_limited', result: 'rejected', scope: 'socket_event',
+            effect: 'disconnected',
+        }));
+        expect(counters.rateLimitDrops.socketEvent).toBe(droppedBefore + 1);
+    } finally {
+        capture.restore();
+    }
 });
 
 it('closes one of two concurrent handshakes that race past socket capacity', async () => {

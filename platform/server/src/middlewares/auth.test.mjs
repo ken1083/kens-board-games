@@ -1,4 +1,5 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
+import logger from '../utils/logger.js';
 import {
     SESSION_COOKIE,
     authenticateSocket,
@@ -105,12 +106,24 @@ describe('signed anonymous sessions', () => {
     });
 
     it('rejects a socket without a signed session cookie', () => {
-        const socket = { request: { headers: {} }, data: {} };
+        const socket = {
+            request: { headers: { 'x-forwarded-for': '203.0.113.9, 10.0.0.1' } },
+            data: {},
+        };
         const next = error => { expect(error).toMatchObject({ message: 'unauthorized' }); };
+        const warn = vi.spyOn(logger, 'warn').mockImplementation(() => {});
 
-        authenticateSocket(secret)(socket, next);
+        try {
+            authenticateSocket(secret)(socket, next);
 
-        expect(socket.data.playerId).toBeUndefined();
+            expect(socket.data.playerId).toBeUndefined();
+            expect(warn).toHaveBeenCalledWith(expect.objectContaining({
+                event: 'socket.authentication_rejected', result: 'rejected',
+                reason: 'invalid_session', clientKey: expect.stringMatching(/^[a-f0-9]{12}$/),
+            }));
+        } finally {
+            warn.mockRestore();
+        }
     });
 
     it('accepts a signed development session only when enabled', () => {

@@ -1,26 +1,32 @@
-// CJS bootstrap. The server itself is ESM (see index.js), but ESM static
-// imports are hoisted above any in-file top-level code, so an
-// `uncaughtException` handler in index.js would register too late to surface
-// import-time failures. This file registers the handler first, THEN
-// dynamic-imports the ESM entry — guaranteeing the hint fires on missing
-// dependencies (the common case after a fresh clone without `npm install`).
+let runtimeLogger = null;
 
-process.on('uncaughtException', (err) => {
-    if (err && (err.code === 'MODULE_NOT_FOUND' || err.code === 'ERR_MODULE_NOT_FOUND')) {
-        console.error('\n❌ Missing server dependency: ' + err.message);
-        console.error('   Run `npm install` at the repository root, then retry.\n');
-        process.exit(1);
-    }
-    throw err;
-});
+function writeBootstrapFatal(err, reason, write = value => process.stderr.write(value)) {
+    const record = {
+        time: new Date().toISOString(), level: 'fatal', service: 'onlinegames-server',
+        environment: process.env.NODE_ENV || 'development',
+        release: process.env.RENDER_GIT_COMMIT?.slice(0, 12) || 'local',
+        instanceId: process.env.RENDER_INSTANCE_ID || `local-${process.pid}`,
+        event: 'server.fatal', result: 'failed', reason,
+        errorCode: err?.code,
+        err: { type: err?.name || 'Error', message: err?.message || String(err), stack: err?.stack },
+    };
+    write(`${JSON.stringify(record)}\n`);
+}
 
-import('./index.js')
-    .then((mod) => mod.start())
-    .catch((err) => {
-        if (err && (err.code === 'MODULE_NOT_FOUND' || err.code === 'ERR_MODULE_NOT_FOUND')) {
-            console.error('\n❌ Missing server dependency: ' + err.message);
-            console.error('   Run `npm install` at the repository root, then retry.\n');
-            process.exit(1);
-        }
-        throw err;
+module.exports = { writeBootstrapFatal };
+
+if (require.main === module) {
+    process.on('uncaughtExceptionMonitor', (err, origin) => {
+        const fields = { event: 'server.fatal', result: 'failed', reason: origin, err };
+        if (runtimeLogger) runtimeLogger.fatal(fields);
+        else writeBootstrapFatal(err, origin);
     });
+    import('./index.js')
+        .then(mod => { runtimeLogger = mod.logger; return mod.start(); })
+        .catch(err => {
+            const reason = err?.code === 'ERR_MODULE_NOT_FOUND' ? 'module_not_found' : 'startup_failed';
+            if (runtimeLogger) runtimeLogger.fatal({ event: 'server.fatal', result: 'failed', reason, err });
+            else writeBootstrapFatal(err, reason);
+            process.exitCode = 1;
+        });
+}
