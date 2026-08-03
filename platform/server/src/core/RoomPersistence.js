@@ -84,6 +84,7 @@ export class RoomPersistence {
             raw = fs.readFileSync(this.filePath, 'utf8');
         } catch (err) {
             const missing = err.code === 'ENOENT';
+            if (!missing) this.status = 'failed';
             logger[missing ? 'info' : 'error']({
                 event: 'persistence.loaded', result: missing ? 'missing' : 'failed',
                 ...(!missing && { reason: 'read_error', err: safePersistenceError(err) }), roomCount: 0,

@@ -7,11 +7,16 @@ import { createSocketBinder } from './context.js';
 
 const REACTION_KEY_MAX = 24;         // short token only — not a chat bypass
 const ACTION_TYPE_MAX = 64;
+const ERROR_CODE_MAX = 64;
 
 function safeActionType(actionData) {
     return typeof actionData?.type === 'string' && actionData.type
         ? actionData.type.slice(0, ACTION_TYPE_MAX)
         : 'unknown';
+}
+
+function safeErrorCode(code) {
+    return typeof code === 'string' && code ? code.slice(0, ERROR_CODE_MAX) : null;
 }
 
 // Generic reaction key: a short opaque token the game interprets. Drop control
@@ -150,11 +155,12 @@ export function registerGameHandlers(ctx, socket, playerId) {
                 actionData
             );
             if (res?.error) {
+                const errorCode = safeErrorCode(res.code);
                 ctx.counters.gameActions.rejected++;
                 socket.data.log.info({
                     event: 'game.action', result: 'rejected',
                     gameType: session.gameType, roomId: session.roomId, actionType,
-                    reason: 'rule_rejected', ...(res.code && { errorCode: res.code }),
+                    reason: 'rule_rejected', ...(errorCode && { errorCode }),
                     durationMs: Math.round(performance.now() - startedAt),
                 });
                 socket.emit(SERVER_EVENTS.GAME_ERROR, res.error);

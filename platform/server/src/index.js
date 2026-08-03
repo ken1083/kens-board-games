@@ -164,8 +164,10 @@ io.on('connection', (socket) => {
 // ─────────────────────────────────────────────────────────────────────────
 
 let sweepIntervalHandle = null;
+let shutdownPromise = null;
 
 async function start(port = process.env.PORT || 3000) {
+    shutdownPromise = null;
     const startedAt = performance.now();
     validateProductionConfig(process.env);
     await roomManager.initialize();
@@ -230,12 +232,18 @@ async function start(port = process.env.PORT || 3000) {
     return server;
 }
 
-async function stopOnSignal(signal) {
-    logger.info({ event: 'server.stop_requested', result: 'success', signal });
-    await stop(signal);
+function stopOnSignal(signal) {
+    if (!shutdownPromise) {
+        logger.info({ event: 'server.stop_requested', result: 'success', signal });
+    }
+    return stop(signal);
 }
 
-async function stop(signal) {
+function stop(signal) {
+    return shutdownPromise ||= stopOnce(signal);
+}
+
+async function stopOnce(signal) {
     const startedAt = performance.now();
     operationalMetrics.stop();
     if (sweepIntervalHandle) {

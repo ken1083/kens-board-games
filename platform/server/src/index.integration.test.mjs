@@ -80,15 +80,22 @@ it('reports process health without exposing state', async () => {
 
 it('logs the completed server lifecycle', async () => {
     const capture = captureLogs();
+    const persistenceStop = vi.spyOn(RoomPersistence.prototype, 'stop');
     try {
-        await stopOnSignal('SIGTERM');
-        expect(capture.records).toContainEqual(expect.objectContaining({
+        await Promise.all([
+            stopOnSignal('SIGTERM'),
+            stopOnSignal('SIGINT'),
+        ]);
+        expect(persistenceStop).toHaveBeenCalledOnce();
+        expect(capture.records.filter(record =>
+            record.event === 'server.stop_requested')).toEqual([expect.objectContaining({
             event: 'server.stop_requested', result: 'success', signal: 'SIGTERM',
-        }));
-        expect(capture.records).toContainEqual(expect.objectContaining({
+        })]);
+        expect(capture.records.filter(record =>
+            record.event === 'server.stopped')).toEqual([expect.objectContaining({
             event: 'server.stopped', result: 'success', signal: 'SIGTERM',
             durationMs: expect.any(Number),
-        }));
+        })]);
 
         await start(0);
         port = server.address().port;
@@ -96,6 +103,7 @@ it('logs the completed server lifecycle', async () => {
             event: 'server.started', result: 'success', port, durationMs: expect.any(Number),
         }));
     } finally {
+        persistenceStop.mockRestore();
         capture.restore();
         if (!server.listening) {
             await start(0);
@@ -767,6 +775,16 @@ it('logs game, chat, completion, and reaction outcomes without submitted data', 
 
         const room = roomManager.getRoom('battle_line', created.room.id);
         const actor = room.gameState.turn === 'logging-host' ? host : guest;
+        engine.processAction = function (...args) {
+            const codeCase = args[2]?.payload?.codeCase;
+            if (codeCase === 'object') {
+                return { error: 'invalid', code: { hiddenCards: ['ENGINE_CODE_OBJECT_SENTINEL'] } };
+            }
+            if (codeCase === 'long') {
+                return { error: 'invalid', code: `${'X'.repeat(64)}ENGINE_CODE_TAIL_SENTINEL` };
+            }
+            return originalProcessAction.apply(this, args);
+        };
         actor.emit('GAME_ACTION', ['MALFORMED_ACTION_SENTINEL']);
         await waitForRecord(capture.records, record =>
             record.event === 'game.action' && record.reason === 'invalid_payload');
@@ -785,9 +803,17 @@ it('logs game, chat, completion, and reaction outcomes without submitted data', 
         const rejected = waitFor(actor, 'GAME_ERROR');
         actor.emit('GAME_ACTION', {
             type: 'PLAY_CARD',
-            payload: { token: 'REJECTED_TOKEN_SENTINEL', state: 'REJECTED_STATE_SENTINEL' },
+            payload: {
+                codeCase: 'object', token: 'REJECTED_TOKEN_SENTINEL',
+                state: 'REJECTED_STATE_SENTINEL',
+            },
         });
         await rejected;
+        const longCodeRejected = waitFor(actor, 'GAME_ERROR');
+        actor.emit('GAME_ACTION', {
+            type: 'PLAY_CARD', payload: { codeCase: 'long' },
+        });
+        await longCodeRejected;
 
         engine.processAction = function (...args) {
             const result = originalProcessAction.apply(this, args);
@@ -874,14 +900,16 @@ it('logs game, chat, completion, and reaction outcomes without submitted data', 
                 reason: 'game_not_playing',
             }),
         ]));
-        const rejectedRecord = capture.records.find(record =>
+        const rejectedRecords = capture.records.filter(record =>
             record.event === 'game.action' && record.reason === 'rule_rejected');
+        const rejectedRecord = rejectedRecords[0];
         expect(rejectedRecord).toEqual({
             level: 'info', playerId: expect.any(String), socketId: expect.any(String),
             event: 'game.action', result: 'rejected', gameType: 'battle_line',
             roomId: created.room.id, actionType: 'PLAY_CARD', reason: 'rule_rejected',
             durationMs: expect.any(Number),
         });
+        expect(rejectedRecords[1].errorCode).toBe('X'.repeat(64));
         expect(counters.reactions).toEqual({
             accepted: reactionBefore.accepted + 1,
             dropped: reactionBefore.dropped + 1,
@@ -893,6 +921,7 @@ it('logs game, chat, completion, and reaction outcomes without submitted data', 
         for (const sentinel of [
             'FORGED_RESOURCES_SENTINEL', 'ACTION_TOKEN_SENTINEL', 'FORGED_STATE_SENTINEL',
             'REJECTED_TOKEN_SENTINEL', 'REJECTED_STATE_SENTINEL', 'WINNER_OBJECT_SENTINEL',
+            'ENGINE_CODE_OBJECT_SENTINEL', 'ENGINE_CODE_TAIL_SENTINEL',
             'private chat words', 'REACTION_KEY_SENTINEL', 'DROPPED_REACTION_SENTINEL',
             'MALFORMED_ACTION_SENTINEL',
         ]) expect(serialized).not.toContain(sentinel);

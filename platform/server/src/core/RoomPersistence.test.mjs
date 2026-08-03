@@ -159,11 +159,12 @@ describe('RoomPersistence — degraded loads never throw', () => {
         }));
     });
 
-    it('snapshot read error → 0 restored with a failed outcome', () => {
+    it('snapshot read failure stays failed until the first successful save recovers it', async () => {
         fs.mkdirSync(snapshotPath);
         const p = new RoomPersistence({ filePath: snapshotPath });
         p.attach(fakeManager());
         expect(p.load()).toBe(0);
+        expect(p.status).toBe('failed');
         expect(persistenceLogs.records).toContainEqual(expect.objectContaining({
             level: 'error', event: 'persistence.loaded', result: 'failed',
             reason: 'read_error', roomCount: 0, err: expect.any(Error),
@@ -173,6 +174,13 @@ describe('RoomPersistence — degraded loads never throw', () => {
         expect(err.message).not.toContain(snapshotPath);
         expect(err.stack).not.toContain(snapshotPath);
         expect(err.path).toBeUndefined();
+
+        fs.rmdirSync(snapshotPath);
+        await p.saveNow();
+        await p.saveNow();
+        expect(p.status).toBe('healthy');
+        expect(persistenceLogs.records.filter(record =>
+            record.event === 'persistence.recovered')).toHaveLength(1);
     });
 
     it('corrupt JSON → 0 restored, no throw', () => {
