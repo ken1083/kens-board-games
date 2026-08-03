@@ -1,3 +1,5 @@
+import { createHash } from 'node:crypto';
+
 const CSP = [
     "default-src 'self'",
     "script-src 'self'",
@@ -27,8 +29,9 @@ export function validateProductionConfig(env = process.env) {
             throw new Error();
         }
     } catch {
-        throw new Error(
-            'RENDER_EXTERNAL_URL must be a valid https URL or an http loopback URL in production'
+        throw Object.assign(
+            new Error('RENDER_EXTERNAL_URL must be a valid https URL or an http loopback URL in production'),
+            { code: 'INVALID_CONFIGURATION' },
         );
     }
 }
@@ -39,6 +42,10 @@ export function clientAddress(request) {
     return typeof value === 'string' && value.trim()
         ? value.split(',', 1)[0].trim()
         : request?.socket?.remoteAddress || 'unknown';
+}
+
+export function fingerprintClientAddress(request) {
+    return createHash('sha256').update(clientAddress(request)).digest('hex').slice(0, 12);
 }
 
 export function securityHeaders(_req, res, next) {

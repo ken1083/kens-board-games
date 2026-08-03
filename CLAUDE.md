@@ -236,13 +236,25 @@ Games are never bundled; they're imported on-demand and must use these aliases o
 
 ## Logging
 
-`platform/server/src/utils/logger.js` emits timestamped logs with UTC offset:
+`platform/server/src/utils/logger.js` emits structured JSON to stdout. Pass one
+safe object as the first argument, with no message string:
 
-```
-[2026-05-18 14:30:42 UTC+8] [INFO] message
+```js
+logger.info({
+    event: 'game.action',
+    result: 'success',
+    gameType,
+    roomId,
+    playerId,
+    socketId: socket.id,
+    actionType,
+    durationMs,
+});
 ```
 
-Use `logger.info()`, `logger.warn()`, `logger.error()`, `logger.debug()`.
+Never log a payload, room, state, chat, headers, cookies, names, or credentials.
+Use `LOG_LEVEL=debug` only as temporary incident configuration, then restore
+`LOG_LEVEL=info`.
 
 ## Key Codebase Patterns
 

@@ -18,7 +18,7 @@ import { SERVER_EVENTS } from '../../../../shared/events.js';
 import { createFixedWindowLimiter } from '../middlewares/security.js';
 import { MAX_LIVE_SOCKETS } from '../resourceLimits.js';
 
-export function createHandlerContext({ io, roomManager, gameDispatcher, onRoomsMutated = null }) {
+export function createHandlerContext({ io, roomManager, gameDispatcher, counters, onRoomsMutated = null }) {
     // playerSessions: Map { playerId → { gameType, roomId, socketId } }
     // Keyed by stable playerId (not ephemeral socket.id) so refresh /
     // auto-reconnect keep the session intact. socketId is stored so the
@@ -49,6 +49,11 @@ export function createHandlerContext({ io, roomManager, gameDispatcher, onRoomsM
         const oldSocket = io.sockets.sockets.get(prev.socketId);
         if (oldSocket && oldSocket.connected) {
             oldSocket.emit(SERVER_EVENTS.SESSION_TAKEOVER);
+            currentSocket.data.log.info({
+                event: 'session.takeover', result: 'success',
+                previousSocketId: prev.socketId, socketId: currentSocket.id,
+                gameType: prev.gameType, roomId: prev.roomId,
+            });
         }
     }
 
@@ -130,11 +135,17 @@ export function createHandlerContext({ io, roomManager, gameDispatcher, onRoomsM
         const roomKey = `${room.gameType}:${room.id}`;
         roomTimers.delete(roomKey);
         if (!room || room.status !== 'playing' || !room.gameState) return;
+        const startedAt = performance.now();
+        const hadWinner = Boolean(room.gameState.winner);
         let res;
         try {
             res = gameDispatcher.processTimeout(room.gameType, room.gameState, { rng: Math.random });
         } catch (err) {
-            logger.error('turn-timeout engine threw:', err);
+            logger.error({
+                event: 'game.timeout', result: 'failed',
+                gameType: room.gameType, roomId: room.id,
+                reason: 'engine_exception', durationMs: Math.round(performance.now() - startedAt), err,
+            });
             return;
         }
         if (res && Array.isArray(res.chatMessages)) {
@@ -147,12 +158,25 @@ export function createHandlerContext({ io, roomManager, gameDispatcher, onRoomsM
             roomId: room.id,
         }));
         armTurnTimer(room);   // re-arm from the fresh turnDeadline (or stop if null)
+        logger.info({
+            event: 'game.timeout', result: 'success',
+            gameType: room.gameType, roomId: room.id,
+            durationMs: Math.round(performance.now() - startedAt),
+        });
+        if (!hadWinner && room.gameState.winner) {
+            logger.info({
+                event: 'game.completed', result: 'success',
+                gameType: room.gameType, roomId: room.id,
+                reason: 'winner_declared', completionSource: 'timeout',
+            });
+        }
     }
 
     return {
         io,
         roomManager,
         gameDispatcher,
+        counters,
         playerSessions,
         roomTimers,
         reactionLimiter,
@@ -182,10 +206,14 @@ export function createSocketBinder(ctx, socket, playerId) {
      */
     const safeOn = (event, handler) => {
         socket.on(event, (...args) => {
+            const startedAt = Date.now();
             try {
                 handler(...args);
             } catch (err) {
-                logger.error(`[${event}] handler threw (playerId=${playerId}):`, err);
+                socket.data.log.error({
+                    event: 'socket.handler_failed', result: 'failed',
+                    clientEvent: event, durationMs: Date.now() - startedAt, err,
+                });
                 const cb = args[args.length - 1];
                 if (typeof cb === 'function') {
                     cb({ success: false, error: '❌ 服务器处理请求时出错' });
@@ -203,6 +231,15 @@ export function createSocketBinder(ctx, socket, playerId) {
         safeOn(event, (payload, callback) => {
             const session = ctx.playerSessions.get(playerId);
             if (!session || session.socketId !== socket.id) {
+                ctx.counters.staleSocketEvents++;
+                if (!socket.data.sessionRejectionLogged) {
+                    socket.data.sessionRejectionLogged = true;
+                    socket.data.log.warn({
+                        event: 'socket.event_rejected', result: 'rejected',
+                        clientEvent: event,
+                        reason: session ? 'stale_socket' : 'missing_session',
+                    });
+                }
                 if (!silent && typeof callback === 'function') {
                     callback({ success: false, error: '❌ 未连接到房间' });
                 }

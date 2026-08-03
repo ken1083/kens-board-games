@@ -13,9 +13,10 @@
 //
 // Mutating the live gameState is OK here because the engine reads state
 // fresh on every action; we never bypass the validator.
-import { describe, it, expect, beforeAll, afterAll, beforeEach, afterEach } from 'vitest';
+import { describe, it, expect, beforeAll, afterAll, beforeEach, afterEach, vi } from 'vitest';
 import { io as ioc } from 'socket.io-client';
 import { SESSION_COOKIE, getSessionSecret, signSession } from './middlewares/auth.js';
+import logger from './utils/logger.js';
 
 const { start, stop, server, roomManager } = await import('./index.js');
 
@@ -31,6 +32,15 @@ afterEach(() => {
     }
     liveClients.clear();
 });
+
+function captureLogs() {
+    const records = [];
+    const methods = ['debug', 'info', 'warn', 'error', 'fatal'];
+    const child = vi.spyOn(logger, 'child').mockImplementation(bindings => Object.fromEntries(
+        methods.map(level => [level, fields => records.push({ level, ...bindings, ...fields })]),
+    ));
+    return { records, restore: () => child.mockRestore() };
+}
 
 // ─── socket helpers ──────────────────────────────────────────────────────
 
@@ -498,26 +508,32 @@ describe('Catan wire · hidden-info redaction', () => {
 // ═════════════════════════════════════════════════════════════════════════
 describe('DEV_SEED_STATE · server-side state seeding', () => {
     it('host can replace room.gameState; broadcast reaches all players', async () => {
-        const { clients, roomId } = await startCatan(['p0', 'p1'], ['Alice', 'Bob']);
-        const seeded = {
-            ...stateOf(roomId),
-            phase: 'MAIN_PHASE',
-            currentPlayerIndex: 0,
-            turnFlags: { hasRolled: true, devCardPlayed: false },
-            pendingSetupRoad: null,
-        };
-        seeded.players[0].resources.ORE = 99;   // visible marker
+        const capture = captureLogs();
+        try {
+            const { clients, roomId } = await startCatan(['p0', 'p1'], ['Alice', 'Bob']);
+            const seeded = {
+                ...stateOf(roomId),
+                phase: 'MAIN_PHASE',
+                currentPlayerIndex: 0,
+                turnFlags: { hasRolled: true, devCardPlayed: false },
+                pendingSetupRoad: null,
+                privateLogSentinel: 'DEV_SEED_STATE_SECRET',
+            };
+            seeded.players[0].resources.ORE = 99;   // visible marker
 
-        const bobUpdate = waitFor(clients[1], 'GAME_STATE_UPDATED', 3000);
-        clients[0].emit('DEV_SEED_STATE', { roomId, gameType: 'catan', gameState: seeded });
-        const view = await bobUpdate;
-        // Bob's view of his own opponent (Alice) is redacted — so the ORE 99
-        // should NOT be visible on Alice's slot in Bob's view. But the phase
-        // / currentPlayerIndex transition IS visible, proving the seed landed.
-        expect(view.phase).toBe('MAIN_PHASE');
-        expect(view.currentPlayerIndex).toBe(0);
-        // Server state was actually mutated.
-        expect(stateOf(roomId).players[0].resources.ORE).toBe(99);
+            const bobUpdate = waitFor(clients[1], 'GAME_STATE_UPDATED', 3000);
+            clients[0].emit('DEV_SEED_STATE', { roomId, gameType: 'catan', gameState: seeded });
+            const view = await bobUpdate;
+            expect(view.phase).toBe('MAIN_PHASE');
+            expect(view.currentPlayerIndex).toBe(0);
+            expect(stateOf(roomId).players[0].resources.ORE).toBe(99);
+            expect(capture.records).toContainEqual(expect.objectContaining({
+                event: 'dev.state_seeded', result: 'success', gameType: 'catan', roomId,
+            }));
+            expect(JSON.stringify(capture.records)).not.toContain('DEV_SEED_STATE_SECRET');
+        } finally {
+            capture.restore();
+        }
     });
 
     it('non-host attempts are rejected (state unchanged)', async () => {

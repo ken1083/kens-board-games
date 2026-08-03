@@ -10,6 +10,8 @@ services:
     envVars:
       - key: SESSION_SECRET
         generateValue: true
+      - key: LOG_LEVEL
+        value: info
       - key: ROOM_SNAPSHOT_PATH
         value: ""
       - key: NODE_VERSION

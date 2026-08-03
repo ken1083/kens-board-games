@@ -39,42 +39,6 @@ Not performed / 尚未完成：
   上限移入部署配置。
 - 在固定限制被证明不足前，不实现自动调节上限。
 
-## Priority 1: Structured server-action logging and metrics
-
-## 优先级 1：结构化服务端操作日志与指标
-
-Not performed / 尚未完成：
-
-- Define one structured event schema with timestamp, severity, event name,
-  result, game type, room ID, stable player ID where appropriate, error code,
-  and duration where useful.
-- Cover room creation/join/leave/destruction, game actions, session takeover and
-  disconnect, capacity rejection, persistence failure/recovery, and server
-  start/stop.
-- Redact cookies, signed session tokens, authoritative hidden game state, chat
-  content unless explicitly required, and other secrets or personal data.
-- Log persistence recovery as a state transition (`failed` -> `healthy`) instead
-  of logging every successful debounced snapshot write.
-- Add operational metrics for live sockets, rooms per game, retained members,
-  capacity rejections, rate-limit drops, reaction-limit drops, persistence
-  health, heap usage, RSS, and event-loop delay.
-- Choose log retention, rotation, aggregation, dashboards, and alert thresholds
-  after the production logging destination is selected.
-- Add tests proving required fields and redaction behavior.
-
-- 定义统一的结构化事件格式，包括时间、级别、事件名、结果、游戏类型、房间号、
-  适用时的稳定玩家 ID、错误码，以及有意义时的耗时。
-- 覆盖房间创建、加入、离开、销毁，游戏操作，会话接管与断线，容量拒绝，持久化
-  失败与恢复，以及服务启动与停止。
-- 隐去 Cookie、签名会话令牌、权威隐藏游戏状态、非明确需要的聊天内容，以及其他
-  秘密或个人数据。
-- 将持久化恢复记录为一次状态变化（`failed` -> `healthy`），不要为每次防抖快照
-  写入成功都记录日志。
-- 增加存活 socket、每种游戏房间数、保留成员数、容量拒绝、限流丢弃、reaction
-  限制丢弃、持久化健康、堆内存、RSS 和事件循环延迟等运维指标。
-- 在选定生产日志平台后，再确定保留周期、轮转、聚合、仪表盘和告警阈值。
-- 增加测试，验证必需字段和敏感数据过滤行为。
-
 ## Priority 1: Make hidden-state projection default-deny
 
 ## 优先级 1：将隐藏状态投影视为默认拒绝

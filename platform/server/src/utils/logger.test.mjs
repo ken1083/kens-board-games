@@ -1,82 +1,85 @@
-import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+import { Writable } from 'node:stream';
+import { describe, expect, it } from 'vitest';
+import { createLogger } from './logger.js';
 
-const { default: logger } = await import('./logger.js');
+function capture(env = {}) {
+    const chunks = [];
+    const destination = new Writable({
+        write(chunk, _encoding, done) {
+            chunks.push(chunk.toString());
+            done();
+        },
+    });
+    const logger = createLogger({ env, destination });
+    const records = () => chunks.join('').trim().split('\n').filter(Boolean).map(JSON.parse);
+    return { logger, records };
+}
 
-describe('logger — formatTimestamp', () => {
-    it('matches "YYYY-MM-DD HH:MM:SS UTC±N" pattern', () => {
-        const out = logger.formatTimestamp();
-        expect(out).toMatch(/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2} UTC[+\-]\d{1,2}(:\d{2})?$/);
+describe('structured logger', () => {
+    it('emits required Render context with string levels and ISO UTC time', () => {
+        const { logger, records } = capture({
+            NODE_ENV: 'production',
+            RENDER_GIT_COMMIT: '83815e6a1b2c9999',
+            RENDER_INSTANCE_ID: 'srv-instance',
+        });
+        logger.info({ event: 'game.action', result: 'success', roomId: 'A7K2' });
+
+        expect(records()).toEqual([expect.objectContaining({
+            level: 'info',
+            service: 'onlinegames-server',
+            environment: 'production',
+            release: '83815e6a1b2c',
+            instanceId: 'srv-instance',
+            event: 'game.action',
+            result: 'success',
+            roomId: 'A7K2',
+        })]);
+        expect(new Date(records()[0].time).toISOString()).toBe(records()[0].time);
     });
 
-    it('honors a passed-in Date instance', () => {
-        // Use a fixed UTC moment; the rendered time-of-day depends on host TZ,
-        // but the structure should still match.
-        const d = new Date('2026-05-17T12:30:45Z');
-        const out = logger.formatTimestamp(d);
-        expect(out).toMatch(/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2} UTC[+\-]\d{1,2}(:\d{2})?$/);
+    it('uses local context fallbacks', () => {
+        const { logger, records } = capture();
+        logger.info({ event: 'server.start', result: 'success' });
+
+        expect(records()[0]).toMatchObject({
+            environment: 'development',
+            release: 'local',
+            instanceId: `local-${process.pid}`,
+        });
     });
 
-    it("the UTC offset in the timestamp matches the host's timezone offset", () => {
-        const d = new Date();
-        const expectedMin = -d.getTimezoneOffset();
-        const expectedSign = expectedMin >= 0 ? '+' : '-';
-        const absMin = Math.abs(expectedMin);
-        const expectedH = Math.floor(absMin / 60);
-        const expectedM = absMin % 60;
-        const expectedTz = expectedM === 0
-            ? `UTC${expectedSign}${expectedH}`
-            : `UTC${expectedSign}${expectedH}:${String(expectedM).padStart(2, '0')}`;
-        const out = logger.formatTimestamp(d);
-        expect(out.endsWith(' ' + expectedTz)).toBe(true);
-    });
-});
+    it('defaults production to info and honors a valid LOG_LEVEL', () => {
+        const production = capture({ NODE_ENV: 'production' });
+        production.logger.debug({ event: 'hidden.debug', result: 'success' });
+        expect(production.records()).toEqual([]);
 
-describe('logger — per-level dispatch', () => {
-    let logSpy, warnSpy, errorSpy;
-
-    beforeEach(() => {
-        logSpy = vi.spyOn(console, 'log').mockImplementation(() => {});
-        warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {});
-        errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
+        const incident = capture({ NODE_ENV: 'production', LOG_LEVEL: 'debug' });
+        incident.logger.debug({ event: 'visible.debug', result: 'success' });
+        expect(incident.records()[0].event).toBe('visible.debug');
     });
 
-    afterEach(() => {
-        logSpy.mockRestore();
-        warnSpy.mockRestore();
-        errorSpy.mockRestore();
-    });
+    it('redacts forbidden fields and serializes Error under err', () => {
+        const { logger, records } = capture({ NODE_ENV: 'test' });
+        logger.error({
+            event: 'test.redaction',
+            result: 'failed',
+            playerId: 'safe-player',
+            headers: { cookie: 'kb_session=secret' },
+            payload: { token: 'secret' },
+            gameState: { hiddenCards: ['x'] },
+            chatText: 'private words',
+            err: new TypeError('safe internal failure'),
+        });
 
-    it('logger.info routes to console.log', () => {
-        logger.info('hello');
-        expect(logSpy).toHaveBeenCalledOnce();
-        expect(warnSpy).not.toHaveBeenCalled();
-        expect(errorSpy).not.toHaveBeenCalled();
-        const arg = logSpy.mock.calls[0][0];
-        expect(arg).toContain('[INFO]');
-        expect(arg).toContain('hello');
-    });
-
-    it('logger.warn routes to console.warn', () => {
-        logger.warn('careful');
-        expect(warnSpy).toHaveBeenCalledOnce();
-        expect(logSpy).not.toHaveBeenCalled();
-        expect(errorSpy).not.toHaveBeenCalled();
-        const arg = warnSpy.mock.calls[0][0];
-        expect(arg).toContain('[WARN]');
-    });
-
-    it('logger.error routes to console.error', () => {
-        logger.error('boom');
-        expect(errorSpy).toHaveBeenCalledOnce();
-        expect(logSpy).not.toHaveBeenCalled();
-        expect(warnSpy).not.toHaveBeenCalled();
-        const arg = errorSpy.mock.calls[0][0];
-        expect(arg).toContain('[ERROR]');
-    });
-
-    it('passes an optional data argument through to the console.* call', () => {
-        const data = { foo: 'bar' };
-        logger.info('with data', data);
-        expect(logSpy).toHaveBeenCalledWith(expect.stringContaining('with data'), data);
+        expect(records()[0]).toMatchObject({
+            headers: '[REDACTED]',
+            payload: '[REDACTED]',
+            gameState: '[REDACTED]',
+            chatText: '[REDACTED]',
+            err: { type: 'TypeError', message: 'safe internal failure' },
+        });
+        expect(JSON.stringify(records()[0])).not.toContain('kb_session');
+        expect(JSON.stringify(records()[0])).not.toContain('hiddenCards');
+        expect(records()[0].err.stack).toContain('TypeError');
     });
 });

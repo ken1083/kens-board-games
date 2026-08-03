@@ -18,7 +18,7 @@ const snapshotPath = path.join(
 );
 process.env.ROOM_SNAPSHOT_PATH = snapshotPath;
 
-const { start, stop, server, roomManager } = await import('./index.js');
+const { start, stop, server, roomManager, counters } = await import('./index.js');
 
 afterAll(() => {
     fs.rmSync(path.dirname(snapshotPath), { recursive: true, force: true });
@@ -73,5 +73,19 @@ describe('persistence wiring: rooms survive a stop/start cycle', () => {
         } finally {
             await stop();
         }
+    });
+
+    it('counts a failed final snapshot write through the shared counters object', async () => {
+        const snapshotDir = path.dirname(snapshotPath);
+        const before = counters.persistenceWriteFailures;
+        fs.rmSync(snapshotDir, { recursive: true, force: true });
+        fs.writeFileSync(snapshotDir, 'not a directory', 'utf8');
+
+        await start(0);
+        await stop();
+
+        expect(counters.persistenceWriteFailures).toBe(before + 1);
+        fs.rmSync(snapshotDir);
+        fs.mkdirSync(snapshotDir);
     });
 });

@@ -2,14 +2,23 @@
 // 用假的 roomManager（{ rooms: Map, gameRegistry }）+ 临时目录里的快照文件，
 // 不触碰真实的 platform/server/data/。
 
-import { describe, it, expect, beforeEach, afterEach } from 'vitest';
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import fs from 'fs';
 import os from 'os';
 import path from 'path';
 import { RoomPersistence } from './RoomPersistence.js';
+import logger from '../utils/logger.js';
 
 let tmpDir;
 let snapshotPath;
+let persistenceLogs;
+
+function capturePersistenceLogs() {
+    const records = [];
+    const spies = ['info', 'warn', 'error'].map(level =>
+        vi.spyOn(logger, level).mockImplementation(fields => records.push({ level, ...fields })));
+    return { records, restore: () => spies.forEach(spy => spy.mockRestore()) };
+}
 
 const fakeManager = () => ({
     rooms: new Map(),
@@ -31,11 +40,13 @@ const makeRoom = (over = {}) => ({
 });
 
 beforeEach(() => {
+    persistenceLogs = capturePersistenceLogs();
     tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'room-persist-'));
     snapshotPath = path.join(tmpDir, 'rooms.snapshot.json');
 });
 
 afterEach(() => {
+    persistenceLogs.restore();
     fs.rmSync(tmpDir, { recursive: true, force: true });
 });
 
@@ -53,6 +64,10 @@ describe('RoomPersistence — save/load round-trip', () => {
         const restored = p2.load();
 
         expect(restored).toBe(1);
+        expect(persistenceLogs.records).toContainEqual(expect.objectContaining({
+            event: 'persistence.loaded', result: 'restored', roomCount: 1,
+            roomsByGame: { battle_line: 1 }, invalidRooms: 0,
+        }));
         const room = m2.rooms.get('battle_line:AAAA');
         expect(room.status).toBe('playing');
         expect(room.gameState).toEqual({ phase: 'MAIN', secretDeck: ['A', 'B'], turn: 'p1' });
@@ -139,6 +154,33 @@ describe('RoomPersistence — degraded loads never throw', () => {
         const p = new RoomPersistence({ filePath: snapshotPath });
         p.attach(fakeManager());
         expect(p.load()).toBe(0);
+        expect(persistenceLogs.records).toContainEqual(expect.objectContaining({
+            event: 'persistence.loaded', result: 'missing', roomCount: 0,
+        }));
+    });
+
+    it('snapshot read failure stays failed until the first successful save recovers it', async () => {
+        fs.mkdirSync(snapshotPath);
+        const p = new RoomPersistence({ filePath: snapshotPath });
+        p.attach(fakeManager());
+        expect(p.load()).toBe(0);
+        expect(p.status).toBe('failed');
+        expect(persistenceLogs.records).toContainEqual(expect.objectContaining({
+            level: 'error', event: 'persistence.loaded', result: 'failed',
+            reason: 'read_error', roomCount: 0, err: expect.any(Error),
+        }));
+        const { err } = persistenceLogs.records.find(record =>
+            record.event === 'persistence.loaded' && record.result === 'failed');
+        expect(err.message).not.toContain(snapshotPath);
+        expect(err.stack).not.toContain(snapshotPath);
+        expect(err.path).toBeUndefined();
+
+        fs.rmdirSync(snapshotPath);
+        await p.saveNow();
+        await p.saveNow();
+        expect(p.status).toBe('healthy');
+        expect(persistenceLogs.records.filter(record =>
+            record.event === 'persistence.recovered')).toHaveLength(1);
     });
 
     it('corrupt JSON → 0 restored, no throw', () => {
@@ -146,6 +188,10 @@ describe('RoomPersistence — degraded loads never throw', () => {
         const p = new RoomPersistence({ filePath: snapshotPath });
         p.attach(fakeManager());
         expect(p.load()).toBe(0);
+        expect(persistenceLogs.records).toContainEqual(expect.objectContaining({
+            level: 'warn', event: 'persistence.loaded', result: 'rejected',
+            reason: 'invalid_json', roomCount: 0, err: expect.any(Error),
+        }));
     });
 
     it('version mismatch → snapshot ignored entirely', () => {
@@ -153,12 +199,17 @@ describe('RoomPersistence — degraded loads never throw', () => {
         const p = new RoomPersistence({ filePath: snapshotPath });
         p.attach(fakeManager());
         expect(p.load()).toBe(0);
+        expect(persistenceLogs.records).toContainEqual(expect.objectContaining({
+            level: 'warn', event: 'persistence.loaded', result: 'rejected',
+            reason: 'unsupported_snapshot', expectedVersion: 1, roomCount: 0,
+        }));
     });
 
     it('rooms with unknown gameType are skipped, known ones still restore', async () => {
         const m1 = fakeManager();
         m1.rooms.set('battle_line:AAAA', makeRoom());
         m1.rooms.set('ghost_game:CCCC', makeRoom({ id: 'CCCC', gameType: 'ghost_game' }));
+        m1.rooms.set('unsafe:room', makeRoom({ id: 'bad\nroom', gameType: 'bad\ngame' }));
         const p1 = new RoomPersistence({ filePath: snapshotPath });
         p1.attach(m1);
         await p1.saveNow();
@@ -168,6 +219,15 @@ describe('RoomPersistence — degraded loads never throw', () => {
         p2.attach(m2);
         expect(p2.load()).toBe(1);
         expect(m2.rooms.has('ghost_game:CCCC')).toBe(false);
+        expect(persistenceLogs.records).toContainEqual(expect.objectContaining({
+            level: 'warn', event: 'persistence.room_skipped', result: 'rejected',
+            gameType: 'ghost_game', roomId: 'CCCC', reason: 'unknown_game_type',
+        }));
+        expect(persistenceLogs.records).toContainEqual(expect.objectContaining({
+            event: 'persistence.loaded', result: 'restored', roomCount: 1, invalidRooms: 1,
+        }));
+        expect(JSON.stringify(persistenceLogs.records)).not.toContain('bad\\nroom');
+        expect(JSON.stringify(persistenceLogs.records)).not.toContain('bad\\ngame');
     });
 
     it('restores at most 50 rooms for each game', () => {
@@ -183,6 +243,11 @@ describe('RoomPersistence — degraded loads never throw', () => {
         expect(persistence.load()).toBe(50);
         expect(manager.rooms).toHaveLength(50);
         expect(manager.rooms.has('battle_line:0050')).toBe(false);
+        expect(persistenceLogs.records).toContainEqual(expect.objectContaining({
+            event: 'persistence.room_skipped', result: 'rejected',
+            gameType: 'battle_line', roomId: '0050', reason: 'room_capacity',
+            current: 50, limit: 50,
+        }));
     });
 
     it('counts rooms already in memory against the restore limit', () => {
@@ -227,6 +292,33 @@ describe('RoomPersistence — degraded loads never throw', () => {
 
         expect(persistence.load()).toBe(0);
         expect(manager.rooms.has('battle_line:AAAA')).toBe(false);
+        expect(persistenceLogs.records).toContainEqual(expect.objectContaining({
+            event: 'persistence.room_skipped', result: 'rejected',
+            gameType: 'battle_line', roomId: 'AAAA', reason: 'member_capacity',
+            current: 21, limit: 20,
+        }));
+    });
+
+    it('aggregates malformed member containers instead of logging unsafe fields', () => {
+        fs.writeFileSync(snapshotPath, JSON.stringify({
+            version: 1,
+            rooms: [
+                makeRoom({ id: 'NULL', players: null }),
+                makeRoom({ id: 'MEMB', players: [null] }),
+            ],
+        }), 'utf8');
+
+        const manager = fakeManager();
+        const persistence = new RoomPersistence({ filePath: snapshotPath });
+        persistence.attach(manager);
+
+        expect(() => persistence.load()).not.toThrow();
+        expect(manager.rooms).toHaveLength(0);
+        expect(persistenceLogs.records).toContainEqual(expect.objectContaining({
+            event: 'persistence.loaded', result: 'restored', roomCount: 0, invalidRooms: 2,
+        }));
+        expect(persistenceLogs.records.some(record =>
+            record.event === 'persistence.room_skipped')).toBe(false);
     });
 });
 
@@ -241,6 +333,10 @@ describe('RoomPersistence — disabled mode & write semantics', () => {
         await p.stop();
         expect(fs.existsSync(snapshotPath)).toBe(false);
         expect(p.load()).toBe(0);
+        expect(p.status).toBe('disabled');
+        expect(persistenceLogs.records).toContainEqual(expect.objectContaining({
+            event: 'persistence.configured', result: 'disabled', reason: 'empty_snapshot_path',
+        }));
     });
 
     it('scheduleSave debounces: many calls within the window → one write', async () => {
@@ -253,6 +349,8 @@ describe('RoomPersistence — disabled mode & write semantics', () => {
         await new Promise(r => setTimeout(r, 120));
         expect(fs.existsSync(snapshotPath)).toBe(true);
         expect(fs.existsSync(`${snapshotPath}.tmp`)).toBe(false);   // 原子写完成后无残留
+        expect(persistenceLogs.records.some(record =>
+            ['persistence.write_failed', 'persistence.recovered'].includes(record.event))).toBe(false);
     });
 
     it('stop() flushes a pending debounced save', async () => {
@@ -272,15 +370,54 @@ describe('RoomPersistence — disabled mode & write semantics', () => {
 
         const m = fakeManager();
         m.rooms.set('battle_line:AAAA', makeRoom());
-        const p = new RoomPersistence({ filePath: blockedSnapshot });
+        const onWriteFailure = vi.fn();
+        const p = new RoomPersistence({ filePath: blockedSnapshot, onWriteFailure });
         p.attach(m);
 
         await expect(p.saveNow()).rejects.toThrow();
+        expect(p.status).toBe('failed');
+        expect(persistenceLogs.records.filter(record =>
+            record.event === 'persistence.write_failed')).toHaveLength(1);
+        expect(onWriteFailure).toHaveBeenCalledOnce();
+
+        await expect(p.saveNow()).rejects.toThrow();
+        expect(persistenceLogs.records.filter(record =>
+            record.event === 'persistence.write_failed')).toHaveLength(1);
+        expect(onWriteFailure).toHaveBeenCalledTimes(2);
 
         fs.rmSync(blockedDir);
         fs.mkdirSync(blockedDir);
 
         await expect(p.saveNow()).resolves.toBeUndefined();
+        expect(p.status).toBe('healthy');
+        expect(persistenceLogs.records.filter(record =>
+            record.event === 'persistence.recovered')).toHaveLength(1);
         expect(fs.existsSync(blockedSnapshot)).toBe(true);
+    });
+
+    it('stop logs a distinct final-write failure and leaves failed status', async () => {
+        const blockedDir = path.join(tmpDir, 'blocked');
+        fs.writeFileSync(blockedDir, 'not a directory', 'utf8');
+        const onWriteFailure = vi.fn();
+        const p = new RoomPersistence({
+            filePath: path.join(blockedDir, 'rooms.snapshot.json'), onWriteFailure,
+        });
+        p.attach(fakeManager());
+
+        await expect(p.stop()).resolves.toBeUndefined();
+
+        expect(p.status).toBe('failed');
+        expect(onWriteFailure).toHaveBeenCalledOnce();
+        expect(persistenceLogs.records.filter(record =>
+            record.event === 'persistence.shutdown_write_failed')).toHaveLength(1);
+        expect(persistenceLogs.records).toContainEqual(expect.objectContaining({
+            level: 'error', event: 'persistence.shutdown_write_failed', result: 'failed',
+            reason: 'final_snapshot_write', err: expect.any(Error),
+        }));
+        const { err } = persistenceLogs.records.find(record =>
+            record.event === 'persistence.shutdown_write_failed');
+        expect(err.message).not.toContain(blockedDir);
+        expect(err.stack).not.toContain(blockedDir);
+        expect(err.path).toBeUndefined();
     });
 });

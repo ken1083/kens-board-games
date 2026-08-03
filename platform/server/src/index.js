@@ -12,13 +12,14 @@ import roomManager from './core/RoomManager.js';
 import gameDispatcher from './core/GameDispatcher.js';
 import { RoomPersistence, resolveSnapshotPath } from './core/RoomPersistence.js';
 import logger from './utils/logger.js';
+import { createOperationalCounters, createOperationalMetrics } from './utils/operationalMetrics.js';
 import { SERVER_EVENTS } from '../../../shared/events.js';
 import { createHandlerContext } from './handlers/context.js';
 import { registerRoomHandlers } from './handlers/roomHandlers.js';
 import { registerGameHandlers } from './handlers/gameHandlers.js';
 import { registerDevHandlers } from './handlers/devHandlers.js';
 import { authenticateSocket, createDevelopmentSessionHandler, createSessionHandler, developmentSessionsEnabled, getSessionSecret } from './middlewares/auth.js';
-import { clientAddress, createFixedWindowLimiter, isAllowedOrigin, securityHeaders, validateProductionConfig } from './middlewares/security.js';
+import { clientAddress, createFixedWindowLimiter, fingerprintClientAddress, isAllowedOrigin, securityHeaders, validateProductionConfig } from './middlewares/security.js';
 import { MAX_LIVE_SOCKETS } from './resourceLimits.js';
 
 const __filename = fileURLToPath(import.meta.url);
@@ -28,6 +29,7 @@ const app = express();
 const sessionSecret = getSessionSecret(process.env);
 const secureCookies = process.env.RENDER_EXTERNAL_URL?.startsWith('https://') === true;
 
+app.use((req, _res, next) => { req.startedAt = performance.now(); next(); });
 app.use(securityHeaders);
 app.get('/api/session', createSessionHandler(sessionSecret, secureCookies));
 app.get('/healthz', (_req, res) => res.json({ ok: true }));
@@ -43,8 +45,21 @@ app.get('*', (req, res) => {
     res.sendFile(path.join(distPath, 'index.html'));
 });
 
+function handleRequestError(err, req, res, _next) {
+    const statusCode = 500;
+    logger.error({
+        event: 'http.request_failed', result: 'failed', method: req.method,
+        path: req.path, statusCode,
+        durationMs: Math.round(performance.now() - req.startedAt), err,
+    });
+    if (!res.headersSent) res.status(statusCode).json({ error: 'internal server error' });
+}
+
+app.use(handleRequestError);
+
 const server = http.createServer(app);
 const connectionLimiter = createFixedWindowLimiter({ limit: 30, windowMs: 60_000 });
+const counters = createOperationalCounters();
 
 const io = new Server(server, {
     maxHttpBufferSize: 16 * 1024,
@@ -54,16 +69,30 @@ const io = new Server(server, {
     },
     allowRequest: (req, done) => {
         const address = clientAddress(req);
+        const clientKey = fingerprintClientAddress(req);
         if (!isAllowedOrigin(req.headers.origin, process.env)) {
-            logger.warn(`Rejected socket connection: origin (address=${address})`);
+            counters.connectionsRejected.origin++;
+            logger.warn({
+                event: 'socket.connection_rejected', result: 'rejected',
+                reason: 'origin', clientKey,
+            });
             return done('forbidden origin', false);
         }
         if (io.engine.clientsCount >= MAX_LIVE_SOCKETS) {
-            logger.warn(`Rejected socket connection: capacity (current=${io.engine.clientsCount}, limit=${MAX_LIVE_SOCKETS}, address=${address})`);
+            counters.connectionsRejected.capacity++;
+            logger.warn({
+                event: 'socket.connection_rejected', result: 'rejected',
+                reason: 'capacity', clientKey,
+                current: io.engine.clientsCount, limit: MAX_LIVE_SOCKETS,
+            });
             return done('server capacity reached', false);
         }
         if (process.env.NODE_ENV === 'production' && !connectionLimiter.allow(address)) {
-            logger.warn(`Rejected socket connection: rate limit (address=${address})`);
+            counters.connectionsRejected.rateLimit++;
+            logger.warn({
+                event: 'socket.connection_rejected', result: 'rejected',
+                reason: 'connection_rate_limit', clientKey, limit: 30, windowMs: 60_000,
+            });
             return done('too many connections', false);
         }
         return done(null, true);
@@ -72,7 +101,11 @@ const io = new Server(server, {
 
 io.engine.on('connection', (rawSocket) => {
     if (io.engine.clientsCount <= MAX_LIVE_SOCKETS) return;
-    logger.warn(`Closed socket connection: capacity overflow (current=${io.engine.clientsCount}, limit=${MAX_LIVE_SOCKETS})`);
+    counters.connectionsRejected.capacity++;
+    logger.warn({
+        event: 'socket.connection_rejected', result: 'rejected', reason: 'capacity_overflow',
+        current: io.engine.clientsCount, limit: MAX_LIVE_SOCKETS,
+    });
     rawSocket.close();
 });
 
@@ -80,7 +113,10 @@ io.use(authenticateSocket(sessionSecret, developmentSessions));
 
 // Room snapshot persistence — server restarts no longer kill running games.
 // Disabled under NODE_ENV=test unless ROOM_SNAPSHOT_PATH is set explicitly.
-const persistence = new RoomPersistence({ filePath: resolveSnapshotPath() });
+const persistence = new RoomPersistence({
+    filePath: resolveSnapshotPath(),
+    onWriteFailure: () => { counters.persistenceWriteFailures++; },
+});
 persistence.attach(roomManager);
 
 // Shared per-server state (playerSessions, turn timers) + broadcast helpers.
@@ -88,20 +124,32 @@ persistence.attach(roomManager);
 // context; see handlers/context.js for the safeOn / onWithSession wrappers.
 // onRoomsMutated: every state-changing broadcast schedules a debounced snapshot.
 const ctx = createHandlerContext({
-    io, roomManager, gameDispatcher,
+    io, roomManager, gameDispatcher, counters,
     onRoomsMutated: () => persistence.scheduleSave(),
+});
+const operationalMetrics = createOperationalMetrics({
+    io, roomManager, ctx, persistence, counters, logger,
 });
 
 io.on('connection', (socket) => {
     const { playerId } = socket.data;
+    socket.data.log = logger.child({ playerId, socketId: socket.id });
     const packetLimiter = createFixedWindowLimiter({ limit: 120, windowMs: 10_000 });
     socket.use((_, next) => {
         if (packetLimiter.allow('socket')) return next();
-        logger.warn(`Disconnected socket: event rate limit (address=${clientAddress(socket.request)})`);
+        counters.rateLimitDrops.socketEvent++;
+        socket.data.log.warn({
+            event: 'security.rate_limited', result: 'rejected', scope: 'socket_event',
+            limit: 120, windowMs: 10_000, effect: 'disconnected',
+        });
         socket.disconnect(true);
     });
-    logger.info('Player connected:', playerId);
     const playerRooms = roomManager.findRoomsByPlayerId(playerId);
+    counters.connectionsAccepted++;
+    socket.data.log.info({
+        event: 'socket.connected', result: 'success',
+        activeRoomCount: playerRooms.length, liveSockets: io.engine.clientsCount,
+    });
     socket.emit(SERVER_EVENTS.ACTIVE_ROOMS_INFO, playerRooms.map(r => ctx.viewRoomForPlayer(r, playerId)));
 
     registerRoomHandlers(ctx, socket, playerId);
@@ -116,8 +164,11 @@ io.on('connection', (socket) => {
 // ─────────────────────────────────────────────────────────────────────────
 
 let sweepIntervalHandle = null;
+let shutdownPromise = null;
 
 async function start(port = process.env.PORT || 3000) {
+    shutdownPromise = null;
+    const startedAt = performance.now();
     validateProductionConfig(process.env);
     await roomManager.initialize();
     await gameDispatcher.initialize();
@@ -127,7 +178,6 @@ async function start(port = process.env.PORT || 3000) {
     // armTurnTimer 会立即触发一次超时自动操作（掷骰/弃牌等），属预期行为。
     const restored = persistence.load();
     if (restored > 0) {
-        logger.info(`[persistence] 已从快照恢复 ${restored} 个房间`);
         for (const room of roomManager.rooms.values()) {
             if (room.status === 'playing') ctx.armTurnTimer(room);
         }
@@ -135,10 +185,10 @@ async function start(port = process.env.PORT || 3000) {
 
     await new Promise((resolve) => {
         server.listen(port, () => {
-            logger.info(`Server Board Engines are FULLY LOADED on port ${server.address().port}`);
             resolve();
         });
     });
+    operationalMetrics.start();
 
     // H5: 周期性扫描，销毁所有玩家都长时间离线的房间。
     // 默认阈值 24h、扫描间隔 1h — 友好对待长会话（朋友局开几个小时是正常）。
@@ -148,9 +198,15 @@ async function start(port = process.env.PORT || 3000) {
     sweepIntervalHandle = setInterval(() => {
         const destroyed = roomManager.sweepInactiveRooms(threshold);
         if (destroyed.length > 0) {
-            for (const d of destroyed) ctx.clearTurnTimer(`${d.gameType}:${d.roomId}`);
+            for (const d of destroyed) {
+                ctx.clearTurnTimer(`${d.gameType}:${d.roomId}`);
+                logger.info({
+                    event: 'room.destroyed', result: 'success',
+                    gameType: d.gameType, roomId: d.roomId,
+                    reason: 'all_members_offline', offlineThresholdMs: threshold,
+                });
+            }
             persistence.scheduleSave();   // 快照同步剔除被回收的房间
-            logger.info(`Swept ${destroyed.length} inactive room(s):`, destroyed);
         }
     }, interval);
     // 守护进程定时器：在 Node 单线程退出时不阻塞进程结束（无活跃句柄即可退出）
@@ -161,16 +217,35 @@ async function start(port = process.env.PORT || 3000) {
     if (process.env.NODE_ENV !== 'test') {
         for (const sig of ['SIGINT', 'SIGTERM']) {
             process.once(sig, () => {
-                logger.info(`收到 ${sig}，正在落盘并关闭…`);
-                stop().finally(() => process.exit(0));
+                stopOnSignal(sig).finally(() => process.exit(0));
             });
         }
     }
 
+    logger.info({
+        event: 'server.started', result: 'success', port: server.address().port,
+        games: Object.keys(gameDispatcher.engines).length,
+        persistence: persistence.status, logLevel: logger.level,
+        durationMs: Math.round(performance.now() - startedAt),
+    });
+
     return server;
 }
 
-async function stop() {
+function stopOnSignal(signal) {
+    if (!shutdownPromise) {
+        logger.info({ event: 'server.stop_requested', result: 'success', signal });
+    }
+    return stop(signal);
+}
+
+function stop(signal) {
+    return shutdownPromise ||= stopOnce(signal);
+}
+
+async function stopOnce(signal) {
+    const startedAt = performance.now();
+    operationalMetrics.stop();
     if (sweepIntervalHandle) {
         clearInterval(sweepIntervalHandle);
         sweepIntervalHandle = null;
@@ -188,6 +263,12 @@ async function stop() {
         if (!server.listening) return resolve();
         server.close(() => resolve());
     });
+    logger.info({
+        event: 'server.stopped', result: 'success', signal,
+        persistence: persistence.status,
+        durationMs: Math.round(performance.now() - startedAt),
+    });
+    logger.flush?.();
 }
 
 // 仅在直接 `node index.js` 启动时自启；被 require/import (测试) 时不自启。
@@ -199,4 +280,8 @@ if (import.meta.url === pathToFileURL(process.argv[1]).href) {
     start();
 }
 
-export { app, server, io, start, stop, roomManager, gameDispatcher };
+export {
+    app, server, io, start, stop, stopOnSignal, handleRequestError,
+    roomManager, gameDispatcher,
+    logger, counters, operationalMetrics,
+};

@@ -144,6 +144,21 @@ describe('RoomManager — createRoom', () => {
 // joinRoom
 // ═══════════════════════════════════════════════════════════════════════════
 describe('RoomManager — joinRoom', () => {
+    it('returns stable internal codes for rejected joins', () => {
+        const room = roomManager.createRoom('host', 's1', 'Host', 'battle_line', 'AAAA');
+        room.players.push(...Array.from({ length: 19 }, (_, i) => ({
+            playerId: `p${i}`, socketId: null, name: `P${i}`, online: false,
+            seated: false, seatIndex: null,
+        })));
+        expect(roomManager.joinRoom('AAAA', 'overflow', 's2', 'Overflow', 'battle_line'))
+            .toMatchObject({ code: 'member_capacity', error: expect.any(String) });
+
+        room.players.pop();
+        room.status = 'playing';
+        expect(roomManager.joinRoom('AAAA', 'late', 's3', 'Late', 'battle_line'))
+            .toMatchObject({ code: 'game_in_progress', error: expect.any(String) });
+    });
+
     it('lets a second player join a lobby room as spectator', () => {
         roomManager.createRoom('p1', 's1', 'Alice', 'battle_line', 'AAAA');
         const result = roomManager.joinRoom('AAAA', 'p2', 's2', 'Bob', 'battle_line');
@@ -474,6 +489,16 @@ describe('RoomManager — updateSettings (C2 whitelist validation)', () => {
 // leaveRoom
 // ═══════════════════════════════════════════════════════════════════════════
 describe('RoomManager — leaveRoom', () => {
+    it('reports host transfer metadata', () => {
+        roomManager.createRoom('host', 's1', 'Host', 'battle_line', 'AAAA');
+        roomManager.joinRoom('AAAA', 'next', 's2', 'Next', 'battle_line');
+
+        expect(roomManager.leaveRoom('battle_line', 'AAAA', 'host')).toMatchObject({
+            destroyed: false,
+            hostTransfer: { previousHostId: 'host', playerId: 'next' },
+        });
+    });
+
     it('destroys an empty room when last player leaves', () => {
         roomManager.createRoom('p1', 's1', 'Alice', 'battle_line', 'AAAA');
         const result = roomManager.leaveRoom('battle_line', 'AAAA', 'p1');
@@ -718,6 +743,32 @@ describe('RoomManager — findRoomsByPlayerId', () => {
 // takeSeat / leaveSeat (seat/spectator system)
 // ═══════════════════════════════════════════════════════════════════════════
 describe('RoomManager — takeSeat / leaveSeat', () => {
+    it('returns stable internal codes for rejected seat changes', () => {
+        expect(roomManager.takeSeat('battle_line', 'NONE', 'host', 0))
+            .toMatchObject({ success: false, code: 'room_not_found' });
+        expect(roomManager.leaveSeat('battle_line', 'NONE', 'host'))
+            .toMatchObject({ success: false, code: 'room_not_found' });
+
+        const room = roomManager.createRoom('host', 's1', 'Host', 'battle_line', 'AAAA');
+        expect(roomManager.takeSeat('battle_line', 'AAAA', 'host', 99))
+            .toMatchObject({ success: false, code: 'invalid_seat' });
+        expect(roomManager.takeSeat('battle_line', 'AAAA', 'missing', 0))
+            .toMatchObject({ success: false, code: 'member_not_found' });
+        expect(roomManager.leaveSeat('battle_line', 'AAAA', 'host'))
+            .toMatchObject({ success: false, code: 'already_unseated' });
+
+        roomManager.joinRoom('AAAA', 'guest', 's2', 'Guest', 'battle_line');
+        roomManager.takeSeat('battle_line', 'AAAA', 'host', 0);
+        expect(roomManager.takeSeat('battle_line', 'AAAA', 'guest', 0))
+            .toMatchObject({ success: false, code: 'seat_occupied' });
+
+        room.status = 'playing';
+        expect(roomManager.takeSeat('battle_line', 'AAAA', 'guest', 1))
+            .toMatchObject({ success: false, code: 'game_in_progress' });
+        expect(roomManager.leaveSeat('battle_line', 'AAAA', 'host'))
+            .toMatchObject({ success: false, code: 'game_in_progress' });
+    });
+
     beforeEach(() => {
         roomManager.createRoom('p1', 's1', 'Alice', 'marrakech', 'MK00');
         roomManager.joinRoom('MK00', 'p2', 's2', 'Bob', 'marrakech');

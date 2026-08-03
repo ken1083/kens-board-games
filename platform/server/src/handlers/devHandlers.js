@@ -19,8 +19,9 @@ export function registerDevHandlers(ctx, socket, playerId) {
     //   • Caller must be host of the room.
     //   • Room must be in 'playing' status (so room.gameState already exists
     //     and the broadcast path makes sense).
-    safeOn(CLIENT_EVENTS.DEV_SEED_STATE, ({ roomId, gameType, gameState } = {}) => {
+    safeOn(CLIENT_EVENTS.DEV_SEED_STATE, (payload) => {
         if (process.env.NODE_ENV === 'production') return;
+        const { roomId, gameType, gameState } = payload || {};
         if (!roomId || !gameType || !gameState) return;
         const room = roomManager.getRoom(gameType, roomId);
         if (!room || room.status !== 'playing') return;
@@ -31,6 +32,9 @@ export function registerDevHandlers(ctx, socket, playerId) {
             ...view.gameState,
             roomId,
         }));
+        socket.data.log.debug({
+            event: 'dev.state_seeded', result: 'success', gameType, roomId,
+        });
         armTurnTimer(room);
     });
 }

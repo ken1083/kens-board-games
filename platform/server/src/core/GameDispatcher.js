@@ -23,6 +23,8 @@ export class GameDispatcher {
     }
     
     async initialize() {
+        const startedAt = performance.now();
+        const gameTypes = [];
         for (const game of GAME_REGISTRY) {
             if (!game.enabled) continue;
             if (!game.backend?.enginePath) {
@@ -33,8 +35,12 @@ export class GameDispatcher {
             const engineModule = await import(pathToFileURL(fullPath).href);
             const engine = engineModule.default || engineModule;
             this.engines[game.id] = engine;
-            logger.info(`✅ 已加载游戏引擎: ${game.id}`);
+            gameTypes.push(game.id);
         }
+        logger.info({
+            event: 'game_engines.loaded', result: 'success', count: gameTypes.length,
+            gameTypes, durationMs: Math.round(performance.now() - startedAt),
+        });
     }
 
     // ═══════════════════════════════════════════════════════════════════════════════════

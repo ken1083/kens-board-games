@@ -25,12 +25,20 @@ import path from 'path';
 import { fileURLToPath } from 'url';
 import logger from '../utils/logger.js';
 import { MAX_ROOM_MEMBERS, MAX_ROOMS_PER_GAME } from '../resourceLimits.js';
+import { isValidRoomId } from '../../../../shared/validators.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
 // 快照格式版本。引擎的 gameState 结构发生不兼容变化时手动 +1，
 // 旧快照会被整体忽略（宁可丢局，不可让引擎读到旧结构后崩溃）。
 const SNAPSHOT_VERSION = 1;
+
+function safePersistenceError(err) {
+    const safe = new Error(err?.code || err?.name || 'persistence_error');
+    safe.name = err?.name || 'Error';
+    if (err?.code) safe.code = err.code;
+    return safe;
+}
 
 export function resolveSnapshotPath() {
     if (process.env.ROOM_SNAPSHOT_PATH !== undefined) {
@@ -46,13 +54,18 @@ export class RoomPersistence {
      * @param {string|null} opts.filePath   null = 禁用（所有方法变 no-op）
      * @param {number} [opts.debounceMs]    防抖窗口
      */
-    constructor({ filePath, debounceMs = 1000 } = {}) {
+    constructor({ filePath, debounceMs = 1000, onWriteFailure = () => {} } = {}) {
         this.filePath = filePath || null;
         this.debounceMs = debounceMs;
         this.enabled = !!this.filePath;
+        this.status = this.enabled ? 'healthy' : 'disabled';
+        this.onWriteFailure = onWriteFailure;
         this.roomManager = null;
         this._timer = null;
         this._writeChain = Promise.resolve();   // 串行化写入，防止两次 save 交错
+        logger.info(this.enabled
+            ? { event: 'persistence.configured', result: 'success', storage: 'filesystem', debounceMs }
+            : { event: 'persistence.configured', result: 'disabled', reason: 'empty_snapshot_path' });
     }
 
     attach(roomManager) {
@@ -65,26 +78,44 @@ export class RoomPersistence {
      */
     load() {
         if (!this.enabled || !this.roomManager) return 0;
+        const startedAt = performance.now();
         let raw;
         try {
             raw = fs.readFileSync(this.filePath, 'utf8');
-        } catch {
-            return 0;   // 还没有快照（首次启动）
+        } catch (err) {
+            const missing = err.code === 'ENOENT';
+            if (!missing) this.status = 'failed';
+            logger[missing ? 'info' : 'error']({
+                event: 'persistence.loaded', result: missing ? 'missing' : 'failed',
+                ...(!missing && { reason: 'read_error', err: safePersistenceError(err) }), roomCount: 0,
+                durationMs: Math.round(performance.now() - startedAt),
+            });
+            return 0;
         }
         let data;
         try {
             data = JSON.parse(raw);
         } catch (err) {
-            logger.warn(`[persistence] 快照损坏（JSON 解析失败），空启动: ${err.message}`);
+            logger.warn({
+                event: 'persistence.loaded', result: 'rejected', reason: 'invalid_json',
+                roomCount: 0, durationMs: Math.round(performance.now() - startedAt),
+                err: safePersistenceError(err),
+            });
             return 0;
         }
         if (!data || data.version !== SNAPSHOT_VERSION || !Array.isArray(data.rooms)) {
-            logger.warn('[persistence] 快照版本不匹配，空启动');
+            logger.warn({
+                event: 'persistence.loaded', result: 'rejected', reason: 'unsupported_snapshot',
+                expectedVersion: SNAPSHOT_VERSION, roomCount: 0,
+                durationMs: Math.round(performance.now() - startedAt),
+            });
             return 0;
         }
 
         const now = Date.now();
         let restored = 0;
+        let invalidRooms = 0;
+        const roomsByGame = {};
         const restoredRoomsByGame = new Map();
         for (const room of this.roomManager.rooms.values()) {
             restoredRoomsByGame.set(
@@ -93,19 +124,39 @@ export class RoomPersistence {
             );
         }
         for (const room of data.rooms) {
-            if (!room || typeof room.id !== 'string' || typeof room.gameType !== 'string') continue;
-            // 注册表里已不存在的游戏（被禁用/删除）→ 跳过，避免后续引擎查找崩溃。
-            if (!this.roomManager.gameRegistry.find(g => g.id === room.gameType)) {
-                logger.warn(`[persistence] 跳过房间 ${room.gameType}:${room.id} — 未知 gameType`);
+            if (!room || typeof room.id !== 'string' || !isValidRoomId(room.id) ||
+                typeof room.gameType !== 'string' || !/^[a-z0-9_-]{1,64}$/.test(room.gameType)) {
+                invalidRooms++;
                 continue;
             }
-            if (!Array.isArray(room.players) || room.players.length > MAX_ROOM_MEMBERS) {
-                logger.warn(`[persistence] Skipped room ${room.gameType}:${room.id}: member capacity (current=${Array.isArray(room.players) ? room.players.length : 'invalid'}, limit=${MAX_ROOM_MEMBERS})`);
+            // 注册表里已不存在的游戏（被禁用/删除）→ 跳过，避免后续引擎查找崩溃。
+            if (!this.roomManager.gameRegistry.find(g => g.id === room.gameType)) {
+                logger.warn({
+                    event: 'persistence.room_skipped', result: 'rejected',
+                    gameType: room.gameType, roomId: room.id, reason: 'unknown_game_type',
+                });
+                continue;
+            }
+            if (!Array.isArray(room.players) || room.players.some(player =>
+                !player || typeof player !== 'object' || Array.isArray(player))) {
+                invalidRooms++;
+                continue;
+            }
+            if (room.players.length > MAX_ROOM_MEMBERS) {
+                logger.warn({
+                    event: 'persistence.room_skipped', result: 'rejected',
+                    gameType: room.gameType, roomId: room.id, reason: 'member_capacity',
+                    current: room.players.length, limit: MAX_ROOM_MEMBERS,
+                });
                 continue;
             }
             const restoredForGame = restoredRoomsByGame.get(room.gameType) || 0;
             if (restoredForGame >= MAX_ROOMS_PER_GAME) {
-                logger.warn(`[persistence] Skipped room ${room.gameType}:${room.id}: room capacity (current=${restoredForGame}, limit=${MAX_ROOMS_PER_GAME})`);
+                logger.warn({
+                    event: 'persistence.room_skipped', result: 'rejected',
+                    gameType: room.gameType, roomId: room.id, reason: 'room_capacity',
+                    current: restoredForGame, limit: MAX_ROOMS_PER_GAME,
+                });
                 continue;
             }
             // createdAt 是历史事实，原样保留；老快照（无该字段）回填为 now，
@@ -123,8 +174,14 @@ export class RoomPersistence {
             }
             this.roomManager.rooms.set(`${room.gameType}:${room.id}`, room);
             restoredRoomsByGame.set(room.gameType, restoredForGame + 1);
+            roomsByGame[room.gameType] = (roomsByGame[room.gameType] || 0) + 1;
             restored++;
         }
+        logger.info({
+            event: 'persistence.loaded', result: 'restored', roomCount: restored,
+            roomsByGame, invalidRooms,
+            durationMs: Math.round(performance.now() - startedAt),
+        });
         return restored;
     }
 
@@ -134,14 +191,15 @@ export class RoomPersistence {
         if (this._timer) return;   // 已有待写任务
         this._timer = setTimeout(() => {
             this._timer = null;
-            this.saveNow().catch(err => logger.error('[persistence] 保存失败:', err));
+            this.saveNow().catch(() => {});
         }, this.debounceMs);
         if (this._timer.unref) this._timer.unref();   // 不阻塞进程退出
     }
 
     /** 立即落盘（原子写：tmp + rename）。多次并发调用按序串行执行。 */
-    saveNow() {
-        if (!this.enabled || !this.roomManager) return Promise.resolve();
+    async saveNow({ shutdown = false } = {}) {
+        if (!this.enabled || !this.roomManager) return;
+        const startedAt = performance.now();
         const write = this._writeChain.then(async () => {
             const payload = JSON.stringify({
                 version: SNAPSHOT_VERSION,
@@ -154,7 +212,32 @@ export class RoomPersistence {
             await fsp.rename(tmp, this.filePath);
         });
         this._writeChain = write.catch(() => {});
-        return write;
+        try {
+            await write;
+            const recovered = this.status === 'failed';
+            this.status = 'healthy';
+            if (recovered) {
+                logger.info({
+                    event: 'persistence.recovered', result: 'recovered',
+                    previousState: 'failed',
+                    durationMs: Math.round(performance.now() - startedAt),
+                });
+            }
+        } catch (err) {
+            const transitioned = this.status !== 'failed';
+            this.status = 'failed';
+            this.onWriteFailure();
+            if (shutdown || transitioned) {
+                logger.error({
+                    event: shutdown ? 'persistence.shutdown_write_failed' : 'persistence.write_failed',
+                    result: 'failed',
+                    reason: shutdown ? 'final_snapshot_write' : 'snapshot_write',
+                    durationMs: Math.round(performance.now() - startedAt),
+                    err: safePersistenceError(err),
+                });
+            }
+            throw err;
+        }
     }
 
     /** 优雅停机：取消待写任务并立即落盘最终状态。 */
@@ -165,9 +248,7 @@ export class RoomPersistence {
         }
         if (!this.enabled) return;
         try {
-            await this.saveNow();
-        } catch (err) {
-            logger.error('[persistence] 停机落盘失败:', err);
-        }
+            await this.saveNow({ shutdown: true });
+        } catch {}
     }
 }

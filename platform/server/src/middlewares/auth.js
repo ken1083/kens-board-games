@@ -1,5 +1,6 @@
 import { createHmac, randomUUID, timingSafeEqual } from 'node:crypto';
 import logger from '../utils/logger.js';
+import { fingerprintClientAddress } from './security.js';
 
 export const SESSION_COOKIE = 'kb_session';
 
@@ -17,7 +18,10 @@ export function getSessionSecret(env = process.env) {
     if (env.NODE_ENV !== 'production') return DEVELOPMENT_SECRET;
 
     if (typeof env.SESSION_SECRET !== 'string' || env.SESSION_SECRET.length < 32) {
-        throw new Error('SESSION_SECRET must be at least 32 characters in production');
+        throw Object.assign(
+            new Error('SESSION_SECRET must be at least 32 characters in production'),
+            { code: 'INVALID_CONFIGURATION' },
+        );
     }
 
     return env.SESSION_SECRET;
@@ -108,7 +112,10 @@ export function authenticateSocket(secret, allowDevelopmentSession = false) {
             secret,
         );
         if (!playerId) {
-            logger.warn('Rejected socket session');
+            logger.warn({
+                event: 'socket.authentication_rejected', result: 'rejected',
+                reason: 'invalid_session', clientKey: fingerprintClientAddress(socket.request),
+            });
             next(new Error('unauthorized'));
             return;
         }
