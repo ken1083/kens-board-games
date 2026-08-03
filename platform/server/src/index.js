@@ -111,7 +111,10 @@ io.use(authenticateSocket(sessionSecret, developmentSessions));
 
 // Room snapshot persistence — server restarts no longer kill running games.
 // Disabled under NODE_ENV=test unless ROOM_SNAPSHOT_PATH is set explicitly.
-const persistence = new RoomPersistence({ filePath: resolveSnapshotPath() });
+const persistence = new RoomPersistence({
+    filePath: resolveSnapshotPath(),
+    onWriteFailure: () => { counters.persistenceWriteFailures++; },
+});
 persistence.attach(roomManager);
 
 // Shared per-server state (playerSessions, turn timers) + broadcast helpers.
