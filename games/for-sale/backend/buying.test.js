@@ -93,6 +93,12 @@ describe('For Sale buying', () => {
         expect(game.starterIndex).toBe(0);
         expect(game.currentPlayerIndex).toBe(0);
         expect(game.propertiesInPlay).toEqual([2, 11, 21]);
+        expect(game.log).toContain(
+            'B passed and took House 1. Refunded 0 Bills and paid 0 Bills to the bank.',
+        );
+        expect(game.log).toContain(
+            'A won House 20 and paid 3 Bills to the bank.',
+        );
     });
 
     it('enters selling and reveals Checks after the last House auction', () => {

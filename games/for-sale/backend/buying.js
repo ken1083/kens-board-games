@@ -39,7 +39,10 @@ export function handlePass(gameState, player) {
 
     const refund = Math.floor(player.bid / 2);
     player.bills += refund;
-    gameState.log.push(`${player.name} passed and took House ${property}. $${refund} is refunded and ${player.bid - refund} is paid to bank.`);
+    const refundLabel = `${refund} Bill${refund === 1 ? '' : 's'}`;
+    const paid = player.bid - refund;
+    const paidLabel = `${paid} Bill${paid === 1 ? '' : 's'}`;
+    gameState.log.push(`${player.name} passed and took House ${property}. Refunded ${refundLabel} and paid ${paidLabel} to the bank.`);
     player.bid = 0;
     gameState.passedSeatIndexes.push(player.seatIndex);
 
@@ -55,7 +58,8 @@ export function handlePass(gameState, player) {
     const winner = remaining[0];
     const winningProperty = gameState.propertiesInPlay.pop();
     winner.properties.push(winningProperty);
-    gameState.log.push(`${winner.name} won House ${winningProperty} and paid ${winner.bid} to bank.`);
+    const winningBidLabel = `${winner.bid} Bill${winner.bid === 1 ? '' : 's'}`;
+    gameState.log.push(`${winner.name} won House ${winningProperty} and paid ${winningBidLabel} to the bank.`);
     winner.bid = 0;
     gameState.starterIndex = winner.seatIndex;
     gameState.currentPlayerIndex = winner.seatIndex;
