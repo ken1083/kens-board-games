@@ -27,7 +27,8 @@ export function handleBid(gameState, player, amount) {
     player.bid = amount;
     gameState.highestBid = amount;
     gameState.currentPlayerIndex = nextActiveIndex(gameState, player.seatIndex);
-    gameState.log.push(`${player.name} bid ${amount}.`);
+    const bidLabel = `${amount} Bill${amount === 1 ? '' : 's'}`;
+    gameState.log.push(`${player.name} bid ${bidLabel}.`);
     return { success: true };
 }
 

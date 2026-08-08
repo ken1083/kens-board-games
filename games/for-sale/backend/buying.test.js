@@ -46,6 +46,7 @@ describe('For Sale buying', () => {
         revealProperties(game);
         expect(handleBid(game, game.players[0], 1)).toEqual({ success: true });
         expect(game.players[0]).toMatchObject({ bills: 9, bid: 1 });
+        expect(game.log.at(-1)).toBe('A bid 1 Bill.');
         game.currentPlayerIndex = 0;
         game.highestBid = 5;
         expect(handleBid(game, game.players[0], 6)).toEqual({ success: true });
