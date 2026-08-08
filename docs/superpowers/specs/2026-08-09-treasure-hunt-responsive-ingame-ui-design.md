@@ -166,8 +166,9 @@ The action area remains adjacent to the board and reserves a stable region:
 - in portrait, it follows the board and may require intentional vertical scroll.
 
 Two-step confirmation remains. No socket behavior changes. For example, after
-selecting `D4`, the stable action region shows `D4`, Cancel, and Confirm Move
-without inserting an unexpected block elsewhere in the page.
+selecting the existing coordinate `[4,4]`, the stable action region shows
+`[4,4]`, Cancel, and Confirm Move without inserting an unexpected block
+elsewhere in the page.
 
 Existing server errors remain visible through the game error presentation. When
 space allows, the action area may also provide contextual wording using the same
