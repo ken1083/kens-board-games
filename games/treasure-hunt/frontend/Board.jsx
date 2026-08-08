@@ -107,6 +107,7 @@ export default function TreasureHuntBoard({ gameDef, initialRoomData, initialGam
             onSendChat={sendChat}
             rules={rules}
             themeThemeBg={THEME.bg}
+            theme="treasure-hunt"
             
             // Slots for Treasure Hunt specifically
             intelSlot={
@@ -115,6 +116,15 @@ export default function TreasureHuntBoard({ gameDef, initialRoomData, initialGam
                     playerId={playerId} 
                     isSetupPhase={isSetupPhase} 
                     initialRoomData={initialRoomData} 
+                />
+            }
+            compactIntelSlot={
+                <PlayerIntel
+                    gameState={gameState}
+                    playerId={playerId}
+                    isSetupPhase={isSetupPhase}
+                    initialRoomData={initialRoomData}
+                    compact
                 />
             }
             
