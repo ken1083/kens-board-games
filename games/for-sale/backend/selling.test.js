@@ -1,0 +1,73 @@
+import { describe, expect, it } from 'vitest';
+import { handlePlayProperty, startSelling } from './selling.js';
+
+function state() {
+    return {
+        phase: 'BUYING',
+        players: [
+            { id: 'A', name: 'A', seatIndex: 0, bills: 3, bid: 0, properties: [8, 28], playedProperty: null, checks: [] },
+            { id: 'B', name: 'B', seatIndex: 1, bills: 4, bid: 0, properties: [10, 20], playedProperty: null, checks: [] },
+            { id: 'C', name: 'C', seatIndex: 2, bills: 5, bid: 0, properties: [1, 15], playedProperty: null, checks: [] },
+        ],
+        checkDeck: [13, 0, 12],
+        checksInPlay: [],
+        propertiesInPlay: [],
+        currentPlayerIndex: 0,
+        passedSeatIndexes: [],
+        highestBid: 0,
+        lastSale: null,
+        finalScores: null,
+        winnerIds: [],
+        log: [],
+    };
+}
+
+describe('For Sale selling', () => {
+    it('starts selling by revealing one sorted Check per player', () => {
+        const game = state();
+        startSelling(game);
+        expect(game.phase).toBe('SELLING');
+        expect(game.checksInPlay).toEqual([0, 12, 13]);
+        expect(game.checkDeck).toEqual([]);
+    });
+
+    it('keeps submissions pending until every player has played, then pairs ranks', () => {
+        const game = state();
+        startSelling(game);
+        expect(handlePlayProperty(game, game.players[0], 28)).toEqual({ success: true });
+        expect(game.players[0].playedProperty).toBe(28);
+        expect(game.lastSale).toBeNull();
+        handlePlayProperty(game, game.players[1], 20);
+        handlePlayProperty(game, game.players[2], 1);
+        expect(game.lastSale).toEqual([
+            { playerId: 'C', property: 1, check: 0 },
+            { playerId: 'B', property: 20, check: 12 },
+            { playerId: 'A', property: 28, check: 13 },
+        ]);
+        expect(game.players.map(player => player.checks)).toEqual([[13], [12], [0]]);
+        expect(game.players.every(player => player.playedProperty === null)).toBe(true);
+    });
+
+    it('rejects duplicate and unowned submissions without mutation', () => {
+        const game = state();
+        game.checkDeck.push(2, 3, 4);
+        startSelling(game);
+        handlePlayProperty(game, game.players[0], 28);
+        const afterFirst = structuredClone(game);
+        expect(handlePlayProperty(game, game.players[0], 8)).toHaveProperty('error');
+        expect(game).toEqual(afterFirst);
+        expect(handlePlayProperty(game, game.players[1], 99)).toHaveProperty('error');
+        expect(game).toEqual(afterFirst);
+    });
+
+    it('finishes and scores after the final Check group', () => {
+        const game = state();
+        startSelling(game);
+        handlePlayProperty(game, game.players[0], 28);
+        handlePlayProperty(game, game.players[1], 20);
+        handlePlayProperty(game, game.players[2], 1);
+        expect(game.phase).toBe('GAME_OVER');
+        expect(game.finalScores).toHaveLength(3);
+        expect(game.winnerIds).toEqual(['B']);
+    });
+});
