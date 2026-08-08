@@ -1,0 +1,23 @@
+{
+    "id": "for-sale",
+    "name_ch": "地产达人",
+    "name_en": "For Sale",
+    "icon": "🏠",
+    "description": "3-6人拍卖策略游戏",
+    "version": "1.0.0",
+    "author": "Ken",
+    "gamePlay": {
+        "maxPlayers": 6,
+        "minPlayers": 3,
+        "isTeamBased": false,
+        "gameModes": [
+            "CLASSIC"
+        ],
+        "defaultMode": "CLASSIC"
+    },
+    "tags": [
+        "strategy",
+        "card-game",
+        "auction"
+    ]
+}
