@@ -4,7 +4,7 @@ export const rules = {
         label: 'IELLO 2020 English Rulebook (PDF)',
         file: 'For-Sale_Rulebook_EN_IELLO_2020.pdf',
     },
-    source: '规则依据本游戏目录内的 IELLO 2020 英文规则书。PDF 跳转将在前端接入阶段启用。',
+    source: 'For Sale 由 Stefan Dorra 设计，初版于 1997 年发行；本项目规则依据 IELLO 2020 英文规则书。',
     sections: [
         {
             emoji: '💵',
@@ -16,13 +16,13 @@ export const rules = {
             emoji: '🏠',
             label: '购买',
             title: '公开竞拍房产',
-            body: '轮流提高总出价或退出。退出者取得最低房产，并收回向下取整的一半出价；最后留下者支付全部出价并取得最高房产。',
+            body: '每轮翻开与玩家人数相同的房产牌。轮流提高总出价或退出；退出者取得最低房产，并收回向下取整的一半出价。最后留下者支付全部出价、取得最高房产，并在下一轮首先行动。',
         },
         {
             emoji: '🤝',
             label: '出售',
             title: '同时秘密出牌',
-            body: '每人秘密选择一张房产。全部公开后，最高房产获得最高支票，其余依序配对。',
+            body: '每轮翻开与玩家人数相同的支票牌，每人秘密选择一张房产。全部公开后，最高房产获得最高支票，其余依序配对。',
         },
         {
             emoji: '🏆',
