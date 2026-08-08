@@ -1,4 +1,5 @@
 import { expect, test, vi } from 'vitest';
+import { readFileSync } from 'node:fs';
 
 vi.mock('react', () => ({
     useState: initial => [typeof initial === 'function' ? initial() : initial, vi.fn()],
@@ -74,4 +75,12 @@ test('does not provide a board-first Hub callback when the Hub is hidden', () =>
 
     const [topNav] = findAll(tree, node => node.type === GameTopNav);
     expect(topNav.props.onOpenHub).toBeUndefined();
+});
+
+test('uses the board-first selector for the short-landscape stage override', () => {
+    const css = readFileSync(new URL('./chromeTheme.css', import.meta.url), 'utf8');
+
+    expect(css).toMatch(
+        /@media \(max-width: 1279px\) and \(max-height: 600px\) and \(orientation: landscape\) \{\s*\[data-chrome="treasure-hunt"\]\[data-layout="board-first"\] \.gl-game-stage/,
+    );
 });
