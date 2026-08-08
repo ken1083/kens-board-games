@@ -22,6 +22,7 @@ export function GameLayout({
     
     // Configurable slots
     intelSlot,
+    compactIntelSlot,
     boardSlot,
     actionSlot,
 
@@ -33,10 +34,15 @@ export function GameLayout({
 }) {
     const [mobileModalOpen, setMobileModalOpen] = useState(false);
     const [isMobileIntelOpen, setIsMobileIntelOpen] = useState(false);
-    const [isHubCollapsed, setIsHubCollapsed] = useState(false);
+    const boardFirst = Boolean(compactIntelSlot);
+    const [isHubCollapsed, setIsHubCollapsed] = useState(boardFirst);
+
+    const boardFirstGridCols = isHubCollapsed
+        ? 'xl:grid-cols-[clamp(260px,22vw,320px)_minmax(0,1fr)_80px]'
+        : 'xl:grid-cols-[clamp(260px,22vw,320px)_minmax(0,1fr)_clamp(300px,22vw,340px)]';
 
     // Compute dynamic column layout based on configuration
-    const desktopGridCols = cn(
+    const desktopGridCols = boardFirst ? boardFirstGridCols : cn(
         !hideIntel && !hideHub ? (isHubCollapsed ? "lg:grid-cols-[370px_1fr_80px]" : "lg:grid-cols-[370px_1fr_370px]") : "",
         hideIntel && !hideHub ? (isHubCollapsed ? "lg:grid-cols-[1fr_80px]" : "lg:grid-cols-[1fr_370px]") : "",
         !hideIntel && hideHub ? "lg:grid-cols-[370px_1fr]" : "",
@@ -44,13 +50,13 @@ export function GameLayout({
     );
 
     return (
-        <div data-chrome={theme} className={`h-[100dvh] overflow-hidden flex flex-col lg:grid ${desktopGridCols} ${themeThemeBg || 'bg-white'} font-sans transition-all duration-500 ease-in-out`}>
+        <div data-chrome={theme} data-layout={boardFirst ? 'board-first' : undefined} className={`h-[100dvh] overflow-hidden flex flex-col ${boardFirst ? 'xl:grid' : 'lg:grid'} ${desktopGridCols} ${themeThemeBg || 'bg-white'} font-sans transition-all duration-500 ease-in-out`}>
             
             <GameErrorBanner errorMsg={errorMsg} />
 
             {/* COLUMN 1: INTEL (Optional) */}
             {!hideIntel && (
-                <div className="gl-col hidden lg:flex flex-col h-full overflow-hidden min-h-0 bg-white/50 backdrop-blur-md border-r border-[#e3d7c1]/50 z-10 shadow-[4px_0_24px_rgba(0,0,0,0.03)]">
+                <div className={`gl-col hidden ${boardFirst ? 'xl:flex' : 'lg:flex'} flex-col h-full overflow-hidden min-h-0 bg-white/50 backdrop-blur-md border-r border-[#e3d7c1]/50 z-10 shadow-[4px_0_24px_rgba(0,0,0,0.03)]`}>
                     <div className="gl-bar h-20 flex items-center justify-between px-6 shrink-0 border-b border-[#e3d7c1]/50 bg-white/30 gap-2">
                         <span className="gl-bar-title font-bold text-xl text-neutral-800 tracking-wide px-5">
                             {intelTitle}
@@ -72,14 +78,24 @@ export function GameLayout({
                     onRestartGame={onRestartGame}
                     onBackToLobby={onBackToLobby}
                     onToggleIntel={() => setIsMobileIntelOpen(true)}
+                    boardFirst={boardFirst}
+                    onOpenHub={() => setMobileModalOpen(true)}
                     isIntelOpen={isMobileIntelOpen}
                     gameModeLabel={gameModeLabel}
                 />
 
-                <div className="flex-1 overflow-y-auto px-4 py-2 md:p-6 flex flex-col items-center relative w-full h-full">
-                    {boardSlot}
-                    {actionSlot}
-                </div>
+                {boardFirst ? (
+                    <div className="gl-game-stage flex-1 min-h-0 overflow-y-auto">
+                        <div className="gl-compact-intel xl:hidden">{compactIntelSlot}</div>
+                        <div className="gl-board-slot">{boardSlot}</div>
+                        <div className="gl-action-slot">{actionSlot}</div>
+                    </div>
+                ) : (
+                    <div className="flex-1 overflow-y-auto px-4 py-2 md:p-6 flex flex-col items-center relative w-full h-full">
+                        {boardSlot}
+                        {actionSlot}
+                    </div>
+                )}
             </div>
 
             {/* COLUMN 3: HUB (Optional) */}
@@ -93,11 +109,13 @@ export function GameLayout({
                     setMobileModalOpen={setMobileModalOpen}
                     isCollapsed={isHubCollapsed}
                     setIsCollapsed={setIsHubCollapsed}
+                    boardFirst={boardFirst}
+                    showMobileTrigger={!boardFirst}
                 />
             )}
 
             {/* MOBILE INTEL DRAWER (Bottom Sheet) */}
-            {!hideIntel && isMobileIntelOpen && (
+            {!boardFirst && !hideIntel && isMobileIntelOpen && (
                 <div className="lg:hidden fixed inset-0 z-[60] flex flex-col justify-end transition-all duration-300">
                     <div 
                         className="absolute inset-0 bg-black/30 backdrop-blur-sm animate-in fade-in duration-300"

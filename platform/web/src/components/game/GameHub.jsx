@@ -12,10 +12,14 @@ export function GameHub({
     isMobileModalOpen,
     setMobileModalOpen,
     isCollapsed,
-    setIsCollapsed
+    setIsCollapsed,
+    boardFirst,
+    showMobileTrigger = true
 }) {
     const [activeTab, setActiveTab] = useState('chat');
     const [lastSeenCount, setLastSeenCount] = useState(chatLog.length);
+    const desktopVisibility = boardFirst ? 'hidden xl:flex' : 'hidden lg:flex';
+    const mobileVisibility = boardFirst ? 'xl:hidden' : 'lg:hidden';
 
     // 未读追踪：hasUnread 完全可由（是否聚焦聊天、消息数、已读数）推导，
     // 不需要独立 state。唯一要存的是 lastSeenCount —— 聚焦聊天期间随消息
@@ -39,7 +43,8 @@ export function GameHub({
         <>
             {/* Desktop HUB */}
             <div className={cn(
-                "gl-hub hidden lg:flex flex-col h-full overflow-hidden min-h-0 bg-white/50 backdrop-blur-md border-l border-[#e3d7c1]/50 z-10 shadow-[-4px_0_24px_rgba(0,0,0,0.03)] transition-all duration-300 ease-in-out",
+                "gl-hub flex-col h-full overflow-hidden min-h-0 bg-white/50 backdrop-blur-md border-l border-[#e3d7c1]/50 z-10 shadow-[-4px_0_24px_rgba(0,0,0,0.03)] transition-all duration-300 ease-in-out",
+                desktopVisibility,
                 isCollapsed ? "w-20" : "w-full"
             )}>
                 {/* Header / Toggle */}
@@ -111,23 +116,26 @@ export function GameHub({
             </div>
 
             {/* Mobile FAB */}
-            <button
-                className={cn(
-                    "lg:hidden fixed bottom-6 right-6 w-14 h-14 bg-blue-600 border-[3px] border-white text-white rounded-full flex items-center justify-center shadow-[0_8px_24px_rgba(37,99,235,0.4)] z-40 hover:bg-blue-700 active:scale-95 transition-transform"
-                )}
-                onClick={() => setMobileModalOpen(true)}
-            >
-                <div className="relative">
-                    <MessageSquare size={24} />
-                    {hasUnread && (
-                        <div className="absolute -top-1 -right-1 w-4 h-4 bg-red-500 border-2 border-white rounded-full animate-in zoom-in duration-300" />
+            {showMobileTrigger && (
+                <button
+                    className={cn(
+                        "fixed bottom-6 right-6 w-14 h-14 bg-blue-600 border-[3px] border-white text-white rounded-full flex items-center justify-center shadow-[0_8px_24px_rgba(37,99,235,0.4)] z-40 hover:bg-blue-700 active:scale-95 transition-transform",
+                        mobileVisibility
                     )}
-                </div>
-            </button>
+                    onClick={() => setMobileModalOpen(true)}
+                >
+                    <div className="relative">
+                        <MessageSquare size={24} />
+                        {hasUnread && (
+                            <div className="absolute -top-1 -right-1 w-4 h-4 bg-red-500 border-2 border-white rounded-full animate-in zoom-in duration-300" />
+                        )}
+                    </div>
+                </button>
+            )}
 
             {/* Mobile Modal */}
             {isMobileModalOpen && (
-                <div className="lg:hidden fixed inset-0 z-50 flex flex-col bg-neutral-100/95 backdrop-blur-xl transition-all animate-in fade-in zoom-in-95 duration-200">
+                <div className={`${mobileVisibility} fixed inset-0 z-50 flex flex-col bg-neutral-100/95 backdrop-blur-xl transition-all animate-in fade-in zoom-in-95 duration-200`}>
                     <div className="h-16 flex items-center justify-between px-4 border-b border-neutral-200 shrink-0 bg-white shadow-sm">
                         <div className="flex gap-2 bg-neutral-100 p-1 rounded-xl border border-neutral-200">
                             <button onClick={() => setActiveTab('chat')} className={cn("px-4 py-1.5 rounded-lg font-bold text-sm flex gap-1.5 items-center transition-colors", activeTab === 'chat' ? "bg-white text-blue-600 shadow-sm border border-neutral-200/50" : "text-neutral-500")}><MessageSquare size={14} />通讯</button>

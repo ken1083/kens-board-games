@@ -1,4 +1,4 @@
-import { XCircle, Home, RotateCcw, Users } from 'lucide-react';
+import { XCircle, Home, MessageSquare, MoreVertical, RotateCcw, Users } from 'lucide-react';
 import { useDialog } from '@core/contexts/DialogContext';
 import ThemeToggle from '../ThemeToggle';
 // Per-game chrome theming (data-chrome="<name>"). Co-located with GameTopNav —
@@ -7,8 +7,10 @@ import ThemeToggle from '../ThemeToggle';
 // .gl-bar / .gl-hub / etc. always load wherever the reused chrome appears.
 import './chromeTheme.css';
 
-export function GameTopNav({ gameDef, roomId, isHost, onEndGame, onRestartGame, onBackToLobby, onToggleIntel, gameModeLabel }) {
+export function GameTopNav({ gameDef, roomId, isHost, onEndGame, onRestartGame, onBackToLobby, onToggleIntel, gameModeLabel, boardFirst, onOpenHub }) {
     const { confirm } = useDialog();
+    const mobileVisibility = boardFirst ? 'xl:hidden' : 'lg:hidden';
+    const desktopVisibility = boardFirst ? 'hidden xl:flex' : 'hidden lg:flex';
 
     const handleEndGame = async () => {
         if (await confirm("确定要终止游戏吗？")) {
@@ -31,7 +33,7 @@ export function GameTopNav({ gameDef, roomId, isHost, onEndGame, onRestartGame, 
     return (
         <>
             {/* Mobile Top Nav */}
-            <div className="gl-bar lg:hidden h-16 flex justify-between items-center px-4 shrink-0 border-b border-[#e3d7c1]/50 bg-white/50 backdrop-blur-md z-10 w-full mb-1">
+            <div className={`gl-bar ${mobileVisibility} h-16 flex justify-between items-center px-4 shrink-0 border-b border-[#e3d7c1]/50 bg-white/50 backdrop-blur-md z-10 w-full mb-1`}>
                 <div className="flex items-center gap-2 overflow-hidden">
                     <span className="text-2xl drop-shadow-sm shrink-0">{gameDef?.icon || '🎮'}</span>
                     <div className="flex flex-col truncate">
@@ -47,6 +49,30 @@ export function GameTopNav({ gameDef, roomId, isHost, onEndGame, onRestartGame, 
                 </div>
                 <div className="flex gap-2">
                     {gameDef?.supportsTheme && <ThemeToggle className="p-2 rounded-xl" />}
+                    {boardFirst ? (
+                        <>
+                            <button
+                                onClick={onOpenHub}
+                                className="p-2 text-blue-600 bg-blue-50 hover:bg-blue-100 rounded-xl transition-all active:scale-95"
+                                aria-label="打开聊天和规则"
+                            >
+                                <MessageSquare size={18} />
+                            </button>
+                            {isHost && (
+                                <details className="relative">
+                                    <summary className="list-none p-2 text-neutral-600 bg-neutral-100 hover:bg-neutral-200 rounded-xl transition-colors cursor-pointer" aria-label="更多操作">
+                                        <MoreVertical size={18} />
+                                    </summary>
+                                    <div className="absolute right-0 top-full mt-2 w-28 rounded-xl bg-white p-1 shadow-lg border border-neutral-200 z-20">
+                                        <button onClick={handleRestartGame} className="w-full px-3 py-2 text-left text-sm text-emerald-600 hover:bg-emerald-50 rounded-lg">重开一局</button>
+                                        <button onClick={handleEndGame} className="w-full px-3 py-2 text-left text-sm text-red-500 hover:bg-red-50 rounded-lg">终止游戏</button>
+                                    </div>
+                                </details>
+                            )}
+                            <button onClick={handleHome} className="p-2 text-[#a89574] bg-[#f4ebd8] hover:bg-[#eadecc] rounded-xl transition-colors" aria-label="返回大厅"><Home size={18} /></button>
+                        </>
+                    ) : (
+                        <>
                     <button
                         onClick={onToggleIntel}
                         className="p-2 text-blue-600 bg-blue-50 hover:bg-blue-100 rounded-xl transition-all active:scale-95"
@@ -61,11 +87,13 @@ export function GameTopNav({ gameDef, roomId, isHost, onEndGame, onRestartGame, 
                         </>
                     )}
                     <button onClick={handleHome} className="p-2 text-[#a89574] bg-[#f4ebd8] hover:bg-[#eadecc] rounded-xl transition-colors"><Home size={18} /></button>
+                        </>
+                    )}
                 </div>
             </div>
 
             {/* Desktop Top Nav */}
-            <div className="gl-bar hidden lg:flex h-20 justify-between items-center px-6 shrink-0 border-b border-[#e3d7c1]/50 bg-white/50 backdrop-blur-md z-10 w-full">
+            <div className={`gl-bar ${desktopVisibility} h-20 justify-between items-center px-6 shrink-0 border-b border-[#e3d7c1]/50 bg-white/50 backdrop-blur-md z-10 w-full`}>
                 <div className="flex items-center gap-6">
                     <div className="flex items-center gap-3">
                         <span className="text-3xl drop-shadow-sm">{gameDef?.icon || '🎮'}</span>
