@@ -1,0 +1,89 @@
+import { describe, expect, it } from 'vitest';
+import { createRng } from '../../../shared/rng.js';
+import engine from './engine.js';
+import { ACTIONS, PHASES } from '../shared/constants.js';
+
+const players = count => Array.from({ length: count }, (_, index) => ({
+    playerId: `p${index}`,
+    name: `Player ${index + 1}`,
+}));
+
+describe('For Sale engine', () => {
+    it('initializes a deterministic classic game and reveals the first Houses', () => {
+        const first = engine.initializeGame(players(3), {}, { rng: createRng(42) });
+        const second = engine.initializeGame(players(3), {}, { rng: createRng(42) });
+        expect(first.phase).toBe(PHASES.BUYING);
+        expect(first.players.every(player => player.bills === 28)).toBe(true);
+        expect(first.propertiesInPlay).toHaveLength(3);
+        expect(first.propertyDeck).toHaveLength(27);
+        expect(first.propertiesInPlay).toEqual(second.propertiesInPlay);
+        expect(first.currentPlayerIndex).toBe(second.currentPlayerIndex);
+    });
+
+    it('rejects invalid player counts and malformed player records', () => {
+        expect(() => engine.initializeGame(players(2))).toThrow();
+        expect(() => engine.initializeGame(players(7))).toThrow();
+        expect(() => engine.initializeGame([
+            { playerId: '', name: 'A' },
+            ...players(2),
+        ])).toThrow();
+    });
+
+    it('enforces buying turns and routes valid bids', () => {
+        const game = engine.initializeGame(players(3), {}, { rng: createRng(1) });
+        const active = game.players[game.currentPlayerIndex];
+        const other = game.players[(game.currentPlayerIndex + 1) % 3];
+        const before = structuredClone(game);
+        expect(engine.processAction(game, other.id, {
+            type: ACTIONS.BID,
+            payload: { amount: 1 },
+        })).toHaveProperty('error');
+        expect(game).toEqual(before);
+        expect(engine.processAction(game, active.id, {
+            type: ACTIONS.BID,
+            payload: { amount: 1 },
+        })).toEqual({ success: true });
+    });
+
+    it('rejects missing, unknown, and wrong-phase actions without mutation', () => {
+        const game = engine.initializeGame(players(3), {}, { rng: createRng(1) });
+        const active = game.players[game.currentPlayerIndex];
+        for (const action of [
+            null,
+            {},
+            { type: 'FLIP_TABLE' },
+            { type: ACTIONS.PLAY_PROPERTY, payload: { property: 1 } },
+        ]) {
+            const before = structuredClone(game);
+            expect(engine.processAction(game, active.id, action)).toHaveProperty('error');
+            expect(game).toEqual(before);
+        }
+    });
+
+    it('allows every player to submit during selling regardless of buying turn order', () => {
+        const game = engine.initializeGame(players(3), {}, { rng: createRng(1) });
+        game.phase = PHASES.SELLING;
+        game.checksInPlay = [0, 2, 3];
+        game.checkDeck = [4, 5, 6];
+        game.players.forEach((player, index) => { player.properties = [index + 1]; });
+        expect(engine.processAction(game, 'p2', {
+            type: ACTIONS.PLAY_PROPERTY,
+            payload: { property: 3 },
+        })).toEqual({ success: true });
+    });
+
+    it('rejects every action after game over', () => {
+        const game = engine.initializeGame(players(3), {}, { rng: createRng(1) });
+        game.phase = PHASES.GAME_OVER;
+        expect(engine.processAction(game, game.players[0].id, {
+            type: ACTIONS.PASS,
+        })).toHaveProperty('error');
+    });
+
+    it('delegates player views to redaction', () => {
+        const game = engine.initializeGame(players(3), {}, { rng: createRng(1) });
+        const view = engine.getStateForPlayer(game, game.players[0].id);
+        expect(view.propertyDeck).toBeUndefined();
+        expect(view.players[1].bills).toBeUndefined();
+    });
+});
