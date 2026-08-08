@@ -88,3 +88,11 @@ test('uses board-first selectors and grid declarations for both landscape stage 
     );
     expect(css).toContain('grid-template-areas: "intel board action"');
 });
+
+test('treasure-hunt board slot stacks the winner banner above the board', () => {
+    const css = readFileSync(new URL('./chromeTheme.css', import.meta.url), 'utf8');
+
+    expect(css).toMatch(
+        /\[data-chrome="treasure-hunt"\] \.gl-board-slot \{[^}]*flex-direction: column;[^}]*align-items: center;/,
+    );
+});

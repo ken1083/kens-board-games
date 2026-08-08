@@ -33,7 +33,7 @@ export function PlayerIntel({ gameState, playerId, isSetupPhase, initialRoomData
                                         className="h-3 w-3 shrink-0 rounded-full"
                                         style={{ backgroundColor: player.color }}
                                     />
-                                    <strong className="truncate text-sm text-neutral-800">{player.name}</strong>
+                                    <strong className="min-w-0 break-all text-sm leading-tight text-neutral-800">{player.name}</strong>
                                 </div>
                                 {isSetupPhase ? (
                                     <span className="mt-1 block text-xs text-neutral-600">配置 {count}/2</span>

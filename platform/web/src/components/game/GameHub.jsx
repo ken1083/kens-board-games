@@ -58,6 +58,7 @@ export function GameHub({
                     <button
                         onClick={() => setIsCollapsed(!isCollapsed)}
                         className="hover:bg-neutral-200/50 rounded-lg text-neutral-500 hover:text-neutral-700 transition-colors shrink-0"
+                        aria-label={isCollapsed ? '展开游戏中心' : '收起游戏中心'}
                     >
                         <Menu size={22} />
                     </button>
@@ -72,12 +73,14 @@ export function GameHub({
                                 <button
                                     onClick={() => setActiveTab('chat')}
                                     className={cn("p-1.5 px-2 rounded-lg transition-all", activeTab === 'chat' ? "bg-white shadow-sm text-blue-600" : "text-neutral-500 hover:text-neutral-700")}
+                                    aria-label="切换到聊天"
                                 >
                                     <MessageSquare size={16} />
                                 </button>
                                 <button
                                     onClick={() => setActiveTab('rules')}
                                     className={cn("p-1.5 px-2 rounded-lg transition-all", activeTab === 'rules' ? "bg-white shadow-sm text-[#a89574]" : "text-neutral-500 hover:text-neutral-700")}
+                                    aria-label="切换到规则"
                                 >
                                     <ScrollText size={16} />
                                 </button>
@@ -91,6 +94,7 @@ export function GameHub({
                     <div className="flex-1 flex flex-col items-center py-6 gap-6 animate-in slide-in-from-right duration-500">
                         <button
                             onClick={() => { setActiveTab('chat'); setIsCollapsed(false); }}
+                            aria-label="打开聊天"
                             className={cn(
                                 "relative p-3 rounded-2xl transition-all shadow-sm",
                                 activeTab === 'chat' ? "bg-blue-600 text-white shadow-blue-200" : "bg-white text-neutral-400 hover:text-neutral-600 hover:bg-neutral-50"
@@ -98,11 +102,15 @@ export function GameHub({
                         >
                             <MessageSquare size={24} />
                             {hasUnread && (
-                                <div className="absolute top-0 right-0 w-4 h-4 bg-red-500 border-2 border-white rounded-full animate-bounce" />
+                                <div className={cn(
+                                    "absolute top-0 right-0 w-4 h-4 bg-red-500 border-2 border-white rounded-full",
+                                    !boardFirst && "animate-bounce",
+                                )} />
                             )}
                         </button>
                         <button
                             onClick={() => { setActiveTab('rules'); setIsCollapsed(false); }}
+                            aria-label="打开规则"
                             className={cn(
                                 "p-3 rounded-2xl transition-all shadow-sm",
                                 activeTab === 'rules' ? "bg-[#a89574] text-white shadow-stone-200" : "bg-white text-neutral-400 hover:text-neutral-600 hover:bg-neutral-50"
@@ -126,6 +134,7 @@ export function GameHub({
                         mobileVisibility
                     )}
                     onClick={() => setMobileModalOpen(true)}
+                    aria-label="打开聊天和规则"
                 >
                     <div className="relative">
                         <MessageSquare size={24} />
@@ -144,7 +153,7 @@ export function GameHub({
                             <button onClick={() => setActiveTab('chat')} className={cn("px-4 py-1.5 rounded-lg font-bold text-sm flex gap-1.5 items-center transition-colors", activeTab === 'chat' ? "bg-white text-blue-600 shadow-sm border border-neutral-200/50" : "text-neutral-500")}><MessageSquare size={14} />通讯</button>
                             <button onClick={() => setActiveTab('rules')} className={cn("px-4 py-1.5 rounded-lg font-bold text-sm flex gap-1.5 items-center transition-colors", activeTab === 'rules' ? "bg-white text-[#a89574] shadow-sm border border-[#e3d7c1]/50" : "text-neutral-500")}><ScrollText size={14} />规则</button>
                         </div>
-                        <button onClick={() => setMobileModalOpen(false)} className="p-2 bg-neutral-100 text-neutral-600 hover:text-neutral-900 rounded-full active:scale-95 transition-transform"><X size={20} /></button>
+                        <button onClick={() => setMobileModalOpen(false)} className="p-2 bg-neutral-100 text-neutral-600 hover:text-neutral-900 rounded-full active:scale-95 transition-transform" aria-label="关闭聊天和规则"><X size={20} /></button>
                     </div>
                     <div className="flex-1 overflow-hidden flex flex-col relative w-full h-full bg-neutral-50">
                         {renderContent()}

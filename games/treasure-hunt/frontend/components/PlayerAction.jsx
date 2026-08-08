@@ -45,7 +45,7 @@ export function PlayerAction({ gameState, playerId, isSetupPhase, isMyTurn, curr
                     onClick={() => {
                         socket.emit(CLIENT_EVENTS.GAME_ACTION, { type: 'CONFIRM_SETUP_SELECTION', payload: {} });
                     }}
-                    className="whitespace-nowrap rounded-xl border-2 border-emerald-400 bg-emerald-500 px-6 py-2 text-md font-black text-white shadow-sm transition-colors hover:bg-emerald-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-700 focus-visible:ring-offset-2 motion-safe:active:scale-[0.98]"
+                    className="whitespace-nowrap rounded-xl border-2 border-emerald-400 bg-emerald-700 px-6 py-2 text-md font-black text-white shadow-sm transition-colors hover:bg-emerald-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-700 focus-visible:ring-offset-2 motion-safe:active:scale-[0.98]"
                 >
                     {gameState.playerConfigCount[playerId] === 0 ? '确认藏宝点' : '确认出发点'}
                 </button>
@@ -66,7 +66,7 @@ export function PlayerAction({ gameState, playerId, isSetupPhase, isMyTurn, curr
                     <button
                         type="button"
                         onClick={onConfirmInGameAction}
-                        className="whitespace-nowrap rounded-xl border-2 border-emerald-400 bg-emerald-500 px-6 py-2 text-md font-black text-white shadow-sm transition-colors hover:bg-emerald-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-700 focus-visible:ring-offset-2 motion-safe:active:scale-[0.98]"
+                        className="whitespace-nowrap rounded-xl border-2 border-emerald-400 bg-emerald-700 px-6 py-2 text-md font-black text-white shadow-sm transition-colors hover:bg-emerald-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-700 focus-visible:ring-offset-2 motion-safe:active:scale-[0.98]"
                     >
                         确认{gameState.phase === 'PLACE_X' ? '放置障碍' : '移动至此'}
                     </button>

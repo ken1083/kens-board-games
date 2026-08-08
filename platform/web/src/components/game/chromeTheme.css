@@ -84,7 +84,14 @@
 }
 
 [data-chrome="treasure-hunt"] .gl-compact-intel { grid-area: intel; min-width: 0; }
-[data-chrome="treasure-hunt"] .gl-board-slot { grid-area: board; min-width: 0; display: flex; justify-content: center; }
+[data-chrome="treasure-hunt"] .gl-board-slot {
+    grid-area: board;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+}
 [data-chrome="treasure-hunt"] .gl-action-slot { grid-area: action; min-width: 0; display: flex; justify-content: center; }
 
 [data-chrome="treasure-hunt"] .th-player-intel {

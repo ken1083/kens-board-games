@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useParams } from 'react-router';
 import { socket } from '@services/socket';
 import { CLIENT_EVENTS } from '@shared/events';
@@ -33,6 +33,10 @@ export default function TreasureHuntBoard({ gameDef, initialRoomData, initialGam
     });
 
     const [inGameSelection, setInGameSelection] = useState(null);
+
+    useEffect(() => {
+        setInGameSelection(null);
+    }, [gameState?.phase, gameState?.turnIndex]);
 
     // 加载状态/错误状态
     if (!gameState) {

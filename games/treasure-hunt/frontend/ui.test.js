@@ -77,6 +77,31 @@ test('compact play intel keeps redacted targets hidden and coordinates unchanged
     expect(text).toContain('???');
 });
 
+test('compact three-player intel wraps every maximum-length player name', () => {
+    const names = ['ABCDEFGHIJKLMNO', 'PQRSTUVWXYZABCD', '123456789012345'];
+    const tree = PlayerIntel({
+        gameState: {
+            turnIndex: 0,
+            players: names.map((name, index) => ({
+                id: String(index),
+                name,
+                color: '#2563eb',
+                currentPos: { r: index + 1, c: index + 1 },
+            })),
+        },
+        playerId: '0',
+        isSetupPhase: false,
+        compact: true,
+    });
+
+    const nameNodes = findAll(tree, node => node.type === 'strong');
+    expect(nameNodes.map(node => node.props.children)).toEqual(names);
+    for (const node of nameNodes) {
+        expect(node.props.className).toContain('break-all');
+        expect(node.props.className).not.toContain('truncate');
+    }
+});
+
 test('MOVE enables only unblocked cells in the current eight-cell neighborhood', () => {
     const gameState = {
         phase: 'MOVE',
@@ -183,4 +208,34 @@ test('winner state removes actions and allows compact intel to reveal existing t
 
     expect(textContent(tree)).toContain('H');
     expect(textContent(tree)).toContain('A');
+});
+
+test('primary action buttons use the contrast-safe emerald palette', () => {
+    const setupTree = PlayerAction({
+        gameState: {
+            phase: 'SETUP_POSITIONS',
+            players: [{ id: 'A', name: 'Atlas' }, { id: 'B', name: 'Rook' }],
+            playerConfigCount: { A: 0 },
+            setupTempSelection: { A: { r: 1, c: 1 } },
+        },
+        playerId: 'A',
+        isSetupPhase: true,
+    });
+    const playTree = PlayerAction({
+        gameState: { phase: 'MOVE', players: [{ id: 'A', name: 'Atlas' }] },
+        playerId: 'A',
+        isSetupPhase: false,
+        isMyTurn: true,
+        currentPlayer: { id: 'A', name: 'Atlas' },
+        inGameSelection: { r: 4, c: 4 },
+    });
+
+    const primaryButtons = [setupTree, playTree].flatMap(tree => (
+        findAll(tree, node => node.type === 'button' && node.props.className?.includes('text-white'))
+    ));
+    expect(primaryButtons).toHaveLength(2);
+    for (const button of primaryButtons) {
+        expect(button.props.className).toContain('bg-emerald-700');
+        expect(button.props.className).toContain('hover:bg-emerald-800');
+    }
 });
