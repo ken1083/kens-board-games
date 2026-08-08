@@ -79,7 +79,7 @@ export function GameLayout({
                     onBackToLobby={onBackToLobby}
                     onToggleIntel={() => setIsMobileIntelOpen(true)}
                     boardFirst={boardFirst}
-                    onOpenHub={() => setMobileModalOpen(true)}
+                    onOpenHub={hideHub ? undefined : () => setMobileModalOpen(true)}
                     isIntelOpen={isMobileIntelOpen}
                     gameModeLabel={gameModeLabel}
                 />

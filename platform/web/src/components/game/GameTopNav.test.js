@@ -51,3 +51,14 @@ test('default mobile nav keeps the existing player intel action', () => {
 
     expect(findAll(tree, node => node.props?.title === '玩家信息')).toHaveLength(1);
 });
+
+test('board-first mobile nav omits chat when no Hub callback is available', () => {
+    const tree = GameTopNav({
+        gameDef: { name_ch: '寻宝之战', name_en: 'Treasure Hunt' },
+        roomId: '4HFY',
+        boardFirst: true,
+    });
+
+    expect(findAll(tree, node => node.props?.['aria-label'] === '打开聊天和规则'))
+        .toHaveLength(0);
+});

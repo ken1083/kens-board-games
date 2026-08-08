@@ -51,13 +51,15 @@ export function GameTopNav({ gameDef, roomId, isHost, onEndGame, onRestartGame, 
                     {gameDef?.supportsTheme && <ThemeToggle className="p-2 rounded-xl" />}
                     {boardFirst ? (
                         <>
-                            <button
-                                onClick={onOpenHub}
-                                className="p-2 text-blue-600 bg-blue-50 hover:bg-blue-100 rounded-xl transition-all active:scale-95"
-                                aria-label="打开聊天和规则"
-                            >
-                                <MessageSquare size={18} />
-                            </button>
+                            {onOpenHub && (
+                                <button
+                                    onClick={onOpenHub}
+                                    className="p-2 text-blue-600 bg-blue-50 hover:bg-blue-100 rounded-xl transition-all active:scale-95"
+                                    aria-label="打开聊天和规则"
+                                >
+                                    <MessageSquare size={18} />
+                                </button>
+                            )}
                             {isHost && (
                                 <details className="relative">
                                     <summary className="list-none p-2 text-neutral-600 bg-neutral-100 hover:bg-neutral-200 rounded-xl transition-colors cursor-pointer" aria-label="更多操作">

@@ -10,6 +10,7 @@ vi.mock('lucide-react', () => ({ Users: () => null, X: () => null }));
 vi.mock('@utils/utils', () => ({ cn: (...classes) => classes.filter(Boolean).join(' ') }));
 
 import { GameLayout } from './GameLayout.jsx';
+import { GameTopNav } from './GameTopNav';
 
 const baseProps = {
     gameDef: { name_ch: 'Game', name_en: 'Game' },
@@ -60,4 +61,17 @@ test('keeps the existing lg shell when compact intel is absent', () => {
     expect(tree.props.className).toContain('lg:grid');
     expect(findAll(tree, node => node.props?.className?.includes('gl-compact-intel')))
         .toHaveLength(0);
+});
+
+test('does not provide a board-first Hub callback when the Hub is hidden', () => {
+    const tree = GameLayout({
+        ...baseProps,
+        compactIntelSlot: 'compact intel',
+        boardSlot: 'board',
+        actionSlot: 'action',
+        hideHub: true,
+    });
+
+    const [topNav] = findAll(tree, node => node.type === GameTopNav);
+    expect(topNav.props.onOpenHub).toBeUndefined();
 });
