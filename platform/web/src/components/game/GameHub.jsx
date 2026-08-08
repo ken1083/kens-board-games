@@ -20,6 +20,9 @@ export function GameHub({
     const [lastSeenCount, setLastSeenCount] = useState(chatLog.length);
     const desktopVisibility = boardFirst ? 'hidden xl:flex' : 'hidden lg:flex';
     const mobileVisibility = boardFirst ? 'xl:hidden' : 'lg:hidden';
+    const mobileModalLayout = boardFirst
+        ? 'fixed left-4 top-16 w-[calc(100%-2rem)] max-w-[24rem] h-[60dvh]'
+        : 'fixed inset-0';
 
     // 未读追踪：hasUnread 完全可由（是否聚焦聊天、消息数、已读数）推导，
     // 不需要独立 state。唯一要存的是 lastSeenCount —— 聚焦聊天期间随消息
@@ -135,7 +138,7 @@ export function GameHub({
 
             {/* Mobile Modal */}
             {isMobileModalOpen && (
-                <div className={`${mobileVisibility} fixed inset-0 z-50 flex flex-col bg-neutral-100/95 backdrop-blur-xl transition-all animate-in fade-in zoom-in-95 duration-200`}>
+                <div className={`${mobileVisibility} ${mobileModalLayout} z-50 flex flex-col bg-neutral-100/95 backdrop-blur-xl transition-all animate-in fade-in zoom-in-95 duration-200`}>
                     <div className="h-16 flex items-center justify-between px-4 border-b border-neutral-200 shrink-0 bg-white shadow-sm">
                         <div className="flex gap-2 bg-neutral-100 p-1 rounded-xl border border-neutral-200">
                             <button onClick={() => setActiveTab('chat')} className={cn("px-4 py-1.5 rounded-lg font-bold text-sm flex gap-1.5 items-center transition-colors", activeTab === 'chat' ? "bg-white text-blue-600 shadow-sm border border-neutral-200/50" : "text-neutral-500")}><MessageSquare size={14} />通讯</button>
