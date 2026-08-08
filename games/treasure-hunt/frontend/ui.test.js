@@ -5,6 +5,10 @@ vi.mock('@services/socket', () => ({ socket: harness.socket }));
 vi.mock('@utils/utils', () => ({ cn: (...classes) => classes.filter(Boolean).join(' ') }));
 
 import { PlayerIntel } from './components/PlayerIntel.jsx';
+import Cell, { isCellSelectable } from './Cell.jsx';
+import { PlayerAction } from './components/PlayerAction.jsx';
+import { socket } from '@services/socket';
+import { CLIENT_EVENTS } from '@shared/events';
 
 function findAll(element, predicate, found = []) {
     if (element == null || typeof element !== 'object') return found;
@@ -71,4 +75,112 @@ test('compact play intel keeps redacted targets hidden and coordinates unchanged
     expect(text).toContain('[2,4]');
     expect(text).toContain('[6,7]');
     expect(text).toContain('???');
+});
+
+test('MOVE enables only unblocked cells in the current eight-cell neighborhood', () => {
+    const gameState = {
+        phase: 'MOVE',
+        turnIndex: 0,
+        players: [{ id: 'A', currentPos: { r: 5, c: 5 } }],
+    };
+    const props = { gameState, isSetupPhase: false, isMyTurn: true, isGameOver: false };
+
+    expect(isCellSelectable({ ...props, r: 4, c: 4, value: '' })).toBe(true);
+    expect(isCellSelectable({ ...props, r: 4, c: 5, value: 'X' })).toBe(false);
+    expect(isCellSelectable({ ...props, r: 3, c: 5, value: '' })).toBe(false);
+});
+
+test('PLACE_X enables only empty cells without an occupant', () => {
+    const gameState = {
+        phase: 'PLACE_X',
+        turnIndex: 0,
+        players: [
+            { id: 'A', currentPos: { r: 5, c: 5 } },
+            { id: 'B', currentPos: { r: 4, c: 4 } },
+        ],
+    };
+    const props = { gameState, isSetupPhase: false, isMyTurn: true, isGameOver: false };
+
+    expect(isCellSelectable({ ...props, r: 3, c: 3, value: '' })).toBe(true);
+    expect(isCellSelectable({ ...props, r: 4, c: 4, value: '' })).toBe(false);
+    expect(isCellSelectable({ ...props, r: 3, c: 4, value: 'A' })).toBe(false);
+});
+
+test('an interactive board cell is a button and emits its unchanged coordinates', () => {
+    const onClick = vi.fn();
+    const tree = Cell({
+        r: 4,
+        c: 4,
+        value: '',
+        gameState: { phase: 'PLACE_X', turnIndex: 0, players: [{ id: 'A', currentPos: { r: 5, c: 5 } }] },
+        isSetupPhase: false,
+        isMyTurn: true,
+        isGameOver: false,
+        onClick,
+    });
+
+    expect(tree.type).toBe('button');
+    expect(tree.props.disabled).toBe(false);
+    tree.props.onClick();
+    expect(onClick).toHaveBeenCalledWith(4, 4);
+});
+
+test('selected play action shows unchanged coordinates and supports cancel', () => {
+    const onCancel = vi.fn();
+    const onConfirm = vi.fn();
+    const tree = PlayerAction({
+        gameState: { phase: 'MOVE', players: [{ id: 'A', name: 'Atlas' }] },
+        playerId: 'A',
+        isSetupPhase: false,
+        isMyTurn: true,
+        currentPlayer: { id: 'A', name: 'Atlas' },
+        inGameSelection: { r: 4, c: 4 },
+        onConfirmInGameAction: onConfirm,
+        onCancelInGameAction: onCancel,
+    });
+
+    expect(textContent(tree)).toContain('[4,4]');
+    findAll(tree, node => node.type === 'button' && node.props.children === '取消')[0]
+        .props.onClick();
+    expect(onCancel).toHaveBeenCalledOnce();
+});
+
+test('setup confirmation keeps the existing event and empty payload', () => {
+    const tree = PlayerAction({
+        gameState: {
+            phase: 'SETUP_POSITIONS',
+            players: [{ id: 'A', name: 'Atlas' }, { id: 'B', name: 'Rook' }],
+            playerConfigCount: { A: 0 },
+            setupTempSelection: { A: { r: 1, c: 1 } },
+        },
+        playerId: 'A',
+        isSetupPhase: true,
+    });
+
+    findAll(tree, node => node.type === 'button')[0].props.onClick();
+    expect(socket.emit).toHaveBeenCalledWith(
+        CLIENT_EVENTS.GAME_ACTION,
+        { type: 'CONFIRM_SETUP_SELECTION', payload: {} },
+    );
+});
+
+test('winner state removes actions and allows compact intel to reveal existing targets', () => {
+    expect(PlayerAction({ gameState: { winner: 'Atlas' } })).toBeNull();
+
+    const tree = PlayerIntel({
+        gameState: {
+            winner: 'Atlas',
+            turnIndex: 0,
+            players: [
+                { id: 'A', name: 'Atlas', color: '#2563eb', currentPos: { r: 1, c: 1 }, targetName: 'H' },
+                { id: 'B', name: 'Rook', color: '#dc2626', currentPos: { r: 9, c: 9 }, targetName: 'A' },
+            ],
+        },
+        playerId: 'A',
+        isSetupPhase: false,
+        compact: true,
+    });
+
+    expect(textContent(tree)).toContain('H');
+    expect(textContent(tree)).toContain('A');
 });

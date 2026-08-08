@@ -9,7 +9,7 @@
  *    - x：临时障碍（玩家放置）
  *    - 玩家棋子：显示玩家颜色的圆圈
  * 3. 处理格子点击事件
- * 4. 显示虫聚动画（animate-ping）表示是否可交互
+ * 4. 显示静态棋子中心高光
  * 
  * Props说明（来自父组件Board.jsx）：
  * - r, c：格子的行列坐标（1-9）
@@ -29,6 +29,24 @@
 
 import { cn } from '@utils/utils';
 import { THEME } from './theme';
+
+export function isCellSelectable({ r, c, value, gameState, isSetupPhase, isMyTurn, isGameOver }) {
+    if (isGameOver || r === 0 || c === 0 || r === 10 || c === 10) return false;
+    if (isSetupPhase) return value.length === 1 && value !== 'X' && value !== 'x' && value !== '';
+    if (!isMyTurn) return false;
+
+    const occupied = gameState.players.some(
+        player => player.currentPos?.r === r && player.currentPos?.c === c,
+    );
+    if (gameState.phase === 'PLACE_X') return value === '' && !occupied;
+    if (gameState.phase !== 'MOVE') return false;
+
+    const current = gameState.players[gameState.turnIndex]?.currentPos;
+    if (!current || value === 'X' || value === 'x') return false;
+    const dr = Math.abs(r - current.r);
+    const dc = Math.abs(c - current.c);
+    return dr <= 1 && dc <= 1 && (dr !== 0 || dc !== 0);
+}
 
 export default function Cell({
     // 坐标
@@ -63,7 +81,6 @@ export default function Cell({
 
     let content = '';          // 格子内显示的文本（如字母A）
     let cellStyle = THEME.cell;  // 格子的CSS类名
-    let interactive = false;
 
     if (isLabel) {
         // 坐标轴标签区 (Row 0 or Col 0)
@@ -86,16 +103,7 @@ export default function Cell({
         );
     }
 
-    if (!isGameOver) {
-        if (isSetupPhase) {
-            // 在战前准备阶段，所有带字母的空格都允许点击
-            if (value.length === 1 && value !== 'X' && value !== 'x' && value !== '') {
-                interactive = true;
-            }
-        } else {
-            interactive = isMyTurn;
-        }
-    }
+    const interactive = isCellSelectable({ r, c, value, gameState, isSetupPhase, isMyTurn, isGameOver });
 
     /**
      * 条件判断：根据value确定格子样式
@@ -161,12 +169,15 @@ export default function Cell({
     // ═══════════════════════════════════════════════════════════════════════════════
 
     return (
-        <div
-            onClick={() => onClick(r, c)}
+        <button
+            type="button"
+            disabled={!interactive}
+            onClick={interactive ? () => onClick(r, c) : undefined}
+            aria-label={`棋盘格 [${r},${c}]`}
             // cn()函数合并多个类名，处理冲突
             className={
                 cn(
-                    "aspect-square w-full rounded-md flex items-center justify-center font-bold text-xs sm:text-2xl relative box-border overflow-hidden leading-none",
+                    "aspect-square w-full rounded-md flex items-center justify-center font-bold text-xs sm:text-2xl relative box-border overflow-hidden leading-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#705020] focus-visible:ring-offset-1 disabled:cursor-default",
                     cellStyle,  // 基础样式（THEME.cell/THEME.perm/THEME.obst）
                     interactive ? THEME.activeCell : "",  // 如果可交互则添加悬停效果
                     (isLatestBlock || isLatestMove) ? "border-[2px] sm:border-[3px]" : "",
@@ -205,12 +216,12 @@ export default function Cell({
                                 title={occ.name}
                             >
                                 {/* 棋子内部给细微的光泽效果或ping标志，为防止重叠，缩小ping点尺寸 */}
-                                <div className="w-[4px] h-[4px] bg-white rounded-full animate-ping opacity-60"></div>
+                                <div className="h-1 w-1 rounded-full bg-white opacity-70" />
                             </div>
                         ))}
                     </div>
                 )
             }
-        </div >
+        </button>
     );
 }

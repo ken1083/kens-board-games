@@ -31,13 +31,13 @@ export const THEME = {
     cell: 'bg-[#f4ebd8] border-[3px] border-[#e3d7c1] text-[#c9bfa5]',
 
     // 鼠标悬停在格子上时的样式
-    activeCell: 'hover:border-[#a89574] hover:shadow-xl cursor-pointer transform hover:-translate-y-1 transition-all',
+    activeCell: 'cursor-pointer transition-colors hover:border-[#8f6b43] hover:shadow-[inset_0_0_0_1px_#8f6b43]',
 
     // 临时障碍（玩家放置的X）
-    obst: 'bg-[#5D4037] border-[3px] border-[#4E342E] shadow-sm',
+    obst: 'bg-[#5D4037] border-[3px] border-dashed border-[#7b5b4e] shadow-[inset_0_0_0_2px_rgba(255,255,255,0.12)]',
 
     // 永久障碍（地图固定的障碍）
-    perm: 'bg-[#5D4037] border-[3px] border-[#4E342E] shadow-sm',
+    perm: 'bg-[#5D4037] border-[3px] border-[#4E342E] shadow-[inset_0_0_0_1px_rgba(0,0,0,0.28)]',
 
     // 宝藏格（玩家的目标）
     treasure: 'bg-[#e3cb98] text-[#705020] border-[3px] border-[#cba76d] shadow-sm font-black'

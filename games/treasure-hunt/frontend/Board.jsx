@@ -157,6 +157,7 @@ export default function TreasureHuntBoard({ gameDef, initialRoomData, initialGam
                     currentPlayer={currentPlayer}
                     inGameSelection={inGameSelection}
                     onConfirmInGameAction={handleConfirmInGameAction}
+                    onCancelInGameAction={() => setInGameSelection(null)}
                 />
             }
         />

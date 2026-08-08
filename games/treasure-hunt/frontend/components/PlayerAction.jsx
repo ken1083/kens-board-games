@@ -1,12 +1,12 @@
 import { socket } from '@services/socket';
 import { CLIENT_EVENTS } from '@shared/events';
 
-export function PlayerAction({ gameState, playerId, isSetupPhase, isMyTurn, currentPlayer, inGameSelection, onConfirmInGameAction }) {
+export function PlayerAction({ gameState, playerId, isSetupPhase, isMyTurn, currentPlayer, inGameSelection, onConfirmInGameAction, onCancelInGameAction }) {
     if (gameState.winner) return null;
 
     return (
-        <div className="w-full max-w-[550px] flex flex-col items-center justify-center shrink-0 pb-20 lg:pb-6 gap-4">
-            <div className="w-full flex justify-center">
+        <div className="w-full max-w-[550px] min-h-32 shrink-0 flex flex-col items-center justify-center gap-3" aria-live="polite">
+            <div className="flex min-h-14 w-full items-center justify-center">
                 {isSetupPhase ? (
                     <div className="text-sm font-bold text-neutral-500 bg-white/80 px-6 py-2.5 rounded-xl shadow-sm border border-neutral-200/50 backdrop-blur-md">
                         {(() => {
@@ -28,7 +28,7 @@ export function PlayerAction({ gameState, playerId, isSetupPhase, isMyTurn, curr
                         })()}
                     </div>
                 ) : isMyTurn ? (
-                    <div className="text-sm font-bold text-neutral-700 bg-white/80 px-6 py-2.5 rounded-xl shadow-sm border border-neutral-200/50 backdrop-blur-md animate-pulse">
+                    <div className="text-sm font-bold text-neutral-700 bg-white/80 px-6 py-2.5 rounded-xl shadow-sm border border-neutral-200/50 backdrop-blur-md">
                         👉 {currentPlayer?.name}，请选择{gameState.phase === 'PLACE_X' ? '要放置障碍的格子' : '要移动的格子'}
                     </div>
                 ) : (
@@ -38,26 +38,41 @@ export function PlayerAction({ gameState, playerId, isSetupPhase, isMyTurn, curr
                 )}
             </div>
             
-            {/* 确认按钮 */}
+            <div className="flex min-h-10 flex-wrap items-center justify-center gap-2">
             {isSetupPhase && ((gameState.playerConfigCount && gameState.playerConfigCount[playerId]) ?? 0) < 2 && (gameState.setupTempSelection && gameState.setupTempSelection[playerId]) && (
                 <button
+                    type="button"
                     onClick={() => {
                         socket.emit(CLIENT_EVENTS.GAME_ACTION, { type: 'CONFIRM_SETUP_SELECTION', payload: {} });
                     }}
-                    className="px-6 py-2 bg-emerald-500 hover:bg-emerald-600 text-white font-black text-md rounded-xl shadow-[0_8px_24px_rgba(16,185,129,0.4)] transition-all flex items-center gap-2 animate-bounce cursor-pointer border-[2px] border-emerald-400 active:scale-95"
+                    className="whitespace-nowrap rounded-xl border-2 border-emerald-400 bg-emerald-500 px-6 py-2 text-md font-black text-white shadow-sm transition-colors hover:bg-emerald-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-700 focus-visible:ring-offset-2 motion-safe:active:scale-[0.98]"
                 >
                     {gameState.playerConfigCount[playerId] === 0 ? '确认藏宝点' : '确认出发点'}
                 </button>
             )}
             
             {isMyTurn && inGameSelection && !isSetupPhase && !gameState.winner && (
-                <button
-                    onClick={onConfirmInGameAction}
-                    className="px-6 py-2 bg-emerald-500 hover:bg-emerald-600 text-white font-black text-md rounded-xl shadow-[0_8px_24px_rgba(16,185,129,0.4)] transition-all flex items-center gap-2 animate-bounce cursor-pointer border-[2px] border-emerald-400 active:scale-95"
-                >
-                    确认{gameState.phase === 'PLACE_X' ? '放置障碍' : '移动至此'}
-                </button>
+                <>
+                    <span className="rounded-lg border border-[#d7c9b4] bg-white/70 px-3 py-2 text-sm font-black text-neutral-700">
+                        [{inGameSelection.r},{inGameSelection.c}]
+                    </span>
+                    <button
+                        type="button"
+                        onClick={onCancelInGameAction}
+                        className="whitespace-nowrap rounded-xl border border-[#a89574] bg-white px-4 py-2 text-sm font-bold text-neutral-700 transition-colors hover:bg-[#f4ebd8] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#705020] focus-visible:ring-offset-2 motion-safe:active:scale-[0.98]"
+                    >
+                        取消
+                    </button>
+                    <button
+                        type="button"
+                        onClick={onConfirmInGameAction}
+                        className="whitespace-nowrap rounded-xl border-2 border-emerald-400 bg-emerald-500 px-6 py-2 text-md font-black text-white shadow-sm transition-colors hover:bg-emerald-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-700 focus-visible:ring-offset-2 motion-safe:active:scale-[0.98]"
+                    >
+                        确认{gameState.phase === 'PLACE_X' ? '放置障碍' : '移动至此'}
+                    </button>
+                </>
             )}
+            </div>
         </div>
     );
 }
