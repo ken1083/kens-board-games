@@ -1,8 +1,12 @@
 {
   "mcpServers": {
+    "codegraph": {
+      "command": "codegraph.cmd",
+      "args": ["serve", "--mcp"]
+    },
     "playwright": {
-      "command": "cmd",
-      "args": ["/c", "npx", "-y", "@playwright/mcp@latest"]
+      "command": "node",
+      "args": ["./node_modules/@playwright/mcp/cli.js"]
     }
   }
 }

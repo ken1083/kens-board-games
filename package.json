@@ -21,6 +21,7 @@
     "test:watch": "vitest"
   },
   "devDependencies": {
+    "@playwright/mcp": "0.0.79",
     "concurrently": "^9.2.1",
     "vitest": "^4.1.6"
   }
