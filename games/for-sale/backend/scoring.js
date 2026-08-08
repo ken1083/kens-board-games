@@ -1,0 +1,33 @@
+import { PHASES } from '../shared/constants.js';
+
+export function buildFinalScores(players) {
+    return players.map(player => {
+        const checks = [...player.checks].sort((a, b) => a - b);
+        const checkTotal = checks.reduce((sum, value) => sum + value, 0);
+        return {
+            playerId: player.id,
+            name: player.name,
+            seatIndex: player.seatIndex,
+            checks,
+            checkTotal,
+            bills: player.bills,
+            total: checkTotal + player.bills,
+        };
+    }).sort((a, b) => b.total - a.total || b.bills - a.bills || a.seatIndex - b.seatIndex);
+}
+
+export function getWinnerIds(finalScores) {
+    if (!finalScores.length) return [];
+    const best = finalScores[0];
+    return finalScores
+        .filter(row => row.total === best.total && row.bills === best.bills)
+        .map(row => row.playerId);
+}
+
+export function finishGame(gameState) {
+    gameState.phase = PHASES.GAME_OVER;
+    gameState.finalScores = buildFinalScores(gameState.players);
+    gameState.winnerIds = getWinnerIds(gameState.finalScores);
+    gameState.log.push(`Game over. Winner(s): ${gameState.winnerIds.join(', ')}.`);
+    return gameState;
+}
