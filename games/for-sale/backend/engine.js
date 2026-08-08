@@ -48,15 +48,14 @@ class ForSaleEngine {
     processAction(gameState, playerId, action) {
         if (gameState.phase === PHASES.GAME_OVER) return { error: ERRORS.GAME_OVER };
         if (!action || typeof action.type !== 'string') return { error: ERRORS.INVALID_ACTION };
+
         const player = gameState.players.find(candidate => candidate.id === playerId);
         if (!player) return { error: ERRORS.INVALID_ACTION };
 
         if (gameState.phase === PHASES.BUYING) {
             const current = gameState.players[gameState.currentPlayerIndex];
             if (current?.id !== playerId) return { error: ERRORS.NOT_YOUR_TURN };
-            if (action.type === ACTIONS.BID) {
-                return handleBid(gameState, player, action.payload?.amount);
-            }
+            if (action.type === ACTIONS.BID) return handleBid(gameState, player, action.payload?.amount);
             if (action.type === ACTIONS.PASS) return handlePass(gameState, player);
             return { error: ERRORS.WRONG_PHASE };
         }

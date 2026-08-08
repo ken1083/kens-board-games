@@ -3,8 +3,8 @@ import { PLAYER_COLORS } from '../../../shared/constants.js';
 export { PLAYER_COLORS };
 
 export const PLAYER_LIMITS = { MIN: 3, MAX: 6 };
-export const INITIAL_BILLS = { 3: 28, 4: 21, 5: 16, 6: 14 };
-export const REMOVED_CARD_COUNTS = { 3: 0, 4: 2, 5: 0, 6: 0 };
+export const INITIAL_BILLS = { 3: 28, 4: 21, 5: 16, 6: 14 }; // for 3-player game, each player takes 28 bills, and so on
+export const REMOVED_CARD_COUNTS = { 3: 0, 4: 2, 5: 0, 6: 0 }; // for 3-player game, 0 cards are removed, and so on
 
 export const PHASES = {
     BUYING: 'BUYING',

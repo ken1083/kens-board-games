@@ -8,6 +8,7 @@ This implementation follows the classic IELLO 2020 rules in
 - 3/4/5/6 players receive 28/21/16/14 identical $1,000 Bills.
 - Shuffle Houses 1-30 and Checks 0,0,2,2,...15,15.
 - With four players only, remove two unseen cards from each deck.
+- Revealing: each turn reveals N houses/checks, where N is the number of players.
 - Buying: raise the total bid or pass. Passing takes the lowest House and
   returns half the bid rounded down. The final bidder takes the last House and
   spends the full bid.

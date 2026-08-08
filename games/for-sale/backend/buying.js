@@ -36,8 +36,10 @@ export function handlePass(gameState, player) {
 
     const property = gameState.propertiesInPlay.shift();
     player.properties.push(property);
-    player.bills += Math.floor(player.bid / 2);
-    gameState.log.push(`${player.name} passed and took House ${property}.`);
+
+    const refund = Math.floor(player.bid / 2);
+    player.bills += refund;
+    gameState.log.push(`${player.name} passed and took House ${property}. $${refund} is refunded and ${player.bid - refund} is paid to bank.`);
     player.bid = 0;
     gameState.passedSeatIndexes.push(player.seatIndex);
 
@@ -49,11 +51,12 @@ export function handlePass(gameState, player) {
         return { success: true };
     }
 
+    // last player standing, takes the highest value property without refund
     const winner = remaining[0];
     const winningProperty = gameState.propertiesInPlay.pop();
     winner.properties.push(winningProperty);
+    gameState.log.push(`${winner.name} won House ${winningProperty} and paid ${winner.bid} to bank.`);
     winner.bid = 0;
-    gameState.log.push(`${winner.name} won House ${winningProperty}.`);
     gameState.starterIndex = winner.seatIndex;
     gameState.currentPlayerIndex = winner.seatIndex;
     gameState.highestBid = 0;

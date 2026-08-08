@@ -5,7 +5,7 @@ export function revealChecks(gameState) {
     gameState.checksInPlay = gameState.checkDeck
         .splice(0, gameState.players.length)
         .sort((a, b) => a - b);
-    gameState.log.push(`Revealed Checks: ${gameState.checksInPlay.join(', ')}.`);
+    gameState.log.push(`Revealed Checks: ${gameState.checksInPlay.join(', ') * 1000}.`);
     return gameState;
 }
 
@@ -48,7 +48,7 @@ function resolveSale(gameState) {
     });
     gameState.log.push(`Sale resolved: ${gameState.lastSale
         .map(result => `${result.playerId} sold ${result.property} for ${result.check}`)
-        .join('; ')}.`);
+        .join('. ')}.`);
     gameState.players.forEach(player => { player.playedProperty = null; });
     gameState.checksInPlay = [];
     if (gameState.checkDeck.length === 0) finishGame(gameState);
