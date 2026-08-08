@@ -5,9 +5,9 @@ function state() {
     return {
         phase: 'BUYING',
         players: [
-            { id: 'A', name: 'A', seatIndex: 0, bills: 3, bid: 0, properties: [8, 28], playedProperty: null, checks: [] },
-            { id: 'B', name: 'B', seatIndex: 1, bills: 4, bid: 0, properties: [10, 20], playedProperty: null, checks: [] },
-            { id: 'C', name: 'C', seatIndex: 2, bills: 5, bid: 0, properties: [1, 15], playedProperty: null, checks: [] },
+            { id: 'A', name: 'Alice', seatIndex: 0, bills: 3, bid: 0, properties: [8, 28], playedProperty: null, checks: [] },
+            { id: 'B', name: 'Bob', seatIndex: 1, bills: 4, bid: 0, properties: [10, 20], playedProperty: null, checks: [] },
+            { id: 'C', name: 'Carol', seatIndex: 2, bills: 5, bid: 0, properties: [1, 15], playedProperty: null, checks: [] },
         ],
         checkDeck: [13, 0, 12],
         checksInPlay: [],
@@ -29,6 +29,7 @@ describe('For Sale selling', () => {
         expect(game.phase).toBe('SELLING');
         expect(game.checksInPlay).toEqual([0, 12, 13]);
         expect(game.checkDeck).toEqual([]);
+        expect(game.log.at(-1)).toBe('Revealed Checks: $0, $12000, $13000.');
     });
 
     it('keeps submissions pending until every player has played, then pairs ranks', () => {
@@ -44,6 +45,9 @@ describe('For Sale selling', () => {
             { playerId: 'B', property: 20, check: 12 },
             { playerId: 'A', property: 28, check: 13 },
         ]);
+        expect(game.log.at(-2)).toBe(
+            'Sale resolved: Carol sold House 1 for $0; Bob sold House 20 for $12000; Alice sold House 28 for $13000.',
+        );
         expect(game.players.map(player => player.checks)).toEqual([[13], [12], [0]]);
         expect(game.players.every(player => player.playedProperty === null)).toBe(true);
     });
@@ -58,6 +62,17 @@ describe('For Sale selling', () => {
         expect(game).toEqual(afterFirst);
         expect(handlePlayProperty(game, game.players[1], 99)).toHaveProperty('error');
         expect(game).toEqual(afterFirst);
+    });
+
+    it('rejects an out-of-range House even if corrupted state lists it as owned', () => {
+        const game = state();
+        game.checkDeck.push(2, 3, 4);
+        game.players[0].properties.push(31);
+        startSelling(game);
+        const before = structuredClone(game);
+
+        expect(handlePlayProperty(game, game.players[0], 31)).toHaveProperty('error');
+        expect(game).toEqual(before);
     });
 
     it('finishes and scores after the final Check group', () => {

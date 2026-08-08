@@ -5,7 +5,9 @@ export function revealChecks(gameState) {
     gameState.checksInPlay = gameState.checkDeck
         .splice(0, gameState.players.length)
         .sort((a, b) => a - b);
-    gameState.log.push(`Revealed Checks: ${gameState.checksInPlay.join(', ') * 1000}.`);
+    gameState.log.push(`Revealed Checks: ${gameState.checksInPlay
+        .map(check => `$${check * 1000}`)
+        .join(', ')}.`);
     return gameState;
 }
 
@@ -26,7 +28,9 @@ export function startSelling(gameState) {
 export function handlePlayProperty(gameState, player, property) {
     if (gameState.phase !== PHASES.SELLING) return { error: ERRORS.WRONG_PHASE };
     if (player.playedProperty !== null) return { error: ERRORS.ALREADY_PLAYED };
-    if (!Number.isSafeInteger(property)) return { error: ERRORS.PROPERTY_NOT_OWNED };
+    if (!Number.isSafeInteger(property) || property < 1 || property > 30) {
+        return { error: ERRORS.PROPERTY_NOT_OWNED };
+    }
     const propertyIndex = player.properties.indexOf(property);
     if (propertyIndex < 0) return { error: ERRORS.PROPERTY_NOT_OWNED };
 
@@ -46,9 +50,9 @@ function resolveSale(gameState) {
         player.checks.push(check);
         return { playerId: player.id, property: player.playedProperty, check };
     });
-    gameState.log.push(`Sale resolved: ${gameState.lastSale
-        .map(result => `${result.playerId} sold ${result.property} for ${result.check}`)
-        .join('. ')}.`);
+    gameState.log.push(`Sale resolved: ${orderedPlayers
+        .map((player, index) => `${player.name} sold House ${player.playedProperty} for $${gameState.checksInPlay[index] * 1000}`)
+        .join('; ')}.`);
     gameState.players.forEach(player => { player.playedProperty = null; });
     gameState.checksInPlay = [];
     if (gameState.checkDeck.length === 0) finishGame(gameState);
