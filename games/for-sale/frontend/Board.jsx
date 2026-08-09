@@ -331,10 +331,8 @@ export default function ForSaleBoard({
     }, []);
 
     useEffect(() => {
-        setBidAmount(current => current < bidLimits.min || current > bidLimits.max
-            ? bidLimits.min
-            : current);
-    }, [bidLimits.min, bidLimits.max]);
+        setBidAmount(bidLimits.min);
+    }, [bidLimits.min]);
 
     useEffect(() => {
         if (gameState?.phase !== PHASES.SELLING

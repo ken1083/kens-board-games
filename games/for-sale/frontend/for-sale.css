@@ -190,14 +190,26 @@
     color: var(--fs-muted);
 }
 
-.fs-cards,
-.fs-hand {
+.fs-cards {
     display: flex;
     align-items: center;
     gap: 12px;
     overflow-x: auto;
     padding: 10px 4px 14px;
     scrollbar-width: thin;
+}
+
+.fs-hand {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(56px, 1fr));
+    align-items: center;
+    gap: 8px;
+    padding: 10px 4px 14px;
+}
+
+.fs-hand > .fs-property {
+    width: min(100%, 116px);
+    justify-self: center;
 }
 
 .fs-property,
@@ -624,7 +636,7 @@
     .fs-dock {
         width: 100%;
         display: grid;
-        grid-template-columns: minmax(0, 1fr) minmax(410px, 44%);
+        grid-template-columns: minmax(0, 7fr) minmax(0, 3fr);
         grid-template-rows: auto 1fr;
         column-gap: 18px;
     }
@@ -644,6 +656,16 @@
         border-left: 1px solid rgb(139 101 68 / 0.25);
         padding-top: 0;
         padding-left: 18px;
+    }
+
+    .fs-action-content,
+    .fs-selling-action {
+        grid-template-columns: 1fr;
+    }
+
+    .fs-selling-action .fs-action-status,
+    .fs-action-status {
+        grid-column: 1;
     }
 }
 
