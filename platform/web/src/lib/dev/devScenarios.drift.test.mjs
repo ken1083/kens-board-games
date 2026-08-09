@@ -13,12 +13,15 @@ import noThanksEngine from '@games/no-thanks/backend/engine.js';
 import { scenarios as noThanksScenarios } from '@games/no-thanks/frontend/devScenarios.js';
 import highSocietyEngine from '@games/high-society/backend/engine.js';
 import { scenarios as highSocietyScenarios } from '@games/high-society/frontend/devScenarios.js';
+import forSaleEngine from '@games/for-sale/backend/engine.js';
+import { scenarios as forSaleScenarios } from '@games/for-sale/frontend/devScenarios.js';
 
 const GAMES = [
     { name: 'battle-line', engine: battleLineEngine, scenarios: battleLineScenarios },
     { name: 'catan', engine: catanEngine, scenarios: catanScenarios },
     { name: 'no-thanks', engine: noThanksEngine, scenarios: noThanksScenarios },
     { name: 'high-society', engine: highSocietyEngine, scenarios: highSocietyScenarios },
+    { name: 'for-sale', engine: forSaleEngine, scenarios: forSaleScenarios },
 ];
 
 describe('dev scenarios — anti-drift', () => {

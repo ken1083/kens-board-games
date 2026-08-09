@@ -21,6 +21,13 @@ const dirFromEnginePath = (p) => {
 };
 
 describe('game-registry naming convention', () => {
+    it('registers For Sale with matching frontend and backend paths', () => {
+        const game = GAME_REGISTRY.find(candidate => candidate.id === 'for-sale');
+        expect(game?.enabled).toBe(true);
+        expect(game?.backend.enginePath).toBe('../games/for-sale/backend/engine.js');
+        expect(game?.frontend.componentPath).toBeTypeOf('function');
+    });
+
     it('every entry has a well-formed enginePath under games/<dir>/backend/', () => {
         for (const g of GAME_REGISTRY) {
             expect(dirFromEnginePath(g.backend.enginePath), `enginePath of ${g.id}`).toBeTruthy();

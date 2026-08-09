@@ -18,6 +18,9 @@ import { NO_THANKS_VARIANTS } from '../games/no-thanks/shared/variants.js';
 import highSocietySpec from '../games/high-society/gameSpec.json' with { type: 'json' };
 import { rules as highSocietyRules } from '../games/high-society/shared/rules.js';
 
+import forSaleSpec from '../games/for-sale/gameSpec.json' with { type: 'json' };
+import { rules as forSaleRules } from '../games/for-sale/shared/rules.js';
+
 export const GAME_REGISTRY = [
     {
         // 展开基础信息与参数
@@ -106,6 +109,17 @@ export const GAME_REGISTRY = [
             componentPath: () => import('../games/high-society/frontend/index.js')
         },
         rules: highSocietyRules,
+    },
+    {
+        ...forSaleSpec,
+        enabled: true,
+        backend: {
+            enginePath: '../games/for-sale/backend/engine.js'
+        },
+        frontend: {
+            componentPath: () => import('../games/for-sale/frontend/index.js')
+        },
+        rules: forSaleRules,
     },
 ];
 
