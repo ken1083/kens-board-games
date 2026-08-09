@@ -155,18 +155,115 @@
 
         button.card { cursor: pointer; transition: transform 120ms ease, outline-color 120ms ease; }
         button.card[aria-pressed="true"] { outline: 3px solid #9a5d38; transform: translateY(-7px); }
-        .card.check { color: #2f5747; background: #edf1df; }
+
+        .property-card {
+            position: relative;
+            overflow: hidden;
+            border: 3px solid #f7ead3;
+            outline: 1px solid #8f6848;
+            background: #f5e5cc;
+            box-shadow: inset 0 0 0 1px rgb(103 72 45 / 28%);
+        }
+
+        .property-art {
+            position: absolute;
+            inset: 4px 4px 20px;
+            border-radius: 3px 3px 1px 1px;
+            background-position: center;
+            background-size: cover;
+        }
+
+        .property-art.low { background-image: url('./frontend/assets/property-3.png'); }
+        .property-art.mid { background-image: url('./frontend/assets/property-18.png'); }
+        .property-art.high { background-image: url('./frontend/assets/property-30.png'); }
+
+        .property-number {
+            position: absolute;
+            bottom: 2px;
+            left: 50%;
+            min-width: 28px;
+            padding: 0 5px;
+            border: 1px solid rgb(111 75 45 / 40%);
+            border-radius: 999px;
+            color: #4c3828;
+            background: #fff6e5;
+            font-size: 14px;
+            line-height: 17px;
+            transform: translateX(-50%);
+        }
+
+        .check-card {
+            position: relative;
+            overflow: hidden;
+            color: #315743;
+            border-color: #54725e;
+            background: #dfe8ce;
+            box-shadow:
+                inset 0 0 0 3px #eef2df,
+                inset 0 0 0 5px rgb(49 87 67 / 55%);
+        }
+
+        .check-card::before, .check-card::after {
+            position: absolute;
+            left: 50%;
+            color: #54725e;
+            content: "\2766";
+            font-size: 12px;
+            line-height: 1;
+            transform: translateX(-50%);
+        }
+
+        .check-card::before { top: 7px; }
+        .check-card::after { bottom: 7px; transform: translateX(-50%) rotate(180deg); }
+
+        .check-medallion {
+            position: relative;
+            z-index: 1;
+            display: flex;
+            width: calc(100% - 14px);
+            aspect-ratio: 1;
+            align-items: baseline;
+            justify-content: center;
+            border: 1px solid rgb(49 87 67 / 52%);
+            border-radius: 50%;
+            background: #fff8e8;
+            box-shadow: 0 1px 4px rgb(38 65 51 / 14%);
+            font-size: 25px;
+            line-height: 1;
+        }
+
+        .check-currency { margin-right: 1px; font-size: .56em; font-weight: 800; }
+        .check-value-major { font-size: 1em; }
+        .check-value-suffix { font-size: .4em; font-weight: 800; }
+
         .card-back {
             display: inline-grid;
             width: 24px;
             aspect-ratio: 3 / 4;
             margin-left: 5px;
             place-items: center;
-            border: 1px solid #8d6c49;
+            border: 3px double #b66e4d;
             border-radius: 3px;
-            color: #f8f0e3;
-            background: #795a3a;
+            color: #966044;
+            background: #fff5e3;
+            font-size: 14px;
+            font-weight: 800;
+        }
+
+        .coin {
+            display: inline-grid;
+            width: 18px;
+            aspect-ratio: 1;
+            margin-left: 3px;
+            place-items: center;
+            border: 1px solid #9e6b24;
+            border-radius: 50%;
+            color: #6e471a;
+            background: radial-gradient(circle at 35% 30%, #ffe29a 0 20%, #d99b38 58%, #b77723 100%);
+            box-shadow: inset 0 0 0 2px rgb(255 235 167 / 55%);
             font-size: 11px;
+            line-height: 1;
+            vertical-align: -3px;
         }
 
         .hand { grid-area: hand; }
@@ -256,6 +353,7 @@
 
         .preview.mobile .table .status { display: none; }
         .preview.mobile .card { width: 58px; }
+        .preview.mobile .check-medallion { font-size: 21px; }
         .preview.mobile .cards { gap: 6px; }
         .preview.mobile .action-panel { position: sticky; bottom: 0; z-index: 1; }
 
@@ -315,20 +413,20 @@
                         <strong>Ken's turn. Highest bid: 6 Bills</strong>
                     </div>
                     <div class="cards" aria-label="Houses in play">
-                        <div class="card">5</div>
-                        <div class="card">11</div>
-                        <div class="card">17</div>
-                        <div class="card">23</div>
-                        <div class="card">29</div>
+                        <div class="card property-card"><span class="property-art low" aria-hidden="true"></span><span class="property-number">5</span></div>
+                        <div class="card property-card"><span class="property-art mid" aria-hidden="true"></span><span class="property-number">11</span></div>
+                        <div class="card property-card"><span class="property-art mid" aria-hidden="true"></span><span class="property-number">17</span></div>
+                        <div class="card property-card"><span class="property-art high" aria-hidden="true"></span><span class="property-number">23</span></div>
+                        <div class="card property-card"><span class="property-art high" aria-hidden="true"></span><span class="property-number">29</span></div>
                     </div>
                 </section>
 
                 <section class="panel hand">
-                    <div class="label">Your Houses | 10 Bills</div>
+                    <div class="label">Your Houses | <span class="coin" role="img" aria-label="Property coins">&#8962;</span> 10</div>
                     <div class="cards">
-                        <div class="card">3</div>
-                        <div class="card">12</div>
-                        <div class="card">24</div>
+                        <div class="card property-card"><span class="property-art low" aria-hidden="true"></span><span class="property-number">3</span></div>
+                        <div class="card property-card"><span class="property-art low" aria-hidden="true"></span><span class="property-number">12</span></div>
+                        <div class="card property-card"><span class="property-art mid" aria-hidden="true"></span><span class="property-number">24</span></div>
                     </div>
                 </section>
 
@@ -355,9 +453,9 @@
 
                 <section class="players" aria-label="Players">
                     <div class="player active"><strong>Ken</strong><small>Choosing | 5 Houses</small></div>
-                    <div class="player"><strong>Mira</strong><small>Submitted <span class="card-back" aria-label="Hidden property">?</span></small></div>
-                    <div class="player"><strong>Jon</strong><small>Submitted <span class="card-back" aria-label="Hidden property">?</span></small></div>
-                    <div class="player"><strong>Sara</strong><small>Submitted <span class="card-back" aria-label="Hidden property">?</span></small></div>
+                    <div class="player"><strong>Mira</strong><small>Submitted <span class="card-back property-back" aria-label="Hidden property">&#8962;</span></small></div>
+                    <div class="player"><strong>Jon</strong><small>Submitted <span class="card-back property-back" aria-label="Hidden property">&#8962;</span></small></div>
+                    <div class="player"><strong>Sara</strong><small>Submitted <span class="card-back property-back" aria-label="Hidden property">&#8962;</span></small></div>
                     <div class="player"><strong>Ali</strong><small>Choosing | 5 Houses</small></div>
                 </section>
 
@@ -367,22 +465,22 @@
                         <strong>Choose one property to play</strong>
                     </div>
                     <div class="cards" aria-label="Checks in play">
-                        <div class="card check">$0</div>
-                        <div class="card check">$3</div>
-                        <div class="card check">$7</div>
-                        <div class="card check">$10</div>
-                        <div class="card check">$15</div>
+                        <div class="card check-card" aria-label="$0"><span class="check-medallion"><span class="check-currency" aria-hidden="true">$</span><strong class="check-value-major">0</strong></span></div>
+                        <div class="card check-card" aria-label="$3,000"><span class="check-medallion"><span class="check-currency" aria-hidden="true">$</span><strong class="check-value-major">3</strong><span class="check-value-suffix">,000</span></span></div>
+                        <div class="card check-card" aria-label="$7,000"><span class="check-medallion"><span class="check-currency" aria-hidden="true">$</span><strong class="check-value-major">7</strong><span class="check-value-suffix">,000</span></span></div>
+                        <div class="card check-card" aria-label="$10,000"><span class="check-medallion"><span class="check-currency" aria-hidden="true">$</span><strong class="check-value-major">10</strong><span class="check-value-suffix">,000</span></span></div>
+                        <div class="card check-card" aria-label="$15,000"><span class="check-medallion"><span class="check-currency" aria-hidden="true">$</span><strong class="check-value-major">15</strong><span class="check-value-suffix">,000</span></span></div>
                     </div>
                 </section>
 
                 <section class="panel hand">
                     <div class="label">Your Houses | Select one</div>
                     <div class="cards" aria-label="Your properties">
-                        <button type="button" class="card" data-property="3" aria-pressed="false">3</button>
-                        <button type="button" class="card" data-property="12" aria-pressed="false">12</button>
-                        <button type="button" class="card" data-property="18" aria-pressed="false">18</button>
-                        <button type="button" class="card" data-property="24" aria-pressed="false">24</button>
-                        <button type="button" class="card" data-property="27" aria-pressed="false">27</button>
+                        <button type="button" class="card property-card" data-property="3" aria-pressed="false"><span class="property-art low" aria-hidden="true"></span><span class="property-number">3</span></button>
+                        <button type="button" class="card property-card" data-property="12" aria-pressed="false"><span class="property-art low" aria-hidden="true"></span><span class="property-number">12</span></button>
+                        <button type="button" class="card property-card" data-property="18" aria-pressed="false"><span class="property-art mid" aria-hidden="true"></span><span class="property-number">18</span></button>
+                        <button type="button" class="card property-card" data-property="24" aria-pressed="false"><span class="property-art mid" aria-hidden="true"></span><span class="property-number">24</span></button>
+                        <button type="button" class="card property-card" data-property="27" aria-pressed="false"><span class="property-art high" aria-hidden="true"></span><span class="property-number">27</span></button>
                     </div>
                 </section>
 
