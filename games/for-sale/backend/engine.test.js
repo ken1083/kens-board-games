@@ -39,10 +39,39 @@ describe('For Sale engine', () => {
             payload: { amount: 1 },
         })).toHaveProperty('error');
         expect(game).toEqual(before);
-        expect(engine.processAction(game, active.id, {
+        const result = engine.processAction(game, active.id, {
             type: ACTIONS.BID,
             payload: { amount: 1 },
-        })).toEqual({ success: true });
+        });
+        expect(result).toEqual({
+            success: true,
+            chatMessages: [`${active.name} bid 1 Bill.`],
+        });
+    });
+
+    it('publishes every auction-resolution log line in order', () => {
+        const game = engine.initializeGame(players(3), {}, { rng: createRng(1) });
+        const bidder = game.players[game.currentPlayerIndex];
+        engine.processAction(game, bidder.id, {
+            type: ACTIONS.BID,
+            payload: { amount: 1 },
+        });
+
+        const firstPasser = game.players[game.currentPlayerIndex];
+        engine.processAction(game, firstPasser.id, { type: ACTIONS.PASS });
+
+        const finalPasser = game.players[game.currentPlayerIndex];
+        const finalPassProperty = game.propertiesInPlay[0];
+        const winningProperty = game.propertiesInPlay.at(-1);
+        const logStart = game.log.length;
+        const result = engine.processAction(game, finalPasser.id, { type: ACTIONS.PASS });
+
+        expect(result.chatMessages).toEqual([
+            `${finalPasser.name} passed and took House ${finalPassProperty}. Refunded 0 Bills and paid 0 Bills to the bank.`,
+            `${bidder.name} won House ${winningProperty} and paid 1 Bill to the bank.`,
+            `Revealed Houses: ${game.propertiesInPlay.join(', ')}.`,
+        ]);
+        expect(game.log.slice(logStart)).toEqual(result.chatMessages);
     });
 
     it('rejects missing, unknown, and wrong-phase actions without mutation', () => {

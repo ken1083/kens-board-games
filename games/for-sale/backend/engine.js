@@ -52,19 +52,24 @@ class ForSaleEngine {
         const player = gameState.players.find(candidate => candidate.id === playerId);
         if (!player) return { error: ERRORS.INVALID_ACTION };
 
+        const logStart = gameState.log.length;
+        let result;
         if (gameState.phase === PHASES.BUYING) {
             const current = gameState.players[gameState.currentPlayerIndex];
             if (current?.id !== playerId) return { error: ERRORS.NOT_YOUR_TURN };
-            if (action.type === ACTIONS.BID) return handleBid(gameState, player, action.payload?.amount);
-            if (action.type === ACTIONS.PASS) return handlePass(gameState, player);
-            return { error: ERRORS.WRONG_PHASE };
+            if (action.type === ACTIONS.BID) result = handleBid(gameState, player, action.payload?.amount);
+            else if (action.type === ACTIONS.PASS) result = handlePass(gameState, player);
+            else return { error: ERRORS.WRONG_PHASE };
+        } else if (gameState.phase === PHASES.SELLING) {
+            if (action.type !== ACTIONS.PLAY_PROPERTY) return { error: ERRORS.WRONG_PHASE };
+            result = handlePlayProperty(gameState, player, action.payload?.property);
+        } else {
+            return { error: ERRORS.INVALID_ACTION };
         }
 
-        if (gameState.phase === PHASES.SELLING) {
-            if (action.type !== ACTIONS.PLAY_PROPERTY) return { error: ERRORS.WRONG_PHASE };
-            return handlePlayProperty(gameState, player, action.payload?.property);
-        }
-        return { error: ERRORS.INVALID_ACTION };
+        if (!result?.success) return result;
+        const chatMessages = gameState.log.slice(logStart);
+        return chatMessages.length ? { ...result, chatMessages } : result;
     }
 
     getStateForPlayer(gameState, viewerPlayerId) {
