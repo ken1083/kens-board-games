@@ -20,7 +20,7 @@
 ### Task 1: Link the For Sale rulebook from the shared rules panel
 
 **Files:**
-- Create: `platform/web/src/components/game/RulesPanel.test.jsx`
+- Create: `platform/web/src/components/game/RulesPanel.test.js`
 - Modify: `platform/web/src/components/game/RulesPanel.jsx`
 - Modify: `games/for-sale/frontend/Board.jsx`
 
@@ -64,7 +64,7 @@ it('does not render a rulebook link without a URL', () => {
 
 - [ ] **Step 2: Run the focused test and verify it fails**
 
-Run: `npx vitest run platform/web/src/components/game/RulesPanel.test.jsx`
+Run: `npx vitest run platform/web/src/components/game/RulesPanel.test.js`
 
 Expected: FAIL because `RulesPanel` does not render the rulebook label or anchor.
 
@@ -104,7 +104,7 @@ rules={{
 
 - [ ] **Step 5: Run focused and full automated verification**
 
-Run: `npx vitest run platform/web/src/components/game/RulesPanel.test.jsx games/for-sale/frontend/Board.test.js`
+Run: `npx vitest run platform/web/src/components/game/RulesPanel.test.js games/for-sale/frontend/Board.test.js`
 
 Expected: both test files PASS.
 
@@ -127,6 +127,6 @@ Open a For Sale game, switch the game hub to Rules, click `IELLO 2020 English Ru
 - [ ] **Step 7: Commit**
 
 ```bash
-git add platform/web/src/components/game/RulesPanel.test.jsx platform/web/src/components/game/RulesPanel.jsx games/for-sale/frontend/Board.jsx
+git add platform/web/src/components/game/RulesPanel.test.js platform/web/src/components/game/RulesPanel.jsx games/for-sale/frontend/Board.jsx
 git commit -m "feat: link For Sale rulebook"
 ```
