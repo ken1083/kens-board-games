@@ -32,6 +32,16 @@ export function RulesPanel({ rules }) {
             <div className="text-xs text-[#7d6b55] leading-relaxed bg-[#f4ebd8] p-3 rounded-xl border border-[#e3d7c1] shadow-sm tracking-wide font-medium">
                 {parseInlineTokens(rules.brief)}
             </div>
+            {rules.rulebook?.href && (
+                <a
+                    href={rules.rulebook.href}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="block rounded-xl border border-[#d7c5a5] bg-white/80 px-3 py-2 text-xs font-bold text-[#5D4037] hover:bg-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#5D4037]"
+                >
+                    {rules.rulebook.label}
+                </a>
+            )}
             {rules.sections?.map((sec, idx) => (
                 <div key={idx} className="bg-white/80 backdrop-blur-sm p-4 rounded-xl shadow-[0_2px_10px_rgba(0,0,0,0.02)] border border-neutral-200/60 flex flex-col gap-2 transition-transform hover:-translate-y-0.5">
                     <div className="flex items-center gap-3">

@@ -12,6 +12,7 @@ import { formatCheckValue, getBidLimits, getPropertyTier, withRanks } from './mo
 import lowPropertyArt from './assets/property-3.png';
 import midPropertyArt from './assets/property-18.png';
 import highPropertyArt from './assets/property-30.png';
+import rulebookUrl from '../For-Sale_Rulebook_EN_IELLO_2020.pdf?url';
 import './for-sale.css';
 
 const PROPERTY_ART = {
@@ -494,7 +495,10 @@ export default function ForSaleBoard({
                     chatLog={chatLog}
                     chatContainerRef={chatContainerRef}
                     onSendChat={sendChat}
-                    rules={gameDef.rules}
+                    rules={{
+                        ...gameDef.rules,
+                        rulebook: { ...gameDef.rules.rulebook, href: rulebookUrl },
+                    }}
                     isMobileModalOpen={mobileModalOpen}
                     setMobileModalOpen={setMobileModalOpen}
                     isCollapsed={isHubCollapsed}
