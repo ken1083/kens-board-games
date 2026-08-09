@@ -1,0 +1,88 @@
+import { createElement } from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
+import { beforeEach, expect, it, vi } from 'vitest';
+import { PHASES } from '../shared/constants.js';
+
+const harness = vi.hoisted(() => ({ gameState: null }));
+
+vi.mock('../../../platform/web/src/hooks/useIdentity', () => ({ useIdentity: () => 'p1' }));
+vi.mock('../../../platform/web/src/hooks/useGameState', () => ({
+    useGameState: () => ({
+        gameState: harness.gameState,
+        errorMsg: '',
+        chatLog: [],
+        chatContainerRef: { current: null },
+        sendChat: vi.fn(),
+    }),
+}));
+vi.mock('@services/socket', () => ({ socket: { emit: vi.fn(), on: vi.fn(), off: vi.fn() } }));
+vi.mock('react-router', () => ({ useParams: () => ({ roomId: 'DEV' }) }));
+vi.mock('../../../platform/web/src/components/game/GameTopNav', () => ({ GameTopNav: () => null }));
+vi.mock('../../../platform/web/src/components/game/GameHub', () => ({ GameHub: () => null }));
+vi.mock('../../../platform/web/src/components/game/GameErrorBanner', () => ({ GameErrorBanner: () => null }));
+
+import Board from './Board.jsx';
+
+const props = {
+    gameDef: { id: 'for-sale', rules: {} },
+    initialRoomData: { hostId: 'p1' },
+    initialGameState: {},
+    onBackToLobby: vi.fn(),
+    onBackToRoom: vi.fn(),
+};
+
+beforeEach(() => {
+    harness.gameState = {
+        phase: PHASES.BUYING,
+        players: [
+            { id: 'p1', name: 'Ken', seatIndex: 0, bills: 21, bid: 0, properties: [], checks: [] },
+            { id: 'p2', name: 'Mira', seatIndex: 1, propertyCount: 0, checkCount: 0, bid: 0 },
+            { id: 'p3', name: 'Jon', seatIndex: 2, propertyCount: 0, checkCount: 0, bid: 0 },
+        ],
+        currentPlayerIndex: 0,
+        highestBid: 0,
+        passedSeatIndexes: [],
+        propertiesInPlay: [3, 18, 30],
+        propertyDeckRemaining: 27,
+        checkDeckRemaining: 28,
+        lastSale: null,
+    };
+});
+
+it('renders Bid and Pass only during Buying', () => {
+    const html = renderToStaticMarkup(createElement(Board, props));
+    expect(html).toContain('>Bid<');
+    expect(html).toContain('>Pass<');
+    expect(html).not.toContain('Play Card');
+});
+
+it('renders Play Card only during Selling', () => {
+    harness.gameState = {
+        ...harness.gameState,
+        phase: PHASES.SELLING,
+        currentPlayerIndex: null,
+        checksInPlay: [2, 8, 15],
+        players: harness.gameState.players.map((player, index) => index === 0
+            ? { ...player, properties: [3, 18, 30], playedProperty: null }
+            : { ...player, hasPlayedProperty: index === 1 }),
+    };
+    const html = renderToStaticMarkup(createElement(Board, props));
+    expect(html).toContain('Play Card');
+    expect(html).not.toContain('>Bid<');
+});
+
+it('opens an authoritative ranking dialog at Game Over', () => {
+    harness.gameState = {
+        ...harness.gameState,
+        phase: PHASES.GAME_OVER,
+        winnerIds: ['p1'],
+        finalScores: [
+            { playerId: 'p1', name: 'Ken', checkTotal: 52, bills: 6, total: 58 },
+            { playerId: 'p2', name: 'Mira', checkTotal: 50, bills: 4, total: 54 },
+        ],
+    };
+    const html = renderToStaticMarkup(createElement(Board, props));
+    expect(html).toContain('role="dialog"');
+    expect(html).toContain('$52,000');
+    expect(html).toContain('Total Points');
+});
