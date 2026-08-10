@@ -207,7 +207,8 @@
     padding: 10px 4px 14px;
 }
 
-.fs-hand>.fs-property {
+.fs-hand>.fs-property,
+.fs-hand>.fs-check {
     width: min(100%, 116px);
     justify-self: center;
 }
@@ -361,10 +362,11 @@
 }
 
 .fs-hand-heading {
-    display: flex;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-rows: auto auto;
     align-items: center;
-    justify-content: space-between;
-    gap: 16px;
+    column-gap: 16px;
 }
 
 .fs-hand-heading,
@@ -372,7 +374,14 @@
     min-height: 36px;
 }
 
-.fs-hand-summary {
+.fs-hand-label {
+    grid-column: 1;
+    grid-row: 1;
+}
+
+.fs-hand-meta {
+    grid-column: 1;
+    grid-row: 2;
     display: flex;
     align-items: baseline;
     flex-wrap: wrap;
@@ -408,6 +417,8 @@
 }
 
 .fs-submitted-card {
+    grid-column: 2;
+    grid-row: 1 / span 2;
     display: flex;
     align-items: center;
     gap: 8px;
@@ -435,8 +446,24 @@
 }
 
 .fs-controls {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto auto 1fr;
     border-top: 1px solid rgb(139 101 68 / 0.25);
     padding-top: 12px;
+}
+
+.fs-play-heading {
+    grid-row: 1;
+}
+
+.fs-play-status {
+    grid-row: 2;
+}
+
+.fs-action-content,
+.fs-rankings-button {
+    grid-row: 3;
 }
 
 .fs-action-content {
@@ -491,9 +518,7 @@
     opacity: 0.48;
 }
 
-.fs-action-status,
-.fs-selling-action .fs-action-status {
-    grid-column: 1;
+.fs-play-status {
     min-height: 1.1em;
     margin: 0;
     color: var(--fs-muted);
@@ -502,8 +527,7 @@
 
 .fs-stepper {
     display: grid;
-    /* grid-template-columns: 42px 42px minmax(56px, 1fr) 42px 42px; */
-    grid-template-columns: 1fr 1fr 2fr 1fr 1fr;
+    grid-template-columns: 1fr 2fr 1fr;
     margin-top: 4px;
     border: 1px solid var(--fs-line);
     border-radius: 10px;
@@ -518,11 +542,6 @@
     background: var(--fs-paper);
 }
 
-.fs-stepper-limit {
-    font-size: 0.68rem;
-    letter-spacing: 0.04em;
-}
-
 .fs-stepper button+button {
     border-left: 1px solid var(--fs-line);
 }
@@ -533,19 +552,6 @@
     border-inline: 1px solid var(--fs-line);
     background: var(--fs-panel);
     font-weight: 900;
-}
-
-.fs-waiting {
-    display: grid;
-    gap: 3px;
-    padding: 11px 13px;
-    border-radius: 10px;
-    background: rgb(203 213 183 / 0.42);
-}
-
-.fs-waiting span {
-    color: var(--fs-muted);
-    font-size: 0.8rem;
 }
 
 .fs-rankings-button {
@@ -693,8 +699,8 @@
         grid-column: 2;
         grid-row: 1 / span 2;
         align-self: stretch;
-        display: grid;
-        grid-template-rows: auto 1fr;
+        grid-template-columns: minmax(0, 1fr);
+        grid-template-rows: auto auto 1fr;
         border-top: 0;
         border-left: 1px solid rgb(139 101 68 / 0.25);
         padding-top: 0;
@@ -738,6 +744,39 @@
 
     .fs-action-content {
         padding-right: 58px;
+    }
+
+    .fs-hand-heading,
+    .fs-controls {
+        grid-template-columns: auto minmax(0, 1fr);
+        grid-template-rows: auto auto;
+        align-items: center;
+        column-gap: 10px;
+    }
+
+    .fs-hand-label,
+    .fs-play-heading {
+        grid-column: 1;
+        grid-row: 1;
+    }
+
+    .fs-hand-meta,
+    .fs-play-status {
+        grid-column: 2;
+        grid-row: 1;
+        min-width: 0;
+        text-align: right;
+    }
+
+    .fs-action-content,
+    .fs-rankings-button {
+        grid-column: 1 / -1;
+        grid-row: 2;
+    }
+
+    .fs-submitted-card {
+        grid-column: 1 / -1;
+        grid-row: 2;
     }
 
     .fs-ranking {

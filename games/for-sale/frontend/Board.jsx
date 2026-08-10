@@ -153,15 +153,6 @@ export function BidStepper({ value, min, max, disabled, onChange }) {
         <div className="fs-stepper" aria-label="Bid amount">
             <button
                 type="button"
-                className="fs-stepper-limit"
-                aria-label="Minimum bid"
-                disabled={disabled || value <= min}
-                onClick={() => onChange(min)}
-            >
-                MIN
-            </button>
-            <button
-                type="button"
                 aria-label="Decrease bid"
                 disabled={disabled || value <= min}
                 onClick={() => onChange(value - 1)}
@@ -177,15 +168,6 @@ export function BidStepper({ value, min, max, disabled, onChange }) {
             >
                 +
             </button>
-            <button
-                type="button"
-                className="fs-stepper-limit"
-                aria-label="Maximum bid"
-                disabled={disabled || value >= max}
-                onClick={() => onChange(max)}
-            >
-                MAX
-            </button>
         </div>
     );
 }
@@ -194,56 +176,53 @@ function BuyingControls({ bidAmount, limits, disabled, pending, waitingFor, onCh
     const canBid = !disabled && limits.max >= limits.min
         && bidAmount >= limits.min && bidAmount <= limits.max;
     return (
-        <div className="fs-action-content">
-            <BidStepper
-                value={bidAmount}
-                min={limits.min}
-                max={limits.max}
-                disabled={disabled}
-                onChange={onChange}
-            />
-            <div className="fs-action-buttons">
-                <button type="button" className="fs-action fs-action-primary" disabled={!canBid} onClick={onBid}>
-                    Bid
-                </button>
-                <button type="button" className="fs-action fs-action-secondary" disabled={disabled} onClick={onPass}>
-                    Pass
-                </button>
-            </div>
-            <p className="fs-action-status" aria-live="polite">
+        <>
+            <p className="fs-play-status" aria-live="polite">
                 {pending ? 'Waiting for server...' : waitingFor ? `Waiting for ${waitingFor}...` : limits.max < limits.min
                     ? 'You cannot raise this bid. Pass to take the lowest property.'
                     : `Valid bid: ${limits.min} to ${limits.max}`}
             </p>
-        </div>
+            <div className="fs-action-content">
+                <BidStepper
+                    value={bidAmount}
+                    min={limits.min}
+                    max={limits.max}
+                    disabled={disabled}
+                    onChange={onChange}
+                />
+                <div className="fs-action-buttons">
+                    <button type="button" className="fs-action fs-action-primary" disabled={!canBid} onClick={onBid}>
+                        Bid
+                    </button>
+                    <button type="button" className="fs-action fs-action-secondary" disabled={disabled} onClick={onPass}>
+                        Pass
+                    </button>
+                </div>
+            </div>
+        </>
     );
 }
 
 function SellingControls({ selectedProperty, disabled, pending, submitted, onPlay }) {
-    if (submitted !== null) {
-        return (
-            <div className="fs-waiting" aria-live="polite">
-                <strong>Property {submitted} submitted</strong>
-                <span>Waiting for the other players.</span>
-            </div>
-        );
-    }
+    const status = submitted !== null
+        ? `Property ${submitted} submitted`
+        : pending ? 'Waiting for server...'
+            : selectedProperty === null ? 'Select one property.'
+                : `Property ${selectedProperty} selected.`;
     return (
-        <div className="fs-action-content fs-selling-action">
-            <button
-                type="button"
-                className="fs-action fs-action-primary"
-                disabled={disabled || selectedProperty === null}
-                onClick={onPlay}
-            >
-                Play Card
-            </button>
-            <p className="fs-action-status" aria-live="polite">
-                {pending ? 'Waiting for server...' : selectedProperty === null
-                    ? 'Select one property.'
-                    : `Property ${selectedProperty} selected.`}
-            </p>
-        </div>
+        <>
+            <p className="fs-play-status" aria-live="polite">{status}</p>
+            <div className="fs-action-content fs-selling-action">
+                <button
+                    type="button"
+                    className="fs-action fs-action-primary"
+                    disabled={disabled || submitted !== null || selectedProperty === null}
+                    onClick={onPlay}
+                >
+                    Play Card
+                </button>
+            </div>
+        </>
     );
 }
 
@@ -433,9 +412,8 @@ export default function ForSaleBoard({
 
                         <section className="fs-dock" aria-label="Your properties and actions">
                             <div className="fs-hand-heading">
-                                <div className="fs-hand-summary">
-                                    <span className="fs-hand-label">Your hand</span>
-                                    <span className="fs-hand-separator" aria-hidden="true">·</span>
+                                <span className="fs-hand-label">Your hand</span>
+                                <div className="fs-hand-meta">
                                     <strong className="fs-hand-count fs-hand-properties">{me.properties?.length ?? 0}</strong>
                                     <span className="fs-hand-properties">{(me.properties?.length ?? 0) === 1 ? 'property' : 'properties'}</span>
                                     <span className="fs-hand-separator" aria-hidden="true">·</span>
@@ -460,6 +438,9 @@ export default function ForSaleBoard({
                                             ? () => setSelectedProperty(property)
                                             : undefined}
                                     />
+                                ))}
+                                {gameState.phase === PHASES.SELLING && (me.checks ?? []).map((check, index) => (
+                                    <CheckCard key={`${check}-${index}`} value={check} />
                                 ))}
                                 {(me.properties?.length ?? 0) === 0 && submittedProperty === null && (
                                     <p className="fs-empty-hand">No properties in hand.</p>

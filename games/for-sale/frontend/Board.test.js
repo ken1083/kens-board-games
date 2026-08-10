@@ -56,7 +56,7 @@ it('renders Bid and Pass only during Buying', () => {
     expect(html).not.toContain('Play Card');
 });
 
-it('jumps the bid selector to the legal minimum and maximum', () => {
+it('steps the bid down and up without MIN or MAX controls', () => {
     const changes = [];
     const stepper = BidStepper({
         value: 6,
@@ -67,13 +67,14 @@ it('jumps the bid selector to the legal minimum and maximum', () => {
     });
     const buttons = stepper.props.children.filter(child => child.type === 'button');
 
+    expect(buttons.map(button => button.props['aria-label']))
+        .toEqual(['Decrease bid', 'Increase bid']);
     buttons[0].props.onClick();
-    buttons.at(-1).props.onClick();
-
-    expect(changes).toEqual([4, 18]);
+    buttons[1].props.onClick();
+    expect(changes).toEqual([5, 7]);
 });
 
-it('keeps disabled buying controls visible while waiting', () => {
+it('keeps four disabled buying controls visible while waiting', () => {
     harness.gameState.currentPlayerIndex = 1;
     harness.gameState.players[0] = {
         ...harness.gameState.players[0],
@@ -83,15 +84,38 @@ it('keeps disabled buying controls visible while waiting', () => {
 
     const html = renderToStaticMarkup(createElement(Board, props));
 
-    expect(html).toContain('aria-label="Minimum bid"');
-    expect(html).toContain('aria-label="Maximum bid"');
+    expect(html).not.toContain('Minimum bid');
+    expect(html).not.toContain('Maximum bid');
+    expect(html).toContain('aria-label="Decrease bid"');
+    expect(html).toContain('aria-label="Increase bid"');
     expect(html).toContain('>Bid<');
     expect(html).toContain('>Pass<');
-    expect(html.match(/disabled=""/g)).toHaveLength(6);
+    expect(html.match(/disabled=""/g)).toHaveLength(4);
+    expect(html).toContain('class="fs-play-status"');
     expect(html).toContain('Waiting for Mira');
     expect(html).toContain('Your hand');
     expect(html).toContain('fs-hand-properties');
     expect(html).toContain('fs-hand-checks');
+});
+
+it('keeps submitted Selling controls visible and renders checks after properties', () => {
+    harness.gameState = {
+        ...harness.gameState,
+        phase: PHASES.SELLING,
+        currentPlayerIndex: null,
+        checksInPlay: [3, 10, 15],
+        players: harness.gameState.players.map((player, index) => index === 0
+            ? { ...player, properties: [3, 18], checks: [2, 8], playedProperty: 30 }
+            : { ...player, hasPlayedProperty: true }),
+    };
+    const html = renderToStaticMarkup(createElement(Board, props));
+
+    expect(html).toContain('Property 30 submitted');
+    expect(html).not.toContain('Waiting for the other players.');
+    expect(html).toMatch(/disabled="">Play Card<\/button>/);
+    expect(html.match(/class="fs-check"/g)).toHaveLength(5);
+    expect(html.indexOf('class="fs-hand-properties"'))
+        .toBeLessThan(html.indexOf('class="fs-hand-checks"'));
 });
 
 it('renders Play Card only during Selling', () => {
