@@ -109,6 +109,28 @@ it('renders contextual phase guidance in the Offer Area', () => {
     expect(selling).toContain('aria-label="Checks in play"');
 });
 
+it('shows the current bid below the Buying offer and omits it during Selling', () => {
+    let html = renderToStaticMarkup(createElement(Board, props));
+    expect(html).toContain('class="fs-current-bid" aria-live="polite">No bids yet</p>');
+
+    harness.gameState.highestBid = 1;
+    html = renderToStaticMarkup(createElement(Board, props));
+    expect(html).toContain('Current highest bid · 1 bill');
+
+    harness.gameState.highestBid = 5;
+    html = renderToStaticMarkup(createElement(Board, props));
+    expect(html).toContain('Current highest bid · 5 bills');
+
+    harness.gameState = {
+        ...harness.gameState,
+        phase: PHASES.SELLING,
+        currentPlayerIndex: null,
+        checksInPlay: [2, 8, 15],
+    };
+    html = renderToStaticMarkup(createElement(Board, props));
+    expect(html).not.toContain('fs-current-bid');
+});
+
 it('steps the bid down and up without MIN or MAX controls', () => {
     const changes = [];
     const stepper = BidStepper({
