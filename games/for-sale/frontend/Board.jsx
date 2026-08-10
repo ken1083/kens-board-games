@@ -105,30 +105,7 @@ function PlayerStrip({ players, meId, gameState }) {
     );
 }
 
-function SaleRecap({ lastSale, players }) {
-    if (!lastSale?.length) return null;
-    const names = new Map(players.map(player => [player.id, player.name]));
-    return (
-        <section className="fs-sale-recap" aria-label="Previous sale results">
-            <div className="fs-section-heading">
-                <span>Previous sale</span>
-                <strong>Property to check</strong>
-            </div>
-            <div className="fs-recap-list">
-                {lastSale.map(result => (
-                    <div className="fs-recap-item" key={result.playerId}>
-                        <span>{names.get(result.playerId) ?? 'Player'}</span>
-                        <strong>{result.property}</strong>
-                        <span>to</span>
-                        <strong>{formatCheckValue(result.check)}</strong>
-                    </div>
-                ))}
-            </div>
-        </section>
-    );
-}
-
-function OfferArea({ gameState }) {
+function OfferArea({ gameState, heading }) {
     const isBuying = gameState.phase === PHASES.BUYING;
     const values = isBuying ? gameState.propertiesInPlay ?? [] : gameState.checksInPlay ?? [];
     const remaining = isBuying ? gameState.propertyDeckRemaining : gameState.checkDeckRemaining;
@@ -136,7 +113,7 @@ function OfferArea({ gameState }) {
         <section className="fs-offer" aria-label={isBuying ? 'Properties for sale' : 'Checks in play'}>
             <div className="fs-section-heading">
                 <span>{isBuying ? 'Buying phase' : 'Selling phase'}</span>
-                <strong>{isBuying ? 'Properties for sale' : 'Checks in play'}</strong>
+                <strong>{heading}</strong>
                 <small>{remaining ?? 0} left in deck</small>
             </div>
             <div className="fs-cards">
@@ -363,6 +340,10 @@ export default function ForSaleBoard({
     const currentPlayer = gameState.players[gameState.currentPlayerIndex];
     const isMyTurn = gameState.phase === PHASES.BUYING && currentPlayer?.id === meId;
     const submittedProperty = me.playedProperty ?? null;
+    const checkTotal = (me.checks ?? []).reduce((sum, value) => sum + value, 0);
+    const offerHeading = gameState.phase === PHASES.BUYING
+        ? isMyTurn ? 'Your turn to bid' : `${currentPlayer?.name ?? 'Player'} is bidding`
+        : 'Choose a property in secret';
 
     const sendAction = (type, payload = {}) => {
         if (pendingRef.current) return;
@@ -391,34 +372,21 @@ export default function ForSaleBoard({
 
                 <main className="fs-table">
                     <div className="fs-table-inner">
-                        <header className="fs-phase-banner">
-                            <div>
-                                <span>{gameState.phase === PHASES.BUYING ? 'Buying phase'
-                                    : gameState.phase === PHASES.SELLING ? 'Selling phase' : 'Game over'}</span>
-                                <strong>{gameState.phase === PHASES.BUYING
-                                    ? isMyTurn ? 'Your turn to bid' : `${currentPlayer?.name ?? 'Player'} is bidding`
-                                    : gameState.phase === PHASES.SELLING ? 'Choose a property in secret' : 'The final sale is complete'}</strong>
-                            </div>
-                            <div className="fs-bank-summary">
-                                <span>Bills</span><strong>{me.bills}</strong>
-                                <span>Checks</span><strong>{formatCheckValue((me.checks ?? []).reduce((sum, value) => sum + value, 0))}</strong>
-                            </div>
-                        </header>
-
                         <PlayerStrip players={gameState.players} meId={meId} gameState={gameState} />
 
-                        {gameState.phase !== PHASES.GAME_OVER && <OfferArea gameState={gameState} />}
-                        <SaleRecap lastSale={gameState.lastSale} players={gameState.players} />
+                        {gameState.phase !== PHASES.GAME_OVER && (
+                            <OfferArea gameState={gameState} heading={offerHeading} />
+                        )}
 
                         <section className="fs-dock" aria-label="Your properties and actions">
                             <div className="fs-hand-heading">
                                 <span className="fs-hand-label">Your hand</span>
                                 <div className="fs-hand-meta">
-                                    <strong className="fs-hand-count fs-hand-properties">{me.properties?.length ?? 0}</strong>
-                                    <span className="fs-hand-properties">{me.properties?.length === 1 ? 'property' : 'properties'}</span>
+                                    <strong className="fs-hand-value fs-hand-bills">{me.bills}</strong>
+                                    <span className="fs-hand-bills">{me.bills === 1 ? 'bill' : 'bills'}</span>
                                     <span className="fs-hand-separator" aria-hidden="true">·</span>
-                                    <strong className="fs-hand-count fs-hand-checks">{me.checks?.length ?? 0}</strong>
-                                    <span className="fs-hand-checks">{me.checks?.length === 1 ? 'check' : 'checks'}</span>
+                                    <strong className="fs-hand-value fs-hand-checks">{formatCheckValue(checkTotal)}</strong>
+                                    <span className="fs-hand-checks">checks</span>
                                 </div>
                                 {submittedProperty !== null && (
                                     <div className="fs-submitted-card">

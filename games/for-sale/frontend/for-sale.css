@@ -55,10 +55,8 @@
     min-width: 0;
 }
 
-.fs-phase-banner,
 .fs-player,
 .fs-offer,
-.fs-sale-recap,
 .fs-dock {
     border: 1px solid rgb(139 101 68 / 0.35);
     border-radius: 16px;
@@ -66,21 +64,11 @@
     box-shadow: 0 10px 28px rgb(112 80 48 / 0.1);
 }
 
-.fs-phase-banner {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 18px;
-    padding: 14px 18px;
-}
-
-.fs-phase-banner>div:first-child,
 .fs-section-heading {
     display: grid;
     gap: 2px;
 }
 
-.fs-phase-banner span,
 .fs-section-heading span,
 .fs-hand-label,
 .fs-play-heading,
@@ -91,23 +79,6 @@
     font-weight: 700;
     letter-spacing: 0.08em;
     text-transform: uppercase;
-}
-
-.fs-phase-banner strong {
-    font-size: clamp(1rem, 2vw, 1.25rem);
-}
-
-.fs-bank-summary {
-    display: grid;
-    grid-template-columns: auto auto;
-    gap: 2px 12px;
-    text-align: right;
-    white-space: nowrap;
-}
-
-.fs-bank-summary span {
-    letter-spacing: 0;
-    text-transform: none;
 }
 
 .fs-players {
@@ -163,8 +134,7 @@
     font-weight: 750;
 }
 
-.fs-offer,
-.fs-sale-recap {
+.fs-offer {
     padding: 16px;
 }
 
@@ -333,29 +303,6 @@
     font-weight: 800;
 }
 
-.fs-recap-list {
-    display: flex;
-    gap: 8px;
-    overflow-x: auto;
-}
-
-.fs-recap-item {
-    min-width: max-content;
-    display: grid;
-    grid-template-columns: 1fr auto auto auto;
-    align-items: center;
-    gap: 7px;
-    padding: 8px 10px;
-    border-radius: 10px;
-    color: var(--fs-muted);
-    background: rgb(203 213 183 / 0.38);
-    font-size: 0.8rem;
-}
-
-.fs-recap-item strong {
-    color: var(--fs-ink);
-}
-
 .fs-dock {
     align-self: end;
     padding: 14px;
@@ -393,13 +340,13 @@
     color: var(--fs-line);
 }
 
-.fs-hand-count {
+.fs-hand-value {
     font-size: 1.05rem;
     font-weight: 900;
     line-height: 1;
 }
 
-.fs-hand-properties {
+.fs-hand-bills {
     color: var(--fs-wood-dark);
 }
 
@@ -675,7 +622,7 @@
     }
 
     .fs-table-inner {
-        grid-template-rows: auto auto minmax(200px, 1fr) auto auto;
+        grid-template-rows: auto minmax(200px, 1fr) auto;
     }
 
     .fs-offer {
@@ -755,17 +702,7 @@
         gap: 10px;
     }
 
-    .fs-phase-banner {
-        align-items: flex-start;
-        padding: 12px;
-    }
-
-    .fs-bank-summary {
-        font-size: 0.78rem;
-    }
-
     .fs-offer,
-    .fs-sale-recap,
     .fs-dock {
         padding: 12px;
     }
