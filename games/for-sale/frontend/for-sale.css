@@ -108,8 +108,21 @@
 .fs-player-heading {
     display: flex;
     align-items: center;
-    justify-content: space-between;
     gap: 8px;
+    min-width: 0;
+}
+
+.fs-player-heading>strong {
+    min-width: 0;
+    flex: 1 1 auto;
+    overflow-x: auto;
+    overflow-y: hidden;
+    white-space: nowrap;
+    scrollbar-width: thin;
+}
+
+.fs-player-heading>span {
+    flex: 0 0 auto;
 }
 
 .fs-player-heading>span,
@@ -661,6 +674,7 @@
 }
 
 @media (width < 1024px) {
+
     .fs-hand-heading,
     .fs-controls {
         grid-template-columns: auto minmax(0, 1fr);
