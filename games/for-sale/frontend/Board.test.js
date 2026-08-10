@@ -56,25 +56,57 @@ it('renders Bid and Pass only during Buying', () => {
     expect(html).not.toContain('Play Card');
 });
 
-it('renders zero hand counts with plural labels', () => {
-    const html = renderToStaticMarkup(createElement(Board, props));
-    expect(html).toContain('class="fs-hand-count fs-hand-properties">0</strong><span class="fs-hand-properties">properties</span>');
-    expect(html).toContain('class="fs-hand-count fs-hand-checks">0</strong><span class="fs-hand-checks">checks</span>');
-});
-
-it('renders singular labels for one property and one check', () => {
+it('shows Bills count and Check total in Hand meta', () => {
     harness.gameState.players[0] = {
         ...harness.gameState.players[0],
+        bills: 21,
         properties: [3],
-        checks: [2],
+        checks: [2, 8],
     };
 
     const html = renderToStaticMarkup(createElement(Board, props));
+    const handHeading = html.slice(
+        html.indexOf('<div class="fs-hand-heading">'),
+        html.indexOf('<div class="fs-hand">'),
+    );
 
-    expect(html).toContain('class="fs-hand-count fs-hand-properties">1</strong><span class="fs-hand-properties">property</span>');
-    expect(html).toContain('class="fs-hand-count fs-hand-checks">1</strong><span class="fs-hand-checks">check</span>');
-    expect(html).not.toContain('class="fs-hand-properties">properties</span>');
-    expect(html).not.toContain('class="fs-hand-checks">checks</span>');
+    expect(handHeading).toContain('class="fs-hand-value fs-hand-bills">21</strong><span class="fs-hand-bills">bills</span>');
+    expect(handHeading).toContain('class="fs-hand-value fs-hand-checks">$10,000</strong><span class="fs-hand-checks">checks</span>');
+    expect(handHeading).not.toContain('property');
+});
+
+it('removes the Phase Banner and Previous Sale section', () => {
+    harness.gameState.lastSale = [
+        { playerId: 'p1', property: 3, check: 2 },
+        { playerId: 'p2', property: 18, check: 8 },
+    ];
+
+    const html = renderToStaticMarkup(createElement(Board, props));
+
+    expect(html).not.toContain('fs-phase-banner');
+    expect(html).not.toContain('fs-sale-recap');
+    expect(html).not.toContain('Previous sale');
+});
+
+it('renders contextual phase guidance in the Offer Area', () => {
+    const myTurn = renderToStaticMarkup(createElement(Board, props));
+    expect(myTurn).toContain('>Your turn to bid</strong>');
+    expect(myTurn).not.toContain('>Properties for sale</strong>');
+
+    harness.gameState.currentPlayerIndex = 1;
+    const otherTurn = renderToStaticMarkup(createElement(Board, props));
+    expect(otherTurn).toContain('>Mira is bidding</strong>');
+
+    harness.gameState = {
+        ...harness.gameState,
+        phase: PHASES.SELLING,
+        currentPlayerIndex: null,
+        checksInPlay: [2, 8, 15],
+    };
+    const selling = renderToStaticMarkup(createElement(Board, props));
+    expect(selling).toContain('>Choose a property in secret</strong>');
+    expect(selling).not.toContain('>Checks in play</strong>');
+    expect(selling).toContain('aria-label="Checks in play"');
 });
 
 it('steps the bid down and up without MIN or MAX controls', () => {
@@ -123,7 +155,7 @@ it('keeps four disabled buying controls visible while waiting', () => {
     expect(html).toContain('class="fs-play-status"');
     expect(html).toContain('Waiting for Mira');
     expect(html).toContain('Your hand');
-    expect(html).toContain('fs-hand-properties');
+    expect(html).toContain('fs-hand-bills');
     expect(html).toContain('fs-hand-checks');
 });
 
