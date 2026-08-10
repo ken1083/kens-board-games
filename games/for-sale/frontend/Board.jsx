@@ -148,9 +148,18 @@ function OfferArea({ gameState }) {
     );
 }
 
-function BidStepper({ value, min, max, disabled, onChange }) {
+export function BidStepper({ value, min, max, disabled, onChange }) {
     return (
         <div className="fs-stepper" aria-label="Bid amount">
+            <button
+                type="button"
+                className="fs-stepper-limit"
+                aria-label="Minimum bid"
+                disabled={disabled || value <= min}
+                onClick={() => onChange(min)}
+            >
+                MIN
+            </button>
             <button
                 type="button"
                 aria-label="Decrease bid"
@@ -168,25 +177,31 @@ function BidStepper({ value, min, max, disabled, onChange }) {
             >
                 +
             </button>
+            <button
+                type="button"
+                className="fs-stepper-limit"
+                aria-label="Maximum bid"
+                disabled={disabled || value >= max}
+                onClick={() => onChange(max)}
+            >
+                MAX
+            </button>
         </div>
     );
 }
 
-function BuyingControls({ bidAmount, limits, disabled, pending, onChange, onBid, onPass }) {
+function BuyingControls({ bidAmount, limits, disabled, pending, waitingFor, onChange, onBid, onPass }) {
     const canBid = !disabled && limits.max >= limits.min
         && bidAmount >= limits.min && bidAmount <= limits.max;
     return (
         <div className="fs-action-content">
-            <div>
-                <span className="fs-action-label">Your bid</span>
-                <BidStepper
-                    value={bidAmount}
-                    min={limits.min}
-                    max={limits.max}
-                    disabled={disabled}
-                    onChange={onChange}
-                />
-            </div>
+            <BidStepper
+                value={bidAmount}
+                min={limits.min}
+                max={limits.max}
+                disabled={disabled}
+                onChange={onChange}
+            />
             <div className="fs-action-buttons">
                 <button type="button" className="fs-action fs-action-primary" disabled={!canBid} onClick={onBid}>
                     Bid
@@ -196,7 +211,7 @@ function BuyingControls({ bidAmount, limits, disabled, pending, onChange, onBid,
                 </button>
             </div>
             <p className="fs-action-status" aria-live="polite">
-                {pending ? 'Waiting for server...' : limits.max < limits.min
+                {pending ? 'Waiting for server...' : waitingFor ? `Waiting for ${waitingFor}...` : limits.max < limits.min
                     ? 'You cannot raise this bid. Pass to take the lowest property.'
                     : `Valid bid: ${limits.min} to ${limits.max}`}
             </p>
@@ -418,9 +433,14 @@ export default function ForSaleBoard({
 
                         <section className="fs-dock" aria-label="Your properties and actions">
                             <div className="fs-hand-heading">
-                                <div>
-                                    <span>Your properties</span>
-                                    <strong>{gameState.phase === PHASES.SELLING ? 'Select one to sell' : `${me.properties?.length ?? 0} owned`}</strong>
+                                <div className="fs-hand-summary">
+                                    <span className="fs-hand-label">Your hand</span>
+                                    <span className="fs-hand-separator" aria-hidden="true">·</span>
+                                    <strong className="fs-hand-count fs-hand-properties">{me.properties?.length ?? 0}</strong>
+                                    <span className="fs-hand-properties">{(me.properties?.length ?? 0) === 1 ? 'property' : 'properties'}</span>
+                                    <span className="fs-hand-separator" aria-hidden="true">·</span>
+                                    <strong className="fs-hand-count fs-hand-checks">{me.checks?.length ?? 0}</strong>
+                                    <span className="fs-hand-checks">{(me.checks?.length ?? 0) === 1 ? 'check' : 'checks'}</span>
                                 </div>
                                 {submittedProperty !== null && (
                                     <div className="fs-submitted-card">
@@ -447,22 +467,19 @@ export default function ForSaleBoard({
                             </div>
 
                             <div className="fs-controls">
-                                {gameState.phase === PHASES.BUYING && (isMyTurn ? (
+                                <div className="fs-play-heading">Your play</div>
+                                {gameState.phase === PHASES.BUYING && (
                                     <BuyingControls
                                         bidAmount={bidAmount}
                                         limits={bidLimits}
-                                        disabled={pending}
+                                        disabled={pending || !isMyTurn}
                                         pending={pending}
+                                        waitingFor={isMyTurn ? null : currentPlayer?.name ?? 'the current bidder'}
                                         onChange={setBidAmount}
                                         onBid={() => sendAction(ACTIONS.BID, { amount: bidAmount })}
                                         onPass={() => sendAction(ACTIONS.PASS)}
                                     />
-                                ) : (
-                                    <div className="fs-waiting" aria-live="polite">
-                                        <strong>Waiting for {currentPlayer?.name ?? 'the current bidder'}</strong>
-                                        <span>Your controls will appear when it is your turn.</span>
-                                    </div>
-                                ))}
+                                )}
                                 {gameState.phase === PHASES.SELLING && (
                                     <SellingControls
                                         selectedProperty={selectedProperty}

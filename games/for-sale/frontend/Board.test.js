@@ -21,7 +21,7 @@ vi.mock('../../../platform/web/src/components/game/GameTopNav', () => ({ GameTop
 vi.mock('../../../platform/web/src/components/game/GameHub', () => ({ GameHub: () => null }));
 vi.mock('../../../platform/web/src/components/game/GameErrorBanner', () => ({ GameErrorBanner: () => null }));
 
-import Board from './Board.jsx';
+import Board, { BidStepper } from './Board.jsx';
 
 const props = {
     gameDef: { id: 'for-sale', rules: {} },
@@ -54,6 +54,44 @@ it('renders Bid and Pass only during Buying', () => {
     expect(html).toContain('>Bid<');
     expect(html).toContain('>Pass<');
     expect(html).not.toContain('Play Card');
+});
+
+it('jumps the bid selector to the legal minimum and maximum', () => {
+    const changes = [];
+    const stepper = BidStepper({
+        value: 6,
+        min: 4,
+        max: 18,
+        disabled: false,
+        onChange: value => changes.push(value),
+    });
+    const buttons = stepper.props.children.filter(child => child.type === 'button');
+
+    buttons[0].props.onClick();
+    buttons.at(-1).props.onClick();
+
+    expect(changes).toEqual([4, 18]);
+});
+
+it('keeps disabled buying controls visible while waiting', () => {
+    harness.gameState.currentPlayerIndex = 1;
+    harness.gameState.players[0] = {
+        ...harness.gameState.players[0],
+        properties: [3],
+        checks: [2, 8],
+    };
+
+    const html = renderToStaticMarkup(createElement(Board, props));
+
+    expect(html).toContain('aria-label="Minimum bid"');
+    expect(html).toContain('aria-label="Maximum bid"');
+    expect(html).toContain('>Bid<');
+    expect(html).toContain('>Pass<');
+    expect(html.match(/disabled=""/g)).toHaveLength(6);
+    expect(html).toContain('Waiting for Mira');
+    expect(html).toContain('Your hand');
+    expect(html).toContain('fs-hand-properties');
+    expect(html).toContain('fs-hand-checks');
 });
 
 it('renders Play Card only during Selling', () => {
