@@ -371,7 +371,7 @@
 
 .fs-hand-label,
 .fs-play-heading {
-    min-height: 36px;
+    min-height: 26px;
 }
 
 .fs-hand-label {
@@ -384,6 +384,7 @@
     grid-row: 2;
     display: flex;
     align-items: baseline;
+    min-height: 26px;
     flex-wrap: wrap;
     gap: 4px 6px;
 }
@@ -519,7 +520,7 @@
 }
 
 .fs-play-status {
-    min-height: 1.1em;
+    min-height: 26px;
     margin: 0;
     color: var(--fs-muted);
     font-size: 0.8rem;

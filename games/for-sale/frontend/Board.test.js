@@ -56,6 +56,12 @@ it('renders Bid and Pass only during Buying', () => {
     expect(html).not.toContain('Play Card');
 });
 
+it('renders zero hand counts with plural labels', () => {
+    const html = renderToStaticMarkup(createElement(Board, props));
+    expect(html).toContain('class="fs-hand-count fs-hand-properties">0</strong><span class="fs-hand-properties">properties</span>');
+    expect(html).toContain('class="fs-hand-count fs-hand-checks">0</strong><span class="fs-hand-checks">checks</span>');
+});
+
 it('steps the bid down and up without MIN or MAX controls', () => {
     const changes = [];
     const stepper = BidStepper({

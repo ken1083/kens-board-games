@@ -415,10 +415,10 @@ export default function ForSaleBoard({
                                 <span className="fs-hand-label">Your hand</span>
                                 <div className="fs-hand-meta">
                                     <strong className="fs-hand-count fs-hand-properties">{me.properties?.length ?? 0}</strong>
-                                    <span className="fs-hand-properties">{(me.properties?.length ?? 0) === 1 ? 'property' : 'properties'}</span>
+                                    <span className="fs-hand-properties">{me.properties?.length === 1 ? 'property' : 'properties'}</span>
                                     <span className="fs-hand-separator" aria-hidden="true">·</span>
                                     <strong className="fs-hand-count fs-hand-checks">{me.checks?.length ?? 0}</strong>
-                                    <span className="fs-hand-checks">{(me.checks?.length ?? 0) === 1 ? 'check' : 'checks'}</span>
+                                    <span className="fs-hand-checks">{me.checks?.length === 1 ? 'check' : 'checks'}</span>
                                 </div>
                                 {submittedProperty !== null && (
                                     <div className="fs-submitted-card">
