@@ -74,6 +74,14 @@ it('steps the bid down and up without MIN or MAX controls', () => {
     expect(changes).toEqual([5, 7]);
 });
 
+it('disables BidStepper boundary controls', () => {
+    const atMinimum = BidStepper({ value: 4, min: 4, max: 18, disabled: false, onChange: vi.fn() });
+    const atMaximum = BidStepper({ value: 18, min: 4, max: 18, disabled: false, onChange: vi.fn() });
+
+    expect(atMinimum.props.children[0].props.disabled).toBe(true);
+    expect(atMaximum.props.children[2].props.disabled).toBe(true);
+});
+
 it('keeps four disabled buying controls visible while waiting', () => {
     harness.gameState.currentPlayerIndex = 1;
     harness.gameState.players[0] = {
@@ -114,8 +122,10 @@ it('keeps submitted Selling controls visible and renders checks after properties
     expect(html).not.toContain('Waiting for the other players.');
     expect(html).toMatch(/disabled="">Play Card<\/button>/);
     expect(html.match(/class="fs-check"/g)).toHaveLength(5);
-    expect(html.indexOf('class="fs-hand-properties"'))
-        .toBeLessThan(html.indexOf('class="fs-hand-checks"'));
+    const handMarkup = html.slice(html.indexOf('<div class="fs-hand">'), html.indexOf('<div class="fs-controls">'));
+    expect(handMarkup).toContain('class="fs-property');
+    expect(handMarkup).toContain('class="fs-check"');
+    expect(handMarkup.indexOf('class="fs-property')).toBeLessThan(handMarkup.indexOf('class="fs-check"'));
 });
 
 it('renders Play Card only during Selling', () => {
