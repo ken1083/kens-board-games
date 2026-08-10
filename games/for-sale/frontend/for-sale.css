@@ -713,7 +713,7 @@
     }
 }
 
-@media (max-width: 1023px) {
+@media (width < 1024px) {
     .fs-hand-heading,
     .fs-controls {
         grid-template-columns: auto minmax(0, 1fr);
