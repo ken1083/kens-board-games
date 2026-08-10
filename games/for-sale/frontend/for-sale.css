@@ -713,6 +713,42 @@
     }
 }
 
+@media (max-width: 1023px) {
+    .fs-hand-heading,
+    .fs-controls {
+        grid-template-columns: auto minmax(0, 1fr);
+        grid-template-rows: auto auto;
+        align-items: center;
+        column-gap: 10px;
+    }
+
+    .fs-hand-label,
+    .fs-play-heading {
+        grid-column: 1;
+        grid-row: 1;
+    }
+
+    .fs-hand-meta,
+    .fs-play-status {
+        grid-column: 2;
+        grid-row: 1;
+        min-width: 0;
+        justify-self: end;
+        text-align: right;
+    }
+
+    .fs-action-content,
+    .fs-rankings-button {
+        grid-column: 1 / -1;
+        grid-row: 2;
+    }
+
+    .fs-submitted-card {
+        grid-column: 1 / -1;
+        grid-row: 2;
+    }
+}
+
 @media (max-width: 767px) {
     .fs-table-inner {
         padding: 10px;
@@ -741,43 +777,6 @@
 
     .fs-dock {
         box-shadow: 0 -10px 28px rgb(112 80 48 / 0.18);
-    }
-
-    .fs-action-content {
-        padding-right: 58px;
-    }
-
-    .fs-hand-heading,
-    .fs-controls {
-        grid-template-columns: auto minmax(0, 1fr);
-        grid-template-rows: auto auto;
-        align-items: center;
-        column-gap: 10px;
-    }
-
-    .fs-hand-label,
-    .fs-play-heading {
-        grid-column: 1;
-        grid-row: 1;
-    }
-
-    .fs-hand-meta,
-    .fs-play-status {
-        grid-column: 2;
-        grid-row: 1;
-        min-width: 0;
-        text-align: right;
-    }
-
-    .fs-action-content,
-    .fs-rankings-button {
-        grid-column: 1 / -1;
-        grid-row: 2;
-    }
-
-    .fs-submitted-card {
-        grid-column: 1 / -1;
-        grid-row: 2;
     }
 
     .fs-ranking {
