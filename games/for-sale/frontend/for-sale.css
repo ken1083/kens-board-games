@@ -622,7 +622,7 @@
     }
 
     .fs-table-inner {
-        grid-template-rows: auto auto minmax(200px, 1fr) auto auto;
+        grid-template-rows: auto minmax(200px, 1fr) auto;
     }
 
     .fs-offer {
