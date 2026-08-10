@@ -1,0 +1,21 @@
+- generic [ref=e245]:
+  - generic [ref=e246]:
+    - button "返回" [ref=e247] [cursor=pointer]
+    - button "Toggle theme" [ref=e250] [cursor=pointer]
+  - generic [ref=e253]:
+    - generic [ref=e254]: ⛰️
+    - generic [ref=e255]:
+      - heading "卡坦岛" [level=1] [ref=e256]
+      - paragraph [ref=e257]: Catan
+  - paragraph [ref=e259]: "2-4人在卡坦岛上拓殖：用 {{wood}}{{brick}}{{sheep}}{{wheat}}{{ore}} 5 种资源建造道路、村庄、城市，靠骰子产出与玩家间交易抢占地利，率先达成胜利点目标者获胜。支持经典 19 格与其他地图，以及多项可调房间规则。"
+  - generic [ref=e261]:
+    - button "加入 / 创建" [ref=e262] [cursor=pointer]
+    - button "游戏规则" [ref=e263] [cursor=pointer]
+  - generic [ref=e265]:
+    - generic [ref=e266]:
+      - generic [ref=e267]: 您的名称 (Nickname)
+      - textbox "不填则随机生成" [ref=e272]
+    - generic [ref=e273]:
+      - generic [ref=e274]: 房间号码 (Room Code)
+      - textbox "留空 = 创建新房间" [ref=e279]
+    - button "创建房间" [ref=e280] [cursor=pointer]

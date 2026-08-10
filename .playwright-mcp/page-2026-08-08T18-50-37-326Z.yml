@@ -1,0 +1,46 @@
+- generic [ref=e2]:
+  - generic [ref=e80]:
+    - heading "此标签页已停用" [level=2] [ref=e81]
+    - paragraph [ref=e82]: 您在另一个标签页中打开了相同的房间。该标签页现在是活跃会话。
+    - paragraph [ref=e83]: 刷新本标签页可让此标签页重新成为活跃会话；或关闭此标签页。
+    - generic [ref=e84]:
+      - button "刷新本标签页" [ref=e85] [cursor=pointer]
+      - button "关闭标签页" [ref=e91] [cursor=pointer]
+    - paragraph [ref=e95]: 如未关闭，请手动关闭此标签页。
+  - generic [ref=e97]:
+    - generic [ref=e98]:
+      - button "返回" [ref=e99] [cursor=pointer]
+      - generic [ref=e102]:
+        - button "离开" [ref=e103] [cursor=pointer]
+        - button "大厅" [ref=e108] [cursor=pointer]
+        - button "ROOM L2HK" [ref=e113] [cursor=pointer]:
+          - generic [ref=e114]: ROOM
+          - generic [ref=e115]: L2HK
+        - button "Toggle theme" [ref=e120] [cursor=pointer]
+    - generic [ref=e123]:
+      - text: 👑
+      - heading "寻宝之战" [level=1] [ref=e124]
+      - paragraph [ref=e125]: Treasure Hunt
+    - generic [ref=e126]:
+      - generic [ref=e127]:
+        - generic "Host3" [ref=e128]: H
+        - generic "Host3" [ref=e129]
+        - generic [ref=e130]: HOST
+      - button "空位" [ref=e134] [cursor=pointer]
+      - button "空位" [ref=e140] [cursor=pointer]
+    - generic [ref=e146]:
+      - generic [ref=e147]: 你正在观战中 — 点击上方空位入座
+      - generic [ref=e152]:
+        - generic [ref=e153]: Guest3A
+        - button "修改昵称" [ref=e154] [cursor=pointer]
+    - generic [ref=e158]:
+      - generic [ref=e159]:
+        - generic [ref=e160]: 房间设置
+        - generic [ref=e165]: 1/3 就座
+      - generic [ref=e167]:
+        - generic [ref=e168]:
+          - generic [ref=e169]: 玩家人数
+          - generic [ref=e170]: Players
+        - generic [ref=e171]: 3 人
+    - button "START GAME" [disabled] [ref=e172]
+    - paragraph [ref=e175]: 入座后等待房主开始游戏

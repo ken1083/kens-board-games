@@ -1,0 +1,21 @@
+- generic [ref=e279]:
+  - generic [ref=e280]:
+    - button "返回" [ref=e281] [cursor=pointer]
+    - button "Toggle theme" [ref=e284] [cursor=pointer]
+  - generic [ref=e287]:
+    - generic [ref=e288]: ⚔️
+    - generic [ref=e289]:
+      - heading "战线" [level=1] [ref=e290]
+      - paragraph [ref=e291]: Battle Line
+  - paragraph [ref=e293]: Battle Line 是一款经典的两人卡牌策略游戏。玩家在 9 个旗帜前部署军队，通过巧妙的博弈和阵型组合，争夺战线的控制权。
+  - generic [ref=e295]:
+    - button "加入 / 创建" [ref=e296] [cursor=pointer]
+    - button "游戏规则" [ref=e297] [cursor=pointer]
+  - generic [ref=e299]:
+    - generic [ref=e300]:
+      - generic [ref=e301]: 您的名称 (Nickname)
+      - textbox "不填则随机生成" [ref=e306]
+    - generic [ref=e307]:
+      - generic [ref=e308]: 房间号码 (Room Code)
+      - textbox "留空 = 创建新房间" [ref=e313]
+    - button "创建房间" [ref=e314] [cursor=pointer]

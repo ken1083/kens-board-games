@@ -1,0 +1,91 @@
+- generic [ref=f1e4]:
+  - generic [ref=f1e5]:
+    - generic [ref=f1e95]:
+      - generic [ref=f1e96]:
+        - generic [ref=f1e97]:
+          - generic [ref=f1e98]: 🏠
+          - generic [ref=f1e99]:
+            - heading "地产达人" [level=1] [ref=f1e100]
+            - generic [ref=f1e101]: For Sale
+        - generic [ref=f1e102]:
+          - generic [ref=f1e103]: CLASSIC
+          - text: Room //
+      - button "返回大厅" [ref=f1e105] [cursor=pointer]
+    - main [ref=f1e26]:
+      - generic [ref=f1e27]:
+        - generic [ref=f1e28]:
+          - generic [ref=f1e29]:
+            - generic [ref=f1e30]: Buying phase
+            - strong [ref=f1e31]: Your turn to bid
+          - generic [ref=f1e32]:
+            - generic [ref=f1e33]: Bills
+            - strong [ref=f1e34]: "18"
+            - generic [ref=f1e35]: Checks
+            - strong [ref=f1e36]: $0
+        - region "Players" [ref=f1e37]:
+          - article [ref=f1e38]:
+            - generic [ref=f1e39]:
+              - strong [ref=f1e40]: You
+              - generic [ref=f1e41]: You
+            - paragraph [ref=f1e42]: Current bidder
+            - generic [ref=f1e43]: 2 Properties | 0 Checks
+          - article [ref=f1e44]:
+            - strong [ref=f1e46]: Mira
+            - paragraph [ref=f1e47]: Bid 5
+            - generic [ref=f1e48]: 2 Properties | 0 Checks
+          - article [ref=f1e49]:
+            - strong [ref=f1e51]: Jon
+            - paragraph [ref=f1e52]: Waiting
+            - generic [ref=f1e53]: 2 Properties | 0 Checks
+        - region "Properties for sale" [ref=f1e54]:
+          - generic [ref=f1e55]:
+            - generic [ref=f1e56]: Buying phase
+            - strong [ref=f1e57]: Properties for sale
+            - generic [ref=f1e58]: 3 left in deck
+          - generic [ref=f1e59]:
+            - generic "Property 3" [ref=f1e60]:
+              - strong [ref=f1e61]: "3"
+            - generic "Property 18" [ref=f1e62]:
+              - strong [ref=f1e63]: "18"
+            - generic "Property 30" [ref=f1e64]:
+              - strong [ref=f1e65]: "30"
+        - region "Your properties and actions" [ref=f1e66]:
+          - generic [ref=f1e67]:
+            - generic [ref=f1e68]: Your hand
+            - generic [ref=f1e69]:
+              - strong [ref=f1e70]: "2"
+              - generic [ref=f1e71]: properties
+              - generic [ref=f1e72]: ·
+              - strong [ref=f1e73]: "0"
+              - generic [ref=f1e74]: checks
+          - generic [ref=f1e75]:
+            - generic "Property 8" [ref=f1e76]:
+              - strong [ref=f1e77]: "8"
+            - generic "Property 24" [ref=f1e78]:
+              - strong [ref=f1e79]: "24"
+          - generic [ref=f1e80]:
+            - generic [ref=f1e81]: Your play
+            - paragraph [ref=f1e82]: "Valid bid: 6 to 21"
+            - generic [ref=f1e83]:
+              - generic "Bid amount" [ref=f1e84]:
+                - button "Decrease bid" [disabled] [ref=f1e85]: "-"
+                - status [ref=f1e86]: "6"
+                - button "Increase bid" [ref=f1e87] [cursor=pointer]: +
+              - generic [ref=f1e88]:
+                - button "Bid" [ref=f1e89] [cursor=pointer]
+                - button "Pass" [ref=f1e90] [cursor=pointer]
+  - generic [ref=f1e110]:
+    - generic [ref=f1e111]:
+      - button [ref=f1e112] [cursor=pointer]
+      - generic [ref=f1e114]:
+        - generic [ref=f1e115]: 通讯频道
+        - generic [ref=f1e116]:
+          - button [ref=f1e117] [cursor=pointer]
+          - button [ref=f1e120] [cursor=pointer]
+    - generic [ref=f1e125]:
+      - generic [ref=f1e128]:
+        - generic [ref=f1e129]: 系统：
+        - generic [ref=f1e130]: Your turn to bid.
+      - generic [ref=f1e131]:
+        - textbox "输入消息..." [ref=f1e132]
+        - button [ref=f1e133] [cursor=pointer]

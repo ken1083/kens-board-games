@@ -1,0 +1,109 @@
+- generic [ref=f3e8]:
+  - generic [ref=f3e9]:
+    - generic [ref=f3e10]:
+      - generic [ref=f3e11]:
+        - generic [ref=f3e12]:
+          - generic [ref=f3e13]: 🏠
+          - generic [ref=f3e14]:
+            - heading "地产达人" [level=1] [ref=f3e15]
+            - generic [ref=f3e16]: For Sale
+        - generic [ref=f3e17]:
+          - generic [ref=f3e18]: CLASSIC
+          - text: Room //
+      - button "返回大厅" [ref=f3e20] [cursor=pointer]
+    - main [ref=f3e24]:
+      - generic [ref=f3e25]:
+        - generic [ref=f3e26]:
+          - generic [ref=f3e27]:
+            - generic [ref=f3e28]: Selling phase
+            - strong [ref=f3e29]: Choose a property in secret
+          - generic [ref=f3e30]:
+            - generic [ref=f3e31]: Bills
+            - strong [ref=f3e32]: "8"
+            - generic [ref=f3e33]: Checks
+            - strong [ref=f3e34]: $0
+        - region "Players" [ref=f3e35]:
+          - article [ref=f3e36]:
+            - generic [ref=f3e37]:
+              - strong [ref=f3e38]: You
+              - generic [ref=f3e39]: You
+            - paragraph [ref=f3e40]: Choosing
+            - generic [ref=f3e41]: 3 Properties | 1 Checks
+          - article [ref=f3e42]:
+            - strong [ref=f3e44]: Mira
+            - paragraph [ref=f3e45]: Submitted
+            - generic [ref=f3e46]: 2 Properties | 1 Checks
+          - article [ref=f3e47]:
+            - strong [ref=f3e49]: Jon
+            - paragraph [ref=f3e50]: Choosing
+            - generic [ref=f3e51]: 3 Properties | 1 Checks
+        - region "Checks in play" [ref=f3e52]:
+          - generic [ref=f3e53]:
+            - generic [ref=f3e54]: Selling phase
+            - strong [ref=f3e55]: Checks in play
+            - generic [ref=f3e56]: 6 left in deck
+          - generic [ref=f3e57]:
+            - generic "$2,000" [ref=f3e58]:
+              - generic [ref=f3e60]:
+                - generic [ref=f3e61]: $
+                - strong [ref=f3e62]: "2"
+                - generic [ref=f3e63]: ",000"
+            - generic "$8,000" [ref=f3e64]:
+              - generic [ref=f3e66]:
+                - generic [ref=f3e67]: $
+                - strong [ref=f3e68]: "8"
+                - generic [ref=f3e69]: ",000"
+            - generic "$15,000" [ref=f3e70]:
+              - generic [ref=f3e72]:
+                - generic [ref=f3e73]: $
+                - strong [ref=f3e74]: "15"
+                - generic [ref=f3e75]: ",000"
+        - region "Previous sale results" [ref=f3e76]:
+          - generic [ref=f3e77]:
+            - generic [ref=f3e78]: Previous sale
+            - strong [ref=f3e79]: Property to check
+          - generic [ref=f3e80]:
+            - generic [ref=f3e81]:
+              - generic [ref=f3e82]: You
+              - strong [ref=f3e83]: "6"
+              - generic [ref=f3e84]: to
+              - strong [ref=f3e85]: $0
+            - generic [ref=f3e86]:
+              - generic [ref=f3e87]: Mira
+              - strong [ref=f3e88]: "20"
+              - generic [ref=f3e89]: to
+              - strong [ref=f3e90]: $5,000
+            - generic [ref=f3e91]:
+              - generic [ref=f3e92]: Jon
+              - strong [ref=f3e93]: "29"
+              - generic [ref=f3e94]: to
+              - strong [ref=f3e95]: $14,000
+        - region "Your properties and actions" [ref=f3e96]:
+          - generic [ref=f3e98]:
+            - generic [ref=f3e99]: Your properties
+            - strong [ref=f3e100]: Select one to sell
+          - generic [ref=f3e101]:
+            - button "Property 3" [ref=f3e102] [cursor=pointer]:
+              - strong [ref=f3e103]: "3"
+            - button "Property 12" [active] [pressed] [ref=f3e104] [cursor=pointer]:
+              - strong [ref=f3e105]: "12"
+            - button "Property 27" [ref=f3e106] [cursor=pointer]:
+              - strong [ref=f3e107]: "27"
+          - generic [ref=f3e109]:
+            - button "Play Card" [ref=f3e110] [cursor=pointer]
+            - paragraph [ref=f3e111]: Property 12 selected.
+  - generic [ref=f3e113]:
+    - generic [ref=f3e114]:
+      - button [ref=f3e115] [cursor=pointer]
+      - generic [ref=f3e117]:
+        - generic [ref=f3e118]: 通讯频道
+        - generic [ref=f3e119]:
+          - button [ref=f3e120] [cursor=pointer]
+          - button [ref=f3e123] [cursor=pointer]
+    - generic [ref=f3e128]:
+      - generic [ref=f3e131]:
+        - generic [ref=f3e132]: 系统：
+        - generic [ref=f3e133]: Choose one property in secret.
+      - generic [ref=f3e134]:
+        - textbox "输入消息..." [ref=f3e135]
+        - button [ref=f3e136] [cursor=pointer]

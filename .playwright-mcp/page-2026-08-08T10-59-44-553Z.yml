@@ -1,0 +1,62 @@
+- generic [ref=f2e5]:
+  - generic [ref=f2e6]:
+    - button "返回" [ref=f2e7] [cursor=pointer]
+    - button "Toggle theme" [ref=f2e10] [cursor=pointer]
+  - generic [ref=f2e13]:
+    - generic [ref=f2e14]: 👑
+    - generic [ref=f2e15]:
+      - heading "寻宝之战" [level=1] [ref=f2e16]
+      - paragraph [ref=f2e17]: Treasure Hunt
+  - paragraph [ref=f2e19]: 支持 2–3 人的策略寻径游戏。在 9×9 地图上放置障碍封锁对手，最先到达宝藏地点者获胜。
+  - generic [ref=f2e21]:
+    - button "加入 / 创建" [ref=f2e22] [cursor=pointer]
+    - button "游戏规则" [active] [ref=f2e23] [cursor=pointer]
+  - generic [ref=f2e24]:
+    - paragraph [ref=f2e41]: 支持 2–3 人的策略寻径游戏。在 9×9 地图上放置障碍封锁对手，最先到达宝藏地点者获胜。
+    - generic [ref=f2e42]:
+      - generic [ref=f2e43]: 🗺️
+      - generic [ref=f2e44]:
+        - paragraph [ref=f2e45]: 地图设定
+        - paragraph [ref=f2e46]: 9×9 方阵
+        - paragraph [ref=f2e48]: 地图边缘分布 A–H 共 8 个字母格（藏宝点/出发点候选），另有 12 个预设永久障碍格不可通过。
+    - generic [ref=f2e49]:
+      - generic [ref=f2e50]: ⚔️
+      - generic [ref=f2e51]:
+        - paragraph [ref=f2e52]: 战前准备
+        - paragraph [ref=f2e53]: 秘密选点
+        - generic [ref=f2e54]:
+          - paragraph [ref=f2e55]: 每位玩家需要选择两个字母格，作为下一位玩家的藏宝点与出发点（两者不能相同）。顺序如下：
+          - list [ref=f2e56]:
+            - listitem [ref=f2e57]: 选择一个字母格，作为下一位玩家的藏宝点（终点，不公开）。
+            - listitem [ref=f2e58]: 再选择一个字母格，作为下一位玩家的出发点（起点，公开）。
+    - generic [ref=f2e59]:
+      - generic [ref=f2e60]: 🚧
+      - generic [ref=f2e61]:
+        - paragraph [ref=f2e62]: 回合 · 第一步
+        - paragraph [ref=f2e63]: 放置障碍 (打 X)
+        - paragraph [ref=f2e65]: 选任意空白格打 X，任何玩家都不能通过打 X 的格子。若此举会彻底堵死任意一方通往宝藏的所有路径（死门判定），则该操作无效，且本回合无法进行移动（惩罚）。
+    - generic [ref=f2e66]:
+      - generic [ref=f2e67]: 🧭
+      - generic [ref=f2e68]:
+        - paragraph [ref=f2e69]: 回合 · 第二步
+        - paragraph [ref=f2e70]: 移动棋子
+        - paragraph [ref=f2e72]: 打 X 合法后，必须将棋子向上、下、左、右或四个斜角方向移动一格（共八向）。
+    - generic [ref=f2e73]:
+      - generic [ref=f2e74]: 🏆
+      - generic [ref=f2e75]:
+        - paragraph [ref=f2e76]: 胜利条件 1
+        - paragraph [ref=f2e77]: 率先到达宝藏
+        - paragraph [ref=f2e79]: 在合法移动下，最先到达己方宝藏地点的玩家立即获胜。
+    - generic [ref=f2e80]:
+      - generic [ref=f2e81]: 🔒
+      - generic [ref=f2e82]:
+        - paragraph [ref=f2e83]: 胜利条件 2
+        - paragraph [ref=f2e84]: Deadlock 机制 (死锁判定)
+        - generic [ref=f2e85]:
+          - paragraph [ref=f2e86]: 若地图进入完全卡死状态（任何空白格子打 X 都不合法），游戏强制终止。系统计算各玩家到其藏宝点的最短剩余路径：
+          - list [ref=f2e87]:
+            - listitem [ref=f2e88]: 步数最少者获胜。
+            - listitem [ref=f2e89]: 若步数相同，则按回合顺序决胜（从当前回合玩家开始顺延，排在前者获胜）。
+    - generic [ref=f2e90]:
+      - paragraph [ref=f2e91]: 游戏来源说明
+      - paragraph [ref=f2e92]: 本游戏规则灵感源自博弈类竞技综艺《魔方新世界》中的同名游戏。

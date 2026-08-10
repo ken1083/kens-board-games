@@ -1,0 +1,21 @@
+- generic [ref=e5]:
+  - generic [ref=e6]:
+    - button "返回" [ref=e7] [cursor=pointer]
+    - button "Toggle theme" [ref=e10] [cursor=pointer]
+  - generic [ref=e13]:
+    - generic [ref=e14]: 👑
+    - generic [ref=e15]:
+      - heading "寻宝之战" [level=1] [ref=e16]
+      - paragraph [ref=e17]: Treasure Hunt
+  - paragraph [ref=e19]: 支持 2–3 人的策略寻径游戏。在 9×9 地图上放置障碍封锁对手，最先到达宝藏地点者获胜。
+  - generic [ref=e21]:
+    - button "加入 / 创建" [ref=e22] [cursor=pointer]
+    - button "游戏规则" [ref=e23] [cursor=pointer]
+  - generic [ref=e25]:
+    - generic [ref=e26]:
+      - generic [ref=e27]: 您的名称 (Nickname)
+      - textbox "不填则随机生成" [ref=e32]
+    - generic [ref=e33]:
+      - generic [ref=e34]: 房间号码 (Room Code)
+      - textbox "留空 = 创建新房间" [ref=e39]
+    - button "创建房间" [ref=e40] [cursor=pointer]

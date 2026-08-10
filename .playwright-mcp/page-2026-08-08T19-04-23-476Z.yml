@@ -1,0 +1,39 @@
+- generic [ref=f3e85]:
+  - generic [ref=f3e86]:
+    - button "返回" [ref=f3e87] [cursor=pointer]
+    - generic [ref=f3e90]:
+      - button "离开" [ref=f3e91] [cursor=pointer]
+      - button "大厅" [ref=f3e96] [cursor=pointer]
+      - button "ROOM LSRN" [ref=f3e101] [cursor=pointer]:
+        - generic [ref=f3e102]: ROOM
+        - generic [ref=f3e103]: LSRN
+      - button "Toggle theme" [ref=f3e108] [cursor=pointer]
+  - generic [ref=f3e111]:
+    - text: 👑
+    - heading "寻宝之战" [level=1] [ref=f3e112]
+    - paragraph [ref=f3e113]: Treasure Hunt
+  - generic [ref=f3e114]:
+    - button "空位" [ref=f3e115] [cursor=pointer]
+    - button "空位" [ref=f3e121] [cursor=pointer]
+    - button "空位" [ref=f3e127] [cursor=pointer]
+  - generic [ref=f3e133]:
+    - generic [ref=f3e134]: 你正在观战中 — 点击上方空位入座
+    - generic [ref=f3e139]:
+      - generic [ref=f3e140]: WinnerGuest
+      - button "修改昵称" [ref=f3e141] [cursor=pointer]
+  - generic [ref=f3e145]:
+    - generic [ref=f3e146]: 观战中 (2)
+    - generic [ref=f3e150]:
+      - generic [ref=f3e151]: WinnerHost
+      - generic [ref=f3e152]: WinnerGuest (你)
+  - generic [ref=f3e153]:
+    - generic [ref=f3e154]:
+      - generic [ref=f3e155]: 房间设置
+      - generic [ref=f3e160]: 0/3 就座
+    - generic [ref=f3e162]:
+      - generic [ref=f3e163]:
+        - generic [ref=f3e164]: 玩家人数
+        - generic [ref=f3e165]: Players
+      - generic [ref=f3e166]: 3 人
+  - button "START GAME" [disabled] [ref=f3e167]
+  - paragraph [ref=f3e170]: 入座后等待房主开始游戏

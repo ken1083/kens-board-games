@@ -39,7 +39,6 @@ hidden information stays redacted.
 
 - Run `npm test`; frontend changes also require zero-warning lint and browser
   verification through an existing dev scenario.
-- Invoke `frontend-change-workflow` before frontend code changes.
 - When reviewing or changing behavior, inspect every relevant layer and file,
   including frontend, shared contracts/rules, backend, and tests. Do not skip
   frontend files because the server is authoritative. Example: a backend draw
@@ -50,6 +49,23 @@ hidden information stays redacted.
 - Preserve UTF-8. Use `apply_patch`; do not rewrite source through PowerShell
   pipelines.
 - Do not revert unrelated dirty-worktree changes.
+
+## UI/UX Skill Workflow
+
+- For frontend/UI/design work, use the project-local `board-game-uiux/SKILL.md`
+  workflow. It coordinates the current combination: `redesign-existing-projects` for auditing
+  existing UI, `ui-ux-pro-max` for design-system and UX decisions, and
+  `game-ui-frontend` for browser-game surfaces, playfield protection, game
+  state, and responsive layout.
+- Use `design-taste-frontend` only for visual direction on the lobby, game
+  selection, GameMenu, or other marketing-like entry surfaces; do not apply its
+  landing-page patterns blindly to gameplay.
+- If the user mentions a new frontend, UI, UX, or design skill, first remind
+  them of the current combination, explain overlap and replacement options, and
+  ask whether to add or replace a skill before using it. Do not silently
+  accumulate design skills.
+- Preserve the existing React/Vite/Tailwind stack, game rules, Socket.IO
+  behavior, server authority, routes, and game-specific themes during UI work.
 
 ## Deployment
 

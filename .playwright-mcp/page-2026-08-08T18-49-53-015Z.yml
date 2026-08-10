@@ -1,0 +1,34 @@
+- generic [ref=f9e279]:
+  - generic [ref=f9e280]:
+    - button "返回" [ref=f9e281] [cursor=pointer]
+    - button "Toggle theme" [ref=f9e284] [cursor=pointer]
+  - generic [ref=f9e287]:
+    - generic [ref=f9e288]: 👑
+    - generic [ref=f9e289]:
+      - heading "寻宝之战" [level=1] [ref=f9e290]
+      - paragraph [ref=f9e291]: Treasure Hunt
+  - paragraph [ref=f9e293]: 支持 2–3 人的策略寻径游戏。在 9×9 地图上放置障碍封锁对手，最先到达宝藏地点者获胜。
+  - generic [ref=f9e295]:
+    - button "加入 / 创建" [ref=f9e296] [cursor=pointer]
+    - button "游戏规则" [ref=f9e297] [cursor=pointer]
+  - generic [ref=f9e299]:
+    - generic [ref=f9e300]:
+      - generic [ref=f9e301]: 您的名称 (Nickname)
+      - textbox "不填则随机生成" [ref=f9e306]
+    - generic [ref=f9e307]:
+      - generic [ref=f9e308]: 房间号码 (Room Code)
+      - textbox "留空 = 创建新房间" [ref=f9e313]
+      - generic [ref=f9e314]:
+        - button "你在本游戏有 2 个进行中的房间" [expanded] [ref=f9e315] [cursor=pointer]
+        - list [ref=f9e322]:
+          - listitem [ref=f9e323]:
+            - generic [ref=f9e324]:
+              - generic [ref=f9e325]: Room RB5T
+              - generic [ref=f9e326]: 进行中
+            - button "回到房间 RB5T" [ref=f9e327] [cursor=pointer]
+          - listitem [ref=f9e330]:
+            - generic [ref=f9e331]:
+              - generic [ref=f9e332]: Room 4HFY
+              - generic [ref=f9e333]: 进行中
+            - button "回到房间 4HFY" [ref=f9e334] [cursor=pointer]
+    - button "创建房间" [ref=f9e337] [cursor=pointer]

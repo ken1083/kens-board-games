@@ -1,0 +1,5 @@
+- generic [ref=f1e4]:
+  - alert [ref=f1e8]: 连接服务器超时，请检查网络后重试
+  - generic [ref=f1e9]:
+    - button "重试" [ref=f1e10] [cursor=pointer]
+    - button "返回游戏菜单" [ref=f1e11] [cursor=pointer]

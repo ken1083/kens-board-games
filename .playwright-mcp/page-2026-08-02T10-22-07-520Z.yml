@@ -1,0 +1,122 @@
+- generic [ref=e2]:
+  - generic [ref=e44]:
+    - generic [ref=e45]:
+      - button "返回" [ref=e46] [cursor=pointer]
+      - generic [ref=e49]:
+        - button "离开" [ref=e50] [cursor=pointer]
+        - button "大厅" [ref=e55] [cursor=pointer]
+        - button "ROOM Z9T1" [ref=e60] [cursor=pointer]:
+          - generic [ref=e61]: ROOM
+          - generic [ref=e62]: Z9T1
+        - button "Toggle theme" [ref=e67] [cursor=pointer]
+    - generic [ref=e70]:
+      - text: ⛰️
+      - heading "卡坦岛" [level=1] [ref=e71]
+      - paragraph [ref=e72]: Catan
+    - generic [ref=e73]:
+      - button "空位" [ref=e74] [cursor=pointer]
+      - button "空位" [ref=e80] [cursor=pointer]
+      - button "空位" [ref=e86] [cursor=pointer]
+      - button "空位" [ref=e92] [cursor=pointer]
+    - generic [ref=e98]:
+      - generic [ref=e99]: 你正在观战中 — 点击上方空位入座
+      - generic [ref=e104]:
+        - generic [ref=e105]: Codex Verify
+        - button "修改昵称" [ref=e106] [cursor=pointer]
+    - generic [ref=e110]:
+      - generic [ref=e111]:
+        - generic [ref=e112]: 房间设置
+        - generic [ref=e117]: 0/4 就座
+      - generic [ref=e118]:
+        - generic [ref=e119]:
+          - generic [ref=e120]:
+            - generic [ref=e121]: 玩家人数
+            - generic [ref=e122]: Players
+          - combobox [ref=e124]:
+            - option "1 人"
+            - option "2 人"
+            - option "3 人"
+            - option "4 人" [selected]
+        - generic [ref=e125]:
+          - generic [ref=e126]:
+            - generic [ref=e127]:
+              - text: 地图
+              - button "说明" [ref=e129] [cursor=pointer]
+            - generic [ref=e133]: Map
+          - combobox [ref=e135]:
+            - option "经典 (19 格)" [selected]
+            - option "迷雾岛 (31 格)"
+            - option "马来西亚 (44 格)"
+            - option "池塘 (24 格)"
+        - generic [ref=e136]:
+          - generic [ref=e137]:
+            - generic [ref=e138]:
+              - text: 红点不相邻
+              - button "说明" [ref=e140] [cursor=pointer]
+            - generic [ref=e144]: Spread 6 & 8
+          - switch [checked] [ref=e146] [cursor=pointer]
+        - generic [ref=e148]:
+          - generic [ref=e149]:
+            - generic [ref=e150]:
+              - text: 友好强盗
+              - button "说明" [ref=e152] [cursor=pointer]
+            - generic [ref=e156]: Friendly robber
+          - switch [checked] [ref=e158] [cursor=pointer]
+        - generic [ref=e160]:
+          - generic [ref=e161]:
+            - generic [ref=e162]:
+              - text: 平衡骰
+              - button "说明" [ref=e164] [cursor=pointer]
+            - generic [ref=e168]: Balanced dice
+          - switch [checked] [ref=e170] [cursor=pointer]
+        - generic [ref=e172]:
+          - generic [ref=e173]:
+            - generic [ref=e174]:
+              - text: 隐藏银行存量
+              - button "说明" [ref=e176] [cursor=pointer]
+            - generic [ref=e180]: Hidden bank
+          - combobox [ref=e182]:
+            - option "公开银行存量" [selected]
+            - option "半公开银行存量"
+            - option "隐藏银行存量"
+        - generic [ref=e183]:
+          - generic [ref=e184]:
+            - generic [ref=e185]:
+              - text: 弃牌上限
+              - button "说明" [ref=e187] [cursor=pointer]
+            - generic [ref=e191]: Discard limit
+          - generic [ref=e193]:
+            - button "默认" [ref=e194] [cursor=pointer]
+            - generic [ref=e195]:
+              - generic [ref=e196]: "5"
+              - slider [ref=e197] [cursor=pointer]: "7"
+              - generic [ref=e198]: "20"
+              - generic [ref=e199]: "7"
+        - generic [ref=e200]:
+          - generic [ref=e201]:
+            - generic [ref=e202]:
+              - text: 胜利点
+              - button "说明" [ref=e204] [cursor=pointer]
+            - generic [ref=e208]: Goal VP
+          - generic [ref=e210]:
+            - button "默认" [ref=e211] [cursor=pointer]
+            - generic [ref=e212]:
+              - generic [ref=e213]: "5"
+              - slider [ref=e214] [cursor=pointer]: "10"
+              - generic [ref=e215]: "20"
+              - generic [ref=e216]: "10"
+        - generic [ref=e217]:
+          - generic [ref=e218]:
+            - generic [ref=e219]:
+              - text: 回合时限
+              - button "说明" [ref=e221] [cursor=pointer]
+            - generic [ref=e225]: Turn limit
+          - generic [ref=e227]:
+            - slider [ref=e228] [cursor=pointer]: "6"
+            - generic [ref=e229]: 无限制
+    - button "START GAME" [disabled] [ref=e230]
+    - paragraph [ref=e233]: 需要 4 人就座 (当前 0 人)
+  - generic:
+    - generic:
+      - paragraph: 房间 Z9T1 不存在，已为你创建一个新房间
+      - button

@@ -1,0 +1,36 @@
+- generic [ref=f2e332]:
+  - generic [ref=f2e333]:
+    - button "返回" [ref=f2e334] [cursor=pointer]
+    - generic [ref=f2e337]:
+      - button "离开" [ref=f2e338] [cursor=pointer]
+      - button "大厅" [ref=f2e343] [cursor=pointer]
+      - button "ROOM RB5T" [ref=f2e348] [cursor=pointer]:
+        - generic [ref=f2e349]: ROOM
+        - generic [ref=f2e350]: RB5T
+      - button "Toggle theme" [ref=f2e355] [cursor=pointer]
+  - generic [ref=f2e358]:
+    - text: 👑
+    - heading "寻宝之战" [level=1] [ref=f2e359]
+    - paragraph [ref=f2e360]: Treasure Hunt
+  - generic [ref=f2e361]:
+    - button "空位" [ref=f2e362] [cursor=pointer]
+    - button "空位" [ref=f2e368] [cursor=pointer]
+    - button "空位" [ref=f2e374] [cursor=pointer]
+  - generic [ref=f2e380]:
+    - generic [ref=f2e381]: 你正在观战中 — 点击上方空位入座
+    - generic [ref=f2e386]:
+      - generic [ref=f2e387]: Task4Host
+      - button "修改昵称" [ref=f2e388] [cursor=pointer]
+  - generic [ref=f2e392]:
+    - generic [ref=f2e393]:
+      - generic [ref=f2e394]: 房间设置
+      - generic [ref=f2e399]: 0/3 就座
+    - generic [ref=f2e401]:
+      - generic [ref=f2e402]:
+        - generic [ref=f2e403]: 玩家人数
+        - generic [ref=f2e404]: Players
+      - combobox [ref=f2e406]:
+        - option "2 人"
+        - option "3 人" [selected]
+  - button "START GAME" [disabled] [ref=f2e407]
+  - paragraph [ref=f2e410]: 需要 3 人就座 (当前 0 人)

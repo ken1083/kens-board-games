@@ -1,0 +1,42 @@
+- generic [ref=e316]:
+  - generic [ref=e317]:
+    - button "返回" [ref=e318] [cursor=pointer]
+    - generic [ref=e321]:
+      - button "离开" [ref=e322] [cursor=pointer]
+      - button "大厅" [ref=e327] [cursor=pointer]
+      - button "ROOM 0CV8" [ref=e332] [cursor=pointer]:
+        - generic [ref=e333]: ROOM
+        - generic [ref=e334]: 0CV8
+      - button "Toggle theme" [ref=e339] [cursor=pointer]
+  - generic [ref=e342]:
+    - text: ⚔️
+    - heading "战线" [level=1] [ref=e343]
+    - paragraph [ref=e344]: Battle Line
+  - generic [ref=e345]:
+    - button "空位" [ref=e346] [cursor=pointer]
+    - button "空位" [ref=e352] [cursor=pointer]
+  - generic [ref=e358]:
+    - generic [ref=e359]: 你正在观战中 — 点击上方空位入座
+    - generic [ref=e364]:
+      - generic [ref=e365]: Alice
+      - button "修改昵称" [ref=e366] [cursor=pointer]
+  - generic [ref=e370]:
+    - generic [ref=e371]:
+      - generic [ref=e372]: 房间设置
+      - generic [ref=e377]: 0/2 就座
+    - generic [ref=e378]:
+      - generic [ref=e379]:
+        - generic [ref=e380]:
+          - generic [ref=e381]: 玩家人数
+          - generic [ref=e382]: Players
+        - combobox [ref=e384]:
+          - option "2 人" [selected]
+      - generic [ref=e385]:
+        - generic [ref=e386]:
+          - generic [ref=e387]: 游戏模式
+          - generic [ref=e388]: Mode
+        - combobox [ref=e390]:
+          - option "Classic" [selected]
+          - option "Tactics"
+  - button "START GAME" [disabled] [ref=e391]
+  - paragraph [ref=e394]: 需要 2 人就座 (当前 0 人)

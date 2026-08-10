@@ -1,0 +1,73 @@
+- generic [ref=f6e4]:
+  - generic [ref=f6e5]:
+    - generic [ref=f6e6]:
+      - generic [ref=f6e7]:
+        - generic [ref=f6e8]: 🏠
+        - generic [ref=f6e9]:
+          - heading "地产达人" [level=1] [ref=f6e10]
+          - generic [ref=f6e11]:
+            - generic [ref=f6e12]: For Sale
+            - generic [ref=f6e13]: // CLASSIC
+            - generic [ref=f6e14]: // Room
+      - generic [ref=f6e15]:
+        - button "玩家信息" [ref=f6e16] [cursor=pointer]
+        - button [ref=f6e22] [cursor=pointer]
+    - main [ref=f6e26]:
+      - generic [ref=f6e27]:
+        - generic [ref=f6e28]:
+          - generic [ref=f6e29]:
+            - generic [ref=f6e30]: Buying phase
+            - strong [ref=f6e31]: Your turn to bid
+          - generic [ref=f6e32]:
+            - generic [ref=f6e33]: Bills
+            - strong [ref=f6e34]: "18"
+            - generic [ref=f6e35]: Checks
+            - strong [ref=f6e36]: $0
+        - region "Players" [ref=f6e37]:
+          - article [ref=f6e38]:
+            - generic [ref=f6e39]:
+              - strong [ref=f6e40]: You
+              - generic [ref=f6e41]: You
+            - paragraph [ref=f6e42]: Current bidder
+            - generic [ref=f6e43]: 2 Properties | 0 Checks
+          - article [ref=f6e44]:
+            - strong [ref=f6e46]: Mira
+            - paragraph [ref=f6e47]: Bid 5
+            - generic [ref=f6e48]: 2 Properties | 0 Checks
+          - article [ref=f6e49]:
+            - strong [ref=f6e51]: Jon
+            - paragraph [ref=f6e52]: Waiting
+            - generic [ref=f6e53]: 2 Properties | 0 Checks
+        - region "Properties for sale" [ref=f6e54]:
+          - generic [ref=f6e55]:
+            - generic [ref=f6e56]: Buying phase
+            - strong [ref=f6e57]: Properties for sale
+            - generic [ref=f6e58]: 3 left in deck
+          - generic [ref=f6e59]:
+            - generic "Property 3" [ref=f6e60]:
+              - strong [ref=f6e61]: "3"
+            - generic "Property 18" [ref=f6e62]:
+              - strong [ref=f6e63]: "18"
+            - generic "Property 30" [ref=f6e64]:
+              - strong [ref=f6e65]: "30"
+        - region "Your properties and actions" [ref=f6e66]:
+          - generic [ref=f6e68]:
+            - generic [ref=f6e69]: Your properties
+            - strong [ref=f6e70]: 2 owned
+          - generic [ref=f6e71]:
+            - generic "Property 8" [ref=f6e72]:
+              - strong [ref=f6e73]: "8"
+            - generic "Property 24" [ref=f6e74]:
+              - strong [ref=f6e75]: "24"
+          - generic [ref=f6e77]:
+            - generic [ref=f6e78]:
+              - generic [ref=f6e79]: Your bid
+              - generic "Bid amount" [ref=f6e80]:
+                - button "Decrease bid" [disabled] [ref=f6e81]: "-"
+                - status [ref=f6e82]: "6"
+                - button "Increase bid" [ref=f6e83] [cursor=pointer]: +
+            - generic [ref=f6e84]:
+              - button "Bid" [ref=f6e85] [cursor=pointer]
+              - button "Pass" [ref=f6e86] [cursor=pointer]
+            - paragraph [ref=f6e87]: "Valid bid: 6 to 21"
+  - button [ref=f6e88] [cursor=pointer]
