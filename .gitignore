@@ -49,3 +49,8 @@ platform/server/data/
 
 # Local git worktrees
 .worktrees/
+
+# Local tool state
+.codegraph/*
+!.codegraph/.gitignore
+.playwright-mcp/
