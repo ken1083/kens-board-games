@@ -51,7 +51,7 @@
     gap: 14px;
 }
 
-.fs-table-inner > * {
+.fs-table-inner>* {
     min-width: 0;
 }
 
@@ -74,7 +74,7 @@
     padding: 14px 18px;
 }
 
-.fs-phase-banner > div:first-child,
+.fs-phase-banner>div:first-child,
 .fs-section-heading {
     display: grid;
     gap: 2px;
@@ -141,7 +141,7 @@
     gap: 8px;
 }
 
-.fs-player-heading > span,
+.fs-player-heading>span,
 .fs-winner {
     border-radius: 10px;
     padding: 2px 7px;
@@ -201,13 +201,13 @@
 
 .fs-hand {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(56px, 1fr));
+    grid-template-columns: repeat(auto-fill, minmax(56px, 1fr));
     align-items: center;
     gap: 8px;
     padding: 10px 4px 14px;
 }
 
-.fs-hand > .fs-property {
+.fs-hand>.fs-property {
     width: min(100%, 116px);
     justify-self: center;
 }
@@ -379,10 +379,23 @@
     gap: 4px 6px;
 }
 
-.fs-hand-separator { color: var(--fs-line); }
-.fs-hand-count { font-size: 1.05rem; font-weight: 900; line-height: 1; }
-.fs-hand-properties { color: var(--fs-wood-dark); }
-.fs-hand-checks { color: var(--fs-accent); }
+.fs-hand-separator {
+    color: var(--fs-line);
+}
+
+.fs-hand-count {
+    font-size: 1.05rem;
+    font-weight: 900;
+    line-height: 1;
+}
+
+.fs-hand-properties {
+    color: var(--fs-wood-dark);
+}
+
+.fs-hand-checks {
+    color: var(--fs-accent);
+}
 
 .fs-play-heading {
     display: flex;
@@ -489,7 +502,8 @@
 
 .fs-stepper {
     display: grid;
-    grid-template-columns: 44px 42px minmax(56px, 1fr) 42px 44px;
+    /* grid-template-columns: 42px 42px minmax(56px, 1fr) 42px 42px; */
+    grid-template-columns: 1fr 1fr 2fr 1fr 1fr;
     margin-top: 4px;
     border: 1px solid var(--fs-line);
     border-radius: 10px;
@@ -509,7 +523,7 @@
     letter-spacing: 0.04em;
 }
 
-.fs-stepper button + button {
+.fs-stepper button+button {
     border-left: 1px solid var(--fs-line);
 }
 
@@ -665,7 +679,7 @@
     .fs-dock {
         width: 100%;
         display: grid;
-        grid-template-columns: minmax(0, 7fr) minmax(0, 3fr);
+        grid-template-columns: minmax(0, 3fr) minmax(0, 1fr);
         grid-template-rows: auto 1fr;
         column-gap: 18px;
     }
@@ -687,7 +701,7 @@
         padding-left: 18px;
     }
 
-    .fs-controls > :not(.fs-play-heading) {
+    .fs-controls> :not(.fs-play-heading) {
         align-self: center;
     }
 }
@@ -738,6 +752,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
+
     .fs-shell *,
     .fs-shell *::before,
     .fs-shell *::after {
