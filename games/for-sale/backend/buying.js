@@ -37,6 +37,7 @@ export function handlePass(gameState, player) {
 
     const property = gameState.propertiesInPlay.shift();
     player.properties.push(property);
+    player.properties.sort((a, b) => a - b);
 
     const refund = Math.floor(player.bid / 2);
     player.bills += refund;
@@ -59,6 +60,7 @@ export function handlePass(gameState, player) {
     const winner = remaining[0];
     const winningProperty = gameState.propertiesInPlay.pop();
     winner.properties.push(winningProperty);
+    winner.properties.sort((a, b) => a - b);
     const winningBidLabel = `${winner.bid} Bill${winner.bid === 1 ? '' : 's'}`;
     gameState.log.push(`${winner.name} won House ${winningProperty} and paid ${winningBidLabel} to the bank.`);
     winner.bid = 0;

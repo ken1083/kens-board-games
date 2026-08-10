@@ -52,6 +52,18 @@ describe('For Sale selling', () => {
         expect(game.players.every(player => player.playedProperty === null)).toBe(true);
     });
 
+    it('keeps each player\'s Checks sorted as sales add them', () => {
+        const game = state();
+        game.players[0].checks = [13];
+        startSelling(game);
+
+        handlePlayProperty(game, game.players[0], 8);
+        handlePlayProperty(game, game.players[1], 20);
+        handlePlayProperty(game, game.players[2], 1);
+
+        expect(game.players[0].checks).toEqual([12, 13]);
+    });
+
     it('rejects duplicate and unowned submissions without mutation', () => {
         const game = state();
         game.checkDeck.push(2, 3, 4);

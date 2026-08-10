@@ -48,6 +48,7 @@ function resolveSale(gameState) {
     gameState.lastSale = orderedPlayers.map((player, index) => {
         const check = gameState.checksInPlay[index];
         player.checks.push(check);
+        player.checks.sort((a, b) => a - b);
         return { playerId: player.id, property: player.playedProperty, check };
     });
     gameState.log.push(`Sale resolved: ${orderedPlayers

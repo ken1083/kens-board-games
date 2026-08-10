@@ -83,13 +83,24 @@ describe('For Sale buying', () => {
         expect(game.currentPlayerIndex).toBe(1);
     });
 
+    it('keeps each player\'s Houses sorted as auctions add them', () => {
+        const game = state([2, 10, 20]);
+        game.players[0].properties = [20];
+        revealProperties(game);
+
+        handlePass(game, game.players[0]);
+
+        expect(game.players[0].properties).toEqual([2, 20]);
+    });
+
     it('skips passed seats and gives the last bidder the highest House at full price', () => {
         const game = state();
         revealProperties(game);
+        game.players[0].properties = [30];
         handleBid(game, game.players[0], 3);
         handlePass(game, game.players[1]);
         handlePass(game, game.players[2]);
-        expect(game.players[0].properties).toEqual([20]);
+        expect(game.players[0].properties).toEqual([20, 30]);
         expect(game.players[0]).toMatchObject({ bills: 7, bid: 0 });
         expect(game.starterIndex).toBe(0);
         expect(game.currentPlayerIndex).toBe(0);
