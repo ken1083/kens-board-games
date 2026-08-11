@@ -12,6 +12,14 @@
     --fs-accent-dark: #254235;
     --fs-sage: #cbd5b7;
     --fs-focus: #2f6750;
+    --fs-player-ring: #7f9a83;
+    --fs-player-ring-ink: #365947;
+    --fs-player-name: #2b352f;
+    --fs-player-counts: #617063;
+    --fs-player-status: #365947;
+    --fs-player-active: #244a3a;
+    --fs-player-active-glow: rgb(36 74 58 / 0.2);
+    --fs-player-badge: #365947;
     height: 100dvh;
     display: flex;
     overflow: hidden;
@@ -110,17 +118,17 @@
     height: 48px;
     display: grid;
     place-items: center;
-    border: 3px solid var(--fs-wood);
+    border: 3px solid var(--fs-player-ring);
     border-radius: 50%;
-    color: var(--fs-wood-dark);
+    color: var(--fs-player-ring-ink);
     background: var(--fs-paper);
     font-size: 1.2rem;
     font-weight: 900;
 }
 
 .fs-player.is-current .fs-player-ring {
-    border-color: var(--fs-accent);
-    box-shadow: 0 0 0 4px rgb(54 89 71 / 0.2);
+    border-color: var(--fs-player-active);
+    box-shadow: 0 0 0 4px var(--fs-player-active-glow);
 }
 
 .fs-player-you,
@@ -129,7 +137,7 @@
     display: grid;
     place-items: center;
     color: #f8f4e9;
-    background: var(--fs-accent);
+    background: var(--fs-player-badge);
     font-weight: 800;
     line-height: 1;
 }
@@ -159,6 +167,7 @@
     white-space: nowrap;
     scrollbar-width: thin;
     text-align: center;
+    color: var(--fs-player-name);
 }
 
 .fs-winner {
@@ -173,9 +182,13 @@
 .fs-player-counts,
 .fs-player-status {
     margin: 0;
-    color: var(--fs-muted);
     font-size: 0.76rem;
     text-align: center;
+}
+
+.fs-player-counts {
+    color: var(--fs-player-counts);
+    font-weight: 650;
 }
 
 .fs-player-counts-compact {
@@ -183,9 +196,14 @@
 }
 
 .fs-player-status {
-    color: var(--fs-accent-dark);
+    color: var(--fs-player-status);
     font-size: 0.84rem;
     font-weight: 750;
+}
+
+.fs-player.is-current .fs-player-name,
+.fs-player.is-current .fs-player-status {
+    color: var(--fs-player-active);
 }
 
 .fs-offer {
