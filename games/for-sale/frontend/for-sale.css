@@ -334,7 +334,7 @@
     position: absolute;
     top: 50%;
     color: rgb(111 75 39 / 42%);
-    content: "\\25C6";
+    content: "\25C6";
     font-size: 0.38em;
     transform: translateY(-50%);
 }
