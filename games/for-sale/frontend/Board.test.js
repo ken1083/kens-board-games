@@ -87,6 +87,15 @@ it('uses smaller value type for Property cards in hand', () => {
     expect(propertyCardStyles).toContain('font-size: clamp(0.78rem, 1.5vw, 1.05rem);');
 });
 
+it('uses parchment board chrome and stacks the current bid metadata', () => {
+    expect(propertyCardStyles).toContain('.fs-offer::before {');
+    expect(propertyCardStyles).toContain('background: linear-gradient(180deg, #fffaf0 0%, #f8edd9 55%, #f2e3c8 100%);');
+    expect(propertyCardStyles).toContain('.fs-section-heading::before {');
+    expect(propertyCardStyles).toContain('.fs-cards {');
+    expect(propertyCardStyles).toContain('background: linear-gradient(180deg, #f9eed9 0%, #eedbbb 100%);');
+    expect(propertyCardStyles).toContain('.fs-current-bid-label {\n    flex-basis: 100%;');
+});
+
 it('uses the approved sage player-intel palette and heavier counts', () => {
     expect(propertyCardStyles).toContain('--fs-player-ring: #7f9a83;');
     expect(propertyCardStyles).toContain('--fs-player-ring-ink: #365947;');
