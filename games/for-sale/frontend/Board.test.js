@@ -83,7 +83,7 @@ it('keeps property artwork contained and the value footer readable at hand size'
 });
 
 it('uses smaller value type for Property cards in hand', () => {
-    expect(propertyCardStyles).toContain('.fs-hand > .fs-property .fs-property-value');
+    expect(propertyCardStyles).toMatch(/\.fs-hand\s*>\s*\.fs-property\s+\.fs-property-value/);
     expect(propertyCardStyles).toContain('font-size: clamp(0.78rem, 1.5vw, 1.05rem);');
 });
 
@@ -93,7 +93,7 @@ it('uses parchment board chrome and stacks the current bid metadata', () => {
     expect(propertyCardStyles).toContain('.fs-section-heading::before {');
     expect(propertyCardStyles).toContain('.fs-cards {');
     expect(propertyCardStyles).toContain('background: linear-gradient(180deg, #f9eed9 0%, #eedbbb 100%);');
-    expect(propertyCardStyles).toMatch(/\.fs-current-bid-label\s*\{\s*flex-basis: 100%;/);
+    expect(propertyCardStyles).toMatch(/\.fs-current-bid-label\s*\{\s*flex-basis:\s*100%;/);
     expect(propertyCardStyles).toContain('flex-shrink: 0;');
     expect(propertyCardStyles).toContain('padding-bottom: 12px;');
 });
@@ -110,11 +110,15 @@ it('uses the approved sage player-intel palette and heavier counts', () => {
     expect(propertyCardStyles).toContain('font-weight: 650;');
 });
 
-it('uses a full-bleed Check image and text-only value styling', () => {
+it('keeps Check artwork at its source ratio without a wrapper crop', () => {
+    const checkRule = propertyCardStyles.match(/\r?\n\.fs-check\s*\{[^}]*container-type[^}]*\}/)?.[0] ?? '';
+    const checkArtRule = propertyCardStyles.match(/\.fs-check-art\s*\{[^}]*\}/)?.[0] ?? '';
     const checkValueRule = propertyCardStyles.match(/\.fs-check-value\s*\{[^}]*\}/)?.[0] ?? '';
 
     expect(propertyCardStyles).toContain('.fs-check-art');
-    expect(propertyCardStyles).toContain('object-fit: cover;');
+    expect(checkRule).toContain('aspect-ratio: 512 / 718;');
+    expect(checkRule).toContain('border: 0;');
+    expect(checkArtRule).toContain('object-fit: contain;');
     expect(propertyCardStyles).toContain('.fs-check-value');
     expect(checkValueRule).not.toContain('background');
     expect(checkValueRule).not.toContain('border');
