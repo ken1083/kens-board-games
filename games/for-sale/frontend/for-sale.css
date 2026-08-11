@@ -312,6 +312,7 @@
 .fs-current-bid {
     min-height: 46px;
     padding: 10px 12px 0;
+    padding-bottom: 12px;
     border-top: 1px solid rgb(200 171 122 / 0.55);
     margin: 0;
     display: flex;
