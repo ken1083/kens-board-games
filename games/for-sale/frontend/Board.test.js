@@ -99,6 +99,20 @@ it('uses the approved sage player-intel palette and heavier counts', () => {
     expect(propertyCardStyles).toContain('font-weight: 650;');
 });
 
+it('uses a full-bleed Check image and text-only value styling', () => {
+    const checkValueRule = propertyCardStyles.match(/\.fs-check-value\s*\{[^}]*\}/)?.[0] ?? '';
+
+    expect(propertyCardStyles).toContain('.fs-check-art');
+    expect(propertyCardStyles).toContain('object-fit: cover;');
+    expect(propertyCardStyles).toContain('.fs-check-value');
+    expect(checkValueRule).not.toContain('background');
+    expect(checkValueRule).not.toContain('border');
+    expect(propertyCardStyles).toContain('top: 32%;');
+    expect(propertyCardStyles).toContain('white-space: nowrap;');
+    expect(propertyCardStyles).not.toContain('.fs-check-medallion');
+    expect(propertyCardStyles).not.toContain('.fs-check-ornament');
+});
+
 it('preserves clickable Property card semantics and hides submitted values', () => {
     const card = PropertyCard({ value: 3, selected: true, disabled: true, onClick: vi.fn() });
     const hidden = renderToStaticMarkup(PropertyCard({ value: 30, hidden: true }));
@@ -134,6 +148,32 @@ it('shows Bills count and Check total in Hand meta', () => {
     expect(handHeading).toContain('class="fs-hand-value fs-hand-bills">21</strong><span class="fs-hand-bills">bills</span>');
     expect(handHeading).toContain('class="fs-hand-value fs-hand-checks">$10,000</strong><span class="fs-hand-checks">checks</span>');
     expect(handHeading).not.toContain('property');
+});
+
+it('renders one live full-value Check face in the offer and hand', () => {
+    harness.gameState = {
+        ...harness.gameState,
+        phase: PHASES.SELLING,
+        currentPlayerIndex: null,
+        checksInPlay: [2, 8, 15],
+        players: harness.gameState.players.map((player, index) => index === 0
+            ? { ...player, properties: [3], checks: [0, 15] }
+            : player),
+    };
+
+    const html = renderToStaticMarkup(createElement(Board, props));
+    const expectedValues = ['$2,000', '$8,000', '$15,000', '$0', '$15,000'];
+
+    expect(html.match(/class="fs-check"/g)).toHaveLength(5);
+    expect(html.match(/class="fs-check-art"/g)).toHaveLength(5);
+    expect([...html.matchAll(/class="fs-check" aria-label="([^"]+)"/g)]
+        .map(([, value]) => value)).toEqual(expectedValues);
+    expect(html.match(/class="fs-check-value" aria-hidden="true"/g)).toHaveLength(5);
+    expect([...html.matchAll(/class="fs-check-value" aria-hidden="true">([^<]+)<\/span>/g)]
+        .map(([, value]) => value)).toEqual(expectedValues);
+    expect(html).toContain('check-face.webp');
+    expect(html).not.toContain('fs-check-medallion');
+    expect(html).not.toContain('fs-check-ornament');
 });
 
 it('removes the Phase Banner and Previous Sale section', () => {

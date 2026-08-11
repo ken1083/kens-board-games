@@ -12,6 +12,7 @@ import { formatCheckValue, getBidLimits, getPropertyTier, withRanks } from './mo
 import lowPropertyArt from './assets/property-low.png';
 import midPropertyArt from './assets/property-mid.png';
 import highPropertyArt from './assets/property-high.png';
+import checkFaceArt from './assets/check-face.webp';
 import rulebookUrl from '../For-Sale_Rulebook_EN_IELLO_2020.pdf?url';
 import './for-sale.css';
 
@@ -54,14 +55,11 @@ export function PropertyCard({ value, selected = false, disabled = false, hidden
 }
 
 function CheckCard({ value }) {
+    const label = formatCheckValue(value);
     return (
-        <div className="fs-check" aria-label={formatCheckValue(value)}>
-            <span className="fs-check-ornament" aria-hidden="true" />
-            <span className="fs-check-medallion" aria-hidden="true">
-                <span className="fs-check-currency">$</span>
-                <strong>{value}</strong>
-                {value !== 0 && <span className="fs-check-suffix">,000</span>}
-            </span>
+        <div className="fs-check" aria-label={label}>
+            <img className="fs-check-art" src={checkFaceArt} alt="" />
+            <span className="fs-check-value" aria-hidden="true">{label}</span>
         </div>
     );
 }

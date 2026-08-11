@@ -406,57 +406,39 @@
 }
 
 .fs-check {
-    display: grid;
-    place-items: center;
-    background: var(--fs-sage);
+    display: block;
+    container-type: inline-size;
+    background: var(--fs-panel);
 }
 
-.fs-check-ornament {
+.fs-check-art {
     position: absolute;
-    inset: 7px;
-    border: 2px double rgb(50 77 60 / 0.58);
-    border-radius: 12px;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
 }
 
-.fs-check-ornament::before,
-.fs-check-ornament::after {
-    content: "";
+.fs-check-value {
     position: absolute;
-    inset: 8px 15%;
-    border-block: 1px solid rgb(50 77 60 / 0.32);
-    border-radius: 50%;
-}
-
-.fs-check-medallion {
-    position: relative;
+    top: 32%;
+    left: 50%;
     z-index: 1;
-    width: 78%;
-    aspect-ratio: 1;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    border: 2px solid rgb(50 77 60 / 0.65);
-    border-radius: 50%;
-    color: #2f4a3a;
-    background: rgb(246 240 228 / 0.78);
-}
-
-.fs-check-currency {
-    margin-right: 2px;
-    font-size: 0.9rem;
-    font-weight: 800;
-}
-
-.fs-check-medallion strong {
-    font-size: clamp(1.25rem, 2vw, 1.8rem);
-    line-height: 1;
-}
-
-.fs-check-suffix {
-    align-self: flex-end;
-    margin-bottom: 29%;
-    font-size: 0.58rem;
-    font-weight: 800;
+    max-width: calc(100% - 8px);
+    color: #183525;
+    font-family: Arial, Helvetica, sans-serif;
+    font-size: clamp(0.55rem, 22cqw, 1.45rem);
+    font-variant-numeric: tabular-nums;
+    font-weight: 900;
+    letter-spacing: -0.075em;
+    line-height: 0.82;
+    text-align: center;
+    text-shadow:
+        0 1px 0 rgb(255 250 240 / 0.92),
+        1px 0 0 rgb(255 250 240 / 0.55),
+        -1px 0 0 rgb(255 250 240 / 0.55);
+    transform: translate(-50%, -50%);
+    white-space: nowrap;
 }
 
 .fs-dock {
