@@ -9,9 +9,9 @@ import { GameHub } from '../../../platform/web/src/components/game/GameHub';
 import { GameErrorBanner } from '../../../platform/web/src/components/game/GameErrorBanner';
 import { ACTIONS, PHASES } from '../shared/constants.js';
 import { formatCheckValue, getBidLimits, getPropertyTier, withRanks } from './model.js';
-import lowPropertyArt from './assets/property-3.png';
-import midPropertyArt from './assets/property-18.png';
-import highPropertyArt from './assets/property-30.png';
+import lowPropertyArt from './assets/property-low.png';
+import midPropertyArt from './assets/property-mid.png';
+import highPropertyArt from './assets/property-high.png';
 import rulebookUrl from '../For-Sale_Rulebook_EN_IELLO_2020.pdf?url';
 import './for-sale.css';
 

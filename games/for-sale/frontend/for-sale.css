@@ -299,19 +299,22 @@
 
 .fs-property {
     display: grid;
-    grid-template-rows: 78fr 22fr;
+    grid-template-rows: minmax(0, 1fr) clamp(24px, 22%, 34px);
 }
 
 .fs-property-art {
+    display: grid;
+    place-items: center;
     min-height: 0;
     overflow: hidden;
+    background: #f8efd9;
 }
 
 .fs-property-art img {
     width: 100%;
     height: 100%;
     display: block;
-    object-fit: cover;
+    object-fit: contain;
 }
 
 .fs-property-value {
@@ -328,6 +331,11 @@
     font-variant-numeric: tabular-nums;
     line-height: 1;
     text-align: center;
+    white-space: nowrap;
+}
+
+.fs-hand > .fs-property .fs-property-value {
+    font-size: clamp(0.78rem, 1.5vw, 1.05rem);
 }
 
 .fs-property-value::before,

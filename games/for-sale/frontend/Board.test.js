@@ -1,4 +1,5 @@
 import { createElement } from 'react';
+import { readFileSync } from 'node:fs';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { beforeEach, expect, it, vi } from 'vitest';
 import { PHASES } from '../shared/constants.js';
@@ -22,6 +23,8 @@ vi.mock('../../../platform/web/src/components/game/GameHub', () => ({ GameHub: (
 vi.mock('../../../platform/web/src/components/game/GameErrorBanner', () => ({ GameErrorBanner: () => null }));
 
 import Board, { BidStepper, PropertyCard } from './Board.jsx';
+
+const propertyCardStyles = readFileSync(new URL('./for-sale.css', import.meta.url), 'utf8');
 
 function playerArticle(html, name) {
     return (html.match(/<article[^>]*>[\s\S]*?<\/article>/g) ?? [])
@@ -63,6 +66,25 @@ it('renders property art and value in separate printed-deed rows', () => {
             + `<strong class="fs-property-value">${value}</strong></div>`,
         ));
     }
+});
+
+it('uses semantic tier artwork names instead of example property numbers', () => {
+    const html = renderToStaticMarkup(createElement(Board, props));
+
+    expect(html).toContain('property-low.png');
+    expect(html).toContain('property-mid.png');
+    expect(html).toContain('property-high.png');
+});
+
+it('keeps property artwork contained and the value footer readable at hand size', () => {
+    expect(propertyCardStyles).toContain('grid-template-rows: minmax(0, 1fr) clamp(24px, 22%, 34px);');
+    expect(propertyCardStyles).toContain('object-fit: contain;');
+    expect(propertyCardStyles).toContain('white-space: nowrap;');
+});
+
+it('uses smaller value type for Property cards in hand', () => {
+    expect(propertyCardStyles).toContain('.fs-hand > .fs-property .fs-property-value');
+    expect(propertyCardStyles).toContain('font-size: clamp(0.78rem, 1.5vw, 1.05rem);');
 });
 
 it('preserves clickable Property card semantics and hides submitted values', () => {
