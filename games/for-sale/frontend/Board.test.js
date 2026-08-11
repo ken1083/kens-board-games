@@ -93,7 +93,7 @@ it('uses parchment board chrome and stacks the current bid metadata', () => {
     expect(propertyCardStyles).toContain('.fs-section-heading::before {');
     expect(propertyCardStyles).toContain('.fs-cards {');
     expect(propertyCardStyles).toContain('background: linear-gradient(180deg, #f9eed9 0%, #eedbbb 100%);');
-    expect(propertyCardStyles).toContain('.fs-current-bid-label {\n    flex-basis: 100%;');
+    expect(propertyCardStyles).toMatch(/\.fs-current-bid-label\s*\{\s*flex-basis: 100%;/);
     expect(propertyCardStyles).toContain('flex-shrink: 0;');
     expect(propertyCardStyles).toContain('padding-bottom: 12px;');
 });
