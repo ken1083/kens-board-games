@@ -325,6 +325,7 @@
 
 .fs-current-bid-label {
     flex-basis: 100%;
+    flex-shrink: 0;
     color: #756046;
     font-size: 0.64rem;
     font-weight: 800;
