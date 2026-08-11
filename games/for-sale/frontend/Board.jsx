@@ -28,7 +28,9 @@ function PropertyCard({ value, selected = false, disabled = false, hidden = fals
 
     const content = (
         <>
-            <img src={PROPERTY_ART[getPropertyTier(value)]} alt="" draggable="false" />
+            <span className="fs-property-art">
+                <img src={PROPERTY_ART[getPropertyTier(value)]} alt="" draggable="false" />
+            </span>
             <strong className="fs-property-value">{value}</strong>
         </>
     );

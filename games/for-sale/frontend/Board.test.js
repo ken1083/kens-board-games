@@ -54,6 +54,17 @@ beforeEach(() => {
     };
 });
 
+it('renders property art and value in separate printed-deed rows', () => {
+    const html = renderToStaticMarkup(createElement(Board, props));
+
+    for (const value of [3, 18, 30]) {
+        expect(html).toMatch(new RegExp(
+            `aria-label="Property ${value}"><span class="fs-property-art"><img[^>]+></span>`
+            + `<strong class="fs-property-value">${value}</strong></div>`,
+        ));
+    }
+});
+
 it('renders Bid and Pass only during Buying', () => {
     const html = renderToStaticMarkup(createElement(Board, props));
     expect(html).toContain('>Bid<');

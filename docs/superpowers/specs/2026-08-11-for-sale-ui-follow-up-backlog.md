@@ -16,11 +16,12 @@ These items track the remaining For Sale UI work and its current design or imple
 
 | ID | Requirement | Status |
 | --- | --- | --- |
-| FS-UI-06 | Redesign the Check and Property assets after their desired direction is decided. | Deferred — direction TBD |
+| FS-UI-06a | Redesign Property cards with the approved Printed-deed value footer. | Complete |
+| FS-UI-06b | Redesign Check-card assets after their direction is approved. | Deferred: direction not yet approved |
 | FS-UI-07 | Refine visual details such as the background, section ornaments, textures, and colors after structure and assets are settled. | Deferred — do last |
 
 ## Suggested batching
 
 1. FS-UI-01 through FS-UI-04 are complete.
 2. Implement FS-UI-05 from its approved player-ring design.
-3. Choose the FS-UI-06 asset direction, then finish with FS-UI-07.
+3. Choose the FS-UI-06b Check-card direction, then finish with FS-UI-07.
