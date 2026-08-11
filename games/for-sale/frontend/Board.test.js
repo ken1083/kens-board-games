@@ -88,14 +88,26 @@ it('uses smaller value type for Property cards in hand', () => {
 });
 
 it('uses parchment board chrome and stacks the current bid metadata', () => {
+    const headingSmallRule = (propertyCardStyles.match(/\.fs-section-heading small\s*\{[^}]*\}/g) ?? []).at(-1) ?? '';
+    const currentBidRule = (propertyCardStyles.match(/\.fs-current-bid\s*\{[^}]*\}/g) ?? []).at(-1) ?? '';
+
     expect(propertyCardStyles).toContain('.fs-offer::before {');
     expect(propertyCardStyles).toContain('background: linear-gradient(180deg, #fffaf0 0%, #f8edd9 55%, #f2e3c8 100%);');
-    expect(propertyCardStyles).toContain('.fs-section-heading::before {');
+    expect(propertyCardStyles).not.toContain('.fs-section-heading::before {');
+    expect(headingSmallRule).toContain('border: 1px solid #d2b682;');
+    expect(headingSmallRule).toContain('border-radius: 999px;');
+    expect(headingSmallRule).toContain('background: rgb(255 249 237 / 0.88);');
+    expect(currentBidRule).not.toContain('border-top:');
     expect(propertyCardStyles).toContain('.fs-cards {');
     expect(propertyCardStyles).toContain('background: linear-gradient(180deg, #f9eed9 0%, #eedbbb 100%);');
     expect(propertyCardStyles).toMatch(/\.fs-current-bid-label\s*\{\s*flex-basis:\s*100%;/);
     expect(propertyCardStyles).toContain('flex-shrink: 0;');
     expect(propertyCardStyles).toContain('padding-bottom: 12px;');
+    expect(propertyCardStyles).toMatch(/\.fs-current-bid-amount,\s*\.fs-current-bidder\s*\{/);
+    expect(propertyCardStyles).toContain('font-size: 1rem;');
+    expect(propertyCardStyles).toContain('padding: 6px 12px 8px;');
+    expect(propertyCardStyles).toContain('justify-content: space-evenly;');
+    expect(propertyCardStyles).toContain('justify-content: flex-start;');
 });
 
 it('uses the approved sage player-intel palette and heavier counts', () => {

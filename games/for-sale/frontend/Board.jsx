@@ -145,7 +145,6 @@ function OfferArea({ gameState, heading }) {
                     ) : (
                         <>
                             <span className="fs-current-bid-label">Highest bid</span>
-                            <span className="fs-current-bid-separator" aria-hidden="true">·</span>
                             <strong className="fs-current-bid-amount">{bidAmountLabel}</strong>
                             <span className="fs-current-bid-separator" aria-hidden="true">·</span>
                             <span className="fs-current-bidder">by {highestBidder?.name ?? 'Unknown'}</span>
