@@ -188,11 +188,45 @@
 
 .fs-current-bid {
     margin: 0;
+    display: flex;
+    align-items: baseline;
+    justify-content: center;
+    flex-wrap: wrap;
+    gap: 4px 8px;
+    font-variant-numeric: tabular-nums;
+    text-align: center;
+}
+
+.fs-current-bid-label {
+    color: var(--fs-muted);
+    font-size: 0.72rem;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+}
+
+.fs-current-bid-separator {
+    color: var(--fs-line);
+    font-size: 0.76rem;
+    font-weight: 400;
+}
+
+.fs-current-bid-amount {
+    color: var(--fs-wood-dark);
+    font-size: 1.1rem;
+    font-weight: 900;
+    line-height: 1;
+}
+
+.fs-current-bidder {
+    color: var(--fs-accent-dark);
+    font-size: 0.84rem;
+    font-weight: 750;
+}
+
+.fs-current-bid-empty {
     color: var(--fs-muted);
     font-size: 0.82rem;
     font-weight: 700;
-    font-variant-numeric: tabular-nums;
-    text-align: center;
 }
 
 .fs-hand {
@@ -415,8 +449,10 @@
 }
 
 .fs-empty-hand {
+    grid-column: 1 / -1;
     margin: 12px 0;
     color: var(--fs-muted);
+    text-align: center;
 }
 
 .fs-controls {

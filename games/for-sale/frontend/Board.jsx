@@ -110,6 +110,11 @@ function OfferArea({ gameState, heading }) {
     const values = isBuying ? gameState.propertiesInPlay ?? [] : gameState.checksInPlay ?? [];
     const remaining = isBuying ? gameState.propertyDeckRemaining : gameState.checkDeckRemaining;
     const highestBid = gameState.highestBid ?? 0;
+    const highestBidder = gameState.players.find(player => player.bid === highestBid);
+    const bidAmountLabel = `${highestBid} ${highestBid === 1 ? 'bill' : 'bills'}`;
+    const bidStatusLabel = highestBid === 0
+        ? 'No bids yet'
+        : `Highest bid ${bidAmountLabel} by ${highestBidder?.name ?? 'Unknown'}`;
     return (
         <section className="fs-offer" aria-label={isBuying ? 'Properties for sale' : 'Checks in play'}>
             <div className="fs-section-heading">
@@ -123,10 +128,18 @@ function OfferArea({ gameState, heading }) {
                     : <CheckCard key={`${value}-${index}`} value={value} />)}
             </div>
             {isBuying && (
-                <p className="fs-current-bid" aria-live="polite">
-                    {highestBid === 0
-                        ? 'No bids yet'
-                        : `Current highest bid · ${highestBid} ${highestBid === 1 ? 'bill' : 'bills'}`}
+                <p className="fs-current-bid" aria-live="polite" aria-label={bidStatusLabel}>
+                    {highestBid === 0 ? (
+                        <span className="fs-current-bid-empty">No bids yet</span>
+                    ) : (
+                        <>
+                            <span className="fs-current-bid-label">Highest bid</span>
+                            <span className="fs-current-bid-separator" aria-hidden="true">·</span>
+                            <strong className="fs-current-bid-amount">{bidAmountLabel}</strong>
+                            <span className="fs-current-bid-separator" aria-hidden="true">·</span>
+                            <span className="fs-current-bidder">by {highestBidder?.name ?? 'Unknown'}</span>
+                        </>
+                    )}
                 </p>
             )}
         </section>

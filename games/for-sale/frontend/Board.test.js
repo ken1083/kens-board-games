@@ -111,15 +111,19 @@ it('renders contextual phase guidance in the Offer Area', () => {
 
 it('shows the current bid below the Buying offer and omits it during Selling', () => {
     let html = renderToStaticMarkup(createElement(Board, props));
-    expect(html).toContain('class="fs-current-bid" aria-live="polite">No bids yet</p>');
+    expect(html).toContain('class="fs-current-bid" aria-live="polite" aria-label="No bids yet">');
 
+    harness.gameState.players[1].bid = 1;
     harness.gameState.highestBid = 1;
     html = renderToStaticMarkup(createElement(Board, props));
-    expect(html).toContain('Current highest bid · 1 bill');
+    expect(html).toContain('class="fs-current-bid-label">Highest bid</span>');
+    expect(html).toContain('class="fs-current-bid-amount">1 bill</strong>');
+    expect(html).toContain('class="fs-current-bidder">by Mira</span>');
 
+    harness.gameState.players[1].bid = 5;
     harness.gameState.highestBid = 5;
     html = renderToStaticMarkup(createElement(Board, props));
-    expect(html).toContain('Current highest bid · 5 bills');
+    expect(html).toContain('class="fs-current-bid-amount">5 bills</strong>');
 
     harness.gameState = {
         ...harness.gameState,
