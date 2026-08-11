@@ -28,9 +28,22 @@ vi.mock('react', () => ({
     },
 }));
 vi.mock('../core/services/socket', () => ({ SOCKET_ACK_TIMEOUT_MS: 8_000, socket: harness.socket }));
-vi.mock('react-router', () => ({ useNavigate: () => vi.fn(), useParams: () => ({ gameId: 'marrakech' }) }));
+vi.mock('react-router', () => ({ useNavigate: () => vi.fn(), useParams: () => ({ gameId: 'for-sale' }) }));
 vi.mock('@shared/game-registry', () => ({
-    getEnabledGames: () => [{ id: 'marrakech', icon: '🧶', name_ch: 'Marrakech', name_en: 'Marrakech', rules: {} }],
+    getEnabledGames: () => [{
+        id: 'for-sale',
+        icon: 'house',
+        name_ch: 'For Sale',
+        name_en: 'For Sale',
+        rules: {
+            brief: 'Rules summary',
+            rulebook: {
+                label: 'IELLO 2020 English Rulebook (PDF)',
+                file: 'For-Sale_Rulebook_EN_IELLO_2020.pdf',
+            },
+            sections: [{ emoji: 'book', label: 'Rules', title: 'How to play', body: 'Play.' }],
+        },
+    }],
 }));
 vi.mock('../core/contexts/RoomContext', () => ({
     useRoom: () => ({ getActiveRoomsByGame: () => [], updateActiveRoom: vi.fn() }),
@@ -79,4 +92,22 @@ test('clears Game Menu loading and shows an error when joining times out', () =>
     expect(findAll(tree, node => node.props?.children === '连接服务器超时，请检查网络后重试')).toHaveLength(2);
     expect(findAll(tree, node => node.type === 'button' && node.props.type === 'submit')[0].props.disabled)
         .toBe(false);
+});
+
+test('renders the For Sale rulebook card in both responsive rules sections', () => {
+    let tree = renderMenu();
+    findAll(tree, node => node.type === 'button' && node.props?.children === '游戏规则')[0].props.onClick();
+    tree = renderMenu();
+    const links = findAll(tree, node => (
+        node.type === 'a'
+        && String(node.props?.href ?? '').includes('For-Sale_Rulebook_EN_IELLO_2020.pdf')
+    ));
+
+    expect(links).toHaveLength(2);
+    expect(links.every(link => link.props.target === '_blank')).toBe(true);
+    expect(links.every(link => link.props.rel === 'noopener noreferrer')).toBe(true);
+    expect(findAll(tree, node => (
+        node.type === 'span'
+        && node.props?.children?.join?.('') === 'Click here to read the IELLO 2020 English Rulebook (PDF)'
+    ))).toHaveLength(2);
 });
