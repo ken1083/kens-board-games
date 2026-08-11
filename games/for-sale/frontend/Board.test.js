@@ -88,9 +88,13 @@ it('uses smaller value type for Property cards in hand', () => {
 });
 
 it('uses a full-bleed Check image and text-only value styling', () => {
+    const checkValueRule = propertyCardStyles.match(/\.fs-check-value\s*\{[^}]*\}/)?.[0] ?? '';
+
     expect(propertyCardStyles).toContain('.fs-check-art');
     expect(propertyCardStyles).toContain('object-fit: cover;');
     expect(propertyCardStyles).toContain('.fs-check-value');
+    expect(checkValueRule).not.toContain('background');
+    expect(checkValueRule).not.toContain('border');
     expect(propertyCardStyles).toContain('top: 32%;');
     expect(propertyCardStyles).toContain('white-space: nowrap;');
     expect(propertyCardStyles).not.toContain('.fs-check-medallion');
@@ -146,12 +150,15 @@ it('renders one live full-value Check face in the offer and hand', () => {
     };
 
     const html = renderToStaticMarkup(createElement(Board, props));
+    const expectedValues = ['$2,000', '$8,000', '$15,000', '$0', '$15,000'];
 
     expect(html.match(/class="fs-check"/g)).toHaveLength(5);
     expect(html.match(/class="fs-check-art"/g)).toHaveLength(5);
+    expect([...html.matchAll(/class="fs-check" aria-label="([^"]+)"/g)]
+        .map(([, value]) => value)).toEqual(expectedValues);
     expect(html.match(/class="fs-check-value" aria-hidden="true"/g)).toHaveLength(5);
     expect([...html.matchAll(/class="fs-check-value" aria-hidden="true">([^<]+)<\/span>/g)]
-        .map(([, value]) => value)).toEqual(['$2,000', '$8,000', '$15,000', '$0', '$15,000']);
+        .map(([, value]) => value)).toEqual(expectedValues);
     expect(html).toContain('check-face.webp');
     expect(html).not.toContain('fs-check-medallion');
     expect(html).not.toContain('fs-check-ornament');
