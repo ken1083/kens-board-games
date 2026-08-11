@@ -21,14 +21,16 @@ const PROPERTY_ART = {
     high: highPropertyArt,
 };
 
-function PropertyCard({ value, selected = false, disabled = false, hidden = false, onClick }) {
+export function PropertyCard({ value, selected = false, disabled = false, hidden = false, onClick }) {
     if (hidden) {
         return <div className="fs-property fs-property-back" aria-label="Hidden submitted property" />;
     }
 
     const content = (
         <>
-            <img src={PROPERTY_ART[getPropertyTier(value)]} alt="" draggable="false" />
+            <span className="fs-property-art">
+                <img src={PROPERTY_ART[getPropertyTier(value)]} alt="" draggable="false" />
+            </span>
             <strong className="fs-property-value">{value}</strong>
         </>
     );

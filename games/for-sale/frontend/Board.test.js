@@ -21,7 +21,7 @@ vi.mock('../../../platform/web/src/components/game/GameTopNav', () => ({ GameTop
 vi.mock('../../../platform/web/src/components/game/GameHub', () => ({ GameHub: () => null }));
 vi.mock('../../../platform/web/src/components/game/GameErrorBanner', () => ({ GameErrorBanner: () => null }));
 
-import Board, { BidStepper } from './Board.jsx';
+import Board, { BidStepper, PropertyCard } from './Board.jsx';
 
 function playerArticle(html, name) {
     return (html.match(/<article[^>]*>[\s\S]*?<\/article>/g) ?? [])
@@ -52,6 +52,28 @@ beforeEach(() => {
         checkDeckRemaining: 28,
         lastSale: null,
     };
+});
+
+it('renders property art and value in separate printed-deed rows', () => {
+    const html = renderToStaticMarkup(createElement(Board, props));
+
+    for (const value of [3, 18, 30]) {
+        expect(html).toMatch(new RegExp(
+            `aria-label="Property ${value}"><span class="fs-property-art"><img[^>]+></span>`
+            + `<strong class="fs-property-value">${value}</strong></div>`,
+        ));
+    }
+});
+
+it('preserves clickable Property card semantics and hides submitted values', () => {
+    const card = PropertyCard({ value: 3, selected: true, disabled: true, onClick: vi.fn() });
+    const hidden = renderToStaticMarkup(PropertyCard({ value: 30, hidden: true }));
+
+    expect(card.props['aria-pressed']).toBe(true);
+    expect(card.props.disabled).toBe(true);
+    expect(hidden).toContain('aria-label="Hidden submitted property"');
+    expect(hidden).not.toContain('fs-property-value');
+    expect(hidden).not.toContain('30');
 });
 
 it('renders Bid and Pass only during Buying', () => {
