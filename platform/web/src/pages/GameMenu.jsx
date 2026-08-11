@@ -23,6 +23,7 @@ import { getEnabledGames } from '@shared/game-registry';
 import { useParams, useNavigate } from 'react-router';
 import ThemeToggle from '../components/ThemeToggle';
 import { parseInlineTokens } from '../components/game/InlineGlyph';
+import forSaleRulebookUrl from '@games/for-sale/For-Sale_Rulebook_EN_IELLO_2020.pdf?url';
 
 function renderRuleList(items, ordered = true, depth = 0) {
     const Tag = ordered ? 'ol' : 'ul';
@@ -123,7 +124,12 @@ export default function GameMenu() {
         );
     };
 
-    const rules = gameDef.rules;
+    const rules = gameDef.id === 'for-sale' && gameDef.rules?.rulebook
+        ? {
+            ...gameDef.rules,
+            rulebook: { ...gameDef.rules.rulebook, href: forSaleRulebookUrl },
+        }
+        : gameDef.rules;
 
     // ═══════════════════════════════════════════════════════════════════════════
     // 复用渲染：表单 + 规则（在两种布局中复用）
@@ -244,6 +250,17 @@ export default function GameMenu() {
             <div className="space-y-3 sm:space-y-4">
                 {rules.brief && (
                     <p className="text-xs sm:text-sm text-neutral-500 dark:text-neutral-400 leading-relaxed px-1">{parseInlineTokens(rules.brief)}</p>
+                )}
+                {rules.rulebook?.href && (
+                    <a
+                        href={rules.rulebook.href}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="flex min-h-[52px] items-center justify-between gap-3 rounded-2xl border border-blue-100 bg-blue-50/70 p-4 text-sm font-semibold text-blue-700 transition-colors hover:bg-blue-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 dark:border-blue-900/60 dark:bg-blue-950/40 dark:text-blue-300 dark:hover:bg-blue-950/70"
+                    >
+                        <span>Click here to read the {rules.rulebook.label}</span>
+                        <ArrowRight size={16} aria-hidden="true" />
+                    </a>
                 )}
                 {rules.sections.map((step, i) => (
                     <div key={i} className="bg-white dark:bg-neutral-900 rounded-2xl border border-neutral-100 dark:border-neutral-800 p-4 sm:p-5 flex gap-3 sm:gap-4 shadow-sm">

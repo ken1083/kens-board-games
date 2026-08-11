@@ -37,9 +37,9 @@ export function RulesPanel({ rules }) {
                     href={rules.rulebook.href}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="block rounded-xl border border-[#d7c5a5] bg-white/80 px-3 py-2 text-xs font-bold text-[#5D4037] hover:bg-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#5D4037]"
+                    className="block min-h-[44px] rounded-xl border border-[#d7c5a5] bg-white/80 px-3 py-2 text-xs font-bold text-[#5D4037] hover:bg-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#5D4037]"
                 >
-                    {rules.rulebook.label}
+                    Click here to read the {rules.rulebook.label}
                 </a>
             )}
             {rules.sections?.map((sec, idx) => (
