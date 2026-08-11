@@ -64,15 +64,16 @@ function CheckCard({ value }) {
     );
 }
 
-function playerStatus(player, gameState, isSelf) {
+function playerStatus(player, gameState, submitted) {
     if (gameState.phase === PHASES.BUYING) {
         if (gameState.passedSeatIndexes?.includes(player.seatIndex)) return 'Passed';
-        if (gameState.currentPlayerIndex === player.seatIndex) return 'Current bidder';
+        if (gameState.currentPlayerIndex === player.seatIndex) {
+            return player.bid > 0 ? `Bidding 路 Bid ${player.bid}` : 'Bidding';
+        }
         if (player.bid > 0) return `Bid ${player.bid}`;
         return 'Waiting';
     }
     if (gameState.phase === PHASES.SELLING) {
-        const submitted = isSelf ? player.playedProperty !== null : player.hasPlayedProperty;
         return submitted ? 'Submitted' : 'Choosing';
     }
     return 'Finished';
@@ -85,19 +86,29 @@ function PlayerStrip({ players, meId, gameState }) {
                 const isSelf = player.id === meId;
                 const isCurrent = gameState.phase === PHASES.BUYING
                     && gameState.currentPlayerIndex === player.seatIndex;
+                const submitted = gameState.phase === PHASES.SELLING
+                    && (isSelf ? player.playedProperty !== null : Boolean(player.hasPlayedProperty));
                 const propertyCount = player.properties?.length ?? player.propertyCount ?? 0;
                 const checkCount = player.checks?.length ?? player.checkCount ?? 0;
+                const initial = String(player.name ?? '').trim().charAt(0).toUpperCase() || '?';
                 return (
                     <article
-                        className={`fs-player${isCurrent ? ' is-current' : ''}${isSelf ? ' is-self' : ''}`}
+                        className={`fs-player${isCurrent ? ' is-current' : ''}${isSelf ? ' is-self' : ''}${submitted ? ' is-submitted' : ''}`}
                         key={player.id}
                     >
-                        <div className="fs-player-heading">
-                            <strong>{player.name}</strong>
-                            {isSelf && <span>You</span>}
+                        <div className="fs-player-ring-wrap">
+                            <span className="fs-player-ring" aria-hidden="true">{initial}</span>
+                            {isSelf && <span className="fs-player-you" aria-hidden="true">YOU</span>}
+                            {submitted && <span className="fs-player-submitted" aria-hidden="true">✓</span>}
                         </div>
-                        <p>{playerStatus(player, gameState, isSelf)}</p>
-                        <small>{propertyCount} Properties | {checkCount} Checks</small>
+                        <strong className="fs-player-name">{player.name}</strong>
+                        <p className="fs-player-counts">
+                            <span className="fs-player-counts-full">
+                                {propertyCount} {propertyCount === 1 ? 'Property' : 'Properties'} 路 {checkCount} {checkCount === 1 ? 'Check' : 'Checks'}
+                            </span>
+                            <span className="fs-player-counts-compact" aria-hidden="true">{propertyCount} P 路 {checkCount} C</span>
+                        </p>
+                        <p className="fs-player-status">{playerStatus(player, gameState, submitted)}</p>
                     </article>
                 );
             })}

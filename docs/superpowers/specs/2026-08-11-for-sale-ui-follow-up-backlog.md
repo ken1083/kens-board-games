@@ -10,7 +10,7 @@ These items track the remaining For Sale UI work and its current design or imple
 | FS-UI-02 | Keep the main board's phase guidance and deck-count information anchored at the top of the board instead of vertically centering it with the cards. | Complete |
 | FS-UI-03 | During Buying, show the current highest bid inside the main board, below the cards, center-aligned. | Complete |
 | FS-UI-04 | Center the cards within the main board. | Complete |
-| FS-UI-05 | Replace Player Intel cards with responsive tabletop player rings. | Design approved — see `2026-08-11-for-sale-player-intel-design.md` |
+| FS-UI-05 | Replace Player Intel cards with responsive tabletop player rings. | Complete |
 
 ## Deferred
 

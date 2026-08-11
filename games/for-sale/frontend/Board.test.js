@@ -23,6 +23,11 @@ vi.mock('../../../platform/web/src/components/game/GameErrorBanner', () => ({ Ga
 
 import Board, { BidStepper } from './Board.jsx';
 
+function playerArticle(html, name) {
+    return (html.match(/<article[^>]*>[\s\S]*?<\/article>/g) ?? [])
+        .find(article => article.includes(`<strong class="fs-player-name">${name}</strong>`)) ?? '';
+}
+
 const props = {
     gameDef: { id: 'for-sale', rules: {} },
     initialRoomData: { hostId: 'p1' },
@@ -133,6 +138,65 @@ it('shows the current bid below the Buying offer and omits it during Selling', (
     };
     html = renderToStaticMarkup(createElement(Board, props));
     expect(html).not.toContain('fs-current-bid');
+});
+
+it('renders buying player rings with every active bid and passed precedence', () => {
+    harness.gameState = {
+        ...harness.gameState,
+        players: [
+            { id: 'p1', name: 'Alexandria Montgomery', seatIndex: 0, bid: 3, properties: [3], checks: [] },
+            { id: 'p2', name: 'Mira', seatIndex: 1, bid: 5, propertyCount: 2, checkCount: 1 },
+            { id: 'p3', name: 'Jon', seatIndex: 2, bid: 7, propertyCount: 1, checkCount: 2 },
+        ],
+        currentPlayerIndex: 0,
+        highestBid: 7,
+    };
+
+    let html = renderToStaticMarkup(createElement(Board, props));
+    const alexandria = playerArticle(html, 'Alexandria Montgomery');
+    const mira = playerArticle(html, 'Mira');
+    const jon = playerArticle(html, 'Jon');
+
+    expect(alexandria).toContain('class="fs-player-ring"');
+    expect(alexandria).toContain('aria-hidden="true">A</span>');
+    expect(alexandria).toContain('class="fs-player-you" aria-hidden="true">YOU</span>');
+    expect(alexandria).toContain('Alexandria Montgomery');
+    expect(alexandria).toContain('>Bidding 路 Bid 3<');
+    expect(mira).toContain('>Bid 5<');
+    expect(jon).toContain('>Bid 7<');
+
+    harness.gameState.passedSeatIndexes = [1];
+    html = renderToStaticMarkup(createElement(Board, props));
+    const passedMira = playerArticle(html, 'Mira');
+    expect(passedMira).toContain('>Passed<');
+    expect(passedMira).not.toContain('>Bid 5<');
+});
+
+it('renders selling submission badges independently from local identity', () => {
+    harness.gameState = {
+        ...harness.gameState,
+        phase: PHASES.SELLING,
+        currentPlayerIndex: null,
+        players: [
+            { id: 'p1', name: 'Ken', seatIndex: 0, properties: [3], checks: [], playedProperty: 18 },
+            { id: 'p2', name: 'Mira', seatIndex: 1, propertyCount: 2, checkCount: 1, hasPlayedProperty: true },
+            { id: 'p3', name: 'Jon', seatIndex: 2, propertyCount: 1, checkCount: 2, hasPlayedProperty: false },
+        ],
+    };
+
+    const html = renderToStaticMarkup(createElement(Board, props));
+    const ken = playerArticle(html, 'Ken');
+    const mira = playerArticle(html, 'Mira');
+    const jon = playerArticle(html, 'Jon');
+
+    expect(ken).toContain('class="fs-player is-self is-submitted"');
+    expect(ken).toContain('class="fs-player-you" aria-hidden="true">YOU</span>');
+    expect(ken).toContain('class="fs-player-submitted" aria-hidden="true">✓</span>');
+    expect(ken).toContain('>Submitted<');
+    expect(mira).toContain('class="fs-player is-submitted"');
+    expect(mira).toContain('>Submitted<');
+    expect(jon).not.toContain('fs-player-submitted');
+    expect(jon).toContain('>Choosing<');
 });
 
 it('steps the bid down and up without MIN or MAX controls', () => {
