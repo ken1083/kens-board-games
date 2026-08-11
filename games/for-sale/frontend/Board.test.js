@@ -105,8 +105,8 @@ it('uses parchment board chrome and stacks the current bid metadata', () => {
     expect(propertyCardStyles).toContain('padding-bottom: 12px;');
     expect(propertyCardStyles).toMatch(/\.fs-current-bid-amount,\s*\.fs-current-bidder\s*\{/);
     expect(propertyCardStyles).toContain('font-size: 1rem;');
-    expect(propertyCardStyles).toContain('padding: 6px 12px 8px;');
-    expect(propertyCardStyles).toContain('justify-content: space-evenly;');
+    expect(propertyCardStyles).toContain('padding: 18px 18px 2px;');
+    expect(propertyCardStyles).toContain('justify-content: space-around;');
     expect(propertyCardStyles).toContain('justify-content: flex-start;');
 });
 
