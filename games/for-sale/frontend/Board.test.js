@@ -159,7 +159,7 @@ it('renders buying player rings with every active bid and passed precedence', ()
 
     expect(alexandria).toContain('class="fs-player-ring"');
     expect(alexandria).toContain('aria-hidden="true">A</span>');
-    expect(alexandria).toContain('class="fs-player-you" aria-hidden="true">YOU</span>');
+    expect(alexandria).toContain('class="fs-player-you">YOU</span>');
     expect(alexandria).toContain('Alexandria Montgomery');
     expect(alexandria).toContain('>Bidding 路 Bid 3<');
     expect(mira).toContain('>Bid 5<');
@@ -190,7 +190,7 @@ it('renders selling submission badges independently from local identity', () => 
     const jon = playerArticle(html, 'Jon');
 
     expect(ken).toContain('class="fs-player is-self is-submitted"');
-    expect(ken).toContain('class="fs-player-you" aria-hidden="true">YOU</span>');
+    expect(ken).toContain('class="fs-player-you">YOU</span>');
     expect(ken).toContain('class="fs-player-submitted" aria-hidden="true">✓</span>');
     expect(ken).toContain('>Submitted<');
     expect(mira).toContain('class="fs-player is-submitted"');

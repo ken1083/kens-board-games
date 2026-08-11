@@ -98,7 +98,7 @@ function PlayerStrip({ players, meId, gameState }) {
                     >
                         <div className="fs-player-ring-wrap">
                             <span className="fs-player-ring" aria-hidden="true">{initial}</span>
-                            {isSelf && <span className="fs-player-you" aria-hidden="true">YOU</span>}
+                            {isSelf && <span className="fs-player-you">YOU</span>}
                             {submitted && <span className="fs-player-submitted" aria-hidden="true">✓</span>}
                         </div>
                         <strong className="fs-player-name">{player.name}</strong>
