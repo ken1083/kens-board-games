@@ -87,6 +87,18 @@ it('uses smaller value type for Property cards in hand', () => {
     expect(propertyCardStyles).toContain('font-size: clamp(0.78rem, 1.5vw, 1.05rem);');
 });
 
+it('uses the approved sage player-intel palette and heavier counts', () => {
+    expect(propertyCardStyles).toContain('--fs-player-ring: #7f9a83;');
+    expect(propertyCardStyles).toContain('--fs-player-ring-ink: #365947;');
+    expect(propertyCardStyles).toContain('--fs-player-name: #2b352f;');
+    expect(propertyCardStyles).toContain('--fs-player-counts: #617063;');
+    expect(propertyCardStyles).toContain('--fs-player-status: #365947;');
+    expect(propertyCardStyles).toContain('--fs-player-active: #244a3a;');
+    expect(propertyCardStyles).toContain('--fs-player-active-glow: rgb(36 74 58 / 0.2);');
+    expect(propertyCardStyles).toContain('--fs-player-badge: #365947;');
+    expect(propertyCardStyles).toContain('font-weight: 650;');
+});
+
 it('preserves clickable Property card semantics and hides submitted values', () => {
     const card = PropertyCard({ value: 3, selected: true, disabled: true, onClick: vi.fn() });
     const hidden = renderToStaticMarkup(PropertyCard({ value: 30, hidden: true }));
