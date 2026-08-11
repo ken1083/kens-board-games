@@ -70,7 +70,7 @@ function playerStatus(player, gameState, submitted) {
     if (gameState.phase === PHASES.BUYING) {
         if (gameState.passedSeatIndexes?.includes(player.seatIndex)) return 'Passed';
         if (gameState.currentPlayerIndex === player.seatIndex) {
-            return player.bid > 0 ? `Bidding 路 Bid ${player.bid}` : 'Bidding';
+            return player.bid > 0 ? `Bidding · Bid ${player.bid}` : 'Bidding';
         }
         if (player.bid > 0) return `Bid ${player.bid}`;
         return 'Waiting';
@@ -106,9 +106,9 @@ function PlayerStrip({ players, meId, gameState }) {
                         <strong className="fs-player-name">{player.name}</strong>
                         <p className="fs-player-counts">
                             <span className="fs-player-counts-full">
-                                {propertyCount} {propertyCount === 1 ? 'Property' : 'Properties'} 路 {checkCount} {checkCount === 1 ? 'Check' : 'Checks'}
+                                {propertyCount} {propertyCount === 1 ? 'Property' : 'Properties'} · {checkCount} {checkCount === 1 ? 'Check' : 'Checks'}
                             </span>
-                            <span className="fs-player-counts-compact" aria-hidden="true">{propertyCount} P 路 {checkCount} C</span>
+                            <span className="fs-player-counts-compact" aria-hidden="true">{propertyCount} P · {checkCount} C</span>
                         </p>
                         <p className="fs-player-status">{playerStatus(player, gameState, submitted)}</p>
                     </article>

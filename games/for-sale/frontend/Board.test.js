@@ -183,7 +183,7 @@ it('renders buying player rings with every active bid and passed precedence', ()
     expect(alexandria).toContain('aria-hidden="true">A</span>');
     expect(alexandria).toContain('class="fs-player-you">YOU</span>');
     expect(alexandria).toContain('Alexandria Montgomery');
-    expect(alexandria).toContain('>Bidding 路 Bid 3<');
+    expect(alexandria).toContain('>Bidding · Bid 3<');
     expect(mira).toContain('>Bid 5<');
     expect(jon).toContain('>Bid 7<');
 

@@ -38,8 +38,8 @@
     flex: 1;
     overflow: auto;
     background:
-        linear-gradient(90deg, transparent 49.8%, rgb(139 101 68 / 0.08) 50%, transparent 50.2%),
-        linear-gradient(var(--fs-table), #e3d1b7);
+        url("./assets/wood-grain-light.svg") center / cover no-repeat,
+        #e1c48e;
 }
 
 .fs-table-inner {
