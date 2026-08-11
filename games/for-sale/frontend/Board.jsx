@@ -109,6 +109,7 @@ function OfferArea({ gameState, heading }) {
     const isBuying = gameState.phase === PHASES.BUYING;
     const values = isBuying ? gameState.propertiesInPlay ?? [] : gameState.checksInPlay ?? [];
     const remaining = isBuying ? gameState.propertyDeckRemaining : gameState.checkDeckRemaining;
+    const highestBid = gameState.highestBid ?? 0;
     return (
         <section className="fs-offer" aria-label={isBuying ? 'Properties for sale' : 'Checks in play'}>
             <div className="fs-section-heading">
@@ -121,6 +122,13 @@ function OfferArea({ gameState, heading }) {
                     ? <PropertyCard key={value} value={value} />
                     : <CheckCard key={`${value}-${index}`} value={value} />)}
             </div>
+            {isBuying && (
+                <p className="fs-current-bid" aria-live="polite">
+                    {highestBid === 0
+                        ? 'No bids yet'
+                        : `Current highest bid · ${highestBid} ${highestBid === 1 ? 'bill' : 'bills'}`}
+                </p>
+            )}
         </section>
     );
 }
