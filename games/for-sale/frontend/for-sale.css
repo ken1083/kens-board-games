@@ -319,6 +319,7 @@
     display: grid;
     place-items: center;
     min-width: 0;
+    min-height: 0;
     padding: 0 24%;
     border-top: 4px double rgb(111 75 39 / 58%);
     color: #563719;
@@ -510,7 +511,7 @@
 
 .fs-submitted-card .fs-property-value {
     padding: 0;
-    font-size: 0.7rem;
+    font-size: 0.6rem;
 }
 
 .fs-submitted-card .fs-property-value::before,

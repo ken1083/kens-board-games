@@ -21,7 +21,7 @@ const PROPERTY_ART = {
     high: highPropertyArt,
 };
 
-function PropertyCard({ value, selected = false, disabled = false, hidden = false, onClick }) {
+export function PropertyCard({ value, selected = false, disabled = false, hidden = false, onClick }) {
     if (hidden) {
         return <div className="fs-property fs-property-back" aria-label="Hidden submitted property" />;
     }
