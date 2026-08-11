@@ -150,9 +150,8 @@ it('renders one live full-value Check face in the offer and hand', () => {
     expect(html.match(/class="fs-check"/g)).toHaveLength(5);
     expect(html.match(/class="fs-check-art"/g)).toHaveLength(5);
     expect(html.match(/class="fs-check-value" aria-hidden="true"/g)).toHaveLength(5);
-    for (const value of ['$2,000', '$8,000', '$15,000', '$0', '$15,000']) {
-        expect(html).toContain(`>${value}</span>`);
-    }
+    expect([...html.matchAll(/class="fs-check-value" aria-hidden="true">([^<]+)<\/span>/g)]
+        .map(([, value]) => value)).toEqual(['$2,000', '$8,000', '$15,000', '$0', '$15,000']);
     expect(html).toContain('check-face.webp');
     expect(html).not.toContain('fs-check-medallion');
     expect(html).not.toContain('fs-check-ornament');
