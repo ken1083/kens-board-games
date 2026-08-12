@@ -85,4 +85,30 @@ describe('For Sale resolution motion', () => {
             },
         ]);
     });
+
+    it('skips sale steps when a sale anchor is unavailable', () => {
+        expect(buildResolutionSteps({
+            id: 11,
+            kind: RESOLUTION_KINDS.SALE,
+            awards: [
+                { playerId: 'mira', property: 3, check: 10 },
+            ],
+        }, {
+            propertyByValue,
+            checkByIndex: [],
+            playerById,
+        })).toEqual([]);
+
+        expect(buildResolutionSteps({
+            id: 12,
+            kind: RESOLUTION_KINDS.SALE,
+            awards: [
+                { playerId: 'ghost', property: 3, check: 10 },
+            ],
+        }, {
+            propertyByValue,
+            checkByIndex,
+            playerById,
+        })).toEqual([]);
+    });
 });
