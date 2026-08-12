@@ -62,10 +62,11 @@ it('renders property art and value in separate printed-deed rows', () => {
 
     for (const value of [3, 18, 30]) {
         expect(html).toMatch(new RegExp(
-            `aria-label="Property ${value}"><span class="fs-property-art"><img[^>]+></span>`
+            `aria-label="Property ${value}"(?: id="fs-offer-property-${value}")?><span class="fs-property-art"><img[^>]+></span>`
             + `<strong class="fs-property-value">${value}</strong></div>`,
         ));
     }
+    expect(html).toContain('id="fs-offer-property-18"');
 });
 
 it('uses semantic tier artwork names instead of example property numbers', () => {

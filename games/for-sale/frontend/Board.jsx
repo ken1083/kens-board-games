@@ -37,7 +37,7 @@ export function PropertyCard({ value, selected = false, disabled = false, hidden
     );
 
     if (!onClick) {
-        return <div className="fs-property" aria-label={`Property ${value}`}>{content}</div>;
+        return <div className="fs-property" aria-label={`Property ${value}`} id={id}>{content}</div>;
     }
 
     return (
