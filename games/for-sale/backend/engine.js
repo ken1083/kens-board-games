@@ -37,6 +37,8 @@ class ForSaleEngine {
             currentPlayerIndex: starterIndex,
             highestBid: 0,
             passedSeatIndexes: [],
+            resolutionId: 0,
+            lastResolution: null,
             lastSale: null,
             finalScores: null,
             winnerIds: [],

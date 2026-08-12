@@ -1,4 +1,5 @@
-import { ERRORS, PHASES } from '../shared/constants.js';
+import { ERRORS, PHASES, RESOLUTION_KINDS } from '../shared/constants.js';
+import { recordResolution } from './resolution.js';
 import { startSelling } from './selling.js';
 
 export function revealProperties(gameState) {
@@ -47,11 +48,13 @@ export function handlePass(gameState, player) {
     gameState.log.push(`${player.name} passed and took House ${property}. Refunded ${refundLabel} and paid ${paidLabel} to the bank.`);
     player.bid = 0;
     gameState.passedSeatIndexes.push(player.seatIndex);
+    const awards = [{ playerId: player.id, property }];
 
     const remaining = gameState.players.filter(
         candidate => !gameState.passedSeatIndexes.includes(candidate.seatIndex),
     );
     if (remaining.length > 1) {
+        recordResolution(gameState, RESOLUTION_KINDS.PROPERTY_AWARDS, awards);
         gameState.currentPlayerIndex = nextActiveIndex(gameState, player.seatIndex);
         return { success: true };
     }
@@ -61,9 +64,11 @@ export function handlePass(gameState, player) {
     const winningProperty = gameState.propertiesInPlay.pop();
     winner.properties.push(winningProperty);
     winner.properties.sort((a, b) => a - b);
+    awards.push({ playerId: winner.id, property: winningProperty });
     const winningBidLabel = `${winner.bid} Bill${winner.bid === 1 ? '' : 's'}`;
     gameState.log.push(`${winner.name} won House ${winningProperty} and paid ${winningBidLabel} to the bank.`);
     winner.bid = 0;
+    recordResolution(gameState, RESOLUTION_KINDS.PROPERTY_AWARDS, awards);
     gameState.starterIndex = winner.seatIndex;
     gameState.currentPlayerIndex = winner.seatIndex;
     gameState.highestBid = 0;

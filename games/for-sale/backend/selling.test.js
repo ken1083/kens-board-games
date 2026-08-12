@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { handlePlayProperty, startSelling } from './selling.js';
+import { RESOLUTION_KINDS } from '../shared/constants.js';
 
 function state() {
     return {
@@ -15,6 +16,8 @@ function state() {
         currentPlayerIndex: 0,
         passedSeatIndexes: [],
         highestBid: 0,
+        resolutionId: 0,
+        lastResolution: null,
         lastSale: null,
         finalScores: null,
         winnerIds: [],
@@ -46,6 +49,12 @@ describe('For Sale selling', () => {
             { playerId: 'B', property: 20, check: 12 },
             { playerId: 'A', property: 28, check: 13 },
         ]);
+        expect(game.resolutionId).toBe(1);
+        expect(game.lastResolution).toEqual({
+            id: 1,
+            kind: RESOLUTION_KINDS.SALE,
+            awards: game.lastSale,
+        });
         expect(game.log.at(-2)).toBe(
             'Selling round results\n'
             + 'Carol — House 1 → $0 Check\n'

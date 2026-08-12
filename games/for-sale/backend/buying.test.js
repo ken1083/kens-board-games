@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { handleBid, handlePass, revealProperties } from './buying.js';
+import { RESOLUTION_KINDS } from '../shared/constants.js';
 
 function player(id, seatIndex) {
     return {
@@ -26,6 +27,8 @@ function state(propertyDeck = [1, 10, 20, 2, 11, 21]) {
         currentPlayerIndex: 0,
         highestBid: 0,
         passedSeatIndexes: [],
+        resolutionId: 0,
+        lastResolution: null,
         lastSale: null,
         finalScores: null,
         winnerIds: [],
@@ -82,6 +85,12 @@ describe('For Sale buying', () => {
         expect(game.players[0]).toMatchObject({ bills: 7, bid: 0, properties: [1] });
         expect(game.passedSeatIndexes).toContain(0);
         expect(game.currentPlayerIndex).toBe(1);
+        expect(game.resolutionId).toBe(1);
+        expect(game.lastResolution).toEqual({
+            id: 1,
+            kind: RESOLUTION_KINDS.PROPERTY_AWARDS,
+            awards: [{ playerId: 'A', property: 1 }],
+        });
     });
 
     it('keeps each player\'s Houses sorted as auctions add them', () => {
@@ -112,6 +121,15 @@ describe('For Sale buying', () => {
         expect(game.log).toContain(
             'A won House 20 and paid 3 Bills to the bank.',
         );
+        expect(game.resolutionId).toBe(2);
+        expect(game.lastResolution).toEqual({
+            id: 2,
+            kind: RESOLUTION_KINDS.PROPERTY_AWARDS,
+            awards: [
+                { playerId: 'C', property: 10 },
+                { playerId: 'A', property: 20 },
+            ],
+        });
     });
 
     it('enters selling and reveals Checks after the last House auction', () => {

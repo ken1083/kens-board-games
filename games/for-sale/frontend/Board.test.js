@@ -22,7 +22,7 @@ vi.mock('../../../platform/web/src/components/game/GameTopNav', () => ({ GameTop
 vi.mock('../../../platform/web/src/components/game/GameHub', () => ({ GameHub: () => null }));
 vi.mock('../../../platform/web/src/components/game/GameErrorBanner', () => ({ GameErrorBanner: () => null }));
 
-import Board, { BidStepper, PropertyCard } from './Board.jsx';
+import Board, { BidStepper, PropertyCard, SellingPlayStrip } from './Board.jsx';
 
 const propertyCardStyles = readFileSync(new URL('./for-sale.css', import.meta.url), 'utf8');
 
@@ -53,6 +53,8 @@ beforeEach(() => {
         propertiesInPlay: [3, 18, 30],
         propertyDeckRemaining: 27,
         checkDeckRemaining: 28,
+        resolutionId: 0,
+        lastResolution: null,
         lastSale: null,
     };
 });
@@ -62,10 +64,11 @@ it('renders property art and value in separate printed-deed rows', () => {
 
     for (const value of [3, 18, 30]) {
         expect(html).toMatch(new RegExp(
-            `aria-label="Property ${value}"><span class="fs-property-art"><img[^>]+></span>`
+            `aria-label="Property ${value}"(?: id="fs-offer-property-${value}")?><span class="fs-property-art"><img[^>]+></span>`
             + `<strong class="fs-property-value">${value}</strong></div>`,
         ));
     }
+    expect(html).toContain('id="fs-offer-property-18"');
 });
 
 it('uses semantic tier artwork names instead of example property numbers', () => {
@@ -321,6 +324,59 @@ it('renders selling submission badges independently from local identity', () => 
     expect(mira).toContain('>Submitted<');
     expect(jon).not.toContain('fs-player-submitted');
     expect(jon).toContain('>Choosing<');
+});
+
+it('renders the selling played strip with redaction-safe labels and stable ids', () => {
+    harness.gameState = {
+        ...harness.gameState,
+        phase: PHASES.SELLING,
+        currentPlayerIndex: null,
+        checksInPlay: [2, 8, 15],
+        players: [
+            { id: 'p1', name: 'Ken', seatIndex: 0, properties: [3], checks: [], playedProperty: 18 },
+            { id: 'p2', name: 'Mira', seatIndex: 1, propertyCount: 2, checkCount: 1, hasPlayedProperty: true },
+            { id: 'p3', name: 'Jon', seatIndex: 2, propertyCount: 1, checkCount: 2, hasPlayedProperty: false },
+        ],
+    };
+
+    const html = renderToStaticMarkup(createElement(Board, props));
+
+    expect(html).toContain('aria-label="Properties played"');
+    expect(html).toContain('aria-label="Ken played Property 18"');
+    expect(html).toContain('aria-label="Mira submitted a hidden property"');
+    expect(html).toContain('aria-label="Jon has not submitted a property"');
+    expect(html).toContain('id="fs-player-p1"');
+    expect(html).toContain('id="fs-offer-check-0"');
+    expect(html).toContain('id="fs-offer-check-1"');
+    expect(html).toContain('id="fs-offer-check-2"');
+    expect(html).not.toContain('Property 24');
+
+    const offerIndex = html.indexOf('id="fs-offer-check-0"');
+    const stripIndex = html.indexOf('aria-label="Properties played"');
+    const dockIndex = html.indexOf('class="fs-dock"');
+    expect(offerIndex).toBeGreaterThan(-1);
+    expect(stripIndex).toBeGreaterThan(offerIndex);
+    expect(dockIndex).toBeGreaterThan(stripIndex);
+});
+
+it('renders resolved sale properties in the played strip', () => {
+    const html = renderToStaticMarkup(createElement(SellingPlayStrip, {
+        players: [
+            { id: 'p1', name: 'Ken', playedProperty: null },
+            { id: 'p2', name: 'Mira', hasPlayedProperty: false },
+            { id: 'p3', name: 'Jon', hasPlayedProperty: false },
+        ],
+        meId: 'p1',
+        resolutionAwards: [
+            { playerId: 'p2', property: 3, check: 2 },
+            { playerId: 'p1', property: 18, check: 8 },
+            { playerId: 'p3', property: 30, check: 15 },
+        ],
+    }));
+
+    expect(html).toContain('aria-label="Mira played Property 3"');
+    expect(html).toContain('aria-label="Ken played Property 18"');
+    expect(html).toContain('aria-label="Jon played Property 30"');
 });
 
 it('steps the bid down and up without MIN or MAX controls', () => {

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { createRng } from '../../../shared/rng.js';
 import engine from './engine.js';
-import { ACTIONS, PHASES } from '../shared/constants.js';
+import { ACTIONS, PHASES, RESOLUTION_KINDS } from '../shared/constants.js';
 
 const players = count => Array.from({ length: count }, (_, index) => ({
     playerId: `p${index}`,
@@ -16,6 +16,8 @@ describe('For Sale engine', () => {
         expect(first.players.every(player => player.bills === 28)).toBe(true);
         expect(first.propertiesInPlay).toHaveLength(3);
         expect(first.propertyDeck).toHaveLength(27);
+        expect(first.resolutionId).toBe(0);
+        expect(first.lastResolution).toBeNull();
         expect(first.propertiesInPlay).toEqual(second.propertiesInPlay);
         expect(first.currentPlayerIndex).toBe(second.currentPlayerIndex);
     });
@@ -72,6 +74,22 @@ describe('For Sale engine', () => {
             `Houses revealed: ${game.propertiesInPlay.join(', ')}.`,
         ]);
         expect(game.log.slice(logStart)).toEqual(result.chatMessages);
+    });
+
+    it('publishes the current resolution record in player views unchanged', () => {
+        const game = engine.initializeGame(players(3), {}, { rng: createRng(1) });
+        game.resolutionId = 1;
+        game.lastResolution = {
+            id: 1,
+            kind: RESOLUTION_KINDS.PROPERTY_AWARDS,
+            awards: [{ playerId: 'p0', property: 8 }],
+        };
+
+        expect(engine.getStateForPlayer(game, game.players[1].id).lastResolution).toEqual({
+            id: 1,
+            kind: RESOLUTION_KINDS.PROPERTY_AWARDS,
+            awards: [{ playerId: 'p0', property: 8 }],
+        });
     });
 
     it('rejects missing, unknown, and wrong-phase actions without mutation', () => {

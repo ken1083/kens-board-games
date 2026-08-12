@@ -31,7 +31,7 @@ export default function DevScenario() {
     const mode = params.get('mode') || 'view';
     const seat = Number(params.get('seat') || 0);
     const seed = params.get('seed') != null ? Number(params.get('seed')) : undefined;
-    const speed = params.get('speed') != null ? Number(params.get('speed')) : (mode === 'animate' ? 900 : 700);
+    const requestedSpeed = params.get('speed') != null ? Number(params.get('speed')) : null;
 
     const [error, setError] = useState(null);
     const [ready, setReady] = useState(false);
@@ -44,6 +44,7 @@ export default function DevScenario() {
         const gameDef = getEnabledGames().find((g) => g.id === gameId);
         const scenario = getScenario(gameId, scenarioId);
         if (!gameDef || !scenario) { setError(`Unknown scenario ${gameId}/${scenarioId}`); return undefined; }
+        const speed = requestedSpeed ?? (mode === 'animate' ? scenario.animateSpeed ?? 900 : 700);
 
         const room = {
             id: mode === 'live' ? undefined : 'DEV', hostId: undefined, gameId, status: 'playing',
@@ -111,7 +112,7 @@ export default function DevScenario() {
             delete window.__dev;
             setPreviewMode(false);
         };
-    }, [gameId, scenarioId, mode, seat, seed, speed, myId, navigate]);
+    }, [gameId, scenarioId, mode, seat, seed, requestedSpeed, myId, navigate]);
 
     if (error) return <ErrorBox msg={error} onBack={() => navigate('/')} />;
     if (!ready || !mount) return <div className="min-h-screen flex items-center justify-center text-neutral-500">运行场景中…</div>;

@@ -1,4 +1,5 @@
-import { ERRORS, PHASES } from '../shared/constants.js';
+import { ERRORS, PHASES, RESOLUTION_KINDS } from '../shared/constants.js';
+import { recordResolution } from './resolution.js';
 import { finishGame } from './scoring.js';
 
 const formatCheckAmount = check => `$${(check * 1000).toLocaleString('en-US')}`;
@@ -53,6 +54,7 @@ function resolveSale(gameState) {
         player.checks.sort((a, b) => a - b);
         return { playerId: player.id, property: player.playedProperty, check };
     });
+    recordResolution(gameState, RESOLUTION_KINDS.SALE, gameState.lastSale);
     gameState.log.push(`Selling round results\n${orderedPlayers
         .map((player, index) => `${player.name} — House ${player.playedProperty} → ${formatCheckAmount(gameState.checksInPlay[index])} Check`)
         .join('\n')}`);

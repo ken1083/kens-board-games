@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { getPublicState } from './visibility.js';
+import { RESOLUTION_KINDS } from '../shared/constants.js';
 
 function state(phase = 'SELLING') {
     return {
@@ -12,6 +13,12 @@ function state(phase = 'SELLING') {
         checkDeck: [0, 15],
         propertiesInPlay: [],
         checksInPlay: [2, 12],
+        resolutionId: 1,
+        lastResolution: {
+            id: 1,
+            kind: RESOLUTION_KINDS.PROPERTY_AWARDS,
+            awards: [{ playerId: 'A', property: 8 }],
+        },
         lastSale: [{ playerId: 'A', property: 8, check: 13 }],
         finalScores: null,
         winnerIds: [],
@@ -59,6 +66,14 @@ describe('For Sale visibility', () => {
         expect(getPublicState(state(), 'B').lastSale).toEqual([
             { playerId: 'A', property: 8, check: 13 },
         ]);
+    });
+
+    it('keeps public property-award facts visible without redaction changes', () => {
+        expect(getPublicState(state(), 'B').lastResolution).toEqual({
+            id: 1,
+            kind: RESOLUTION_KINDS.PROPERTY_AWARDS,
+            awards: [{ playerId: 'A', property: 8 }],
+        });
     });
 
     it('reveals all player money and cards at game over', () => {

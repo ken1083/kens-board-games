@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { useParams } from 'react-router';
 import { socket } from '@services/socket';
 import { CLIENT_EVENTS, SERVER_EVENTS } from '@shared/events';
@@ -7,8 +7,10 @@ import { useGameState } from '../../../platform/web/src/hooks/useGameState';
 import { GameTopNav } from '../../../platform/web/src/components/game/GameTopNav';
 import { GameHub } from '../../../platform/web/src/components/game/GameHub';
 import { GameErrorBanner } from '../../../platform/web/src/components/game/GameErrorBanner';
-import { ACTIONS, PHASES } from '../shared/constants.js';
+import { ACTIONS, PHASES, RESOLUTION_KINDS } from '../shared/constants.js';
 import { formatCheckValue, getBidLimits, getPropertyTier, withRanks } from './model.js';
+import { buildResolutionSteps } from './resolution-motion.js';
+import { ResolutionFlyLayer } from './ResolutionFlyLayer.jsx';
 import lowPropertyArt from './assets/property-low.png';
 import midPropertyArt from './assets/property-mid.png';
 import highPropertyArt from './assets/property-high.png';
@@ -22,9 +24,9 @@ const PROPERTY_ART = {
     high: highPropertyArt,
 };
 
-export function PropertyCard({ value, selected = false, disabled = false, hidden = false, onClick }) {
+export function PropertyCard({ value, selected = false, disabled = false, hidden = false, onClick, id }) {
     if (hidden) {
-        return <div className="fs-property fs-property-back" aria-label="Hidden submitted property" />;
+        return <div className="fs-property fs-property-back" aria-label="Hidden submitted property" id={id} />;
     }
 
     const content = (
@@ -37,7 +39,7 @@ export function PropertyCard({ value, selected = false, disabled = false, hidden
     );
 
     if (!onClick) {
-        return <div className="fs-property" aria-label={`Property ${value}`}>{content}</div>;
+        return <div className="fs-property" aria-label={`Property ${value}`} id={id}>{content}</div>;
     }
 
     return (
@@ -45,6 +47,7 @@ export function PropertyCard({ value, selected = false, disabled = false, hidden
             type="button"
             className={`fs-property fs-property-button${selected ? ' is-selected' : ''}`}
             aria-label={`Property ${value}`}
+            id={id}
             aria-pressed={selected}
             disabled={disabled}
             onClick={onClick}
@@ -54,10 +57,10 @@ export function PropertyCard({ value, selected = false, disabled = false, hidden
     );
 }
 
-function CheckCard({ value }) {
+function CheckCard({ value, id }) {
     const label = formatCheckValue(value);
     return (
-        <div className="fs-check" aria-label={label}>
+        <div className="fs-check" aria-label={label} id={id}>
             <img className="fs-check-art" src={checkFaceArt} alt="" />
             <span className="fs-check-value" aria-hidden="true">{label}</span>
         </div>
@@ -97,7 +100,7 @@ function PlayerStrip({ players, meId, gameState }) {
                         key={player.id}
                     >
                         <div className="fs-player-ring-wrap">
-                            <span className="fs-player-ring" aria-hidden="true">{initial}</span>
+                            <span className="fs-player-ring" id={`fs-player-${player.id}`} aria-hidden="true">{initial}</span>
                             {isSelf && <span className="fs-player-you">YOU</span>}
                             {submitted && <span className="fs-player-submitted" aria-hidden="true">✓</span>}
                         </div>
@@ -135,8 +138,8 @@ function OfferArea({ gameState, heading }) {
             </div>
             <div className="fs-cards">
                 {values.map((value, index) => isBuying
-                    ? <PropertyCard key={value} value={value} />
-                    : <CheckCard key={`${value}-${index}`} value={value} />)}
+                    ? <PropertyCard key={value} id={`fs-offer-property-${value}`} value={value} />
+                    : <CheckCard key={`${value}-${index}`} id={`fs-offer-check-${index}`} value={value} />)}
             </div>
             {isBuying && (
                 <p className="fs-current-bid" aria-live="polite" aria-label={bidStatusLabel}>
@@ -152,6 +155,41 @@ function OfferArea({ gameState, heading }) {
                     )}
                 </p>
             )}
+        </section>
+    );
+}
+
+export function SellingPlayStrip({ players, meId, resolutionAwards = null, activePlayerId = null }) {
+    const resolved = new Map((resolutionAwards ?? []).map(award => [award.playerId, award.property]));
+
+    return (
+        <section className="fs-played" aria-label="Properties played">
+            <div className="fs-played-heading">Properties played</div>
+            <div className="fs-played-holders">
+                {players.map(player => {
+                    const property = resolved.get(player.id) ?? (player.id === meId ? player.playedProperty : null);
+                    const submitted = property !== null || (player.id !== meId && player.hasPlayedProperty);
+                    const active = player.id === activePlayerId;
+                    const holderLabel = property !== null
+                        ? `${player.name} played Property ${property}`
+                        : submitted
+                            ? `${player.name} submitted a hidden property`
+                            : `${player.name} has not submitted a property`;
+
+                    return (
+                        <article
+                            className={`fs-played-holder${active ? ' is-resolving' : ''}`}
+                            key={player.id}
+                            aria-label={holderLabel}
+                        >
+                            <span className="fs-played-player">{player.name}</span>
+                            {property !== null ? <PropertyCard value={property} />
+                                : submitted ? <PropertyCard hidden />
+                                    : <span className="fs-played-empty">Waiting</span>}
+                        </article>
+                    );
+                })}
+            </div>
         </section>
     );
 }
@@ -300,6 +338,15 @@ export default function ForSaleBoard({
     const pendingRef = useRef(false);
     const [selectedProperty, setSelectedProperty] = useState(null);
     const reopenRankingsRef = useRef(null);
+    const [flyer, setFlyer] = useState(null);
+    const [salePlayback, setSalePlayback] = useState(null);
+    const [activeSalePlayerId, setActiveSalePlayerId] = useState(null);
+    const seenResolutionIdRef = useRef(null);
+    const hasObservedResolutionRef = useRef(false);
+    const priorOfferAnchorsRef = useRef({ propertyByValue: new Map(), checkByIndex: [] });
+    const resolutionTimerIdsRef = useRef([]);
+    const resolutionPlaybackTokenRef = useRef(0);
+    const deferRankingsRef = useRef(false);
 
     const { gameState, errorMsg, chatLog, chatContainerRef, sendChat } = useGameState({
         roomId,
@@ -314,6 +361,33 @@ export default function ForSaleBoard({
     const [bidAmount, setBidAmount] = useState(bidLimits.min);
     const isGameOver = gameState?.phase === PHASES.GAME_OVER;
     const [rankingsOpen, setRankingsOpen] = useState(isGameOver);
+
+    const clearResolutionPlayback = useCallback((closeRankings = false) => {
+        resolutionPlaybackTokenRef.current += 1;
+        resolutionTimerIdsRef.current.forEach(clearTimeout);
+        resolutionTimerIdsRef.current = [];
+        setFlyer(null);
+        setSalePlayback(null);
+        setActiveSalePlayerId(null);
+        deferRankingsRef.current = false;
+        if (closeRankings) setRankingsOpen(false);
+    }, []);
+
+    const scheduleResolutionTimer = useCallback((callback, delay, token) => {
+        const timerId = setTimeout(() => {
+            resolutionTimerIdsRef.current = resolutionTimerIdsRef.current.filter(id => id !== timerId);
+            if (token === resolutionPlaybackTokenRef.current) callback();
+        }, delay);
+        resolutionTimerIdsRef.current.push(timerId);
+    }, []);
+
+    const renderFlyer = useCallback(nextFlyer => nextFlyer.kind === 'check'
+        ? <CheckCard value={nextFlyer.value} />
+        : <PropertyCard value={nextFlyer.value} />, []);
+
+    const handleFlyerDone = useCallback(flyerId => {
+        setFlyer(currentFlyer => currentFlyer?.id === flyerId ? null : currentFlyer);
+    }, []);
 
     const setActionPending = value => {
         pendingRef.current = value;
@@ -344,8 +418,97 @@ export default function ForSaleBoard({
     }, [gameState?.phase, me?.properties, selectedProperty]);
 
     useEffect(() => {
-        if (isGameOver) setRankingsOpen(true);
+        if (isGameOver && !deferRankingsRef.current) setRankingsOpen(true);
     }, [isGameOver]);
+
+    useEffect(() => clearResolutionPlayback, [clearResolutionPlayback]);
+
+    useLayoutEffect(() => {
+        if (typeof document === 'undefined') return;
+
+        const propertyByValue = new Map(
+            [...document.querySelectorAll('[id^="fs-offer-property-"]')]
+                .map(element => [Number(element.id.replace('fs-offer-property-', '')), centerOf(element)])
+                .filter(([, point]) => point),
+        );
+        const checkByIndex = [...document.querySelectorAll('[id^="fs-offer-check-"]')]
+            .map(centerOf)
+            .filter(Boolean);
+        const currentOfferAnchors = { propertyByValue, checkByIndex };
+        const resolution = gameState?.lastResolution;
+        const resolutionId = resolution?.id;
+
+        if (!hasObservedResolutionRef.current) {
+            hasObservedResolutionRef.current = true;
+            seenResolutionIdRef.current = resolutionId ?? null;
+            priorOfferAnchorsRef.current = currentOfferAnchors;
+            return;
+        }
+        if (resolutionId == null) {
+            if ((gameState?.resolutionId ?? 0) < (seenResolutionIdRef.current ?? 0)) {
+                clearResolutionPlayback(true);
+                seenResolutionIdRef.current = null;
+            }
+            priorOfferAnchorsRef.current = currentOfferAnchors;
+            return;
+        }
+        if (resolutionId < (seenResolutionIdRef.current ?? resolutionId)) {
+            clearResolutionPlayback(true);
+            seenResolutionIdRef.current = resolutionId;
+            priorOfferAnchorsRef.current = currentOfferAnchors;
+            return;
+        }
+        if (resolutionId <= seenResolutionIdRef.current) {
+            priorOfferAnchorsRef.current = currentOfferAnchors;
+            return;
+        }
+
+        const priorOfferAnchors = priorOfferAnchorsRef.current;
+        seenResolutionIdRef.current = resolutionId;
+        priorOfferAnchorsRef.current = currentOfferAnchors;
+        clearResolutionPlayback();
+
+        if (document.hidden || window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return;
+
+        const playerById = new Map(
+            (gameState.players ?? [])
+                .map(player => [player.id, centerOf(document.getElementById(`fs-player-${player.id}`))])
+                .filter(([, point]) => point),
+        );
+        const steps = buildResolutionSteps(resolution, { ...priorOfferAnchors, playerById });
+        if (!steps.length) return;
+
+        const token = resolutionPlaybackTokenRef.current;
+        const isSale = resolution.kind === RESOLUTION_KINDS.SALE;
+        if (isSale) {
+            setSalePlayback([...resolution.awards].sort((a, b) => a.property - b.property));
+            deferRankingsRef.current = isGameOver;
+        }
+
+        const playStep = index => {
+            if (token !== resolutionPlaybackTokenRef.current) return;
+            const step = steps[index];
+            if (isSale) setActiveSalePlayerId(step.playerId);
+            setFlyer(step);
+            scheduleResolutionTimer(() => {
+                setFlyer(currentFlyer => currentFlyer?.id === step.id ? null : currentFlyer);
+                scheduleResolutionTimer(() => {
+                    if (index + 1 < steps.length) {
+                        playStep(index + 1);
+                        return;
+                    }
+                    setSalePlayback(null);
+                    setActiveSalePlayerId(null);
+                    if (isSale && isGameOver) {
+                        deferRankingsRef.current = false;
+                        setRankingsOpen(true);
+                    }
+                }, 90, token);
+            }, 450, token);
+        };
+
+        playStep(0);
+    }, [clearResolutionPlayback, gameState, isGameOver, scheduleResolutionTimer]);
 
     useEffect(() => {
         if (!rankingsOpen) return undefined;
@@ -407,6 +570,15 @@ export default function ForSaleBoard({
 
                         {gameState.phase !== PHASES.GAME_OVER && (
                             <OfferArea gameState={gameState} heading={offerHeading} />
+                        )}
+
+                        {(gameState.phase === PHASES.SELLING || salePlayback) && (
+                            <SellingPlayStrip
+                                players={gameState.players}
+                                meId={meId}
+                                resolutionAwards={salePlayback}
+                                activePlayerId={activeSalePlayerId}
+                            />
                         )}
 
                         <section className="fs-dock" aria-label="Your properties and actions">
@@ -508,6 +680,13 @@ export default function ForSaleBoard({
                     onClose={closeRankings}
                 />
             )}
+            <ResolutionFlyLayer flyer={flyer} renderFlyer={renderFlyer} onDone={handleFlyerDone} />
         </div>
     );
+}
+
+function centerOf(element) {
+    if (!element) return null;
+    const { left, top, width, height } = element.getBoundingClientRect();
+    return { x: left + width / 2, y: top + height / 2 };
 }
