@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { X } from 'lucide-react';
 import { useParams } from 'react-router';
 import { socket } from '@services/socket';
 import { CLIENT_EVENTS, SERVER_EVENTS } from '@shared/events';
@@ -8,7 +9,7 @@ import { GameTopNav } from '../../../platform/web/src/components/game/GameTopNav
 import { GameHub } from '../../../platform/web/src/components/game/GameHub';
 import { GameErrorBanner } from '../../../platform/web/src/components/game/GameErrorBanner';
 import { ACTIONS, PHASES, RESOLUTION_KINDS } from '../shared/constants.js';
-import { formatCheckValue, getBidLimits, getPropertyTier, withRanks } from './model.js';
+import { formatMoney, getBidLimits, getPropertyTier, withRanks } from './model.js';
 import { buildResolutionSteps } from './resolution-motion.js';
 import { ResolutionFlyLayer } from './ResolutionFlyLayer.jsx';
 import lowPropertyArt from './assets/property-low.png';
@@ -58,7 +59,7 @@ export function PropertyCard({ value, selected = false, disabled = false, hidden
 }
 
 function CheckCard({ value, id }) {
-    const label = formatCheckValue(value);
+    const label = formatMoney(value);
     return (
         <div className="fs-check" aria-label={label} id={id}>
             <img className="fs-check-art" src={checkFaceArt} alt="" />
@@ -285,32 +286,34 @@ function RankingModal({ finalScores, winnerIds, onClose }) {
                 <header>
                     <div>
                         <span>Game over</span>
-                        <h2 id="fs-ranking-title">Final Rankings</h2>
+                        <h2 id="fs-ranking-title" className='fs-ranking-title'>Final Rankings</h2>
                     </div>
-                    <button type="button" autoFocus onClick={onClose} aria-label="Close rankings">Close</button>
+                    <button type="button" autoFocus onClick={onClose} aria-label="Close rankings">
+                        <X size={20} aria-hidden="true" />
+                    </button>
                 </header>
                 <div className="fs-ranking-scroll">
                     <table>
                         <thead>
                             <tr>
-                                <th>Rank</th>
+                                <th className="fs-ranking-center">Rank</th>
                                 <th>Player</th>
-                                <th>Checks</th>
-                                <th>Bills</th>
-                                <th>Total Points</th>
+                                <th className="fs-ranking-center">Checks</th>
+                                <th className="fs-ranking-center">Bills</th>
+                                <th className="fs-ranking-center">Total</th>
                             </tr>
                         </thead>
                         <tbody>
                             {withRanks(finalScores).map(row => (
                                 <tr className={winners.has(row.playerId) ? 'is-winner' : ''} key={row.playerId}>
-                                    <td>{row.rank}</td>
+                                    <td className="fs-ranking-center">{row.rank}</td>
                                     <th scope="row">
                                         {row.name}
                                         {winners.has(row.playerId) && <span className="fs-winner">Winner</span>}
                                     </th>
-                                    <td>{formatCheckValue(row.checkTotal)}</td>
-                                    <td>{row.bills}</td>
-                                    <td><strong>{row.total}</strong></td>
+                                    <td className="fs-ranking-center">{formatMoney(row.checkTotal)}</td>
+                                    <td className="fs-ranking-center">{formatMoney(row.bills)}</td>
+                                    <td className="fs-ranking-center"><strong>{formatMoney(row.total)}</strong></td>
                                 </tr>
                             ))}
                         </tbody>
@@ -588,7 +591,7 @@ export default function ForSaleBoard({
                                     <strong className="fs-hand-value fs-hand-bills">{me.bills}</strong>
                                     <span className="fs-hand-bills">{me.bills === 1 ? 'bill' : 'bills'}</span>
                                     <span className="fs-hand-separator" aria-hidden="true">·</span>
-                                    <strong className="fs-hand-value fs-hand-checks">{formatCheckValue(checkTotal)}</strong>
+                                    <strong className="fs-hand-value fs-hand-checks">{formatMoney(checkTotal)}</strong>
                                     <span className="fs-hand-checks">checks</span>
                                 </div>
                                 {submittedProperty !== null && (

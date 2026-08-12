@@ -17,6 +17,9 @@ vi.mock('../../../platform/web/src/hooks/useGameState', () => ({
     }),
 }));
 vi.mock('@services/socket', () => ({ socket: { emit: vi.fn(), on: vi.fn(), off: vi.fn() } }));
+vi.mock('lucide-react', () => ({
+    X: props => createElement('svg', { ...props, className: 'lucide lucide-x' }),
+}));
 vi.mock('react-router', () => ({ useParams: () => ({ roomId: 'DEV' }) }));
 vi.mock('../../../platform/web/src/components/game/GameTopNav', () => ({ GameTopNav: () => null }));
 vi.mock('../../../platform/web/src/components/game/GameHub', () => ({ GameHub: () => null }));
@@ -479,5 +482,15 @@ it('opens an authoritative ranking dialog at Game Over', () => {
     const html = renderToStaticMarkup(createElement(Board, props));
     expect(html).toContain('role="dialog"');
     expect(html).toContain('$52,000');
-    expect(html).toContain('Total Points');
+    expect(html).toContain('>Total<');
+    const closeButton = html.match(/<button[^>]*aria-label="Close rankings"[\s\S]*?<\/button>/)?.[0] ?? '';
+    expect(closeButton).toContain('lucide-x');
+    expect(closeButton).not.toContain('>Close<');
+    expect(html).toContain('$6,000');
+    expect(html).toContain('$58,000');
+    expect(html).toContain('class="fs-ranking-center">Rank</th>');
+    expect(html).toContain('class="fs-ranking-center">Checks</th>');
+    expect(html).toContain('class="fs-ranking-center">Bills</th>');
+    expect(html).toContain('class="fs-ranking-center">Total</th>');
+    expect(propertyCardStyles).toMatch(/\.fs-ranking-center\s*\{[^}]*text-align:\s*center;/);
 });

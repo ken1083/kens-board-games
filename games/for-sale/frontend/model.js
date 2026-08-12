@@ -11,7 +11,7 @@ export function getPropertyTier(value) {
     return 'high';
 }
 
-export function formatCheckValue(value) {
+export function formatMoney(value) {
     return value === 0 ? '$0' : `$${value.toLocaleString('en-US')},000`;
 }
 

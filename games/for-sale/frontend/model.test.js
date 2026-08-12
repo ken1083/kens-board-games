@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { formatCheckValue, getBidLimits, getPropertyTier, withRanks } from './model.js';
+import { formatMoney, getBidLimits, getPropertyTier, withRanks } from './model.js';
 
 describe('For Sale frontend model', () => {
     it('derives the legal bid range from authoritative state', () => {
@@ -12,10 +12,10 @@ describe('For Sale frontend model', () => {
             .toEqual(['low', 'low', 'mid', 'mid', 'high', 'high']);
     });
 
-    it('formats zero and thousand-denominated checks', () => {
-        expect(formatCheckValue(0)).toBe('$0');
-        expect(formatCheckValue(15)).toBe('$15,000');
-        expect(formatCheckValue(52)).toBe('$52,000');
+    it('formats zero and thousand-denominated money values', () => {
+        expect(formatMoney(0)).toBe('$0');
+        expect(formatMoney(15)).toBe('$15,000');
+        expect(formatMoney(52)).toBe('$52,000');
     });
 
     it('uses competition ranking for equal total and Bills', () => {

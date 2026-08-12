@@ -782,7 +782,7 @@
     width: min(760px, 100%);
     max-height: min(82dvh, 720px);
     overflow: hidden;
-    border: 1px solid var(--fs-line);
+    border: 0.1cm solid var(--fs-wood-dark);
     border-radius: 16px;
     background: var(--fs-panel);
     box-shadow: 0 24px 70px rgb(48 43 37 / 0.35);
@@ -798,12 +798,18 @@
 }
 
 .fs-ranking h2 {
-    margin: 2px 0 0;
     font-size: clamp(1.45rem, 4vw, 2rem);
 }
 
+.fs-ranking-title {
+    font-weight: 600;
+}
+
 .fs-ranking header button {
-    min-width: 84px;
+    display: grid;
+    place-items: center;
+    padding: 0 12px;
+    border-radius: 100%;
     border-color: var(--fs-line);
     color: var(--fs-ink);
     background: var(--fs-paper);
@@ -817,6 +823,10 @@
     width: 100%;
     border-collapse: collapse;
     text-align: left;
+}
+
+.fs-ranking-center {
+    text-align: center;
 }
 
 .fs-ranking th,
