@@ -18,6 +18,11 @@ export const ACTIONS = {
     PLAY_PROPERTY: 'PLAY_PROPERTY',
 };
 
+export const RESOLUTION_KINDS = {
+    PROPERTY_AWARDS: 'PROPERTY_AWARDS',
+    SALE: 'SALE',
+};
+
 export const ERRORS = {
     INVALID_PLAYER_COUNT: 'For Sale requires 3-6 players',
     INVALID_PLAYERS: 'Players must have a playerId and name',
