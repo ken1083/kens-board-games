@@ -1,5 +1,5 @@
 import { buildFinalScores, getWinnerIds } from '../backend/scoring.js';
-import { PHASES, PLAYER_COLORS } from '../shared/constants.js';
+import { ACTIONS, PHASES, PLAYER_COLORS } from '../shared/constants.js';
 
 const seats = [{ name: 'You' }, { name: 'Mira' }, { name: 'Jon' }];
 
@@ -27,6 +27,8 @@ const base = (phase, players) => ({
     currentPlayerIndex: null,
     highestBid: 0,
     passedSeatIndexes: [],
+    resolutionId: 0,
+    lastResolution: null,
     lastSale: null,
     finalScores: null,
     winnerIds: [],
@@ -34,6 +36,33 @@ const base = (phase, players) => ({
 });
 
 export const scenarios = [
+    {
+        id: 'resolution-motion',
+        label: 'Resolution motion',
+        description: 'A replay containing an ordinary property award, a final-pass double award, and one resolved sale.',
+        seats,
+        seed: {
+            rngSeed: 7,
+            replay: {
+                settings: {},
+                actions: [
+                    { seat: 1, type: ACTIONS.PASS }, { seat: 2, type: ACTIONS.PASS },
+                    { seat: 0, type: ACTIONS.PASS }, { seat: 1, type: ACTIONS.PASS },
+                    { seat: 2, type: ACTIONS.PASS }, { seat: 0, type: ACTIONS.PASS },
+                    { seat: 1, type: ACTIONS.PASS }, { seat: 2, type: ACTIONS.PASS },
+                    { seat: 0, type: ACTIONS.PASS }, { seat: 1, type: ACTIONS.PASS },
+                    { seat: 2, type: ACTIONS.PASS }, { seat: 0, type: ACTIONS.PASS },
+                    { seat: 1, type: ACTIONS.PASS }, { seat: 2, type: ACTIONS.PASS },
+                    { seat: 0, type: ACTIONS.PASS }, { seat: 1, type: ACTIONS.PASS },
+                    { seat: 2, type: ACTIONS.PASS }, { seat: 0, type: ACTIONS.PASS },
+                    { seat: 1, type: ACTIONS.PASS }, { seat: 2, type: ACTIONS.PASS },
+                    { seat: 0, type: ACTIONS.PLAY_PROPERTY, payload: { property: 5 } },
+                    { seat: 1, type: ACTIONS.PLAY_PROPERTY, payload: { property: 1 } },
+                    { seat: 2, type: ACTIONS.PLAY_PROPERTY, payload: { property: 2 } },
+                ],
+            },
+        },
+    },
     {
         id: 'buying-turn',
         label: 'Buying: your turn',

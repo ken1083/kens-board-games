@@ -22,7 +22,7 @@ vi.mock('../../../platform/web/src/components/game/GameTopNav', () => ({ GameTop
 vi.mock('../../../platform/web/src/components/game/GameHub', () => ({ GameHub: () => null }));
 vi.mock('../../../platform/web/src/components/game/GameErrorBanner', () => ({ GameErrorBanner: () => null }));
 
-import Board, { BidStepper, PropertyCard } from './Board.jsx';
+import Board, { BidStepper, PropertyCard, SellingPlayStrip } from './Board.jsx';
 
 const propertyCardStyles = readFileSync(new URL('./for-sale.css', import.meta.url), 'utf8');
 
@@ -53,6 +53,8 @@ beforeEach(() => {
         propertiesInPlay: [3, 18, 30],
         propertyDeckRemaining: 27,
         checkDeckRemaining: 28,
+        resolutionId: 0,
+        lastResolution: null,
         lastSale: null,
     };
 });
@@ -355,6 +357,26 @@ it('renders the selling played strip with redaction-safe labels and stable ids',
     expect(offerIndex).toBeGreaterThan(-1);
     expect(stripIndex).toBeGreaterThan(offerIndex);
     expect(dockIndex).toBeGreaterThan(stripIndex);
+});
+
+it('renders resolved sale properties in the played strip', () => {
+    const html = renderToStaticMarkup(createElement(SellingPlayStrip, {
+        players: [
+            { id: 'p1', name: 'Ken', playedProperty: null },
+            { id: 'p2', name: 'Mira', hasPlayedProperty: false },
+            { id: 'p3', name: 'Jon', hasPlayedProperty: false },
+        ],
+        meId: 'p1',
+        resolutionAwards: [
+            { playerId: 'p2', property: 3, check: 2 },
+            { playerId: 'p1', property: 18, check: 8 },
+            { playerId: 'p3', property: 30, check: 15 },
+        ],
+    }));
+
+    expect(html).toContain('aria-label="Mira played Property 3"');
+    expect(html).toContain('aria-label="Ken played Property 18"');
+    expect(html).toContain('aria-label="Jon played Property 30"');
 });
 
 it('steps the bid down and up without MIN or MAX controls', () => {

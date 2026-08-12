@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { useParams } from 'react-router';
 import { socket } from '@services/socket';
 import { CLIENT_EVENTS, SERVER_EVENTS } from '@shared/events';
@@ -7,8 +7,10 @@ import { useGameState } from '../../../platform/web/src/hooks/useGameState';
 import { GameTopNav } from '../../../platform/web/src/components/game/GameTopNav';
 import { GameHub } from '../../../platform/web/src/components/game/GameHub';
 import { GameErrorBanner } from '../../../platform/web/src/components/game/GameErrorBanner';
-import { ACTIONS, PHASES } from '../shared/constants.js';
+import { ACTIONS, PHASES, RESOLUTION_KINDS } from '../shared/constants.js';
 import { formatCheckValue, getBidLimits, getPropertyTier, withRanks } from './model.js';
+import { buildResolutionSteps } from './resolution-motion.js';
+import { ResolutionFlyLayer } from './ResolutionFlyLayer.jsx';
 import lowPropertyArt from './assets/property-low.png';
 import midPropertyArt from './assets/property-mid.png';
 import highPropertyArt from './assets/property-high.png';
@@ -336,6 +338,15 @@ export default function ForSaleBoard({
     const pendingRef = useRef(false);
     const [selectedProperty, setSelectedProperty] = useState(null);
     const reopenRankingsRef = useRef(null);
+    const [flyer, setFlyer] = useState(null);
+    const [salePlayback, setSalePlayback] = useState(null);
+    const [activeSalePlayerId, setActiveSalePlayerId] = useState(null);
+    const seenResolutionIdRef = useRef(null);
+    const hasObservedResolutionRef = useRef(false);
+    const priorOfferAnchorsRef = useRef({ propertyByValue: new Map(), checkByIndex: [] });
+    const resolutionTimerIdsRef = useRef([]);
+    const resolutionPlaybackTokenRef = useRef(0);
+    const deferRankingsRef = useRef(false);
 
     const { gameState, errorMsg, chatLog, chatContainerRef, sendChat } = useGameState({
         roomId,
@@ -350,6 +361,32 @@ export default function ForSaleBoard({
     const [bidAmount, setBidAmount] = useState(bidLimits.min);
     const isGameOver = gameState?.phase === PHASES.GAME_OVER;
     const [rankingsOpen, setRankingsOpen] = useState(isGameOver);
+
+    const clearResolutionPlayback = useCallback(() => {
+        resolutionPlaybackTokenRef.current += 1;
+        resolutionTimerIdsRef.current.forEach(clearTimeout);
+        resolutionTimerIdsRef.current = [];
+        setFlyer(null);
+        setSalePlayback(null);
+        setActiveSalePlayerId(null);
+        deferRankingsRef.current = false;
+    }, []);
+
+    const scheduleResolutionTimer = useCallback((callback, delay, token) => {
+        const timerId = setTimeout(() => {
+            resolutionTimerIdsRef.current = resolutionTimerIdsRef.current.filter(id => id !== timerId);
+            if (token === resolutionPlaybackTokenRef.current) callback();
+        }, delay);
+        resolutionTimerIdsRef.current.push(timerId);
+    }, []);
+
+    const renderFlyer = useCallback(nextFlyer => nextFlyer.kind === 'check'
+        ? <CheckCard value={nextFlyer.value} />
+        : <PropertyCard value={nextFlyer.value} />, []);
+
+    const handleFlyerDone = useCallback(flyerId => {
+        setFlyer(currentFlyer => currentFlyer?.id === flyerId ? null : currentFlyer);
+    }, []);
 
     const setActionPending = value => {
         pendingRef.current = value;
@@ -380,8 +417,95 @@ export default function ForSaleBoard({
     }, [gameState?.phase, me?.properties, selectedProperty]);
 
     useEffect(() => {
-        if (isGameOver) setRankingsOpen(true);
+        if (isGameOver && !deferRankingsRef.current) setRankingsOpen(true);
     }, [isGameOver]);
+
+    useEffect(() => clearResolutionPlayback, [clearResolutionPlayback]);
+
+    useLayoutEffect(() => {
+        if (typeof document === 'undefined') return;
+
+        const propertyByValue = new Map(
+            [...document.querySelectorAll('[id^="fs-offer-property-"]')]
+                .map(element => [Number(element.id.replace('fs-offer-property-', '')), centerOf(element)])
+                .filter(([, point]) => point),
+        );
+        const checkByIndex = [...document.querySelectorAll('[id^="fs-offer-check-"]')]
+            .map(centerOf)
+            .filter(Boolean);
+        const currentOfferAnchors = { propertyByValue, checkByIndex };
+        const resolution = gameState?.lastResolution;
+        const resolutionId = resolution?.id;
+
+        if (!hasObservedResolutionRef.current) {
+            hasObservedResolutionRef.current = true;
+            seenResolutionIdRef.current = resolutionId ?? null;
+            priorOfferAnchorsRef.current = currentOfferAnchors;
+            return;
+        }
+        if (resolutionId == null) {
+            if ((gameState?.resolutionId ?? 0) < (seenResolutionIdRef.current ?? 0)) {
+                seenResolutionIdRef.current = null;
+            }
+            priorOfferAnchorsRef.current = currentOfferAnchors;
+            return;
+        }
+        if (resolutionId < (seenResolutionIdRef.current ?? resolutionId)) {
+            seenResolutionIdRef.current = resolutionId;
+            priorOfferAnchorsRef.current = currentOfferAnchors;
+            return;
+        }
+        if (resolutionId <= seenResolutionIdRef.current) {
+            priorOfferAnchorsRef.current = currentOfferAnchors;
+            return;
+        }
+
+        const priorOfferAnchors = priorOfferAnchorsRef.current;
+        seenResolutionIdRef.current = resolutionId;
+        priorOfferAnchorsRef.current = currentOfferAnchors;
+        clearResolutionPlayback();
+
+        if (document.hidden || window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return;
+
+        const playerById = new Map(
+            (gameState.players ?? [])
+                .map(player => [player.id, centerOf(document.getElementById(`fs-player-${player.id}`))])
+                .filter(([, point]) => point),
+        );
+        const steps = buildResolutionSteps(resolution, { ...priorOfferAnchors, playerById });
+        if (!steps.length) return;
+
+        const token = resolutionPlaybackTokenRef.current;
+        const isSale = resolution.kind === RESOLUTION_KINDS.SALE;
+        if (isSale) {
+            setSalePlayback([...resolution.awards].sort((a, b) => a.property - b.property));
+            deferRankingsRef.current = isGameOver;
+        }
+
+        const playStep = index => {
+            if (token !== resolutionPlaybackTokenRef.current) return;
+            const step = steps[index];
+            if (isSale) setActiveSalePlayerId(step.playerId);
+            setFlyer(step);
+            scheduleResolutionTimer(() => {
+                setFlyer(currentFlyer => currentFlyer?.id === step.id ? null : currentFlyer);
+                scheduleResolutionTimer(() => {
+                    if (index + 1 < steps.length) {
+                        playStep(index + 1);
+                        return;
+                    }
+                    setSalePlayback(null);
+                    setActiveSalePlayerId(null);
+                    if (isSale && isGameOver) {
+                        deferRankingsRef.current = false;
+                        setRankingsOpen(true);
+                    }
+                }, 90, token);
+            }, 450, token);
+        };
+
+        playStep(0);
+    }, [clearResolutionPlayback, gameState, isGameOver, scheduleResolutionTimer]);
 
     useEffect(() => {
         if (!rankingsOpen) return undefined;
@@ -445,12 +569,12 @@ export default function ForSaleBoard({
                             <OfferArea gameState={gameState} heading={offerHeading} />
                         )}
 
-                        {gameState.phase === PHASES.SELLING && (
+                        {(gameState.phase === PHASES.SELLING || salePlayback) && (
                             <SellingPlayStrip
                                 players={gameState.players}
                                 meId={meId}
-                                resolutionAwards={null}
-                                activePlayerId={null}
+                                resolutionAwards={salePlayback}
+                                activePlayerId={activeSalePlayerId}
                             />
                         )}
 
@@ -553,6 +677,13 @@ export default function ForSaleBoard({
                     onClose={closeRankings}
                 />
             )}
+            <ResolutionFlyLayer flyer={flyer} renderFlyer={renderFlyer} onDone={handleFlyerDone} />
         </div>
     );
+}
+
+function centerOf(element) {
+    if (!element) return null;
+    const { left, top, width, height } = element.getBoundingClientRect();
+    return { x: left + width / 2, y: top + height / 2 };
 }
