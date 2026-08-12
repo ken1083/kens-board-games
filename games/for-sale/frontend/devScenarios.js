@@ -40,6 +40,7 @@ export const scenarios = [
         id: 'resolution-motion',
         label: 'Resolution motion',
         description: 'A replay containing an ordinary property award, a final-pass double award, and one resolved sale.',
+        animateSpeed: 1100,
         seats,
         seed: {
             rngSeed: 7,

@@ -362,7 +362,7 @@ export default function ForSaleBoard({
     const isGameOver = gameState?.phase === PHASES.GAME_OVER;
     const [rankingsOpen, setRankingsOpen] = useState(isGameOver);
 
-    const clearResolutionPlayback = useCallback(() => {
+    const clearResolutionPlayback = useCallback((closeRankings = false) => {
         resolutionPlaybackTokenRef.current += 1;
         resolutionTimerIdsRef.current.forEach(clearTimeout);
         resolutionTimerIdsRef.current = [];
@@ -370,6 +370,7 @@ export default function ForSaleBoard({
         setSalePlayback(null);
         setActiveSalePlayerId(null);
         deferRankingsRef.current = false;
+        if (closeRankings) setRankingsOpen(false);
     }, []);
 
     const scheduleResolutionTimer = useCallback((callback, delay, token) => {
@@ -445,12 +446,14 @@ export default function ForSaleBoard({
         }
         if (resolutionId == null) {
             if ((gameState?.resolutionId ?? 0) < (seenResolutionIdRef.current ?? 0)) {
+                clearResolutionPlayback(true);
                 seenResolutionIdRef.current = null;
             }
             priorOfferAnchorsRef.current = currentOfferAnchors;
             return;
         }
         if (resolutionId < (seenResolutionIdRef.current ?? resolutionId)) {
+            clearResolutionPlayback(true);
             seenResolutionIdRef.current = resolutionId;
             priorOfferAnchorsRef.current = currentOfferAnchors;
             return;
