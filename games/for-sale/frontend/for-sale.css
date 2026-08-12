@@ -413,11 +413,6 @@
     justify-self: center;
 }
 
-.fs-resolution-flyer > .fs-property,
-.fs-resolution-flyer > .fs-check {
-    width: 100%;
-}
-
 .fs-property,
 .fs-check {
     position: relative;
