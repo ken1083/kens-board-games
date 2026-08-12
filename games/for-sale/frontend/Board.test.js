@@ -92,6 +92,7 @@ it('uses parchment board chrome and stacks the current bid metadata', () => {
     const currentBidRule = (propertyCardStyles.match(/\.fs-current-bid\s*\{[^}]*\}/g) ?? []).at(-1) ?? '';
 
     expect(propertyCardStyles).toContain('.fs-offer::before {');
+    expect(propertyCardStyles).not.toContain('.fs-offer::after {');
     expect(propertyCardStyles).toContain('background: linear-gradient(180deg, #fffaf0 0%, #f8edd9 55%, #f2e3c8 100%);');
     expect(propertyCardStyles).not.toContain('.fs-section-heading::before {');
     expect(headingSmallRule).toContain('border: 1px solid #d2b682;');
@@ -105,7 +106,7 @@ it('uses parchment board chrome and stacks the current bid metadata', () => {
     expect(propertyCardStyles).toContain('padding-bottom: 12px;');
     expect(propertyCardStyles).toMatch(/\.fs-current-bid-amount,\s*\.fs-current-bidder\s*\{/);
     expect(propertyCardStyles).toContain('font-size: 1rem;');
-    expect(propertyCardStyles).toContain('padding: 18px 18px 2px;');
+    expect(propertyCardStyles).toContain('padding: 12px 12px 2px;');
     expect(propertyCardStyles).toContain('justify-content: space-around;');
     expect(propertyCardStyles).toContain('justify-content: flex-start;');
 });
