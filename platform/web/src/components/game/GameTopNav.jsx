@@ -47,13 +47,15 @@ export function GameTopNav({ gameDef, roomId, isHost, onEndGame, onRestartGame, 
                 </div>
                 <div className="flex gap-2">
                     {gameDef?.supportsTheme && <ThemeToggle className="p-2 rounded-xl" />}
-                    <button
-                        onClick={onToggleIntel}
-                        className="p-2 text-blue-600 bg-blue-50 hover:bg-blue-100 rounded-xl transition-all active:scale-95"
-                        title="玩家信息"
-                    >
-                        <Users size={18} />
-                    </button>
+                    {onToggleIntel && (
+                        <button
+                            onClick={onToggleIntel}
+                            className="p-2 text-blue-600 bg-blue-50 hover:bg-blue-100 rounded-xl transition-all active:scale-95"
+                            title="玩家信息"
+                        >
+                            <Users size={18} />
+                        </button>
+                    )}
                     {isHost && (
                         <>
                             <button onClick={handleRestartGame} className="p-2 text-emerald-600 bg-emerald-50 hover:bg-emerald-100 rounded-xl transition-colors" title="重开一局"><RotateCcw size={18} /></button>
