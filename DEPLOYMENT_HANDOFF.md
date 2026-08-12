@@ -58,10 +58,8 @@ The target is a public, friends-oriented deployment on a free service.
 10. Opened the Render Blueprint flow, but deployment stopped at Render's card
     verification step.
 
-The detailed design and execution records are:
+The operational deployment guidance is in:
 
-- `docs/superpowers/specs/2026-07-27-secure-render-deployment-design.md`
-- `docs/superpowers/plans/2026-07-27-secure-render-deployment.md`
 - `DEPLOY_RENDER.md`
 
 ## Deployment Design
@@ -208,8 +206,6 @@ The deployment branch differs from `origin/main` in these files.
 - `AGENTS.md`
 - `DEPLOY_RENDER.md`
 - `DEPLOYMENT_HANDOFF.md`
-- `docs/superpowers/plans/2026-07-27-secure-render-deployment.md`
-- `docs/superpowers/specs/2026-07-27-secure-render-deployment-design.md`
 - `render.yaml`
 
 ### Workspace Dependencies
