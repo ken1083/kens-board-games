@@ -62,6 +62,7 @@ function ResolutionFlyer({ flyer, renderFlyer, onDone }) {
     return (
         <div
             ref={ref}
+            className="fs-resolution-flyer"
             style={{
                 position: 'fixed',
                 left: 0,
