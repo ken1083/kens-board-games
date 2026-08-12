@@ -41,7 +41,9 @@ dock. It contains one dashed card holder per player in seat order:
 
 The strip is persistent throughout Selling and therefore does not depend on an
 animation completing. When a sale resolves, its locally preserved resolution
-snapshot may reveal all played properties because `lastSale` is public.
+snapshot may reveal all played properties because `lastSale` is public. It also
+remains visible for a locally active final-sale playback after the server has
+already moved the game to `GAME_OVER`.
 
 ## Animation controller
 
@@ -66,6 +68,12 @@ the next state render. If a newer state arrives, cancellation removes the
 current clone and the client shows the newest state; animations are not queued.
 An unavailable source/destination, remount, reconnect, hidden tab, or browser
 error skips the effect and leaves the authoritative board intact.
+
+If the final sale moves the server state directly to `GAME_OVER`, the client
+keeps the local sale playback visible and defers only its ranking modal until
+that short sequence finishes. This is a presentation delay, not a server or
+action lock; reduced motion or an unavailable animation anchor opens rankings
+immediately.
 
 ## Accessibility and responsiveness
 
