@@ -10,6 +10,18 @@ const player = (id, seatIndex, bills, checks) => ({
 });
 
 describe('For Sale scoring', () => {
+    it('logs a single winner by display name', () => {
+        const state = {
+            phase: 'SELLING',
+            players: [player('A', 0, 3, [15]), player('B', 1, 8, [10])],
+            log: [],
+        };
+
+        finishGame(state);
+
+        expect(state.log.at(-1)).toBe('Game over — B wins.');
+    });
+
     it('adds Checks and remaining Bills and sorts richest first', () => {
         const scores = buildFinalScores([
             player('A', 0, 3, [0, 13]),
@@ -41,5 +53,6 @@ describe('For Sale scoring', () => {
         expect(state.phase).toBe('GAME_OVER');
         expect(state.winnerIds).toEqual(['A', 'B']);
         expect(state.finalScores).toHaveLength(2);
+        expect(state.log.at(-1)).toBe('Game over — A and B tie.');
     });
 });

@@ -28,6 +28,12 @@ export function finishGame(gameState) {
     gameState.phase = PHASES.GAME_OVER;
     gameState.finalScores = buildFinalScores(gameState.players);
     gameState.winnerIds = getWinnerIds(gameState.finalScores);
-    gameState.log.push(`Game over. Winner(s): ${gameState.winnerIds.join(', ')}.`);
+    const winnerNames = gameState.finalScores
+        .filter(row => gameState.winnerIds.includes(row.playerId))
+        .map(row => row.name);
+    const winnerLabel = winnerNames.length === 1
+        ? `${winnerNames[0]} wins`
+        : `${winnerNames.slice(0, -1).join(', ')} and ${winnerNames.at(-1)} tie`;
+    gameState.log.push(`Game over — ${winnerLabel}.`);
     return gameState;
 }

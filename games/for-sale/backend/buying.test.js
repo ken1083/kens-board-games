@@ -39,6 +39,7 @@ describe('For Sale buying', () => {
         revealProperties(game);
         expect(game.propertiesInPlay).toEqual([1, 10, 20]);
         expect(game.propertyDeck).toEqual([2, 11, 21]);
+        expect(game.log.at(-1)).toBe('Houses revealed: 1, 10, 20.');
     });
 
     it('treats amount as a total bid and deducts only the increase', () => {

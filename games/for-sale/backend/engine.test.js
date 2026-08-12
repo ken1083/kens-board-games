@@ -69,7 +69,7 @@ describe('For Sale engine', () => {
         expect(result.chatMessages).toEqual([
             `${finalPasser.name} passed and took House ${finalPassProperty}. Refunded 0 Bills and paid 0 Bills to the bank.`,
             `${bidder.name} won House ${winningProperty} and paid 1 Bill to the bank.`,
-            `Revealed Houses: ${game.propertiesInPlay.join(', ')}.`,
+            `Houses revealed: ${game.propertiesInPlay.join(', ')}.`,
         ]);
         expect(game.log.slice(logStart)).toEqual(result.chatMessages);
     });

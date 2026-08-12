@@ -33,12 +33,12 @@ export function ChatPanel({ chatLog, chatContainerRef, onSendChat }) {
                                 // received it. Amber + lock so it's clearly not public.
                                 <div className="bg-amber-50 border border-amber-200 rounded-xl p-2.5 my-1.5 text-start shadow-sm flex gap-1">
                                     <span className="text-amber-600 font-extrabold text-xs whitespace-nowrap mt-0.5">🔒 仅你可见：</span>
-                                    <span className="text-amber-800 text-sm font-base leading-relaxed">{parseInlineTokens(msg.text)}</span>
+                                    <span className="text-amber-800 text-sm font-base leading-relaxed whitespace-pre-wrap">{parseInlineTokens(msg.text)}</span>
                                 </div>
                             ) : (
                                 <div className="bg-blue-50 border border-blue-100 rounded-xl p-2.5 my-1.5 text-start shadow-sm flex gap-1">
                                     <span className="text-blue-600 font-extrabold text-xs whitespace-nowrap mt-0.5">{msg.sender}：</span>
-                                    <span className="text-blue-800 text-sm font-base leading-relaxed">{parseInlineTokens(msg.text)}</span>
+                                    <span className="text-blue-800 text-sm font-base leading-relaxed whitespace-pre-wrap">{parseInlineTokens(msg.text)}</span>
                                 </div>
                             )
                         ) : (

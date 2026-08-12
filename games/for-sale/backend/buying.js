@@ -5,7 +5,7 @@ export function revealProperties(gameState) {
     gameState.propertiesInPlay = gameState.propertyDeck
         .splice(0, gameState.players.length)
         .sort((a, b) => a - b);
-    gameState.log.push(`Revealed Houses: ${gameState.propertiesInPlay.join(', ')}.`);
+    gameState.log.push(`Houses revealed: ${gameState.propertiesInPlay.join(', ')}.`);
     return gameState;
 }
 

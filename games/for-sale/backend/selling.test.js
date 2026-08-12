@@ -29,7 +29,8 @@ describe('For Sale selling', () => {
         expect(game.phase).toBe('SELLING');
         expect(game.checksInPlay).toEqual([0, 12, 13]);
         expect(game.checkDeck).toEqual([]);
-        expect(game.log.at(-1)).toBe('Revealed Checks: $0, $12000, $13000.');
+        expect(game.log.at(-2)).toBe('Buying phase complete. Selling phase started.');
+        expect(game.log.at(-1)).toBe('Checks revealed: $0, $12,000, $13,000.');
     });
 
     it('keeps submissions pending until every player has played, then pairs ranks', () => {
@@ -46,7 +47,10 @@ describe('For Sale selling', () => {
             { playerId: 'A', property: 28, check: 13 },
         ]);
         expect(game.log.at(-2)).toBe(
-            'Sale resolved: Carol sold House 1 for $0; Bob sold House 20 for $12000; Alice sold House 28 for $13000.',
+            'Selling round results\n'
+            + 'Carol — House 1 → $0 Check\n'
+            + 'Bob — House 20 → $12,000 Check\n'
+            + 'Alice — House 28 → $13,000 Check',
         );
         expect(game.players.map(player => player.checks)).toEqual([[13], [12], [0]]);
         expect(game.players.every(player => player.playedProperty === null)).toBe(true);

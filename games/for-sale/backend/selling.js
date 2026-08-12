@@ -1,12 +1,14 @@
 import { ERRORS, PHASES } from '../shared/constants.js';
 import { finishGame } from './scoring.js';
 
+const formatCheckAmount = check => `$${(check * 1000).toLocaleString('en-US')}`;
+
 export function revealChecks(gameState) {
     gameState.checksInPlay = gameState.checkDeck
         .splice(0, gameState.players.length)
         .sort((a, b) => a - b);
-    gameState.log.push(`Revealed Checks: ${gameState.checksInPlay
-        .map(check => `$${check * 1000}`)
+    gameState.log.push(`Checks revealed: ${gameState.checksInPlay
+        .map(formatCheckAmount)
         .join(', ')}.`);
     return gameState;
 }
@@ -21,7 +23,7 @@ export function startSelling(gameState) {
         player.bid = 0;
         player.playedProperty = null;
     });
-    gameState.log.push('Buying ended. Selling started.');
+    gameState.log.push('Buying phase complete. Selling phase started.');
     return revealChecks(gameState);
 }
 
@@ -51,9 +53,9 @@ function resolveSale(gameState) {
         player.checks.sort((a, b) => a - b);
         return { playerId: player.id, property: player.playedProperty, check };
     });
-    gameState.log.push(`Sale resolved: ${orderedPlayers
-        .map((player, index) => `${player.name} sold House ${player.playedProperty} for $${gameState.checksInPlay[index] * 1000}`)
-        .join('; ')}.`);
+    gameState.log.push(`Selling round results\n${orderedPlayers
+        .map((player, index) => `${player.name} — House ${player.playedProperty} → ${formatCheckAmount(gameState.checksInPlay[index])} Check`)
+        .join('\n')}`);
     gameState.players.forEach(player => { player.playedProperty = null; });
     gameState.checksInPlay = [];
     if (gameState.checkDeck.length === 0) finishGame(gameState);
