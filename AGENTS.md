@@ -38,7 +38,10 @@ hidden information stays redacted.
 ## Tests And Editing
 
 - Run `npm test`; frontend changes also require zero-warning lint and browser
-  verification through an existing dev scenario.
+  verification through an existing dev scenario. See `DEV_SCENARIOS.md` for
+  scenario URLs, modes, and the verification workflow; if no relevant
+  scenario exists, report the verification gap instead of claiming browser
+  verification.
 - When reviewing or changing behavior, inspect every relevant layer and file,
   including frontend, shared contracts/rules, backend, and tests. Do not skip
   frontend files because the server is authoritative. Example: a backend draw
