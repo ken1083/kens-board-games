@@ -323,6 +323,39 @@ it('renders selling submission badges independently from local identity', () => 
     expect(jon).toContain('>Choosing<');
 });
 
+it('renders the selling played strip with redaction-safe labels and stable ids', () => {
+    harness.gameState = {
+        ...harness.gameState,
+        phase: PHASES.SELLING,
+        currentPlayerIndex: null,
+        checksInPlay: [2, 8, 15],
+        players: [
+            { id: 'p1', name: 'Ken', seatIndex: 0, properties: [3], checks: [], playedProperty: 18 },
+            { id: 'p2', name: 'Mira', seatIndex: 1, propertyCount: 2, checkCount: 1, hasPlayedProperty: true },
+            { id: 'p3', name: 'Jon', seatIndex: 2, propertyCount: 1, checkCount: 2, hasPlayedProperty: false },
+        ],
+    };
+
+    const html = renderToStaticMarkup(createElement(Board, props));
+
+    expect(html).toContain('aria-label="Properties played"');
+    expect(html).toContain('aria-label="Ken played Property 18"');
+    expect(html).toContain('aria-label="Mira submitted a hidden property"');
+    expect(html).toContain('aria-label="Jon has not submitted a property"');
+    expect(html).toContain('id="fs-player-p1"');
+    expect(html).toContain('id="fs-offer-check-0"');
+    expect(html).toContain('id="fs-offer-check-1"');
+    expect(html).toContain('id="fs-offer-check-2"');
+    expect(html).not.toContain('Property 24');
+
+    const offerIndex = html.indexOf('id="fs-offer-check-0"');
+    const stripIndex = html.indexOf('aria-label="Properties played"');
+    const dockIndex = html.indexOf('class="fs-dock"');
+    expect(offerIndex).toBeGreaterThan(-1);
+    expect(stripIndex).toBeGreaterThan(offerIndex);
+    expect(dockIndex).toBeGreaterThan(stripIndex);
+});
+
 it('steps the bid down and up without MIN or MAX controls', () => {
     const changes = [];
     const stepper = BidStepper({

@@ -64,6 +64,7 @@
 }
 
 .fs-offer,
+.fs-played,
 .fs-dock {
     border: 1px solid rgb(139 101 68 / 0.35);
     border-radius: 16px;
@@ -336,6 +337,68 @@
     font-weight: 700;
 }
 
+.fs-played {
+    padding: 12px 14px 14px;
+    border-color: var(--fs-line);
+    background: linear-gradient(180deg, rgb(255 250 240 / 0.95), rgb(246 240 228 / 0.96));
+}
+
+.fs-played-heading,
+.fs-played-player {
+    color: var(--fs-muted);
+    font-size: 0.72rem;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+}
+
+.fs-played-heading {
+    margin-bottom: 10px;
+}
+
+.fs-played-holders {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(72px, 1fr));
+    gap: 10px;
+}
+
+.fs-played-holder {
+    min-width: 0;
+    padding: 10px;
+    display: grid;
+    justify-items: center;
+    gap: 8px;
+    border: 1px dashed var(--fs-line);
+    border-radius: 14px;
+    background: rgb(255 255 255 / 0.4);
+    transition: box-shadow 150ms ease;
+}
+
+.fs-played-player {
+    text-align: center;
+}
+
+.fs-played-holder .fs-property,
+.fs-played-holder .fs-check {
+    width: min(100%, 84px);
+    padding: 2px;
+    transition: transform 180ms ease;
+}
+
+.fs-played-holder.is-resolving .fs-property {
+    transform: scale(1.12);
+}
+
+.fs-played-empty {
+    min-height: 44px;
+    display: grid;
+    place-items: center;
+    color: var(--fs-player-status);
+    font-size: 0.84rem;
+    font-weight: 750;
+    text-align: center;
+}
+
 .fs-hand {
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(56px, 1fr));
@@ -348,6 +411,11 @@
 .fs-hand>.fs-check {
     width: min(100%, 116px);
     justify-self: center;
+}
+
+.fs-resolution-flyer > .fs-property,
+.fs-resolution-flyer > .fs-check {
+    width: 100%;
 }
 
 .fs-property,
@@ -905,6 +973,7 @@
     }
 
     .fs-offer,
+    .fs-played,
     .fs-dock {
         padding: 12px;
     }
@@ -916,6 +985,11 @@
     .fs-property,
     .fs-check {
         width: 82px;
+    }
+
+    .fs-played-holder .fs-property,
+    .fs-played-holder .fs-check {
+        width: min(100%, 72px);
     }
 
     .fs-dock {
@@ -940,5 +1014,9 @@
     .fs-shell *::after {
         scroll-behavior: auto !important;
         transition: none !important;
+    }
+
+    .fs-played-holder.is-resolving .fs-property {
+        transform: none;
     }
 }

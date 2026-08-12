@@ -22,9 +22,9 @@ const PROPERTY_ART = {
     high: highPropertyArt,
 };
 
-export function PropertyCard({ value, selected = false, disabled = false, hidden = false, onClick }) {
+export function PropertyCard({ value, selected = false, disabled = false, hidden = false, onClick, id }) {
     if (hidden) {
-        return <div className="fs-property fs-property-back" aria-label="Hidden submitted property" />;
+        return <div className="fs-property fs-property-back" aria-label="Hidden submitted property" id={id} />;
     }
 
     const content = (
@@ -45,6 +45,7 @@ export function PropertyCard({ value, selected = false, disabled = false, hidden
             type="button"
             className={`fs-property fs-property-button${selected ? ' is-selected' : ''}`}
             aria-label={`Property ${value}`}
+            id={id}
             aria-pressed={selected}
             disabled={disabled}
             onClick={onClick}
@@ -54,10 +55,10 @@ export function PropertyCard({ value, selected = false, disabled = false, hidden
     );
 }
 
-function CheckCard({ value }) {
+function CheckCard({ value, id }) {
     const label = formatCheckValue(value);
     return (
-        <div className="fs-check" aria-label={label}>
+        <div className="fs-check" aria-label={label} id={id}>
             <img className="fs-check-art" src={checkFaceArt} alt="" />
             <span className="fs-check-value" aria-hidden="true">{label}</span>
         </div>
@@ -97,7 +98,7 @@ function PlayerStrip({ players, meId, gameState }) {
                         key={player.id}
                     >
                         <div className="fs-player-ring-wrap">
-                            <span className="fs-player-ring" aria-hidden="true">{initial}</span>
+                            <span className="fs-player-ring" id={`fs-player-${player.id}`} aria-hidden="true">{initial}</span>
                             {isSelf && <span className="fs-player-you">YOU</span>}
                             {submitted && <span className="fs-player-submitted" aria-hidden="true">✓</span>}
                         </div>
@@ -135,8 +136,8 @@ function OfferArea({ gameState, heading }) {
             </div>
             <div className="fs-cards">
                 {values.map((value, index) => isBuying
-                    ? <PropertyCard key={value} value={value} />
-                    : <CheckCard key={`${value}-${index}`} value={value} />)}
+                    ? <PropertyCard key={value} id={`fs-offer-property-${value}`} value={value} />
+                    : <CheckCard key={`${value}-${index}`} id={`fs-offer-check-${index}`} value={value} />)}
             </div>
             {isBuying && (
                 <p className="fs-current-bid" aria-live="polite" aria-label={bidStatusLabel}>
@@ -152,6 +153,41 @@ function OfferArea({ gameState, heading }) {
                     )}
                 </p>
             )}
+        </section>
+    );
+}
+
+export function SellingPlayStrip({ players, meId, resolutionAwards = null, activePlayerId = null }) {
+    const resolved = new Map((resolutionAwards ?? []).map(award => [award.playerId, award.property]));
+
+    return (
+        <section className="fs-played" aria-label="Properties played">
+            <div className="fs-played-heading">Properties played</div>
+            <div className="fs-played-holders">
+                {players.map(player => {
+                    const property = resolved.get(player.id) ?? (player.id === meId ? player.playedProperty : null);
+                    const submitted = property !== null || (player.id !== meId && player.hasPlayedProperty);
+                    const active = player.id === activePlayerId;
+                    const holderLabel = property !== null
+                        ? `${player.name} played Property ${property}`
+                        : submitted
+                            ? `${player.name} submitted a hidden property`
+                            : `${player.name} has not submitted a property`;
+
+                    return (
+                        <article
+                            className={`fs-played-holder${active ? ' is-resolving' : ''}`}
+                            key={player.id}
+                            aria-label={holderLabel}
+                        >
+                            <span className="fs-played-player">{player.name}</span>
+                            {property !== null ? <PropertyCard value={property} />
+                                : submitted ? <PropertyCard hidden />
+                                    : <span className="fs-played-empty">Waiting</span>}
+                        </article>
+                    );
+                })}
+            </div>
         </section>
     );
 }
@@ -407,6 +443,15 @@ export default function ForSaleBoard({
 
                         {gameState.phase !== PHASES.GAME_OVER && (
                             <OfferArea gameState={gameState} heading={offerHeading} />
+                        )}
+
+                        {gameState.phase === PHASES.SELLING && (
+                            <SellingPlayStrip
+                                players={gameState.players}
+                                meId={meId}
+                                resolutionAwards={null}
+                                activePlayerId={null}
+                            />
                         )}
 
                         <section className="fs-dock" aria-label="Your properties and actions">
