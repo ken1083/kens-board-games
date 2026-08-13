@@ -88,8 +88,8 @@ it('keeps property artwork contained and the value footer readable at hand size'
     expect(propertyCardStyles).toContain('white-space: nowrap;');
 });
 
-it('styles played property borders on slots only and scrolls long names', () => {
-    expect(propertyCardStyles).toMatch(/\.fs-played-slot\s*\{[^}]*border: 1px dashed var\(--fs-accent-dark\);/s);
+it('styles played property slots with the approved card shape and scrolls long names', () => {
+    expect(propertyCardStyles).toMatch(/\.fs-played-slot\s*\{[^}]*border-radius: 16px;[^}]*background: var\(--fs-wood-dark\);/s);
     expect(propertyCardStyles).toMatch(/\.fs-player-name,\s*\.fs-played-player\s*\{[^}]*overflow-x: auto;[^}]*text-align: center;/s);
     expect(propertyCardStyles).toMatch(/\.fs-played-player\s*\{[^}]*color: var\(--fs-player-name\);/s);
     expect(propertyCardStyles).not.toMatch(/\.fs-offer,\s*\.fs-played,\s*\.fs-dock\s*\{/s);
@@ -103,6 +103,12 @@ it('styles played property borders on slots only and scrolls long names', () => 
 it('uses smaller value type for Property cards in hand', () => {
     expect(propertyCardStyles).toMatch(/\.fs-hand\s*>\s*\.fs-property\s+\.fs-property-value/);
     expect(propertyCardStyles).toContain('font-size: clamp(0.78rem, 1.5vw, 1.05rem);');
+});
+
+it('uses compact value type for Property cards in played slots', () => {
+    const playedValueRule = propertyCardStyles.match(/\.fs-played-slot\s*>\s*\.fs-property\s+\.fs-property-value\s*\{[^}]*\}/)?.[0] ?? '';
+
+    expect(playedValueRule).toContain('font-size: clamp(0.78rem, 1.5vw, 0.9rem);');
 });
 
 it('uses parchment board chrome and stacks the current bid metadata', () => {

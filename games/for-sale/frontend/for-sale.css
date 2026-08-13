@@ -364,12 +364,13 @@
     padding: 2px;
     display: grid;
     place-items: center;
-    border: 1px dashed var(--fs-accent-dark);
-    border-radius: 14px;
+    border-radius: 16px;
+    background: var(--fs-wood-dark);
+    box-shadow: rgba(50, 50, 93, 0.25) 0px 60px 50px -12px inset, rgba(0, 0, 0, 0.3) 0px 18px 26px -18px inset;
 }
 
-.fs-played-slot > .fs-property,
-.fs-played-slot > .fs-check {
+.fs-played-slot>.fs-property,
+.fs-played-slot>.fs-check {
     width: 100%;
     transition: transform 180ms ease;
 }
@@ -444,6 +445,10 @@
 
 .fs-hand>.fs-property .fs-property-value {
     font-size: clamp(0.78rem, 1.5vw, 1.05rem);
+}
+
+.fs-played-slot>.fs-property .fs-property-value {
+    font-size: clamp(0.78rem, 1.5vw, 0.9rem);
 }
 
 .fs-property-value::before,
