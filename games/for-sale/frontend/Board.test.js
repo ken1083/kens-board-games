@@ -89,8 +89,11 @@ it('keeps property artwork contained and the value footer readable at hand size'
 });
 
 it('styles played property borders on slots only and scrolls long names', () => {
-    expect(propertyCardStyles).toMatch(/\.fs-played-slot\s*\{[^}]*border: 1px dashed var\(--fs-line\);/s);
+    expect(propertyCardStyles).toMatch(/\.fs-played-slot\s*\{[^}]*border: 1px dashed var\(--fs-accent-dark\);/s);
     expect(propertyCardStyles).toMatch(/\.fs-player-name,\s*\.fs-played-player\s*\{[^}]*overflow-x: auto;[^}]*text-align: center;/s);
+    expect(propertyCardStyles).toMatch(/\.fs-played-player\s*\{[^}]*color: var\(--fs-player-name\);/s);
+    expect(propertyCardStyles).not.toMatch(/\.fs-offer,\s*\.fs-played,\s*\.fs-dock\s*\{/s);
+    expect(propertyCardStyles).not.toMatch(/(?:^|\n)\.fs-played\s*\{/s);
 
     const holderRule = propertyCardStyles.match(/\.fs-played-holder\s*\{([^}]*)\}/)?.[1] ?? '';
     expect(holderRule).not.toContain('border:');

@@ -338,7 +338,7 @@
 }
 
 .fs-played-player {
-    color: var(--fs-muted);
+    color: var(--fs-player-name);
     font-size: 0.72rem;
     font-weight: 700;
     letter-spacing: 0.08em;
@@ -364,7 +364,7 @@
     padding: 2px;
     display: grid;
     place-items: center;
-    border: 1px dashed var(--fs-line);
+    border: 1px dashed var(--fs-accent-dark);
     border-radius: 14px;
 }
 
