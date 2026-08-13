@@ -44,8 +44,8 @@ describe('For Sale resolution motion', () => {
     });
 
     it('derives one total watchdog from the ordered steps', () => {
-        expect(resolutionWatchdogMs(3)).toBe(2320);
-        expect(resolutionWatchdogMs(6)).toBe(4390);
+        expect(resolutionWatchdogMs(3)).toBe(3700);
+        expect(resolutionWatchdogMs(6)).toBe(7150);
     });
 
     it('moves the viewers resolved sale property from the frozen hand to the slot', () => {
@@ -117,6 +117,7 @@ describe('For Sale resolution motion', () => {
                 kind: 'check',
                 value: 10,
                 playerId: 'mira',
+                sourceIndex: 0,
                 from: { x: 10, y: 100 },
                 to: { x: 700, y: 70 },
             },
@@ -125,6 +126,7 @@ describe('For Sale resolution motion', () => {
                 kind: 'check',
                 value: 30,
                 playerId: 'jon',
+                sourceIndex: 1,
                 from: { x: 30, y: 300 },
                 to: { x: 900, y: 90 },
             },
@@ -133,6 +135,7 @@ describe('For Sale resolution motion', () => {
                 kind: 'check',
                 value: 50,
                 playerId: 'jon',
+                sourceIndex: 2,
                 from: { x: 50, y: 500 },
                 to: { x: 900, y: 90 },
             },

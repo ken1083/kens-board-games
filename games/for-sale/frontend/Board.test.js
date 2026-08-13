@@ -25,7 +25,7 @@ vi.mock('../../../platform/web/src/components/game/GameTopNav', () => ({ GameTop
 vi.mock('../../../platform/web/src/components/game/GameHub', () => ({ GameHub: () => null }));
 vi.mock('../../../platform/web/src/components/game/GameErrorBanner', () => ({ GameErrorBanner: () => null }));
 
-import Board, { BidStepper, PropertyCard, SellingPlayStrip } from './Board.jsx';
+import Board, { BidStepper, OfferArea, PropertyCard, SellingPlayStrip } from './Board.jsx';
 
 const propertyCardStyles = readFileSync(new URL('./for-sale.css', import.meta.url), 'utf8');
 
@@ -415,6 +415,43 @@ it('renders resolved sale properties in the played strip', () => {
     expect(html).toContain('aria-label="Mira played Property 3"');
     expect(html).toContain('aria-label="Ken played Property 18"');
     expect(html).toContain('aria-label="Jon played Property 30"');
+});
+
+it('keeps a flying check source in place while hiding it', () => {
+    const html = renderToStaticMarkup(createElement(OfferArea, {
+        gameState: {
+            phase: PHASES.SELLING,
+            checksInPlay: [2, 8, 15],
+            checkDeckRemaining: 12,
+            players: [],
+        },
+        heading: 'Checks in play',
+        hiddenCheckIndexes: [1],
+    }));
+
+    expect(html).toContain('id="fs-offer-check-0"');
+    expect(html).toContain('class="fs-check is-flight-source" aria-label="$8,000" id="fs-offer-check-1" aria-hidden="true"');
+    expect(html).toContain('id="fs-offer-check-2"');
+    expect(html.match(/id="fs-offer-check-/g)).toHaveLength(3);
+});
+
+it('keeps a flying property source in place while hiding it', () => {
+    const html = renderToStaticMarkup(createElement(OfferArea, {
+        gameState: {
+            phase: PHASES.BUYING,
+            propertiesInPlay: [15, 18, 24],
+            propertyDeckRemaining: 27,
+            highestBid: 0,
+            players: [],
+        },
+        heading: 'Properties for sale',
+        hiddenPropertyValues: [18],
+    }));
+
+    expect(html).toContain('id="fs-offer-property-15"');
+    expect(html).toContain('class="fs-property is-flight-source" aria-label="Property 18" id="fs-offer-property-18" aria-hidden="true"');
+    expect(html).toContain('id="fs-offer-property-24"');
+    expect(html.match(/id="fs-offer-property-/g)).toHaveLength(3);
 });
 
 it('steps the bid down and up without MIN or MAX controls', () => {

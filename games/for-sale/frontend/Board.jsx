@@ -33,7 +33,15 @@ const PROPERTY_ART = {
     high: highPropertyArt,
 };
 
-export function PropertyCard({ value, selected = false, disabled = false, hidden = false, onClick, id }) {
+export function PropertyCard({
+    value,
+    selected = false,
+    disabled = false,
+    hidden = false,
+    sourceHidden = false,
+    onClick,
+    id,
+}) {
     if (hidden) {
         return (
             <div className="fs-property fs-property-back" aria-label="Hidden submitted property" id={id}>
@@ -52,7 +60,16 @@ export function PropertyCard({ value, selected = false, disabled = false, hidden
     );
 
     if (!onClick) {
-        return <div className="fs-property" aria-label={`Property ${value}`} id={id}>{content}</div>;
+        return (
+            <div
+                className={`fs-property${sourceHidden ? ' is-flight-source' : ''}`}
+                aria-label={`Property ${value}`}
+                id={id}
+                aria-hidden={sourceHidden || undefined}
+            >
+                {content}
+            </div>
+        );
     }
 
     return (
@@ -70,10 +87,15 @@ export function PropertyCard({ value, selected = false, disabled = false, hidden
     );
 }
 
-function CheckCard({ value, id }) {
+function CheckCard({ value, id, sourceHidden = false }) {
     const label = formatMoney(value);
     return (
-        <div className="fs-check" aria-label={label} id={id}>
+        <div
+            className={`fs-check${sourceHidden ? ' is-flight-source' : ''}`}
+            aria-label={label}
+            id={id}
+            aria-hidden={sourceHidden || undefined}
+        >
             <img className="fs-check-art" src={checkFaceArt} alt="" />
             <span className="fs-check-value" aria-hidden="true">{label}</span>
         </div>
@@ -132,7 +154,12 @@ function PlayerStrip({ players, meId, gameState }) {
     );
 }
 
-function OfferArea({ gameState, heading }) {
+export function OfferArea({
+    gameState,
+    heading,
+    hiddenPropertyValues = [],
+    hiddenCheckIndexes = [],
+}) {
     const isBuying = gameState.phase === PHASES.BUYING;
     const values = isBuying ? gameState.propertiesInPlay ?? [] : gameState.checksInPlay ?? [];
     const remaining = isBuying ? gameState.propertyDeckRemaining : gameState.checkDeckRemaining;
@@ -151,8 +178,22 @@ function OfferArea({ gameState, heading }) {
             </div>
             <div className="fs-cards">
                 {values.map((value, index) => isBuying
-                    ? <PropertyCard key={value} id={`fs-offer-property-${value}`} value={value} />
-                    : <CheckCard key={`${value}-${index}`} id={`fs-offer-check-${index}`} value={value} />)}
+                    ? (
+                        <PropertyCard
+                            key={value}
+                            id={`fs-offer-property-${value}`}
+                            value={value}
+                            sourceHidden={hiddenPropertyValues.includes(value)}
+                        />
+                    )
+                    : (
+                        <CheckCard
+                            key={`${value}-${index}`}
+                            id={`fs-offer-check-${index}`}
+                            value={value}
+                            sourceHidden={hiddenCheckIndexes.includes(index)}
+                        />
+                    ))}
             </div>
             {isBuying && (
                 <p className="fs-current-bid" aria-live="polite" aria-label={bidStatusLabel}>
@@ -357,6 +398,8 @@ export default function ForSaleBoard({
     const [flyer, setFlyer] = useState(null);
     const [salePlayback, setSalePlayback] = useState(null);
     const [activeSalePlayerId, setActiveSalePlayerId] = useState(null);
+    const [hiddenPropertyValues, setHiddenPropertyValues] = useState([]);
+    const [hiddenSaleCheckIndexes, setHiddenSaleCheckIndexes] = useState([]);
     const resolutionTimerIdsRef = useRef([]);
     const resolutionPlaybackTokenRef = useRef(0);
 
@@ -391,6 +434,8 @@ export default function ForSaleBoard({
         setFlyer(null);
         setSalePlayback(null);
         setActiveSalePlayerId(null);
+        setHiddenPropertyValues([]);
+        setHiddenSaleCheckIndexes([]);
     }, []);
 
     const presentGameState = useCallback(nextGameState => {
@@ -523,7 +568,16 @@ export default function ForSaleBoard({
         const playStep = index => {
             if (token !== resolutionPlaybackTokenRef.current) return;
             const step = steps[index];
-            if (isSale) setActiveSalePlayerId(step.playerId);
+            if (isSale) {
+                setActiveSalePlayerId(step.playerId);
+                setHiddenSaleCheckIndexes(hiddenIndexes => hiddenIndexes.includes(step.sourceIndex)
+                    ? hiddenIndexes
+                    : [...hiddenIndexes, step.sourceIndex]);
+            } else {
+                setHiddenPropertyValues(hiddenValues => hiddenValues.includes(step.value)
+                    ? hiddenValues
+                    : [...hiddenValues, step.value]);
+            }
             setFlyer(step);
             scheduleResolutionTimer(() => {
                 setFlyer(currentFlyer => currentFlyer?.id === step.id ? null : currentFlyer);
@@ -626,7 +680,12 @@ export default function ForSaleBoard({
                         />
 
                         {displayGameState.phase !== PHASES.GAME_OVER && (
-                            <OfferArea gameState={displayGameState} heading={offerHeading} />
+                            <OfferArea
+                                gameState={displayGameState}
+                                heading={offerHeading}
+                                hiddenPropertyValues={hiddenPropertyValues}
+                                hiddenCheckIndexes={hiddenSaleCheckIndexes}
+                            />
                         )}
 
                         {(displayGameState.phase === PHASES.SELLING || salePlayback) && (

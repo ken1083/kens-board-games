@@ -1,7 +1,7 @@
 import { RESOLUTION_KINDS } from '../shared/constants.js';
 
-export const RESOLUTION_FLIGHT_MS = 600;
-export const RESOLUTION_STEP_GAP_MS = 90;
+export const RESOLUTION_FLIGHT_MS = 1000;
+export const RESOLUTION_STEP_GAP_MS = 150;
 export const RESOLUTION_WATCHDOG_BUFFER_MS = 250;
 
 export function shouldPresentResolution({
@@ -59,6 +59,7 @@ export function buildResolutionSteps(resolution, anchors) {
             kind: resolution.kind === RESOLUTION_KINDS.SALE ? 'check' : 'property',
             value: resolution.kind === RESOLUTION_KINDS.SALE ? award.check : award.property,
             playerId: award.playerId,
+            ...(resolution.kind === RESOLUTION_KINDS.SALE ? { sourceIndex: index } : {}),
             from,
             to,
         }];

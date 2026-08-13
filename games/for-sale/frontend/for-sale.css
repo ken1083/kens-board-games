@@ -511,6 +511,7 @@
     background: transparent;
 }
 
+.fs-property.is-flight-source,
 .fs-check.is-flight-source {
     visibility: hidden;
 }

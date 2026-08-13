@@ -1,9 +1,21 @@
 import { useEffect, useRef } from 'react';
 import { RESOLUTION_FLIGHT_MS } from './resolution-motion.js';
 
-const EASING = 'cubic-bezier(.38,.9,.55,1)';
-const LIFT_PX = 36;
+const EASING = 'ease-in-out';
 const OFFSET = 'translate(-50%, -50%)';
+
+export function buildFlightKeyframes(from, to) {
+    const destination = `translate(${to.x}px, ${to.y}px) ${OFFSET}`;
+    return [
+        {
+            transform: `translate(${from.x}px, ${from.y}px) ${OFFSET}`,
+            opacity: 1,
+            easing: EASING,
+        },
+        { transform: destination, opacity: 1, offset: 0.9, easing: 'linear' },
+        { transform: destination, opacity: 0 },
+    ];
+}
 
 export function ResolutionFlyLayer({ flyer, renderFlyer, onDone }) {
     if (!flyer) return null;
@@ -33,15 +45,8 @@ function ResolutionFlyer({ flyer, renderFlyer, onDone }) {
             return undefined;
         }
 
-        const midX = (from.x + to.x) / 2;
-        const midY = Math.min(from.y, to.y) - LIFT_PX;
-        const animation = el.animate([
-            { transform: `translate(${from.x}px, ${from.y}px) ${OFFSET}`, opacity: 1 },
-            { transform: `translate(${midX}px, ${midY}px) ${OFFSET}`, opacity: 1, offset: 0.5 },
-            { transform: `translate(${to.x}px, ${to.y}px) ${OFFSET}`, opacity: 0 },
-        ], {
+        const animation = el.animate(buildFlightKeyframes(from, to), {
             duration: RESOLUTION_FLIGHT_MS,
-            easing: EASING,
             fill: 'forwards',
         });
 
