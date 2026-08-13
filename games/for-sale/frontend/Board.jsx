@@ -15,6 +15,7 @@ import { ResolutionFlyLayer } from './ResolutionFlyLayer.jsx';
 import lowPropertyArt from './assets/property-low.png';
 import midPropertyArt from './assets/property-mid.png';
 import highPropertyArt from './assets/property-high.png';
+import propertyBackArt from './assets/property-back.webp';
 import checkFaceArt from './assets/check-face.webp';
 import rulebookUrl from '../For-Sale_Rulebook_EN_IELLO_2020.pdf?url';
 import './for-sale.css';
@@ -27,7 +28,11 @@ const PROPERTY_ART = {
 
 export function PropertyCard({ value, selected = false, disabled = false, hidden = false, onClick, id }) {
     if (hidden) {
-        return <div className="fs-property fs-property-back" aria-label="Hidden submitted property" id={id} />;
+        return (
+            <div className="fs-property fs-property-back" aria-label="Hidden submitted property" id={id}>
+                <img className="fs-property-back-art" src={propertyBackArt} alt="" draggable="false" />
+            </div>
+        );
     }
 
     const content = (

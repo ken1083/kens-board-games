@@ -170,6 +170,13 @@ it('preserves clickable Property card semantics and hides submitted values', () 
     expect(hidden).not.toContain('30');
 });
 
+it('renders the selected watercolor artwork on hidden Property cards', () => {
+    const hidden = renderToStaticMarkup(PropertyCard({ value: 30, hidden: true }));
+
+    expect(hidden).toContain('property-back.webp');
+    expect(hidden).toContain('class="fs-property-back-art"');
+});
+
 it('renders Bid and Pass only during Buying', () => {
     const html = renderToStaticMarkup(createElement(Board, props));
     expect(html).toContain('>Bid<');
