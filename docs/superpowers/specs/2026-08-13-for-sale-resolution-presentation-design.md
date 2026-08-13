@@ -30,6 +30,7 @@ The board adds a local `presentedGameState`:
 - Player strip, offer area, selling slots, hand, controls, and game-over presentation render from `presentedGameState` during playback.
 - Chat, connection handling, and incoming socket state continue independently.
 - The incoming resolution record supplies the award values used to reveal cards and create flyers over the frozen presentation.
+- For a sale, the frozen presentation is patched only for the viewing player: remove the just-submitted property from their visible hand and place it in their slot. This prevents the final actor from seeing one card in both places while the server's resolved state is held back.
 - If later authoritative updates arrive during playback, retain only the newest one; do not enqueue another cosmetic presentation behind the active one.
 - When playback completes, `presentedGameState` advances directly to the newest `gameState` held in a ref.
 
@@ -58,7 +59,7 @@ Examples:
 
 For an admitted resolution:
 
-1. Keep the current `presentedGameState` frozen.
+1. Keep the current `presentedGameState` frozen; for a sale, move the viewing player's awarded property from their frozen hand to their slot.
 2. Record the incoming resolution as the active presentation.
 3. Build motion steps from the frozen offer anchors and current player anchors.
 4. For a sale, reveal all submitted property faces in the frozen slots and sort awards from lowest property to highest.
