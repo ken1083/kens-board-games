@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react';
+import { RESOLUTION_FLIGHT_MS } from './resolution-motion.js';
 
-const DURATION_MS = 450;
 const EASING = 'cubic-bezier(.38,.9,.55,1)';
 const LIFT_PX = 36;
 const OFFSET = 'translate(-50%, -50%)';
@@ -40,7 +40,7 @@ function ResolutionFlyer({ flyer, renderFlyer, onDone }) {
             { transform: `translate(${midX}px, ${midY}px) ${OFFSET}`, opacity: 1, offset: 0.5 },
             { transform: `translate(${to.x}px, ${to.y}px) ${OFFSET}`, opacity: 0 },
         ], {
-            duration: DURATION_MS,
+            duration: RESOLUTION_FLIGHT_MS,
             easing: EASING,
             fill: 'forwards',
         });

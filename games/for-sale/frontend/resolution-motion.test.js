@@ -1,6 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { RESOLUTION_KINDS } from '../shared/constants.js';
-import { buildResolutionSteps } from './resolution-motion.js';
+import { PHASES, RESOLUTION_KINDS } from '../shared/constants.js';
+import {
+    buildResolutionSnapshot,
+    buildResolutionSteps,
+    resolutionWatchdogMs,
+    shouldPresentResolution,
+} from './resolution-motion.js';
 
 const propertyByValue = new Map([
     [3, { x: 3, y: 30 }],
@@ -19,6 +24,54 @@ const playerById = new Map([
 ]);
 
 describe('For Sale resolution motion', () => {
+    it('admits only a consecutive visible resolution with a frozen snapshot', () => {
+        const ready = {
+            previousId: 20,
+            nextId: 21,
+            hasSnapshot: true,
+            hidden: false,
+            reducedMotion: false,
+            active: false,
+        };
+
+        expect(shouldPresentResolution(ready)).toBe(true);
+        expect(shouldPresentResolution({ ...ready, nextId: 23 })).toBe(false);
+        expect(shouldPresentResolution({ ...ready, nextId: 0 })).toBe(false);
+        expect(shouldPresentResolution({ ...ready, hidden: true })).toBe(false);
+        expect(shouldPresentResolution({ ...ready, reducedMotion: true })).toBe(false);
+        expect(shouldPresentResolution({ ...ready, active: true })).toBe(false);
+        expect(shouldPresentResolution({ ...ready, hasSnapshot: false })).toBe(false);
+    });
+
+    it('derives one total watchdog from the ordered steps', () => {
+        expect(resolutionWatchdogMs(3)).toBe(2320);
+        expect(resolutionWatchdogMs(6)).toBe(4390);
+    });
+
+    it('moves the viewers resolved sale property from the frozen hand to the slot', () => {
+        const state = {
+            phase: PHASES.SELLING,
+            players: [
+                { id: 'mira', properties: [3, 18], playedProperty: null },
+                { id: 'jon', propertyCount: 2, hasPlayedProperty: false },
+            ],
+        };
+        const resolution = {
+            kind: RESOLUTION_KINDS.SALE,
+            awards: [
+                { playerId: 'mira', property: 18, check: 10 },
+                { playerId: 'jon', property: 30, check: 15 },
+            ],
+        };
+
+        const frozen = buildResolutionSnapshot(state, resolution, 'mira');
+
+        expect(frozen.players[0]).toMatchObject({ properties: [3], playedProperty: 18 });
+        expect(frozen.players[1]).toBe(state.players[1]);
+        expect(state.players[0]).toMatchObject({ properties: [3, 18], playedProperty: null });
+        expect(buildResolutionSnapshot(state, { ...resolution, kind: RESOLUTION_KINDS.PROPERTY_AWARDS }, 'mira')).toBe(state);
+    });
+
     it('keeps property awards in record order and skips missing endpoints', () => {
         expect(buildResolutionSteps({
             id: 7,

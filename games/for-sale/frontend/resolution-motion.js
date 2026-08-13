@@ -1,5 +1,48 @@
 import { RESOLUTION_KINDS } from '../shared/constants.js';
 
+export const RESOLUTION_FLIGHT_MS = 600;
+export const RESOLUTION_STEP_GAP_MS = 90;
+export const RESOLUTION_WATCHDOG_BUFFER_MS = 250;
+
+export function shouldPresentResolution({
+    previousId,
+    nextId,
+    hasSnapshot,
+    hidden,
+    reducedMotion,
+    active,
+}) {
+    return Number.isSafeInteger(previousId)
+        && Number.isSafeInteger(nextId)
+        && nextId === previousId + 1
+        && hasSnapshot
+        && !hidden
+        && !reducedMotion
+        && !active;
+}
+
+export function resolutionWatchdogMs(stepCount) {
+    return stepCount * (RESOLUTION_FLIGHT_MS + RESOLUTION_STEP_GAP_MS)
+        + RESOLUTION_WATCHDOG_BUFFER_MS;
+}
+
+export function buildResolutionSnapshot(gameState, resolution, viewerId) {
+    if (resolution?.kind !== RESOLUTION_KINDS.SALE) return gameState;
+    const award = resolution.awards?.find(item => item.playerId === viewerId);
+    if (!award) return gameState;
+
+    return {
+        ...gameState,
+        players: gameState.players.map(player => player.id === viewerId
+            ? {
+                ...player,
+                properties: (player.properties ?? []).filter(value => value !== award.property),
+                playedProperty: award.property,
+            }
+            : player),
+    };
+}
+
 export function buildResolutionSteps(resolution, anchors) {
     if (!resolution?.awards?.length) return [];
     const awards = resolution.kind === RESOLUTION_KINDS.SALE

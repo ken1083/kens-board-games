@@ -10,7 +10,14 @@ import { GameHub } from '../../../platform/web/src/components/game/GameHub';
 import { GameErrorBanner } from '../../../platform/web/src/components/game/GameErrorBanner';
 import { ACTIONS, PHASES, RESOLUTION_KINDS } from '../shared/constants.js';
 import { formatMoney, getBidLimits, getPropertyTier, withRanks } from './model.js';
-import { buildResolutionSteps } from './resolution-motion.js';
+import {
+    buildResolutionSnapshot,
+    buildResolutionSteps,
+    RESOLUTION_FLIGHT_MS,
+    RESOLUTION_STEP_GAP_MS,
+    resolutionWatchdogMs,
+    shouldPresentResolution,
+} from './resolution-motion.js';
 import { ResolutionFlyLayer } from './ResolutionFlyLayer.jsx';
 import lowPropertyArt from './assets/property-low.png';
 import midPropertyArt from './assets/property-mid.png';
@@ -350,12 +357,8 @@ export default function ForSaleBoard({
     const [flyer, setFlyer] = useState(null);
     const [salePlayback, setSalePlayback] = useState(null);
     const [activeSalePlayerId, setActiveSalePlayerId] = useState(null);
-    const seenResolutionIdRef = useRef(null);
-    const hasObservedResolutionRef = useRef(false);
-    const priorOfferAnchorsRef = useRef({ propertyByValue: new Map(), checkByIndex: [] });
     const resolutionTimerIdsRef = useRef([]);
     const resolutionPlaybackTokenRef = useRef(0);
-    const deferRankingsRef = useRef(false);
 
     const { gameState, errorMsg, chatLog, chatContainerRef, sendChat } = useGameState({
         roomId,
@@ -365,22 +368,46 @@ export default function ForSaleBoard({
         onBackToRoom,
     });
 
-    const me = gameState?.players?.find(player => player.id === meId) ?? null;
-    const bidLimits = getBidLimits(gameState, me);
+    const latestGameStateRef = useRef(gameState);
+    latestGameStateRef.current = gameState;
+    const [presentedGameState, setPresentedGameState] = useState(gameState);
+    const presentedGameStateRef = useRef(gameState);
+    const presentedResolutionIdRef = useRef(gameState?.resolutionId ?? null);
+    const activeResolutionIdRef = useRef(null);
+    const presentationActiveRef = useRef(false);
+    const [presentationActive, setPresentationActive] = useState(false);
+    const displayGameState = presentedGameState ?? gameState;
+
+    const me = displayGameState?.players?.find(player => player.id === meId) ?? null;
+    const bidLimits = getBidLimits(displayGameState, me);
     const [bidAmount, setBidAmount] = useState(bidLimits.min);
-    const isGameOver = gameState?.phase === PHASES.GAME_OVER;
+    const isGameOver = displayGameState?.phase === PHASES.GAME_OVER;
     const [rankingsOpen, setRankingsOpen] = useState(isGameOver);
 
-    const clearResolutionPlayback = useCallback((closeRankings = false) => {
+    const clearResolutionPlayback = useCallback(() => {
         resolutionPlaybackTokenRef.current += 1;
         resolutionTimerIdsRef.current.forEach(clearTimeout);
         resolutionTimerIdsRef.current = [];
         setFlyer(null);
         setSalePlayback(null);
         setActiveSalePlayerId(null);
-        deferRankingsRef.current = false;
-        if (closeRankings) setRankingsOpen(false);
     }, []);
+
+    const presentGameState = useCallback(nextGameState => {
+        presentedGameStateRef.current = nextGameState;
+        presentedResolutionIdRef.current = nextGameState?.resolutionId ?? null;
+        setPresentedGameState(nextGameState);
+    }, []);
+
+    const releaseResolutionPresentation = useCallback(expectedToken => {
+        if (expectedToken !== undefined
+            && expectedToken !== resolutionPlaybackTokenRef.current) return;
+        clearResolutionPlayback();
+        activeResolutionIdRef.current = null;
+        presentationActiveRef.current = false;
+        setPresentationActive(false);
+        presentGameState(latestGameStateRef.current);
+    }, [clearResolutionPlayback, presentGameState]);
 
     const scheduleResolutionTimer = useCallback((callback, delay, token) => {
         const timerId = setTimeout(() => {
@@ -420,20 +447,43 @@ export default function ForSaleBoard({
     }, [bidLimits.min]);
 
     useEffect(() => {
-        if (gameState?.phase !== PHASES.SELLING
+        if (displayGameState?.phase !== PHASES.SELLING
             || (selectedProperty !== null && !me?.properties?.includes(selectedProperty))) {
             setSelectedProperty(null);
         }
-    }, [gameState?.phase, me?.properties, selectedProperty]);
+    }, [displayGameState?.phase, me?.properties, selectedProperty]);
 
     useEffect(() => {
-        if (isGameOver && !deferRankingsRef.current) setRankingsOpen(true);
+        setRankingsOpen(isGameOver);
     }, [isGameOver]);
 
     useEffect(() => clearResolutionPlayback, [clearResolutionPlayback]);
 
     useLayoutEffect(() => {
-        if (typeof document === 'undefined') return;
+        if (!gameState || typeof document === 'undefined') return;
+
+        const nextId = gameState.resolutionId ?? 0;
+        const previousId = presentedResolutionIdRef.current;
+        const activeId = activeResolutionIdRef.current;
+
+        if (presentationActiveRef.current) {
+            if (nextId === activeId || nextId === activeId + 1) return;
+            releaseResolutionPresentation();
+            return;
+        }
+
+        const reducedMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
+        if (!shouldPresentResolution({
+            previousId,
+            nextId,
+            hasSnapshot: Boolean(presentedGameStateRef.current),
+            hidden: document.hidden,
+            reducedMotion,
+            active: false,
+        })) {
+            releaseResolutionPresentation();
+            return;
+        }
 
         const propertyByValue = new Map(
             [...document.querySelectorAll('[id^="fs-offer-property-"]')]
@@ -443,55 +493,31 @@ export default function ForSaleBoard({
         const checkByIndex = [...document.querySelectorAll('[id^="fs-offer-check-"]')]
             .map(centerOf)
             .filter(Boolean);
-        const currentOfferAnchors = { propertyByValue, checkByIndex };
-        const resolution = gameState?.lastResolution;
-        const resolutionId = resolution?.id;
-
-        if (!hasObservedResolutionRef.current) {
-            hasObservedResolutionRef.current = true;
-            seenResolutionIdRef.current = resolutionId ?? null;
-            priorOfferAnchorsRef.current = currentOfferAnchors;
-            return;
-        }
-        if (resolutionId == null) {
-            if ((gameState?.resolutionId ?? 0) < (seenResolutionIdRef.current ?? 0)) {
-                clearResolutionPlayback(true);
-                seenResolutionIdRef.current = null;
-            }
-            priorOfferAnchorsRef.current = currentOfferAnchors;
-            return;
-        }
-        if (resolutionId < (seenResolutionIdRef.current ?? resolutionId)) {
-            clearResolutionPlayback(true);
-            seenResolutionIdRef.current = resolutionId;
-            priorOfferAnchorsRef.current = currentOfferAnchors;
-            return;
-        }
-        if (resolutionId <= seenResolutionIdRef.current) {
-            priorOfferAnchorsRef.current = currentOfferAnchors;
-            return;
-        }
-
-        const priorOfferAnchors = priorOfferAnchorsRef.current;
-        seenResolutionIdRef.current = resolutionId;
-        priorOfferAnchorsRef.current = currentOfferAnchors;
-        clearResolutionPlayback();
-
-        if (document.hidden || window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return;
-
         const playerById = new Map(
-            (gameState.players ?? [])
+            (presentedGameStateRef.current?.players ?? [])
                 .map(player => [player.id, centerOf(document.getElementById(`fs-player-${player.id}`))])
                 .filter(([, point]) => point),
         );
-        const steps = buildResolutionSteps(resolution, { ...priorOfferAnchors, playerById });
-        if (!steps.length) return;
+        const resolution = gameState.lastResolution;
+        const steps = buildResolutionSteps(resolution, { propertyByValue, checkByIndex, playerById });
+        if (!steps.length) {
+            releaseResolutionPresentation();
+            return;
+        }
 
+        clearResolutionPlayback();
         const token = resolutionPlaybackTokenRef.current;
         const isSale = resolution.kind === RESOLUTION_KINDS.SALE;
+        activeResolutionIdRef.current = nextId;
+        presentationActiveRef.current = true;
+        setPresentationActive(true);
+        presentGameState(buildResolutionSnapshot(
+            presentedGameStateRef.current,
+            resolution,
+            meId,
+        ));
         if (isSale) {
             setSalePlayback([...resolution.awards].sort((a, b) => a.property - b.property));
-            deferRankingsRef.current = isGameOver;
         }
 
         const playStep = index => {
@@ -506,18 +532,36 @@ export default function ForSaleBoard({
                         playStep(index + 1);
                         return;
                     }
-                    setSalePlayback(null);
-                    setActiveSalePlayerId(null);
-                    if (isSale && isGameOver) {
-                        deferRankingsRef.current = false;
-                        setRankingsOpen(true);
-                    }
-                }, 90, token);
-            }, 450, token);
+                    releaseResolutionPresentation(token);
+                }, RESOLUTION_STEP_GAP_MS, token);
+            }, RESOLUTION_FLIGHT_MS, token);
         };
 
         playStep(0);
-    }, [clearResolutionPlayback, gameState, isGameOver, scheduleResolutionTimer]);
+        scheduleResolutionTimer(
+            () => releaseResolutionPresentation(token),
+            resolutionWatchdogMs(steps.length),
+            token,
+        );
+    }, [
+        clearResolutionPlayback,
+        gameState,
+        meId,
+        presentGameState,
+        releaseResolutionPresentation,
+        scheduleResolutionTimer,
+    ]);
+
+    useEffect(() => {
+        if (typeof document === 'undefined') return undefined;
+        const releaseWhenHidden = () => {
+            if (document.hidden && presentationActiveRef.current) {
+                releaseResolutionPresentation();
+            }
+        };
+        document.addEventListener('visibilitychange', releaseWhenHidden);
+        return () => document.removeEventListener('visibilitychange', releaseWhenHidden);
+    }, [releaseResolutionPresentation]);
 
     useEffect(() => {
         if (!rankingsOpen) return undefined;
@@ -531,7 +575,7 @@ export default function ForSaleBoard({
         return () => window.removeEventListener('keydown', closeOnEscape);
     }, [rankingsOpen]);
 
-    if (!gameState || !me) {
+    if (!displayGameState || !me) {
         return (
             <div className="fs-loading" aria-live="polite">
                 <div className="fs-loading-card" />
@@ -540,16 +584,16 @@ export default function ForSaleBoard({
         );
     }
 
-    const currentPlayer = gameState.players[gameState.currentPlayerIndex];
-    const isMyTurn = gameState.phase === PHASES.BUYING && currentPlayer?.id === meId;
+    const currentPlayer = displayGameState.players[displayGameState.currentPlayerIndex];
+    const isMyTurn = displayGameState.phase === PHASES.BUYING && currentPlayer?.id === meId;
     const submittedProperty = me.playedProperty ?? null;
     const checkTotal = (me.checks ?? []).reduce((sum, value) => sum + value, 0);
-    const offerHeading = gameState.phase === PHASES.BUYING
+    const offerHeading = displayGameState.phase === PHASES.BUYING
         ? isMyTurn ? 'Your turn to bid' : `${currentPlayer?.name ?? 'Player'} is bidding`
         : 'Choose a property in secret';
 
     const sendAction = (type, payload = {}) => {
-        if (pendingRef.current) return;
+        if (pendingRef.current || presentationActiveRef.current) return;
         if (!previewMode) setActionPending(true);
         socket.emit(CLIENT_EVENTS.GAME_ACTION, { type, payload });
     };
@@ -575,15 +619,19 @@ export default function ForSaleBoard({
 
                 <main className="fs-table">
                     <div className="fs-table-inner">
-                        <PlayerStrip players={gameState.players} meId={meId} gameState={gameState} />
+                        <PlayerStrip
+                            players={displayGameState.players}
+                            meId={meId}
+                            gameState={displayGameState}
+                        />
 
-                        {gameState.phase !== PHASES.GAME_OVER && (
-                            <OfferArea gameState={gameState} heading={offerHeading} />
+                        {displayGameState.phase !== PHASES.GAME_OVER && (
+                            <OfferArea gameState={displayGameState} heading={offerHeading} />
                         )}
 
-                        {(gameState.phase === PHASES.SELLING || salePlayback) && (
+                        {(displayGameState.phase === PHASES.SELLING || salePlayback) && (
                             <SellingPlayStrip
-                                players={gameState.players}
+                                players={displayGameState.players}
                                 meId={meId}
                                 resolutionAwards={salePlayback}
                                 activePlayerId={activeSalePlayerId}
@@ -600,12 +648,6 @@ export default function ForSaleBoard({
                                     <strong className="fs-hand-value fs-hand-checks">{formatMoney(checkTotal)}</strong>
                                     <span className="fs-hand-checks">checks</span>
                                 </div>
-                                {submittedProperty !== null && (
-                                    <div className="fs-submitted-card">
-                                        <span>Submitted</span>
-                                        <PropertyCard value={submittedProperty} />
-                                    </div>
-                                )}
                             </div>
                             <div className="fs-hand">
                                 {(me.properties ?? []).map(property => (
@@ -613,13 +655,16 @@ export default function ForSaleBoard({
                                         key={property}
                                         value={property}
                                         selected={selectedProperty === property}
-                                        disabled={gameState.phase !== PHASES.SELLING || pending || submittedProperty !== null}
-                                        onClick={gameState.phase === PHASES.SELLING
+                                        disabled={displayGameState.phase !== PHASES.SELLING
+                                            || pending
+                                            || presentationActive
+                                            || submittedProperty !== null}
+                                        onClick={displayGameState.phase === PHASES.SELLING
                                             ? () => setSelectedProperty(property)
                                             : undefined}
                                     />
                                 ))}
-                                {gameState.phase === PHASES.SELLING && (me.checks ?? []).map((check, index) => (
+                                {displayGameState.phase === PHASES.SELLING && (me.checks ?? []).map((check, index) => (
                                     <CheckCard key={`${check}-${index}`} value={check} />
                                 ))}
                                 {(me.properties?.length ?? 0) === 0 && submittedProperty === null && (
@@ -629,11 +674,11 @@ export default function ForSaleBoard({
 
                             <div className="fs-controls">
                                 <div className="fs-play-heading">Your play</div>
-                                {gameState.phase === PHASES.BUYING && (
+                                {displayGameState.phase === PHASES.BUYING && (
                                     <BuyingControls
                                         bidAmount={bidAmount}
                                         limits={bidLimits}
-                                        disabled={pending || !isMyTurn}
+                                        disabled={pending || presentationActive || !isMyTurn}
                                         pending={pending}
                                         waitingFor={isMyTurn ? null : currentPlayer?.name ?? 'the current bidder'}
                                         onChange={setBidAmount}
@@ -641,16 +686,16 @@ export default function ForSaleBoard({
                                         onPass={() => sendAction(ACTIONS.PASS)}
                                     />
                                 )}
-                                {gameState.phase === PHASES.SELLING && (
+                                {displayGameState.phase === PHASES.SELLING && (
                                     <SellingControls
                                         selectedProperty={selectedProperty}
-                                        disabled={pending}
+                                        disabled={pending || presentationActive}
                                         pending={pending}
                                         submitted={submittedProperty}
                                         onPlay={() => sendAction(ACTIONS.PLAY_PROPERTY, { property: selectedProperty })}
                                     />
                                 )}
-                                {gameState.phase === PHASES.GAME_OVER && (
+                                {displayGameState.phase === PHASES.GAME_OVER && (
                                     <button
                                         ref={reopenRankingsRef}
                                         type="button"
@@ -684,8 +729,8 @@ export default function ForSaleBoard({
 
             {rankingsOpen && (
                 <RankingModal
-                    finalScores={gameState.finalScores ?? []}
-                    winnerIds={gameState.winnerIds ?? []}
+                    finalScores={displayGameState.finalScores ?? []}
+                    winnerIds={displayGameState.winnerIds ?? []}
                     onClose={closeRankings}
                 />
             )}

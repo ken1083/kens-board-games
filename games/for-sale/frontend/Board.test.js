@@ -88,8 +88,12 @@ it('keeps property artwork contained and the value footer readable at hand size'
     expect(propertyCardStyles).toContain('white-space: nowrap;');
 });
 
-it('styles played property slots with the approved card shape and scrolls long names', () => {
-    expect(propertyCardStyles).toMatch(/\.fs-played-slot\s*\{[^}]*border-radius: 16px;[^}]*background: var\(--fs-wood-dark\);/s);
+it('preserves custom played slots and scrolls long names', () => {
+    const slotRule = propertyCardStyles.match(/\.fs-played-slot\s*\{([^}]*)\}/)?.[1] ?? '';
+    expect(slotRule).not.toContain('border:');
+    expect(slotRule).toContain('border-radius: 16px;');
+    expect(slotRule).toContain('background: var(--fs-wood-dark);');
+    expect(slotRule).toContain('box-shadow:');
     expect(propertyCardStyles).toMatch(/\.fs-player-name,\s*\.fs-played-player\s*\{[^}]*overflow-x: auto;[^}]*text-align: center;/s);
     expect(propertyCardStyles).toMatch(/\.fs-played-player\s*\{[^}]*color: var\(--fs-player-name\);/s);
     expect(propertyCardStyles).not.toMatch(/\.fs-offer,\s*\.fs-played,\s*\.fs-dock\s*\{/s);
@@ -373,6 +377,9 @@ it('renders the selling played strip with redaction-safe labels and stable ids',
     expect(html).toContain('aria-label="Ken played Property 18"');
     expect(html).toContain('aria-label="Mira submitted a hidden property"');
     expect(html).toContain('aria-label="Jon has not submitted a property"');
+    expect(html).not.toContain('class="fs-submitted-card"');
+    expect(html.match(/aria-label="Property 18"/g)).toHaveLength(1);
+    expect(html).toContain('Property 18 submitted');
     expect(html).toContain('id="fs-player-p1"');
     expect(html).toContain('id="fs-offer-check-0"');
     expect(html).toContain('id="fs-offer-check-1"');
