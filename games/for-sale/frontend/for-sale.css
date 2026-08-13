@@ -361,7 +361,7 @@
 .fs-played-slot {
     width: min(100%, 84px);
     aspect-ratio: 5 / 7;
-    padding: 2px;
+    padding: 1px;
     display: grid;
     place-items: center;
     border-radius: 16px;
@@ -376,7 +376,7 @@
 }
 
 .fs-played-holder.is-resolving .fs-property {
-    transform: scale(1.12);
+    transform: scale(1.25);
 }
 
 .fs-hand {
@@ -511,6 +511,10 @@
     background: transparent;
 }
 
+.fs-check.is-flight-source {
+    visibility: hidden;
+}
+
 .fs-check-art {
     position: absolute;
     inset: 0;
@@ -534,8 +538,7 @@
     letter-spacing: -0.075em;
     line-height: 0.82;
     text-align: center;
-    text-shadow:
-        0 1px 0 rgb(255 250 240 / 0.92),
+    text-shadow: 0 1px 0 rgb(255 250 240 / 0.92),
         1px 0 0 rgb(255 250 240 / 0.55),
         -1px 0 0 rgb(255 250 240 / 0.55);
     transform: translate(-50%, -50%);
