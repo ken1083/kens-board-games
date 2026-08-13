@@ -88,6 +88,15 @@ it('keeps property artwork contained and the value footer readable at hand size'
     expect(propertyCardStyles).toContain('white-space: nowrap;');
 });
 
+it('styles played property borders on slots only and scrolls long names', () => {
+    expect(propertyCardStyles).toMatch(/\.fs-played-slot\s*\{[^}]*border: 1px dashed var\(--fs-line\);/s);
+    expect(propertyCardStyles).toMatch(/\.fs-player-name,\s*\.fs-played-player\s*\{[^}]*overflow-x: auto;[^}]*text-align: center;/s);
+
+    const holderRule = propertyCardStyles.match(/\.fs-played-holder\s*\{([^}]*)\}/)?.[1] ?? '';
+    expect(holderRule).not.toContain('border:');
+    expect(holderRule).not.toContain('background:');
+});
+
 it('uses smaller value type for Property cards in hand', () => {
     expect(propertyCardStyles).toMatch(/\.fs-hand\s*>\s*\.fs-property\s+\.fs-property-value/);
     expect(propertyCardStyles).toContain('font-size: clamp(0.78rem, 1.5vw, 1.05rem);');
@@ -353,6 +362,9 @@ it('renders the selling played strip with redaction-safe labels and stable ids',
     expect(html).toContain('id="fs-offer-check-1"');
     expect(html).toContain('id="fs-offer-check-2"');
     expect(html).not.toContain('Property 24');
+    expect(html).not.toContain('class="fs-played-heading"');
+    expect(html).not.toContain('>Waiting<');
+    expect(html).toContain('class="fs-played-slot"></div>');
 
     const offerIndex = html.indexOf('id="fs-offer-check-0"');
     const stripIndex = html.indexOf('aria-label="Properties played"');

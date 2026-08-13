@@ -165,7 +165,6 @@ export function SellingPlayStrip({ players, meId, resolutionAwards = null, activ
 
     return (
         <section className="fs-played" aria-label="Properties played">
-            <div className="fs-played-heading">Properties played</div>
             <div className="fs-played-holders">
                 {players.map(player => {
                     const property = resolved.get(player.id) ?? (player.id === meId ? player.playedProperty : null);
@@ -184,9 +183,11 @@ export function SellingPlayStrip({ players, meId, resolutionAwards = null, activ
                             aria-label={holderLabel}
                         >
                             <span className="fs-played-player">{player.name}</span>
-                            {property !== null ? <PropertyCard value={property} />
-                                : submitted ? <PropertyCard hidden />
-                                    : <span className="fs-played-empty">Waiting</span>}
+                            <div className="fs-played-slot">
+                                {property !== null ? <PropertyCard value={property} />
+                                    : submitted ? <PropertyCard hidden />
+                                        : null}
+                            </div>
                         </article>
                     );
                 })}
