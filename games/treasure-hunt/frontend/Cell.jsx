@@ -71,7 +71,9 @@ export default function Cell({
     onClick,
 
     // 允许该格子显示为目标的拥有者ID
-    visibleTargetId
+    visibleTargetId,
+    setupTargetPos,
+    setupTargetColor
 }) {
     // ═══════════════════════════════════════════════════════════════════════════════
     // 根据格子content确定样式和显示内容
@@ -148,6 +150,7 @@ export default function Cell({
 
     // Check if this cell is currently the one pre-selected by the player
     const isTempSelected = myTempSelection && myTempSelection.r === r && myTempSelection.c === c;
+    const isSetupTarget = setupTargetPos && setupTargetPos.r === r && setupTargetPos.c === c;
 
     // 检测是否为最新放置的障碍
     const isLatestBlock = gameState.latestBlock
@@ -206,11 +209,11 @@ export default function Cell({
 
             {/* 宝藏标记（多个彩色点，防止重叠） */}
             {
-                visibleTreasures.length > 0 && (
+                (visibleTreasures.length > 0 || isSetupTarget) && (
                     <div
                         className="absolute top-0.5 right-0.5 w-1.5 h-1.5 sm:top-1 sm:right-1 sm:w-2.5 sm:h-2.5 z-10 rounded-full border-[1.5px] sm:border-2 border-white shadow-[0_0_8px_rgba(0,0,0,0.5)]"
-                        style={{ backgroundColor: visibleTreasures[0].color }}
-                        title={`${visibleTreasures[0].name}的藏宝点`}
+                        style={{ backgroundColor: visibleTreasures[0]?.color || setupTargetColor }}
+                        title={visibleTreasures[0] ? `${visibleTreasures[0].name}的藏宝点` : '预选藏宝点'}
                     ></div>
                 )
             }

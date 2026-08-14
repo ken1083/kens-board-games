@@ -5,6 +5,10 @@ export function GridBoard({ gameState, playerId, isSetupPhase, isMyTurn, inGameS
     const myIdx = gameState.players.findIndex(p => p.id === playerId);
     const playerIConfigured = myIdx !== -1 ? gameState.players[(myIdx + 1) % gameState.players.length] : null;
     const visibleTargetId = playerIConfigured?.id;
+    const setupCount = gameState.playerConfigCount?.[playerId] ?? 0;
+    const setupTargetPos = setupCount === 0
+        ? (gameState.setupTempSelection?.[playerId] || null)
+        : (playerIConfigured?.targetPos || null);
 
     return (
         <div className="th-board w-full max-w-[540px] aspect-square flex justify-center shrink-0 relative z-0 mt-2">
@@ -22,6 +26,8 @@ export function GridBoard({ gameState, playerId, isSetupPhase, isMyTurn, inGameS
                             isGameOver={!!gameState.winner}
                             myTempSelection={isSetupPhase ? (gameState.setupTempSelection && gameState.setupTempSelection[playerId]) : inGameSelection}
                             visibleTargetId={visibleTargetId}
+                            setupTargetPos={isSetupPhase ? setupTargetPos : null}
+                            setupTargetColor={playerIConfigured?.color}
                             onClick={onCellClick}
                         />
                     ))

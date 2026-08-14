@@ -304,6 +304,24 @@ test('setup temporary selection uses the deep brown treatment without a gold rin
     expect(tree.props.className).not.toContain('hover:shadow-[inset_0_0_0_1px_#8f6b43]');
 });
 
+test('setup target preview shows the configured player dot before the game starts', () => {
+    const tree = Cell({
+        r: 1,
+        c: 3,
+        value: 'C',
+        gameState: { phase: 'SETUP_POSITIONS', players: [] },
+        isSetupPhase: true,
+        isMyTurn: false,
+        isGameOver: false,
+        setupTargetPos: { r: 1, c: 3 },
+        setupTargetColor: '#2563eb',
+    });
+
+    const marker = findAll(tree, node => node.type === 'div' && node.props.className?.includes('top-0.5'))[0];
+    expect(marker).toBeDefined();
+    expect(marker.props.style.backgroundColor).toBe('#2563eb');
+});
+
 test('play temporary selection uses the deep brown treatment without a gold ring', () => {
     const tree = Cell({
         r: 4,
