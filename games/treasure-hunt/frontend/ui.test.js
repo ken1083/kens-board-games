@@ -85,7 +85,7 @@ test('compact play intel keeps redacted targets hidden and coordinates unchanged
     const text = textContent(tree);
     expect(text).toContain('[2,4]');
     expect(text).toContain('[6,7]');
-    expect(text).toContain('???');
+    expect(text).toContain('终点：?');
 });
 
 test('compact three-player intel keeps every maximum-length player name on one scrollable line', () => {
@@ -134,6 +134,24 @@ test('compact Intel uses a clean parent and a 2x2 setup details grid', () => {
     const details = findAll(tree, node => node.props?.className?.includes('th-player-details'))[0];
     expect(details.props.className).toContain('grid-cols-2');
     expect(textContent(details)).toContain('配置：1/2');
+});
+
+test('compact Intel keeps the card-free shape and uses a single-character hidden target', () => {
+    const tree = PlayerIntel({
+        gameState: {
+            players: [{ id: 'A', name: 'Atlas', color: '#2563eb', startName: 'F', currentPos: { r: 2, c: 4 }, targetName: '???' }],
+            turnIndex: 0,
+        },
+        playerId: 'A',
+        isSetupPhase: false,
+        compact: true,
+    });
+
+    const player = findAll(tree, node => node.props?.className?.includes('th-intel-player'))[0];
+    expect(player.props.className).not.toContain('border');
+    expect(player.props.className).not.toContain('bg-');
+    expect(textContent(tree)).toContain('终点：?');
+    expect(textContent(tree)).not.toContain('终点：???');
 });
 
 test('full setup intel keeps every maximum-length player name on one scrollable line', () => {

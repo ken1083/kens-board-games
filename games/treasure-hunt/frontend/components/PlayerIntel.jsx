@@ -12,15 +12,17 @@ function CompactPlayerIntel({ gameState, playerId, isSetupPhase, configuredPlaye
                     const isCurrent = gameState.turnIndex === index;
                     const canSeeTarget = index === configuredPlayerIndex || Boolean(gameState.winner);
                     const currentPosition = player.currentPos ? `[${player.currentPos.r},${player.currentPos.c}]` : '?';
-                    const targetName = canSeeTarget ? player.targetName : '???';
+                    const targetName = canSeeTarget && player.targetName && player.targetName !== '???'
+                        ? player.targetName
+                        : '?';
 
                     return (
-                        <article key={player.id} data-current-turn={isCurrent || undefined} className="th-intel-player min-w-0 rounded-xl border border-[#d7c9b4] bg-white/70 p-2 text-center">
-                            <div className="th-player-ring mx-auto flex h-9 w-9 items-center justify-center rounded-full border-2 bg-white text-sm font-black text-[#5D4037]" style={{ borderColor: player.color }} aria-label={`${player.name} 的玩家颜色`}>
+                        <article key={player.id} data-current-turn={isCurrent || undefined} className="th-intel-player min-w-0 px-1 text-center">
+                            <div className="th-player-ring mx-auto flex h-8 w-8 items-center justify-center rounded-full border-2 bg-white text-sm font-black text-[#5D4037]" style={{ borderColor: player.color }} aria-label={`${player.name} 的玩家颜色`}>
                                 {player.name?.slice(0, 1) || '?'}
                             </div>
-                            <strong className="th-player-name mt-1 block text-sm leading-tight text-neutral-800">{player.name}</strong>
-                            <div className="th-player-details mt-1 grid grid-cols-2 gap-x-2 gap-y-1 text-left text-[11px] font-semibold leading-tight text-neutral-600">
+                            <strong className="th-player-name mt-1 block text-xs leading-tight text-neutral-800">{player.name}</strong>
+                            <div className="th-player-details mt-1 grid grid-cols-2 gap-x-1 gap-y-0.5 text-left text-[10px] font-semibold leading-tight text-neutral-600">
                                 <span>起点：{player.startName || '?'}</span>
                                 <span>终点：{targetName || '???'}</span>
                                 <span>当前：{currentPosition}</span>
