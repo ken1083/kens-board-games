@@ -1,6 +1,6 @@
 import { cn } from '@utils/utils';
 
-function CompactPlayerIntel({ gameState, playerId, isSetupPhase, configuredPlayerIndex }) {
+function CompactPlayerIntel({ gameState, playerId, isSetupPhase, configuredPlayerIndex, initialRoomData }) {
     return (
         <section className="th-player-intel" aria-label="玩家信息">
             <div className={cn(
@@ -15,19 +15,23 @@ function CompactPlayerIntel({ gameState, playerId, isSetupPhase, configuredPlaye
                     const targetName = canSeeTarget && player.targetName && player.targetName !== '???' && player.targetName !== '?'
                         ? player.targetName
                         : '?';
+                    const isYou = player.id === playerId;
+                    const isHost = player.id === initialRoomData?.hostId;
 
                     return (
                         <article key={player.id} data-current-turn={isCurrent || undefined} className="th-intel-player min-w-0 px-1 text-center">
-                            <div className="th-player-ring mx-auto flex h-8 w-8 items-center justify-center rounded-full border-2 bg-white text-sm font-black text-[#5D4037]" style={{ borderColor: player.color }} aria-label={`${player.name} 的玩家颜色`}>
+                            <div className="th-player-ring relative mx-auto flex h-8 w-8 items-center justify-center rounded-full border-2 text-sm font-black text-[#5D4037]" style={{ borderColor: player.color, backgroundColor: `${player.color}22` }} aria-label={`${player.name} 的玩家颜色`}>
                                 {player.name?.slice(0, 1) || '?'}
+                                {isYou && <span className="th-ring-badge th-ring-badge-you absolute -left-2.5 -top-1 rounded border border-blue-200 bg-blue-100 px-0.5 text-[7px] font-black leading-3 text-blue-600">YOU</span>}
+                                {isHost && <span className="th-ring-badge th-ring-badge-host absolute -bottom-1 -left-2.5 rounded border border-amber-200 bg-amber-100 px-0.5 text-[7px] font-black leading-3 text-amber-700">HOST</span>}
                             </div>
                             <strong className="th-player-name mt-1 block text-xs leading-tight text-neutral-800">{player.name}</strong>
                             {isSetupPhase ? (
-                                <div className="th-player-details mt-1 flex justify-center text-center text-[10px] font-semibold leading-tight text-neutral-600">
+                                <div className="th-player-details mx-auto mt-1 w-full max-w-[6.5rem] flex justify-center text-center text-[10px] font-semibold leading-tight text-neutral-600">
                                     <span>配置：{count}/2</span>
                                 </div>
                             ) : (
-                                <div className="th-player-details mt-1 grid grid-cols-2 gap-x-1 gap-y-0.5 text-[10px] font-semibold leading-tight">
+                                <div className="th-player-details mx-auto mt-1 w-full max-w-[6.5rem] grid grid-cols-2 gap-x-1 gap-y-0.5 text-[10px] font-semibold leading-tight">
                                     <span className="justify-self-start text-stone-500 font-black">起点：{player.startName || '?'}</span>
                                     <span className="justify-self-end text-orange-900 font-black">终点：{targetName || '?'}</span>
                                     <span className="col-span-2 justify-self-start text-orange-500 font-black">当前：{currentPosition}</span>
@@ -47,7 +51,7 @@ export function PlayerIntel({ gameState, playerId, isSetupPhase, initialRoomData
         ? -1
         : (viewerIndex + 1) % gameState.players.length;
 
-    if (compact) return CompactPlayerIntel({ gameState, playerId, isSetupPhase, configuredPlayerIndex });
+    if (compact) return CompactPlayerIntel({ gameState, playerId, isSetupPhase, configuredPlayerIndex, initialRoomData });
 
     if (isSetupPhase) {
         return (

@@ -131,10 +131,27 @@ test('compact Intel uses a clean parent and a 2x2 setup details grid', () => {
     const ring = findAll(tree, node => node.props?.className?.includes('th-player-ring'))[0];
     expect(ring.props.className).toContain('text-[#5D4037]');
     expect(ring.props.style.borderColor).toBe('#2563eb');
+    expect(ring.props.style.backgroundColor).toBe('#2563eb22');
     const details = findAll(tree, node => node.props?.className?.includes('th-player-details'))[0];
     expect(details.props.className).toContain('justify-center');
     expect(details.props.className).toContain('text-center');
     expect(textContent(details)).toContain('配置：1/2');
+});
+
+test('compact Intel places YOU and HOST badges on the ring corners', () => {
+    const tree = PlayerIntel({
+        gameState: { players: [{ id: 'A', name: 'Atlas', color: '#2563eb' }], playerConfigCount: { A: 0 } },
+        playerId: 'A',
+        initialRoomData: { hostId: 'A' },
+        isSetupPhase: true,
+        compact: true,
+    });
+
+    const ring = findAll(tree, node => node.props?.className?.includes('th-player-ring'))[0];
+    expect(findAll(ring, node => node.props?.className?.includes('th-ring-badge-you'))).toHaveLength(1);
+    expect(findAll(ring, node => node.props?.className?.includes('th-ring-badge-host'))).toHaveLength(1);
+    expect(textContent(ring)).toContain('YOU');
+    expect(textContent(ring)).toContain('HOST');
 });
 
 test('compact game Intel uses a split destination row and full-width current row', () => {
