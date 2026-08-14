@@ -218,7 +218,7 @@ export default function Cell({
             {/* 玩家棋子（如果此格子有玩家） */}
             {
                 occupants.length > 0 && (
-                    <div className="absolute inset-[8px] sm:inset-[10px] overflow-hidden flex shadow-md ring-2 ring-white/10">
+                    <div className="absolute inset-[8px] sm:inset-[10px] rounded-full overflow-hidden flex shadow-md ring-2 ring-white/10">
                         {occupants.map(occ => (
                             <div
                                 key={occ.id}

@@ -321,7 +321,7 @@ test('play temporary selection uses the deep brown treatment without a gold ring
     expect(tree.props.className).not.toContain('hover:shadow-[inset_0_0_0_1px_#8f6b43]');
 });
 
-test('player tokens use square centers instead of rounded centers', () => {
+test('player tokens keep rounded outer shapes without a center dot', () => {
     const tree = Cell({
         r: 4,
         c: 4,
@@ -338,7 +338,8 @@ test('player tokens use square centers instead of rounded centers', () => {
 
     const token = findAll(tree, node => node.type === 'div' && node.props.className?.includes('inset-[8px]'))[0];
     expect(token).toBeDefined();
-    expect(token.props.className).not.toContain('rounded-full');
+    expect(token.props.className).toContain('rounded-full');
+    expect(findAll(token, node => node.type === 'div' && node.props.className?.includes('bg-white'))).toHaveLength(0);
 });
 
 test('player obstacles reuse the solid permanent-obstacle treatment', () => {
