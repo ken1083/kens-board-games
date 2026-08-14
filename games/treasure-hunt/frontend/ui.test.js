@@ -7,6 +7,7 @@ vi.mock('@utils/utils', () => ({ cn: (...classes) => classes.filter(Boolean).joi
 import { PlayerIntel } from './components/PlayerIntel.jsx';
 import Cell, { isCellSelectable } from './Cell.jsx';
 import { PlayerAction } from './components/PlayerAction.jsx';
+import { THEME } from './theme';
 import { socket } from '@services/socket';
 import { CLIENT_EVENTS } from '@shared/events';
 
@@ -318,6 +319,48 @@ test('play temporary selection uses the deep brown treatment without a gold ring
     expect(tree.props.className).not.toContain('ring-[#e8c070]');
     expect(tree.props.className).not.toContain('hover:border-[#8f6b43]');
     expect(tree.props.className).not.toContain('hover:shadow-[inset_0_0_0_1px_#8f6b43]');
+});
+
+test('player tokens use square centers instead of rounded centers', () => {
+    const tree = Cell({
+        r: 4,
+        c: 4,
+        value: '',
+        gameState: {
+            phase: 'MOVE',
+            turnIndex: 0,
+            players: [{ id: 'A', name: 'Atlas', color: '#2563eb', currentPos: { r: 4, c: 4 } }],
+        },
+        isSetupPhase: false,
+        isMyTurn: true,
+        isGameOver: false,
+    });
+
+    const token = findAll(tree, node => node.type === 'div' && node.props.className?.includes('inset-[8px]'))[0];
+    expect(token).toBeDefined();
+    expect(token.props.className).not.toContain('rounded-full');
+});
+
+test('player obstacles reuse the solid permanent-obstacle treatment', () => {
+    expect(THEME.obst).toBe(THEME.perm);
+
+    const tree = Cell({
+        r: 4,
+        c: 4,
+        value: 'x',
+        gameState: {
+            phase: 'MOVE',
+            turnIndex: 0,
+            latestBlock: { r: 4, c: 4, color: '#2563eb' },
+            players: [],
+        },
+        isSetupPhase: false,
+        isMyTurn: false,
+        isGameOver: false,
+    });
+
+    expect(tree.props.className).not.toContain('border-dashed');
+    expect(tree.props.className).toContain('border-[#4E342E]');
 });
 
 test('selected play action names its action and target without a separate cancel control', () => {

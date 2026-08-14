@@ -218,7 +218,7 @@ export default function Cell({
             {/* 玩家棋子（如果此格子有玩家） */}
             {
                 occupants.length > 0 && (
-                    <div className="absolute inset-[8px] sm:inset-[10px] rounded-full overflow-hidden flex shadow-md ring-2 ring-white/10">
+                    <div className="absolute inset-[8px] sm:inset-[10px] overflow-hidden flex shadow-md ring-2 ring-white/10">
                         {occupants.map(occ => (
                             <div
                                 key={occ.id}
@@ -226,8 +226,6 @@ export default function Cell({
                                 style={{ backgroundColor: occ.color }}
                                 title={occ.name}
                             >
-                                {/* 棋子内部给细微的光泽效果或ping标志，为防止重叠，缩小ping点尺寸 */}
-                                <div className="h-1 w-1 rounded-full bg-white opacity-70" />
                             </div>
                         ))}
                     </div>
