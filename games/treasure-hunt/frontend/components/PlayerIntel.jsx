@@ -22,8 +22,8 @@ function CompactPlayerIntel({ gameState, playerId, isSetupPhase, configuredPlaye
                         <article key={player.id} data-current-turn={isCurrent || undefined} className="th-intel-player min-w-0 px-1 text-center">
                             <div className="th-player-ring relative mx-auto flex h-8 w-8 items-center justify-center rounded-full border-2 text-sm font-black text-[#5D4037]" style={{ borderColor: player.color, backgroundColor: `${player.color}22` }} aria-label={`${player.name} 的玩家颜色`}>
                                 {player.name?.slice(0, 1) || '?'}
-                                {isYou && <span className="th-ring-badge th-ring-badge-you absolute -left-2.5 -top-1 rounded border border-blue-200 bg-blue-100 px-0.5 text-[7px] font-black leading-3 text-blue-600">YOU</span>}
-                                {isHost && <span className="th-ring-badge th-ring-badge-host absolute -bottom-1 -left-2.5 rounded border border-amber-200 bg-amber-100 px-0.5 text-[7px] font-black leading-3 text-amber-700">HOST</span>}
+                                {isYou && <span className="th-ring-badge th-ring-badge-you absolute -left-3.5 -bottom-1 rounded border border-blue-200 bg-blue-100 px-0.5 text-[7px] font-black leading-3 text-blue-600">YOU</span>}
+                                {isHost && <span className="th-ring-badge th-ring-badge-host absolute -top-1 left-5 rounded border border-amber-200 bg-amber-100 px-0.5 text-[7px] font-black leading-3 text-amber-700">HOST</span>}
                             </div>
                             <strong className="th-player-name mt-1 block text-xs leading-tight text-neutral-800">{player.name}</strong>
                             {isSetupPhase ? (
