@@ -23,10 +23,12 @@ export function stepsToTreasure(board, start, target) {
     return null;
 }
 
-export function rankPlayers(players = [], board) {
+export function rankPlayers(players = [], board, turnIndex = 0) {
     return players
         .map((player, originalIndex) => ({ ...player, rankSteps: stepsToTreasure(board, player.currentPos, player.targetPos), originalIndex }))
-        .sort((a, b) => (a.rankSteps ?? Infinity) - (b.rankSteps ?? Infinity) || a.originalIndex - b.originalIndex)
+        .sort((a, b) => (a.rankSteps ?? Infinity) - (b.rankSteps ?? Infinity)
+            || ((a.originalIndex - turnIndex + players.length) % players.length)
+            - ((b.originalIndex - turnIndex + players.length) % players.length))
         .map((player, index) => ({ ...player, rank: index + 1 }));
 }
 
@@ -39,7 +41,7 @@ export function WinnerLeaderboard({ gameState, open, onClose, onOpen, modalOnly 
     }, [open, onClose]);
 
     if (!gameState?.winner) return null;
-    const ranking = rankPlayers(gameState.players, gameState.board);
+    const ranking = rankPlayers(gameState.players, gameState.board, gameState.turnIndex);
     const triggerClass = 'min-h-11 whitespace-nowrap rounded-xl border-2 border-emerald-400 bg-emerald-500 px-6 py-2 text-md font-black text-white shadow-sm transition-colors hover:bg-emerald-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-700 focus-visible:ring-offset-2 motion-safe:active:scale-[0.98]';
     const trigger = <button type="button" onClick={onOpen} className={triggerClass}>查看排行榜</button>;
     if (modalOnly && !open) return null;
@@ -54,7 +56,6 @@ export function WinnerLeaderboard({ gameState, open, onClose, onOpen, modalOnly 
                     <button type="button" onClick={onClose} aria-label="关闭排行榜" className="min-h-11 min-w-11 rounded-xl border border-[#b89d72] bg-[#fffaf0] text-xl font-black text-[#5d4037] hover:bg-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#5d4037]">×</button>
                 </div>
                 <div className="max-h-[60vh] overflow-y-auto p-4 sm:p-6"><div className="overflow-hidden rounded-2xl border border-[#e3d7c1] bg-white/70"><table className="w-full text-left text-sm"><thead className="bg-[#f4ebd8] text-xs font-black uppercase tracking-wide text-[#795548]"><tr><th scope="col" className="px-3 py-3 text-center">排名</th><th scope="col" className="px-3 py-3">玩家</th><th scope="col" className="px-3 py-3 text-right">到藏宝点步数</th></tr></thead><tbody>{ranking.map(player => { const isWinner = player.name === gameState.winner; return <tr key={player.id} className={isWinner ? 'bg-[#f7e7bd]/80 font-black' : 'border-t border-[#eee4d2]'}><th scope="row" className="px-3 py-3 text-center text-lg text-[#8f6b43]">{isWinner ? '🏆' : player.rank}</th><td className="max-w-[12rem] px-3 py-3"><span className="inline-flex max-w-full items-center gap-2"><span className="h-3 w-3 shrink-0 rounded-full" style={{ backgroundColor: player.color }} aria-hidden="true" /><span className="max-w-full overflow-x-auto whitespace-nowrap">{player.name}</span></span></td><td className="px-3 py-3 text-right tabular-nums">{player.rankSteps ?? '—'} 步</td></tr>; })}</tbody></table></div></div>
-                <div className="flex justify-end border-t border-[#e3d7c1] px-5 py-4 sm:px-7"><button type="button" onClick={onClose} className={triggerClass}>关闭排行榜</button></div>
             </div>
         </div>
     );

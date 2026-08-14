@@ -464,6 +464,12 @@ test('winner leaderboard ranks players by shortest available path to treasure', 
     ], board);
     expect(ranking.map(player => player.name)).toEqual(['Rook', 'Atlas']);
     expect(ranking[0].rankSteps).toBe(0);
+
+    const tied = rankPlayers([
+        { id: 'A', name: 'Atlas', currentPos: { r: 1, c: 1 }, targetPos: { r: 3, c: 3 } },
+        { id: 'B', name: 'Rook', currentPos: { r: 1, c: 3 }, targetPos: { r: 3, c: 1 } },
+    ], board, 1);
+    expect(tied.map(player => player.name)).toEqual(['Rook', 'Atlas']);
 });
 
 
