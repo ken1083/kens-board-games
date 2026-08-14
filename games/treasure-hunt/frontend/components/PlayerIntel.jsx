@@ -1,56 +1,46 @@
 import { cn } from '@utils/utils';
 
+function CompactPlayerIntel({ gameState, playerId, isSetupPhase, configuredPlayerIndex }) {
+    return (
+        <section className="th-player-intel" aria-label="玩家信息">
+            <div className={cn(
+                'th-intel-list grid gap-2',
+                gameState.players.length === 3 ? 'grid-cols-3' : 'grid-cols-2',
+            )}>
+                {gameState.players.map((player, index) => {
+                    const count = gameState.playerConfigCount?.[player.id] ?? 0;
+                    const isCurrent = gameState.turnIndex === index;
+                    const canSeeTarget = index === configuredPlayerIndex || Boolean(gameState.winner);
+                    const currentPosition = player.currentPos ? `[${player.currentPos.r},${player.currentPos.c}]` : '?';
+                    const targetName = canSeeTarget ? player.targetName : '???';
+
+                    return (
+                        <article key={player.id} data-current-turn={isCurrent || undefined} className="th-intel-player min-w-0 rounded-xl border border-[#d7c9b4] bg-white/70 p-2 text-center">
+                            <div className="th-player-ring mx-auto flex h-9 w-9 items-center justify-center rounded-full border-[3px] bg-white text-sm font-black" style={{ borderColor: player.color, color: player.color }} aria-label={`${player.name} 的玩家颜色`}>
+                                {player.name?.slice(0, 1) || '?'}
+                            </div>
+                            <strong className="th-player-name mt-1 block text-sm leading-tight text-neutral-800">{player.name}</strong>
+                            <div className="th-player-details mt-1 grid gap-0.5 text-[11px] font-semibold leading-tight text-neutral-600">
+                                <span>起点：{player.startName || '?'}</span>
+                                <span>终点：{targetName || '???'}</span>
+                                <span>当前：{currentPosition}</span>
+                            </div>
+                            {isSetupPhase && <span className="mt-1 block text-[10px] font-black text-[#8f6b43]">配置 {count}/2</span>}
+                        </article>
+                    );
+                })}
+            </div>
+        </section>
+    );
+}
+
 export function PlayerIntel({ gameState, playerId, isSetupPhase, initialRoomData, compact = false }) {
     const viewerIndex = gameState.players.findIndex(player => player.id === playerId);
     const configuredPlayerIndex = viewerIndex === -1
         ? -1
         : (viewerIndex + 1) % gameState.players.length;
 
-    if (compact) {
-        return (
-            <section className="th-player-intel" aria-label="玩家信息">
-                <div className={cn(
-                    'th-intel-list grid gap-2',
-                    gameState.players.length === 3 ? 'grid-cols-3' : 'grid-cols-2',
-                )}>
-                    {gameState.players.map((player, index) => {
-                        const count = gameState.playerConfigCount?.[player.id] ?? 0;
-                        const isCurrent = gameState.turnIndex === index;
-                        const canSeeTarget = index === configuredPlayerIndex || Boolean(gameState.winner);
-                        const currentPosition = player.currentPos
-                            ? `[${player.currentPos.r},${player.currentPos.c}]`
-                            : '?';
-                        const targetName = canSeeTarget ? player.targetName : '???';
-
-                        return (
-                            <article
-                                key={player.id}
-                                data-current-turn={isCurrent || undefined}
-                                className="min-w-0 rounded-xl border border-[#d7c9b4] bg-white/70 p-2"
-                            >
-                                <div className="flex min-w-0 items-center gap-1.5">
-                                    <span
-                                        className="h-3 w-3 shrink-0 rounded-full"
-                                        style={{ backgroundColor: player.color }}
-                                    />
-                                    <strong className="th-player-name min-w-0 text-sm leading-tight text-neutral-800">{player.name}</strong>
-                                </div>
-                                {isSetupPhase ? (
-                                    <span className="mt-1 block text-xs text-neutral-600">配置 {count}/2</span>
-                                ) : (
-                                    <div className="mt-1 grid gap-0.5 text-xs text-neutral-600">
-                                        <span>当前位置：{currentPosition}</span>
-                                        <span>出发点：{player.startName || '?'}</span>
-                                        <span>藏宝点：{targetName || '???'}</span>
-                                    </div>
-                                )}
-                            </article>
-                        );
-                    })}
-                </div>
-            </section>
-        );
-    }
+    if (compact) return CompactPlayerIntel({ gameState, playerId, isSetupPhase, configuredPlayerIndex });
 
     if (isSetupPhase) {
         return (

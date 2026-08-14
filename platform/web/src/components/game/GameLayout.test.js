@@ -77,16 +77,12 @@ test('does not provide a board-first Hub callback when the Hub is hidden', () =>
     expect(topNav.props.onOpenHub).toBeUndefined();
 });
 
-test('uses board-first selectors and grid declarations for both landscape stage overrides', () => {
+test('keeps every non-desktop Treasure Hunt viewport stacked with intel above the board', () => {
     const css = readFileSync(new URL('./chromeTheme.css', import.meta.url), 'utf8');
 
-    expect(css).toMatch(
-        /@media \(max-width: 1279px\) and \(max-height: 600px\) and \(orientation: landscape\) \{\s*\[data-chrome="treasure-hunt"\]\[data-layout="board-first"\] \.gl-game-stage/,
-    );
-    expect(css).toMatch(
-        /@media \(min-width: 768px\) and \(max-width: 1279px\) and \(orientation: landscape\) and \(min-height: 601px\) \{\s*\[data-chrome="treasure-hunt"\]\[data-layout="board-first"\] \.gl-game-stage[\s\S]*grid-template-areas: "intel board" "intel action"/,
-    );
-    expect(css).toContain('grid-template-areas: "intel board action"');
+    expect(css).toContain('grid-template-areas: "intel" "board" "action"');
+    expect(css).not.toContain('grid-template-areas: "intel board" "intel action"');
+    expect(css).not.toContain('grid-template-areas: "intel board action"');
 });
 
 test('treasure-hunt board slot stacks the winner banner above the board', () => {
