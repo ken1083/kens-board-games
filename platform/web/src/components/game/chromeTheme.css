@@ -112,7 +112,6 @@
 
 [data-chrome="treasure-hunt"] .th-intel-list > [data-current-turn="true"] {
     border-color: #8f6b43;
-    box-shadow: 0 4px 12px rgb(93 64 55 / 0.16);
 }
 
 [data-chrome="treasure-hunt"] .th-intel-list > [data-current-turn="true"] .th-player-ring {

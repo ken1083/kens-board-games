@@ -22,9 +22,9 @@ function CompactPlayerIntel({ gameState, playerId, isSetupPhase, configuredPlaye
                                 {player.name?.slice(0, 1) || '?'}
                             </div>
                             <strong className="th-player-name mt-1 block text-xs leading-tight text-neutral-800">{player.name}</strong>
-                            <div className="th-player-details mt-1 grid grid-cols-2 gap-x-1 gap-y-0.5 text-left text-[10px] font-semibold leading-tight text-neutral-600">
+                            <div className="th-player-details mt-1 grid grid-cols-2 place-items-center gap-x-1 gap-y-0.5 text-center text-[10px] font-semibold leading-tight text-neutral-600">
                                 <span>起点：{player.startName || '?'}</span>
-                                <span>终点：{targetName || '???'}</span>
+                                <span>终点：{targetName || '?'}</span>
                                 <span>当前：{currentPosition}</span>
                                 {isSetupPhase && <span>配置：{count}/2</span>}
                             </div>
