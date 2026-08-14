@@ -33,7 +33,7 @@ export function PlayerIntel({ gameState, playerId, isSetupPhase, initialRoomData
                                         className="h-3 w-3 shrink-0 rounded-full"
                                         style={{ backgroundColor: player.color }}
                                     />
-                                    <strong className="min-w-0 break-all text-sm leading-tight text-neutral-800">{player.name}</strong>
+                                    <strong className="th-player-name min-w-0 text-sm leading-tight text-neutral-800">{player.name}</strong>
                                 </div>
                                 {isSetupPhase ? (
                                     <span className="mt-1 block text-xs text-neutral-600">配置 {count}/2</span>
@@ -59,9 +59,9 @@ export function PlayerIntel({ gameState, playerId, isSetupPhase, initialRoomData
                     {gameState.players.map(player => {
                         const count = gameState.playerConfigCount?.[player.id] ?? 0;
                         return (
-                            <div key={player.id} className="flex items-center justify-between rounded-xl border border-blue-100 bg-blue-50/50 p-3">
-                                <span className="font-bold text-neutral-800">{player.name}</span>
-                                <span className="font-black text-blue-800">配置 {count}/2</span>
+                            <div key={player.id} className="flex min-w-0 items-center justify-between rounded-xl border border-blue-100 bg-blue-50/50 p-3">
+                                <span className="th-player-name font-bold text-neutral-800">{player.name}</span>
+                                <span className="shrink-0 font-black text-blue-800">配置 {count}/2</span>
                             </div>
                         );
                     })}
@@ -77,12 +77,12 @@ export function PlayerIntel({ gameState, playerId, isSetupPhase, initialRoomData
                     const isMyNext = idx === configuredPlayerIndex;
                     return (
                         <div key={p.id} className={cn("p-3 rounded-2xl border-2 transition-all relative overflow-hidden", gameState.turnIndex === idx ? "border-blue-500 bg-blue-50/50 shadow-[0_0_15px_rgba(37,99,235,0.1)] scale-[1.02]" : "border-neutral-100 bg-neutral-50/50")}>
-                            <div className="flex items-center justify-between mb-2.5">
-                                <div className="flex items-center gap-2">
-                                    <div className="w-3.5 h-3.5 rounded-full shadow-sm" style={{ backgroundColor: p.color }} />
-                                    <span className="font-bold text-sm text-neutral-800 truncate max-w-[100px]">{p.name}</span>
+                            <div className="flex min-w-0 items-center justify-between mb-2.5">
+                                <div className="flex min-w-0 items-center gap-2">
+                                    <div className="w-3.5 h-3.5 shrink-0 rounded-full shadow-sm" style={{ backgroundColor: p.color }} />
+                                    <span className="th-player-name font-bold text-sm text-neutral-800">{p.name}</span>
                                 </div>
-                                <div className="flex gap-1.5 flex-wrap justify-end pl-2">
+                                <div className="flex shrink-0 gap-1.5 flex-wrap justify-end pl-2">
                                     {p.id === playerId && <span className="text-[10px] bg-blue-100/80 border border-blue-200/80 text-blue-600 px-1.5 py-0.5 rounded font-black tracking-wide">YOU</span>}
                                     {p.id === initialRoomData?.hostId && <span className="text-[10px] bg-amber-100/80 border border-amber-200/80 text-amber-700 px-1.5 py-0.5 rounded font-black tracking-wide">HOST</span>}
                                 </div>

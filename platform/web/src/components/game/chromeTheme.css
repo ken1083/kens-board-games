@@ -102,6 +102,15 @@
     padding: 0.5rem;
 }
 
+[data-chrome="treasure-hunt"] .th-player-name {
+    min-width: 0;
+    max-width: 100%;
+    overflow-x: auto;
+    overflow-y: hidden;
+    white-space: nowrap;
+    scrollbar-width: thin;
+}
+
 [data-chrome="treasure-hunt"] .th-intel-list > [data-current-turn="true"] {
     border-color: #8f6b43;
     box-shadow: inset 3px 0 0 #8f6b43;

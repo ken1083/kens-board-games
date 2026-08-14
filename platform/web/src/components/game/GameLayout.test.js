@@ -96,3 +96,13 @@ test('treasure-hunt board slot stacks the winner banner above the board', () => 
         /\[data-chrome="treasure-hunt"\] \.gl-board-slot \{[^}]*flex-direction: column;[^}]*align-items: center;/,
     );
 });
+
+test('treasure-hunt player names use scoped single-line horizontal scrolling', () => {
+    const css = readFileSync(new URL('./chromeTheme.css', import.meta.url), 'utf8');
+    const rule = css.match(/\[data-chrome="treasure-hunt"\] \.th-player-name \{([^}]*)\}/)?.[1];
+
+    expect(rule).toContain('overflow-x: auto');
+    expect(rule).toContain('overflow-y: hidden');
+    expect(rule).toContain('white-space: nowrap');
+    expect(rule).toContain('scrollbar-width: thin');
+});

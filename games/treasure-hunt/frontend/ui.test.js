@@ -77,7 +77,7 @@ test('compact play intel keeps redacted targets hidden and coordinates unchanged
     expect(text).toContain('???');
 });
 
-test('compact three-player intel wraps every maximum-length player name', () => {
+test('compact three-player intel keeps every maximum-length player name on one scrollable line', () => {
     const names = ['ABCDEFGHIJKLMNO', 'PQRSTUVWXYZABCD', '123456789012345'];
     const tree = PlayerIntel({
         gameState: {
@@ -97,7 +97,53 @@ test('compact three-player intel wraps every maximum-length player name', () => 
     const nameNodes = findAll(tree, node => node.type === 'strong');
     expect(nameNodes.map(node => node.props.children)).toEqual(names);
     for (const node of nameNodes) {
-        expect(node.props.className).toContain('break-all');
+        expect(node.props.className).toContain('th-player-name');
+        expect(node.props.className).not.toContain('break-all');
+        expect(node.props.className).not.toContain('truncate');
+    }
+});
+
+test('full setup intel keeps every maximum-length player name on one scrollable line', () => {
+    const names = ['ABCDEFGHIJKLMNO', 'PQRSTUVWXYZABCD', '123456789012345'];
+    const tree = PlayerIntel({
+        gameState: {
+            players: names.map((name, index) => ({ id: String(index), name })),
+            playerConfigCount: { 0: 2, 1: 1, 2: 0 },
+        },
+        playerId: '0',
+        isSetupPhase: true,
+    });
+
+    const nameNodes = findAll(tree, node => node.type === 'span' && names.includes(node.props.children));
+    expect(nameNodes).toHaveLength(names.length);
+    for (const node of nameNodes) {
+        expect(node.props.className).toContain('th-player-name');
+        expect(node.props.className).not.toContain('break-all');
+        expect(node.props.className).not.toContain('truncate');
+    }
+});
+
+test('full play intel keeps every maximum-length player name on one scrollable line', () => {
+    const names = ['ABCDEFGHIJKLMNO', 'PQRSTUVWXYZABCD', '123456789012345'];
+    const tree = PlayerIntel({
+        gameState: {
+            turnIndex: 0,
+            players: names.map((name, index) => ({
+                id: String(index),
+                name,
+                color: '#2563eb',
+                currentPos: { r: index + 1, c: index + 1 },
+            })),
+        },
+        playerId: '0',
+        isSetupPhase: false,
+    });
+
+    const nameNodes = findAll(tree, node => node.type === 'span' && names.includes(node.props.children));
+    expect(nameNodes).toHaveLength(names.length);
+    for (const node of nameNodes) {
+        expect(node.props.className).toContain('th-player-name');
+        expect(node.props.className).not.toContain('break-all');
         expect(node.props.className).not.toContain('truncate');
     }
 });
