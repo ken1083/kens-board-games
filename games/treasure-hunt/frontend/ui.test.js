@@ -150,6 +150,38 @@ test('an interactive board cell is a button and emits its unchanged coordinates'
     expect(onClick).toHaveBeenCalledWith(4, 4);
 });
 
+test('setup temporary selection uses the distinct brown and gold treatment', () => {
+    const tree = Cell({
+        r: 1,
+        c: 3,
+        value: 'C',
+        gameState: { phase: 'SETUP_POSITIONS', players: [] },
+        isSetupPhase: true,
+        isMyTurn: false,
+        isGameOver: false,
+        myTempSelection: { r: 1, c: 3 },
+    });
+
+    expect(tree.props.className).toContain('border-[#5D4037]');
+    expect(tree.props.className).toContain('ring-[#e8c070]');
+});
+
+test('play temporary selection keeps the existing parchment treatment', () => {
+    const tree = Cell({
+        r: 4,
+        c: 4,
+        value: '',
+        gameState: { phase: 'PLACE_X', turnIndex: 0, players: [] },
+        isSetupPhase: false,
+        isMyTurn: true,
+        isGameOver: false,
+        myTempSelection: { r: 4, c: 4 },
+    });
+
+    expect(tree.props.className).toContain('border-[#a89574]');
+    expect(tree.props.className).not.toContain('ring-[#e8c070]');
+});
+
 test('selected play action shows unchanged coordinates and supports cancel', () => {
     const onCancel = vi.fn();
     const onConfirm = vi.fn();
@@ -171,22 +203,50 @@ test('selected play action shows unchanged coordinates and supports cancel', () 
 });
 
 test('setup confirmation keeps the existing event and empty payload', () => {
+    const board = Array.from({ length: 11 }, () => Array(11).fill(''));
+    board[1][3] = 'C';
+    board[9][9] = 'H';
     const tree = PlayerAction({
         gameState: {
             phase: 'SETUP_POSITIONS',
             players: [{ id: 'A', name: 'Atlas' }, { id: 'B', name: 'Rook' }],
             playerConfigCount: { A: 0 },
-            setupTempSelection: { A: { r: 1, c: 1 } },
+            setupTempSelection: { A: { r: 1, c: 3 } },
+            board,
         },
         playerId: 'A',
         isSetupPhase: true,
     });
 
-    findAll(tree, node => node.type === 'button')[0].props.onClick();
+    const button = findAll(tree, node => node.type === 'button')[0];
+    expect(textContent(button)).toContain('确认藏宝点 C');
+    expect(button.props.className).toContain('bg-emerald-400');
+    expect(button.props.className).toContain('text-emerald-950');
+    expect(button.props.className).toContain('min-h-11');
+    button.props.onClick();
     expect(socket.emit).toHaveBeenCalledWith(
         CLIENT_EVENTS.GAME_ACTION,
         { type: 'CONFIRM_SETUP_SELECTION', payload: {} },
     );
+});
+
+test('setup departure confirmation includes the selected board letter', () => {
+    const board = Array.from({ length: 11 }, () => Array(11).fill(''));
+    board[1][3] = 'C';
+    board[9][9] = 'H';
+    const tree = PlayerAction({
+        gameState: {
+            phase: 'SETUP_POSITIONS',
+            players: [{ id: 'A', name: 'Atlas' }, { id: 'B', name: 'Rook' }],
+            playerConfigCount: { A: 1 },
+            setupTempSelection: { A: { r: 9, c: 9 } },
+            board,
+        },
+        playerId: 'A',
+        isSetupPhase: true,
+    });
+
+    expect(textContent(findAll(tree, node => node.type === 'button')[0])).toContain('确认出发点 H');
 });
 
 test('winner state removes actions and allows compact intel to reveal existing targets', () => {
@@ -210,7 +270,7 @@ test('winner state removes actions and allows compact intel to reveal existing t
     expect(textContent(tree)).toContain('A');
 });
 
-test('primary action buttons use the contrast-safe emerald palette', () => {
+test('play confirmation keeps the existing emerald palette', () => {
     const setupTree = PlayerAction({
         gameState: {
             phase: 'SETUP_POSITIONS',
@@ -230,12 +290,9 @@ test('primary action buttons use the contrast-safe emerald palette', () => {
         inGameSelection: { r: 4, c: 4 },
     });
 
-    const primaryButtons = [setupTree, playTree].flatMap(tree => (
-        findAll(tree, node => node.type === 'button' && node.props.className?.includes('text-white'))
-    ));
-    expect(primaryButtons).toHaveLength(2);
-    for (const button of primaryButtons) {
-        expect(button.props.className).toContain('bg-emerald-700');
-        expect(button.props.className).toContain('hover:bg-emerald-800');
-    }
+    const setupButton = findAll(setupTree, node => node.type === 'button')[0];
+    const playButton = findAll(playTree, node => node.type === 'button' && node.props.className?.includes('text-white'))[0];
+    expect(setupButton.props.className).not.toContain('text-white');
+    expect(playButton.props.className).toContain('bg-emerald-700');
+    expect(playButton.props.className).toContain('hover:bg-emerald-800');
 });

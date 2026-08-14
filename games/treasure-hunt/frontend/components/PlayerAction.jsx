@@ -4,6 +4,9 @@ import { CLIENT_EVENTS } from '@shared/events';
 export function PlayerAction({ gameState, playerId, isSetupPhase, isMyTurn, currentPlayer, inGameSelection, onConfirmInGameAction, onCancelInGameAction }) {
     if (gameState.winner) return null;
 
+    const setupSelection = gameState.setupTempSelection?.[playerId];
+    const selectedSetupLetter = setupSelection ? gameState.board?.[setupSelection.r]?.[setupSelection.c] : '';
+
     return (
         <div className="w-full max-w-[550px] min-h-32 shrink-0 flex flex-col items-center justify-center gap-3" aria-live="polite">
             <div className="flex min-h-14 w-full items-center justify-center">
@@ -39,15 +42,17 @@ export function PlayerAction({ gameState, playerId, isSetupPhase, isMyTurn, curr
             </div>
             
             <div className="flex min-h-10 flex-wrap items-center justify-center gap-2">
-            {isSetupPhase && ((gameState.playerConfigCount && gameState.playerConfigCount[playerId]) ?? 0) < 2 && (gameState.setupTempSelection && gameState.setupTempSelection[playerId]) && (
+            {isSetupPhase && ((gameState.playerConfigCount && gameState.playerConfigCount[playerId]) ?? 0) < 2 && setupSelection && (
                 <button
                     type="button"
                     onClick={() => {
                         socket.emit(CLIENT_EVENTS.GAME_ACTION, { type: 'CONFIRM_SETUP_SELECTION', payload: {} });
                     }}
-                    className="whitespace-nowrap rounded-xl border-2 border-emerald-400 bg-emerald-700 px-6 py-2 text-md font-black text-white shadow-sm transition-colors hover:bg-emerald-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-700 focus-visible:ring-offset-2 motion-safe:active:scale-[0.98]"
+                    className="min-h-11 whitespace-nowrap rounded-xl border-2 border-emerald-600 bg-emerald-400 px-6 py-2 text-md font-black text-emerald-950 shadow-sm transition-colors hover:bg-emerald-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-700 focus-visible:ring-offset-2 motion-safe:active:scale-[0.98]"
                 >
-                    {gameState.playerConfigCount[playerId] === 0 ? '确认藏宝点' : '确认出发点'}
+                    {gameState.playerConfigCount[playerId] === 0
+                        ? `确认藏宝点${selectedSetupLetter ? ` ${selectedSetupLetter}` : ''}`
+                        : `确认出发点${selectedSetupLetter ? ` ${selectedSetupLetter}` : ''}`}
                 </button>
             )}
             

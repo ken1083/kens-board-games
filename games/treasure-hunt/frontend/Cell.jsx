@@ -181,7 +181,9 @@ export default function Cell({
                     cellStyle,  // 基础样式（THEME.cell/THEME.perm/THEME.obst）
                     interactive ? THEME.activeCell : "",  // 如果可交互则添加悬停效果
                     (isLatestBlock || isLatestMove) ? "border-[2px] sm:border-[3px]" : "",
-                    isTempSelected ? "border-[2px] sm:border-4 border-[#a89574]" : "",
+                    isTempSelected ? (isSetupPhase
+                        ? "border-[3px] sm:border-4 border-[#5D4037] ring-2 ring-[#e8c070] ring-offset-1"
+                        : "border-[2px] sm:border-4 border-[#a89574]") : "",
                 )
             }
             style={latestHighlightColor && !isTempSelected ? {
