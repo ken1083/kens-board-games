@@ -12,7 +12,7 @@ function CompactPlayerIntel({ gameState, playerId, isSetupPhase, configuredPlaye
                     const isCurrent = gameState.turnIndex === index;
                     const canSeeTarget = index === configuredPlayerIndex || Boolean(gameState.winner);
                     const currentPosition = player.currentPos ? `[${player.currentPos.r},${player.currentPos.c}]` : '?';
-                    const targetName = canSeeTarget && player.targetName && player.targetName !== '???'
+                    const targetName = canSeeTarget && player.targetName && player.targetName !== '???' && player.targetName !== '?'
                         ? player.targetName
                         : '?';
 
@@ -22,12 +22,17 @@ function CompactPlayerIntel({ gameState, playerId, isSetupPhase, configuredPlaye
                                 {player.name?.slice(0, 1) || '?'}
                             </div>
                             <strong className="th-player-name mt-1 block text-xs leading-tight text-neutral-800">{player.name}</strong>
-                            <div className="th-player-details mt-1 grid grid-cols-2 place-items-center gap-x-1 gap-y-0.5 text-center text-[10px] font-semibold leading-tight text-neutral-600">
-                                <span>起点：{player.startName || '?'}</span>
-                                <span>终点：{targetName || '?'}</span>
-                                <span>当前：{currentPosition}</span>
-                                {isSetupPhase && <span>配置：{count}/2</span>}
-                            </div>
+                            {isSetupPhase ? (
+                                <div className="th-player-details mt-1 flex justify-center text-center text-[10px] font-semibold leading-tight text-neutral-600">
+                                    <span>配置：{count}/2</span>
+                                </div>
+                            ) : (
+                                <div className="th-player-details mt-1 grid grid-cols-2 gap-x-1 gap-y-0.5 text-[10px] font-semibold leading-tight text-neutral-600">
+                                    <span className="justify-self-start">起点：{player.startName || '?'}</span>
+                                    <span className="justify-self-end">终点：{targetName || '?'}</span>
+                                    <span className="col-span-2 justify-self-start">当前：{currentPosition}</span>
+                                </div>
+                            )}
                         </article>
                     );
                 })}
@@ -81,7 +86,7 @@ export function PlayerIntel({ gameState, playerId, isSetupPhase, initialRoomData
                             </div>
                             <div className="rounded-xl text-xs font-bold grid grid-cols-2 gap-y-2 mt-5">
                                 <div className="text-stone-500 flex items-center"><span className="inline-flex items-center justify-start text-[13px] rounded text-stone-500 font-black">出发点：</span> {p.startPos ? p.startName : '?'}</div>
-                                <div className="text-orange-900 flex justify-end"><span className="inline-flex items-center justify-start text-[13px] rounded text-orange-900 font-black">藏宝点：{(isMyNext || gameState.winner) ? p.targetName : '???'}</span></div>
+                                <div className="text-orange-900 flex justify-end"><span className="inline-flex items-center justify-start text-[13px] rounded text-orange-900 font-black">藏宝点：{(isMyNext || gameState.winner) ? p.targetName : '?'}</span></div>
                                 {p.currentPos && <div className="text-orange-600 pt-1 pb-1 flex items-center justify-start font-black"><span className="text-orange-600 text-[13px] font-black">当前位置：</span> [{p.currentPos.r},{p.currentPos.c}]</div>}
                             </div>
                         </div>

@@ -132,10 +132,31 @@ test('compact Intel uses a clean parent and a 2x2 setup details grid', () => {
     expect(ring.props.className).toContain('text-[#5D4037]');
     expect(ring.props.style.borderColor).toBe('#2563eb');
     const details = findAll(tree, node => node.props?.className?.includes('th-player-details'))[0];
-    expect(details.props.className).toContain('grid-cols-2');
-    expect(details.props.className).toContain('place-items-center');
+    expect(details.props.className).toContain('justify-center');
     expect(details.props.className).toContain('text-center');
     expect(textContent(details)).toContain('配置：1/2');
+});
+
+test('compact game Intel uses a split destination row and full-width current row', () => {
+    const tree = PlayerIntel({
+        gameState: {
+            players: [{ id: 'A', name: 'Atlas', color: '#2563eb', startName: 'F', currentPos: { r: 2, c: 4 }, targetName: 'H' }],
+            turnIndex: 0,
+        },
+        playerId: 'A',
+        isSetupPhase: false,
+        compact: true,
+    });
+
+    const details = findAll(tree, node => node.props?.className?.includes('th-player-details'))[0];
+    const spans = findAll(details, node => node.type === 'span');
+    expect(spans[0].props.className).toContain('justify-self-start');
+    expect(spans[1].props.className).toContain('justify-self-end');
+    expect(spans[2].props.className).toContain('col-span-2');
+    expect(spans[2].props.className).toContain('justify-self-start');
+    expect(textContent(details)).toContain('起点：F');
+    expect(textContent(details)).toContain('终点：H');
+    expect(textContent(details)).toContain('当前：[2,4]');
 });
 
 test('compact Intel keeps the card-free shape and uses a single-character hidden target', () => {
