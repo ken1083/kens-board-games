@@ -210,6 +210,8 @@ test('setup temporary selection uses the deep brown treatment without a gold rin
 
     expect(tree.props.className).toContain('border-[#5D4037]');
     expect(tree.props.className).not.toContain('ring-[#e8c070]');
+    expect(tree.props.className).not.toContain('hover:border-[#8f6b43]');
+    expect(tree.props.className).not.toContain('hover:shadow-[inset_0_0_0_1px_#8f6b43]');
 });
 
 test('play temporary selection uses the deep brown treatment without a gold ring', () => {
@@ -226,6 +228,8 @@ test('play temporary selection uses the deep brown treatment without a gold ring
 
     expect(tree.props.className).toContain('border-[#5D4037]');
     expect(tree.props.className).not.toContain('ring-[#e8c070]');
+    expect(tree.props.className).not.toContain('hover:border-[#8f6b43]');
+    expect(tree.props.className).not.toContain('hover:shadow-[inset_0_0_0_1px_#8f6b43]');
 });
 
 test('selected play action names its action and target without a separate cancel control', () => {

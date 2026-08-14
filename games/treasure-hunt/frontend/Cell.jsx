@@ -179,7 +179,7 @@ export default function Cell({
                 cn(
                     "aspect-square w-full rounded-md flex items-center justify-center font-bold text-xs sm:text-2xl relative box-border overflow-hidden leading-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#705020] focus-visible:ring-offset-1 disabled:cursor-default",
                     cellStyle,  // 基础样式（THEME.cell/THEME.perm/THEME.obst）
-                    interactive ? THEME.activeCell : "",  // 如果可交互则添加悬停效果
+                    interactive && !isTempSelected ? THEME.activeCell : "",  // Selected cells keep their selection treatment while hovered
                     (isLatestBlock || isLatestMove) ? "border-[2px] sm:border-[3px]" : "",
                     isTempSelected ? (isSetupPhase
                         ? "border-[3px] sm:border-4 border-[#5D4037]"
