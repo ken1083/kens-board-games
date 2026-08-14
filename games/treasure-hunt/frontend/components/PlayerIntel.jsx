@@ -27,10 +27,10 @@ function CompactPlayerIntel({ gameState, playerId, isSetupPhase, configuredPlaye
                                     <span>配置：{count}/2</span>
                                 </div>
                             ) : (
-                                <div className="th-player-details mt-1 grid grid-cols-2 gap-x-1 gap-y-0.5 text-[10px] font-semibold leading-tight text-neutral-600">
-                                    <span className="justify-self-start">起点：{player.startName || '?'}</span>
-                                    <span className="justify-self-end">终点：{targetName || '?'}</span>
-                                    <span className="col-span-2 justify-self-start">当前：{currentPosition}</span>
+                                <div className="th-player-details mt-1 grid grid-cols-2 gap-x-1 gap-y-0.5 text-[10px] font-semibold leading-tight">
+                                    <span className="justify-self-start text-stone-500 font-black">起点：{player.startName || '?'}</span>
+                                    <span className="justify-self-end text-orange-900 font-black">终点：{targetName || '?'}</span>
+                                    <span className="col-span-2 justify-self-start text-orange-500 font-black">当前：{currentPosition}</span>
                                 </div>
                             )}
                         </article>
