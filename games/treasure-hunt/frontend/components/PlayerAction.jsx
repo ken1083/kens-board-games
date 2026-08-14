@@ -40,43 +40,33 @@ export function PlayerAction({ gameState, playerId, isSetupPhase, isMyTurn, curr
                     </div>
                 )}
             </div>
-            
+
             <div className="flex min-h-10 flex-wrap items-center justify-center gap-2">
-            {isSetupPhase && ((gameState.playerConfigCount && gameState.playerConfigCount[playerId]) ?? 0) < 2 && setupSelection && (
-                <button
-                    type="button"
-                    onClick={() => {
-                        socket.emit(CLIENT_EVENTS.GAME_ACTION, { type: 'CONFIRM_SETUP_SELECTION', payload: {} });
-                    }}
-                    className="min-h-11 whitespace-nowrap rounded-xl border-2 border-emerald-600 bg-emerald-400 px-6 py-2 text-md font-black text-emerald-950 shadow-sm transition-colors hover:bg-emerald-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-700 focus-visible:ring-offset-2 motion-safe:active:scale-[0.98]"
-                >
-                    {gameState.playerConfigCount[playerId] === 0
-                        ? `确认藏宝点${selectedSetupLetter ? ` ${selectedSetupLetter}` : ''}`
-                        : `确认出发点${selectedSetupLetter ? ` ${selectedSetupLetter}` : ''}`}
-                </button>
-            )}
-            
-            {isMyTurn && inGameSelection && !isSetupPhase && !gameState.winner && (
-                <>
-                    <span className="rounded-lg border border-[#d7c9b4] bg-white/70 px-3 py-2 text-sm font-black text-neutral-700">
-                        [{inGameSelection.r},{inGameSelection.c}]
-                    </span>
+                {isSetupPhase && ((gameState.playerConfigCount && gameState.playerConfigCount[playerId]) ?? 0) < 2 && setupSelection && (
                     <button
                         type="button"
-                        onClick={onCancelInGameAction}
-                        className="whitespace-nowrap rounded-xl border border-[#a89574] bg-white px-4 py-2 text-sm font-bold text-neutral-700 transition-colors hover:bg-[#f4ebd8] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#705020] focus-visible:ring-offset-2 motion-safe:active:scale-[0.98]"
+                        onClick={() => {
+                            socket.emit(CLIENT_EVENTS.GAME_ACTION, { type: 'CONFIRM_SETUP_SELECTION', payload: {} });
+                        }}
+                        className="min-h-11 whitespace-nowrap rounded-xl border-2 border-emerald-400 bg-emerald-500 px-6 py-2 text-md font-black text-white shadow-sm transition-colors hover:bg-emerald-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-700 focus-visible:ring-offset-2 motion-safe:active:scale-[0.98]"
                     >
-                        取消
+                        {gameState.playerConfigCount[playerId] === 0
+                            ? `确认选择${selectedSetupLetter ? ` ${selectedSetupLetter}` : ''} 为藏宝点`
+                            : `确认选择${selectedSetupLetter ? ` ${selectedSetupLetter}` : ''} 为出发点`}
                     </button>
-                    <button
-                        type="button"
-                        onClick={onConfirmInGameAction}
-                        className="whitespace-nowrap rounded-xl border-2 border-emerald-400 bg-emerald-700 px-6 py-2 text-md font-black text-white shadow-sm transition-colors hover:bg-emerald-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-700 focus-visible:ring-offset-2 motion-safe:active:scale-[0.98]"
-                    >
-                        确认{gameState.phase === 'PLACE_X' ? '放置障碍' : '移动至此'}
-                    </button>
-                </>
-            )}
+                )}
+
+                {isMyTurn && inGameSelection && !isSetupPhase && !gameState.winner && (
+                    <>
+                        <button
+                            type="button"
+                            onClick={onConfirmInGameAction}
+                            className="whitespace-nowrap rounded-xl border-2 border-emerald-400 bg-emerald-500 hover:bg-emerald-600 px-6 py-2 text-md font-black text-white shadow-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-700 focus-visible:ring-offset-2 motion-safe:active:scale-[0.98]"
+                        >
+                            确认{gameState.phase === 'PLACE_X' ? '放置障碍到' : '移动至'} [{inGameSelection.r},{inGameSelection.c}]
+                        </button>
+                    </>
+                )}
             </div>
         </div>
     );

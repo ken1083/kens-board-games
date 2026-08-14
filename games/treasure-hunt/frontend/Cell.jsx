@@ -182,8 +182,8 @@ export default function Cell({
                     interactive ? THEME.activeCell : "",  // 如果可交互则添加悬停效果
                     (isLatestBlock || isLatestMove) ? "border-[2px] sm:border-[3px]" : "",
                     isTempSelected ? (isSetupPhase
-                        ? "border-[3px] sm:border-4 border-[#5D4037] ring-2 ring-[#e8c070] ring-offset-1"
-                        : "border-[2px] sm:border-4 border-[#a89574]") : "",
+                        ? "border-[3px] sm:border-4 border-[#5D4037]"
+                        : "border-[2px] sm:border-4 border-[#5D4037]") : "",
                 )
             }
             style={latestHighlightColor && !isTempSelected ? {
