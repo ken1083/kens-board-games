@@ -114,6 +114,28 @@ test('compact three-player intel keeps every maximum-length player name on one s
     }
 });
 
+test('compact Intel uses a clean parent and a 2x2 setup details grid', () => {
+    const tree = PlayerIntel({
+        gameState: {
+            players: [{ id: 'A', name: 'Atlas', color: '#2563eb', startName: 'F', targetName: 'H', currentPos: { r: 2, c: 4 } }],
+            playerConfigCount: { A: 1 },
+        },
+        playerId: 'A',
+        isSetupPhase: true,
+        compact: true,
+    });
+
+    expect(tree.props.className).toContain('th-player-intel');
+    expect(tree.props.className).not.toContain('bg-');
+    expect(tree.props.className).not.toContain('border');
+    const ring = findAll(tree, node => node.props?.className?.includes('th-player-ring'))[0];
+    expect(ring.props.className).toContain('text-[#5D4037]');
+    expect(ring.props.style.borderColor).toBe('#2563eb');
+    const details = findAll(tree, node => node.props?.className?.includes('th-player-details'))[0];
+    expect(details.props.className).toContain('grid-cols-2');
+    expect(textContent(details)).toContain('配置：1/2');
+});
+
 test('full setup intel keeps every maximum-length player name on one scrollable line', () => {
     const names = ['ABCDEFGHIJKLMNO', 'PQRSTUVWXYZABCD', '123456789012345'];
     const tree = PlayerIntel({

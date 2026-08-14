@@ -16,16 +16,16 @@ function CompactPlayerIntel({ gameState, playerId, isSetupPhase, configuredPlaye
 
                     return (
                         <article key={player.id} data-current-turn={isCurrent || undefined} className="th-intel-player min-w-0 rounded-xl border border-[#d7c9b4] bg-white/70 p-2 text-center">
-                            <div className="th-player-ring mx-auto flex h-9 w-9 items-center justify-center rounded-full border-[3px] bg-white text-sm font-black" style={{ borderColor: player.color, color: player.color }} aria-label={`${player.name} 的玩家颜色`}>
+                            <div className="th-player-ring mx-auto flex h-9 w-9 items-center justify-center rounded-full border-2 bg-white text-sm font-black text-[#5D4037]" style={{ borderColor: player.color }} aria-label={`${player.name} 的玩家颜色`}>
                                 {player.name?.slice(0, 1) || '?'}
                             </div>
                             <strong className="th-player-name mt-1 block text-sm leading-tight text-neutral-800">{player.name}</strong>
-                            <div className="th-player-details mt-1 grid gap-0.5 text-[11px] font-semibold leading-tight text-neutral-600">
+                            <div className="th-player-details mt-1 grid grid-cols-2 gap-x-2 gap-y-1 text-left text-[11px] font-semibold leading-tight text-neutral-600">
                                 <span>起点：{player.startName || '?'}</span>
                                 <span>终点：{targetName || '???'}</span>
                                 <span>当前：{currentPosition}</span>
+                                {isSetupPhase && <span>配置：{count}/2</span>}
                             </div>
-                            {isSetupPhase && <span className="mt-1 block text-[10px] font-black text-[#8f6b43]">配置 {count}/2</span>}
                         </article>
                     );
                 })}
