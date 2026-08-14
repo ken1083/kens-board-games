@@ -115,3 +115,9 @@ test('clears a pending selection when restart replaces the authoritative phase',
 
     expect(renderBoard().props.actionSlot.props.inGameSelection).toBeNull();
 });
+
+test('does not wire an obsolete cancel callback into the play action', () => {
+    const tree = renderBoard();
+
+    expect(tree.props.actionSlot.props).not.toHaveProperty('onCancelInGameAction');
+});

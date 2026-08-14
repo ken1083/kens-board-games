@@ -31,6 +31,15 @@ function textContent(element) {
     }).join('');
 }
 
+function directText(element) {
+    const children = Array.isArray(element?.props?.children)
+        ? element.props.children
+        : [element?.props?.children];
+    return children
+        .filter(child => typeof child === 'string' || typeof child === 'number')
+        .join('');
+}
+
 beforeEach(() => vi.clearAllMocks());
 
 test('compact setup intel shows every player progress without repeating the board instruction', () => {
@@ -196,6 +205,85 @@ test('an interactive board cell is a button and emits its unchanged coordinates'
     expect(onClick).toHaveBeenCalledWith(4, 4);
 });
 
+test('a letter cell accessible name includes its unchanged coordinate and visible letter', () => {
+    const tree = Cell({
+        r: 1,
+        c: 3,
+        value: 'C',
+        gameState: { phase: 'SETUP_POSITIONS', players: [] },
+        isSetupPhase: true,
+        isMyTurn: false,
+        isGameOver: false,
+    });
+
+    expect(tree.props['aria-label']).toContain('[1,3]');
+    expect(tree.props['aria-label']).toContain('字母 C');
+});
+
+test('a cell accessible name includes visible occupants and visible treasure', () => {
+    const tree = Cell({
+        r: 4,
+        c: 4,
+        value: '',
+        gameState: {
+            phase: 'MOVE',
+            turnIndex: 0,
+            players: [
+                { id: 'A', name: 'Atlas', currentPos: { r: 4, c: 4 } },
+                { id: 'B', name: 'Rook', currentPos: { r: 4, c: 4 }, targetPos: { r: 4, c: 4 } },
+            ],
+        },
+        isSetupPhase: false,
+        isMyTurn: true,
+        isGameOver: false,
+        visibleTargetId: 'B',
+    });
+
+    expect(tree.props['aria-label']).toContain('玩家 Atlas、Rook');
+    expect(tree.props['aria-label']).toContain('Rook 的宝藏点');
+});
+
+test('a selected interactive cell exposes pressed state and names the selection', () => {
+    const tree = Cell({
+        r: 4,
+        c: 4,
+        value: '',
+        gameState: { phase: 'PLACE_X', turnIndex: 0, players: [] },
+        isSetupPhase: false,
+        isMyTurn: true,
+        isGameOver: false,
+        myTempSelection: { r: 4, c: 4 },
+    });
+
+    expect(tree.props['aria-pressed']).toBe(true);
+    expect(tree.props['aria-label']).toContain('已选中');
+});
+
+test('a redacted empty cell accessible name does not infer hidden opponent treasure', () => {
+    const tree = Cell({
+        r: 3,
+        c: 3,
+        value: '',
+        gameState: {
+            phase: 'PLACE_X',
+            turnIndex: 0,
+            players: [
+                { id: 'A', name: 'Atlas', targetPos: null },
+                { id: 'B', name: 'Rook', targetName: 'H', targetPos: { r: 3, c: 3 } },
+            ],
+        },
+        isSetupPhase: false,
+        isMyTurn: true,
+        isGameOver: false,
+        visibleTargetId: 'A',
+    });
+
+    expect(tree.props['aria-label']).toBe('棋盘格 [3,3]');
+    expect(tree.props['aria-label']).not.toContain('Rook');
+    expect(tree.props['aria-label']).not.toContain('H');
+    expect(tree.props['aria-label']).not.toContain('宝藏点');
+});
+
 test('setup temporary selection uses the deep brown treatment without a gold ring', () => {
     const tree = Cell({
         r: 1,
@@ -245,8 +333,10 @@ test('selected play action names its action and target without a separate cancel
     });
 
     const buttons = findAll(tree, node => node.type === 'button');
-    expect(textContent(buttons[0])).toContain('确认移动至 [4,4]');
     expect(buttons).toHaveLength(1);
+    expect(textContent(buttons[0])).toContain('确认移动至 [4,4]');
+    expect(textContent(tree)).not.toContain('取消');
+    expect(findAll(tree, node => directText(node).includes('[4,4]'))).toEqual([buttons[0]]);
     buttons[0].props.onClick();
     expect(onConfirm).toHaveBeenCalledOnce();
 });

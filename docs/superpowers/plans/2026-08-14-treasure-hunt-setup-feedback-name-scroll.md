@@ -334,3 +334,18 @@ The repository has no Treasure Hunt entry in `DEV_SCENARIOS.md`. Report that sce
 - [ ] **Step 5: Request final code review**
 
 Review the complete range `e02612d..HEAD` against `docs/superpowers/specs/2026-08-14-treasure-hunt-setup-feedback-name-scroll-design.md`, fix Critical/Important findings, and repeat affected verification.
+
+## Final human-decision addendum (2026-08-14)
+
+This final fix wave follows the human partner's resolved choices below. They supersede conflicting instructions earlier in this historical plan without rewriting those earlier sections:
+
+- Use no selection ring; setup and play selections keep the deep `#5D4037` border.
+- Keep setup/play CTAs `bg-emerald-500` with white text and record the measured 2.54:1 contrast as an accepted exception.
+- Keep sentence-style setup copy with the selected visible letter.
+- Keep one play confirm button containing `[r,c]`; do not render Cancel or a standalone coordinate chip.
+- Keep the complete 11×11 board visible at 320px and 390px. Accept approximately 21–29px board cells as the board-only touch-size exception; do not add board scrolling, zoom, coordinate controls, or change `[r,c]`.
+- Make every affected non-board mobile top-nav, overflow, and Hub target at least 44×44 CSS px without changing desktop layout.
+- Build Cell accessible names only from already-redacted visible state and expose selected semantics on selectable cells.
+- Give the bounded board-first Hub labelled non-modal dialog semantics, focus-on-open, Escape close, and connected-trigger focus return without a focus trap or inert action region. Preserve the default full-screen branch.
+- Remove the unused `onCancelInGameAction` prop/wiring while preserving selection clearing on authoritative phase/turn changes.
+- Verify with focused tests, zero-warning frontend lint, production build, full tests, diff/scope/status checks, and real-room browser checks at 320×568 and 390×844.

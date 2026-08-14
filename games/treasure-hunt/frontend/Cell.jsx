@@ -164,6 +164,14 @@ export default function Cell({
         : isLatestMove ? gameState.latestMove.color
             : null;
 
+    const accessibleName = [
+        `棋盘格 [${r},${c}]`,
+        content ? `字母 ${content}` : null,
+        occupants.length ? `玩家 ${occupants.map(player => player.name).join('、')}` : null,
+        ...visibleTreasures.map(player => `${player.name} 的宝藏点`),
+        isTempSelected ? '已选中' : null,
+    ].filter(Boolean).join('，');
+
     // ═══════════════════════════════════════════════════════════════════════════════
     // JSX渲染
     // ═══════════════════════════════════════════════════════════════════════════════
@@ -173,7 +181,8 @@ export default function Cell({
             type="button"
             disabled={!interactive}
             onClick={interactive ? () => onClick(r, c) : undefined}
-            aria-label={`棋盘格 [${r},${c}]`}
+            aria-label={accessibleName}
+            aria-pressed={interactive ? Boolean(isTempSelected) : undefined}
             // cn()函数合并多个类名，处理冲突
             className={
                 cn(

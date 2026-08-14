@@ -36,3 +36,17 @@ Refine the existing Treasure Hunt in-game UI only. Preserve the React/Vite/Tailw
 - TDD regression: compact and full Intel names use the reusable single-line scroll behavior and no longer use wrapping/truncation.
 - Run focused Treasure Hunt frontend tests, frontend zero-warning lint, production build, and full test suite.
 - Browser-verify an existing Treasure Hunt dev scenario if one exists. The current `DEV_SCENARIOS.md` registry has no Treasure Hunt scenario, so if that remains true, verify through the existing real-room development flow and report the scenario gap explicitly.
+
+## Final human-decision addendum (2026-08-14)
+
+The human partner made the following final choices after reviewing the implemented branch. These decisions supersede conflicting guidance above while preserving the original history:
+
+- Setup and play selections use no ring and keep the deep `#5D4037` selected border.
+- Setup and play CTAs keep `bg-emerald-500` with white text. The measured 2.54:1 contrast is an explicitly accepted exception.
+- Setup guidance and confirmation remain sentence-style copy, including the selected visible letter.
+- The play flow has one coordinate-bearing confirm button. It has no Cancel action and no standalone coordinate chip.
+- The complete 11×11 board remains visible at 320px and 390px. Board cells measuring about 21–29px are an explicitly accepted exception to the 44px touch-target guideline; do not add scrolling, zoom, coordinate controls, or change `[r,c]`.
+- Every affected non-board mobile top-nav, overflow, and Hub control is at least 44×44 CSS px.
+- Cell accessible names include only already-redacted visible state: `[r,c]`, any visible letter, occupant names, visible treasure marker, and selected state. Selectable cells expose semantic selected state.
+- The bounded board-first Hub is a labelled non-modal dialog: opening moves focus inside, Escape closes it, and closing restores focus to the connected trigger. It does not trap focus or make the action region inert. The default full-screen Hub behavior remains intact.
+- The obsolete `onCancelInGameAction` frontend prop/wiring is removed without changing authoritative-state selection clearing.

@@ -1,7 +1,7 @@
 import { socket } from '@services/socket';
 import { CLIENT_EVENTS } from '@shared/events';
 
-export function PlayerAction({ gameState, playerId, isSetupPhase, isMyTurn, currentPlayer, inGameSelection, onConfirmInGameAction, onCancelInGameAction }) {
+export function PlayerAction({ gameState, playerId, isSetupPhase, isMyTurn, currentPlayer, inGameSelection, onConfirmInGameAction }) {
     if (gameState.winner) return null;
 
     const setupSelection = gameState.setupTempSelection?.[playerId];

@@ -42,6 +42,31 @@ test('board-first mobile nav exposes chat and puts host actions in details', () 
     expect(findAll(tree, node => node.props?.title === '玩家信息')).toHaveLength(0);
 });
 
+test.each([
+    ['board-first', { boardFirst: true, onOpenHub: vi.fn() }],
+    ['default', { onToggleIntel: vi.fn() }],
+])('%s mobile nav keeps every trigger and overflow action at least 44px', (_name, variantProps) => {
+    const tree = GameTopNav({
+        gameDef: { name_ch: 'Game', name_en: 'Game' },
+        roomId: 'ABCD',
+        isHost: true,
+        ...variantProps,
+    });
+    const mobileNav = tree.props.children[0];
+    const targets = findAll(
+        mobileNav,
+        node => node.type === 'button' || node.type === 'summary',
+    );
+
+    expect(targets.length).toBeGreaterThan(0);
+    for (const target of targets) {
+        expect(target.props.className).toContain('min-h-11');
+        expect(target.props.className).toContain('min-w-11');
+    }
+    expect(mobileNav.props.children[0].props.className).toContain('min-w-0');
+    expect(mobileNav.props.children[1].props.className).toContain('shrink-0');
+});
+
 test('default mobile nav keeps the existing player intel action', () => {
     const tree = GameTopNav({
         gameDef: { name_ch: 'Game', name_en: 'Game' },

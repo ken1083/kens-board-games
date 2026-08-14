@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { MessageSquare, ScrollText, X, Menu } from 'lucide-react';
 import { cn } from '@utils/utils';
 import { ChatPanel } from './ChatPanel';
@@ -18,6 +18,7 @@ export function GameHub({
 }) {
     const [activeTab, setActiveTab] = useState('chat');
     const [lastSeenCount, setLastSeenCount] = useState(chatLog.length);
+    const mobileHubRef = useRef(null);
     const desktopVisibility = boardFirst ? 'hidden xl:flex' : 'hidden lg:flex';
     const mobileVisibility = boardFirst ? 'xl:hidden' : 'lg:hidden';
     const mobileModalLayout = boardFirst
@@ -33,6 +34,21 @@ export function GameHub({
         const id = requestAnimationFrame(() => setLastSeenCount(chatLog.length));
         return () => cancelAnimationFrame(id);
     }, [isFocusingChat, chatLog.length]);
+
+    useEffect(() => {
+        if (!isMobileModalOpen) return;
+        const trigger = document.activeElement;
+        const handleKeyDown = event => {
+            if (event.key === 'Escape') setMobileModalOpen(false);
+        };
+
+        mobileHubRef.current?.focus();
+        document.addEventListener('keydown', handleKeyDown);
+        return () => {
+            document.removeEventListener('keydown', handleKeyDown);
+            if (trigger?.isConnected) trigger.focus();
+        };
+    }, [isMobileModalOpen, setMobileModalOpen]);
     const hasUnread = !isFocusingChat && chatLog.length > lastSeenCount;
 
     const renderContent = () => {
@@ -147,13 +163,20 @@ export function GameHub({
 
             {/* Mobile Modal */}
             {isMobileModalOpen && (
-                <div className={`${mobileVisibility} ${mobileModalLayout} z-50 flex flex-col bg-neutral-100/95 backdrop-blur-xl transition-all animate-in fade-in zoom-in-95 duration-200`}>
+                <div
+                    ref={mobileHubRef}
+                    role="dialog"
+                    aria-label="聊天和规则"
+                    aria-modal={boardFirst ? undefined : true}
+                    tabIndex={-1}
+                    className={`${mobileVisibility} ${mobileModalLayout} z-50 flex flex-col bg-neutral-100/95 backdrop-blur-xl transition-all animate-in fade-in zoom-in-95 duration-200`}
+                >
                     <div className="h-16 flex items-center justify-between px-4 border-b border-neutral-200 shrink-0 bg-white shadow-sm">
                         <div className="flex gap-2 bg-neutral-100 p-1 rounded-xl border border-neutral-200">
-                            <button onClick={() => setActiveTab('chat')} className={cn("px-4 py-1.5 rounded-lg font-bold text-sm flex gap-1.5 items-center transition-colors", activeTab === 'chat' ? "bg-white text-blue-600 shadow-sm border border-neutral-200/50" : "text-neutral-500")}><MessageSquare size={14} />通讯</button>
-                            <button onClick={() => setActiveTab('rules')} className={cn("px-4 py-1.5 rounded-lg font-bold text-sm flex gap-1.5 items-center transition-colors", activeTab === 'rules' ? "bg-white text-[#a89574] shadow-sm border border-[#e3d7c1]/50" : "text-neutral-500")}><ScrollText size={14} />规则</button>
+                            <button onClick={() => setActiveTab('chat')} className={cn("min-h-11 min-w-11 px-4 py-1.5 rounded-lg font-bold text-sm flex gap-1.5 items-center transition-colors", activeTab === 'chat' ? "bg-white text-blue-600 shadow-sm border border-neutral-200/50" : "text-neutral-500")}><MessageSquare size={14} />通讯</button>
+                            <button onClick={() => setActiveTab('rules')} className={cn("min-h-11 min-w-11 px-4 py-1.5 rounded-lg font-bold text-sm flex gap-1.5 items-center transition-colors", activeTab === 'rules' ? "bg-white text-[#a89574] shadow-sm border border-[#e3d7c1]/50" : "text-neutral-500")}><ScrollText size={14} />规则</button>
                         </div>
-                        <button onClick={() => setMobileModalOpen(false)} className="p-2 bg-neutral-100 text-neutral-600 hover:text-neutral-900 rounded-full active:scale-95 transition-transform" aria-label="关闭聊天和规则"><X size={20} /></button>
+                        <button onClick={() => setMobileModalOpen(false)} className="min-h-11 min-w-11 p-2 bg-neutral-100 text-neutral-600 hover:text-neutral-900 rounded-full active:scale-95 transition-transform" aria-label="关闭聊天和规则"><X size={20} /></button>
                     </div>
                     <div className="flex-1 overflow-hidden flex flex-col relative w-full h-full bg-neutral-50">
                         {renderContent()}
