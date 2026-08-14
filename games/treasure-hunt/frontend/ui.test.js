@@ -10,6 +10,7 @@ import { PlayerAction } from './components/PlayerAction.jsx';
 import { THEME } from './theme';
 import { socket } from '@services/socket';
 import { CLIENT_EVENTS } from '@shared/events';
+import { rankPlayers, stepsToTreasure } from './components/WinnerLeaderboard.jsx';
 
 function findAll(element, predicate, found = []) {
     if (element == null || typeof element !== 'object') return found;
@@ -452,6 +453,19 @@ test('winner state removes actions and allows compact intel to reveal existing t
     expect(textContent(tree)).toContain('H');
     expect(textContent(tree)).toContain('A');
 });
+
+test('winner leaderboard ranks players by shortest available path to treasure', () => {
+    const board = Array.from({ length: 5 }, () => Array(5).fill('.'));
+    board[2][2] = 'X';
+    expect(stepsToTreasure(board, { r: 1, c: 1 }, { r: 3, c: 3 })).toBe(3);
+    const ranking = rankPlayers([
+        { id: 'A', name: 'Atlas', currentPos: { r: 1, c: 1 }, targetPos: { r: 3, c: 3 } },
+        { id: 'B', name: 'Rook', currentPos: { r: 3, c: 3 }, targetPos: { r: 3, c: 3 } },
+    ], board);
+    expect(ranking.map(player => player.name)).toEqual(['Rook', 'Atlas']);
+    expect(ranking[0].rankSteps).toBe(0);
+});
+
 
 test('setup and play confirmations use the bright emerald palette', () => {
     const setupTree = PlayerAction({

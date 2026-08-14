@@ -76,7 +76,7 @@ function flushEffects() {
 }
 
 function selectCell(tree) {
-    const gridBoard = tree.props.boardSlot.props.children[1];
+    const gridBoard = tree.props.boardSlot.props.children.find(child => child?.props?.onCellClick);
     gridBoard.props.onCellClick(4, 4);
 }
 
