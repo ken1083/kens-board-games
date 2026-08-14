@@ -53,7 +53,7 @@ test('default mobile Hub remains the existing full-screen modal', () => {
 
 test.each([
     ['board-first', true, undefined],
-    ['default', false, true],
+    ['default', false, undefined],
 ])('%s mobile Hub has labelled dialog semantics with the correct modality', (_name, boardFirst, ariaModal) => {
     const tree = GameHub({
         chatLog: [],

@@ -5,7 +5,7 @@ const harness = vi.hoisted(() => ({ confirm: vi.fn(async () => true) }));
 vi.mock('@core/contexts/DialogContext', () => ({
     useDialog: () => ({ confirm: harness.confirm }),
 }));
-vi.mock('../ThemeToggle', () => ({ default: () => null }));
+vi.mock('../ThemeToggle', () => ({ default: function ThemeToggle() { return null; } }));
 vi.mock('lucide-react', () => ({
     Home: () => null,
     MessageSquare: () => null,
@@ -42,20 +42,18 @@ test('board-first mobile nav exposes chat and puts host actions in details', () 
     expect(findAll(tree, node => node.props?.title === '玩家信息')).toHaveLength(0);
 });
 
-test.each([
-    ['board-first', { boardFirst: true, onOpenHub: vi.fn() }],
-    ['default', { onToggleIntel: vi.fn() }],
-])('%s mobile nav keeps every trigger and overflow action at least 44px', (_name, variantProps) => {
+test('board-first mobile nav keeps every trigger and overflow action at least 44px', () => {
     const tree = GameTopNav({
-        gameDef: { name_ch: 'Game', name_en: 'Game' },
+        gameDef: { name_ch: 'Game', name_en: 'Game', supportsTheme: true },
         roomId: 'ABCD',
         isHost: true,
-        ...variantProps,
+        boardFirst: true,
+        onOpenHub: vi.fn(),
     });
     const mobileNav = tree.props.children[0];
     const targets = findAll(
         mobileNav,
-        node => node.type === 'button' || node.type === 'summary',
+        node => node.type === 'button' || node.type === 'summary' || node.type?.name === 'ThemeToggle',
     );
 
     expect(targets.length).toBeGreaterThan(0);
@@ -65,6 +63,28 @@ test.each([
     }
     expect(mobileNav.props.children[0].props.className).toContain('min-w-0');
     expect(mobileNav.props.children[1].props.className).toContain('shrink-0');
+});
+
+test('default mobile nav preserves its legacy compact control geometry', () => {
+    const tree = GameTopNav({
+        gameDef: { name_ch: 'Game', name_en: 'Game', supportsTheme: true },
+        roomId: 'ABCD',
+        isHost: true,
+        onToggleIntel: vi.fn(),
+    });
+    const mobileNav = tree.props.children[0];
+    const targets = findAll(
+        mobileNav,
+        node => node.type === 'button' || node.type?.name === 'ThemeToggle',
+    );
+
+    expect(targets.length).toBeGreaterThan(0);
+    for (const target of targets) {
+        expect(target.props.className).not.toContain('min-h-11');
+        expect(target.props.className).not.toContain('min-w-11');
+    }
+    expect(mobileNav.props.children[0].props.className).toBe('flex items-center gap-2 overflow-hidden');
+    expect(mobileNav.props.children[1].props.className).toBe('flex gap-2');
 });
 
 test('default mobile nav keeps the existing player intel action', () => {

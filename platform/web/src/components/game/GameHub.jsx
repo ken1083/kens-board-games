@@ -167,7 +167,6 @@ export function GameHub({
                     ref={mobileHubRef}
                     role="dialog"
                     aria-label="聊天和规则"
-                    aria-modal={boardFirst ? undefined : true}
                     tabIndex={-1}
                     className={`${mobileVisibility} ${mobileModalLayout} z-50 flex flex-col bg-neutral-100/95 backdrop-blur-xl transition-all animate-in fade-in zoom-in-95 duration-200`}
                 >

@@ -34,7 +34,7 @@ export function GameTopNav({ gameDef, roomId, isHost, onEndGame, onRestartGame, 
         <>
             {/* Mobile Top Nav */}
             <div className={`gl-bar ${mobileVisibility} h-16 flex justify-between items-center px-4 shrink-0 border-b border-[#e3d7c1]/50 bg-white/50 backdrop-blur-md z-10 w-full mb-1`}>
-                <div className="min-w-0 flex flex-1 items-center gap-2 overflow-hidden">
+                <div className={boardFirst ? "min-w-0 flex flex-1 items-center gap-2 overflow-hidden" : "flex items-center gap-2 overflow-hidden"}>
                     <span className="text-2xl drop-shadow-sm shrink-0">{gameDef?.icon || '🎮'}</span>
                     <div className="flex flex-col truncate">
                         <h1 className="gl-bar-title text-sm font-black text-[#5D4037] leading-tight truncate">
@@ -47,8 +47,8 @@ export function GameTopNav({ gameDef, roomId, isHost, onEndGame, onRestartGame, 
                         </div>
                     </div>
                 </div>
-                <div className="flex shrink-0 gap-2">
-                    {gameDef?.supportsTheme && <ThemeToggle className="min-h-11 min-w-11 p-2 rounded-xl" />}
+                <div className={boardFirst ? "flex shrink-0 gap-2" : "flex gap-2"}>
+                    {gameDef?.supportsTheme && <ThemeToggle className={boardFirst ? "min-h-11 min-w-11 p-2 rounded-xl" : "p-2 rounded-xl"} />}
                     {boardFirst ? (
                         <>
                             {onOpenHub && (
@@ -77,18 +77,18 @@ export function GameTopNav({ gameDef, roomId, isHost, onEndGame, onRestartGame, 
                         <>
                     <button
                         onClick={onToggleIntel}
-                        className="min-h-11 min-w-11 p-2 text-blue-600 bg-blue-50 hover:bg-blue-100 rounded-xl transition-all active:scale-95"
+                        className="p-2 text-blue-600 bg-blue-50 hover:bg-blue-100 rounded-xl transition-all active:scale-95"
                         title="玩家信息"
                     >
                         <Users size={18} />
                     </button>
                     {isHost && (
                         <>
-                            <button onClick={handleRestartGame} className="min-h-11 min-w-11 p-2 text-emerald-600 bg-emerald-50 hover:bg-emerald-100 rounded-xl transition-colors" title="重开一局"><RotateCcw size={18} /></button>
-                            <button onClick={handleEndGame} className="min-h-11 min-w-11 p-2 text-red-500 bg-red-50 hover:bg-red-100 rounded-xl transition-colors" title="终止游戏"><XCircle size={18} /></button>
+                            <button onClick={handleRestartGame} className="p-2 text-emerald-600 bg-emerald-50 hover:bg-emerald-100 rounded-xl transition-colors" title="重开一局"><RotateCcw size={18} /></button>
+                            <button onClick={handleEndGame} className="p-2 text-red-500 bg-red-50 hover:bg-red-100 rounded-xl transition-colors" title="终止游戏"><XCircle size={18} /></button>
                         </>
                     )}
-                    <button onClick={handleHome} className="min-h-11 min-w-11 p-2 text-[#a89574] bg-[#f4ebd8] hover:bg-[#eadecc] rounded-xl transition-colors"><Home size={18} /></button>
+                    <button onClick={handleHome} className="p-2 text-[#a89574] bg-[#f4ebd8] hover:bg-[#eadecc] rounded-xl transition-colors"><Home size={18} /></button>
                         </>
                     )}
                 </div>
