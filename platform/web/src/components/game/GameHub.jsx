@@ -170,7 +170,7 @@ export function GameHub({
                     tabIndex={-1}
                     className={`${mobileVisibility} ${mobileModalLayout} z-50 flex flex-col bg-neutral-100/95 backdrop-blur-xl transition-all animate-in fade-in zoom-in-95 duration-200`}
                 >
-                    <div className="h-16 flex items-center justify-between px-4 border-b border-neutral-200 shrink-0 bg-white shadow-sm">
+                    <div className="h-16 flex items-center justify-between px-4 py-10 border-b border-neutral-200 shrink-0 bg-white shadow-sm">
                         <div className="flex gap-2 bg-neutral-100 p-1 rounded-xl border border-neutral-200">
                             <button onClick={() => setActiveTab('chat')} className={cn("min-h-11 min-w-11 px-4 py-1.5 rounded-lg font-bold text-sm flex gap-1.5 items-center transition-colors", activeTab === 'chat' ? "bg-white text-blue-600 shadow-sm border border-neutral-200/50" : "text-neutral-500")}><MessageSquare size={14} />通讯</button>
                             <button onClick={() => setActiveTab('rules')} className={cn("min-h-11 min-w-11 px-4 py-1.5 rounded-lg font-bold text-sm flex gap-1.5 items-center transition-colors", activeTab === 'rules' ? "bg-white text-[#a89574] shadow-sm border border-[#e3d7c1]/50" : "text-neutral-500")}><ScrollText size={14} />规则</button>
