@@ -239,6 +239,21 @@ test('full play intel keeps every maximum-length player name on one scrollable l
     }
 });
 
+test('full desktop play intel gives current position the full row', () => {
+    const tree = PlayerIntel({
+        gameState: {
+            turnIndex: 0,
+            players: [{ id: 'A', name: 'Atlas', startName: 'F', targetName: 'H', currentPos: { r: 2, c: 4 } }],
+        },
+        playerId: 'A',
+        isSetupPhase: false,
+    });
+
+    const currentRow = findAll(tree, node => node.props?.className?.includes('text-orange-600 pt-1 pb-1'))[0];
+    expect(currentRow.props.className).toContain('col-span-2');
+    expect(currentRow.props.className).toContain('justify-start');
+});
+
 test('MOVE enables only unblocked cells in the current eight-cell neighborhood', () => {
     const gameState = {
         phase: 'MOVE',

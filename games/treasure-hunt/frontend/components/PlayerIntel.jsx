@@ -91,7 +91,7 @@ export function PlayerIntel({ gameState, playerId, isSetupPhase, initialRoomData
                             <div className="rounded-xl text-xs font-bold grid grid-cols-2 gap-y-2 mt-5">
                                 <div className="text-stone-500 flex items-center"><span className="inline-flex items-center justify-start text-[13px] rounded text-stone-500 font-black">出发点：</span> {p.startPos ? p.startName : '?'}</div>
                                 <div className="text-orange-900 flex justify-end"><span className="inline-flex items-center justify-start text-[13px] rounded text-orange-900 font-black">藏宝点：{(isMyNext || gameState.winner) ? p.targetName : '?'}</span></div>
-                                {p.currentPos && <div className="text-orange-600 pt-1 pb-1 flex items-center justify-start font-black"><span className="text-orange-600 text-[13px] font-black">当前位置：</span> [{p.currentPos.r},{p.currentPos.c}]</div>}
+                                {p.currentPos && <div className="col-span-2 text-orange-600 pt-1 pb-1 flex items-center justify-start font-black"><span className="text-orange-600 text-[13px] font-black">当前位置：</span> [{p.currentPos.r},{p.currentPos.c}]</div>}
                             </div>
                         </div>
                     );
