@@ -22,7 +22,7 @@ export function GameHub({
     const desktopVisibility = boardFirst ? 'hidden xl:flex' : 'hidden lg:flex';
     const mobileVisibility = boardFirst ? 'xl:hidden' : 'lg:hidden';
     const mobileModalLayout = boardFirst
-        ? 'fixed left-4 top-16 w-[calc(100%-2rem)] max-w-[24rem] h-[60dvh]'
+        ? 'fixed left-4 top-16 w-[calc(100%-2rem)] max-w-[24rem] h-[60dvh] rounded-2xl overflow-hidden'
         : 'fixed inset-0';
 
     // 未读追踪：hasUnread 完全可由（是否聚焦聊天、消息数、已读数）推导，
@@ -175,7 +175,7 @@ export function GameHub({
                             <button onClick={() => setActiveTab('chat')} className={cn("min-h-11 min-w-11 px-4 py-1.5 rounded-lg font-bold text-sm flex gap-1.5 items-center transition-colors", activeTab === 'chat' ? "bg-white text-blue-600 shadow-sm border border-neutral-200/50" : "text-neutral-500")}><MessageSquare size={14} />通讯</button>
                             <button onClick={() => setActiveTab('rules')} className={cn("min-h-11 min-w-11 px-4 py-1.5 rounded-lg font-bold text-sm flex gap-1.5 items-center transition-colors", activeTab === 'rules' ? "bg-white text-[#a89574] shadow-sm border border-[#e3d7c1]/50" : "text-neutral-500")}><ScrollText size={14} />规则</button>
                         </div>
-                        <button onClick={() => setMobileModalOpen(false)} className="min-h-11 min-w-11 p-2 bg-neutral-100 text-neutral-600 hover:text-neutral-900 rounded-full active:scale-95 transition-transform" aria-label="关闭聊天和规则"><X size={20} /></button>
+                        <button onClick={() => setMobileModalOpen(false)} className="min-h-11 min-w-11 p-2 inline-flex items-center justify-center bg-neutral-100 text-neutral-600 hover:text-neutral-900 rounded-full active:scale-95 transition-transform" aria-label="关闭聊天和规则"><X size={20} /></button>
                     </div>
                     <div className="flex-1 overflow-hidden flex flex-col relative w-full h-full bg-neutral-50">
                         {renderContent()}

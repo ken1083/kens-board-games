@@ -65,6 +65,44 @@ test('board-first mobile nav keeps every trigger and overflow action at least 44
     expect(mobileNav.props.children[1].props.className).toContain('shrink-0');
 });
 
+test('board-first mobile nav centers chat and keeps every More action icon-labelled', () => {
+    const tree = GameTopNav({
+        gameDef: { name_ch: 'Game', name_en: 'Game' },
+        roomId: 'ABCD',
+        isHost: true,
+        boardFirst: true,
+        onOpenHub: vi.fn(),
+    });
+    const mobileNav = tree.props.children[0];
+    const chatButton = findAll(mobileNav, node => node.props?.['aria-label'] === '打开聊天和规则')[0];
+    expect(chatButton.props.className).toContain('items-center');
+    expect(chatButton.props.className).toContain('justify-center');
+
+    const menu = findAll(mobileNav, node => node.type === 'details')[0];
+    const options = findAll(menu, node => node.type === 'button');
+    expect(options).toHaveLength(3);
+    for (const option of options) {
+        expect(option.props.className).toContain('items-center');
+        expect(option.props.className).toContain('gap-2');
+        const children = Array.isArray(option.props.children) ? option.props.children : [option.props.children];
+        expect(children.some(child => child && typeof child === 'object' && typeof child.type === 'function')).toBe(true);
+        expect(children.some(child => typeof child === 'string')).toBe(true);
+    }
+});
+
+test('board-first mobile nav keeps Lobby in More for non-host players', () => {
+    const tree = GameTopNav({
+        gameDef: { name_ch: 'Game', name_en: 'Game' },
+        roomId: 'ABCD',
+        boardFirst: true,
+        onOpenHub: vi.fn(),
+    });
+    const mobileNav = tree.props.children[0];
+    const menu = findAll(mobileNav, node => node.type === 'details')[0];
+    expect(menu).toBeDefined();
+    expect(findAll(menu, node => node.type === 'button')).toHaveLength(1);
+});
+
 test('default mobile nav preserves its legacy compact control geometry', () => {
     const tree = GameTopNav({
         gameDef: { name_ch: 'Game', name_en: 'Game', supportsTheme: true },

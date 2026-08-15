@@ -54,24 +54,26 @@ export function GameTopNav({ gameDef, roomId, isHost, onEndGame, onRestartGame, 
                             {onOpenHub && (
                                 <button
                                     onClick={onOpenHub}
-                                    className="min-h-11 min-w-11 p-2 text-blue-600 bg-blue-50 hover:bg-blue-100 rounded-xl transition-all active:scale-95"
+                                    className="min-h-11 min-w-11 p-2 flex items-center justify-center text-blue-600 bg-blue-50 hover:bg-blue-100 rounded-xl transition-all active:scale-95"
                                     aria-label="打开聊天和规则"
                                 >
                                     <MessageSquare size={18} />
                                 </button>
                             )}
-                            {isHost && (
-                                <details className="relative">
-                                    <summary className="min-h-11 min-w-11 list-none p-2 text-neutral-600 bg-neutral-100 hover:bg-neutral-200 rounded-xl transition-colors cursor-pointer flex items-center justify-center" aria-label="更多操作">
-                                        <MoreVertical size={18} />
-                                    </summary>
-                                    <div className="absolute right-0 top-full mt-2 w-28 rounded-xl bg-white p-1 shadow-lg border border-neutral-200 z-20">
-                                        <button onClick={handleRestartGame} className="min-h-11 min-w-11 w-full px-3 py-2 text-left text-sm text-emerald-600 hover:bg-emerald-50 rounded-lg">重开一局</button>
-                                        <button onClick={handleEndGame} className="min-h-11 min-w-11 w-full px-3 py-2 text-left text-sm text-red-500 hover:bg-red-50 rounded-lg">终止游戏</button>
-                                    </div>
-                                </details>
-                            )}
-                            <button onClick={handleHome} className="min-h-11 min-w-11 p-2 text-[#a89574] bg-[#f4ebd8] hover:bg-[#eadecc] rounded-xl transition-colors" aria-label="返回大厅"><Home size={18} /></button>
+                            <details className="relative">
+                                <summary className="min-h-11 min-w-11 list-none p-2 text-neutral-600 bg-neutral-100 hover:bg-neutral-200 rounded-xl transition-colors cursor-pointer flex items-center justify-center" aria-label="更多操作">
+                                    <MoreVertical size={18} />
+                                </summary>
+                                <div className="absolute right-0 top-full mt-2 w-36 rounded-xl bg-white p-1 shadow-lg border border-neutral-200 z-20">
+                                    {isHost && (
+                                        <>
+                                            <button onClick={handleRestartGame} className="min-h-11 min-w-11 w-full px-3 py-2 flex items-center gap-2 text-left text-sm text-emerald-600 hover:bg-emerald-50 rounded-lg"><RotateCcw size={16} />重开一局</button>
+                                            <button onClick={handleEndGame} className="min-h-11 min-w-11 w-full px-3 py-2 flex items-center gap-2 text-left text-sm text-red-500 hover:bg-red-50 rounded-lg"><XCircle size={16} />终止游戏</button>
+                                        </>
+                                    )}
+                                    <button onClick={handleHome} className="min-h-11 min-w-11 w-full px-3 py-2 flex items-center gap-2 text-left text-sm text-[#8d7c67] hover:bg-[#f4ebd8] rounded-lg"><Home size={16} />回到大厅</button>
+                                </div>
+                            </details>
                         </>
                     ) : (
                         <>
