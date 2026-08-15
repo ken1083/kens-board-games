@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useParams } from 'react-router';
 import { socket } from '@services/socket';
 import { CLIENT_EVENTS } from '@shared/events';
@@ -35,6 +35,11 @@ export default function MarrakechBoard({ gameDef, initialRoomData, initialGameSt
     // 可以在组件内部维护临时的选择状态，例如玩家正在选择阿萨姆的方向、或者选地毯的格子
     const [inGameSelection, setInGameSelection] = useState(null);
     const [tempAssamDir, setTempAssamDir] = useState(null);
+
+    useEffect(() => {
+        setInGameSelection(null);
+        setTempAssamDir(null);
+    }, [gameState?.phase, gameState?.turnIndex]);
 
     // 加载状态/错误状态
     if (!gameState) {
@@ -119,27 +124,27 @@ export default function MarrakechBoard({ gameDef, initialRoomData, initialGameSt
                     initialRoomData={initialRoomData} 
                 />
             }
+            compactIntelSlot={
+                <PlayerIntel
+                    compact
+                    gameState={gameState}
+                    playerId={playerId}
+                    initialRoomData={initialRoomData}
+                />
+            }
+            theme="marrakech"
             
             // Main Board Block
             boardSlot={
-                <>
-                    {gameState.winner && (
-                        <div className="w-full max-w-[550px] text-center mb-6 min-h-[44px] flex items-center justify-center shrink-0 animate-in fade-in slide-in-from-top-4 duration-500">
-                            <div className="inline-block bg-yellow-400 text-yellow-900 px-8 py-3 rounded-2xl font-black text-xl shadow-lg border border-yellow-500/50">
-                                👑 游戏结束！赢家： {gameState.winner} 👑
-                            </div>
-                        </div>
-                    )}
-                    <GridBoard 
-                        gameState={gameState} 
-                        playerId={playerId} 
-                        isMyTurn={isMyTurn} 
-                        inGameSelection={inGameSelection} 
-                        onCellClick={handleCellClick} 
-                        tempAssamDir={tempAssamDir}
-                        onSelectDir={setTempAssamDir}
-                    />
-                </>
+                <GridBoard
+                    gameState={gameState}
+                    playerId={playerId}
+                    isMyTurn={isMyTurn}
+                    inGameSelection={inGameSelection}
+                    onCellClick={handleCellClick}
+                    tempAssamDir={tempAssamDir}
+                    onSelectDir={setTempAssamDir}
+                />
             }
 
             // Player Operations Block
