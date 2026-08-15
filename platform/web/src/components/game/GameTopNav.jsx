@@ -67,11 +67,11 @@ export function GameTopNav({ gameDef, roomId, isHost, onEndGame, onRestartGame, 
                                 <div className="absolute right-0 top-full mt-2 w-36 rounded-xl bg-white p-1 shadow-lg border border-neutral-200 z-20">
                                     {isHost && (
                                         <>
-                                            <button onClick={handleRestartGame} className="min-h-11 min-w-11 w-full px-3 py-2 flex items-center gap-2 text-left text-sm text-emerald-600 hover:bg-emerald-50 rounded-lg"><RotateCcw size={16} />重开一局</button>
-                                            <button onClick={handleEndGame} className="min-h-11 min-w-11 w-full px-3 py-2 flex items-center gap-2 text-left text-sm text-red-500 hover:bg-red-50 rounded-lg"><XCircle size={16} />终止游戏</button>
+                                            <button onClick={handleRestartGame} className="min-h-11 min-w-11 w-full grid grid-cols-[1rem_1fr] items-center gap-2 px-3 py-2 text-left text-sm text-emerald-600 hover:bg-emerald-50 rounded-lg"><RotateCcw size={16} /><span className="justify-self-center text-center">重开一局</span></button>
+                                            <button onClick={handleEndGame} className="min-h-11 min-w-11 w-full grid grid-cols-[1rem_1fr] items-center gap-2 px-3 py-2 text-left text-sm text-red-500 hover:bg-red-50 rounded-lg"><XCircle size={16} /><span className="justify-self-center text-center">终止游戏</span></button>
                                         </>
                                     )}
-                                    <button onClick={handleHome} className="min-h-11 min-w-11 w-full px-3 py-2 flex items-center gap-2 text-left text-sm text-[#8d7c67] hover:bg-[#f4ebd8] rounded-lg"><Home size={16} />回到大厅</button>
+                                    <button onClick={handleHome} className="min-h-11 min-w-11 w-full grid grid-cols-[1rem_1fr] items-center gap-2 px-3 py-2 text-left text-sm text-[#8d7c67] hover:bg-[#f4ebd8] rounded-lg"><Home size={16} /><span className="justify-self-center text-center">回到大厅</span></button>
                                 </div>
                             </details>
                         </>

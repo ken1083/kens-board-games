@@ -86,7 +86,7 @@ test('board-first mobile nav centers chat and keeps every More action icon-label
         expect(option.props.className).toContain('gap-2');
         const children = Array.isArray(option.props.children) ? option.props.children : [option.props.children];
         expect(children.some(child => child && typeof child === 'object' && typeof child.type === 'function')).toBe(true);
-        expect(children.some(child => typeof child === 'string')).toBe(true);
+        expect(children.some(child => child?.type === 'span' && typeof child.props?.children === 'string')).toBe(true);
     }
 });
 
@@ -101,6 +101,26 @@ test('board-first mobile nav keeps Lobby in More for non-host players', () => {
     const menu = findAll(mobileNav, node => node.type === 'details')[0];
     expect(menu).toBeDefined();
     expect(findAll(menu, node => node.type === 'button')).toHaveLength(1);
+});
+
+test('More actions center labels in the space after their icons', () => {
+    const tree = GameTopNav({
+        gameDef: { name_ch: 'Game', name_en: 'Game' },
+        roomId: 'ABCD',
+        isHost: true,
+        boardFirst: true,
+        onOpenHub: vi.fn(),
+    });
+    const mobileNav = tree.props.children[0];
+    const menu = findAll(mobileNav, node => node.type === 'details')[0];
+    const options = findAll(menu, node => node.type === 'button');
+
+    for (const option of options) {
+        expect(option.props.className).toContain('grid-cols-[1rem_1fr]');
+        const label = option.props.children.find(child => child?.type === 'span');
+        expect(label.props.className).toContain('justify-self-center');
+        expect(label.props.className).toContain('text-center');
+    }
 });
 
 test('default mobile nav preserves its legacy compact control geometry', () => {

@@ -23,4 +23,6 @@ test('chat send action exposes an accessible 44px target', () => {
     expect(button.props['aria-label']).toBe('发送消息');
     expect(button.props.className).toContain('min-h-11');
     expect(button.props.className).toContain('min-w-11');
+    expect(button.props.className).toContain('items-center');
+    expect(button.props.className).toContain('justify-center');
 });
