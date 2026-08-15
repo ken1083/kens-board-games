@@ -60,7 +60,7 @@ describe('getStateForPlayer (C6: targetPos / targetName redaction, 2P)', () => {
         expect(view.players[1].targetName).toBe('A');
         // A's own target (set by B) → hidden from A
         expect(view.players[0].targetPos).toBeNull();
-        expect(view.players[0].targetName).toBe('???');
+        expect(view.players[0].targetName).toBe('?');
     });
 
     it("B's view: B sees A's target (B is A's configurer); B's own target is hidden", () => {
@@ -68,7 +68,7 @@ describe('getStateForPlayer (C6: targetPos / targetName redaction, 2P)', () => {
         expect(view.players[0].targetPos).toEqual({ r: 9, c: 9 });
         expect(view.players[0].targetName).toBe('H');
         expect(view.players[1].targetPos).toBeNull();
-        expect(view.players[1].targetName).toBe('???');
+        expect(view.players[1].targetName).toBe('?');
     });
 
     it('does not mutate the original gameState', () => {
@@ -155,7 +155,7 @@ describe('getStateForPlayer (C6: winner reveal & spectator)', () => {
         const view = engine.getStateForPlayer(state, 'STRANGER');
         for (const p of view.players) {
             expect(p.targetPos).toBeNull();
-            expect(p.targetName).toBe('???');
+            expect(p.targetName).toBe('?');
         }
         expect(view.setupTempSelection).toEqual({});
     });
