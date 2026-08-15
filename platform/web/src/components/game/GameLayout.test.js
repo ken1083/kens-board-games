@@ -50,6 +50,31 @@ test('uses the xl board-first shell only when compact intel is supplied', () => 
         .toHaveLength(1);
 });
 
+test('Marrakech receives the board-first chrome contract and generic stage hooks', () => {
+    const tree = GameLayout({
+        ...baseProps,
+        theme: 'marrakech',
+        compactIntelSlot: 'compact intel',
+        boardSlot: 'board',
+        actionSlot: 'action',
+    });
+    const css = readFileSync(new URL('./chromeTheme.css', import.meta.url), 'utf8');
+
+    expect(tree.props['data-chrome']).toBe('marrakech');
+    expect(tree.props['data-layout']).toBe('board-first');
+    expect(tree.props.className.split(/\s+/)).toContain('xl:grid');
+    expect(findAll(tree, node => node.props?.className?.includes('gl-compact-intel')))
+        .toHaveLength(1);
+    expect(findAll(tree, node => node.props?.className?.includes('gl-board-slot')))
+        .toHaveLength(1);
+    expect(findAll(tree, node => node.props?.className?.includes('gl-action-slot')))
+        .toHaveLength(1);
+    expect(css).toContain('[data-layout="board-first"] .gl-game-stage');
+    expect(css).toContain('[data-layout="board-first"] .gl-compact-intel');
+    expect(css).toContain('[data-layout="board-first"] .gl-board-slot');
+    expect(css).toContain('[data-layout="board-first"] .gl-action-slot');
+});
+
 test('keeps the existing lg shell when compact intel is absent', () => {
     const tree = GameLayout({
         ...baseProps,
@@ -77,19 +102,27 @@ test('does not provide a board-first Hub callback when the Hub is hidden', () =>
     expect(topNav.props.onOpenHub).toBeUndefined();
 });
 
-test('keeps every non-desktop Treasure Hunt viewport stacked with intel above the board', () => {
+test('keeps every non-desktop board-first viewport stacked with intel above the board', () => {
     const css = readFileSync(new URL('./chromeTheme.css', import.meta.url), 'utf8');
 
     expect(css).toContain('grid-template-areas: "intel" "board" "action"');
+    expect(css).toContain('[data-layout="board-first"] .gl-game-stage');
+    expect(css).not.toContain('[data-chrome="treasure-hunt"][data-layout="board-first"] .gl-game-stage');
     expect(css).not.toContain('grid-template-areas: "intel board" "intel action"');
     expect(css).not.toContain('grid-template-areas: "intel board action"');
 });
 
-test('treasure-hunt board slot stacks the winner banner above the board', () => {
+test('keeps Marrakech short-landscape board sizing scoped to its board hook', () => {
+    const css = readFileSync(new URL('./chromeTheme.css', import.meta.url), 'utf8');
+
+    expect(css).toContain('[data-chrome="marrakech"] [data-board="marrakech"]');
+});
+
+test('board-first board slots stack their contents above the board', () => {
     const css = readFileSync(new URL('./chromeTheme.css', import.meta.url), 'utf8');
 
     expect(css).toMatch(
-        /\[data-chrome="treasure-hunt"\] \.gl-board-slot \{[^}]*flex-direction: column;[^}]*align-items: center;/,
+        /\[data-layout="board-first"\] \.gl-board-slot \{[^}]*flex-direction: column;[^}]*align-items: center;/,
     );
 });
 

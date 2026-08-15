@@ -74,7 +74,7 @@
 [data-chrome="petrol"] .rp-root .text-\[\#5D4037\] { color: #eef4f2 !important; }
 [data-chrome="petrol"] .rp-root .text-neutral-600 { color: #9fb0ad !important; }
 
-[data-chrome="treasure-hunt"][data-layout="board-first"] .gl-game-stage {
+[data-layout="board-first"] .gl-game-stage {
     display: grid;
     grid-template-areas: "intel" "board" "action";
     grid-template-columns: minmax(0, 1fr);
@@ -83,8 +83,8 @@
     padding: 0.75rem 1rem 1.5rem;
 }
 
-[data-chrome="treasure-hunt"] .gl-compact-intel { grid-area: intel; min-width: 0; }
-[data-chrome="treasure-hunt"] .gl-board-slot {
+[data-layout="board-first"] .gl-compact-intel { grid-area: intel; min-width: 0; }
+[data-layout="board-first"] .gl-board-slot {
     grid-area: board;
     min-width: 0;
     display: flex;
@@ -92,7 +92,7 @@
     align-items: center;
     justify-content: center;
 }
-[data-chrome="treasure-hunt"] .gl-action-slot { grid-area: action; min-width: 0; display: flex; justify-content: center; }
+[data-layout="board-first"] .gl-action-slot { grid-area: action; min-width: 0; display: flex; justify-content: center; }
 
 [data-chrome="treasure-hunt"] .th-player-intel {
     width: 100%;
@@ -120,7 +120,7 @@
 }
 
 @media (max-width: 1279px) and (max-height: 600px) and (orientation: landscape) {
-    [data-chrome="treasure-hunt"][data-layout="board-first"] .gl-game-stage {
+    [data-layout="board-first"] .gl-game-stage {
         grid-template-areas: "intel" "board" "action";
         grid-template-columns: minmax(0, 1fr);
         grid-template-rows: auto auto auto;
@@ -130,14 +130,56 @@
         width: min(100%, calc(100dvh - 5rem));
         margin-block: 0;
     }
+
+    [data-chrome="marrakech"] [data-board="marrakech"] {
+        width: min(100%, calc(100dvh - 5rem));
+    }
 }
 
 @media (prefers-reduced-motion: reduce) {
-    [data-chrome="treasure-hunt"][data-layout="board-first"] *,
-    [data-chrome="treasure-hunt"][data-layout="board-first"] *::before,
-    [data-chrome="treasure-hunt"][data-layout="board-first"] *::after {
+    [data-layout="board-first"] *,
+    [data-layout="board-first"] *::before,
+    [data-layout="board-first"] *::after {
         animation: none !important;
         scroll-behavior: auto !important;
         transition-duration: 0.01ms !important;
+    }
+}
+
+/* ── Marrakech: terracotta, sand, wood, and rug ─────────────────────────── */
+[data-chrome="marrakech"] .gl-bar {
+    background: rgb(91 58 41 / 0.92) !important;
+    border-color: #a84a32 !important;
+    color: #fff8e7 !important;
+}
+[data-chrome="marrakech"] .gl-bar h1,
+[data-chrome="marrakech"] .gl-bar .gl-bar-title,
+[data-chrome="marrakech"] .gl-bar .gl-bar-sub,
+[data-chrome="marrakech"] .gl-bar .gl-bar-sub span {
+    color: #fff8e7 !important;
+}
+[data-chrome="marrakech"] .gl-col,
+[data-chrome="marrakech"] .gl-hub {
+    border-color: rgb(91 58 41 / 0.45) !important;
+}
+[data-chrome="marrakech"] .gl-col {
+    background: rgb(243 228 194 / 0.42) !important;
+}
+[data-chrome="marrakech"] .gl-hub,
+[data-chrome="marrakech"] .gl-action-slot {
+    background: rgb(255 248 231 / 0.78) !important;
+}
+[data-chrome="marrakech"] .gl-action-slot :focus-visible,
+[data-chrome="marrakech"] .gl-hub :focus-visible,
+[data-chrome="marrakech"] .gl-game-stage :focus-visible {
+    outline: 3px solid #a84a32;
+    outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    [data-chrome="marrakech"][data-layout="board-first"] .gl-game-stage,
+    [data-chrome="marrakech"][data-layout="board-first"] .gl-game-stage * {
+        animation: none !important;
+        transition: none !important;
     }
 }
