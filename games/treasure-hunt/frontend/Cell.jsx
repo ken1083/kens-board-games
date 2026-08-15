@@ -9,7 +9,7 @@
  *    - x：临时障碍（玩家放置）
  *    - 玩家棋子：显示玩家颜色的圆圈
  * 3. 处理格子点击事件
- * 4. 显示虫聚动画（animate-ping）表示是否可交互
+ * 4. 显示静态棋子中心高光
  * 
  * Props说明（来自父组件Board.jsx）：
  * - r, c：格子的行列坐标（1-9）
@@ -29,6 +29,24 @@
 
 import { cn } from '@utils/utils';
 import { THEME } from './theme';
+
+export function isCellSelectable({ r, c, value, gameState, isSetupPhase, isMyTurn, isGameOver }) {
+    if (isGameOver || r === 0 || c === 0 || r === 10 || c === 10) return false;
+    if (isSetupPhase) return value.length === 1 && value !== 'X' && value !== 'x' && value !== '';
+    if (!isMyTurn) return false;
+
+    const occupied = gameState.players.some(
+        player => player.currentPos?.r === r && player.currentPos?.c === c,
+    );
+    if (gameState.phase === 'PLACE_X') return value === '' && !occupied;
+    if (gameState.phase !== 'MOVE') return false;
+
+    const current = gameState.players[gameState.turnIndex]?.currentPos;
+    if (!current || value === 'X' || value === 'x') return false;
+    const dr = Math.abs(r - current.r);
+    const dc = Math.abs(c - current.c);
+    return dr <= 1 && dc <= 1 && (dr !== 0 || dc !== 0);
+}
 
 export default function Cell({
     // 坐标
@@ -53,7 +71,9 @@ export default function Cell({
     onClick,
 
     // 允许该格子显示为目标的拥有者ID
-    visibleTargetId
+    visibleTargetId,
+    setupTargetPos,
+    setupTargetColor
 }) {
     // ═══════════════════════════════════════════════════════════════════════════════
     // 根据格子content确定样式和显示内容
@@ -63,7 +83,6 @@ export default function Cell({
 
     let content = '';          // 格子内显示的文本（如字母A）
     let cellStyle = THEME.cell;  // 格子的CSS类名
-    let interactive = false;
 
     if (isLabel) {
         // 坐标轴标签区 (Row 0 or Col 0)
@@ -86,16 +105,7 @@ export default function Cell({
         );
     }
 
-    if (!isGameOver) {
-        if (isSetupPhase) {
-            // 在战前准备阶段，所有带字母的空格都允许点击
-            if (value.length === 1 && value !== 'X' && value !== 'x' && value !== '') {
-                interactive = true;
-            }
-        } else {
-            interactive = isMyTurn;
-        }
-    }
+    const interactive = isCellSelectable({ r, c, value, gameState, isSetupPhase, isMyTurn, isGameOver });
 
     /**
      * 条件判断：根据value确定格子样式
@@ -140,6 +150,7 @@ export default function Cell({
 
     // Check if this cell is currently the one pre-selected by the player
     const isTempSelected = myTempSelection && myTempSelection.r === r && myTempSelection.c === c;
+    const isSetupTarget = setupTargetPos && setupTargetPos.r === r && setupTargetPos.c === c;
 
     // 检测是否为最新放置的障碍
     const isLatestBlock = gameState.latestBlock
@@ -156,21 +167,35 @@ export default function Cell({
         : isLatestMove ? gameState.latestMove.color
             : null;
 
+    const accessibleName = [
+        `棋盘格 [${r},${c}]`,
+        content ? `字母 ${content}` : null,
+        occupants.length ? `玩家 ${occupants.map(player => player.name).join('、')}` : null,
+        ...visibleTreasures.map(player => `${player.name} 的宝藏点`),
+        isTempSelected ? '已选中' : null,
+    ].filter(Boolean).join('，');
+
     // ═══════════════════════════════════════════════════════════════════════════════
     // JSX渲染
     // ═══════════════════════════════════════════════════════════════════════════════
 
     return (
-        <div
-            onClick={() => onClick(r, c)}
+        <button
+            type="button"
+            disabled={!interactive}
+            onClick={interactive ? () => onClick(r, c) : undefined}
+            aria-label={accessibleName}
+            aria-pressed={interactive ? Boolean(isTempSelected) : undefined}
             // cn()函数合并多个类名，处理冲突
             className={
                 cn(
-                    "aspect-square w-full rounded-md flex items-center justify-center font-bold text-xs sm:text-2xl relative box-border overflow-hidden leading-none",
+                    "aspect-square w-full rounded-md flex items-center justify-center font-bold text-xs sm:text-2xl relative box-border overflow-hidden leading-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#705020] focus-visible:ring-offset-1 disabled:cursor-default",
                     cellStyle,  // 基础样式（THEME.cell/THEME.perm/THEME.obst）
-                    interactive ? THEME.activeCell : "",  // 如果可交互则添加悬停效果
+                    interactive && !isTempSelected ? THEME.activeCell : "",  // Selected cells keep their selection treatment while hovered
                     (isLatestBlock || isLatestMove) ? "border-[2px] sm:border-[3px]" : "",
-                    isTempSelected ? "border-[2px] sm:border-4 border-[#a89574]" : "",
+                    isTempSelected ? (isSetupPhase
+                        ? "border-[3px] sm:border-4 border-[#5D4037]"
+                        : "border-[2px] sm:border-4 border-[#5D4037]") : "",
                 )
             }
             style={latestHighlightColor && !isTempSelected ? {
@@ -184,11 +209,11 @@ export default function Cell({
 
             {/* 宝藏标记（多个彩色点，防止重叠） */}
             {
-                visibleTreasures.length > 0 && (
+                (visibleTreasures.length > 0 || isSetupTarget) && (
                     <div
                         className="absolute top-0.5 right-0.5 w-1.5 h-1.5 sm:top-1 sm:right-1 sm:w-2.5 sm:h-2.5 z-10 rounded-full border-[1.5px] sm:border-2 border-white shadow-[0_0_8px_rgba(0,0,0,0.5)]"
-                        style={{ backgroundColor: visibleTreasures[0].color }}
-                        title={`${visibleTreasures[0].name}的藏宝点`}
+                        style={{ backgroundColor: visibleTreasures[0]?.color || setupTargetColor }}
+                        title={visibleTreasures[0] ? `${visibleTreasures[0].name}的藏宝点` : '预选藏宝点'}
                     ></div>
                 )
             }
@@ -204,13 +229,11 @@ export default function Cell({
                                 style={{ backgroundColor: occ.color }}
                                 title={occ.name}
                             >
-                                {/* 棋子内部给细微的光泽效果或ping标志，为防止重叠，缩小ping点尺寸 */}
-                                <div className="w-[4px] h-[4px] bg-white rounded-full animate-ping opacity-60"></div>
                             </div>
                         ))}
                     </div>
                 )
             }
-        </div >
+        </button>
     );
 }

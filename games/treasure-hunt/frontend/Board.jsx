@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useParams } from 'react-router';
 import { socket } from '@services/socket';
 import { CLIENT_EVENTS } from '@shared/events';
@@ -12,6 +12,7 @@ import { GameLayout } from '../../../platform/web/src/components/game/GameLayout
 import { PlayerIntel } from './components/PlayerIntel';
 import { GridBoard } from './components/GridBoard';
 import { PlayerAction } from './components/PlayerAction';
+import { WinnerLeaderboard } from './components/WinnerLeaderboard';
 
 export default function TreasureHuntBoard({ gameDef, initialRoomData, initialGameState, onBackToLobby, onBackToRoom }) {
     const { roomId } = useParams();
@@ -33,6 +34,15 @@ export default function TreasureHuntBoard({ gameDef, initialRoomData, initialGam
     });
 
     const [inGameSelection, setInGameSelection] = useState(null);
+    const [winnerLeaderboardOpen, setWinnerLeaderboardOpen] = useState(false);
+
+    useEffect(() => {
+        setInGameSelection(null);
+    }, [gameState?.phase, gameState?.turnIndex]);
+
+    useEffect(() => {
+        if (gameState?.winner) setWinnerLeaderboardOpen(true);
+    }, [gameState?.winner]);
 
     // 加载状态/错误状态
     if (!gameState) {
@@ -107,6 +117,7 @@ export default function TreasureHuntBoard({ gameDef, initialRoomData, initialGam
             onSendChat={sendChat}
             rules={rules}
             themeThemeBg={THEME.bg}
+            theme="treasure-hunt"
             
             // Slots for Treasure Hunt specifically
             intelSlot={
@@ -117,16 +128,18 @@ export default function TreasureHuntBoard({ gameDef, initialRoomData, initialGam
                     initialRoomData={initialRoomData} 
                 />
             }
+            compactIntelSlot={
+                <PlayerIntel
+                    gameState={gameState}
+                    playerId={playerId}
+                    isSetupPhase={isSetupPhase}
+                    initialRoomData={initialRoomData}
+                    compact
+                />
+            }
             
             boardSlot={
                 <>
-                    {gameState.winner && (
-                        <div className="w-full max-w-[550px] text-center mb-6 min-h-[44px] flex items-center justify-center shrink-0 animate-in fade-in slide-in-from-top-4 duration-500">
-                            <div className="inline-block bg-yellow-400 text-yellow-900 px-8 py-3 rounded-2xl font-black text-xl shadow-lg border border-yellow-500/50">
-                                👑 {gameState.winner} 成为了海贼王！ 👑
-                            </div>
-                        </div>
-                    )}
                     <GridBoard 
                         gameState={gameState} 
                         playerId={playerId} 
@@ -135,11 +148,26 @@ export default function TreasureHuntBoard({ gameDef, initialRoomData, initialGam
                         inGameSelection={inGameSelection} 
                         onCellClick={handleCellClick} 
                     />
+                    <WinnerLeaderboard
+                        gameState={gameState}
+                        open={winnerLeaderboardOpen}
+                        modalOnly
+                        onClose={() => setWinnerLeaderboardOpen(false)}
+                        onOpen={() => setWinnerLeaderboardOpen(true)}
+                    />
                 </>
             }
 
             actionSlot={
-                <PlayerAction 
+                gameState.winner ? (
+                    <WinnerLeaderboard
+                        gameState={gameState}
+                        open={winnerLeaderboardOpen}
+                        triggerOnly
+                        onClose={() => setWinnerLeaderboardOpen(false)}
+                        onOpen={() => setWinnerLeaderboardOpen(true)}
+                    />
+                ) : <PlayerAction
                     gameState={gameState}
                     playerId={playerId}
                     isSetupPhase={isSetupPhase}

@@ -68,10 +68,10 @@ class TreasureHunt {
                 name: p.name,
                 color: COLORS[index % COLORS.length],
                 startPos: null,        // 待配置
-                startName: '???',       // 战前准备，初始未知
+                startName: '?',       // 战前准备，初始未知
                 currentPos: null,      // 待配置
                 targetPos: null,       // 待配置
-                targetName: '???',       // 战前准备，初始未知
+                targetName: '?',       // 战前准备，初始未知
                 configuredBy: null     // 记录配置者名称
             };
         });
@@ -664,7 +664,7 @@ class TreasureHunt {
 
         // Spectator (not in the game): no targets, no preview leak.
         if (viewerIdx === -1) {
-            const players = state.players.map(p => ({ ...p, targetPos: null, targetName: '???' }));
+            const players = state.players.map(p => ({ ...p, targetPos: null, targetName: '?' }));
             return { ...state, players, setupTempSelection: {} };
         }
 
@@ -673,7 +673,7 @@ class TreasureHunt {
 
         const players = state.players.map((p, i) => {
             if (i === configuredByMeIdx) return p; // viewer set this player's target → visible
-            return { ...p, targetPos: null, targetName: '???' };
+            return { ...p, targetPos: null, targetName: '?' };
         });
 
         // Keep only the viewer's own pending preview (drop null entries cleanly).

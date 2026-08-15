@@ -71,7 +71,8 @@ export function ChatPanel({ chatLog, chatContainerRef, onSendChat }) {
                 />
                 <button
                     onClick={sendChat}
-                    className="p-2.5 bg-blue-600 text-white rounded-xl hover:bg-blue-700 shadow-sm transition-colors"
+                    aria-label="发送消息"
+                    className="min-h-11 min-w-11 p-2.5 inline-flex items-center justify-center bg-blue-600 text-white rounded-xl hover:bg-blue-700 shadow-sm transition-colors"
                 >
                     <Send size={18} />
                 </button>

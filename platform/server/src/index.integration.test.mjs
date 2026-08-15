@@ -1267,9 +1267,9 @@ describe('C6: Treasure Hunt targetPos / setupTempSelection redaction at the wire
         for (const payload of [aPayload, bPayload]) {
             expect(Array.isArray(payload.gameState.players)).toBe(true);
             for (const p of payload.gameState.players) {
-                // targetPos is null pre-setup; targetName is '???'
+                // targetPos is null pre-setup; targetName is '?'
                 expect(p.targetPos).toBeNull();
-                expect(p.targetName).toBe('???');
+                expect(p.targetName).toBe('?');
             }
         }
     });

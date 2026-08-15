@@ -1,0 +1,123 @@
+import { beforeEach, expect, test, vi } from 'vitest';
+
+const harness = vi.hoisted(() => ({
+    effectDeps: [],
+    effectIndex: 0,
+    gameState: null,
+    pendingEffects: [],
+    stateIndex: 0,
+    states: [],
+    socket: { emit: vi.fn() },
+}));
+
+vi.mock('react', () => ({
+    useEffect: (effect, deps) => {
+        const index = harness.effectIndex++;
+        const previous = harness.effectDeps[index];
+        if (!previous || deps.some((value, depIndex) => !Object.is(value, previous[depIndex]))) {
+            harness.pendingEffects.push(effect);
+        }
+        harness.effectDeps[index] = deps;
+    },
+    useState: initial => {
+        const index = harness.stateIndex++;
+        if (!(index in harness.states)) {
+            harness.states[index] = typeof initial === 'function' ? initial() : initial;
+        }
+        return [harness.states[index], value => {
+            harness.states[index] = typeof value === 'function'
+                ? value(harness.states[index])
+                : value;
+        }];
+    },
+}));
+vi.mock('react-router', () => ({ useParams: () => ({ roomId: 'ABCD' }) }));
+vi.mock('@services/socket', () => ({ socket: harness.socket }));
+vi.mock('../../../platform/web/src/hooks/useIdentity', () => ({ useIdentity: () => 'A' }));
+vi.mock('../../../platform/web/src/hooks/useGameState', () => ({
+    useGameState: () => ({
+        gameState: harness.gameState,
+        errorMsg: '',
+        chatLog: [],
+        chatContainerRef: { current: null },
+        sendChat: vi.fn(),
+    }),
+}));
+vi.mock('../../../platform/web/src/components/game/GameLayout', () => ({
+    GameLayout: 'game-layout',
+}));
+vi.mock('./components/PlayerIntel', () => ({ PlayerIntel: 'player-intel' }));
+vi.mock('./components/GridBoard', () => ({ GridBoard: 'grid-board' }));
+vi.mock('./components/PlayerAction', () => ({ PlayerAction: 'player-action' }));
+
+import TreasureHuntBoard from './Board.jsx';
+
+const board = Array.from({ length: 11 }, () => Array(11).fill(''));
+const players = [
+    { id: 'A', name: 'Atlas', currentPos: { r: 5, c: 5 } },
+    { id: 'B', name: 'Rook', currentPos: { r: 7, c: 7 } },
+];
+
+function renderBoard() {
+    harness.effectIndex = 0;
+    harness.pendingEffects = [];
+    harness.stateIndex = 0;
+    return TreasureHuntBoard({
+        gameDef: { id: 'treasure-hunt' },
+        initialRoomData: { hostId: 'A' },
+        initialGameState: harness.gameState,
+        onBackToLobby: vi.fn(),
+        onBackToRoom: vi.fn(),
+    });
+}
+
+function flushEffects() {
+    for (const effect of harness.pendingEffects) effect();
+}
+
+function selectCell(tree) {
+    const gridBoard = tree.props.boardSlot.props.children.find(child => child?.props?.onCellClick);
+    gridBoard.props.onCellClick(4, 4);
+}
+
+beforeEach(() => {
+    harness.effectDeps = [];
+    harness.gameState = { board, players, phase: 'MOVE', turnIndex: 0 };
+    harness.pendingEffects = [];
+    harness.states = [];
+    vi.clearAllMocks();
+});
+
+test('clears a pending selection when the authoritative turn changes', () => {
+    let tree = renderBoard();
+    flushEffects();
+    tree = renderBoard();
+    selectCell(tree);
+    expect(renderBoard().props.actionSlot.props.inGameSelection).toEqual({ r: 4, c: 4 });
+
+    harness.gameState = { board, players, phase: 'MOVE', turnIndex: 1 };
+    renderBoard();
+    flushEffects();
+
+    expect(renderBoard().props.actionSlot.props.inGameSelection).toBeNull();
+});
+
+test('clears a pending selection when restart replaces the authoritative phase', () => {
+    let tree = renderBoard();
+    flushEffects();
+    tree = renderBoard();
+    selectCell(tree);
+    expect(renderBoard().props.actionSlot.props.inGameSelection).toEqual({ r: 4, c: 4 });
+
+    harness.gameState = { board, players, phase: 'SETUP_POSITIONS', turnIndex: 0 };
+    renderBoard();
+    flushEffects();
+
+    expect(renderBoard().props.actionSlot.props.inGameSelection).toBeNull();
+});
+
+test('does not wire an obsolete cancel callback into the play action', () => {
+    const tree = renderBoard();
+
+    expect(tree.props.actionSlot.props).not.toHaveProperty('onCancelInGameAction');
+});
