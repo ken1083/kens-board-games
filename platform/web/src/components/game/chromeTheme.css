@@ -176,6 +176,88 @@
     outline-offset: 2px;
 }
 
+[data-chrome="marrakech"] .marrakech-player-intel {
+    width: 100%;
+    max-width: 52rem;
+    margin-inline: auto;
+}
+[data-chrome="marrakech"] .marrakech-intel-list {
+    display: grid;
+    gap: 0.5rem;
+}
+[data-chrome="marrakech"] [data-player-count="2"] .marrakech-intel-list,
+[data-chrome="marrakech"] [data-player-count="4"] .marrakech-intel-list {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+[data-chrome="marrakech"] [data-player-count="3"] .marrakech-intel-list {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+[data-chrome="marrakech"] .marrakech-intel-player {
+    min-width: 0;
+    padding: 0.55rem 0.65rem;
+    border: 1px solid rgb(91 58 41 / 0.32);
+    border-radius: 0.7rem;
+    background: rgb(255 248 231 / 0.86);
+    color: #4f3021;
+    font-size: 0.75rem;
+}
+[data-chrome="marrakech"] .marrakech-intel-player[data-current-turn="true"] {
+    border-color: #a84a32;
+    box-shadow: 0 0 0 2px rgb(168 74 50 / 0.22);
+}
+[data-chrome="marrakech"] .marrakech-intel-player[data-bankrupt="true"] {
+    opacity: 0.62;
+}
+[data-chrome="marrakech"] .marrakech-intel-player-head,
+[data-chrome="marrakech"] .marrakech-intel-values {
+    display: flex;
+    align-items: center;
+    gap: 0.35rem;
+    min-width: 0;
+}
+[data-chrome="marrakech"] .marrakech-player-color {
+    width: 0.6rem;
+    height: 0.6rem;
+    flex: none;
+    border-radius: 999px;
+}
+[data-chrome="marrakech"] .marrakech-player-name {
+    min-width: 0;
+    flex: 1;
+    overflow-x: auto;
+    overflow-y: hidden;
+    white-space: nowrap;
+    scrollbar-width: thin;
+    scrollbar-color: #a84a32 transparent;
+}
+[data-chrome="marrakech"] .marrakech-player-name::-webkit-scrollbar { height: 3px; }
+[data-chrome="marrakech"] .marrakech-player-name::-webkit-scrollbar-thumb { background: #a84a32; }
+[data-chrome="marrakech"] .marrakech-intel-badge,
+[data-chrome="marrakech"] .marrakech-current-turn,
+[data-chrome="marrakech"] .marrakech-bankrupt,
+[data-chrome="marrakech"] .marrakech-final-score {
+    font-weight: 800;
+}
+[data-chrome="marrakech"] .marrakech-intel-badge { color: #7c3b20; }
+[data-chrome="marrakech"] .marrakech-intel-status { min-height: 1rem; }
+[data-chrome="marrakech"] .marrakech-current-turn { color: #8a2f1d; }
+[data-chrome="marrakech"] .marrakech-bankrupt { color: #7d1d1d; }
+[data-chrome="marrakech"] .marrakech-intel-values { justify-content: space-between; }
+[data-chrome="marrakech"] .marrakech-current-rug {
+    width: 1.4rem;
+    height: 0.7rem;
+    flex: none;
+    border: 1px solid rgb(91 58 41 / 0.4);
+    background-size: 100% 100%;
+}
+[data-chrome="marrakech"] .marrakech-final-score { display: block; margin-top: 0.25rem; }
+
+@media (min-width: 640px) {
+    [data-chrome="marrakech"] [data-player-count="4"] .marrakech-intel-list {
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+}
+
 @media (prefers-reduced-motion: reduce) {
     [data-chrome="marrakech"][data-layout="board-first"] .gl-game-stage,
     [data-chrome="marrakech"][data-layout="board-first"] .gl-game-stage * {

@@ -2,7 +2,7 @@ import { cn } from '@utils/utils';
 import { Layers, Trophy } from 'lucide-react';
 import { THEME } from '../theme';
 
-export function PlayerIntel({ gameState, playerId, initialRoomData }) {
+export function PlayerIntel({ gameState, playerId, initialRoomData, compact = false }) {
     // 简单的全图遍历函数来查点这名玩家在场上的地毯格子数（用于算分）
     const getVisibleRugCellsCount = (targetPlayerId) => {
         if (!gameState || !gameState.board) return 0;
@@ -17,6 +17,55 @@ export function PlayerIntel({ gameState, playerId, initialRoomData }) {
         }
         return count;
     };
+
+    if (compact) {
+        const isGameOver = gameState.phase === 'GAME_OVER';
+
+        return (
+            <section className="marrakech-player-intel" data-player-count={String(gameState.players.length)}>
+                <div className="marrakech-intel-list">
+                    {gameState.players.map((p, idx) => {
+                        const isCurrentTurn = gameState.turnIndex === idx;
+                        const currentRugAsset = THEME.rugAssets[p.currentRugColor];
+                        const finalScore = isGameOver ? (p.isBankrupt ? 0 : p.dirhams + getVisibleRugCellsCount(p.id)) : null;
+
+                        return (
+                            <article
+                                key={p.id}
+                                className="marrakech-intel-player"
+                                data-current-turn={String(isCurrentTurn)}
+                                data-bankrupt={String(Boolean(p.isBankrupt))}
+                            >
+                                <header className="marrakech-intel-player-head">
+                                    <span className="marrakech-player-color" style={{ backgroundColor: p.color }} aria-hidden="true" />
+                                    <strong className="marrakech-player-name">{p.name}</strong>
+                                    {p.id === playerId && <span className="marrakech-intel-badge">YOU</span>}
+                                    {p.id === initialRoomData?.hostId && <span className="marrakech-intel-badge">HOST</span>}
+                                </header>
+                                <div className="marrakech-intel-status">
+                                    {isCurrentTurn && <span className="marrakech-current-turn">CURRENT TURN</span>}
+                                    {p.isBankrupt && <span className="marrakech-bankrupt">BANKRUPT</span>}
+                                </div>
+                                <div className="marrakech-intel-values">
+                                    <span>Dirhams: {p.dirhams}</span>
+                                    <span>Rugs: {p.rugsRemaining}</span>
+                                    {currentRugAsset && (
+                                        <span
+                                            className="marrakech-current-rug"
+                                            role="img"
+                                            aria-label={`Current rug: ${p.currentRugColor}`}
+                                            style={{ backgroundImage: `url('${currentRugAsset}')` }}
+                                        />
+                                    )}
+                                </div>
+                                {isGameOver && <span className="marrakech-final-score">Final score: {finalScore}</span>}
+                            </article>
+                        );
+                    })}
+                </div>
+            </section>
+        );
+    }
 
     return (
         <div className="bg-white/80 p-5 rounded-[2rem] shadow-sm border border-neutral-100 flex-1 flex flex-col min-h-0">
@@ -74,8 +123,7 @@ export function PlayerIntel({ gameState, playerId, initialRoomData }) {
                                     </div>
                                     <div className="flex flex-wrap gap-2.5">
                                         {(p.assignedColors || [p.color]).map((c, cIdx) => {
-                                            // C5: rugInventory no longer travels the wire — read counts from the public
-                                            // per-color counter rugCountsRemaining (kept in sync by the engine).
+                                            // C5: read the public per-color counter kept in sync by the engine.
                                             const inInventory = p.rugCountsRemaining?.[c] ?? 0;
                                             const colorCount = (p.currentRugColor === c ? 1 : 0) + inInventory;
                                             const isCurrent = p.currentRugColor === c && gameState.turnIndex === idx;
