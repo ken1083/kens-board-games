@@ -216,6 +216,18 @@ test.each([
     expect(isRugCellSelectable({ gameState, isMyTurn, selection, ...candidate })).toBe(expected);
 });
 
+test('selected first rug cell remains selectable so it can be unselected', () => {
+    const gameState = rugGameState();
+
+    expect(isRugCellSelectable({
+        gameState,
+        isMyTurn: true,
+        selection: [{ r: 3, c: 2 }],
+        r: 3,
+        c: 2,
+    })).toBe(true);
+});
+
 test('rug-cell affordance rejects fully covering one existing rug', () => {
     const gameState = rugGameState();
     gameState.board[3][1] = { id: 'existing-rug' };

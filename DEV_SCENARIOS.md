@@ -184,3 +184,14 @@ Other engines get this seam only when they gain scenarios that need it.
 |---|---|
 | Battle Line | `fresh-tactics` (replay) · `endgame-winner` (state) |
 | Catan | `roll-production` (replay) · `mid-game` (state) · `end-game` (state) |
+| Marrakech | `game-over-winner-bankrupt` (state) · `mid-game-bankrupt` (state) · `payment-phase` (state) |
+
+### Marrakech UI checks
+
+These are static `view` scenarios for the Marrakech UI:
+
+| Check | URL |
+|---|---|
+| End-game modal with winner, normal player, and bankrupt player | `/dev/marrakech/game-over-winner-bankrupt?mode=view&seat=0` |
+| In-game board with a bankrupt player | `/dev/marrakech/mid-game-bankrupt?mode=view&seat=0` |
+| Payment phase with the pay button | `/dev/marrakech/payment-phase?mode=view&seat=0` |

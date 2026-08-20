@@ -18,7 +18,8 @@ export function isRugCellSelectable({ gameState, isMyTurn, selection, r, c }) {
     if (!isMyTurn || gameState?.phase !== GAME_PHASES.PLACE_RUG || !assam || !isBoardCell(r, c)) return false;
     if (!isBoardCell(assam.r, assam.c) || !Array.isArray(board) || board.length < BOARD_SIZE || board.some(row => !Array.isArray(row) || row.length < BOARD_SIZE)) return false;
     if (!selected.every(cell => isBoardCell(cell?.r, cell?.c))) return false;
-    if (selected.length >= 2) return selected.some(cell => cell.r === r && cell.c === c);
+    if (selected.some(cell => cell.r === r && cell.c === c)) return true;
+    if (selected.length >= 2) return false;
 
     const isValidPair = first => isValidRugPlacement(board, assam, first, { r, c }).valid;
     if (selected.length === 1) return isValidPair(selected[0]);
