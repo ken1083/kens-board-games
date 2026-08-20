@@ -6,7 +6,7 @@ import { cn } from '@utils/utils';
 import { Dice } from './Dice';
 import { THEME } from '../theme';
 
-export function PlayerAction({ gameState, playerId, isMyTurn, currentPlayer, inGameSelection, setInGameSelection, tempAssamDir, setTempAssamDir }) {
+export function PlayerAction({ gameState, playerId, isMyTurn, currentPlayer, inGameSelection, setInGameSelection, tempAssamDir, setTempAssamDir, errorMsg }) {
     const [isRolling, setIsRolling] = useState(false);
     const rollTimerRef = useRef(null);
 
@@ -16,7 +16,7 @@ export function PlayerAction({ gameState, playerId, isMyTurn, currentPlayer, inG
             rollTimerRef.current = null;
         }
         setIsRolling(false);
-    }, [gameState.phase, gameState.turnIndex]);
+    }, [errorMsg, gameState.phase, gameState.turnIndex]);
 
     // Reset temp direction when not in turn phase so it doesn't linger
     useEffect(() => {
@@ -98,9 +98,13 @@ export function PlayerAction({ gameState, playerId, isMyTurn, currentPlayer, inG
                 </div>
 
                 {/* Confirm Selection Button */}
-                <div className={cn("transition-opacity duration-200", tempAssamDir !== null ? "opacity-100" : "opacity-0 pointer-events-none")}>
+                <div
+                    aria-hidden={tempAssamDir === null}
+                    className={cn("transition-opacity duration-200", tempAssamDir !== null ? "opacity-100" : "opacity-0 pointer-events-none")}
+                >
                     <button
                         type="button"
+                        tabIndex={tempAssamDir === null ? -1 : 0}
                         onClick={() => {
                             if (tempAssamDir !== null) {
                                 socket.emit(CLIENT_EVENTS.GAME_ACTION, { type: 'TURN_ASSAM', payload: { direction: tempAssamDir } });

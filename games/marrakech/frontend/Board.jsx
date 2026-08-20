@@ -158,6 +158,7 @@ export default function MarrakechBoard({ gameDef, initialRoomData, initialGameSt
                     setInGameSelection={setInGameSelection}
                     tempAssamDir={tempAssamDir}
                     setTempAssamDir={setTempAssamDir}
+                    errorMsg={errorMsg}
                 />
             }
         />

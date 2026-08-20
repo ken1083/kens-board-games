@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { beforeEach, expect, test, vi } from 'vitest';
 
-const reactHarness = vi.hoisted(() => ({ effectIndex: 0, effects: [] }));
+const reactHarness = vi.hoisted(() => ({ effectIndex: 0, effects: [], stateIndex: 0, stateSetters: [] }));
 const socketHarness = vi.hoisted(() => ({ emit: vi.fn() }));
 
 vi.mock('@utils/utils', () => ({ cn: (...classes) => classes.filter(Boolean).join(' ') }));
@@ -21,7 +21,11 @@ vi.mock('react', () => ({
         }
     },
     useRef: initial => ({ current: initial }),
-    useState: initial => [initial, vi.fn()],
+    useState: initial => {
+        const index = reactHarness.stateIndex++;
+        reactHarness.stateSetters[index] ??= vi.fn();
+        return [initial, reactHarness.stateSetters[index]];
+    },
 }));
 vi.mock('@services/socket', () => ({ socket: { emit: socketHarness.emit } }));
 
@@ -34,6 +38,8 @@ import { CLIENT_EVENTS } from '@shared/events';
 beforeEach(() => {
     reactHarness.effectIndex = 0;
     reactHarness.effects = [];
+    reactHarness.stateIndex = 0;
+    reactHarness.stateSetters = [];
     socketHarness.emit.mockReset();
     vi.useRealTimers();
     vi.unstubAllGlobals();
@@ -288,6 +294,7 @@ function actionTree(overrides = {}) {
     const setTempAssamDir = vi.fn();
     const { gameState: gameStateOverrides = {}, ...propOverrides } = overrides;
     reactHarness.effectIndex = 0;
+    reactHarness.stateIndex = 0;
     const props = {
         gameState: {
             assam: { direction: 0 },
@@ -303,6 +310,7 @@ function actionTree(overrides = {}) {
         setInGameSelection,
         tempAssamDir: 3,
         setTempAssamDir,
+        errorMsg: '',
         ...propOverrides,
     };
     props.gameState = { ...props.gameState, ...gameStateOverrides };
@@ -327,6 +335,15 @@ test('Marrakech action panel keeps directions selectable and confirms the select
         payload: { direction: 3 },
     });
     expect(props.setTempAssamDir).toHaveBeenCalledWith(null);
+});
+
+test('Marrakech direction confirmation is skipped by keyboard focus before a choice', () => {
+    const { tree } = actionTree({ tempAssamDir: null });
+    const buttons = findAll(tree, node => node.type === 'button');
+    const confirm = buttons[3];
+
+    expect(confirm.props.tabIndex).toBe(-1);
+    expect(findAll(tree, node => node.props?.['aria-hidden'] === true)).toHaveLength(1);
 });
 
 test('Marrakech payment action keeps the server message and emits no payload', () => {
@@ -412,6 +429,21 @@ test('Marrakech reduced-motion roll emits immediately without a timer', () => {
     expect(socketHarness.emit).toHaveBeenCalledWith(CLIENT_EVENTS.GAME_ACTION, { type: 'ROLL_DICE' });
     vi.advanceTimersByTime(800);
     expect(socketHarness.emit).toHaveBeenCalledTimes(1);
+});
+
+test('Marrakech reduced-motion roll can retry after a server error', () => {
+    vi.stubGlobal('window', { matchMedia: vi.fn(() => ({ matches: true })) });
+    const { tree } = actionTree({ gameState: { phase: 'MOVE_ASSAM_ROLL' } });
+
+    findAll(tree, node => node.type === Dice)[0].props.onClick();
+    expect(socketHarness.emit).toHaveBeenCalledTimes(1);
+
+    actionTree({ gameState: { phase: 'MOVE_ASSAM_ROLL' }, errorMsg: 'Roll rejected' });
+    expect(reactHarness.stateSetters[0]).toHaveBeenCalledWith(false);
+
+    const retryDice = findAll(actionTree({ gameState: { phase: 'MOVE_ASSAM_ROLL' }, errorMsg: 'Roll rejected' }).tree, node => node.type === Dice)[0];
+    retryDice.props.onClick();
+    expect(socketHarness.emit).toHaveBeenCalledTimes(2);
 });
 
 test('interactive Dice is an accessible disabled button while display Dice remains inert', () => {
