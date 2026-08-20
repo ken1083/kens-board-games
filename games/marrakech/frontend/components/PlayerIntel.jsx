@@ -27,6 +27,7 @@ export function PlayerIntel({ gameState, playerId, initialRoomData, compact = fa
                     {gameState.players.map((p, idx) => {
                         const isCurrentTurn = gameState.turnIndex === idx;
                         const currentRugAsset = THEME.rugAssets[p.currentRugColor];
+                        const publicRugPile = Object.values(p.rugCountsRemaining ?? {}).reduce((total, count) => total + count, 0);
                         const finalScore = isGameOver ? (p.isBankrupt ? 0 : p.dirhams + getVisibleRugCellsCount(p.id)) : null;
 
                         return (
@@ -49,6 +50,7 @@ export function PlayerIntel({ gameState, playerId, initialRoomData, compact = fa
                                 <div className="marrakech-intel-values">
                                     <span>Dirhams: {p.dirhams}</span>
                                     <span>Rugs: {p.rugsRemaining}</span>
+                                    <span aria-label="Public rugs in pile">Rug pile: {publicRugPile}</span>
                                     {currentRugAsset && (
                                         <span
                                             className="marrakech-current-rug"

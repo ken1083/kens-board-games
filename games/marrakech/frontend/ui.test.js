@@ -76,24 +76,23 @@ test('compact Intel keeps long names on one scrollable line', () => {
     expect(nameNode.props.className).not.toContain('break-all');
 });
 
-test('Marrakech compact CSS keeps names inspectable and changes the four-player tablet grid', () => {
+test('Marrakech compact CSS keeps names inspectable and matches phone/tablet grid blocks', () => {
     const css = readFileSync(new URL('../../../platform/web/src/components/game/chromeTheme.css', import.meta.url), 'utf8');
 
     expect(css).toContain('[data-chrome="marrakech"] .marrakech-player-name');
     expect(css).toContain('white-space: nowrap');
     expect(css).toContain('overflow-x: auto');
-    expect(css).toContain('[data-player-count="2"] .marrakech-intel-list');
-    expect(css).toContain('repeat(2, minmax(0, 1fr))');
-    expect(css).toContain('[data-player-count="3"] .marrakech-intel-list');
-    expect(css).toContain('repeat(3, minmax(0, 1fr))');
-    expect(css).toContain('[data-player-count="4"] .marrakech-intel-list');
-    expect(css).toContain('min-width: 640px');
-    expect(css).toContain('repeat(4, minmax(0, 1fr))');
+    expect(css).toMatch(/\[data-chrome="marrakech"\] \[data-player-count="2"\] \.marrakech-intel-list,\s*\[data-chrome="marrakech"\] \[data-player-count="4"\] \.marrakech-intel-list\s*\{\s*grid-template-columns: repeat\(2, minmax\(0, 1fr\)\);/s);
+    expect(css).toMatch(/\[data-chrome="marrakech"\] \[data-player-count="3"\] \.marrakech-intel-list\s*\{\s*grid-template-columns: repeat\(3, minmax\(0, 1fr\)\);/s);
+    expect(css).toMatch(/@media \(min-width: 640px\)\s*\{\s*\[data-chrome="marrakech"\] \[data-player-count="4"\] \.marrakech-intel-list\s*\{\s*grid-template-columns: repeat\(4, minmax\(0, 1fr\)\);/s);
 });
 
 test('compact Intel exposes turn, ownership, public rug state, and bankrupt status', () => {
     const tree = compactTree(2, {
-        players: [players[0], { ...players[1], isBankrupt: true }],
+        players: [
+            { ...players[0], rugCountsRemaining: { '#ff3b30': 4, '#007aff': 2 } },
+            { ...players[1], isBankrupt: true },
+        ],
     });
     const text = textContent(tree);
     const current = findAll(tree, node => node.props?.['data-current-turn'] === 'true')[0];
@@ -105,10 +104,32 @@ test('compact Intel exposes turn, ownership, public rug state, and bankrupt stat
     expect(text).toContain('CURRENT TURN');
     expect(text).toContain('Dirhams: 20');
     expect(text).toContain('Rugs: 12');
+    expect(text).toContain('Rug pile: 6');
     expect(text).toContain('BANKRUPT');
     expect(current).toBeDefined();
     expect(bankrupt).toBeDefined();
     expect(rug.props.style.backgroundImage).toContain('rug-crimson');
+});
+
+test('full Intel keeps per-color counts derived from public counts and the current rug', () => {
+    const tree = PlayerIntel({
+        gameState: {
+            board: [],
+            phase: 'PLACE_RUG',
+            turnIndex: 0,
+            players: [{
+                ...players[0],
+                assignedColors: ['#ff3b30', '#007aff'],
+                currentRugColor: '#ff3b30',
+                rugCountsRemaining: { '#ff3b30': 4, '#007aff': 2 },
+            }],
+        },
+        playerId: '1',
+    });
+    const counts = findAll(tree, node => node.props?.className?.includes('text-[13px] font-black'))
+        .map(node => node.props.children);
+
+    expect(counts).toEqual([5, 2]);
 });
 
 test('compact Intel displays a final score only after game over', () => {
