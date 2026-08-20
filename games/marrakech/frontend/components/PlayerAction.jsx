@@ -12,7 +12,7 @@ export function PlayerAction({ gameState, playerId, isMyTurn, currentPlayer, inG
 
     useEffect(() => () => {
         if (rollTimerRef.current !== null) {
-            clearTimeout(rollTimerRef.current);
+            if (rollTimerRef.current !== true) clearTimeout(rollTimerRef.current);
             rollTimerRef.current = null;
         }
         setIsRolling(false);
@@ -123,8 +123,9 @@ export function PlayerAction({ gameState, playerId, isMyTurn, currentPlayer, inG
         if (!isMyTurn || gameState.phase !== GAME_PHASES.MOVE_ASSAM_ROLL || isRolling || rollTimerRef.current !== null) return;
 
         if (typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) {
+            rollTimerRef.current = true;
+            setIsRolling(true);
             socket.emit(CLIENT_EVENTS.GAME_ACTION, { type: 'ROLL_DICE' });
-            setIsRolling(false);
             return;
         }
 

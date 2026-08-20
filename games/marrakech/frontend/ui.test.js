@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { beforeEach, expect, test, vi } from 'vitest';
 
-const reactHarness = vi.hoisted(() => ({ cleanups: [] }));
+const reactHarness = vi.hoisted(() => ({ effectIndex: 0, effects: [] }));
 const socketHarness = vi.hoisted(() => ({ emit: vi.fn() }));
 
 vi.mock('@utils/utils', () => ({ cn: (...classes) => classes.filter(Boolean).join(' ') }));
@@ -11,9 +11,14 @@ vi.mock('lucide-react', () => ({
 }));
 vi.mock('react', () => ({
     default: { useId: () => 'dice' },
-    useEffect: effect => {
-        const cleanup = effect();
-        if (typeof cleanup === 'function') reactHarness.cleanups.push(cleanup);
+    useEffect: (effect, deps) => {
+        const index = reactHarness.effectIndex++;
+        const previous = reactHarness.effects[index];
+        const changed = !previous || !deps || !previous.deps || deps.length !== previous.deps.length || deps.some((value, depIndex) => !Object.is(value, previous.deps[depIndex]));
+        if (changed) {
+            previous?.cleanup?.();
+            reactHarness.effects[index] = { deps, cleanup: effect() };
+        }
     },
     useRef: initial => ({ current: initial }),
     useState: initial => [initial, vi.fn()],
@@ -27,7 +32,8 @@ import { Dice } from './components/Dice.jsx';
 import { CLIENT_EVENTS } from '@shared/events';
 
 beforeEach(() => {
-    reactHarness.cleanups.length = 0;
+    reactHarness.effectIndex = 0;
+    reactHarness.effects = [];
     socketHarness.emit.mockReset();
     vi.useRealTimers();
     vi.unstubAllGlobals();
@@ -281,6 +287,7 @@ function actionTree(overrides = {}) {
     const setInGameSelection = vi.fn();
     const setTempAssamDir = vi.fn();
     const { gameState: gameStateOverrides = {}, ...propOverrides } = overrides;
+    reactHarness.effectIndex = 0;
     const props = {
         gameState: {
             assam: { direction: 0 },
@@ -385,8 +392,11 @@ test.each(['phase change', 'unmount'])('Marrakech roll timer is cancelled on %s'
     const { tree } = actionTree({ gameState: { phase: 'MOVE_ASSAM_ROLL' } });
     findAll(tree, node => node.type === Dice)[0].props.onClick();
 
-    for (const cleanup of reactHarness.cleanups) cleanup();
-    if (lifecycle === 'phase change') actionTree({ gameState: { phase: 'PAY_TAX' } });
+    if (lifecycle === 'phase change') {
+        actionTree({ gameState: { phase: 'PAY_TAX' } });
+    } else {
+        for (const { cleanup } of reactHarness.effects) cleanup?.();
+    }
     vi.advanceTimersByTime(800);
     expect(socketHarness.emit).not.toHaveBeenCalled();
 });
@@ -396,7 +406,9 @@ test('Marrakech reduced-motion roll emits immediately without a timer', () => {
     vi.stubGlobal('window', { matchMedia: vi.fn(() => ({ matches: true })) });
     const { tree } = actionTree({ gameState: { phase: 'MOVE_ASSAM_ROLL' } });
 
-    findAll(tree, node => node.type === Dice)[0].props.onClick();
+    const dice = findAll(tree, node => node.type === Dice)[0];
+    dice.props.onClick();
+    dice.props.onClick();
     expect(socketHarness.emit).toHaveBeenCalledWith(CLIENT_EVENTS.GAME_ACTION, { type: 'ROLL_DICE' });
     vi.advanceTimersByTime(800);
     expect(socketHarness.emit).toHaveBeenCalledTimes(1);
