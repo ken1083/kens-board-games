@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { socket } from '@services/socket';
 import { CLIENT_EVENTS } from '@shared/events';
 import { GAME_PHASES } from '../../shared/constants';
@@ -8,6 +8,15 @@ import { THEME } from '../theme';
 
 export function PlayerAction({ gameState, playerId, isMyTurn, currentPlayer, inGameSelection, setInGameSelection, tempAssamDir, setTempAssamDir }) {
     const [isRolling, setIsRolling] = useState(false);
+    const rollTimerRef = useRef(null);
+
+    useEffect(() => () => {
+        if (rollTimerRef.current !== null) {
+            clearTimeout(rollTimerRef.current);
+            rollTimerRef.current = null;
+        }
+        setIsRolling(false);
+    }, [gameState.phase, gameState.turnIndex]);
 
     // Reset temp direction when not in turn phase so it doesn't linger
     useEffect(() => {
@@ -72,12 +81,14 @@ export function PlayerAction({ gameState, playerId, isMyTurn, currentPlayer, inG
                         { dir: rightDir, label: '向右' }
                     ].map(({ dir, label }) => (
                         <button
+                            type="button"
+                            aria-pressed={isSelected(dir)}
                             key={label}
                             onClick={() => setTempAssamDir(dir)}
                             className={cn(
-                                "border-2 font-bold py-2 px-6 text-sm sm:text-md rounded-xl transition-all active:scale-95",
+                                "min-h-11 border-2 font-bold py-2 px-6 text-sm sm:text-md rounded-xl transition-colors focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-amber-700 focus-visible:ring-offset-2",
                                 isSelected(dir)
-                                    ? "bg-amber-100 border-amber-500 shadow-[0_0_10px_rgba(245,158,11,0.5)] text-amber-800 scale-105"
+                                    ? "bg-amber-100 border-amber-500 shadow-[0_0_10px_rgba(245,158,11,0.5)] text-amber-800"
                                     : "bg-amber-50 border-amber-200 text-amber-600 hover:bg-amber-50 hover:border-amber-500"
                             )}
                         >
@@ -87,15 +98,16 @@ export function PlayerAction({ gameState, playerId, isMyTurn, currentPlayer, inG
                 </div>
 
                 {/* Confirm Selection Button */}
-                <div className={cn("transition-all duration-300 transform", tempAssamDir !== null ? "scale-100 opacity-100" : "scale-90 opacity-0 pointer-events-none")}>
+                <div className={cn("transition-opacity duration-200", tempAssamDir !== null ? "opacity-100" : "opacity-0 pointer-events-none")}>
                     <button
+                        type="button"
                         onClick={() => {
                             if (tempAssamDir !== null) {
                                 socket.emit(CLIENT_EVENTS.GAME_ACTION, { type: 'TURN_ASSAM', payload: { direction: tempAssamDir } });
                                 setTempAssamDir(null);
                             }
                         }}
-                        className="bg-amber-500 hover:bg-amber-600 border border-amber-600 text-white text-sm sm:text-md font-bold py-2.5 px-8 sm:px-9 rounded-xl shadow-lg shadow-amber-500/30 transition-all active:scale-95"
+                        className="min-h-11 bg-amber-500 hover:bg-amber-600 border border-amber-600 text-white text-sm sm:text-md font-bold py-2.5 px-8 sm:px-9 rounded-xl shadow-lg shadow-amber-500/30 transition-colors focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-amber-700 focus-visible:ring-offset-2"
                     >
                         确认方向
                     </button>
@@ -108,11 +120,18 @@ export function PlayerAction({ gameState, playerId, isMyTurn, currentPlayer, inG
     // Phase 2: Roll Dice
     // ==========================================
     const handleRollClick = () => {
-        if (!isMyTurn || gameState.phase !== GAME_PHASES.MOVE_ASSAM_ROLL || isRolling) return;
+        if (!isMyTurn || gameState.phase !== GAME_PHASES.MOVE_ASSAM_ROLL || isRolling || rollTimerRef.current !== null) return;
+
+        if (typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) {
+            socket.emit(CLIENT_EVENTS.GAME_ACTION, { type: 'ROLL_DICE' });
+            setIsRolling(false);
+            return;
+        }
+
         setIsRolling(true);
 
-        // 模拟动画时间
-        setTimeout(() => {
+        rollTimerRef.current = setTimeout(() => {
+            rollTimerRef.current = null;
             socket.emit(CLIENT_EVENTS.GAME_ACTION, { type: 'ROLL_DICE' });
             setIsRolling(false);
         }, 800);
@@ -126,7 +145,7 @@ export function PlayerAction({ gameState, playerId, isMyTurn, currentPlayer, inG
 
         return (
             <div className={cn(
-                "flex flex-col items-center justify-center h-full my-auto transition-all",
+                "flex flex-col items-center justify-center transition-opacity",
                 isDisplayOnly ? "w-fit" : "w-full"
             )}>
                 <Dice
@@ -141,8 +160,8 @@ export function PlayerAction({ gameState, playerId, isMyTurn, currentPlayer, inG
                 />
 
                 {canRoll && !isRolling && (
-                    <div className="mt-5 sm:mt-8 flex flex-col items-center animate-in fade-in slide-in-from-top-2 duration-700">
-                        <div className="text-amber-800 font-bold text-xs sm:text-sm uppercase tracking-wider animate-bounce">
+                    <div className="mt-5 sm:mt-8 flex flex-col items-center animate-in fade-in duration-200">
+                        <div className="text-amber-800 font-bold text-xs sm:text-sm uppercase tracking-wider">
                             点击投掷骰子
                         </div>
                     </div>
@@ -168,7 +187,7 @@ export function PlayerAction({ gameState, playerId, isMyTurn, currentPlayer, inG
 
         return (
             <div className="flex flex-row w-full items-center justify-between px-2 sm:px-6 gap-2">
-                <div className="flex-shrink-0 mt-[-65px] sm:mt-0">
+                <div className="flex-shrink-0">
                     {renderDice()}
                 </div>
                 <div className="flex flex-col items-center justify-center flex-grow p-0 gap-2">
@@ -178,7 +197,7 @@ export function PlayerAction({ gameState, playerId, isMyTurn, currentPlayer, inG
                             <div key={index}>{line}</div>
                         ))}
                     </div>
-                    <button onClick={handlePay} className="bg-red-500 hover:bg-red-700 border border-red-700 text-white font-bold py-2.5 px-9 rounded-2xl shadow-lg shadow-red-500/30 transition-all active:scale-95 text-md sm:text-lg">
+                    <button type="button" onClick={handlePay} className="min-h-11 bg-red-500 hover:bg-red-700 border border-red-700 text-white font-bold py-2.5 px-9 rounded-2xl shadow-lg shadow-red-500/30 transition-colors focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-red-700 focus-visible:ring-offset-2 text-md sm:text-lg">
                         确认支付
                     </button>
                 </div>
@@ -212,7 +231,7 @@ export function PlayerAction({ gameState, playerId, isMyTurn, currentPlayer, inG
         return (
             <div className="flex flex-row w-full items-center justify-between px-4 sm:px-6 gap-2 sm:gap-4">
                 {/* Visual indicator of previous roll on the left side */}
-                <div className="flex-shrink-0 -mt-[25px] sm:mt-0">
+                <div className="flex-shrink-0">
                     {renderDice()}
                 </div>
 
@@ -227,10 +246,10 @@ export function PlayerAction({ gameState, playerId, isMyTurn, currentPlayer, inG
 
                     {selectedCount === 2 ? (
                         <div className="flex gap-3 sm:gap-4 animate-in fade-in zoom-in duration-300">
-                            <button onClick={handleCancelRug} className="hover:scale-110 bg-white hover:bg-neutral-100 border-2 border-neutral-300 text-neutral-600 font-bold py-2 px-4 sm:px-8 rounded-xl shadow-sm transition-all active:scale-95">
+                            <button type="button" onClick={handleCancelRug} className="min-h-11 bg-white hover:bg-neutral-100 border-2 border-neutral-300 text-neutral-600 font-bold py-2 px-4 sm:px-8 rounded-xl shadow-sm transition-colors focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-amber-700 focus-visible:ring-offset-2">
                                 重新选择
                             </button>
-                            <button onClick={handleConfirmRug} className="hover:scale-110 bg-amber-500 hover:bg-amber-600 border border-amber-600 text-white font-bold py-2 px-4 sm:px-8 rounded-xl shadow-lg shadow-amber-500/30 transition-all active:scale-95">
+                            <button type="button" onClick={handleConfirmRug} className="min-h-11 bg-amber-500 hover:bg-amber-600 border border-amber-600 text-white font-bold py-2 px-4 sm:px-8 rounded-xl shadow-lg shadow-amber-500/30 transition-colors focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-amber-700 focus-visible:ring-offset-2">
                                 确认铺设
                             </button>
                         </div>
@@ -243,8 +262,17 @@ export function PlayerAction({ gameState, playerId, isMyTurn, currentPlayer, inG
         );
     };
 
+    const renderGameOver = () => (
+        <div className="flex flex-col items-center gap-2 px-6 py-4 text-center">
+            <div className="text-amber-900 font-black text-lg">{gameState.winner}</div>
+            <div className="text-amber-900 font-bold text-sm sm:text-lg">
+                {gameState.message?.split('\n').map((line, index) => <div key={index}>{line}</div>)}
+            </div>
+        </div>
+    );
+
     return (
-        <div className="w-full max-w-[800px] h-fit min-h-[175px] sm:min-h-[110px] flex-shrink-0 mt-3 flex flex-col items-center bg-[#fdf8f5] rounded-3xl border-4 border-amber-900/10 shadow-xl relative transition-all duration-300">
+        <div aria-live="polite" className="w-full max-w-[800px] h-fit min-h-[175px] sm:min-h-[160px] flex-shrink-0 mt-3 flex flex-col items-center bg-[#fdf8f5] rounded-3xl border-4 border-amber-900/10 shadow-xl relative transition-all duration-300">
             {/* Ambient Background */}
             <div className="absolute inset-0 opacity-20 mix-blend-multiply bg-[url('data:image/svg+xml,%3Csvg viewBox=%220 0 200 200%22 xmlns=%22http://www.w3.org/2000/svg%22%3E%3Cfilter id=%22n%22%3E%3CfeTurbulence type=%22fractalNoise%22 baseFrequency=%220.3%22 numOctaves=%222%22/%3E%3C/filter%3E%3Crect width=%22100%25%22 height=%22100%25%22 filter=%22url(%23n)%22/%3E%3C/svg%3E')]"></div>
 
@@ -258,9 +286,10 @@ export function PlayerAction({ gameState, playerId, isMyTurn, currentPlayer, inG
                 {gameState.phase === GAME_PHASES.MOVE_ASSAM_TURN && isMyTurn ? renderTurnActions() : null}
                 {gameState.phase === GAME_PHASES.PAY_TAX && isMyTurn ? renderPayTaxActions() : null}
                 {gameState.phase === GAME_PHASES.PLACE_RUG && isMyTurn ? renderPlaceRugActions() : null}
+                {gameState.phase === GAME_PHASES.GAME_OVER ? renderGameOver() : null}
 
                 {/* Fallback View for Non-Active Players or other unhandled states / just viewing messages */}
-                {(!isMyTurn || (gameState.phase !== GAME_PHASES.MOVE_ASSAM_ROLL && gameState.phase !== GAME_PHASES.MOVE_ASSAM_TURN && gameState.phase !== GAME_PHASES.PLACE_RUG && gameState.phase !== GAME_PHASES.PAY_TAX)) && (
+                {gameState.phase !== GAME_PHASES.GAME_OVER && (!isMyTurn || (gameState.phase !== GAME_PHASES.MOVE_ASSAM_ROLL && gameState.phase !== GAME_PHASES.MOVE_ASSAM_TURN && gameState.phase !== GAME_PHASES.PLACE_RUG && gameState.phase !== GAME_PHASES.PAY_TAX)) && (
                     <div className="flex w-full items-center justify-center px-2 sm:px-8 relative">
                         {gameState.latestDiceRoll && gameState.phase !== GAME_PHASES.MOVE_ASSAM_ROLL && (
                             <div className="flex items-center h-full">

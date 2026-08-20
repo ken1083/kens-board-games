@@ -113,17 +113,24 @@ export function Dice({ value, isRolling, onClick, size = 'large', className }) {
     "absolute inset-0 rounded-3xl overflow-hidden flex items-center justify-center",
     "shadow-[inset_0_0_10px_rgba(0,0,0,0.3),0_0_1px_rgba(255,255,255,0.1)]"
   );
+  const Root = onClick ? 'button' : 'div';
+  const rootProps = onClick ? {
+    type: 'button',
+    disabled: isRolling,
+    onClick,
+    'aria-label': isRolling ? 'Rolling dice' : `Roll dice showing ${diceValue}`,
+  } : {};
 
   return (
-    <div
+    <Root
       className={cn(
         "relative transition-all duration-300",
         diceBaseClass,
-        onClick && !isRolling && "cursor-pointer hover:scale-110",
+        onClick && "cursor-pointer border-0 bg-transparent p-0 appearance-none focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-amber-700 focus-visible:ring-offset-2 disabled:cursor-wait",
         className
       )}
       style={{ perspective: '1000px' }}
-      onClick={onClick}
+      {...rootProps}
     >
       {/* Ambient Shadow (Only for large dice) */}
       {!isRolling && !isSmall && (
@@ -227,6 +234,6 @@ export function Dice({ value, isRolling, onClick, size = 'large', className }) {
           -webkit-backface-visibility: hidden;
         }
       `}} />
-    </div>
+    </Root>
   );
 }
