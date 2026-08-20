@@ -6,10 +6,20 @@ vi.mock('lucide-react', () => ({
     Layers: 'layers-icon',
     Trophy: 'trophy-icon',
 }));
+vi.mock('react', () => ({
+    useEffect: effect => effect(),
+    useRef: initial => ({ current: initial }),
+    useState: initial => [initial, vi.fn()],
+}));
 
 import { PlayerIntel } from './components/PlayerIntel.jsx';
+import { GridBoard, isRugCellSelectable } from './components/GridBoard.jsx';
 
 function findAll(element, predicate, found = []) {
+    if (Array.isArray(element)) {
+        for (const child of element) findAll(child, predicate, found);
+        return found;
+    }
     if (element == null || typeof element !== 'object') return found;
     if (predicate(element)) found.push(element);
     const children = element.props?.children;
@@ -149,4 +159,102 @@ test('compact Intel never reads private rug inventory', () => {
 
     expect(() => compactTree(2, { players: [privateInventory, players[1]] })).not.toThrow();
     expect(source).not.toContain('rugInventory');
+});
+
+function rugGameState(overrides = {}) {
+    return {
+        board: Array.from({ length: 7 }, () => Array(7).fill(null)),
+        assam: { r: 3, c: 3, direction: 0 },
+        phase: 'PLACE_RUG',
+        ...overrides,
+    };
+}
+
+test.each([
+    ['wrong player', { isMyTurn: false }, { r: 3, c: 2 }, false],
+    ['wrong phase', { gameState: rugGameState({ phase: 'MOVE_ASSAM_ROLL' }) }, { r: 3, c: 2 }, false],
+    ['missing Assam', { gameState: rugGameState({ assam: null }) }, { r: 3, c: 2 }, false],
+    ['Assam cell', {}, { r: 3, c: 3 }, false],
+    ['out-of-range cell', {}, { r: -1, c: 0 }, false],
+    ['isolated cell', {}, { r: 0, c: 0 }, false],
+    ['valid no-selection candidate', {}, { r: 3, c: 2 }, true],
+    ['valid candidate after one selection', { selection: [{ r: 3, c: 2 }] }, { r: 3, c: 1 }, true],
+    ['non-adjacent second candidate', { selection: [{ r: 3, c: 2 }] }, { r: 5, c: 5 }, false],
+])('rug-cell affordance rejects or accepts a %s', (_name, overrides, candidate, expected) => {
+    const { gameState = rugGameState(), isMyTurn = true, selection = [] } = overrides;
+
+    expect(isRugCellSelectable({ gameState, isMyTurn, selection, ...candidate })).toBe(expected);
+});
+
+test('rug-cell affordance rejects fully covering one existing rug', () => {
+    const gameState = rugGameState();
+    gameState.board[3][1] = { id: 'existing-rug' };
+    gameState.board[3][2] = { id: 'existing-rug' };
+
+    expect(isRugCellSelectable({
+        gameState,
+        isMyTurn: true,
+        selection: [{ r: 3, c: 1 }],
+        r: 3,
+        c: 2,
+    })).toBe(false);
+});
+
+function gridTree(overrides = {}) {
+    return GridBoard({
+        gameState: rugGameState(),
+        playerId: '1',
+        isMyTurn: true,
+        inGameSelection: [],
+        onCellClick: vi.fn(),
+        tempAssamDir: null,
+        onSelectDir: vi.fn(),
+        ...overrides,
+    });
+}
+
+test('Marrakech grid exposes legal cells as semantic, focused buttons', () => {
+    const tree = gridTree();
+    const validCell = findAll(tree, node => node.props?.['data-marrakech-cell'] === '3-2')[0];
+    const isolatedCell = findAll(tree, node => node.props?.['data-marrakech-cell'] === '0-0')[0];
+
+    expect(tree.props['data-board']).toBe('marrakech');
+    expect(validCell).toMatchObject({ type: 'button', props: { type: 'button', disabled: false, 'aria-pressed': false } });
+    expect(validCell.props['aria-label']).toContain('row 3, column 2');
+    expect(validCell.props['aria-label']).toContain('empty');
+    expect(validCell.props['aria-label']).toContain('adjacent to Assam');
+    expect(validCell.props['aria-label']).toContain('not selected');
+    expect(validCell.props.className).toContain('focus-visible:ring');
+    expect(validCell.props.className).toContain('cursor-pointer');
+    expect(isolatedCell.props.disabled).toBe(true);
+    expect(isolatedCell.props.className).not.toContain('cursor-pointer');
+});
+
+test('Marrakech grid keeps selected cells pressed and labels covered ownership', () => {
+    const gameState = rugGameState();
+    gameState.board[3][1] = { id: 'opponent-rug', ownerId: 'B', color: '#007aff' };
+    const tree = gridTree({ gameState, inGameSelection: [{ r: 3, c: 2 }, { r: 3, c: 1 }] });
+    const selectedCell = findAll(tree, node => node.props?.['data-marrakech-cell'] === '3-1')[0];
+    const otherCell = findAll(tree, node => node.props?.['data-marrakech-cell'] === '5-5')[0];
+
+    expect(selectedCell.props).toMatchObject({ disabled: false, 'aria-pressed': true });
+    expect(selectedCell.props['aria-label']).toContain('occupied by player B');
+    expect(selectedCell.props['aria-label']).toContain('selected');
+    expect(otherCell.props.disabled).toBe(true);
+});
+
+test('Marrakech grid has only the 49 board-cell buttons, including during Assam turns', () => {
+    const tree = gridTree({ gameState: rugGameState({ phase: 'MOVE_ASSAM_TURN' }) });
+    const buttons = findAll(tree, node => node.type === 'button');
+    const cells = buttons.filter(node => node.props['data-marrakech-cell']);
+
+    expect(buttons).toHaveLength(49);
+    expect(cells).toHaveLength(49);
+});
+
+test('Marrakech grid remains renderable while Assam state is unavailable', () => {
+    const tree = gridTree({ gameState: rugGameState({ assam: null }) });
+    const cell = findAll(tree, node => node.props?.['data-marrakech-cell'] === '3-2')[0];
+
+    expect(cell.props['aria-label']).toContain('Assam position unavailable');
 });
