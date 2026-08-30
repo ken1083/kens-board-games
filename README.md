@@ -87,8 +87,8 @@ npm run test:watch    # 监视模式
 在开发模式下，可以在大厅直接打开任意游戏的指定局面，面向浏览器 agent 验证（确定性、可用 URL 直达），也方便人工查看：
 
 1. 在游戏的 `frontend/devScenarios.js` 中定义场景（`scenarios` + 机器人 `presets`）
-2. 大厅的 `DevPanel` 自动列出，每个场景提供三种模式：
-   - **view**：静态局面，查布局/排版（无服务器，浏览器内用种子化引擎 replay）
+2. 大厅的 `DevPanel` 直达 `/dev` workbench；可按游戏/能力筛选，并用中英文游戏名搜索。每个场景按配置提供最多三种模式：
+   - **view**：显示 replay 最终局面，查布局/排版（无服务器）
    - **animate**：播放状态序列，看动画（掷骰、FlyingCards 等）；`window.__dev` 可逐帧步进
    - **live**：真实引擎 + 脚本机器人跑后端
 3. 任意座位视角通过 `?seat=` 切换；URL 形如 `/dev/:gameId/:scenarioId?mode=view|animate|live`

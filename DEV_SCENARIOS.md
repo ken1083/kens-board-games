@@ -8,7 +8,7 @@ by a human from the lobby.
 > Everything here is gated by `import.meta.env.DEV` (client) / `NODE_ENV !== 'production'`
 > (server) and tree-shaken from production builds.
 
-One scenario definition per game feeds **three modes**:
+One scenario definition can feed **up to three modes**:
 
 | Mode | Server? | What it's for |
 |---|---|---|
@@ -16,15 +16,20 @@ One scenario definition per game feeds **three modes**:
 | **animate** | No | Play a deterministic state sequence → animations (dice, FlyingCards, card deals) |
 | **live** | **Yes** | Real engine + scripted bots actually executing — backend run-through |
 
+Every scenario has **view**. **animate** appears when a replay has actions; **live** appears
+when bot policies are configured.
+
 ---
 
 ## How it works
 
 ```
-Lobby ─ <DevPanel/> ─ lists scenarios, links to /dev URLs
+Lobby ─ <DevPanel/> ─ compact link to /dev
+                          │
+   /dev ─ searchable/filterable Scenario Workbench
                           │
    /dev/:gameId/:scenarioId?mode=view|animate|live&seat=&seed=&speed=
-                          │  (platform/web/src/pages/DevScenario.jsx)
+                          │  (DevScenario + edge control dock)
         ┌─────────────────┼──────────────────────────┐
      view/animate                                   live
         │                                             │
@@ -32,7 +37,7 @@ Lobby ─ <DevPanel/> ─ lists scenarios, links to /dev URLs
    replays the REAL engine with a               creates a real room, spawns N
    SEEDED rng → state frames                     scripted bot sockets, START_GAME,
    (real getStateForPlayer redaction)            seeds via DEV_SEED_STATE, then
-        │                                         navigates to the real game route
+        │                                         stays inside the /dev route
   devChannel.injectInbound('GAME_STATE_UPDATED', frame)
    feeds frames to the component's OWN
    socket subscription (no server)
@@ -41,6 +46,10 @@ Lobby ─ <DevPanel/> ─ lists scenarios, links to /dev URLs
 - **view** = inject the final frame once.
 - **animate** = inject frames on a timer (and/or drive them by hand via `window.__dev`).
 - **live** = the real socket path; bots react to `GAME_STATE_UPDATED` with deterministic presets.
+
+The `/dev` workbench searches both English and Chinese game names. Its game filter uses
+English names and includes every registered game, even before that game has a scenario.
+Game headings show both names and use a native disclosure toggle to collapse each group.
 
 Because `view`/`animate` replay through the **same engine the server runs** (seeded),
 scenarios are valid by construction and can't silently drift; an anti-drift test
@@ -132,13 +141,13 @@ at `TURN_START` to watch the real engine's production animation; or append a tra
 
 ---
 
-## Seedable RNG (battle-line + catan)
+## Seedable RNG (battle-line + catan + marrakech)
 
 `view`/`animate` need reproducible decks/dice, so those engines accept an optional final
 argument `{ rng = Math.random }` on `initializeGame` / `processAction` and route every
 shuffle/dice/draw through it (`shared/rng.js#createRng(seed)` is a mulberry32 PRNG).
 
-> **Invariant:** any *new* randomness added to the battle-line or catan engine MUST route
+> **Invariant:** any *new* randomness added to the battle-line, catan, or marrakech engine MUST route
 > through the injected `rng` (default `Math.random`) or it breaks dev-scenario determinism.
 > The default (no-rng) path is unchanged, so the server and existing tests are unaffected.
 
@@ -155,12 +164,14 @@ Other engines get this seam only when they gain scenarios that need it.
 | `platform/web/src/lib/dev/engineRunner.js` | `replayScenario` (pure core) + `runScenario` (lazy engine loader) |
 | `platform/web/src/lib/dev/devChannel.js` | `injectInbound` — feed states via the component's real subscription |
 | `platform/web/src/lib/dev/liveSession.js` | `startLiveSession` — deterministic bots + `DEV_SEED_STATE` seeding |
-| `platform/web/src/pages/DevScenario.jsx` | `/dev/...` route; `window.__dev` stepper |
-| `platform/web/src/components/DevPanel.jsx` | Lobby panel linking to the three modes |
+| `platform/web/src/pages/DevWorkbench.jsx` | `/dev` searchable catalog grouped by game and capability |
+| `platform/web/src/pages/DevScenario.jsx` | `/dev/...` route; visible playback state + `window.__dev` stepper |
+| `platform/web/src/components/DevScenarioControls.jsx` | Collapsible mode, seat, seed, speed, restart, and frame controls |
+| `platform/web/src/components/DevPanel.jsx` | Compact lobby launcher for the workbench |
 | `platform/web/src/components/GameMount.jsx` + `lib/lazyGameComponent.js` | Shared lazy game-component mount (also used by `Game.jsx`) |
 | `shared/rng.js` | `createRng(seed)` deterministic PRNG |
 | `platform/web/src/lib/dev/devScenarios.drift.test.mjs` | Anti-drift: replays every scenario through the real engine |
-| `platform/server/src/index.js` (`DEV_SEED_STATE`) | Host-only, dev-only live-state seeding |
+| `platform/server/src/handlers/devHandlers.js` | Host-only, dev-only live-state seeding and teardown |
 
 ---
 
@@ -169,18 +180,35 @@ Other engines get this seam only when they gain scenarios that need it.
 1. Create `games/<id>/frontend/devScenarios.js` exporting `scenarios` (and `presets` if you
    want live bots). Use `seed.replay` where the state is reachable by legal play; `seed.state`
    for contrived boards.
-2. If you use `replay` for an engine that isn't battle-line/catan, add the `{ rng }` seam to
-   that engine first (see above).
+2. If the engine uses randomness, route it through the optional `{ rng }` seam (see above).
 3. Add the game's engine + scenarios to `devScenarios.drift.test.mjs` so the anti-drift net
    covers it.
-4. Restart the dev server — `DevPanel` auto-discovers the file; the `/dev/:gameId/:scenarioId`
-   URLs work immediately. (Disabled games in the registry are skipped.)
+4. Restart the dev server — the `/dev` workbench auto-discovers the file and generates
+   only the modes supported by each scenario. (Disabled games in the registry are skipped.)
 
 ---
 
-## Existing scenarios (as of 2026-06)
+## Browser verification workflow
+
+1. Run `npm run dev` from the repository root. This enables both frontend-only modes and
+   the development-session server needed by **live**.
+2. Open `/dev`, select the affected game and scenario, then use the relevant mode:
+   **view** for the final layout, **animate** or `window.__dev` for transitions, and **live**
+   for real socket and bot behavior.
+3. Check the relevant desktop and mobile sizes, browser console, dark mode when supported,
+   and reduced motion for animation changes. If no relevant scenario exists, report that
+   verification gap instead of claiming browser verification.
+
+---
+
+## Existing scenarios (as of 2026-08)
 
 | Game | Scenarios |
 |---|---|
-| Battle Line | `fresh-tactics` (replay) · `endgame-winner` (state) |
-| Catan | `roll-production` (replay) · `mid-game` (state) · `end-game` (state) |
+| Battle Line | `fresh-tactics` · `endgame-winner` · `scout-two-cards-left` |
+| Catan | `mid-game` · `city-upgrade` · `end-game` · `roll-production` · `malaysia-map` · `pond-map` |
+| No Thanks | `fresh` · `mid-runs` · `mid-runs-public` · `big-pot` · `game-over` · `replay-motion` |
+| High Society | `opening` · `normal-win` · `faux-pas-pending` |
+| For Sale | `resolution-motion` · `buying-turn` · `selling-partial` · `game-over` |
+| Marrakech | `opening` |
+| Treasure Hunt | `opening` |

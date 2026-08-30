@@ -41,6 +41,10 @@ export function setPreviewMode(value) {
     _previewMode = !!value;
 }
 
+export function emitSocketMaintenance(...args) {
+    return _realEmit(...args);
+}
+
 export function isPreviewMode() {
     return _previewMode;
 }

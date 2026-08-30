@@ -14,6 +14,69 @@ export function validateScenario(sc) {
   return { valid: true };
 }
 
+export function getScenarioModes(scenario) {
+  const modes = ['view'];
+  if ((scenario.seed?.replay?.actions?.length ?? 0) > 0) modes.push('animate');
+  if (scenario.bots && Object.keys(scenario.bots).length > 0) modes.push('live');
+  return modes;
+}
+
+const finiteNumber = (value) => {
+  if (value == null || value === '') return undefined;
+  const number = Number(value);
+  return Number.isFinite(number) ? number : undefined;
+};
+
+export function normalizeScenarioOptions(scenario, values = {}) {
+  const availableModes = getScenarioModes(scenario);
+  const mode = availableModes.includes(values.mode) ? values.mode : 'view';
+  const requestedSeat = finiteNumber(values.seat);
+  const seat = mode === 'live' ? 0 : Number.isInteger(requestedSeat)
+    && requestedSeat >= 0
+    && requestedSeat < scenario.seats.length
+    ? requestedSeat
+    : 0;
+  const seed = finiteNumber(values.seed);
+  const requestedSpeed = finiteNumber(values.speed);
+  const defaultSpeed = mode === 'animate' ? scenario.animateSpeed ?? 900 : 700;
+  const speed = requestedSpeed != null && requestedSpeed >= 0 ? requestedSpeed : defaultSpeed;
+  return { mode, seat, seed, speed };
+}
+
+export function normalizeScenarioSearchParams(scenario, params) {
+  const current = new URLSearchParams(params);
+  const next = new URLSearchParams(current);
+  const options = normalizeScenarioOptions(scenario, Object.fromEntries(current));
+  for (const key of ['mode', 'seat', 'seed', 'speed']) {
+    if (!current.has(key)) continue;
+    const value = options[key];
+    if (value == null) next.delete(key);
+    else next.set(key, String(value));
+  }
+  return { options, params: next };
+}
+
+export function filterScenarios(scenarios, { query = '', gameId = 'all', mode = 'all' } = {}) {
+  const needle = query.trim().toLocaleLowerCase();
+  return scenarios.filter((scenario) => {
+    if (gameId !== 'all' && scenario.gameId !== gameId) return false;
+    if (mode !== 'all' && !getScenarioModes(scenario).includes(mode)) return false;
+    if (!needle) return true;
+    return [scenario.gameName, scenario.gameNameEn, scenario.gameNameCh, scenario.label, scenario.id, scenario.description]
+      .filter(Boolean)
+      .some(value => String(value).toLocaleLowerCase().includes(needle));
+  });
+}
+
+export const getInitialScenarioFrameIndex = (mode, frameCount) => mode === 'view' ? frameCount - 1 : 0;
+
+export function findCanonicalGame(games, requestedId) {
+  const compact = String(requestedId ?? '').replace(/[-_]/g, '');
+  return games.find(game => game.id === requestedId)
+    ?? games.find(game => game.id.replace(/[-_]/g, '') === compact)
+    ?? null;
+}
+
 /**
  * Map seat indices → real player ids per mode.
  *  - view/animate: seat `seat` = myId; others = synthetic 'dev-seat-<i>'
@@ -36,7 +99,7 @@ function folderToGame(folder) {
   return GAME_REGISTRY.find((g) => candidates.includes(g.id));
 }
 
-/** @returns Array<{ gameId, gameName, gameIcon, presets, ...scenario }> */
+/** @returns Array<{ gameId, gameName, gameNameEn, gameNameCh, gameIcon, presets, ...scenario }> */
 export function listScenarios() {
   const out = [];
   for (const [pathKey, mod] of Object.entries(MODULES)) {
@@ -46,7 +109,15 @@ export function listScenarios() {
     for (const sc of scenarios) {
       const v = validateScenario(sc);
       if (!v.valid) { console.error(`[devRegistry] ${pathKey} scenario "${sc?.id}": ${v.reason}`); continue; }
-      out.push({ gameId: game.id, gameName: game.name_ch || game.name_en, gameIcon: game.icon, presets: mod.presets || {}, ...sc });
+      out.push({
+        gameId: game.id,
+        gameName: game.name_ch || game.name_en,
+        gameNameEn: game.name_en,
+        gameNameCh: game.name_ch,
+        gameIcon: game.icon,
+        presets: mod.presets || {},
+        ...sc,
+      });
     }
   }
   return out;

@@ -33,6 +33,7 @@ export const CLIENT_EVENTS = {
     SEND_REACTION: 'SEND_REACTION',
     // Dev-only（生产环境服务端直接忽略）
     DEV_SEED_STATE: 'DEV_SEED_STATE',
+    DEV_DESTROY_ROOM: 'DEV_DESTROY_ROOM',
 };
 
 // 服务器 → 客户端

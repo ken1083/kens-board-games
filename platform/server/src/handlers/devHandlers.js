@@ -6,8 +6,11 @@ import { CLIENT_EVENTS, SERVER_EVENTS } from '../../../../shared/events.js';
 import { createSocketBinder } from './context.js';
 
 export function registerDevHandlers(ctx, socket, playerId) {
-    const { roomManager, gameDispatcher, emitPerPlayer, armTurnTimer } = ctx;
-    const { safeOn } = createSocketBinder(ctx, socket, playerId);
+    const {
+        roomManager, gameDispatcher, emitPerPlayer, armTurnTimer, playerSessions,
+        clearTurnTimer, notifyRoomsMutated, viewRoomForPlayer, io,
+    } = ctx;
+    const { safeOn, onWithSession } = createSocketBinder(ctx, socket, playerId);
 
     // ── DEV_SEED_STATE ────────────────────────────────────────────────────
     // Dev-only escape hatch for the debug-game tool: the host of an active
@@ -36,5 +39,42 @@ export function registerDevHandlers(ctx, socket, playerId) {
             event: 'dev.state_seeded', result: 'success', gameType, roomId,
         });
         armTurnTimer(room);
+    });
+
+    onWithSession(CLIENT_EVENTS.DEV_DESTROY_ROOM, (_session, payload, callback) => {
+        if (process.env.NODE_ENV === 'production') {
+            if (callback) callback({ success: false });
+            return;
+        }
+        const { gameType, roomId } = payload || {};
+        if (typeof gameType !== 'string' || typeof roomId !== 'string') {
+            if (callback) callback({ success: false });
+            return;
+        }
+        const room = roomManager.getRoom(gameType, roomId);
+        if (!room || room.hostId !== playerId) {
+            if (callback) callback({ success: false });
+            return;
+        }
+        const roomKey = `${gameType}:${roomId}`;
+        const destroyed = roomManager.destroyRoom(gameType, roomId);
+        for (const player of destroyed.players) {
+            const current = playerSessions.get(player.playerId);
+            if (current?.gameType === gameType && current.roomId === roomId) {
+                playerSessions.delete(player.playerId);
+            }
+        }
+        clearTurnTimer(roomKey);
+        io.in(roomKey).socketsLeave(roomKey);
+        notifyRoomsMutated();
+        socket.data.log.info({
+            event: 'dev.room_destroyed', result: 'success',
+            gameType, roomId,
+        });
+        const playerRooms = roomManager.findRoomsByPlayerId(playerId);
+        socket.emit(SERVER_EVENTS.ACTIVE_ROOMS_INFO, playerRooms.map(roomValue => (
+            viewRoomForPlayer(roomValue, playerId)
+        )));
+        if (callback) callback({ success: true });
     });
 }
