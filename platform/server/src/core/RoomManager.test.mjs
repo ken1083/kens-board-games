@@ -565,6 +565,16 @@ describe('RoomManager — leaveRoom', () => {
     });
 });
 
+describe('RoomManager — destroyRoom', () => {
+    it('removes an active room explicitly', () => {
+        roomManager.createRoom('host', 's1', 'Host', 'battle_line', 'AAAA');
+
+        expect(roomManager.destroyRoom('battle_line', 'AAAA')?.id).toBe('AAAA');
+        expect(roomManager.getRoom('battle_line', 'AAAA')).toBeUndefined();
+        expect(roomManager.destroyRoom('battle_line', 'AAAA')).toBeNull();
+    });
+});
+
 // ═══════════════════════════════════════════════════════════════════════════
 // markPlayerOffline / rejoinRoom
 // ═══════════════════════════════════════════════════════════════════════════

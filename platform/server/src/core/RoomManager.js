@@ -388,6 +388,14 @@ class RoomManager {
         return { destroyed: false, room, hostTransfer };
     }
 
+    destroyRoom(gameType, roomId) {
+        const key = `${gameType}:${roomId}`;
+        const room = this.rooms.get(key);
+        if (!room) return null;
+        this.rooms.delete(key);
+        return room;
+    }
+
     // ─── 座位 / 观战 ─────────────────────────────────────────────────────────
 
     /**

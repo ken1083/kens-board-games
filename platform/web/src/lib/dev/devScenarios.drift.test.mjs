@@ -17,6 +17,8 @@ import forSaleEngine from '@games/for-sale/backend/engine.js';
 import { scenarios as forSaleScenarios } from '@games/for-sale/frontend/devScenarios.js';
 import marrakechEngine from '@games/marrakech/backend/engine.js';
 import { scenarios as marrakechScenarios } from '@games/marrakech/frontend/devScenarios.js';
+import treasureHuntEngine from '@games/treasure-hunt/backend/engine.js';
+import { scenarios as treasureHuntScenarios } from '@games/treasure-hunt/frontend/devScenarios.js';
 
 const GAMES = [
     { name: 'battle-line', engine: battleLineEngine, scenarios: battleLineScenarios },
@@ -25,6 +27,7 @@ const GAMES = [
     { name: 'high-society', engine: highSocietyEngine, scenarios: highSocietyScenarios },
     { name: 'for-sale', engine: forSaleEngine, scenarios: forSaleScenarios },
     { name: 'marrakech', engine: marrakechEngine, scenarios: marrakechScenarios },
+    { name: 'treasure-hunt', engine: treasureHuntEngine, scenarios: treasureHuntScenarios },
 ];
 
 describe('dev scenarios — anti-drift', () => {

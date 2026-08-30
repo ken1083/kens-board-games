@@ -3,12 +3,13 @@ import { createHandlerContext, createSocketBinder } from './context.js';
 import { registerDevHandlers } from './devHandlers.js';
 import { createOperationalCounters } from '../utils/operationalMetrics.js';
 import logger from '../utils/logger.js';
-import { CLIENT_EVENTS } from '../../../../shared/events.js';
+import { CLIENT_EVENTS, SERVER_EVENTS } from '../../../../shared/events.js';
 
 function fakeSocket(id, records) {
     const handlers = {};
     return {
         id,
+        emit: vi.fn(),
         data: {
             log: Object.fromEntries(['debug', 'info', 'warn', 'error']
                 .map(level => [level, fields => records.push({ level, ...fields })])),
@@ -45,6 +46,127 @@ describe('development handler boundary', () => {
             socket.handlers[CLIENT_EVENTS.DEV_SEED_STATE](null);
 
             expect(records).toEqual([]);
+        } finally {
+            if (previous === undefined) delete process.env.NODE_ENV;
+            else process.env.NODE_ENV = previous;
+        }
+    });
+
+    it('lets only the current dev host destroy its scenario room', () => {
+        const previous = process.env.NODE_ENV;
+        const records = [];
+        const socket = fakeSocket('host-socket', records);
+        const room = {
+            id: 'AAAA', gameType: 'catan', hostId: 'host',
+            players: [{ playerId: 'host' }, { playerId: 'bot' }],
+        };
+        const destroyRoom = vi.fn(() => room);
+        const clearTurnTimer = vi.fn();
+        const notifyRoomsMutated = vi.fn();
+        const socketsLeave = vi.fn();
+        const ctx = {
+            counters: createOperationalCounters(),
+            roomManager: {
+                getRoom: vi.fn(() => room), destroyRoom,
+                findRoomsByPlayerId: vi.fn(() => []),
+            },
+            gameDispatcher: {}, emitPerPlayer: vi.fn(), armTurnTimer: vi.fn(),
+            viewRoomForPlayer: roomValue => roomValue,
+            playerSessions: new Map([
+                ['host', { gameType: 'catan', roomId: 'AAAA', socketId: 'host-socket' }],
+                ['bot', { gameType: 'catan', roomId: 'AAAA', socketId: 'bot-socket' }],
+            ]),
+            clearTurnTimer, notifyRoomsMutated,
+            io: { in: vi.fn(() => ({ socketsLeave })) },
+        };
+        const callback = vi.fn();
+        try {
+            process.env.NODE_ENV = 'development';
+            registerDevHandlers(ctx, socket, 'host');
+
+            socket.handlers[CLIENT_EVENTS.DEV_DESTROY_ROOM]({ gameType: 'catan', roomId: 'AAAA' }, callback);
+
+            expect(destroyRoom).toHaveBeenCalledWith('catan', 'AAAA');
+            expect(ctx.playerSessions.size).toBe(0);
+            expect(clearTurnTimer).toHaveBeenCalledWith('catan:AAAA');
+            expect(socketsLeave).toHaveBeenCalledWith('catan:AAAA');
+            expect(notifyRoomsMutated).toHaveBeenCalledOnce();
+            expect(socket.emit).toHaveBeenCalledWith(SERVER_EVENTS.ACTIVE_ROOMS_INFO, []);
+            expect(callback).toHaveBeenCalledWith({ success: true });
+        } finally {
+            if (previous === undefined) delete process.env.NODE_ENV;
+            else process.env.NODE_ENV = previous;
+        }
+    });
+
+    it('destroys an aborted old room without deleting the replacement session', () => {
+        const previous = process.env.NODE_ENV;
+        const socket = fakeSocket('host-socket', []);
+        const oldRoom = {
+            id: 'OLD1', gameType: 'catan', hostId: 'host',
+            players: [{ playerId: 'host' }, { playerId: 'old-bot' }],
+        };
+        const playerSessions = new Map([
+            ['host', { gameType: 'catan', roomId: 'NEW1', socketId: 'host-socket' }],
+            ['old-bot', { gameType: 'catan', roomId: 'OLD1', socketId: 'bot-socket' }],
+        ]);
+        const destroyRoom = vi.fn(() => oldRoom);
+        const ctx = {
+            counters: createOperationalCounters(), playerSessions,
+            roomManager: {
+                getRoom: vi.fn((gameType, roomId) => roomId === 'OLD1' ? oldRoom : null),
+                destroyRoom,
+                findRoomsByPlayerId: vi.fn(() => [{ id: 'NEW1' }]),
+            },
+            viewRoomForPlayer: room => room,
+            clearTurnTimer: vi.fn(), notifyRoomsMutated: vi.fn(),
+            io: { in: vi.fn(() => ({ socketsLeave: vi.fn() })) },
+        };
+        try {
+            process.env.NODE_ENV = 'development';
+            registerDevHandlers(ctx, socket, 'host');
+
+            socket.handlers[CLIENT_EVENTS.DEV_DESTROY_ROOM](
+                { gameType: 'catan', roomId: 'OLD1' },
+                vi.fn(),
+            );
+
+            expect(destroyRoom).toHaveBeenCalledWith('catan', 'OLD1');
+            expect(playerSessions.get('host')?.roomId).toBe('NEW1');
+            expect(playerSessions.has('old-bot')).toBe(false);
+            expect(socket.emit).toHaveBeenCalledWith(
+                SERVER_EVENTS.ACTIVE_ROOMS_INFO,
+                [{ id: 'NEW1' }],
+            );
+        } finally {
+            if (previous === undefined) delete process.env.NODE_ENV;
+            else process.env.NODE_ENV = previous;
+        }
+    });
+
+    it('rejects dev-room destruction from a non-host member', () => {
+        const previous = process.env.NODE_ENV;
+        const socket = fakeSocket('member-socket', []);
+        const destroyRoom = vi.fn();
+        const callback = vi.fn();
+        const ctx = {
+            counters: createOperationalCounters(),
+            roomManager: {
+                getRoom: vi.fn(() => ({ id: 'AAAA', gameType: 'catan', hostId: 'host' })),
+                destroyRoom,
+            },
+            playerSessions: new Map([['member', {
+                gameType: 'catan', roomId: 'AAAA', socketId: 'member-socket',
+            }]]),
+        };
+        try {
+            process.env.NODE_ENV = 'development';
+            registerDevHandlers(ctx, socket, 'member');
+
+            socket.handlers[CLIENT_EVENTS.DEV_DESTROY_ROOM]({ gameType: 'catan', roomId: 'AAAA' }, callback);
+
+            expect(destroyRoom).not.toHaveBeenCalled();
+            expect(callback).toHaveBeenCalledWith({ success: false });
         } finally {
             if (previous === undefined) delete process.env.NODE_ENV;
             else process.env.NODE_ENV = previous;

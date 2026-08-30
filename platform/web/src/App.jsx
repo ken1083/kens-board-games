@@ -21,6 +21,7 @@ import Game from './pages/Game';
 
 // Dev-only routes — tree-shaken from production builds.
 const DevScenario = import.meta.env.DEV ? lazy(() => import('./pages/DevScenario.jsx')) : null;
+const DevWorkbench = import.meta.env.DEV ? lazy(() => import('./pages/DevWorkbench.jsx')) : null;
 const DevGallery = import.meta.env.DEV ? lazy(() => import('./pages/DevGallery.jsx')) : null;
 
 function App() {
@@ -45,6 +46,17 @@ function App() {
             <Route path="/:gameId/:roomId/play" element={<Game />} />
 
             {/* DEV-only: 统一 dev scenario 入口 (view/animate/live) */}
+            {import.meta.env.DEV && DevWorkbench && (
+              <Route
+                path="/dev"
+                element={(
+                  <Suspense fallback={<div className="min-h-screen flex items-center justify-center text-neutral-500">Loading workbench...</div>}>
+                    <DevWorkbench />
+                  </Suspense>
+                )}
+              />
+            )}
+
             {import.meta.env.DEV && DevScenario && (
               <Route
                 path="/dev/:gameId/:scenarioId"

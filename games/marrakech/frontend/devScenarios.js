@@ -42,6 +42,13 @@ const player = (id, name, color, dirhams) => ({
 
 export const scenarios = [
     {
+        id: 'opening',
+        label: 'Opening board',
+        description: 'A deterministic two-player opening for checking the board, rugs, and turn status.',
+        seats: [{ name: 'You' }, { name: 'Mira' }],
+        seed: { rngSeed: 42, replay: { settings: {}, actions: [] } },
+    },
+    {
         id: 'game-over',
         label: 'Game over · final scores',
         description: 'A completed four-player board with the winner banner and final score totals visible.',

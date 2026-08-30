@@ -1,15 +1,33 @@
 import { expect, test, vi } from 'vitest';
 
 const harness = vi.hoisted(() => {
+    const realEmit = vi.fn();
     const socket = {
-        emit: vi.fn(),
+        emit: realEmit,
         on: vi.fn(),
     };
-    socket.emit.mockReturnValue(socket);
+    realEmit.mockReturnValue(socket);
     return {
         socket,
+        realEmit,
         io: vi.fn(() => socket),
     };
+});
+
+test('maintenance emits bypass preview mode without unblocking game actions', async () => {
+    const { emitSocketMaintenance, setPreviewMode, socket } = await import('./socket.js');
+    harness.realEmit.mockClear();
+    setPreviewMode(true);
+
+    socket.emit('GAME_ACTION', { type: 'PASS' });
+    emitSocketMaintenance('DEV_DESTROY_ROOM', { gameType: 'catan', roomId: 'AAAA' });
+
+    expect(harness.realEmit).toHaveBeenCalledOnce();
+    expect(harness.realEmit).toHaveBeenCalledWith(
+        'DEV_DESTROY_ROOM',
+        { gameType: 'catan', roomId: 'AAAA' },
+    );
+    setPreviewMode(false);
 });
 
 vi.mock('socket.io-client', () => ({

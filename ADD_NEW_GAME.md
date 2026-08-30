@@ -18,7 +18,8 @@ games/[你的游戏ID]/
 │   └── engine.js          # 核心游戏引擎
 └── frontend/              # 前端组件
     ├── index.js           # 前端统一导出入口
-    └── Board.jsx          # 游戏主UI面板
+    ├── Board.jsx          # 游戏主UI面板
+    └── devScenarios.js    # 开发场景（建议）
 ```
 
 **命名约定（强制）**：文件夹名称使用小写 `kebab-case`（如 `my-awesome-game`），
@@ -139,6 +140,12 @@ export default function Board({ gameDef, initialRoomData, initialGameState, onBa
 ```
 
 > 进阶：可选择用 `platform/web/src/components/game/GameLayout` 包装，获得标准三栏布局（intel / board / action）+ 顶栏返回按钮 + 聊天面板。参考 `games/marrakech/frontend/Board.jsx`。
+
+### 4. 添加开发场景 `frontend/devScenarios.js`（建议）
+
+至少提供一个可复现的 opening 场景，并把游戏显式加入
+`platform/web/src/lib/dev/devScenarios.drift.test.mjs`。场景格式、可用模式和浏览器验证流程见
+[DEV_SCENARIOS.md](./DEV_SCENARIOS.md)。
 
 ---
 
