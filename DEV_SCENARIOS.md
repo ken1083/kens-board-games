@@ -184,3 +184,4 @@ Other engines get this seam only when they gain scenarios that need it.
 |---|---|
 | Battle Line | `fresh-tactics` (replay) · `endgame-winner` (state) |
 | Catan | `roll-production` (replay) · `mid-game` (state) · `end-game` (state) |
+| Marrakech | `game-over` (state) |
