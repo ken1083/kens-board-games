@@ -2,7 +2,7 @@ import { cn } from '@utils/utils';
 import { Layers, Trophy } from 'lucide-react';
 import { THEME } from '../theme';
 
-export function PlayerIntel({ gameState, playerId, initialRoomData }) {
+export function PlayerIntel({ gameState, playerId, initialRoomData, compact = false }) {
     // 简单的全图遍历函数来查点这名玩家在场上的地毯格子数（用于算分）
     const getVisibleRugCellsCount = (targetPlayerId) => {
         if (!gameState || !gameState.board) return 0;
@@ -18,6 +18,92 @@ export function PlayerIntel({ gameState, playerId, initialRoomData }) {
         return count;
     };
 
+    if (compact) {
+        const isGameOver = gameState.phase === 'GAME_OVER';
+
+        return (
+            <section className="marrakech-player-intel" data-player-count={String(gameState.players.length)}>
+                <div className="marrakech-intel-list">
+                    {gameState.players.map((p, idx) => {
+                        const isCurrentTurn = gameState.turnIndex === idx;
+                        const assignedColors = p.assignedColors?.length ? p.assignedColors : [p.color].filter(Boolean);
+                        const finalScore = isGameOver ? (p.isBankrupt ? 0 : p.dirhams + getVisibleRugCellsCount(p.id)) : null;
+                        const initial = String(p.name ?? '').trim().charAt(0).toUpperCase() || '?';
+
+                        return (
+                            <article
+                                key={p.id}
+                                className="marrakech-intel-player"
+                                data-current-turn={String(isCurrentTurn)}
+                                data-bankrupt={String(Boolean(p.isBankrupt))}
+                            >
+                                <header className="marrakech-intel-identity">
+                                    <div className="marrakech-player-ring-wrap">
+                                        <span
+                                            className="marrakech-player-ring"
+                                            style={{ borderColor: p.color, backgroundColor: `${p.color}40` }}
+                                            aria-hidden="true"
+                                        >
+                                            {initial}
+                                        </span>
+                                        {p.id === playerId && <span className="marrakech-intel-badge marrakech-badge-you">YOU</span>}
+                                        {p.id === initialRoomData?.hostId && <span className="marrakech-intel-badge marrakech-badge-host">HOST</span>}
+                                        {p.isBankrupt && (
+                                            <span
+                                                className="marrakech-intel-badge marrakech-bankrupt-badge"
+                                                data-bankrupt-badge={true}
+                                                aria-label={`${p.name} is bankrupt`}
+                                            >
+                                                BANKRUPT
+                                            </span>
+                                        )}
+                                    </div>
+                                    <strong className="marrakech-player-name">{p.name}</strong>
+                                    {isCurrentTurn && <span className="sr-only">CURRENT TURN</span>}
+                                </header>
+                                <div className="marrakech-intel-resources">
+                                    <div className="marrakech-dirhams" title="Dirhams" aria-label={`${p.dirhams} Dirhams`}>
+                                        <span className="marrakech-dirham-icon" aria-hidden="true">🪙</span>
+                                        <strong>{p.dirhams}</strong>
+                                    </div>
+                                    <div className="marrakech-rug-list" data-rug-count={String(assignedColors.length)}>
+                                        {assignedColors.map(color => {
+                                            const asset = THEME.rugAssets[color];
+                                            const count = (p.currentRugColor === color ? 1 : 0) + (p.rugCountsRemaining?.[color] ?? 0);
+                                            const isCurrentRug = isCurrentTurn && p.currentRugColor === color;
+
+                                            return asset && (
+                                                <div
+                                                    key={color}
+                                                    className="marrakech-rug-resource"
+                                                    data-rug-color={color}
+                                                    data-current-rug={String(isCurrentRug)}
+                                                    aria-label={`${count} rugs remaining`}
+                                                >
+                                                    <span className="marrakech-rug-surface">
+                                                        <span className="marrakech-rug-icon" aria-hidden="true">
+                                                            <span className="marrakech-rug-half" style={{ backgroundImage: `url('${asset}')`, transform: 'rotate(-90deg)' }} />
+                                                            <span className="marrakech-rug-half" style={{ backgroundImage: `url('${asset}')`, transform: 'rotate(90deg)' }} />
+                                                        </span>
+                                                        <span className="marrakech-rug-count">
+                                                            <strong>{count}</strong>
+                                                            {isCurrentRug && <span className="marrakech-rug-next" data-rug-next={true}>NEXT</span>}
+                                                        </span>
+                                                    </span>
+                                                </div>
+                                            );
+                                        })}
+                                    </div>
+                                </div>
+                                {isGameOver && <span className="marrakech-final-score">Final score: {finalScore}</span>}
+                            </article>
+                        );
+                    })}
+                </div>
+            </section>
+        );
+    }
+
     return (
         <div className="bg-white/80 p-5 rounded-[2rem] shadow-sm border border-neutral-100 flex-1 flex flex-col min-h-0">
             <div className="space-y-3 flex-1 overflow-y-auto pl-1 pr-1 pt-1 pb-1">
@@ -29,19 +115,18 @@ export function PlayerIntel({ gameState, playerId, initialRoomData }) {
                     return (
                         <div
                             key={p.id}
+                            data-desktop-player-intel={true}
                             className={cn(
                                 "p-3 rounded-2xl border-2 transition-all relative overflow-hidden",
-                                gameState.turnIndex === idx ? "border-amber-500 border-2 bg-amber-50/50 shadow-[0_0_15px_rgba(245,158,11,0.1)] scale-[1.02]" : "border-amber-100 border-1 bg-amber-50/30",
-                                isBankrupt && "opacity-50 grayscale"
+                                gameState.turnIndex === idx ? "border-amber-500 border-2 bg-amber-50/50 shadow-[0_0_15px_rgba(245,158,11,0.1)] scale-[1.02]" : "border-amber-100 border-1 bg-amber-50/30"
                             )}
                         >
                             <div className="flex items-center justify-between mb-2.5">
                                 <div className="flex items-center gap-2 overflow-hidden">
                                     <div className="w-3.5 h-3.5 shrink-0 aspect-square rounded-full shadow-sm" style={{ backgroundColor: p.color }}></div>
-                                    <span className={cn("font-bold text-sm text-neutral-800 truncate max-w-[100px]", isBankrupt && "line-through text-neutral-500")}>
+                                    <span className="font-bold text-sm text-neutral-800 truncate max-w-[100px]">
                                         {p.name}
                                     </span>
-                                    {isBankrupt && <span className="text-[10px] text-red-500 font-bold ml-1">破产</span>}
                                 </div>
                                 <div className="flex gap-1.5 flex-wrap justify-end pl-2">
                                     {p.id === playerId && <span className="text-[10px] bg-amber-100/80 border border-amber-200/80 text-amber-600 px-1.5 py-0.5 rounded font-black tracking-wide">YOU</span>}
@@ -74,8 +159,7 @@ export function PlayerIntel({ gameState, playerId, initialRoomData }) {
                                     </div>
                                     <div className="flex flex-wrap gap-2.5">
                                         {(p.assignedColors || [p.color]).map((c, cIdx) => {
-                                            // C5: rugInventory no longer travels the wire — read counts from the public
-                                            // per-color counter rugCountsRemaining (kept in sync by the engine).
+                                            // C5: read the public per-color counter kept in sync by the engine.
                                             const inInventory = p.rugCountsRemaining?.[c] ?? 0;
                                             const colorCount = (p.currentRugColor === c ? 1 : 0) + inInventory;
                                             const isCurrent = p.currentRugColor === c && gameState.turnIndex === idx;
@@ -122,6 +206,15 @@ export function PlayerIntel({ gameState, playerId, initialRoomData }) {
                                     </div>
                                 </div>
                             </div>
+                            {isBankrupt && (
+                                <span
+                                    className="marrakech-intel-badge marrakech-desktop-bankrupt-badge"
+                                    data-desktop-bankrupt-badge={true}
+                                    aria-label={`${p.name} is bankrupt`}
+                                >
+                                    BANKRUPT
+                                </span>
+                            )}
                         </div>
                     );
                 })}

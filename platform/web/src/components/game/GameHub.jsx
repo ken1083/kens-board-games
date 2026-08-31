@@ -22,7 +22,7 @@ export function GameHub({
     const desktopVisibility = boardFirst ? 'hidden xl:flex' : 'hidden lg:flex';
     const mobileVisibility = boardFirst ? 'xl:hidden' : 'lg:hidden';
     const mobileModalLayout = boardFirst
-        ? 'fixed left-4 top-16 w-[calc(100%-2rem)] max-w-[24rem] h-[60dvh] rounded-2xl overflow-hidden'
+        ? 'fixed left-4 top-16 w-[calc(100%-2rem)] max-w-[24rem] h-[70dvh] rounded-2xl overflow-hidden'
         : 'fixed inset-0';
 
     // 未读追踪：hasUnread 完全可由（是否聚焦聊天、消息数、已读数）推导，

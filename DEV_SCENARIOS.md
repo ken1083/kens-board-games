@@ -210,5 +210,5 @@ Other engines get this seam only when they gain scenarios that need it.
 | No Thanks | `fresh` · `mid-runs` · `mid-runs-public` · `big-pot` · `game-over` · `replay-motion` |
 | High Society | `opening` · `normal-win` · `faux-pas-pending` |
 | For Sale | `resolution-motion` · `buying-turn` · `selling-partial` · `game-over` |
-| Marrakech | `opening` · `game-over` |
+| Marrakech | `opening` · `game-over` · `player-intel-2p-bankrupt` · `player-intel-3p-bankrupt` · `player-intel-4p-bankrupt` · `dice-roll-animation` · `game-over-winner-bankrupt` · `mid-game-bankrupt` · `payment-phase` |
 | Treasure Hunt | `opening` |

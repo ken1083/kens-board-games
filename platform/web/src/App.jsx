@@ -23,6 +23,9 @@ import Game from './pages/Game';
 const DevScenario = import.meta.env.DEV ? lazy(() => import('./pages/DevScenario.jsx')) : null;
 const DevWorkbench = import.meta.env.DEV ? lazy(() => import('./pages/DevWorkbench.jsx')) : null;
 const DevGallery = import.meta.env.DEV ? lazy(() => import('./pages/DevGallery.jsx')) : null;
+const MarrakechActionDockMockup = import.meta.env.DEV
+  ? lazy(() => import('@games/marrakech/frontend/ActionDockMockup.jsx'))
+  : null;
 
 function App() {
   const isTabActive = useTabActive();
@@ -75,6 +78,17 @@ function App() {
                 element={(
                   <Suspense fallback={<div className="min-h-screen flex items-center justify-center text-neutral-500">加载…</div>}>
                     <DevGallery />
+                  </Suspense>
+                )}
+              />
+            )}
+
+            {import.meta.env.DEV && MarrakechActionDockMockup && (
+              <Route
+                path="/dev-ui/marrakech/action-dock"
+                element={(
+                  <Suspense fallback={<div className="min-h-screen flex items-center justify-center text-neutral-500">Loading…</div>}>
+                    <MarrakechActionDockMockup />
                   </Suspense>
                 )}
               />

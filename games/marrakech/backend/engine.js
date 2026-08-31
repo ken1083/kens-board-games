@@ -95,7 +95,8 @@ class Marrakech {
         const assam = {
             r: center,
             c: center,
-            direction: DIRECTIONS.UP
+            direction: DIRECTIONS.UP,
+            moveSeq: 0,
         };
 
         return {
@@ -106,6 +107,7 @@ class Marrakech {
             turnIndex: 0,
             winner: null,
             latestDiceRoll: null, // 记录刚才掷出的色子点数
+            diceRollSeq: 0,
             message: `游戏开始！请 ${gamePlayers[0].name} 选择阿萨姆的移动方向。`
         };
     }
@@ -154,6 +156,7 @@ class Marrakech {
         // 1. 掷骰子
         const steps = MOVE_DICE_FACES[Math.floor(rng() * MOVE_DICE_FACES.length)];
         gameState.latestDiceRoll = steps;
+        gameState.diceRollSeq = (gameState.diceRollSeq ?? 0) + 1;
 
         // 2. 移动与出界处理
         const path = [{ r: gameState.assam.r, c: gameState.assam.c, direction: gameState.assam.direction }];
@@ -181,6 +184,7 @@ class Marrakech {
         }
 
         gameState.assam.lastPath = path;
+        gameState.assam.moveSeq = (gameState.assam.moveSeq ?? 0) + 1;
         gameState.message = `${currentPlayer.name} 掷出了 ${steps} 点。`;
 
         // 3. 结算税金

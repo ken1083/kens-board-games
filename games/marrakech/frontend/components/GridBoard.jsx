@@ -1,8 +1,46 @@
 import { useState, useEffect, useRef } from 'react';
 import { cn } from '@utils/utils';
+import { BOARD_SIZE, GAME_PHASES } from '../../shared/constants';
+import { isValidRugPlacement } from '../../shared/validator';
 import { THEME } from '../theme';
 
-export function GridBoard({ gameState, playerId, isMyTurn, inGameSelection, onCellClick, tempAssamDir, onSelectDir }) {
+const ORTHOGONAL_OFFSETS = [[-1, 0], [1, 0], [0, -1], [0, 1]];
+
+function isBoardCell(r, c) {
+    return Number.isInteger(r) && Number.isInteger(c) && r >= 0 && r < BOARD_SIZE && c >= 0 && c < BOARD_SIZE;
+}
+
+export function isRugCellSelectable({ gameState, isMyTurn, selection, r, c }) {
+    const board = gameState?.board;
+    const assam = gameState?.assam;
+    const selected = Array.isArray(selection) ? selection : [];
+
+    if (!isMyTurn || gameState?.phase !== GAME_PHASES.PLACE_RUG || !assam || !isBoardCell(r, c)) return false;
+    if (!isBoardCell(assam.r, assam.c) || !Array.isArray(board) || board.length < BOARD_SIZE || board.some(row => !Array.isArray(row) || row.length < BOARD_SIZE)) return false;
+    if (!selected.every(cell => isBoardCell(cell?.r, cell?.c))) return false;
+    if (selected.some(cell => cell.r === r && cell.c === c)) return true;
+    if (selected.length >= 2) return false;
+
+    const isValidPair = first => isValidRugPlacement(board, assam, first, { r, c }).valid;
+    if (selected.length === 1) return isValidPair(selected[0]);
+
+    return ORTHOGONAL_OFFSETS.some(([rowOffset, columnOffset]) => {
+        const partner = { r: r + rowOffset, c: c + columnOffset };
+        return isBoardCell(partner.r, partner.c) && isValidPair(partner);
+    });
+}
+
+function cellAriaLabel({ assam, cell, isAssam, isSelected, r, c }) {
+    const occupancy = cell ? `occupied by player ${cell.ownerId ?? 'unknown'}` : 'empty; no owner';
+    const assamDistance = !assam
+        ? 'Assam position unavailable'
+        : isAssam
+            ? "Assam's cell"
+            : Math.abs(r - assam.r) + Math.abs(c - assam.c) === 1 ? 'adjacent to Assam' : 'not adjacent to Assam';
+    return `row ${r}, column ${c}; ${occupancy}; ${assamDistance}; ${isSelected ? 'selected' : 'not selected'}`;
+}
+
+export function GridBoard({ gameState, playerId, isMyTurn, inGameSelection, onCellClick, tempAssamDir }) {
     if (!gameState || !gameState.board) return null;
 
     // No longer needed — colorization is done via mix-blend-mode on the texture overlay
@@ -116,46 +154,58 @@ export function GridBoard({ gameState, playerId, isMyTurn, inGameSelection, onCe
 
     // Animation/Display state for Assam to ensure cell-by-cell movement
     const [displayAssam, setDisplayAssam] = useState(gameState.assam);
-    const lastPathRef = useRef(null);
-    const isAnimatingRef = useRef(false);
+    const lastMoveSeqRef = useRef(null);
 
     useEffect(() => {
-        if (!gameState.assam) {
+        const assam = gameState.assam;
+        if (!assam) {
             setDisplayAssam(null);
-            isAnimatingRef.current = false;
+            lastMoveSeqRef.current = null;
             return;
         }
 
-        const path = gameState.assam.lastPath;
-        const pathJson = JSON.stringify(path);
+        const moveSeq = assam.moveSeq ?? 0;
+        const previousMoveSeq = lastMoveSeqRef.current;
+        const path = assam.lastPath;
+        const prefersReducedMotion = typeof window !== 'undefined'
+            && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+        const isVisible = typeof document === 'undefined' || document.visibilityState === 'visible';
+        const shouldAnimate = previousMoveSeq !== null
+            && moveSeq === previousMoveSeq + 1
+            && path?.length > 1
+            && !prefersReducedMotion
+            && isVisible;
 
-        // If we have a new walk path, animate it
-        if (path && path.length > 1 && lastPathRef.current !== pathJson) {
-            lastPathRef.current = pathJson;
-            isAnimatingRef.current = true;
-
-            let stepIndex = 0;
-            // Start from the beginning of the path
-            setDisplayAssam(path[0]);
-
-            const interval = setInterval(() => {
-                stepIndex++;
-                if (stepIndex >= path.length) {
-                    clearInterval(interval);
-                    isAnimatingRef.current = false;
-                    return;
-                }
-                setDisplayAssam(path[stepIndex]);
-            }, 600); // 1 second per cell
-
-            return () => {
-                clearInterval(interval);
-            };
-        } else if (!isAnimatingRef.current) {
-            // Only sync immediately if we are NOT currently in the middle of a walk animation
-            setDisplayAssam(gameState.assam);
+        lastMoveSeqRef.current = moveSeq;
+        if (!shouldAnimate) {
+            setDisplayAssam(assam);
+            return;
         }
-    }, [gameState.assam]);
+
+        let stepIndex = 0;
+        let interval;
+        const finish = () => {
+            clearInterval(interval);
+            if (typeof document !== 'undefined') document.removeEventListener('visibilitychange', handleVisibilityChange);
+            setDisplayAssam(assam);
+        };
+        const handleVisibilityChange = () => {
+            if (document.visibilityState !== 'visible') finish();
+        };
+
+        setDisplayAssam(path[0]);
+        interval = setInterval(() => {
+            stepIndex++;
+            setDisplayAssam(path[stepIndex]);
+            if (stepIndex === path.length - 1) finish();
+        }, 600);
+        if (typeof document !== 'undefined') document.addEventListener('visibilitychange', handleVisibilityChange);
+
+        return () => {
+            clearInterval(interval);
+            if (typeof document !== 'undefined') document.removeEventListener('visibilitychange', handleVisibilityChange);
+        };
+    }, [gameState.assam?.moveSeq, gameState.assam?.r, gameState.assam?.c, gameState.assam?.direction]);
 
     // 阿萨姆的旋转角度
     let assamRotation = 0;
@@ -167,55 +217,7 @@ export function GridBoard({ gameState, playerId, isMyTurn, inGameSelection, onCe
     }
 
     return (
-        <div className="pt-0 sm:pt-4 pb-4 sm:pb-8 px-4 sm:px-12 w-full max-w-[550px] mx-auto select-none relative flex flex-col items-center">
-            {/* Assam Direction indicator */}
-            {gameState.assam && (
-                <div className="relative mb-0 lg:mb-0 lg:absolute lg:right-full lg:mr-4 lg:top-8 z-50 flex flex-col items-center animate-in fade-in slide-in-from-right-4 duration-1000 scale-[0.6] sm:scale-100">
-                    <div className="flex flex-row items-center gap-3 bg-white/75 backdrop-blur-md pl-2 pr-4 py-1.5 rounded-full border border-white/45 shadow-xl shadow-amber-900/5 group transition-all hover:bg-white/90">
-                        {/* Compact compass circle (Left Side) */}
-                        <div className="w-12 h-12 rounded-full bg-[#92400E] flex items-center justify-center shadow-lg border-2 border-[#D97706]/30 overflow-hidden relative flex-shrink-0 transition-transform duration-500 group-hover:rotate-[15deg]">
-                            {/* Background scale marks */}
-                            <div className="absolute inset-0 opacity-20">
-                                {[0, 90, 180, 270].map(deg => (
-                                    <div key={deg} className="absolute inset-0 flex items-start justify-center" style={{ transform: `rotate(${deg}deg)` }}>
-                                        <div className="w-[1.5px] h-2 bg-white">
-                                        </div>
-                                    </div>
-                                ))}
-                            </div>
-                            {/* Rotating needle */}
-                            <div
-                                className="transition-transform duration-700 ease-[cubic-bezier(0.34,1.56,0.64,1)] drop-shadow-md"
-                                style={{ transform: `rotate(${assamRotation}deg)` }}
-                            >
-                                <svg viewBox="0 0 24 24" className="w-7 h-7 text-white" fill="currentColor">
-                                    <path d="M12 4L17 19L12 16L7 19L12 4Z" />
-                                </svg>
-                            </div>
-                        </div>
-
-                        {/* Status Text (Right Side) */}
-                        <div className="flex flex-col items-start min-w-[60px]">
-                            <span className="text-[9px] font-black text-amber-900/50 uppercase tracking-[0.2em] leading-none mt-1 mb-1">
-                                {tempAssamDir !== null ? "预计" : "当前"}面向
-                            </span>
-                            <div className={cn(
-                                "px-2 py-0.5 rounded-md text-[14px] font-black transition-colors",
-                                tempAssamDir !== null ? "text-amber-600 animate-pulse" : "text-amber-900"
-                            )}>
-                                {assamRotation === 0 && "北方"}
-                                {assamRotation === 90 && "东方"}
-                                {assamRotation === 180 && "南方"}
-                                {assamRotation === 270 && "西方"}
-                            </div>
-                        </div>
-                    </div>
-
-                    {/* Subtle aesthetic element below compass */}
-                    <div className="w-1.5 h-8 bg-gradient-to-b from-amber-900/10 to-transparent rounded-full opacity-30 mt-2"></div>
-                </div>
-            )}
-
+        <div data-board="marrakech" className="pt-0 sm:pt-4 pb-4 sm:pb-8 px-4 sm:px-12 mb-2 w-full max-w-[550px] mx-auto select-none relative flex flex-col items-center">
             <div className="relative aspect-square w-full">
 
                 {/* ------ 轨道拓扑 SVG 绘制层 ------ */}
@@ -280,16 +282,24 @@ export function GridBoard({ gameState, playerId, isMyTurn, inGameSelection, onCe
                         {gameState.board.map((row, r) =>
                             row.map((cell, c) => {
                                 // 基础石板格子
+                                const isSelected = Array.isArray(inGameSelection) && inGameSelection.some(selection => selection.r === r && selection.c === c);
+                                const isAssam = gameState.assam?.r === r && gameState.assam?.c === c;
+                                const isSelectable = isRugCellSelectable({ gameState, isMyTurn, selection: inGameSelection, r, c });
                                 return (
-                                    <div
+                                    <button
+                                        type="button"
                                         key={`${r}-${c}`}
                                         className={cn(
-                                            "flex items-center justify-center transition-all m-[1px] rounded-[3px]",
+                                            "flex items-center justify-center transition-all m-[1px] rounded-[3px] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-amber-700 focus-visible:ring-offset-1 disabled:cursor-not-allowed disabled:opacity-60",
                                             THEME.cell,
-                                            isMyTurn ? THEME.activeCell : ""
+                                            isSelectable ? THEME.activeCell : ""
                                         )}
+                                        disabled={!isSelectable}
+                                        aria-pressed={isSelected}
+                                        aria-label={cellAriaLabel({ assam: gameState.assam, cell, isAssam, isSelected, r, c })}
+                                        data-marrakech-cell={`${r}-${c}`}
                                         onClick={() => onCellClick(r, c)}
-                                    ></div>
+                                    />
                                 );
                             })
                         )}
@@ -328,54 +338,6 @@ export function GridBoard({ gameState, playerId, isMyTurn, inGameSelection, onCe
                         >
                             {/* Drop shadow container that doesn't rotate with the wood */}
                             <div className="absolute w-[80%] h-[80%] bg-black/40 rounded-full blur-[4px] translate-y-[6px] translate-x-[4px]"></div>
-
-                            {/* Rotation Halo (Only visible during turn selection phase) */}
-                            {gameState.phase === 'MOVE_ASSAM_TURN' && isMyTurn && (
-                                <div className="absolute w-[280%] h-[280%] z-40 pointer-events-auto flex items-center justify-center">
-                                    {/* Halo Background Ring */}
-                                    <div className="absolute inset-0 rounded-full border-4 border-dashed border-amber-600/30 animate-[spin_12s_linear_infinite] opacity-50"></div>
-                                    <div className="absolute inset-4 rounded-full border border-amber-600/10 scale-100 animate-pulse"></div>
-
-                                    {/* Directional Action Indicators */}
-                                    {[
-                                        { offset: -90, label: 'L', dir: (gameState.assam.direction + 3) % 4 },
-                                        { offset: 0, label: 'S', dir: gameState.assam.direction },
-                                        { offset: 90, label: 'R', dir: (gameState.assam.direction + 1) % 4 }
-                                    ].map(({ offset, label, dir }) => {
-                                        const isSelected = tempAssamDir === dir;
-                                        // Calculate the button's position relative to Assam's CURRENT direction
-                                        const totalRotation = (gameState.assam.direction * 90) + offset;
-
-                                        return (
-                                            <button
-                                                key={label}
-                                                onClick={(e) => {
-                                                    e.stopPropagation();
-                                                    if (onSelectDir) onSelectDir(dir);
-                                                }}
-                                                className={cn(
-                                                    "absolute w-12 h-12 rounded-full border-2 transition-all flex items-center justify-center group shadow-md",
-                                                    isSelected
-                                                        ? "bg-amber-500 border-amber-300 text-white scale-110 shadow-lg shadow-amber-500/50"
-                                                        : "bg-white/80 border-amber-200 text-amber-700 hover:bg-amber-100 hover:scale-105 active:scale-95"
-                                                )}
-                                                style={{
-                                                    transform: `rotate(${totalRotation}deg) translateY(-70px) rotate(${-totalRotation}deg)`
-                                                }}
-                                            >
-                                                <svg
-                                                    viewBox="0 0 24 24"
-                                                    className="w-6 h-6 transition-transform duration-300"
-                                                    fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"
-                                                    style={{ transform: `rotate(${totalRotation}deg)`, transformOrigin: 'center' }}
-                                                >
-                                                    <path d="M6 15l6-6 6 6" />
-                                                </svg>
-                                            </button>
-                                        );
-                                    })}
-                                </div>
-                            )}
 
                             {/* 2.5D Wooden Assam Model */}
                             <div
