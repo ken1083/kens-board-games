@@ -32,13 +32,73 @@ const baseState = ({ board = makeBoard(), players, phase, turnIndex = 0, assam =
     turnIndex,
     winner: null,
     latestDiceRoll: null,
+    diceRollSeq: 0,
     message,
     ...extra,
+});
+
+const makePlayerIntelScenario = playerCount => ({
+    id: `player-intel-${playerCount}p-bankrupt`,
+    label: `Player Intel · ${playerCount}P + bankrupt`,
+    description: `Responsive Player Intel with ${playerCount} players and a bankrupt final seat.`,
+    seats: Array.from({ length: playerCount }, (_, index) => ({
+        name: index === 0 ? 'You' : index === playerCount - 1 ? 'Bankrupt Player' : `Player ${index + 1}`,
+    })),
+    seed: {
+        state: ({ ids }) => {
+            const players = Array.from({ length: playerCount }, (_, index) => makePlayer(
+                ids[index],
+                index === 0 ? 'You' : index === playerCount - 1 ? 'Bankrupt Player' : `Player ${index + 1}`,
+                index,
+                index === playerCount - 1 ? { dirhams: 0, isBankrupt: true } : { dirhams: 30 - (index * 4) },
+            ));
+
+            if (playerCount === 2) {
+                players[0] = makePlayer(ids[0], 'You', 0, {
+                    assignedColors: MARRAKECH_COLORS.slice(0, 2),
+                    rugCountsRemaining: { [MARRAKECH_COLORS[0]]: 6, [MARRAKECH_COLORS[1]]: 4 },
+                    currentRugColor: MARRAKECH_COLORS[0],
+                    rugsRemaining: 11,
+                });
+                players[1] = makePlayer(ids[1], 'Bankrupt Player', 1, {
+                    color: MARRAKECH_COLORS[2],
+                    assignedColors: MARRAKECH_COLORS.slice(2, 4),
+                    dirhams: 0,
+                    rugCountsRemaining: { [MARRAKECH_COLORS[2]]: 3, [MARRAKECH_COLORS[3]]: 6 },
+                    currentRugColor: MARRAKECH_COLORS[3],
+                    rugsRemaining: 10,
+                    isBankrupt: true,
+                });
+            }
+
+            return baseState({
+                phase: GAME_PHASES.PLACE_RUG,
+                players,
+                message: 'Player Intel responsive layout inspection.',
+            });
+        },
+    },
 });
 
 export const presets = {};
 
 export const scenarios = [
+    ...[2, 3, 4].map(makePlayerIntelScenario),
+    {
+        id: 'dice-roll-animation',
+        label: 'Dice · all-player roll animation',
+        description: 'Replay the authoritative roll, then switch viewer seats to verify the same animation for every player.',
+        seats: [{ name: 'You' }, { name: 'Other Player' }],
+        seed: {
+            rngSeed: 7,
+            replay: {
+                actions: [
+                    { seat: 0, type: 'TURN_ASSAM', payload: { direction: DIRECTIONS.UP } },
+                    { seat: 0, type: 'ROLL_DICE' },
+                ],
+            },
+        },
+    },
     {
         id: 'game-over-winner-bankrupt',
         label: 'Game over · winner + bankrupt player',

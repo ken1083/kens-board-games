@@ -112,10 +112,13 @@ test('keeps every non-desktop board-first viewport stacked with intel above the 
     expect(css).not.toContain('grid-template-areas: "intel board action"');
 });
 
-test('keeps Marrakech short-landscape board sizing scoped to its board hook', () => {
+test('Marrakech board scales by viewport height without crossing its playability floor', () => {
     const css = readFileSync(new URL('./chromeTheme.css', import.meta.url), 'utf8');
 
-    expect(css).toContain('[data-chrome="marrakech"] [data-board="marrakech"]');
+    expect(css).toMatch(/@media \(max-width: 639px\)[\s\S]*?\[data-chrome="marrakech"\] \[data-board="marrakech"\][\s\S]*?width: min\(100%, max\(21\.25rem, calc\(100dvh - 29rem\)\)\);/);
+    expect(css).toMatch(/@media \(min-width: 640px\) and \(max-width: 1279px\)[\s\S]*?\[data-chrome="marrakech"\] \[data-board="marrakech"\][\s\S]*?width: min\(100%, max\(25\.25rem, calc\(100dvh - 22\.75rem\)\)\);/);
+    expect(css).toMatch(/@media \(min-width: 1280px\)[\s\S]*?\[data-chrome="marrakech"\] \[data-board="marrakech"\][\s\S]*?width: min\(100%, max\(25\.25rem, calc\(100dvh - 16\.5rem\)\)\);/);
+    expect(css).not.toMatch(/\[data-chrome="marrakech"\] \[data-board="marrakech"\]\s*\{\s*width: min\(100%, calc\(100dvh - 5rem\)\);/);
 });
 
 test('board-first board slots stack their contents above the board', () => {

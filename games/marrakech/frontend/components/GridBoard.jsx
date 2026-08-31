@@ -154,51 +154,58 @@ export function GridBoard({ gameState, playerId, isMyTurn, inGameSelection, onCe
 
     // Animation/Display state for Assam to ensure cell-by-cell movement
     const [displayAssam, setDisplayAssam] = useState(gameState.assam);
-    const lastPathRef = useRef(null);
-    const isAnimatingRef = useRef(false);
+    const lastMoveSeqRef = useRef(null);
 
     useEffect(() => {
-        if (!gameState.assam) {
+        const assam = gameState.assam;
+        if (!assam) {
             setDisplayAssam(null);
-            isAnimatingRef.current = false;
+            lastMoveSeqRef.current = null;
             return;
         }
 
-        const path = gameState.assam.lastPath;
-        const pathJson = JSON.stringify(path);
+        const moveSeq = assam.moveSeq ?? 0;
+        const previousMoveSeq = lastMoveSeqRef.current;
+        const path = assam.lastPath;
+        const prefersReducedMotion = typeof window !== 'undefined'
+            && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+        const isVisible = typeof document === 'undefined' || document.visibilityState === 'visible';
+        const shouldAnimate = previousMoveSeq !== null
+            && moveSeq === previousMoveSeq + 1
+            && path?.length > 1
+            && !prefersReducedMotion
+            && isVisible;
 
-        // If we have a new walk path, animate it
-        if (path && path.length > 1 && lastPathRef.current !== pathJson) {
-            lastPathRef.current = pathJson;
-            if (typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) {
-                isAnimatingRef.current = false;
-                setDisplayAssam(gameState.assam);
-                return;
-            }
-            isAnimatingRef.current = true;
-
-            let stepIndex = 0;
-            // Start from the beginning of the path
-            setDisplayAssam(path[0]);
-
-            const interval = setInterval(() => {
-                stepIndex++;
-                if (stepIndex >= path.length) {
-                    clearInterval(interval);
-                    isAnimatingRef.current = false;
-                    return;
-                }
-                setDisplayAssam(path[stepIndex]);
-            }, 600); // 1 second per cell
-
-            return () => {
-                clearInterval(interval);
-            };
-        } else if (!isAnimatingRef.current) {
-            // Only sync immediately if we are NOT currently in the middle of a walk animation
-            setDisplayAssam(gameState.assam);
+        lastMoveSeqRef.current = moveSeq;
+        if (!shouldAnimate) {
+            setDisplayAssam(assam);
+            return;
         }
-    }, [gameState.assam]);
+
+        let stepIndex = 0;
+        let interval;
+        const finish = () => {
+            clearInterval(interval);
+            if (typeof document !== 'undefined') document.removeEventListener('visibilitychange', handleVisibilityChange);
+            setDisplayAssam(assam);
+        };
+        const handleVisibilityChange = () => {
+            if (document.visibilityState !== 'visible') finish();
+        };
+
+        setDisplayAssam(path[0]);
+        interval = setInterval(() => {
+            stepIndex++;
+            setDisplayAssam(path[stepIndex]);
+            if (stepIndex === path.length - 1) finish();
+        }, 600);
+        if (typeof document !== 'undefined') document.addEventListener('visibilitychange', handleVisibilityChange);
+
+        return () => {
+            clearInterval(interval);
+            if (typeof document !== 'undefined') document.removeEventListener('visibilitychange', handleVisibilityChange);
+        };
+    }, [gameState.assam?.moveSeq, gameState.assam?.r, gameState.assam?.c, gameState.assam?.direction]);
 
     // 阿萨姆的旋转角度
     let assamRotation = 0;
@@ -210,55 +217,7 @@ export function GridBoard({ gameState, playerId, isMyTurn, inGameSelection, onCe
     }
 
     return (
-        <div data-board="marrakech" className="pt-0 sm:pt-4 pb-4 sm:pb-8 px-4 sm:px-12 w-full max-w-[550px] mx-auto select-none relative flex flex-col items-center">
-            {/* Assam Direction indicator */}
-            {gameState.assam && (
-                <div className="relative mb-0 xl:mb-0 xl:absolute xl:right-full xl:mr-4 xl:top-8 z-50 flex flex-col items-center animate-in fade-in slide-in-from-right-4 duration-1000 scale-[0.6] sm:scale-100">
-                    <div className="flex flex-row items-center gap-3 bg-white/75 backdrop-blur-md pl-2 pr-4 py-1.5 rounded-full border border-white/45 shadow-xl shadow-amber-900/5 group transition-all hover:bg-white/90">
-                        {/* Compact compass circle (Left Side) */}
-                        <div className="w-12 h-12 rounded-full bg-[#92400E] flex items-center justify-center shadow-lg border-2 border-[#D97706]/30 overflow-hidden relative flex-shrink-0 transition-transform duration-500 group-hover:rotate-[15deg]">
-                            {/* Background scale marks */}
-                            <div className="absolute inset-0 opacity-20">
-                                {[0, 90, 180, 270].map(deg => (
-                                    <div key={deg} className="absolute inset-0 flex items-start justify-center" style={{ transform: `rotate(${deg}deg)` }}>
-                                        <div className="w-[1.5px] h-2 bg-white">
-                                        </div>
-                                    </div>
-                                ))}
-                            </div>
-                            {/* Rotating needle */}
-                            <div
-                                className="transition-transform duration-700 ease-[cubic-bezier(0.34,1.56,0.64,1)] drop-shadow-md"
-                                style={{ transform: `rotate(${assamRotation}deg)` }}
-                            >
-                                <svg viewBox="0 0 24 24" className="w-7 h-7 text-white" fill="currentColor">
-                                    <path d="M12 4L17 19L12 16L7 19L12 4Z" />
-                                </svg>
-                            </div>
-                        </div>
-
-                        {/* Status Text (Right Side) */}
-                        <div className="flex flex-col items-start min-w-[60px]">
-                            <span className="text-[9px] font-black text-amber-900/50 uppercase tracking-[0.2em] leading-none mt-1 mb-1">
-                                {tempAssamDir !== null ? "预计" : "当前"}面向
-                            </span>
-                            <div className={cn(
-                                "px-2 py-0.5 rounded-md text-[14px] font-black transition-colors",
-                                tempAssamDir !== null ? "text-amber-600" : "text-amber-900"
-                            )}>
-                                {assamRotation === 0 && "北方"}
-                                {assamRotation === 90 && "东方"}
-                                {assamRotation === 180 && "南方"}
-                                {assamRotation === 270 && "西方"}
-                            </div>
-                        </div>
-                    </div>
-
-                    {/* Subtle aesthetic element below compass */}
-                    <div className="w-1.5 h-8 bg-gradient-to-b from-amber-900/10 to-transparent rounded-full opacity-30 mt-2"></div>
-                </div>
-            )}
-
+        <div data-board="marrakech" className="pt-0 sm:pt-4 pb-4 sm:pb-8 px-4 sm:px-12 mb-2 w-full max-w-[550px] mx-auto select-none relative flex flex-col items-center">
             <div className="relative aspect-square w-full">
 
                 {/* ------ 轨道拓扑 SVG 绘制层 ------ */}

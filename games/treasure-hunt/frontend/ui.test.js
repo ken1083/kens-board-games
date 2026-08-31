@@ -148,8 +148,13 @@ test('compact Intel places YOU and HOST badges on the ring corners', () => {
     });
 
     const ring = findAll(tree, node => node.props?.className?.includes('th-player-ring'))[0];
-    expect(findAll(ring, node => node.props?.className?.includes('th-ring-badge-you'))).toHaveLength(1);
-    expect(findAll(ring, node => node.props?.className?.includes('th-ring-badge-host'))).toHaveLength(1);
+    const you = findAll(ring, node => node.props?.className?.includes('th-ring-badge-you'))[0];
+    const host = findAll(ring, node => node.props?.className?.includes('th-ring-badge-host'))[0];
+    expect(you.props.className).toContain('-top-1');
+    expect(you.props.className).toContain('-left-3.5');
+    expect(you.props.className).not.toContain('-bottom-1');
+    expect(host.props.className).toContain('-top-1');
+    expect(host.props.className).toContain('left-5');
     expect(textContent(ring)).toContain('YOU');
     expect(textContent(ring)).toContain('HOST');
 });

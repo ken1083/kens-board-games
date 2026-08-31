@@ -6,11 +6,12 @@ import rugTexture from './assets/rug-texture.svg';
 
 export const THEME = {
     // 棋盘整体背景色 (萨满利坎特日落色调 - 升级为渐变 + 摩洛哥 Zellige 几何暗纹)
-    bg: 'bg-gradient-to-br from-[#E76F51] via-[#F4A261] to-[#E9C46A] bg-[url("data:image/svg+xml,%3Csvg width=\'60\' height=\'60\' viewBox=\'0 0 60 60\' xmlns=\'http://www.w3.org/2000/svg\'%3E%3Cpath d=\'M30 0l30 30-30 30-30-30z\' fill=\'%23ffffff\' fill-opacity=\'0.1\'/%3E%3C/svg%3E")]',
+    // bg: 'bg-gradient-to-br from-[#E76F51] via-[#F4A261] to-[#E9C46A] bg-[url("data:image/svg+xml,%3Csvg width=\'60\' height=\'60\' viewBox=\'0 0 60 60\' xmlns=\'http://www.w3.org/2000/svg\'%3E%3Cpath d=\'M30 0l30 30-30 30-30-30z\' fill=\'%23ffffff\' fill-opacity=\'0.1\'/%3E%3C/svg%3E")]',
+    bg: 'bg-gradient-to-br from-[#EACDA3] to-[#D6AE7B]',// bg-[url("data:image/svg+xml,%3Csvg width=\'60\' height=\'60\' viewBox=\'0 0 60 60\' xmlns=\'http://www.w3.org/2000/svg\'%3E%3Cpath d=\'M30 0l30 30-30 30-30-30z\' fill=\'%23ffffff\' fill-opacity=\'0.1\'/%3E%3C/svg%3E")]',
 
     // 棋盘底座 (仿木基座)
     boardSpace: 'bg-[#A65E2E] shadow-[inset_0_-6px_0_rgba(0,0,0,0.3),_0_15px_25px_-5px_rgba(0,0,0,0.5)]',
-    
+
     // 棋盘包裹/边框层
     boardBorder: 'border-[6px] border-[#5A3114]',
 

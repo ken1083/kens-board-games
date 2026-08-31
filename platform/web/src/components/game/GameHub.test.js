@@ -44,6 +44,15 @@ test('board-first mobile Hub is a bounded left panel so pending actions remain r
     expect(modal.props.className).not.toContain('inset-0');
 });
 
+test('board-first mobile Hub uses a bounded 70dvh panel below the 64px top nav', () => {
+    const tree = GameHub({ chatLog: [], rules: {}, isMobileModalOpen: true, setMobileModalOpen: vi.fn(), boardFirst: true });
+
+    const [modal] = findAll(tree, node => node.props?.className?.includes('z-50'));
+    expect(modal.props.className).toContain('top-16');
+    expect(modal.props.className).toContain('h-[70dvh]');
+    expect(modal.props.className).not.toContain('h-[60dvh]');
+});
+
 test('board-first mobile Hub uses rounded clipping and centers close control', () => {
     const tree = GameHub({ chatLog: [], rules: {}, isMobileModalOpen: true, setMobileModalOpen: vi.fn(), boardFirst: true });
 

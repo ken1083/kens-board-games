@@ -195,11 +195,21 @@ describe('seedable rng', () => {
 
     it('ROLL_DICE routes through the injected rng', () => {
         const state = engine.initializeGame(mockPlayers2P(), {}, { rng: () => 0 });
+        expect(state.assam.moveSeq).toBe(0);
+        expect(state.diceRollSeq).toBe(0);
         engine.processAction(state, 'A', { type: 'TURN_ASSAM', payload: { direction: DIRECTIONS.UP } });
         // rng() = 0 → first die face is always picked
         const res = engine.processAction(state, 'A', { type: 'ROLL_DICE' }, { rng: () => 0 });
         expect(res.success).toBe(true);
         expect(state.latestDiceRoll).toBe(1);
+        expect(state.diceRollSeq).toBe(1);
+        expect(state.assam.moveSeq).toBe(1);
+
+        state.phase = GAME_PHASES.MOVE_ASSAM_ROLL;
+        engine.processAction(state, 'A', { type: 'ROLL_DICE' }, { rng: () => 0 });
+        expect(state.latestDiceRoll).toBe(1);
+        expect(state.diceRollSeq).toBe(2);
+        expect(state.assam.moveSeq).toBe(2);
     });
 
     it('still works with no rng arg (defaults to Math.random)', () => {
