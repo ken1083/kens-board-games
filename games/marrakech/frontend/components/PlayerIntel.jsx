@@ -122,9 +122,9 @@ export function PlayerIntel({ gameState, playerId, initialRoomData, compact = fa
                             )}
                         >
                             <div className="flex items-center justify-between mb-2.5">
-                                <div className="flex items-center gap-2 overflow-hidden">
+                                <div className="flex min-w-0 items-center gap-2 overflow-hidden">
                                     <div className="w-3.5 h-3.5 shrink-0 aspect-square rounded-full shadow-sm" style={{ backgroundColor: p.color }}></div>
-                                    <span className="font-bold text-sm text-neutral-800 truncate max-w-[100px]">
+                                    <span className="marrakech-desktop-player-name min-w-0 max-w-[100px] overflow-x-auto overflow-y-hidden whitespace-nowrap text-sm font-bold text-neutral-800" tabIndex={0} title={p.name}>
                                         {p.name}
                                     </span>
                                 </div>

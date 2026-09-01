@@ -86,7 +86,7 @@ function renderMessageLines(message) {
     return message?.split('\n').map((line, index) => <span key={index} className="block">{line}</span>) ?? null;
 }
 
-export function PlayerAction({ gameState, isMyTurn, currentPlayer, inGameSelection, setInGameSelection, tempAssamDir, setTempAssamDir, errorMsg }) {
+export function PlayerAction({ gameState, isMyTurn, currentPlayer, inGameSelection, setInGameSelection, tempAssamDir, setTempAssamDir, errorMsg, onOpenRankings }) {
     const [isRolling, setIsRolling] = useState(false);
     const previousDiceRollSeqRef = useRef(gameState.diceRollSeq ?? 0);
     const rollPendingRef = useRef(false);
@@ -149,11 +149,20 @@ export function PlayerAction({ gameState, isMyTurn, currentPlayer, inGameSelecti
         if (gameState.phase === GAME_PHASES.GAME_OVER) {
             return (
                 <>
-                    <p className="text-[11px] font-black uppercase tracking-[0.16em] text-amber-700">游戏结束</p>
-                    <p className="mt-1 text-sm font-bold leading-snug text-stone-800">
-                        {gameState.winner && <span className="block font-black text-amber-900">{gameState.winner}</span>}
-                        {renderMessageLines(gameState.message)}
-                    </p>
+                    <p data-final-score-heading className="text-center text-[11px] font-black uppercase tracking-[0.16em] text-amber-700">最终得分</p>
+                    <div data-final-score-list className="mx-auto mt-1 w-fit max-w-full text-left text-sm leading-snug">
+                        {(gameState.finalScores ?? []).map(row => (
+                            <p
+                                key={row.playerId}
+                                data-final-score-row
+                                className={row.isWinner ? 'font-black text-amber-900' : 'font-medium text-stone-700'}
+                            >
+                                {row.isBankrupt
+                                    ? `${row.name}：0 分（破产）`
+                                    : `${row.name}：${row.points} 分（${row.dirhams} 迪拉姆 + ${row.rugCells} 地毯格）`}
+                            </p>
+                        ))}
+                    </div>
                 </>
             );
         }
@@ -187,6 +196,19 @@ export function PlayerAction({ gameState, isMyTurn, currentPlayer, inGameSelecti
     };
 
     const renderActions = () => {
+        if (gameState.phase === GAME_PHASES.GAME_OVER) {
+            return (
+                <button
+                    id="marrakech-ranking-trigger"
+                    type="button"
+                    onClick={onOpenRankings}
+                    className={`${BUTTON_CLASS} w-full border-amber-700 bg-amber-600 text-white hover:bg-amber-700`}
+                >
+                    查看排名
+                </button>
+            );
+        }
+
         if (isRolling) {
             return (
                 <button
@@ -297,7 +319,7 @@ export function PlayerAction({ gameState, isMyTurn, currentPlayer, inGameSelecti
     };
 
     const turnLabel = gameState.phase === GAME_PHASES.GAME_OVER
-        ? `${gameState.winner ?? '游戏'} 结果`
+        ? '游戏结束'
         : `${currentPlayer?.name ?? '等待玩家'} 的回合`;
 
     return (

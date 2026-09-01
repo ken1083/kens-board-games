@@ -309,6 +309,30 @@ test('full Intel keeps per-color counts derived from public counts and the curre
     expect(counts).toEqual([5, 2]);
 });
 
+test('full Intel keeps long player names on one scrollable line', () => {
+    const name = 'A deliberately long Marrakech desktop player name';
+    const tree = PlayerIntel({
+        gameState: {
+            board: [],
+            phase: 'PLACE_RUG',
+            turnIndex: 0,
+            players: [{ ...players[0], name }],
+        },
+        playerId: '1',
+        initialRoomData: { hostId: '1' },
+    });
+    const nameNode = findAll(tree, node => node.type === 'span' && node.props.children === name)[0];
+
+    expect(nameNode.props.className).toContain('overflow-x-auto');
+    expect(nameNode.props.className).toContain('whitespace-nowrap');
+    expect(nameNode.props.className).toContain('marrakech-desktop-player-name');
+    expect(nameNode.props.className).not.toContain('truncate');
+    expect(nameNode.props).toMatchObject({ tabIndex: 0, title: name });
+
+    const css = readFileSync(new URL('../../../platform/web/src/components/game/chromeTheme.css', import.meta.url), 'utf8');
+    expect(css).toMatch(/\.marrakech-desktop-player-name::\-webkit-scrollbar\s*\{[^}]*height:\s*3px;/s);
+});
+
 test('full Intel keeps bankrupt player details readable and overlays one centered status badge', () => {
     const tree = PlayerIntel({
         gameState: {
@@ -675,15 +699,44 @@ test('Marrakech rug action retains zero, one, and two-cell states before confirm
     expect(props.setInGameSelection).toHaveBeenCalledWith(null);
 });
 
-test('Marrakech action panel shows the server winner and each game-over message line', () => {
+test('Marrakech action panel shows one final-score row per player', () => {
+    const onOpenRankings = vi.fn();
     const { tree } = actionTree({
-        gameState: { phase: 'GAME_OVER', winner: 'Player 2', message: 'Game over\nThanks for playing' },
+        gameState: {
+            phase: 'GAME_OVER',
+            winner: 'Player 2',
+            message: '🏆 恭喜 Player 2 获得了胜利！',
+            finalScores: [
+                { playerId: 'A', name: 'Player 1', points: 21, dirhams: 13, rugCells: 8, isWinner: false, isBankrupt: false },
+                { playerId: 'B', name: 'Player 2', points: 28, dirhams: 20, rugCells: 8, isWinner: true, isBankrupt: false },
+            ],
+        },
         isMyTurn: false,
+        onOpenRankings,
     });
+    const turnRow = findAll(tree, node => node.props?.['data-dock-row'] === 'turn')[0];
+    const phase = findAll(tree, node => node.props?.['data-dock-region'] === 'phase')[0];
+    const scoreHeading = findAll(tree, node => node.props?.['data-final-score-heading'])[0];
+    const scoreList = findAll(tree, node => node.props?.['data-final-score-list'])[0];
+    const scoreRows = findAll(tree, node => node.props?.['data-final-score-row']);
+    const rankingButton = findAll(tree, node => node.type === 'button')[0];
 
-    expect(textContent(tree)).toContain('Player 2');
-    expect(textContent(tree)).toContain('Game over');
-    expect(textContent(tree)).toContain('Thanks for playing');
+    expect(textContent(turnRow)).toContain('游戏结束');
+    expect(textContent(turnRow)).not.toContain('Player 2');
+    expect(textContent(phase)).toContain('最终得分');
+    expect(textContent(phase)).not.toContain('恭喜');
+    expect(scoreHeading.props.className).toContain('text-center');
+    expect(scoreList.props.className).toContain('text-left');
+    expect(scoreRows.map(textContent)).toEqual([
+        'Player 1：21 分（13 迪拉姆 + 8 地毯格）',
+        'Player 2：28 分（20 迪拉姆 + 8 地毯格）',
+    ]);
+    expect(scoreRows[0].props.className).not.toContain('text-amber-900');
+    expect(scoreRows[1].props.className).toContain('font-black');
+    expect(scoreRows[1].props.className).toContain('text-amber-900');
+    expect(textContent(rankingButton)).toContain('查看排名');
+    rankingButton.props.onClick();
+    expect(onOpenRankings).toHaveBeenCalledOnce();
 });
 
 test('Marrakech action dock always shows a default face of one before the first roll', () => {

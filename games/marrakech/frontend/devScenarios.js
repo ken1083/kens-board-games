@@ -156,6 +156,12 @@ export const scenarios = [
                 phase: GAME_PHASES.GAME_OVER,
                 turnIndex: 0,
                 winner: 'Amina (You)',
+                finalScores: [
+                    { playerId: ids[0], name: 'Amina (You)', color: colors[0], rank: 1, dirhams: 25, rugCells: 14, points: 39, isWinner: true, isBankrupt: false },
+                    { playerId: ids[3], name: 'Dario', color: colors[3], rank: 2, dirhams: 30, rugCells: 7, points: 37, isWinner: false, isBankrupt: false },
+                    { playerId: ids[1], name: 'Basil', color: colors[1], rank: 3, dirhams: 20, rugCells: 14, points: 34, isWinner: false, isBankrupt: false },
+                    { playerId: ids[2], name: 'Celine', color: colors[2], rank: 4, dirhams: 18, rugCells: 14, points: 32, isWinner: false, isBankrupt: false },
+                ],
                 latestDiceRoll: 3,
                 pendingTax: null,
                 message: 'Game over.\nAmina (You) wins with 39 points.',
@@ -194,6 +200,10 @@ export const scenarios = [
                     { r: 4, c: 4, pos: 'left' },
                     { r: 4, c: 5, pos: 'right' },
                 ]);
+                placeRug(board, 'bankrupt-rug', ids[2], MARRAKECH_COLORS[2], [
+                    { r: 6, c: 0, pos: 'left' },
+                    { r: 6, c: 1, pos: 'right' },
+                ]);
 
                 return baseState({
                     board,
@@ -205,6 +215,11 @@ export const scenarios = [
                     ],
                     message: '🏆 You · Winner wins!\nFinal scores: Winner 56 · Normal Player 23',
                     winner: 'You · Winner',
+                    finalScores: [
+                        { playerId: ids[0], name: 'You · Winner', color: MARRAKECH_COLORS[0], rank: 1, dirhams: 54, rugCells: 2, points: 56, isWinner: true, isBankrupt: false },
+                        { playerId: ids[1], name: 'Normal Player', color: MARRAKECH_COLORS[1], rank: 2, dirhams: 21, rugCells: 2, points: 23, isWinner: false, isBankrupt: false },
+                        { playerId: ids[2], name: 'Bankrupt Player', color: MARRAKECH_COLORS[2], rank: null, dirhams: 0, rugCells: 2, points: 0, isWinner: false, isBankrupt: true },
+                    ],
                 });
             },
         },

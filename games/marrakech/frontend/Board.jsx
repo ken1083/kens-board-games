@@ -4,6 +4,7 @@ import { socket } from '@services/socket';
 import { CLIENT_EVENTS } from '@shared/events';
 import { useIdentity } from '../../../platform/web/src/hooks/useIdentity';
 import { rules } from '../shared/rules';
+import { GAME_PHASES } from '../shared/constants';
 import { THEME } from './theme';
 
 import { useGameState } from '../../../platform/web/src/hooks/useGameState';
@@ -12,6 +13,14 @@ import { GameLayout } from '../../../platform/web/src/components/game/GameLayout
 import { PlayerIntel } from './components/PlayerIntel';
 import { GridBoard } from './components/GridBoard';
 import { PlayerAction } from './components/PlayerAction';
+import { RankingModal } from './components/RankingModal';
+
+function focusRankingTrigger() {
+    if (typeof document === 'undefined') return;
+    const focus = () => document.getElementById('marrakech-ranking-trigger')?.focus();
+    if (typeof requestAnimationFrame === 'function') requestAnimationFrame(focus);
+    else focus();
+}
 
 export default function MarrakechBoard({ gameDef, initialRoomData, initialGameState, onBackToLobby, onBackToRoom }) {
     const { roomId } = useParams();
@@ -35,11 +44,28 @@ export default function MarrakechBoard({ gameDef, initialRoomData, initialGameSt
     // 可以在组件内部维护临时的选择状态，例如玩家正在选择阿萨姆的方向、或者选地毯的格子
     const [inGameSelection, setInGameSelection] = useState(null);
     const [tempAssamDir, setTempAssamDir] = useState(null);
+    const isGameOver = gameState?.phase === GAME_PHASES.GAME_OVER;
+    const [rankingsOpen, setRankingsOpen] = useState(isGameOver);
 
     useEffect(() => {
         setInGameSelection(null);
         setTempAssamDir(null);
     }, [gameState?.phase, gameState?.turnIndex]);
+
+    useEffect(() => {
+        setRankingsOpen(isGameOver);
+    }, [isGameOver]);
+
+    useEffect(() => {
+        if (!rankingsOpen || typeof window === 'undefined') return undefined;
+        const closeOnEscape = event => {
+            if (event.key !== 'Escape') return;
+            setRankingsOpen(false);
+            focusRankingTrigger();
+        };
+        window.addEventListener('keydown', closeOnEscape);
+        return () => window.removeEventListener('keydown', closeOnEscape);
+    }, [rankingsOpen]);
 
     // 加载状态/错误状态
     if (!gameState) {
@@ -67,7 +93,6 @@ export default function MarrakechBoard({ gameDef, initialRoomData, initialGameSt
     }
 
     // 辅助变量
-    const isGameOver = gameState.phase === 'GAME_OVER';
     // isSetupPhase? Marrakech 没有明显的预先Setup面板，初始化即开始回合
     const currentPlayer = gameState.turnIndex !== undefined && gameState.turnIndex !== null
         ? gameState.players[gameState.turnIndex]
@@ -101,7 +126,7 @@ export default function MarrakechBoard({ gameDef, initialRoomData, initialGameSt
         });
     };
 
-    return (
+    const layout = (
         <GameLayout
             gameDef={gameDef}
             roomId={roomId}
@@ -159,8 +184,24 @@ export default function MarrakechBoard({ gameDef, initialRoomData, initialGameSt
                     tempAssamDir={tempAssamDir}
                     setTempAssamDir={setTempAssamDir}
                     errorMsg={errorMsg}
+                    onOpenRankings={() => setRankingsOpen(true)}
                 />
             }
         />
+    );
+
+    if (!rankingsOpen) return layout;
+
+    return (
+        <>
+            {layout}
+            <RankingModal
+                finalScores={gameState.finalScores ?? []}
+                onClose={() => {
+                    setRankingsOpen(false);
+                    focusRankingTrigger();
+                }}
+            />
+        </>
     );
 }

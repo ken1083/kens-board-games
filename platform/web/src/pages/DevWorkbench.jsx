@@ -41,7 +41,7 @@ export default function DevWorkbench() {
                     <ThemeToggle className="min-h-11 min-w-11" />
                 </header>
 
-                <section aria-label="Scenario filters" className="sticky top-3 z-20 mb-6 grid gap-3 rounded-2xl border border-slate-300 bg-white/95 p-3 shadow-sm backdrop-blur dark:border-slate-700 dark:bg-slate-900/95 sm:grid-cols-[minmax(0,1fr)_12rem_10rem]">
+                <section aria-label="Scenario filters" className="sticky top-0 z-20 mb-6 grid gap-3 rounded-2xl border border-slate-300 bg-white/95 p-3 shadow-sm backdrop-blur dark:border-slate-700 dark:bg-slate-900/95 sm:grid-cols-[minmax(0,1fr)_12rem_10rem]">
                     <label className="text-xs font-semibold text-slate-600 dark:text-slate-300">
                         Search scenarios
                         <span className="relative mt-1 block">

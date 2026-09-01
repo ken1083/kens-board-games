@@ -46,21 +46,20 @@ class Marrakech {
 
             let assignedColors = [];
             if (numPlayers === 2) {
-                // 2-player mode: each gets 2 colors, 12 each -> 24 total
+                // 2-player mode: split the configured total evenly across 2 colors.
                 let color1 = availableColors.shift() || MARRAKECH_COLORS[0];
                 let color2 = availableColors.shift() || MARRAKECH_COLORS[1];
                 displayColor = color1;
                 assignedColors = [color1, color2];
-                for (let i = 0; i < 12; i++) {
-                    playerRugs.push(color1);
-                    playerRugs.push(color2);
-                }
             } else {
                 // 3/4-player mode: each gets 1 color
                 let color = availableColors.shift() || MARRAKECH_COLORS[index];
                 displayColor = color;
                 assignedColors = [color];
-                for (let i = 0; i < rugsPerPlayer; i++) playerRugs.push(color);
+            }
+            const rugsPerColor = rugsPerPlayer / assignedColors.length;
+            for (const color of assignedColors) {
+                for (let i = 0; i < rugsPerColor; i++) playerRugs.push(color);
             }
 
             // Shuffle their draw pile
@@ -106,6 +105,7 @@ class Marrakech {
             phase: GAME_PHASES.MOVE_ASSAM_TURN,
             turnIndex: 0,
             winner: null,
+            finalScores: [],
             latestDiceRoll: null, // 记录刚才掷出的色子点数
             diceRollSeq: 0,
             message: `游戏开始！请 ${gamePlayers[0].name} 选择阿萨姆的移动方向。`
@@ -248,7 +248,7 @@ class Marrakech {
         // 检查是否有玩家因破产而出局，导致只剩一人
         const activePlayers = gameState.players.filter(p => !p.isBankrupt);
         if (activePlayers.length === 1) {
-            this.setWinner(gameState, activePlayers[0], "其他所有人均已破产！");
+            this.calculateFinalScoresAndWin(gameState, "其他所有人均已破产！");
             return;
         }
 
@@ -364,7 +364,7 @@ class Marrakech {
     }
 
     // 终局计分结算
-    calculateFinalScoresAndWin(gameState) {
+    calculateFinalScoresAndWin(gameState, extraDesc = '') {
         // 计算每个玩家的版面地毯格子数
         const rugCellsCount = {};
         gameState.players.forEach(p => rugCellsCount[p.id] = 0);
@@ -399,11 +399,42 @@ class Marrakech {
 
         // 检查平局
         const winners = scores.filter(s => s.points === topScore.points && s.dirhams === topScore.dirhams);
+        const winnerIds = new Set(winners.map(score => score.player.id));
+        let previousScoreKey;
+        let rank = 0;
+        const rankedScores = scores.map((score, index) => {
+            const scoreKey = `${score.points}:${score.dirhams}`;
+            if (scoreKey !== previousScoreKey) rank = index + 1;
+            previousScoreKey = scoreKey;
+            return {
+                playerId: score.player.id,
+                name: score.player.name,
+                color: score.player.color,
+                rank,
+                dirhams: score.dirhams,
+                rugCells: score.rugCells,
+                points: score.points,
+                isWinner: winnerIds.has(score.player.id),
+                isBankrupt: false,
+            };
+        });
+        const bankruptScores = gameState.players.filter(player => player.isBankrupt).map(player => ({
+            playerId: player.id,
+            name: player.name,
+            color: player.color,
+            rank: null,
+            dirhams: player.dirhams,
+            rugCells: rugCellsCount[player.id],
+            points: 0,
+            isWinner: false,
+            isBankrupt: true,
+        }));
+        gameState.finalScores = [...rankedScores, ...bankruptScores];
 
         let finalMsgs = scores.map(s => `${s.player.name}: ${s.points}分 (${s.dirhams}钱+${s.rugCells}地毯)`).join(' \n ');
 
         if (winners.length === 1) {
-            this.setWinner(gameState, winners[0].player, `最终得分：\n${finalMsgs}`);
+            this.setWinner(gameState, winners[0].player, `${extraDesc ? `${extraDesc} ` : ''}最终得分：\n${finalMsgs}`);
         } else {
             const winnerNames = winners.map(w => w.player.name).join(' 和 ');
             gameState.winner = winnerNames;

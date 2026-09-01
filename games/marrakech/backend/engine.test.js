@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeEach } from 'vitest';
 import engine from './engine.js';
-import { GAME_PHASES, DIRECTIONS, INITIAL_DIRHAMS } from '../shared/constants.js';
+import { GAME_PHASES, DIRECTIONS, INITIAL_DIRHAMS, RUG_COUNTS } from '../shared/constants.js';
 
 // ─────────────────────────────────────────────────────────────────────────
 // Helpers
@@ -93,9 +93,7 @@ describe('rugCountsRemaining invariant (post-init)', () => {
             for (const v of Object.values(p.rugCountsRemaining)) {
                 expect(v).toBeGreaterThanOrEqual(0);
             }
-            // 2P: 12 of each color in pile, 1 popped as currentRugColor → sum = 23
-            // (12 + 12 - 1 = 23 distributed; + currentRugColor = 24 total)
-            expect(sumValues(p.rugCountsRemaining)).toBe(23);
+            expect(sumValues(p.rugCountsRemaining)).toBe(RUG_COUNTS[2] - 1);
             // rugsRemaining = inventory length + 1 (the currentRugColor)
             expect(p.rugsRemaining).toBe(sumValues(p.rugCountsRemaining) + 1);
         }
@@ -107,8 +105,7 @@ describe('rugCountsRemaining invariant (post-init)', () => {
             expect(p.assignedColors.length).toBe(1);
             expect(Object.keys(p.rugCountsRemaining)).toEqual(p.assignedColors);
             expect(sumValues(p.rugCountsRemaining)).toBe(p.rugInventory.length);
-            // 3P: 15 rugs total, 1 popped → 14 remaining
-            expect(sumValues(p.rugCountsRemaining)).toBe(14);
+            expect(sumValues(p.rugCountsRemaining)).toBe(RUG_COUNTS[3] - 1);
         }
     });
 });
@@ -153,11 +150,11 @@ describe('rugCountsRemaining invariant (post place-rug)', () => {
 // Init basics (so the rest of the file is meaningful as broader coverage)
 // ─────────────────────────────────────────────────────────────────────────
 describe('initializeGame basics', () => {
-    it('2P deals 2 colors × 12 rugs each (24 total per player, 1 currentRugColor + 23 in inventory)', () => {
+    it('2P deals the configured rug total across 2 assigned colors', () => {
         const state = engine.initializeGame(mockPlayers2P());
         for (const p of state.players) {
             expect(p.assignedColors.length).toBe(2);
-            expect(p.rugsRemaining).toBe(24);
+            expect(p.rugsRemaining).toBe(RUG_COUNTS[2]);
             expect(p.dirhams).toBe(INITIAL_DIRHAMS);
             expect(p.isBankrupt).toBe(false);
         }
@@ -174,6 +171,54 @@ describe('initializeGame basics', () => {
         expect(state.assam.direction).toBe(DIRECTIONS.UP);
         expect(state.turnIndex).toBe(0);
         expect(state.winner).toBeNull();
+    });
+});
+
+describe('final rankings', () => {
+    it('publishes authoritative competition ranks and keeps bankrupt players last', () => {
+        const board = Array.from({ length: 7 }, () => Array(7).fill(null));
+        board[0][0] = board[0][1] = { ownerId: 'A' };
+        board[0][2] = board[0][3] = { ownerId: 'C' };
+        board[0][4] = board[0][5] = board[0][6] = { ownerId: 'B' };
+        board[1][0] = { ownerId: 'D' };
+        const state = {
+            board,
+            players: [
+                { id: 'A', name: 'Amina', color: '#ff3b30', dirhams: 5, isBankrupt: false },
+                { id: 'B', name: 'Basil', color: '#007aff', dirhams: 4, isBankrupt: false },
+                { id: 'C', name: 'Celine', color: '#8d30ff', dirhams: 5, isBankrupt: false },
+                { id: 'D', name: 'Dario', color: '#34c759', dirhams: 0, isBankrupt: true },
+            ],
+        };
+
+        engine.calculateFinalScoresAndWin(state);
+
+        expect(state.finalScores).toEqual([
+            { playerId: 'A', name: 'Amina', color: '#ff3b30', rank: 1, dirhams: 5, rugCells: 2, points: 7, isWinner: true, isBankrupt: false },
+            { playerId: 'C', name: 'Celine', color: '#8d30ff', rank: 1, dirhams: 5, rugCells: 2, points: 7, isWinner: true, isBankrupt: false },
+            { playerId: 'B', name: 'Basil', color: '#007aff', rank: 3, dirhams: 4, rugCells: 3, points: 7, isWinner: false, isBankrupt: false },
+            { playerId: 'D', name: 'Dario', color: '#34c759', rank: null, dirhams: 0, rugCells: 1, points: 0, isWinner: false, isBankrupt: true },
+        ]);
+        expect(state.winner).toBe('Amina 和 Celine');
+        expect(engine.getStateForPlayer(state, 'A').finalScores).toEqual(state.finalScores);
+    });
+
+    it('publishes final rankings when bankruptcy leaves one active player', () => {
+        const state = {
+            board: Array.from({ length: 7 }, () => Array(7).fill(null)),
+            players: [
+                { id: 'A', name: 'Amina', color: '#ff3b30', dirhams: 12, isBankrupt: false },
+                { id: 'B', name: 'Basil', color: '#007aff', dirhams: 0, isBankrupt: true },
+            ],
+        };
+
+        engine.proceedToPlaceRugOrNextTurn(state, state.players[1]);
+
+        expect(state.phase).toBe(GAME_PHASES.GAME_OVER);
+        expect(state.finalScores).toEqual([
+            { playerId: 'A', name: 'Amina', color: '#ff3b30', rank: 1, dirhams: 12, rugCells: 0, points: 12, isWinner: true, isBankrupt: false },
+            { playerId: 'B', name: 'Basil', color: '#007aff', rank: null, dirhams: 0, rugCells: 0, points: 0, isWinner: false, isBankrupt: true },
+        ]);
     });
 });
 

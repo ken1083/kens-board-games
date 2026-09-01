@@ -363,6 +363,19 @@
     background: #a84a32;
 }
 
+[data-chrome="marrakech"] .marrakech-desktop-player-name {
+    scrollbar-width: thin;
+    scrollbar-color: #a84a32 transparent;
+}
+
+[data-chrome="marrakech"] .marrakech-desktop-player-name::-webkit-scrollbar {
+    height: 3px;
+}
+
+[data-chrome="marrakech"] .marrakech-desktop-player-name::-webkit-scrollbar-thumb {
+    background: #a84a32;
+}
+
 [data-chrome="marrakech"] .marrakech-intel-badge {
     position: absolute;
     z-index: 1;

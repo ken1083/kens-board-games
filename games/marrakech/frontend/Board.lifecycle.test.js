@@ -48,6 +48,7 @@ vi.mock('./components/GridBoard', () => ({ GridBoard: 'grid-board' }));
 vi.mock('./components/PlayerAction', () => ({ PlayerAction: 'player-action' }));
 
 import MarrakechBoard from './Board.jsx';
+import { RankingModal } from './components/RankingModal.jsx';
 
 const board = Array.from({ length: 7 }, () => Array(7).fill(null));
 const players = [{ id: 'A', name: 'Atlas' }, { id: 'B', name: 'Rook' }];
@@ -69,6 +70,25 @@ function flushEffects() {
     for (const effect of harness.pendingEffects) effect();
 }
 
+function findAll(element, predicate, found = []) {
+    if (Array.isArray(element)) {
+        for (const child of element) findAll(child, predicate, found);
+        return found;
+    }
+    if (element == null || typeof element !== 'object') return found;
+    if (predicate(element)) found.push(element);
+    const children = element.props?.children;
+    for (const child of Array.isArray(children) ? children : [children]) findAll(child, predicate, found);
+    return found;
+}
+
+function textContent(element) {
+    return findAll(element, () => true).flatMap(node => {
+        const children = Array.isArray(node.props?.children) ? node.props.children : [node.props?.children];
+        return children.filter(child => typeof child === 'string' || typeof child === 'number');
+    }).join('');
+}
+
 beforeEach(() => {
     harness.effectDeps = [];
     harness.gameState = { board, players, phase: 'PLACE_RUG', turnIndex: 0 };
@@ -76,6 +96,7 @@ beforeEach(() => {
     harness.states = [];
     harness.stateUpdates = [];
     vi.clearAllMocks();
+    vi.unstubAllGlobals();
 });
 
 test('opts the board-first shell into Marrakech theme and compact Intel', () => {
@@ -113,4 +134,68 @@ test('clears rug and direction selections when the authoritative turn changes', 
     flushEffects();
 
     expect(harness.stateUpdates).toEqual([[0, null], [1, null]]);
+});
+
+test('opens an authoritative Marrakech ranking dialog at game over', () => {
+    harness.gameState = {
+        board,
+        players,
+        phase: 'GAME_OVER',
+        turnIndex: 0,
+        winner: 'Atlas',
+        finalScores: [
+            { playerId: 'A', name: 'A very long Marrakech player name', color: '#ff3b30', rank: 1, dirhams: 5, rugCells: 2, points: 7, isWinner: true, isBankrupt: false },
+            { playerId: 'B', name: 'Rook', color: '#007aff', rank: null, dirhams: 0, rugCells: 1, points: 0, isWinner: false, isBankrupt: true },
+        ],
+    };
+
+    const tree = renderBoard();
+    const rankingModal = findAll(tree, node => node.type === RankingModal)[0];
+    const dialog = findAll(RankingModal(rankingModal.props), node => node.props?.role === 'dialog')[0];
+    const closeButton = findAll(dialog, node => node.props?.['aria-label'] === '关闭排名')[0];
+    const columnHeaders = findAll(dialog, node => node.type === 'th' && node.props?.scope === 'col');
+    const playerName = findAll(dialog, node => node.props?.children === 'A very long Marrakech player name')[0];
+    const winnerRow = findAll(dialog, node => node.props?.['data-winner'] === 'true')[0];
+    const bankruptRow = findAll(dialog, node => node.props?.['data-bankrupt'] === 'true')[0];
+    const rugHalves = findAll(winnerRow, node => node.props?.style?.backgroundImage);
+    const winnerBadge = findAll(winnerRow, node => node.props?.children === '胜者')[0];
+    const bankruptBadge = findAll(bankruptRow, node => node.props?.children === '破产')[0];
+    const bankruptCells = findAll(bankruptRow, node => node.type === 'td');
+
+    expect(dialog.props).toMatchObject({ 'aria-modal': 'true', 'aria-labelledby': 'marrakech-ranking-title' });
+    expect(textContent(dialog)).toContain('终局排名');
+    expect(textContent(dialog)).toContain('最终分数 = 迪拉姆 + 地毯格');
+    expect(columnHeaders.map(textContent)).toEqual(['排名', '玩家', '总分', '迪拉姆', '地毯格']);
+    expect(findAll(closeButton, node => node.type === 'svg')).toHaveLength(1);
+    expect(playerName.props.className).toContain('overflow-x-auto');
+    expect(playerName.props.className).toContain('whitespace-nowrap');
+    expect(playerName.props.className).not.toContain('truncate');
+    expect(rugHalves).toHaveLength(2);
+    expect(textContent(dialog)).toContain('Rook');
+    expect(textContent(dialog)).toContain('破产');
+    for (const badgeClass of ['rounded-md', 'px-2', 'py-1', 'text-[10px]', 'text-white']) {
+        expect(winnerBadge.props.className).toContain(badgeClass);
+        expect(bankruptBadge.props.className).toContain(badgeClass);
+    }
+    expect(bankruptCells.map(textContent)).toEqual(['—', '-', '0', '1']);
+    expect(findAll(dialog, node => node.props?.['data-winner'] === 'true')).toHaveLength(1);
+});
+
+test('Escape closes the ranking dialog and returns focus to its trigger', () => {
+    let keydown;
+    const focus = vi.fn();
+    vi.stubGlobal('window', {
+        addEventListener: vi.fn((_event, handler) => { keydown = handler; }),
+        removeEventListener: vi.fn(),
+    });
+    vi.stubGlobal('document', { getElementById: () => ({ focus }) });
+    vi.stubGlobal('requestAnimationFrame', callback => callback());
+    harness.gameState = { board, players, phase: 'GAME_OVER', turnIndex: 0, winner: 'Atlas', finalScores: [] };
+
+    renderBoard();
+    flushEffects();
+    keydown({ key: 'Escape' });
+
+    expect(harness.stateUpdates).toContainEqual([2, false]);
+    expect(focus).toHaveBeenCalledOnce();
 });

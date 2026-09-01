@@ -70,3 +70,10 @@ test('shows both names in the game heading', () => {
     expect(textOf(summary)).toContain('🏜️卡坦岛 · Catan1');
     expect(summary.props.className).toContain('min-h-11');
 });
+
+test('keeps sticky filters flush with the viewport top', () => {
+    const tree = DevWorkbench();
+    const filters = findAll(tree, node => node.props?.['aria-label'] === 'Scenario filters')[0];
+
+    expect(filters.props.className.split(' ')).toContain('top-0');
+});
