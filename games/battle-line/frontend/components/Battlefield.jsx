@@ -176,7 +176,13 @@ export function Battlefield({
     };
 
     return (
-        <div className="w-full max-w-7xl mx-auto flex flex-col items-center relative group/battlefield">
+        <div
+            className="w-full max-w-7xl mx-auto flex flex-col items-center relative group/battlefield"
+            style={{
+                '--my-extra-cards': Math.max(3, ...gameState.flags.map(flag => flag.cards[playerId]?.length || 0)) - 3,
+                '--opp-extra-cards': Math.max(3, ...gameState.flags.map(flag => flag.cards[opponentId]?.length || 0)) - 3,
+            }}
+        >
             {/* Opponent Frontline Badge */}
             <div className="z-20 w-full px-4 mb-1">
                 <PlayerBadge
@@ -220,7 +226,7 @@ export function Battlefield({
                             {/* Opponent Deployment */}
                             <div
                                 onClick={() => onSelectForPlacement(idx)}
-                                className="flex flex-col items-center bl-zone justify-end cursor-pointer group/opp"
+                                className="flex flex-col items-center bl-zone bl-zone-opp justify-end cursor-pointer group/opp"
                             >
                                 <div className="flex flex-col items-center">
                                     {opponentCards.length === 0 ? (
@@ -324,7 +330,7 @@ export function Battlefield({
 
                             {/* My Deployment */}
                             <div
-                                className={`flex flex-col items-center bl-zone justify-start transition-all duration-300 group/me ${guileAction?.step === 'SELECT_SOURCE' ? 'cursor-default' : 'cursor-pointer'}`}
+                                className={`flex flex-col items-center bl-zone bl-zone-my justify-start transition-all duration-300 group/me ${guileAction?.step === 'SELECT_SOURCE' ? 'cursor-default' : 'cursor-pointer'}`}
                                 onClick={() => {
                                     if (guileAction?.step === 'SELECT_SOURCE') return;
                                     onSelectForPlacement(idx);
@@ -398,7 +404,7 @@ export function Battlefield({
                 {/* Discard Pile (10th column) */}
                 <div
                     className={`
-                        flex flex-col items-center gap-4 relative py-3 px-1
+                        bl-discard-pile flex flex-col items-center gap-4 relative py-3 px-1
                         shrink-0 snap-center min-w-[88px] md:min-w-0 md:shrink
                         transition-all duration-500 rounded-2xl
                         border-2 border-dashed
@@ -422,7 +428,7 @@ export function Battlefield({
                         <span className="text-[13px] font-bold uppercase tracking-widest title-font text-[#7b5c3d] my-1 opacity-80">弃牌堆</span>
                     </div>
 
-                    <div className="flex flex-col items-center bl-zone justify-start overflow-visible">
+                    <div className="bl-discard-scroll flex flex-col items-center bl-zone justify-start overflow-visible" tabIndex={0} role="region" aria-label="弃牌堆卡牌">
                         {discardPile.map((card, slotIdx) => (
                             <div
                                 key={slotIdx}

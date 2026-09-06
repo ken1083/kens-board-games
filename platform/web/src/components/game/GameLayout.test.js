@@ -30,7 +30,7 @@ function findAll(element, predicate, found = []) {
     return found;
 }
 
-test('uses the xl board-first shell only when compact intel is supplied', () => {
+test('uses the xl board-first shell when compact intel is supplied', () => {
     const tree = GameLayout({
         ...baseProps,
         intelSlot: 'desktop intel',
@@ -87,6 +87,53 @@ test('keeps the existing lg shell when compact intel is absent', () => {
     expect(tree.props.className).toContain('lg:grid');
     expect(findAll(tree, node => node.props?.className?.includes('gl-compact-intel')))
         .toHaveLength(0);
+});
+
+test('allows a game without compact intel to opt into the board-first shell', () => {
+    const tree = GameLayout({
+        ...baseProps,
+        boardFirst: true,
+        hideIntel: true,
+        boardSlot: 'board',
+        actionSlot: 'action',
+    });
+
+    expect(tree.props['data-layout']).toBe('board-first');
+    expect(tree.props['data-hub']).toBe('collapsed');
+    expect(tree.props.className.split(/\s+/)).toContain('xl:grid');
+    expect(findAll(tree, node => node.props?.className?.includes('gl-compact-intel')))
+        .toHaveLength(0);
+    expect(findAll(tree, node => node.props?.className?.includes('gl-board-slot')))
+        .toHaveLength(1);
+    expect(findAll(tree, node => node.props?.className?.includes('gl-action-slot')))
+        .toHaveLength(1);
+});
+
+test('omits Hub layout state when the Hub is hidden', () => {
+    const tree = GameLayout({
+        ...baseProps,
+        boardFirst: true,
+        hideIntel: true,
+        hideHub: true,
+        boardSlot: 'board',
+        actionSlot: 'action',
+    });
+
+    expect(tree.props['data-hub']).toBeUndefined();
+});
+
+test('board-first games without intel reserve desktop columns for only the board and Hub', () => {
+    const tree = GameLayout({
+        ...baseProps,
+        boardFirst: true,
+        hideIntel: true,
+        boardSlot: 'board',
+        actionSlot: 'action',
+    });
+    const classes = tree.props.className.split(/\s+/);
+
+    expect(classes).toContain('xl:grid-cols-[minmax(0,1fr)_80px]');
+    expect(classes).not.toContain('xl:grid-cols-[clamp(260px,22vw,320px)_minmax(0,1fr)_80px]');
 });
 
 test('does not provide a board-first Hub callback when the Hub is hidden', () => {

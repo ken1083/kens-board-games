@@ -1,0 +1,666 @@
+[data-chrome="battle-line"][data-layout="board-first"] .gl-game-stage {
+    grid-template-areas: "board" "action";
+    grid-template-rows: minmax(0, 1fr) auto;
+    align-content: stretch;
+    gap: 0.75rem;
+    overflow: hidden;
+    padding: 0.75rem 1rem 0;
+}
+
+[data-chrome="battle-line"] .gl-board-slot,
+[data-chrome="battle-line"] .gl-board-slot>div,
+[data-chrome="battle-line"] [class*="group/battlefield"] {
+    min-width: 0;
+    min-height: 0;
+}
+
+[data-chrome="battle-line"] .gl-board-slot>div {
+    scrollbar-width: none;
+    overscroll-behavior: contain;
+}
+
+[data-chrome="battle-line"] .gl-board-slot>div::-webkit-scrollbar,
+[data-chrome="battle-line"] .hand-slot-inner::-webkit-scrollbar,
+[data-chrome="battle-line"] [class*="md:grid-cols-10"]::-webkit-scrollbar {
+    display: none;
+}
+
+[data-chrome="battle-line"] [class*="group/battlefield"] {
+    width: 100%;
+    margin: auto;
+}
+
+[data-chrome="battle-line"] svg[viewBox="0 0 76 106"] {
+    display: block;
+    width: var(--card-w) !important;
+    height: var(--card-h) !important;
+}
+
+[data-chrome="battle-line"] .action-slot-container {
+    margin: 0 !important;
+    transform: none !important;
+}
+
+[data-chrome="battle-line"] .hand-slot-scroll {
+    display: contents;
+}
+
+[data-chrome="battle-line"] .gl-game-stage :focus-visible {
+    outline: 3px solid #7b2f2f;
+    outline-offset: 2px;
+}
+
+@media (max-width: 1279.98px) {
+    [data-chrome="battle-line"][data-layout="board-first"] .gl-game-stage {
+        gap: 0;
+        padding: 0;
+    }
+
+    [data-chrome="battle-line"] .gl-board-slot {
+        align-items: stretch;
+        justify-content: flex-start;
+        overflow: hidden;
+        padding: 6px 8px 2px;
+    }
+
+    [data-chrome="battle-line"] .gl-board-slot>div {
+        height: 100%;
+        justify-content: safe center;
+        gap: 4px !important;
+        overflow: auto !important;
+    }
+
+    [data-chrome="battle-line"] [class*="group/battlefield"] {
+        gap: 4px !important;
+    }
+
+    [data-chrome="battle-line"] [class*="md:grid-cols-10"] {
+        min-width: 0 !important;
+        max-width: 100% !important;
+        gap: 4px !important;
+        padding: 2px 1px 4px !important;
+        scrollbar-width: none;
+        scroll-snap-type: x proximity;
+    }
+
+    [data-chrome="battle-line"] .action-slot-container {
+        position: relative;
+        z-index: 30;
+        display: grid !important;
+        width: 100% !important;
+        max-width: none !important;
+        padding: 6px max(8px, env(safe-area-inset-right)) max(6px, env(safe-area-inset-bottom)) max(8px, env(safe-area-inset-left)) !important;
+        border: 1px solid rgba(112, 89, 61, 0.2) !important;
+        border-width: 1px 0 0 !important;
+        border-radius: 18px 18px 0 0 !important;
+        background: rgba(255, 252, 246, 0.97) !important;
+        box-shadow: 0 -8px 26px rgba(76, 54, 33, 0.12) !important;
+        backdrop-filter: blur(16px);
+    }
+
+    [data-chrome="battle-line"] .action-slot-container> :nth-child(1) {
+        grid-area: decks;
+        min-width: 0;
+    }
+
+    [data-chrome="battle-line"] .action-slot-container> :nth-child(2) {
+        grid-area: hand;
+        min-width: 0;
+    }
+
+    [data-chrome="battle-line"] .action-slot-container> :nth-child(3) {
+        grid-area: action;
+        min-width: 0;
+    }
+
+    [data-chrome="battle-line"] .hand-slot-inner {
+        width: 100% !important;
+        max-width: none !important;
+        margin: 0 !important;
+        overflow-x: auto !important;
+        overflow-y: hidden !important;
+        border-color: rgba(112, 89, 61, 0.18) !important;
+        border-radius: 13px !important;
+        background: rgba(250, 245, 235, 0.82) !important;
+        box-shadow: none !important;
+        scrollbar-width: none;
+        overscroll-behavior-inline: contain;
+    }
+
+    [data-chrome="battle-line"] .hand-slot-inner.is-active-turn {
+        border-color: #b88636 !important;
+        background: #fffaf0 !important;
+        box-shadow: 0 0 0 2px rgba(184, 134, 54, 0.16) !important;
+    }
+
+    [data-chrome="battle-line"] .hand-slot-inner.is-active-turn::after {
+        display: none;
+    }
+
+    [data-chrome="battle-line"] .wine-text {
+        color: #5d4037;
+        text-shadow: none;
+    }
+
+    [data-chrome="battle-line"] .action-slot-container> :nth-child(1)>div {
+        gap: 4px !important;
+        margin: 0 !important;
+    }
+
+    [data-chrome="battle-line"] .action-slot-container> :nth-child(1)>div>div {
+        width: 48px !important;
+        gap: 0 !important;
+    }
+
+    [data-chrome="battle-line"] .action-slot-container> :nth-child(1) p,
+    [data-chrome="battle-line"] .action-slot-container> :nth-child(1) span {
+        font-size: 9px !important;
+        line-height: 1.1 !important;
+    }
+
+    [data-chrome="battle-line"] .action-slot-container> :nth-child(1)>div>div> :last-child {
+        font-size: 9px !important;
+        line-height: 1.1 !important;
+        letter-spacing: 0.08em !important;
+        white-space: nowrap;
+    }
+
+    [data-chrome="battle-line"] .action-slot-container> :nth-child(3)>div {
+        width: 100% !important;
+        min-width: 0;
+        gap: 3px !important;
+    }
+
+    [data-chrome="battle-line"] .action-slot-container> :nth-child(3) button {
+        min-height: 44px;
+        margin: 0 !important;
+        padding: 8px 10px !important;
+        border-radius: 12px !important;
+    }
+
+    [data-chrome="battle-line"] .action-slot-container> :nth-child(3)>div> :last-child {
+        min-height: 0 !important;
+        font-size: 10px !important;
+        line-height: 1.2 !important;
+    }
+}
+
+@media (max-width: 767.98px) and (orientation: portrait) {
+    [data-chrome="battle-line"][data-layout="board-first"] {
+        --card-w: 46px;
+        --card-h: 64px;
+        --card-zone-h: 88px;
+        --card-stack-gap: 19px;
+        --opp-card-y: -45px;
+        --opp-card-hover-y: -47px;
+        --opp-card-hover-active-y: -49px;
+        --my-card-y: -6px;
+        --my-card-hover-y: -8px;
+        --my-card-hover-active-y: -10px;
+    }
+
+    [data-chrome="battle-line"]>.gl-col>.gl-bar {
+        height: 54px !important;
+        min-height: 54px !important;
+        padding-top: max(5px, env(safe-area-inset-top)) !important;
+        padding-bottom: 5px !important;
+    }
+
+    [data-chrome="battle-line"] .gl-board-slot {
+        padding-inline: 4px;
+    }
+
+    [data-chrome="battle-line"] [class*="md:grid-cols-10"] {
+        justify-content: flex-start !important;
+        gap: 8px !important;
+        padding-inline: 8px !important;
+    }
+
+    [data-chrome="battle-line"] [class*="md:grid-cols-10"]> :not(:last-child) {
+        min-width: 78px !important;
+    }
+
+    [data-chrome="battle-line"] .action-slot-container {
+        grid-template-areas:
+            "hand hand"
+            "decks action";
+        grid-template-columns: minmax(0, 1fr) 142px;
+        gap: 5px 7px !important;
+    }
+
+    [data-chrome="battle-line"] .hand-slot-inner {
+        min-height: 72px !important;
+        padding: 4px 8px !important;
+        gap: 8px !important;
+    }
+
+    [data-chrome="battle-line"] .action-slot-container> :nth-child(1) {
+        --card-w: 30px;
+        --card-h: 42px;
+        align-items: center !important;
+        justify-content: flex-start !important;
+    }
+
+    [data-chrome="battle-line"] .action-slot-container> :nth-child(3) {
+        align-items: stretch !important;
+        justify-content: center !important;
+    }
+}
+
+@media (min-width: 768px) and (max-width: 1279.98px) and (orientation: portrait) {
+    [data-chrome="battle-line"][data-layout="board-first"] {
+        --card-w: 54px;
+        --card-h: 75px;
+        --card-zone-h: 112px;
+        --card-stack-gap: 24px;
+        --opp-card-y: -51px;
+        --opp-card-hover-y: -53px;
+        --opp-card-hover-active-y: -55px;
+        --my-card-y: -6px;
+        --my-card-hover-y: -8px;
+        --my-card-hover-active-y: -10px;
+    }
+
+    [data-chrome="battle-line"]>.gl-col>.gl-bar {
+        height: 58px !important;
+        min-height: 58px !important;
+        padding-top: max(6px, env(safe-area-inset-top)) !important;
+        padding-bottom: 6px !important;
+    }
+
+    [data-chrome="battle-line"] .gl-board-slot {
+        align-items: center;
+        justify-content: center;
+    }
+
+    [data-chrome="battle-line"] [class*="md:grid-cols-10"] {
+        grid-template-columns: repeat(10, minmax(0, 1fr)) !important;
+        gap: 3px !important;
+    }
+
+    [data-chrome="battle-line"] .action-slot-container {
+        grid-template-areas: "decks hand action";
+        grid-template-columns: 116px minmax(0, 1fr) 150px;
+        align-items: center;
+        gap: 7px !important;
+    }
+
+    [data-chrome="battle-line"] .hand-slot-inner {
+        min-height: 85px !important;
+        padding: 4px 7px !important;
+        gap: 7px !important;
+    }
+
+    [data-chrome="battle-line"] .action-slot-container> :nth-child(1) {
+        --card-w: 32px;
+        --card-h: 45px;
+    }
+}
+
+@media (min-width: 768px) and (max-width: 819.98px) and (orientation: portrait) {
+    [data-chrome="battle-line"] [class*="md:grid-cols-10"] {
+        display: flex !important;
+        justify-content: flex-start !important;
+        overflow-x: auto !important;
+        overflow-y: hidden !important;
+        gap: 8px !important;
+        padding-inline: 8px !important;
+    }
+
+    [data-chrome="battle-line"] [class*="md:grid-cols-10"]>* {
+        flex-shrink: 0 !important;
+        min-width: 78px !important;
+    }
+}
+
+@media (orientation: landscape) and (max-width: 1279.98px) {
+    [data-chrome="battle-line"] [class*="md:grid-cols-10"] {
+        grid-template-columns: repeat(10, minmax(0, 1fr)) !important;
+    }
+
+    [data-chrome="battle-line"] .action-slot-container {
+        grid-template-areas: "decks hand action";
+        grid-template-columns: 112px minmax(0, 1fr) 148px;
+        align-items: center;
+        gap: 6px !important;
+    }
+}
+
+@media (orientation: landscape) and (max-width: 1279.98px) and (max-height: 820px) {
+    [data-chrome="battle-line"]>.gl-col>.gl-bar {
+        height: 48px !important;
+        min-height: 48px !important;
+        padding-top: max(4px, env(safe-area-inset-top)) !important;
+        padding-bottom: 4px !important;
+    }
+
+    [data-chrome="battle-line"] .gl-board-slot {
+        padding: 2px 6px 0;
+    }
+
+    [data-chrome="battle-line"] [class*="group/battlefield"] {
+        gap: 1px !important;
+    }
+
+    [data-chrome="battle-line"] [class*="md:grid-cols-10"] {
+        gap: 2px !important;
+        padding-block: 0 !important;
+    }
+
+    [data-chrome="battle-line"] .action-slot-container {
+        padding-top: 4px !important;
+    }
+
+    [data-chrome="battle-line"] .hand-slot-inner {
+        min-height: 64px !important;
+        padding: 3px 6px !important;
+        gap: 6px !important;
+    }
+
+    [data-chrome="battle-line"] .action-slot-container> :nth-child(1) {
+        --card-w: 28px;
+        --card-h: 39px;
+    }
+
+    [data-chrome="battle-line"] .action-slot-container> :nth-child(3)>div> :last-child {
+        display: none;
+    }
+}
+
+@media (orientation: landscape) and (max-width: 899.98px) {
+    [data-chrome="battle-line"][data-layout="board-first"] {
+        --card-w: 46px;
+        --card-h: 64px;
+        --card-zone-h: 88px;
+        --card-stack-gap: 19px;
+        --opp-card-y: -45px;
+        --opp-card-hover-y: -47px;
+        --opp-card-hover-active-y: -49px;
+        --my-card-y: -6px;
+        --my-card-hover-y: -8px;
+        --my-card-hover-active-y: -10px;
+    }
+}
+
+@media (orientation: landscape) and (max-width: 899.98px) and (max-height: 500px) {
+    [data-chrome="battle-line"][data-layout="board-first"] {
+        --card-w: 40px;
+        --card-h: 56px;
+        --card-zone-h: 72px;
+        --card-stack-gap: 8px;
+        --opp-card-y: -48px;
+        --opp-card-hover-y: -50px;
+        --opp-card-hover-active-y: -52px;
+        --my-card-y: 0px;
+        --my-card-hover-y: -2px;
+        --my-card-hover-active-y: -4px;
+    }
+
+    [data-chrome="battle-line"]>.gl-col>.gl-bar {
+        height: 44px !important;
+        min-height: 44px !important;
+    }
+
+    [data-chrome="battle-line"] [class*="group/battlefield"]> :first-child,
+    [data-chrome="battle-line"] [class*="group/battlefield"]> :last-child {
+        display: none !important;
+    }
+
+    [data-chrome="battle-line"] [class*="md:grid-cols-10"]> :not(:last-child) {
+        gap: 0 !important;
+        padding-block: 0 !important;
+    }
+
+    [data-chrome="battle-line"] [class*="md:grid-cols-10"]> :not(:last-child)> :nth-child(2) {
+        padding-block: 0 !important;
+    }
+
+    [data-chrome="battle-line"] .action-slot-container {
+        grid-template-columns: 102px minmax(0, 1fr) 134px;
+        padding-bottom: max(4px, env(safe-area-inset-bottom)) !important;
+    }
+
+    [data-chrome="battle-line"] .action-slot-container> :nth-child(3) button {
+        min-height: 42px;
+        padding-block: 6px !important;
+    }
+}
+
+@media (orientation: landscape) and (min-width: 768px) and (max-width: 899.98px) and (max-height: 500px) {
+    [data-chrome="battle-line"] [class*="md:grid-cols-10"]> :not(:last-child) {
+        min-width: 0 !important;
+    }
+}
+
+@media (orientation: landscape) and (min-width: 900px) and (max-width: 1279.98px) {
+    [data-chrome="battle-line"][data-layout="board-first"] {
+        --card-w: 54px;
+        --card-h: 75px;
+        --card-zone-h: 104px;
+        --card-stack-gap: 22px;
+        --opp-card-y: -53px;
+        --opp-card-hover-y: -55px;
+        --opp-card-hover-active-y: -57px;
+        --my-card-y: -6px;
+        --my-card-hover-y: -8px;
+        --my-card-hover-active-y: -10px;
+    }
+
+    [data-chrome="battle-line"] .gl-board-slot {
+        align-items: center;
+        justify-content: center;
+    }
+
+    [data-chrome="battle-line"] .action-slot-container {
+        grid-template-columns: 126px minmax(0, 1fr) 166px;
+    }
+
+    [data-chrome="battle-line"] .hand-slot-inner {
+        min-height: 76px !important;
+    }
+}
+
+@media (min-width: 1280px) {
+
+    [data-chrome="battle-line"] .bl-zone-opp {
+        height: calc(var(--card-zone-h) + var(--opp-extra-cards) * var(--card-stack-gap));
+    }
+
+    [data-chrome="battle-line"] .bl-zone-my {
+        height: calc(var(--card-zone-h) + var(--my-extra-cards) * var(--card-stack-gap));
+    }
+
+    [data-chrome="battle-line"] .bl-discard-scroll {
+        position: absolute;
+        inset: 92px 0 16px;
+        height: auto;
+        overflow: hidden auto !important;
+        overscroll-behavior-y: contain;
+        scrollbar-width: thin;
+        scrollbar-color: #8a6a49 transparent;
+        padding-block: 12px calc(var(--card-h) - var(--card-stack-gap) + 12px);
+    }
+
+    [data-chrome="battle-line"] .bl-discard-scroll>* {
+        flex-shrink: 0;
+    }
+
+    [data-chrome="battle-line"]>.gl-col>.gl-bar,
+    [data-chrome="battle-line"] .gl-hub>.gl-bar {
+        height: 72px !important;
+        min-height: 72px !important;
+    }
+
+    [data-chrome="battle-line"]>.gl-col>.gl-bar {
+        padding-inline: 24px !important;
+    }
+
+    [data-chrome="battle-line"][data-layout="board-first"] .gl-game-stage {
+        gap: 8px;
+        padding: 8px 16px 0;
+    }
+
+    [data-chrome="battle-line"] .gl-board-slot>div {
+        height: 100%;
+        justify-content: safe center;
+        overflow: auto !important;
+    }
+
+    [data-chrome="battle-line"] [class*="group/battlefield"],
+    [data-chrome="battle-line"] .action-slot-container {
+        max-width: 90rem !important;
+    }
+
+    [data-chrome="battle-line"] .action-slot-container {
+        display: grid !important;
+        container-type: inline-size;
+        --dock-hand-w: clamp(68px, calc(6cqw + 14px), var(--dock-hand-cap, 76px));
+        --dock-hand-h: calc(var(--dock-hand-w) * 106 / 76);
+        --dock-hand-padding: 16px;
+        grid-template-columns: minmax(176px, 1fr) minmax(0, 3.5fr) minmax(176px, 1fr);
+        align-items: center;
+        padding: 20px 12px 20px !important;
+    }
+
+    [data-chrome="battle-line"] .action-slot-container>* {
+        min-width: 0;
+    }
+
+    [data-chrome="battle-line"] .action-slot-container> :nth-child(1) {
+        --card-h: var(--dock-hand-h);
+        --card-w: calc(var(--card-h) * 76 / 106);
+        justify-content: center !important;
+    }
+
+    [data-chrome="battle-line"] .action-slot-container> :nth-child(1)>div {
+        justify-content: center;
+        gap: 8px !important;
+        margin: 0 !important;
+    }
+
+    [data-chrome="battle-line"] .action-slot-container> :nth-child(1)>div>div {
+        width: calc(var(--card-w) + 4px) !important;
+        gap: 8px !important;
+    }
+
+    [data-chrome="battle-line"] .action-slot-container> :nth-child(1)>div>div> :first-child {
+        margin-top: 0 !important;
+    }
+
+    [data-chrome="battle-line"] .action-slot-container> :nth-child(1)>div>div> :last-child {
+        font-size: 14px !important;
+        line-height: 1 !important;
+        letter-spacing: 0.1em !important;
+        white-space: nowrap;
+    }
+
+    [data-chrome="battle-line"] .hand-slot-inner {
+        display: block !important;
+        --card-w: var(--dock-hand-w);
+        --card-h: var(--dock-hand-h);
+        width: max-content !important;
+        max-width: 100%;
+        min-width: 0;
+        justify-self: center;
+        justify-content: start !important;
+        gap: clamp(8px, calc(8cqw - 69px), 17px) !important;
+        transition-property: opacity, box-shadow, border-color;
+        padding: 0 !important;
+        overflow: visible !important;
+    }
+
+    /* Reserve transparent space for the unchanged lift/scale animation.
+       Negative margin keeps the hand background and dock geometry unchanged. */
+    [data-chrome="battle-line"] .hand-slot-scroll {
+        display: grid;
+        grid-template-columns: repeat(var(--hand-slot-count), var(--card-w));
+        width: max-content;
+        max-width: 100%;
+        gap: inherit;
+        padding: calc(var(--dock-hand-padding) + 24px) 16px var(--dock-hand-padding);
+        margin-top: -24px;
+        overflow-x: auto !important;
+        overflow-y: hidden !important;
+        scrollbar-width: none;
+    }
+
+    [data-chrome="battle-line"] .hand-slot-scroll::-webkit-scrollbar {
+        display: none;
+    }
+
+    [data-chrome="battle-line"][data-hub="expanded"] .hand-slot-scroll {
+        padding-inline: 14px !important;
+    }
+
+    [data-chrome="battle-line"] .action-slot-container> :nth-child(3) {
+        width: 100% !important;
+        justify-content: center;
+    }
+
+    [data-chrome="battle-line"] .action-slot-container> :nth-child(3)>div {
+        position: relative;
+        width: clamp(144px, calc(12cqw + 38px), 176px) !important;
+        max-width: 100%;
+        transition-property: opacity;
+        gap: 6px !important;
+    }
+
+    [data-chrome="battle-line"] .action-slot-container> :nth-child(3)>div> :last-child {
+        position: absolute;
+        top: calc(100% + 6px);
+        width: 100%;
+    }
+
+    [data-chrome="battle-line"] .action-slot-container> :nth-child(3) button {
+        min-height: clamp(44px, 4.5cqw, 48px);
+        font-size: clamp(14px, 1.25cqw, 15px);
+        margin: 0 !important;
+        padding: 8px 12px !important;
+    }
+}
+
+@media (min-width: 1280px) and (max-height: 800px) {
+    [data-chrome="battle-line"][data-layout="board-first"] {
+        --card-w: 68px;
+        --card-h: 95px;
+        --card-zone-h: 116px;
+        --card-stack-gap: 24px;
+        --opp-card-y: -58px;
+        --opp-card-hover-y: -60px;
+        --opp-card-hover-active-y: -62px;
+        --my-card-y: -8px;
+        --my-card-hover-y: -10px;
+        --my-card-hover-active-y: -12px;
+    }
+
+    [data-chrome="battle-line"]>.gl-col>.gl-bar,
+    [data-chrome="battle-line"] .gl-hub>.gl-bar {
+        height: 68px !important;
+        min-height: 68px !important;
+    }
+
+    [data-chrome="battle-line"][data-layout="board-first"] .gl-game-stage {
+        gap: 6px;
+        padding: 6px 12px 0;
+    }
+
+    [data-chrome="battle-line"] .action-slot-container {
+        --dock-hand-cap: 68px;
+        --dock-hand-padding: 8px;
+    }
+}
+
+@media (min-width: 1600px) and (min-height: 900px) {
+    [data-chrome="battle-line"][data-layout="board-first"] {
+        --card-w: 84px;
+        --card-h: 117px;
+        --card-zone-h: 154px;
+        --card-stack-gap: 31px;
+        --opp-card-y: -72px;
+        --opp-card-hover-y: -74px;
+        --opp-card-hover-active-y: -76px;
+        --my-card-y: -11px;
+        --my-card-hover-y: -13px;
+        --my-card-hover-active-y: -15px;
+    }
+}

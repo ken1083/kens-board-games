@@ -27,6 +27,7 @@ export function GameLayout({
     actionSlot,
 
     // Layout configuration
+    boardFirst: boardFirstOverride,
     hideIntel = false,
     hideHub = false,
     intelTitle = 'Player Intel',
@@ -34,12 +35,15 @@ export function GameLayout({
 }) {
     const [mobileModalOpen, setMobileModalOpen] = useState(false);
     const [isMobileIntelOpen, setIsMobileIntelOpen] = useState(false);
-    const boardFirst = Boolean(compactIntelSlot);
+    const boardFirst = boardFirstOverride ?? Boolean(compactIntelSlot);
     const [isHubCollapsed, setIsHubCollapsed] = useState(boardFirst);
 
-    const boardFirstGridCols = isHubCollapsed
-        ? 'xl:grid-cols-[clamp(260px,22vw,320px)_minmax(0,1fr)_80px]'
-        : 'xl:grid-cols-[clamp(260px,22vw,320px)_minmax(0,1fr)_clamp(300px,22vw,340px)]';
+    const boardFirstGridCols = cn(
+        !hideIntel && !hideHub ? (isHubCollapsed ? 'xl:grid-cols-[clamp(260px,22vw,320px)_minmax(0,1fr)_80px]' : 'xl:grid-cols-[clamp(260px,22vw,320px)_minmax(0,1fr)_clamp(300px,22vw,340px)]') : '',
+        hideIntel && !hideHub ? (isHubCollapsed ? 'xl:grid-cols-[minmax(0,1fr)_80px]' : 'xl:grid-cols-[minmax(0,1fr)_clamp(300px,22vw,340px)]') : '',
+        !hideIntel && hideHub ? 'xl:grid-cols-[clamp(260px,22vw,320px)_minmax(0,1fr)]' : '',
+        hideIntel && hideHub ? 'xl:grid-cols-1' : '',
+    );
 
     // Compute dynamic column layout based on configuration
     const desktopGridCols = boardFirst ? boardFirstGridCols : cn(
@@ -50,7 +54,7 @@ export function GameLayout({
     );
 
     return (
-        <div data-chrome={theme} data-layout={boardFirst ? 'board-first' : undefined} className={`h-[100dvh] overflow-hidden flex flex-col ${boardFirst ? 'xl:grid' : 'lg:grid'} ${desktopGridCols} ${themeThemeBg || 'bg-white'} font-sans transition-all duration-500 ease-in-out`}>
+        <div data-chrome={theme} data-layout={boardFirst ? 'board-first' : undefined} data-hub={hideHub ? undefined : isHubCollapsed ? 'collapsed' : 'expanded'} className={`h-[100dvh] overflow-hidden flex flex-col ${boardFirst ? 'xl:grid' : 'lg:grid'} ${desktopGridCols} ${themeThemeBg || 'bg-white'} font-sans transition-all duration-500 ease-in-out`}>
             
             <GameErrorBanner errorMsg={errorMsg} />
 
@@ -86,7 +90,9 @@ export function GameLayout({
 
                 {boardFirst ? (
                     <div className="gl-game-stage flex-1 min-h-0 overflow-y-auto">
-                        <div className="gl-compact-intel xl:hidden">{compactIntelSlot}</div>
+                        {compactIntelSlot && (
+                            <div className="gl-compact-intel xl:hidden">{compactIntelSlot}</div>
+                        )}
                         <div className="gl-board-slot">{boardSlot}</div>
                         <div className="gl-action-slot">{actionSlot}</div>
                     </div>

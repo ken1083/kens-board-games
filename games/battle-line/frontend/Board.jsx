@@ -8,6 +8,7 @@ import { GameLayout } from '@/components/game/GameLayout';
 import { ACTION_TYPES, FLAG_STATUS, TROOP_SUITS, TACTICS_TYPES, GAME_CONFIG } from '@games/battle-line/shared/constants';
 import { Battlefield } from './components/Battlefield';
 import { Card } from './components/Card';
+import './battle-line.css';
 import cardBack from './assets/CardBack.svg';
 import tacticsCardBack from './assets/TacticsCardBack.svg';
 import { PLAYER_COLORS } from '@shared/constants';
@@ -678,6 +679,8 @@ export default function BattleLineBoard({ gameDef, initialRoomData, initialGameS
                 onSendChat={sendChat}
                 rules={gameDef.rules}
                 themeThemeBg="bg-[#a67c52] text-[#2d241e]"
+                theme="battle-line"
+                boardFirst
                 hideIntel={true}
                 gameModeLabel={isTacticsMode ? "TACTICS" : "CLASSIC"}
 
@@ -777,23 +780,28 @@ export default function BattleLineBoard({ gameDef, initialRoomData, initialGameS
                         </div>
 
                         {/* Player Hand (Center) — full-width scroll strip on mobile, fixed pill on desktop */}
-                        <div className={`flex items-center justify-start md:justify-center gap-2 md:gap-5 hand-slot-inner px-3 md:px-8 py-3 md:py-6 rounded-[24px] md:rounded-[32px] w-full md:w-auto md:shrink-0 order-1 md:order-none overflow-x-auto md:overflow-visible snap-x snap-mandatory md:snap-none transition-all duration-700 ${isMyTurn ? 'is-active-turn' : 'opacity-80'}`}>
-                            {sortedHand.map((card) => {
-                                const isScoutReturning = scoutAction?.step === 'RETURNING_FIRST' || scoutAction?.step === 'RETURNING_SECOND';
-                                const isCardSelected = isScoutReturning
-                                    ? scoutReturnIdx === card.originalIndex
-                                    : selectedCardIdx === card.originalIndex;
-                                return (
-                                    <div key={card.originalIndex} className="snap-center md:snap-align-none shrink-0">
-                                        <Card
-                                            card={card}
-                                            isSelected={isCardSelected}
-                                            onClick={() => handleSelectCard(card.originalIndex)}
-                                            className={`${isCardSelected ? '-translate-y-2 selected' : ''}`}
-                                        />
-                                    </div>
-                                );
-                            })}
+                        <div
+                            style={{ '--hand-slot-count': Math.max(7, sortedHand.length) }}
+                            className={`flex items-center justify-start md:justify-center gap-2 md:gap-5 hand-slot-inner px-3 md:px-8 py-3 md:py-6 rounded-[24px] md:rounded-[32px] w-full md:w-auto md:shrink-0 order-1 md:order-none overflow-x-auto md:overflow-visible snap-x snap-mandatory md:snap-none transition-all duration-700 ${isMyTurn ? 'is-active-turn' : 'opacity-80'}`}
+                        >
+                            <div className="hand-slot-scroll">
+                                {sortedHand.map((card) => {
+                                    const isScoutReturning = scoutAction?.step === 'RETURNING_FIRST' || scoutAction?.step === 'RETURNING_SECOND';
+                                    const isCardSelected = isScoutReturning
+                                        ? scoutReturnIdx === card.originalIndex
+                                        : selectedCardIdx === card.originalIndex;
+                                    return (
+                                        <div key={card.originalIndex} className="snap-center md:snap-align-none shrink-0">
+                                            <Card
+                                                card={card}
+                                                isSelected={isCardSelected}
+                                                onClick={() => handleSelectCard(card.originalIndex)}
+                                                className={`${isCardSelected ? '-translate-y-2 selected' : ''}`}
+                                            />
+                                        </div>
+                                    );
+                                })}
+                            </div>
                         </div>
 
                         {/* Action Area (Right on desktop, second row on mobile) */}
