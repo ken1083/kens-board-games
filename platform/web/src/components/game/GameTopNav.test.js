@@ -27,7 +27,7 @@ function findAll(element, predicate, found = []) {
     return found;
 }
 
-test('board-first mobile nav exposes chat and puts host actions in details', () => {
+test('board-first mobile nav exposes chat and puts host actions in a top-layer popover', () => {
     const tree = GameTopNav({
         gameDef: { name_ch: '寻宝之战', name_en: 'Treasure Hunt' },
         roomId: '4HFY',
@@ -36,10 +36,29 @@ test('board-first mobile nav exposes chat and puts host actions in details', () 
         onOpenHub: vi.fn(),
     });
 
-    expect(findAll(tree, node => node.type === 'details')).toHaveLength(1);
+    expect(findAll(tree, node => node.props?.id === 'game-more-menu')).toHaveLength(1);
     expect(findAll(tree, node => node.props?.['aria-label'] === '打开聊天和规则'))
         .toHaveLength(1);
     expect(findAll(tree, node => node.props?.title === '玩家信息')).toHaveLength(0);
+});
+
+test('board-first More trigger targets a fixed native popover above game content', () => {
+    const tree = GameTopNav({
+        gameDef: { name_ch: 'Game', name_en: 'Game' },
+        roomId: 'ABCD',
+        isHost: true,
+        boardFirst: true,
+        onOpenHub: vi.fn(),
+    });
+    const mobileNav = tree.props.children[0];
+    const trigger = findAll(mobileNav, node => node.props?.['aria-label'] === '更多操作')[0];
+    const menu = findAll(mobileNav, node => node.props?.id === 'game-more-menu')[0];
+
+    expect(trigger.type).toBe('button');
+    expect(trigger.props.popoverTarget).toBe('game-more-menu');
+    expect(menu.props.popover).toBe('auto');
+    expect(menu.props.className).toContain('fixed');
+    expect(menu.props.className).toContain('z-[100]');
 });
 
 test('board-first mobile nav keeps every trigger and overflow action at least 44px', () => {
@@ -53,7 +72,7 @@ test('board-first mobile nav keeps every trigger and overflow action at least 44
     const mobileNav = tree.props.children[0];
     const targets = findAll(
         mobileNav,
-        node => node.type === 'button' || node.type === 'summary' || node.type?.name === 'ThemeToggle',
+        node => node.type === 'button' || node.type?.name === 'ThemeToggle',
     );
 
     expect(targets.length).toBeGreaterThan(0);
@@ -78,7 +97,7 @@ test('board-first mobile nav centers chat and keeps every More action icon-label
     expect(chatButton.props.className).toContain('items-center');
     expect(chatButton.props.className).toContain('justify-center');
 
-    const menu = findAll(mobileNav, node => node.type === 'details')[0];
+    const menu = findAll(mobileNav, node => node.props?.id === 'game-more-menu')[0];
     const options = findAll(menu, node => node.type === 'button');
     expect(options).toHaveLength(3);
     for (const option of options) {
@@ -98,7 +117,7 @@ test('board-first mobile nav keeps Lobby in More for non-host players', () => {
         onOpenHub: vi.fn(),
     });
     const mobileNav = tree.props.children[0];
-    const menu = findAll(mobileNav, node => node.type === 'details')[0];
+    const menu = findAll(mobileNav, node => node.props?.id === 'game-more-menu')[0];
     expect(menu).toBeDefined();
     expect(findAll(menu, node => node.type === 'button')).toHaveLength(1);
 });
@@ -112,7 +131,7 @@ test('More actions center labels in the space after their icons', () => {
         onOpenHub: vi.fn(),
     });
     const mobileNav = tree.props.children[0];
-    const menu = findAll(mobileNav, node => node.type === 'details')[0];
+    const menu = findAll(mobileNav, node => node.props?.id === 'game-more-menu')[0];
     const options = findAll(menu, node => node.type === 'button');
 
     for (const option of options) {

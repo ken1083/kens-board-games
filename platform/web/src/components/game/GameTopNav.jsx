@@ -33,7 +33,7 @@ export function GameTopNav({ gameDef, roomId, isHost, onEndGame, onRestartGame, 
     return (
         <>
             {/* Mobile Top Nav */}
-            <div className={`gl-bar ${mobileVisibility} h-16 flex justify-between items-center px-4 shrink-0 border-b border-[#e3d7c1]/50 bg-white/50 backdrop-blur-md z-10 w-full mb-1`}>
+            <div className={`gl-bar ${mobileVisibility} h-16 flex justify-between items-center px-4 shrink-0 border-b border-[#e3d7c1]/50 bg-white/50 backdrop-blur-md z-30 w-full mb-1`}>
                 <div className={boardFirst ? "min-w-0 flex flex-1 items-center gap-2 overflow-hidden" : "flex items-center gap-2 overflow-hidden"}>
                     <span className="text-2xl drop-shadow-sm shrink-0">{gameDef?.icon || '🎮'}</span>
                     <div className="flex flex-col truncate">
@@ -60,20 +60,25 @@ export function GameTopNav({ gameDef, roomId, isHost, onEndGame, onRestartGame, 
                                     <MessageSquare size={18} />
                                 </button>
                             )}
-                            <details className="relative">
-                                <summary className="min-h-11 min-w-11 list-none p-2 text-neutral-600 bg-neutral-100 hover:bg-neutral-200 rounded-xl transition-colors cursor-pointer flex items-center justify-center" aria-label="更多操作">
+                            <button
+                                type="button"
+                                popoverTarget="game-more-menu"
+                                aria-controls="game-more-menu"
+                                aria-haspopup="menu"
+                                className="min-h-11 min-w-11 list-none p-2 text-neutral-600 bg-neutral-100 hover:bg-neutral-200 rounded-xl transition-colors cursor-pointer flex items-center justify-center"
+                                aria-label="更多操作"
+                            >
                                     <MoreVertical size={18} />
-                                </summary>
-                                <div className="absolute right-0 top-full mt-2 w-[8rem] rounded-xl bg-white p-1 shadow-lg border border-neutral-200 z-20">
+                            </button>
+                            <div id="game-more-menu" popover="auto" aria-label="更多操作" className="fixed inset-auto right-4 top-[4.5rem] z-[100] m-0 w-[8rem] rounded-xl bg-white p-1 shadow-lg border border-neutral-200">
                                     {isHost && (
                                         <>
-                                            <button onClick={handleRestartGame} className="min-h-11 min-w-11 w-full grid grid-cols-[1rem_1fr] items-center gap-2 px-3 py-2 text-left text-sm text-emerald-600 hover:bg-emerald-50 rounded-lg"><RotateCcw size={16} /><span className="justify-self-center text-center">重开一局</span></button>
-                                            <button onClick={handleEndGame} className="min-h-11 min-w-11 w-full grid grid-cols-[1rem_1fr] items-center gap-2 px-3 py-2 text-left text-sm text-red-500 hover:bg-red-50 rounded-lg"><XCircle size={16} /><span className="justify-self-center text-center">终止游戏</span></button>
+                                            <button type="button" popoverTarget="game-more-menu" popoverTargetAction="hide" onClick={handleRestartGame} className="min-h-11 min-w-11 w-full grid grid-cols-[1rem_1fr] items-center gap-2 px-3 py-2 text-left text-sm text-emerald-600 hover:bg-emerald-50 rounded-lg"><RotateCcw size={16} /><span className="justify-self-center text-center">重开一局</span></button>
+                                            <button type="button" popoverTarget="game-more-menu" popoverTargetAction="hide" onClick={handleEndGame} className="min-h-11 min-w-11 w-full grid grid-cols-[1rem_1fr] items-center gap-2 px-3 py-2 text-left text-sm text-red-500 hover:bg-red-50 rounded-lg"><XCircle size={16} /><span className="justify-self-center text-center">终止游戏</span></button>
                                         </>
                                     )}
-                                    <button onClick={handleHome} className="min-h-11 min-w-11 w-full grid grid-cols-[1rem_1fr] items-center gap-2 px-3 py-2 text-left text-sm text-[#8d7c67] hover:bg-[#f4ebd8] rounded-lg"><Home size={16} /><span className="justify-self-center text-center">回到大厅</span></button>
-                                </div>
-                            </details>
+                                    <button type="button" popoverTarget="game-more-menu" popoverTargetAction="hide" onClick={handleHome} className="min-h-11 min-w-11 w-full grid grid-cols-[1rem_1fr] items-center gap-2 px-3 py-2 text-left text-sm text-[#8d7c67] hover:bg-[#f4ebd8] rounded-lg"><Home size={16} /><span className="justify-self-center text-center">回到大厅</span></button>
+                            </div>
                         </>
                     ) : (
                         <>
@@ -97,7 +102,7 @@ export function GameTopNav({ gameDef, roomId, isHost, onEndGame, onRestartGame, 
             </div>
 
             {/* Desktop Top Nav */}
-            <div className={`gl-bar ${desktopVisibility} h-20 justify-between items-center px-6 shrink-0 border-b border-[#e3d7c1]/50 bg-white/50 backdrop-blur-md z-10 w-full`}>
+            <div className={`gl-bar ${desktopVisibility} h-20 justify-between items-center px-6 shrink-0 border-b border-[#e3d7c1]/50 bg-white/50 backdrop-blur-md z-30 w-full`}>
                 <div className="flex items-center gap-6">
                     <div className="flex items-center gap-3">
                         <span className="text-3xl drop-shadow-sm">{gameDef?.icon || '🎮'}</span>
