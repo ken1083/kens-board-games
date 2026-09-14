@@ -205,7 +205,7 @@ Other engines get this seam only when they gain scenarios that need it.
 
 | Game | Scenarios |
 |---|---|
-| Battle Line | `fresh-tactics` · `endgame-winner` · `scout-two-cards-left` |
+| Battle Line | `fresh-tactics` · `endgame-winner` · `scout-two-cards-left` · `scout-nine-cards` · `scout-eight-cards` · `dense-battlefield` · `redeploy-long-status` |
 | Catan | `mid-game` · `city-upgrade` · `end-game` · `roll-production` · `malaysia-map` · `pond-map` |
 | No Thanks | `fresh` · `mid-runs` · `mid-runs-public` · `big-pot` · `game-over` · `replay-motion` |
 | High Society | `opening` · `normal-win` · `faux-pas-pending` |

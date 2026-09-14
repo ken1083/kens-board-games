@@ -1,5 +1,9 @@
 # Battle Line Responsive Integration Implementation Plan
 
+Historical implementation plan. See [RESPONSIVE_UI.md](../../../games/battle-line/RESPONSIVE_UI.md)
+for the final breakpoint design and current limitations. Screenshot artifacts
+were removed during the 2026-09-14 cleanup; reproduce views with dev scenarios.
+
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
 **Goal:** Integrate the approved responsive Battle Line UI into the real game page in an isolated worktree.

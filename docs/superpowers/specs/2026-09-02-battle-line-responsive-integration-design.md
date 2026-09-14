@@ -1,5 +1,9 @@
 # Battle Line Responsive Integration Design
 
+Historical integration proposal. The accepted layout and current verification
+limits are maintained in [RESPONSIVE_UI.md](../../../games/battle-line/RESPONSIVE_UI.md).
+Temporary mockups and screenshots were removed during the 2026-09-14 cleanup.
+
 ## Goal
 
 Integrate the approved Battle Line mobile and tablet mockup into the real game page without changing the desktop game rules, Socket.IO behavior, or authoritative server flow.
