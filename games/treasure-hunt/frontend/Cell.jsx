@@ -97,10 +97,10 @@ export default function Cell({
 
         return (
             <div className={cn(
-                "aspect-square w-full flex items-center justify-center font-black text-[10px] sm:text-base cursor-default leading-none",
+                "th-label aspect-square w-full flex items-center justify-center font-black cursor-default leading-none",
                 labelColor
             )}>
-                {content}
+                <span>{content}</span>
             </div>
         );
     }
@@ -189,7 +189,7 @@ export default function Cell({
             // cn()函数合并多个类名，处理冲突
             className={
                 cn(
-                    "aspect-square w-full rounded-md flex items-center justify-center font-bold text-xs sm:text-2xl relative box-border overflow-hidden leading-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#705020] focus-visible:ring-offset-1 disabled:cursor-default",
+                    "th-cell aspect-square w-full rounded-md flex items-center justify-center font-bold relative box-border overflow-hidden leading-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#705020] focus-visible:ring-offset-1 disabled:cursor-default",
                     cellStyle,  // 基础样式（THEME.cell/THEME.perm/THEME.obst）
                     interactive && !isTempSelected ? THEME.activeCell : "",  // Selected cells keep their selection treatment while hovered
                     (isLatestBlock || isLatestMove) ? "border-[2px] sm:border-[3px]" : "",

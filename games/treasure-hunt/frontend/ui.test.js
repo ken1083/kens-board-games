@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { beforeEach, expect, test, vi } from 'vitest';
 
 const harness = vi.hoisted(() => ({ socket: { emit: vi.fn() } }));
@@ -320,6 +321,34 @@ test('a letter cell accessible name includes its unchanged coordinate and visibl
 
     expect(tree.props['aria-label']).toContain('[1,3]');
     expect(tree.props['aria-label']).toContain('字母 C');
+});
+
+test('letter cells scale their font from the board size at every viewport', () => {
+    const tree = Cell({
+        r: 1,
+        c: 3,
+        value: 'C',
+        gameState: { phase: 'SETUP_POSITIONS', players: [] },
+        isSetupPhase: true,
+        isMyTurn: false,
+        isGameOver: false,
+    });
+    const labelTree = Cell({ r: 0, c: 1, value: '' });
+    const css = readFileSync(new URL('../../../platform/web/src/components/game/chromeTheme.css', import.meta.url), 'utf8');
+
+    expect(tree.props.className).toContain('th-cell');
+    expect(tree.props.className).not.toContain('sm:text-2xl');
+    expect(labelTree.props.className).toContain('th-label');
+    expect(labelTree.props.className).not.toContain('sm:text-base');
+    expect(css).toMatch(/\[data-chrome="treasure-hunt"\] \.th-cell \{[^}]*container-type: inline-size;/);
+    expect(css).toContain('[data-chrome="treasure-hunt"] .th-cell > span');
+    expect(css).toContain('font-size: clamp(0.625rem, 75cqw, 1.5rem);');
+    expect(css).toContain('@media (max-height: 600px) {');
+    expect(css).toContain('font-size: clamp(0.1875rem, 75cqw, 1.25rem);');
+    expect(css).toContain('[data-chrome="treasure-hunt"] .th-label > span');
+    expect(css).toContain('font-size: clamp(0.1875rem, 75cqw, 1rem);');
+    expect(css).toContain('width: min(100%, calc(100dvh - 10.5rem));');
+    expect(css).toContain('width: min(100%, calc(100dvh - 7rem));');
 });
 
 test('a cell accessible name includes visible occupants and visible treasure', () => {
