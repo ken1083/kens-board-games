@@ -76,7 +76,7 @@ export default function Dialog({ toast, confirmState, onDismissToast, onConfirm,
         />
 
         {/* Modal Card */}
-        <div className={cn(
+        <div role="dialog" aria-modal="true" aria-label={confirmState.message} className={cn(
           "relative bg-white w-full max-w-sm rounded-[2rem] shadow-2xl p-8 transform transition-all duration-300",
           modalVisible ? "scale-100 translate-y-0" : "scale-95 translate-y-4"
         )}>

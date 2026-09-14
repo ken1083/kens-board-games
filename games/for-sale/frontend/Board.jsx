@@ -668,7 +668,6 @@ export default function ForSaleBoard({
                     onEndGame={() => socket.emit(CLIENT_EVENTS.END_GAME)}
                     onRestartGame={() => socket.emit(CLIENT_EVENTS.RESTART_GAME)}
                     onBackToLobby={onBackToLobby}
-                    gameModeLabel="CLASSIC"
                 />
 
                 <main className="fs-table">

@@ -56,10 +56,10 @@ const STYLE = `
   --nt-me-bg:#2c2a21; --nt-me-fg:#fbf7ec;
   --nt-win-band:linear-gradient(90deg, rgba(217,174,82,0) 0%, rgba(217,174,82,.92) 35%, rgba(217,174,82,.92) 65%, rgba(217,174,82,0) 100%);
 }
-.nt-root{ height:100dvh; display:flex; flex-direction:column; overflow:hidden;
+.nt-root{ min-height:100dvh; display:flex; flex-direction:column;
   background:var(--nt-bg) fixed;
   color:var(--nt-ink-base); font-family:'Archivo',sans-serif; -webkit-font-smoothing:antialiased; }
-.nt-scroll{ flex:1; overflow-y:auto; }
+.nt-scroll{ flex:1; }
 .nt-col{ max-width:460px; margin:0 auto; padding:18px 16px 110px; }
 .nt-turn{ font-family:'Fraunces',serif; font-size:20px; color:var(--nt-ink); }
 .nt-turn b{ font-style:italic; color:var(--nt-gold); }
@@ -145,14 +145,14 @@ const STYLE = `
 /* ── Desktop shell (custom, Catan-style): top nav spans intel+board; one
    continuous surface (intel rail + board share the shell background,
    no seam, no stage card). ── */
-.nt-shell{ height:100dvh; display:flex; overflow:hidden; color:var(--nt-ink-base);
+.nt-shell{ min-height:100dvh; display:flex; color:var(--nt-ink-base);
   font-family:'Archivo',sans-serif; -webkit-font-smoothing:antialiased;
   background:var(--nt-bg) fixed; }
 .nt-shell-main{ flex:1; min-width:0; display:flex; flex-direction:column; }
-.nt-shell-grid{ flex:1; min-height:0; display:grid;
-  grid-template-columns:minmax(400px, 40%) 1fr; overflow:hidden; }
-.nt-rail{ min-height:0; overflow-y:auto; padding:16px 18px 28px; background:transparent; }
-.nt-boardcol{ min-width:0; min-height:0; overflow-y:auto;
+.nt-shell-grid{ flex:1; display:grid;
+  grid-template-columns:minmax(400px, 40%) 1fr; }
+.nt-rail{ padding:16px 18px 28px; background:transparent; }
+.nt-boardcol{ min-width:0;
   display:flex; align-items:center; justify-content:center; padding:24px; }
 .nt-stage{ width:100%; max-width:600px; text-align:center; }
 .nt-stage .nt-turn{ font-size:26px; }

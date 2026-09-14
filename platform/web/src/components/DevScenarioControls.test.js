@@ -31,7 +31,7 @@ test('the collapsed dock identifies the active scenario and keeps controls touch
         onOptionsChange: vi.fn(), onRestart: vi.fn(), onSeek: vi.fn(), onPlay: vi.fn(), onPause: vi.fn(),
     });
 
-    expect(findAll(tree, node => node.type === 'summary')[0].props.children.join('')).toContain('Buying: your turn');
+    expect(findAll(tree, node => node.type === 'summary')[0].props.title).toContain('Buying: your turn');
     const targets = findAll(tree, node => ['a', 'button', 'input', 'select', 'summary'].includes(node.type));
     expect(targets.length).toBeGreaterThan(0);
     for (const target of targets) expect(target.props.className).toContain('min-h-11');

@@ -21,11 +21,13 @@ export function DevScenarioControls({
     onPause,
 }) {
     const hasTimeline = frameCount > 1;
+    const scenarioTitle = `DEV · ${scenario.gameName} · ${scenario.label || scenario.id} · ${modeLabels[mode]}`;
 
     return (
-        <details className="fixed bottom-3 left-3 z-[80] w-fit max-w-[calc(100vw-6rem)] open:right-3 open:w-auto open:max-w-md rounded-xl border border-slate-600 bg-slate-950/95 text-slate-100 shadow-2xl backdrop-blur sm:right-auto sm:max-w-md">
-            <summary className="min-h-11 cursor-pointer list-none overflow-hidden text-ellipsis whitespace-nowrap rounded-xl px-4 py-3 font-mono text-xs font-semibold tracking-tight focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400">
-                DEV · {scenario.gameName} · {scenario.label || scenario.id} · {modeLabels[mode]}
+        <details className="group/dev fixed bottom-3 left-3 z-[80] w-fit max-w-[calc(100vw-6rem)] open:right-3 open:w-auto open:max-w-md rounded-xl border border-slate-600 bg-slate-950/95 text-slate-100 shadow-2xl backdrop-blur sm:right-auto sm:max-w-md">
+            <summary title={scenarioTitle} aria-label={`展开或收起开发场景控制：${scenarioTitle}`} className="min-h-11 min-w-11 cursor-pointer list-none overflow-hidden text-ellipsis whitespace-nowrap rounded-xl p-3 text-center group-open/dev:px-4 group-open/dev:text-left font-mono text-xs font-semibold tracking-tight focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400">
+                <span className="group-open/dev:hidden">DEV</span>
+                <span className="hidden group-open/dev:inline">{scenarioTitle}</span>
             </summary>
             <div className="border-t border-slate-700 p-3">
                 <div className="mb-3 flex items-center gap-2">

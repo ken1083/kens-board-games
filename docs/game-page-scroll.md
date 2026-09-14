@@ -1,0 +1,37 @@
+# Whole-game page scrolling — 2026-09-12
+
+All seven registered games use document scrolling for the main page. Navigation,
+board and action dock move together; no new navigation visibility breakpoint.
+Pages fill at least the viewport, then grow with content. This applies in portrait
+and landscape. Themes, game rules and socket behavior are unchanged.
+
+Implementation:
+- GameLayout: min-height viewport, no fixed-height main column/stage scroller.
+- GameHub: bounded viewport-height chat/rules rail, in normal document flow.
+- Battle Line: battlefield no longer owns vertical scrolling. Sidebar stretches
+  to the battlefield row, with minimum height max(216px, 100dvh - 84px).
+  Dock fills this row; the hand uses remaining space and retains independent
+  scrolling and 12px vertical tray gutters for overflow hints. It is not sticky or viewport-fixed.
+- For Sale: shell/table grow naturally; hand lists retain their scrolling.
+- No Thanks: mobile content and desktop board/rail join document flow.
+- Catan: page grows; canvas has a 600px minimum height so its measured map and
+  action grid do not collapse. Map drag/pinch/wheel zoom remains independent.
+- High Society: remove duplicated 100%-minimum-height board/action roots.
+
+Verification:
+- All seven existing view scenarios checked at844x390 and1920x1080.
+- All seven also checked at390x844: pages that fit do not scroll; overflowing
+  content moves the navigation with the document.
+- Main page scrolling moves nav above viewport; local Battle Line hand/discard
+  scrolling remains separate. Catan map wheel still zooms instead of scrolling
+  the page; scrolling outside the map moves the entire page.
+- At1920x1080, sampled Marrakech, Treasure Hunt, For Sale, No Thanks, Catan and
+  Battle Line fit without document vertical scrolling. High Society opening
+  naturally exceeds the viewport (~1131px); this is content, not double100% height.
+- Latest full suite1214 tests passed, frontend lint passed.
+- Browser automation is not iPhone Safari hardware verification. User should
+  recheck toolbar-expanded and toolbar-collapsed states on their phone.
+
+Previous Battle Line measurements of *internal vertical battlefield scrolling*
+are historical: that overflow is now document scrolling. Card size breakpoints
+remain unchanged. Current Battle Line details: [responsive UI](../games/battle-line/RESPONSIVE_UI.md).

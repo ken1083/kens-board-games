@@ -25,8 +25,11 @@ export function GameLayout({
     compactIntelSlot,
     boardSlot,
     actionSlot,
+    topNavActions,
+    actionDockSide,
 
     // Layout configuration
+    boardFirst: boardFirstOverride,
     hideIntel = false,
     hideHub = false,
     intelTitle = 'Player Intel',
@@ -34,12 +37,15 @@ export function GameLayout({
 }) {
     const [mobileModalOpen, setMobileModalOpen] = useState(false);
     const [isMobileIntelOpen, setIsMobileIntelOpen] = useState(false);
-    const boardFirst = Boolean(compactIntelSlot);
+    const boardFirst = boardFirstOverride ?? Boolean(compactIntelSlot);
     const [isHubCollapsed, setIsHubCollapsed] = useState(boardFirst);
 
-    const boardFirstGridCols = isHubCollapsed
-        ? 'xl:grid-cols-[clamp(260px,22vw,320px)_minmax(0,1fr)_80px]'
-        : 'xl:grid-cols-[clamp(260px,22vw,320px)_minmax(0,1fr)_clamp(300px,22vw,340px)]';
+    const boardFirstGridCols = cn(
+        !hideIntel && !hideHub ? (isHubCollapsed ? 'xl:grid-cols-[clamp(260px,22vw,320px)_minmax(0,1fr)_80px]' : 'xl:grid-cols-[clamp(260px,22vw,320px)_minmax(0,1fr)_clamp(300px,22vw,340px)]') : '',
+        hideIntel && !hideHub ? (isHubCollapsed ? 'xl:grid-cols-[minmax(0,1fr)_80px]' : 'xl:grid-cols-[minmax(0,1fr)_clamp(300px,22vw,340px)]') : '',
+        !hideIntel && hideHub ? 'xl:grid-cols-[clamp(260px,22vw,320px)_minmax(0,1fr)]' : '',
+        hideIntel && hideHub ? 'xl:grid-cols-1' : '',
+    );
 
     // Compute dynamic column layout based on configuration
     const desktopGridCols = boardFirst ? boardFirstGridCols : cn(
@@ -50,7 +56,7 @@ export function GameLayout({
     );
 
     return (
-        <div data-chrome={theme} data-layout={boardFirst ? 'board-first' : undefined} className={`h-[100dvh] overflow-hidden flex flex-col ${boardFirst ? 'xl:grid' : 'lg:grid'} ${desktopGridCols} ${themeThemeBg || 'bg-white'} font-sans transition-all duration-500 ease-in-out`}>
+        <div data-chrome={theme} data-action-side={actionDockSide} data-layout={boardFirst ? 'board-first' : undefined} data-hub={hideHub ? undefined : isHubCollapsed ? 'collapsed' : 'expanded'} className={`min-h-[100dvh] flex flex-col ${boardFirst ? 'xl:grid' : 'lg:grid'} ${desktopGridCols} ${themeThemeBg || 'bg-white'} font-sans transition-all duration-500 ease-in-out`}>
             
             <GameErrorBanner errorMsg={errorMsg} />
 
@@ -69,7 +75,7 @@ export function GameLayout({
             )}
 
             {/* COLUMN 2: MAIN BOARD */}
-            <div className="gl-col flex-1 flex flex-col h-full min-h-0 bg-neutral-50/50 relative overflow-hidden shadow-inner">
+            <div className="gl-col flex-1 flex flex-col min-h-[100dvh] min-w-0 bg-neutral-50/50 relative shadow-inner">
                 <GameTopNav 
                     gameDef={gameDef}
                     roomId={roomId}
@@ -82,16 +88,19 @@ export function GameLayout({
                     onOpenHub={hideHub ? undefined : () => setMobileModalOpen(true)}
                     isIntelOpen={isMobileIntelOpen}
                     gameModeLabel={gameModeLabel}
+                    actionsBeforeHub={topNavActions}
                 />
 
                 {boardFirst ? (
-                    <div className="gl-game-stage flex-1 min-h-0 overflow-y-auto">
-                        <div className="gl-compact-intel xl:hidden">{compactIntelSlot}</div>
+                    <div className="gl-game-stage flex-1">
+                        {compactIntelSlot && (
+                            <div className="gl-compact-intel xl:hidden">{compactIntelSlot}</div>
+                        )}
                         <div className="gl-board-slot">{boardSlot}</div>
                         <div className="gl-action-slot">{actionSlot}</div>
                     </div>
                 ) : (
-                    <div className="flex-1 overflow-y-auto px-4 py-2 md:p-6 flex flex-col items-center relative w-full h-full">
+                    <div className="flex-1 px-4 py-2 md:p-6 flex flex-col items-center relative w-full">
                         {boardSlot}
                         {actionSlot}
                     </div>
