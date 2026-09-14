@@ -13,7 +13,7 @@ export default defineConfig({
     },
     test: {
         include: ['**/*.test.{js,mjs}'],
-        exclude: ['**/node_modules/**', '**/dist/**', '**/.claude/**'],
+        exclude: ['**/node_modules/**', '**/dist/**', '**/.claude/**', '**/.worktrees/**', '**/worktrees/**'],
         environment: 'node',
     }
 });
