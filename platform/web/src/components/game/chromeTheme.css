@@ -131,6 +131,25 @@
     justify-content: center;
 }
 
+[data-chrome="treasure-hunt"] .th-cell {
+    container-type: inline-size;
+}
+
+[data-chrome="treasure-hunt"] .th-cell > span {
+    font-size: clamp(0.625rem, 75cqw, 1.5rem);
+}
+
+[data-chrome="treasure-hunt"] .th-label {
+    container-type: inline-size;
+    font-size: 0.625rem;
+}
+
+@media (min-width: 640px) {
+    [data-chrome="treasure-hunt"] .th-label {
+        font-size: 1rem;
+    }
+}
+
 [data-chrome="treasure-hunt"] .th-player-intel {
     width: 100%;
     max-width: 34rem;
@@ -147,6 +166,18 @@
     scrollbar-width: thin;
 }
 
+@media (max-width: 1279px) {
+    [data-chrome="treasure-hunt"] .th-board {
+        width: min(100%, calc(100dvh - 10.5rem));
+    }
+}
+
+@media (min-width: 1280px) {
+    [data-chrome="treasure-hunt"] .th-board {
+        width: min(100%, calc(100dvh - 7rem));
+    }
+}
+
 [data-chrome="treasure-hunt"] .th-intel-list>[data-current-turn="true"] {
     border-color: #8f6b43;
 }
@@ -156,18 +187,23 @@
     box-shadow: 0 0 0 3px rgb(143 107 67 / 0.16), 0 3px 8px rgb(93 64 55 / 0.2);
 }
 
+@media (max-height: 600px) {
+    [data-chrome="treasure-hunt"] .th-cell > span {
+        font-size: clamp(0.1875rem, 75cqw, 1.25rem);
+    }
+
+    [data-chrome="treasure-hunt"] .th-label > span {
+        font-size: clamp(0.1875rem, 75cqw, 1rem);
+        line-height: 1;
+    }
+}
+
 @media (max-width: 1279px) and (max-height: 600px) and (orientation: landscape) {
     [data-layout="board-first"] .gl-game-stage {
         grid-template-areas: "intel" "board" "action";
         grid-template-columns: minmax(0, 1fr);
         grid-template-rows: auto auto auto;
     }
-
-    [data-chrome="treasure-hunt"] .th-board {
-        width: min(100%, calc(100dvh - 5rem));
-        margin-block: 0;
-    }
-
 }
 
 @media (max-width: 639px) {
