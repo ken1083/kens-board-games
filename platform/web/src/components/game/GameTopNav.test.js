@@ -7,6 +7,8 @@ vi.mock('@core/contexts/DialogContext', () => ({
 }));
 vi.mock('../ThemeToggle', () => ({ default: function ThemeToggle() { return null; } }));
 vi.mock('lucide-react', () => ({
+    Check: () => null,
+    Copy: () => null,
     Home: () => null,
     MessageSquare: () => null,
     MoreVertical: () => null,
@@ -16,6 +18,24 @@ vi.mock('lucide-react', () => ({
 }));
 
 import { GameTopNav } from './GameTopNav.jsx';
+
+test('More always offers room copying and only renders a supplied meaningful mode', () => {
+    for (const mode of [undefined, 'TACTICS']) {
+        const tree = GameTopNav({ boardFirst: true, roomId: 'ABCD', gameModeLabel: mode });
+        const menu = findAll(tree, node => node.props?.id === 'game-more-menu')[0];
+        expect(findAll(menu, node => node.type?.name === 'RoomCodeButton')[0].props.roomId).toBe('ABCD');
+        expect(findAll(menu, node => node.type === 'span' && node.props.children === '模式')).toHaveLength(mode ? 1 : 0);
+    }
+});
+
+test('optional game action appears immediately before the mobile hub button', () => {
+    const extra = { type: 'button', props: { 'aria-label': 'dock side' } };
+    const tree = GameTopNav({ boardFirst: true, onOpenHub: vi.fn(), actionsBeforeHub: extra });
+    const buttons = findAll(tree.props.children[0], node => node.type === 'button');
+    expect(buttons[0]).toBe(extra);
+    expect(buttons[1].props.onClick).toBeDefined();
+    expect(buttons[1].props['aria-label']).toBe('打开聊天和规则');
+});
 
 function findAll(element, predicate, found = []) {
     if (element == null || typeof element !== 'object') return found;

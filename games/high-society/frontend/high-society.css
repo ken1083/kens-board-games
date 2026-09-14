@@ -26,7 +26,7 @@
   font-family: 'Jost', 'Segoe UI', sans-serif;
   background: radial-gradient(120% 80% at 50% -10%, #2a2018 0%, var(--ink) 55%, #0d0a07 100%);
   color: var(--cream);
-  min-height: 100%;
+  min-height: 0;
   display: flex;
   flex-direction: column;
   overflow-x: hidden;

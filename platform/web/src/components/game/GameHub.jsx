@@ -62,7 +62,7 @@ export function GameHub({
         <>
             {/* Desktop HUB */}
             <div className={cn(
-                "gl-hub flex-col h-full overflow-hidden min-h-0 bg-white/50 backdrop-blur-md border-l border-[#e3d7c1]/50 z-10 shadow-[-4px_0_24px_rgba(0,0,0,0.03)] transition-all duration-300 ease-in-out",
+                "gl-hub flex-col h-[100dvh] self-start overflow-hidden min-h-0 bg-white/50 backdrop-blur-md border-l border-[#e3d7c1]/50 z-10 shadow-[-4px_0_24px_rgba(0,0,0,0.03)] transition-all duration-300 ease-in-out",
                 desktopVisibility,
                 isCollapsed ? "w-20" : "w-full"
             )}>

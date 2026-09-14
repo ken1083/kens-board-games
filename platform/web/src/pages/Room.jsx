@@ -11,6 +11,7 @@
  */
 
 import { useState, useEffect, useMemo, useRef, useCallback } from 'react';
+import { copyText } from '../lib/copyText';
 import {
     socket,
     setLastRoomContext,
@@ -231,7 +232,7 @@ export default function Room() {
     const handleCopyRoomCode = async () => {
         if (!room?.id) return;
         try {
-            await navigator.clipboard.writeText(room.id);
+            await copyText(room.id);
             setCopied(true);
             setTimeout(() => setCopied(false), 1500);
         } catch {

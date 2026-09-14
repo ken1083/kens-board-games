@@ -20,9 +20,9 @@
     --fs-player-active: #244a3a;
     --fs-player-active-glow: rgb(36 74 58 / 0.2);
     --fs-player-badge: #365947;
-    height: 100dvh;
+    min-height: 100dvh;
     display: flex;
-    overflow: hidden;
+    overflow: visible;
     color: var(--fs-ink);
     background: var(--fs-paper);
     font-family: "Avenir Next", Avenir, "Segoe UI", sans-serif;
@@ -42,9 +42,9 @@
 }
 
 .fs-table {
-    min-height: 0;
+    min-height: auto;
     flex: 1;
-    overflow: auto;
+    overflow: visible;
     background:
         url("./assets/wood-grain-light.svg") center / cover no-repeat,
         #e1c48e;

@@ -444,7 +444,7 @@ export default function Board({ gameDef, initialRoomData, initialGameState, onBa
 
     return (
         <div
-            style={{ height: '100dvh', display: 'flex', overflow: 'hidden' }}
+            style={{ minHeight: '100dvh', display: 'flex' }}
         >
             <GameErrorBanner errorMsg={displayedError} />
 
@@ -466,6 +466,7 @@ export default function Board({ gameDef, initialRoomData, initialGameState, onBa
                 <div
                     ref={canvasRef}
                     style={{
+                        minHeight: 'max(600px, calc(100dvh - 80px))',
                         flex: 1,
                         display: 'grid',
                         gridTemplateRows: '1fr 20%',

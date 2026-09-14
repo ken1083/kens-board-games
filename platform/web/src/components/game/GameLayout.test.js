@@ -20,6 +20,14 @@ const baseProps = {
     rules: {},
 };
 
+test('game page grows with its content instead of trapping navigation outside a stage scroller', () => {
+    const tree = GameLayout({ ...baseProps, boardFirst: true });
+    expect(tree.props.className).toContain('min-h-[100dvh]');
+    expect(tree.props.className.split(/\s+/)).not.toContain('h-[100dvh]');
+    expect(findAll(tree, node => node.props?.className?.includes('gl-game-stage'))[0].props.className)
+        .not.toContain('overflow-y-auto');
+});
+
 function findAll(element, predicate, found = []) {
     if (element == null || typeof element !== 'object') return found;
     if (predicate(element)) found.push(element);

@@ -1,13 +1,43 @@
-import { XCircle, Home, MessageSquare, MoreVertical, RotateCcw, Users } from 'lucide-react';
+import { useEffect, useState } from 'react';
+import { Check, Copy, XCircle, Home, MessageSquare, MoreVertical, RotateCcw, Users } from 'lucide-react';
 import { useDialog } from '@core/contexts/DialogContext';
 import ThemeToggle from '../ThemeToggle';
+import { copyText } from '../../lib/copyText';
 // Per-game chrome theming (data-chrome="<name>"). Co-located with GameTopNav —
 // the one chrome component always present whether a game uses GameLayout or
 // builds its own shell (e.g. No Thanks) — so the [data-chrome] overrides for
 // .gl-bar / .gl-hub / etc. always load wherever the reused chrome appears.
 import './chromeTheme.css';
 
-export function GameTopNav({ gameDef, roomId, isHost, onEndGame, onRestartGame, onBackToLobby, onToggleIntel, gameModeLabel, boardFirst, onOpenHub }) {
+function RoomCodeButton({ roomId }) {
+    const [copied, setCopied] = useState(false);
+    const { showToast } = useDialog();
+    useEffect(() => {
+        if (!copied) return;
+        const timer = setTimeout(() => setCopied(false), 1500);
+        return () => clearTimeout(timer);
+    }, [copied]);
+
+    const copy = async (event) => {
+        try {
+            await copyText(roomId, event.currentTarget.closest('[popover]') || document.body);
+            setCopied(true);
+        } catch {
+            showToast('复制失败，请手动复制', 'error');
+        }
+    };
+
+    return (
+        <button type="button" onClick={copy} title="复制房间号" aria-label={copied ? '房间号已复制' : `复制房间号 ${roomId}`} className="min-h-11 w-full flex items-center gap-2 px-3 py-2 text-sm text-neutral-700 hover:bg-neutral-100 rounded-lg">
+            <span className="w-8 shrink-0 text-left text-xs text-neutral-500">房间</span>
+            <span className="flex-1 min-w-0 whitespace-nowrap text-left font-bold select-text">{roomId}</span>
+            {copied ? <Check size={16} className="shrink-0 text-emerald-600" /> : <Copy size={16} className="shrink-0" />}
+            <span className="sr-only" role="status">{copied ? '已复制' : ''}</span>
+        </button>
+    );
+}
+
+export function GameTopNav({ gameDef, roomId, isHost, onEndGame, onRestartGame, onBackToLobby, onToggleIntel, gameModeLabel, boardFirst, onOpenHub, actionsBeforeHub }) {
     const { confirm } = useDialog();
     const mobileVisibility = boardFirst ? 'xl:hidden' : 'lg:hidden';
     const desktopVisibility = boardFirst ? 'hidden xl:flex' : 'hidden lg:flex';
@@ -34,16 +64,16 @@ export function GameTopNav({ gameDef, roomId, isHost, onEndGame, onRestartGame, 
         <>
             {/* Mobile Top Nav */}
             <div className={`gl-bar ${mobileVisibility} h-16 flex justify-between items-center px-4 shrink-0 border-b border-[#e3d7c1]/50 bg-white/50 backdrop-blur-md z-30 w-full mb-1`}>
-                <div className={boardFirst ? "min-w-0 flex flex-1 items-center gap-2 overflow-hidden" : "flex items-center gap-2 overflow-hidden"}>
+                <div className={boardFirst ? "gl-nav-identity min-w-0 flex flex-1 items-center gap-2 overflow-hidden" : "flex items-center gap-2 overflow-hidden"}>
                     <span className="text-2xl drop-shadow-sm shrink-0">{gameDef?.icon || '🎮'}</span>
-                    <div className="flex flex-col truncate">
+                    <div className="min-w-0 flex flex-col truncate">
                         <h1 className="gl-bar-title text-sm font-black text-[#5D4037] leading-tight truncate">
                             {gameDef?.name_ch || '游戏进行中'}
                         </h1>
                         <div className="gl-bar-sub font-black text-[#8d7c67]/60 tracking-widest uppercase text-[8px] flex items-center gap-1.5 truncate">
-                            <span>{gameDef?.name_en || ''}</span>
-                            {gameModeLabel && <span className="text-amber-600/80"> // {gameModeLabel}</span>}
-                            <span className="opacity-40">// Room {roomId}</span>
+                            <span className="min-w-0 truncate">{gameDef?.name_en || ''}</span>
+                            {gameModeLabel && <span className="gl-nav-meta shrink-0 text-amber-600/80"> // {gameModeLabel}</span>}
+                            <span className="gl-nav-meta shrink-0 opacity-40">// Room {roomId}</span>
                         </div>
                     </div>
                 </div>
@@ -51,6 +81,7 @@ export function GameTopNav({ gameDef, roomId, isHost, onEndGame, onRestartGame, 
                     {gameDef?.supportsTheme && <ThemeToggle className={boardFirst ? "min-h-11 min-w-11 p-2 rounded-xl" : "p-2 rounded-xl"} />}
                     {boardFirst ? (
                         <>
+                            {actionsBeforeHub}
                             {onOpenHub && (
                                 <button
                                     onClick={onOpenHub}
@@ -68,16 +99,19 @@ export function GameTopNav({ gameDef, roomId, isHost, onEndGame, onRestartGame, 
                                 className="min-h-11 min-w-11 list-none p-2 text-neutral-600 bg-neutral-100 hover:bg-neutral-200 rounded-xl transition-colors cursor-pointer flex items-center justify-center"
                                 aria-label="更多操作"
                             >
-                                    <MoreVertical size={18} />
+                                <MoreVertical size={18} />
                             </button>
-                            <div id="game-more-menu" popover="auto" aria-label="更多操作" className="fixed inset-auto right-4 top-[4.5rem] z-[100] m-0 w-[8rem] rounded-xl bg-white p-1 shadow-lg border border-neutral-200">
-                                    {isHost && (
-                                        <>
-                                            <button type="button" popoverTarget="game-more-menu" popoverTargetAction="hide" onClick={handleRestartGame} className="min-h-11 min-w-11 w-full grid grid-cols-[1rem_1fr] items-center gap-2 px-3 py-2 text-left text-sm text-emerald-600 hover:bg-emerald-50 rounded-lg"><RotateCcw size={16} /><span className="justify-self-center text-center">重开一局</span></button>
-                                            <button type="button" popoverTarget="game-more-menu" popoverTargetAction="hide" onClick={handleEndGame} className="min-h-11 min-w-11 w-full grid grid-cols-[1rem_1fr] items-center gap-2 px-3 py-2 text-left text-sm text-red-500 hover:bg-red-50 rounded-lg"><XCircle size={16} /><span className="justify-self-center text-center">终止游戏</span></button>
-                                        </>
-                                    )}
-                                    <button type="button" popoverTarget="game-more-menu" popoverTargetAction="hide" onClick={handleHome} className="min-h-11 min-w-11 w-full grid grid-cols-[1rem_1fr] items-center gap-2 px-3 py-2 text-left text-sm text-[#8d7c67] hover:bg-[#f4ebd8] rounded-lg"><Home size={16} /><span className="justify-self-center text-center">回到大厅</span></button>
+                            <div id="game-more-menu" popover="auto" aria-label="更多操作" className="fixed inset-auto right-4 top-[4.5rem] z-[100] m-0 w-[10rem] max-w-[calc(100vw-2rem)] rounded-xl bg-white p-1 shadow-lg border border-neutral-200">
+                                {gameModeLabel && <div className="flex items-center gap-2 px-3 py-2 text-left text-xs text-neutral-600"><span className="w-8 shrink-0">模式</span><span className="min-w-0 font-bold break-words">{gameModeLabel}</span></div>}
+                                {roomId && <RoomCodeButton roomId={roomId} />}
+                                {(gameModeLabel || roomId) && <hr className="my-1 border-neutral-200" />}
+                                {isHost && (
+                                    <>
+                                        <button type="button" popoverTarget="game-more-menu" popoverTargetAction="hide" onClick={handleRestartGame} className="min-h-11 min-w-11 w-full grid grid-cols-[1rem_1fr] items-center gap-2 px-3 py-2 text-left text-sm text-emerald-600 hover:bg-emerald-50 rounded-lg"><RotateCcw size={16} /><span className="justify-self-center text-center">重开一局</span></button>
+                                        <button type="button" popoverTarget="game-more-menu" popoverTargetAction="hide" onClick={handleEndGame} className="min-h-11 min-w-11 w-full grid grid-cols-[1rem_1fr] items-center gap-2 px-3 py-2 text-left text-sm text-red-500 hover:bg-red-50 rounded-lg"><XCircle size={16} /><span className="justify-self-center text-center">终止游戏</span></button>
+                                    </>
+                                )}
+                                <button type="button" popoverTarget="game-more-menu" popoverTargetAction="hide" onClick={handleHome} className="min-h-11 min-w-11 w-full grid grid-cols-[1rem_1fr] items-center gap-2 px-3 py-2 text-left text-sm text-[#8d7c67] hover:bg-[#f4ebd8] rounded-lg"><Home size={16} /><span className="justify-self-center text-center">回到大厅</span></button>
                             </div>
                         </>
                     ) : (
