@@ -24,6 +24,24 @@ export const presets = {};
 
 export const scenarios = [
     {
+        id: 'redeploy-long-status',
+        label: '重新部署 · 长状态文案',
+        description: '复用密集布局，停在重新部署 Orange 9 的目标选择阶段；检查常驻长提示换行及左右侧栏。静态布局场景，非完整回放。',
+        seats: [{ name: '红方 You' }, { name: '蓝方 Opp' }],
+        seed: {
+            state: (context) => {
+                const state = scenarios.find(scenario => scenario.id === 'dense-battlefield').seed.state(context);
+                const playerId = context.ids[0];
+                state.subPhase = 'RESOLVING_GUILE';
+                state.guileAction = {
+                    type: 'REDEPLOY', step: 'SELECT_DESTINATION',
+                    source: { flagIndex: 3, cardIndex: 0, card: state.flags[3].cards[playerId][0] },
+                };
+                return state;
+            },
+        },
+    },
+    {
         id: 'dense-battlefield',
         label: '综合布局 · Mud / Fog / 满阵型 / 弃牌',
         description: '布局压力测试（静态构造，非完整对局回放）：战场 7 Mud 双方 4 张、Fog、双方已申领旗帜、单方/双方 3 张、18 张弃牌触发独立滚动。',

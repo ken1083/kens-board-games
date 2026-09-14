@@ -5,9 +5,9 @@ import { FLAG_STATUS, GAME_CONFIG } from '@games/battle-line/shared/constants';
 import { Swords, Trash } from 'lucide-react';
 import cardBack from '../assets/CardBack.svg';
 
-function FlagMiniMap({ flags, player1Id, playerId, opponentId, onJump }) {
+function FlagMiniMap({ flags, player1Id, playerId, opponentId, onJump, showOverview, discardCount }) {
     return (
-        <div className="md:hidden w-full px-2 mb-2 z-30">
+        <div id="bl-flag-overview" hidden={!showOverview} className="bl-flag-minimap md:hidden w-full px-2 mb-2 z-30">
             <div className="flex items-stretch justify-between gap-1 px-2 py-2 rounded-xl bg-black/15 border border-[#7b5c3d]/40 shadow-inner">
                 {flags.map((flag, idx) => {
                     const myCount = (flag.cards[playerId] || []).length;
@@ -16,24 +16,40 @@ function FlagMiniMap({ flags, player1Id, playerId, opponentId, onJump }) {
                     const claimColor = !isUnclaimed
                         ? (flag.claimedBy === player1Id ? '#b13a3a' : '#3a5ab1')
                         : '#6b645c';
+                    const environment = flag.environment === 'FOG' ? '迷雾 Fog' : flag.environment === 'MUD' ? '泥泞 Mud' : '';
+                    const label = `旗帜 ${idx + 1}，对方 ${oppCount} 张，我方 ${myCount} 张，${isUnclaimed ? '未占领' : flag.claimedBy === playerId ? '我方已占领' : '对方已占领'}${environment ? `，${environment}` : ''}`;
                     return (
                         <button
                             key={idx}
+                            type="button"
+                            aria-label={label}
+                            title={label}
                             onClick={() => onJump(idx)}
                             className="flex-1 flex flex-col items-center gap-0.5 py-1 rounded-md transition-all active:scale-95 hover:bg-white/5"
                             style={{ minWidth: 0 }}
                         >
-                            <span className="text-[8px] font-bold text-[#d4c4a8]/70 leading-none">{oppCount}</span>
+                            <span className="text-[11px] font-bold text-[#2d1e1a] leading-none">{oppCount}</span>
                             <span
-                                className="w-4 h-4 rounded-sm border border-black/30 flex items-center justify-center text-[8px] font-black title-font text-white/90 shadow-sm"
+                                className="bl-overview-flag w-4 h-4 rounded-sm border border-black/30 flex items-center justify-center text-[8px] font-black title-font text-white shadow-sm"
+                                data-environment={environment ? flag.environment : undefined}
                                 style={{ backgroundColor: claimColor }}
                             >
-                                {idx + 1}
+                                <span className="relative">{idx + 1}</span>
                             </span>
-                            <span className="text-[8px] font-bold text-[#d4c4a8]/70 leading-none">{myCount}</span>
+                            <span className="text-[11px] font-bold text-[#2d1e1a] leading-none">{myCount}</span>
                         </button>
                     );
                 })}
+                <button
+                    type="button"
+                    onClick={() => onJump(flags.length)}
+                    aria-label={`查看弃牌堆，${discardCount}张牌`}
+                    title={`弃牌堆：${discardCount}张`}
+                    className="flex-1 min-w-0 flex flex-col items-center justify-center gap-1 py-1 rounded-md hover:bg-white/5 active:scale-95 text-[#2d1e1a]"
+                >
+                    <Trash size={14} aria-hidden="true" />
+                    <span className="text-[11px] font-bold leading-none">{discardCount}</span>
+                </button>
             </div>
         </div>
     );
@@ -44,7 +60,7 @@ function PlayerBadge({ player, isCurrentTurn, isTacticsMode }) {
     const chances = player.claimChances;
 
     return (
-        <div className="w-full flex items-center justify-center gap-4 py-1 relative overflow-hidden group/badge">
+        <div className="bl-player-badge w-full flex items-center justify-center gap-4 py-1 relative overflow-hidden group/badge">
             {/* Left Expansion Line */}
             <div className="flex-1 h-[1px] relative">
                 <div
@@ -63,7 +79,7 @@ function PlayerBadge({ player, isCurrentTurn, isTacticsMode }) {
 
             {/* Central Badge */}
             <div className={`
-                relative flex items-center gap-3 md:gap-6 px-3 md:px-8
+                bl-badge-content relative flex items-center gap-3 md:gap-6 px-3 md:px-8
                 transition-all duration-700 z-10
                 ${isCurrentTurn ? 'scale-105' : 'scale-100'}
             `}>
@@ -76,17 +92,17 @@ function PlayerBadge({ player, isCurrentTurn, isTacticsMode }) {
                 {/* Player Name */}
                 <div className="flex flex-col items-center">
                     <span
-                        className="text-[14px] font-black tracking-[0.2em] title-font uppercase text-white drop-shadow-[0_2px_4px_rgba(0,0,0,0.5)]"
+                        className="bl-player-name text-[14px] font-black tracking-[0.2em] title-font uppercase text-white drop-shadow-[0_2px_4px_rgba(0,0,0,0.5)]"
                     >
                         {player.name}
                     </span>
                 </div>
 
                 {/* Vertical Divider */}
-                <div className="w-[2px] h-8 bg-gradient-to-b from-transparent via-white/20 to-transparent" />
+                <div className="bl-badge-divider w-[2px] h-8 bg-gradient-to-b from-transparent via-white/20 to-transparent" />
 
                 {/* Claim Chances (Pips) */}
-                <div className="flex items-center gap-2 md:gap-3">
+                <div className="bl-claim-pips flex items-center gap-2 md:gap-3">
                     {Array.from({ length: totalChances }).map((_, i) => (
                         <div key={i} className="relative group/pip">
                             <Swords
@@ -107,11 +123,11 @@ function PlayerBadge({ player, isCurrentTurn, isTacticsMode }) {
                 {isTacticsMode && player.tacticsPlayed !== undefined && (
                     <>
                         {/* Vertical Divider */}
-                        <div className="w-[2px] h-8 bg-gradient-to-b from-transparent via-white/20 to-transparent" />
+                        <div className="bl-badge-divider w-[2px] h-8 bg-gradient-to-b from-transparent via-white/20 to-transparent" />
 
                         <div className="flex flex-col items-center px-2 py-[2px]" style={{ color: player.color }}>
-                            <div className="text-[9px] font-bold uppercase tracking-widest leading-none mb-1 shadow-sm">Tactics</div>
-                            <div className="text-[12px] font-extrabold drop-shadow-[0_0_8px_rgba(98,41,159,0.4)] leading-none">
+                            <div className="bl-tactics-label text-[9px] font-bold uppercase tracking-widest leading-none mb-1 shadow-sm">Tactics</div>
+                            <div className="bl-tactics-count text-[12px] font-extrabold drop-shadow-[0_0_8px_rgba(98,41,159,0.4)] leading-none">
                                 {player.tacticsPlayed}
                             </div>
                         </div>
@@ -139,6 +155,7 @@ function PlayerBadge({ player, isCurrentTurn, isTacticsMode }) {
 }
 
 export function Battlefield({
+    showOverview = true,
     gameState,
     isTacticsMode,
     playerId,
@@ -194,6 +211,8 @@ export function Battlefield({
 
             {/* Mobile-only flag mini-map for whole-line overview + quick jump */}
             <FlagMiniMap
+                discardCount={discardPile.length}
+                showOverview={showOverview}
                 flags={gameState.flags}
                 player1Id={player1Id}
                 playerId={playerId}

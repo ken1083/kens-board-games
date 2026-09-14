@@ -1,4 +1,5 @@
 import React, { useState, useMemo, useEffect } from 'react';
+import { ArrowLeftRight, Search } from 'lucide-react';
 import { useParams } from 'react-router';
 import { socket } from '@services/socket';
 import { CLIENT_EVENTS } from '@shared/events';
@@ -8,6 +9,8 @@ import { GameLayout } from '@/components/game/GameLayout';
 import { ACTION_TYPES, FLAG_STATUS, TROOP_SUITS, TACTICS_TYPES, GAME_CONFIG } from '@games/battle-line/shared/constants';
 import { Battlefield } from './components/Battlefield';
 import { Card } from './components/Card';
+import { HandScroll } from './components/HandScroll';
+import { mainActionEnter } from './mainActionEnter';
 import './battle-line.css';
 import cardBack from './assets/CardBack.svg';
 import tacticsCardBack from './assets/TacticsCardBack.svg';
@@ -39,6 +42,9 @@ export default function BattleLineBoard({ gameDef, initialRoomData, initialGameS
     });
 
     const [selectedCardIdx, setSelectedCardIdx] = useState(null);
+    const mainActionRef = React.useRef(null);
+    const [dockSide, setDockSide] = useState('right');
+    const [showOverview, setShowOverview] = useState(true);
     const [selectedFlagIdx, setSelectedFlagIdx] = useState(null);
     const [isDiscardSelected, setIsDiscardSelected] = useState(false);
     const [claimingFlagIdx, setClaimingFlagIdx] = useState(null);
@@ -353,16 +359,10 @@ export default function BattleLineBoard({ gameDef, initialRoomData, initialGameS
     };
 
     useEffect(() => {
-        const handleKeyDown = (e) => {
-            if (e.key === 'Enter') {
-                if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') return;
-                e.preventDefault();
-                handleMainAction();
-            }
-        };
+        const handleKeyDown = (event) => mainActionEnter(event, mainActionRef.current);
         window.addEventListener('keydown', handleKeyDown);
         return () => window.removeEventListener('keydown', handleKeyDown);
-    }, [handleMainAction]);
+    }, []);
 
     // --- Sorting Logic ---
     const sortedHand = useMemo(() => {
@@ -681,6 +681,31 @@ export default function BattleLineBoard({ gameDef, initialRoomData, initialGameS
                 themeThemeBg="bg-[#a67c52] text-[#2d241e]"
                 theme="battle-line"
                 boardFirst
+                actionDockSide={dockSide}
+                topNavActions={
+                    <>
+                    <button
+                        type="button"
+                        className="bl-overview-toggle min-h-11 min-w-11 p-2 items-center justify-center text-neutral-600 bg-neutral-100 hover:bg-neutral-200 rounded-xl"
+                        aria-label={showOverview ? '隐藏战场总览' : '显示战场总览'}
+                        title={showOverview ? '隐藏战场总览' : '显示战场总览'}
+                        aria-expanded={showOverview}
+                        aria-controls="bl-flag-overview"
+                        onClick={() => setShowOverview(show => !show)}
+                    >
+                        <Search size={18} aria-hidden="true" />
+                    </button>
+                    <button
+                        type="button"
+                        className="bl-dock-side-toggle min-h-11 min-w-11 p-2 items-center justify-center text-neutral-600 bg-neutral-100 hover:bg-neutral-200 rounded-xl"
+                        aria-label={dockSide === 'right' ? '将操作栏移到左侧' : '将操作栏移到右侧'}
+                        title={dockSide === 'right' ? '将操作栏移到左侧' : '将操作栏移到右侧'}
+                        onClick={() => setDockSide(side => side === 'right' ? 'left' : 'right')}
+                    >
+                        <ArrowLeftRight size={18} aria-hidden="true" />
+                    </button>
+                    </>
+                }
                 hideIntel={true}
                 gameModeLabel={isTacticsMode ? "TACTICS" : "CLASSIC"}
 
@@ -707,7 +732,8 @@ export default function BattleLineBoard({ gameDef, initialRoomData, initialGameS
 
                         {/* Main Battlefield Area */}
                         <div className="w-full relative">
-                            <Battlefield
+                        <Battlefield
+                            showOverview={showOverview}
                                 isTacticsMode={isTacticsMode}
                                 gameState={gameState}
                                 playerId={playerId}
@@ -752,7 +778,7 @@ export default function BattleLineBoard({ gameDef, initialRoomData, initialGameS
                                         </div>
                                     </div>
                                     <div className="wine-text text-[10px] md:text-[15px] title-font uppercase tracking-[0.15em] md:tracking-[0.2em] font-bold">
-                                        {gameState.deck !== undefined ? gameState.deck.length : (gameState.troopDeck?.length || 0)} LEFT
+                                        {gameState.deck !== undefined ? gameState.deck.length : (gameState.troopDeck?.length || 0)}<span className="bl-deck-count-suffix"> LEFT</span>
                                     </div>
                                 </div>
                                 {isTacticsMode && (
@@ -772,7 +798,7 @@ export default function BattleLineBoard({ gameDef, initialRoomData, initialGameS
                                             </div>
                                         </div>
                                         <div className="text-[#a080b0] text-[10px] md:text-[15px] title-font uppercase tracking-[0.15em] md:tracking-[0.2em] font-bold drop-shadow-md">
-                                            {gameState.tacticsDeck ? gameState.tacticsDeck.length : 10} LEFT
+                                            {gameState.tacticsDeck ? gameState.tacticsDeck.length : 10}<span className="bl-deck-count-suffix"> LEFT</span>
                                         </div>
                                     </div>
                                 )}
@@ -784,7 +810,7 @@ export default function BattleLineBoard({ gameDef, initialRoomData, initialGameS
                             style={{ '--hand-slot-count': Math.max(7, sortedHand.length) }}
                             className={`flex items-center justify-start md:justify-center gap-2 md:gap-5 hand-slot-inner px-3 md:px-8 py-3 md:py-6 rounded-[24px] md:rounded-[32px] w-full md:w-auto md:shrink-0 order-1 md:order-none overflow-x-auto md:overflow-visible snap-x snap-mandatory md:snap-none transition-all duration-700 ${isMyTurn ? 'is-active-turn' : 'opacity-80'}`}
                         >
-                            <div className="hand-slot-scroll">
+                            <HandScroll>
                                 {sortedHand.map((card) => {
                                     const isScoutReturning = scoutAction?.step === 'RETURNING_FIRST' || scoutAction?.step === 'RETURNING_SECOND';
                                     const isCardSelected = isScoutReturning
@@ -801,13 +827,14 @@ export default function BattleLineBoard({ gameDef, initialRoomData, initialGameS
                                         </div>
                                     );
                                 })}
-                            </div>
+                            </HandScroll>
                         </div>
 
                         {/* Action Area (Right on desktop, second row on mobile) */}
                         <div className="md:flex-1 flex justify-end order-3 md:order-none w-full md:w-auto">
                             <div className="flex flex-col items-center gap-2 md:gap-3 transition-all duration-700 w-full md:w-48">
                                 <button
+                                    ref={mainActionRef}
                                     disabled={!isMyTurn ||
                                         (gameState.subPhase === 'PLAYING' && (selectedCardIdx === null || (selectedFlagIdx === null && !isDiscardSelected && !isGuileSelected))) ||
                                         (scoutAction?.step === 'DRAWING' &&
@@ -857,7 +884,7 @@ export default function BattleLineBoard({ gameDef, initialRoomData, initialGameS
                                                                                             : '确认摆放'}
                                 </button>
 
-                                <div className="text-[12px] font-bold uppercase tracking-[0.12em] wine-text title-font min-h-[3em] text-center leading-relaxed max-w-[280px]">
+                                <div className="bl-action-guidance text-[12px] font-bold uppercase tracking-[0.12em] wine-text title-font min-h-[3em] text-center leading-relaxed max-w-[280px]">
                                     {getStatusText().split('\n').map((line, index) => (
                                         <div key={index}>{line}</div>
                                     ))}
