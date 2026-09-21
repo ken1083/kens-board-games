@@ -137,65 +137,17 @@ function DevScene({ type, theme: t }) {
         case DEV_CARDS.ROAD_BUILDING:
             return (
                 <g>
-                    {/* distant hills / build site */}
-                    <path
-                        d="M 3 34 Q 12 27 21 33 Q 30 23 39 31 Q 48 26 57 33 L 57 62 L 3 62 Z"
-                        fill={t.deep} opacity="0.24"
-                    />
-                    <path
-                        d="M 3 42 Q 13 36 23 41 Q 34 34 44 40 Q 51 36 57 40 L 57 62 L 3 62 Z"
-                        fill={t.deep} opacity="0.34"
-                    />
-
-                    {/* pale route under construction — narrows toward the horizon */}
-                    <path
-                        d="M 27 31 C 24 37 20 41 18 46 C 16 51 19 55 25 62
-                           L 43 62 C 34 54 31 50 33 46 C 35 41 39 37 40 31 Z"
-                        fill="#fbf6e9" opacity="0.72"
-                    />
-                    <path
-                        d="M 29 32 C 27 37 23 42 22 46 C 21 50 24 54 30 60"
-                        fill="none" stroke={t.ink} strokeWidth="0.8"
-                        strokeDasharray="2.2 2.2" opacity="0.5"
-                    />
-
-                    {/* road piece 1 — foreground */}
-                    <g transform="rotate(-8 30 53)">
-                        <rect x="17" y="49" width="26" height="8" rx="2.2"
-                            fill={t.accent} stroke={t.ink} strokeWidth="1.1" />
-                        <line x1="20" y1="51.4" x2="40" y2="51.4"
-                            stroke="#fbf6e9" strokeWidth="0.65" opacity="0.55" />
-                        <line x1="20" y1="55" x2="40" y2="55"
-                            stroke={t.deep} strokeWidth="0.6" opacity="0.55" />
-                        <circle cx="21" cy="53" r="0.8" fill={t.ink} opacity="0.7" />
-                        <circle cx="39" cy="53" r="0.8" fill={t.ink} opacity="0.7" />
+                    {/* ground strip */}
+                    <rect x="3" y="48" width="54" height="14" fill={t.deep} opacity="0.4" />
+                    {/* two roads forming a path */}
+                    <g stroke={t.ink} strokeWidth="1">
+                        <rect x="14" y="42" width="20" height="7" rx="2" fill={t.accent} transform="rotate(-18 24 45.5)" />
+                        <rect x="30" y="40" width="20" height="7" rx="2" fill={t.accent} transform="rotate(16 40 43.5)" />
                     </g>
-
-                    {/* road piece 2 — ahead on the route */}
-                    <g transform="rotate(15 35 41)">
-                        <rect x="25" y="37.5" width="20" height="6.5" rx="1.8"
-                            fill={t.accent} stroke={t.ink} strokeWidth="1" />
-                        <line x1="28" y1="39.4" x2="42" y2="39.4"
-                            stroke="#fbf6e9" strokeWidth="0.55" opacity="0.5" />
-                        <circle cx="29" cy="41" r="0.65" fill={t.ink} opacity="0.65" />
-                        <circle cx="41" cy="41" r="0.65" fill={t.ink} opacity="0.65" />
-                    </g>
-
-                    {/* construction sign: the card grants two roads */}
-                    <g>
-                        <path d="M 13 24 L 19 18 L 25 24 L 19 30 Z"
-                            fill={t.accent} stroke={t.ink} strokeWidth="1" />
-                        <text x="19" y="26.4" textAnchor="middle"
-                            fontSize="7" fontWeight="900" fill="#fbf6e9"
-                            fontFamily='"Helvetica Neue", Helvetica, Arial, sans-serif'>2</text>
-                        <line x1="19" y1="30" x2="19" y2="36"
-                            stroke={t.ink} strokeWidth="1.2" strokeLinecap="round" />
-                    </g>
-
-                    {/* small build sparkle */}
-                    <g stroke="#fbf6e9" strokeWidth="1.25" strokeLinecap="round" opacity="0.85">
-                        <line x1="45" y1="20" x2="45" y2="26" />
-                        <line x1="42" y1="23" x2="48" y2="23" />
+                    {/* plus / build sparkle */}
+                    <g stroke="#fbf6e9" strokeWidth="1.6" strokeLinecap="round" opacity="0.9">
+                        <line x1="44" y1="22" x2="44" y2="30" />
+                        <line x1="40" y1="26" x2="48" y2="26" />
                     </g>
                 </g>
             );
