@@ -1,106 +1,65 @@
-# OnlineGames 🎮
+# OnlineGames
 
-极简、高可扩展的**实时多人在线棋牌游戏平台** - 为朋友间娱乐而生。
+面向朋友聚会的实时多人桌游平台。React 客户端与 Express / Socket.IO 服务端使用 npm workspaces 管理，由服务端裁决游戏规则与隐藏信息。
 
-## 项目初衷
+## 文档
 
-- **快速部署**：一键启动，朋友圈分享链接
-- **无缝扩展**：新游戏接入只需新增目录，无需改核心代码
-- **实时交互**：WebSocket 双向通信，毫秒级延迟
+- [文档导航](docs/README.md)：开发、设计、测试、部署与历史资料。
+- [游戏开发指南](docs/game-development.md)：新增或维护游戏的完整接入与交付要求。
+- [UI/UX 规范](docs/ui-ux.md)：响应式布局、共享导航、交互与验收标准。
+- [代理工作规则](AGENTS.md)：代码修改与验证必须遵守的约束。
 
----
+## 快速开始
 
-## 项目结构
-
-```text
-OnlineGames/
-├── README.md
-├── games/                     #游戏独立目录
-│   ├── treasure-hunt/         
-│   └── [otherGames]/            
-├── shared/                    #前后端共享代码
-└── platform/                  #平台基础服务
-    ├── server/                
-    └── web/                   
-```
-
----
-
-## 当前游戏
-
-| 游戏 | 路径 | 状态 | 玩家数 | 说明 |
-|------|------|------|--------|------|
-| 寻宝之战 | `games/treasure-hunt/` | ✓ 可玩 | 2-3人 | 回合制棋盘策略 |
-| 地毯商人 | `games/marrakech/` | ✓ 可玩 | 2-4人 | 回合制棋盘策略 |
-| 战线 | `games/battle-line/` | ✓ 可玩 | 2人 | 回合制卡牌策略 |
-| 卡坦岛 | `games/catan/` | 🚧 开发中 | 2-4人 | 资源管理与建设策略 |
-
----
-
-## 快速启动
-
-本项目使用 NPM Workspaces 统一管理前后端依赖。
-
-### 环境要求
-- Node.js 18+
-
-### 安装与运行
+需要 **Node.js 22.22.0 或更高的 22.x**（`>=22.22.0 <23`）及 npm。所有命令在仓库根目录运行。
 
 ```bash
-# 1. 在项目根目录安装所有依赖
 npm install
-
-# 2. 一键启动前后端本地开发服务器
 npm run dev
-
-# （可选）若需在局域网内游玩，可使用此命令运行：
-npm run dev:lan
-
-# （可选）运行后端测试
-npm test
-npm run test:watch    # 监视模式
 ```
 
-前端应用默认运行在 `http://localhost:5173`，后端 WebSocket 服务器运行在 `http://localhost:3000`。
+前端默认 `http://localhost:5173`，后端默认 `http://localhost:3000`。Vite 将 `/api` 与 `/socket.io` 代理到后端；应用启动需要 `/api/session`，包括开发场景页面。
 
----
+| 用途 | 命令 |
+| --- | --- |
+| 局域网开发、手机实机检查 | `npm run dev:lan` |
+| 全量测试 / 监听测试 | `npm test` / `npm run test:watch` |
+| 前端 lint（零警告要求） | `npm run lint --workspace platform/web` |
+| 生产构建 | `npm run build` |
+| 启动已构建应用 | `npm start` |
 
-## 架构设计
+通过 `/dev` 打开可复现的游戏局面，详见 [Dev Scenarios](DEV_SCENARIOS.md)。已有开发服务器时先复用，不要重复启动。
 
-系统设计为**插拔式游戏框架**，分为“基础平台层”与“独立游戏模块”：
+## 已注册游戏
 
-- **基础平台层 (`platform/`)**：处理统一的功能如大厅、房间匹配、WebSocket生命周期管理，不涉及具体游戏规则。
-- **游戏模块层 (`games/`)**：每个游戏自成一派。服务端基于房间动态挂载游戏引擎，客户端通过路由懒加载游戏 UI 组件。通过修改 `shared/game-registry.js` 注册新游戏即可实现无缝前后端接入。
+以下为当前启用的游戏，人数取自各自 `gameSpec.json`，不代表所有布局均已完成响应式验收。
 
----
+| 游戏 | 注册 ID | 配置人数 | 模块 |
+| --- | --- | --- | --- |
+| 寻宝之战 · Treasure Hunt | `treasure_hunt` | 2–3 | [treasure-hunt](games/treasure-hunt/) |
+| 地毯商人 · Marrakech | `marrakech` | 2–4 | [marrakech](games/marrakech/) |
+| 战线 · Battle Line | `battle_line` | 2 | [battle-line](games/battle-line/) |
+| 卡坦岛 · Catan | `catan` | 2–4 | [catan](games/catan/) |
+| 不了，谢谢！ · No Thanks! | `no-thanks` | 3–7 | [no-thanks](games/no-thanks/) |
+| 上流社会 · High Society | `high-society` | 3–5 | [high-society](games/high-society/) |
+| 地产达人 · For Sale | `for-sale` | 3–6 | [for-sale](games/for-sale/) |
 
-## 添加新游戏
+配置人数不等于实体桌游规则说明。未注册的游戏目录和构想不属于已发布游戏列表。
 
-如需开发自己的游戏并接入平台，请查阅完整指南：[ADD_NEW_GAME.md](./ADD_NEW_GAME.md)。
+## 代码结构
 
----
+| 目录 | 职责 |
+| --- | --- |
+| `platform/web` | Vite / React 客户端、路由、房间与共享游戏 UI |
+| `platform/server` | Express / Socket.IO、会话、房间、调度与持久化 |
+| `games/<game-id>` | 游戏引擎、规则、前端与开发场景 |
+| `shared` | 注册表、事件、验证与跨端契约 |
+| `docs` | 开发与设计规范、专题说明和历史方案 |
 
-## 开发工具
+游戏在 [注册表](shared/game-registry.js) 中声明一次；前端按需加载组件，后端启动时加载所有启用引擎。新增游戏使用小写 kebab-case ID，并与目录名一致；两个历史下划线 ID 不再扩展。
 
-### Dev Scenarios（开发场景）
+## 部署与质量门禁
 
-在开发模式下，可以在大厅直接打开任意游戏的指定局面，面向浏览器 agent 验证（确定性、可用 URL 直达），也方便人工查看：
+[Render 部署指南](DEPLOY_RENDER.md) 说明单服务、同源部署；[render.yaml](render.yaml) 是配置源。当前部署关闭房间快照，不保证重启或重新部署后保留房间。
 
-1. 在游戏的 `frontend/devScenarios.js` 中定义场景（`scenarios` + 机器人 `presets`）
-2. 大厅的 `DevPanel` 直达 `/dev` workbench；可按游戏/能力筛选，并用中英文游戏名搜索。每个场景按配置提供最多三种模式：
-   - **view**：显示 replay 最终局面，查布局/排版（无服务器）
-   - **animate**：播放状态序列，看动画（掷骰、FlyingCards 等）；`window.__dev` 可逐帧步进
-   - **live**：真实引擎 + 脚本机器人跑后端
-3. 任意座位视角通过 `?seat=` 切换；URL 形如 `/dev/:gameId/:scenarioId?mode=view|animate|live`
-
-详见 [DEV_SCENARIOS.md](./DEV_SCENARIOS.md)。
-
----
-
-## 基础约定
-
-1. **统一的源**：前后端复用的事件与常量应放置于 `shared/` 目录下。
-2. **命名规范**：
-   - 游戏ID、Socket 事件等常量统一使用 `UPPER_SNAKE_CASE`。
-   - React 组件采用 `PascalCase` 规范。
-3. **隐藏信息过滤**：服务端在广播游戏状态前必须通过 `GameDispatcher.getStateForPlayer()` 过滤，避免向客户端泄露对手的隐藏信息。
+本地 pre-push hook 运行测试；[CI](.github/workflows/test.yml) 运行测试、lint、构建及生产依赖审计。完整要求见 [游戏开发指南](docs/game-development.md#交付清单)。

@@ -11,6 +11,17 @@ describe('RoomManager.updateSettings · catan variant schema', () => {
         rm.createRoom('host', 'sock', 'Host', 'catan', 'ROOM');
     });
 
+    it('enforces the registered Catan capacity range of two to four seats', () => {
+        expect(rm.updateSettings('catan', 'ROOM', 'host', { maxPlayers: 1 })).toBe(false);
+        expect(rm.rooms.get('catan:ROOM').settings.maxPlayers).toBe(4);
+        for (const maxPlayers of [2, 3, 4]) {
+            expect(rm.updateSettings('catan', 'ROOM', 'host', { maxPlayers })).toBe(true);
+            expect(rm.rooms.get('catan:ROOM').settings.maxPlayers).toBe(maxPlayers);
+        }
+        expect(rm.updateSettings('catan', 'ROOM', 'host', { maxPlayers: 5 })).toBe(false);
+        expect(rm.rooms.get('catan:ROOM').settings.maxPlayers).toBe(4);
+    });
+
     it('accepts a valid friendlyRobber toggle and merges it', () => {
         const ok = rm.updateSettings('catan', 'ROOM', 'host', { catan: { friendlyRobber: false } });
         expect(ok).toBe(true);

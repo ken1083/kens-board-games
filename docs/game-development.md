@@ -1,0 +1,151 @@
+# 游戏开发指南
+
+[文档导航](README.md) · [UI/UX 规范](ui-ux.md) · [代理工作规则](../AGENTS.md)
+
+适用于新增游戏与维护现有游戏。接口依据 2026-09-14 的代码核对；“必须”是交付要求，不代表平台已经自动检查每一项。
+
+## 架构与职责
+
+| 层 | 负责 | 不负责 |
+| --- | --- | --- |
+| `platform/web` | 会话启动、路由、房间、共享导航、聊天、规则与开发场景宿主 | 裁决某个游戏的合法动作 |
+| `platform/server` | 身份、权限、房间生命周期、Socket 处理、引擎调度、广播和快照 | 在处理器里堆积游戏专属规则 |
+| `games/<id>/backend` | 初始化、阶段/回合、合法动作、结算、胜负与玩家视角投影 | 自建 Socket 连接或持有跨房间的可变状态 |
+| `games/<id>/frontend` | 棋盘、选择、操作提示、动画和布局 | 决定权威分数、抽牌结果或对手隐藏信息 |
+| `shared` / 游戏的 `shared` | 注册、事件、验证、模式定义与可共享的规则/常量 | 浏览器专属对象或服务端秘密 |
+
+典型动作链路：组件 → `CLIENT_EVENTS.GAME_ACTION` → 已认证会话 → `gameHandlers` → `GameDispatcher` → 游戏引擎 → 玩家视角广播 → `useGameState`。
+
+例如选择卡牌只是本地 UI 状态；提交卡牌后，由引擎验证归属、阶段与目标，再更新房间状态。不能让客户端提交一份新 `gameState` 来替换服务器状态。
+
+## 1. 先明确规则与范围
+
+- 写清支持人数、模式、初始资源、阶段、合法动作、平局与终局；区分实体规则、项目变体与未实现想法。
+- 列出每个阶段的公开/私有信息、当前操作者、观战者可见内容，以及断线/重连后的行为。
+- 新游戏先考虑手机竖屏、矮横屏、平板和桌面；旧游戏优化先审查现有组件与已验收布局，不改变主题或规则。
+- 对照一个最相近的现有游戏，不整份复制其专属状态、断点或过时的 UI 分支。
+
+## 2. 模块与注册
+
+```text
+games/my-game/
+  gameSpec.json
+  README.md
+  shared/rules.js
+  shared/constants.js       # 有共享动作/常量时添加
+  backend/engine.js
+  backend/engine.test.js
+  frontend/index.js
+  frontend/Board.jsx
+  frontend/devScenarios.js
+```
+
+按实际复杂度拆分组件与引擎，不预建空目录或抽象。新 ID 使用小写 kebab-case，且与目录名一致。`treasure_hunt`、`battle_line` 是既有例外，不得增加豁免。
+
+`gameSpec.json` 至少准确描述 ID、中英文名、图标、简介及 `gamePlay` 的人数、`gameModes`、`defaultMode`；模式名称必须与引擎及房间设置一致。可参考 [For Sale 元数据](../games/for-sale/gameSpec.json)。只有实际支持主题切换时才声明 `supportsTheme`。
+
+在 [shared/game-registry.js](../shared/game-registry.js) 添加元数据与规则导入，并在数组中注册：
+
+```js
+import myGameSpec from '../games/my-game/gameSpec.json' with { type: 'json' };
+import { rules as myGameRules } from '../games/my-game/shared/rules.js';
+
+// GAME_REGISTRY 中的一项；路径相对于 shared/。
+{
+    ...myGameSpec,
+    enabled: true,
+    backend: { enginePath: '../games/my-game/backend/engine.js' },
+    frontend: { componentPath: () => import('../games/my-game/frontend/index.js') },
+    rules: myGameRules,
+}
+```
+
+前端通过 `React.lazy` 按需加载；后端 `GameDispatcher.initialize()` 在启动时加载所有启用引擎。房间选项优先使用既有声明式 `variants` 契约，参考 [No Thanks variants](../games/no-thanks/shared/variants.js)，不要为普通选项新增平台分支。
+
+## 3. 引擎契约
+
+默认导出引擎对象或实例。它由多间房共享，因此可变游戏数据必须留在传入的 `gameState`，不能保存在单例实例字段中。
+
+| 方法 | 输入与结果 | 要求 |
+| --- | --- | --- |
+| `initializeGame(players, roomData)` | 入座玩家与房间设置 → 完整初始状态 | 使用稳定 `playerId`；验证/遵守实际模式和人数 |
+| `processAction(gameState, playerId, action)` | `{ type, payload }` → `{ success: true }` 或 `{ error: '原因' }` | 当前契约直接修改传入状态；必须先验证再修改 |
+| `getStateForPlayer(gameState, viewerPlayerId)` | 完整状态 → 可发送的玩家视图 | 新游戏必须实现；未知身份/观战者不能看到私有信息 |
+| `refreshTurnDeadline(gameState)` / `processTimeout(gameState, opts)` | 可选回合时限钩子 | 仅在规则需要超时时实现，复用平台计时器 |
+
+实际签名见 [GameDispatcher](../platform/server/src/core/GameDispatcher.js)。可复现场景需要随机性时，沿用引擎的可选 `{ rng = Math.random }` 参数与 [shared/rng.js](../shared/rng.js)，不要把随机源散落到其他路径。
+
+验证至少包括：payload 类型/边界、玩家是否参与、是否轮到此人、当前阶段、资源/卡牌所有权、重复提交、目标是否合法、游戏是否结束。失败不应留下部分状态修改。
+
+例如索引型动作应拒绝 `{ handIndex: -1 }`、小数、越界值和不属于当前玩家的操作；合法的 `{ handIndex: 0 }` 也只有在当前阶段允许时才能执行。前端禁用按钮不能替代这些检查。
+
+### 隐藏信息与安全
+
+- 所有房间/游戏出站状态经过 `getStateForPlayer` 或 `viewRoomForPlayer`，包括开始、重启、重连、观战与开发场景。
+- 返回投影不能修改权威状态。手牌数量可公开，不等于牌面可公开；牌库顺序、秘密出价、目标等按规则过滤。
+- 当前 dispatcher 在缺少投影方法时仍返回原始状态，这是[已记录的安全后续工作](../PROBLEMS.md#sec-01--隐藏状态投影默认拒绝)，不是新增游戏可以依赖的行为。
+- Socket 应用事件使用 [shared/events.js](../shared/events.js) 的常量。游戏动作类型放在游戏自己的共享常量中；不要把两者混为一谈。
+- 平台处理器通过 `safeOn` / `onWithSession` 注册。身份从已认证会话取，不从动作 payload 的 `playerId` 取。
+- `socketId` 只是当前连接。新增会话删除路径必须检查 `session.socketId === socket.id`，防止旧连接清掉新会话。
+- 复用当前来源校验、限流、会话与日志机制；日志不写完整私有状态、令牌或秘密。
+
+### 持久化
+
+[RoomPersistence](../platform/server/src/core/RoomPersistence.js) 已支持 JSON 快照。`emitPerPlayer` 触发保存；未经过广播的状态变更须通过 `notifyRoomsMutated()` 通知。引擎不要自行写磁盘。
+
+未设置 `ROOM_SNAPSHOT_PATH` 时，非测试环境默认写 `platform/server/data/rooms.snapshot.json`；显式空值关闭快照，当前 Render 部署如此。兼容性变更需检查快照版本与恢复语义，不承诺原子快照等于持久存储或不会丢失最近的防抖更新。
+
+## 4. 前端接入
+
+`frontend/index.js` 默认导出根组件，例如 `export { default } from './Board.jsx';`。
+
+[GameMount](../platform/web/src/components/GameMount.jsx) / [Game 页面](../platform/web/src/pages/Game.jsx) 提供 `gameDef`、`initialRoomData`、`initialGameState`、`onBackToLobby`、`onBackToRoom`，并可传递预览属性。不会自动提供持续更新的 `gameState`、`sendAction` 或当前玩家身份。
+
+组件使用 `useParams`（来自 `react-router`）、`useIdentity`、`useGameState` 和共享 socket：
+
+```jsx
+import { useParams } from 'react-router';
+import { useIdentity } from '@hooks/useIdentity';
+import { useGameState } from '@hooks/useGameState';
+import { socket } from '@services/socket';
+import { CLIENT_EVENTS } from '@shared/events';
+
+// 在游戏根组件中：
+const { roomId } = useParams();
+const currentPlayerId = useIdentity();
+const { gameState, errorMsg } = useGameState({
+    roomId, gameId: gameDef.id, initialGameState, onBackToLobby, onBackToRoom,
+});
+const sendAction = (type, payload = {}) => {
+    socket.emit(CLIENT_EVENTS.GAME_ACTION, { type, payload });
+};
+```
+
+这是接线片段，不是完整可运行的游戏。读取 [useGameState](../platform/web/src/hooks/useGameState.js) 的实际返回值来接入聊天、错误与房间操作；不要另造一套重复订阅。自建监听必须用同一个命名回调卸载，不调用不带回调的 `socket.off(event)`。
+
+优先组合 `GameLayout`、`GameTopNav`、`GameHub`、共享 dialog 与主题样式。自定义 shell 仍遵守同样的导航、滚动和权限契约。不要把历史三栏或 player ring 当成每款游戏必需的结构。
+
+UI 具体要求见 [UI/UX 规范](ui-ux.md)。完整跨游戏快捷键仍待设计；不要复制全局 Enter 监听当作通用功能。
+
+## 5. 场景与测试
+
+至少提供 opening、主要阶段、终局和本次功能的边界场景。多个边界可以共用一个局面，例如 Battle Line 的 `dense-battlefield` 同时覆盖 Mud、Fog、满阵型、已占旗和弃牌堆溢出。
+
+优先使用真实动作 replay；不自然可达的展示局面才用 state factory，并标明用途。将引擎与场景显式加入 `devScenarios.drift.test.mjs`。完整格式、模式、URL 与浏览器步骤只在 [Dev Scenarios](../DEV_SCENARIOS.md) 维护。
+
+测试必须覆盖合法/非法动作、阶段推进、胜负/平局、随机确定性及玩家/对手/观战投影；平台路径有改动时补权限、重连、旧连接与持久化回归。场景可渲染不等于整局规则正确，也不替代实时联机检查。
+
+## 交付清单
+
+- [ ] 元数据、注册路径、规则与模式一致；必要的平台变更有明确理由。
+- [ ] 引擎验证、玩家投影与测试完成；日志/广播没有泄漏隐藏信息。
+- [ ] 前端选择、payload、按钮限制与后端规则一致。
+- [ ] 完成 [UI/UX 验收](ui-ux.md#8-设计与验收流程)，记录实际视口、尺寸和已知限制。
+- [ ] Dev scenario 覆盖新状态且加入 drift 测试；缺失的浏览器/实机验证明确记录。
+- [ ] `npm test` 通过；前端改动另需零警告 lint、构建和实际浏览器验证。
+- [ ] 对联网流程，检查建房、入座、开始、操作、重连与回房间；勿用静态场景代替。
+- [ ] 更新游戏 README；布局较复杂时维护游戏自己的 `RESPONSIVE_UI.md`。
+- [ ] 清理本次临时 mockup 和截图，保留生产素材、规则原件和用户未授权删除的文件。
+- [ ] 更新共享契约的唯一所属文档；待做项注明状态，不在多个文档复制完整说明。
+
+CI 当前还运行 `npm audit --omit=dev`；这仅覆盖生产依赖。提交/推送前检查差异和验证结果，不以历史绿色结果代替本次验证。

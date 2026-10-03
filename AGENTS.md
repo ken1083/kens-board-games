@@ -1,6 +1,29 @@
 # Ken's Board Game Repository Guide
 
+Read [docs/README.md](docs/README.md) for documentation navigation,
+[docs/game-development.md](docs/game-development.md) for game integration, and
+[docs/ui-ux.md](docs/ui-ux.md) for shared design requirements. Keep detailed
+guides there; this file owns mandatory agent guardrails.
+
+## Workflow And Skills
+
+- Read the affected flow before choosing tools. Apply skills whose scope fits the
+  task; keep plans and audits proportional to the change. An existing design or
+  agreed plan is input, not a reason to restart discovery.
+- One agent may implement a task end to end. Use subagents only when the user or
+  an applicable skill requests delegation. Assign explicit scope, file ownership
+  and acceptance checks; the coordinating agent integrates and verifies the result.
+  Example: an implementer changes the draw validator while a reviewer checks the
+  frontend payload and hidden-state projection without editing those files.
+- Use the current tool schema and official documentation for Codex configuration;
+  plugin examples may target another version or harness. Do not add an MCP,
+  dependency or agent role without a concrete use in the current task.
+- See [docs/agent-workflow.md](docs/agent-workflow.md) for configuration ownership,
+  task examples, tool selection and maintenance.
+
 ## Commands
+
+Use Node.js `>=22.22.0 <23`. Run commands from the repository root.
 
 - Install: `npm install`
 - Production build: `npm run build`
@@ -15,12 +38,16 @@
 This is an npm-workspaces monolith. `platform/web` is the Vite/React client,
 `platform/server` is Express + Socket.IO, `games/*` contains self-contained
 game engines and UIs, and `shared/*` contains cross-client/server contracts.
-Games register once in `shared/game-registry.js` and load lazily.
+Games register once in `shared/game-registry.js`. The frontend loads components
+lazily; the backend loads enabled engines during startup. New game IDs use
+lowercase kebab-case and match their directory names; do not extend legacy exemptions.
 
 The server is authoritative. Never trust client actions or send authoritative
 state directly. All outbound game state must pass through
 `GameDispatcher.getStateForPlayer()` or `viewRoomForPlayer()` so opponents'
 hidden information stays redacted.
+Every new engine must implement and test `getStateForPlayer`, including spectator
+views. The dispatcher's legacy raw-state fallback is not a safe default.
 
 ## Socket Rules
 
@@ -52,14 +79,20 @@ hidden information stays redacted.
 - Preserve UTF-8. Use `apply_patch`; do not rewrite source through PowerShell
   pipelines.
 - Do not revert unrelated dirty-worktree changes.
+- Update the owning document when a contract, command, layout or workflow changes.
+  Distinguish implemented behavior, requirements and deferred work. Historical
+  plans are context, not proof that a feature is implemented or still missing.
 
 ## UI/UX Skill Workflow
 
-- For frontend/UI/design work, use the project-local `board-game-uiux/SKILL.md`
+- For frontend/UI/design work, use the project-local
+  `.agents/skills/board-game-uiux/SKILL.md`
   workflow. It coordinates the current combination: `redesign-existing-projects` for auditing
   existing UI, `ui-ux-pro-max` for design-system and UX decisions, and
   `game-ui-frontend` for browser-game surfaces, playfield protection, game
   state, and responsive layout.
+  Select the relevant skills using its routing table; small fixes preserve the
+  current design system and do not require a full redesign workflow.
 - Use `design-taste-frontend` only for visual direction on the lobby, game
   selection, GameMenu, or other marketing-like entry surfaces; do not apply its
   landing-page patterns blindly to gameplay.
@@ -73,5 +106,5 @@ hidden information stays redacted.
 ## Deployment
 
 Production is one Render Web Service serving the Vite build and Socket.IO from
-the same origin. `render.yaml` is the deployment source of truth. Free-tier
-sleep/restart may discard all rooms.
+the same origin. `render.yaml` is the deployment source of truth. It currently
+disables room snapshots; do not promise room survival across sleep, restart or redeploy.
