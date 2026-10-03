@@ -73,9 +73,9 @@ test('default mobile Hub remains the existing full-screen modal', () => {
 });
 
 test.each([
-    ['board-first', true, undefined],
-    ['default', false, undefined],
-])('%s mobile Hub has labelled dialog semantics with the correct modality', (_name, boardFirst, ariaModal) => {
+    ['board-first', true],
+    ['default', false],
+])('%s mobile Hub has labelled modal-dialog semantics', (_name, boardFirst) => {
     const tree = GameHub({
         chatLog: [],
         rules: {},
@@ -87,7 +87,7 @@ test.each([
 
     expect(modal.props.role).toBe('dialog');
     expect(modal.props['aria-label']).toBe('聊天和规则');
-    expect(modal.props['aria-modal']).toBe(ariaModal);
+    expect(modal.props['aria-modal']).toBe('true');
     expect(modal.props.tabIndex).toBe(-1);
 });
 
@@ -141,6 +141,102 @@ test('closing the mobile Hub returns focus to its still-connected trigger', () =
     cleanup();
 
     expect(trigger.focus).toHaveBeenCalledOnce();
+});
+
+test('mobile Hub traps focus and makes the surrounding game inert while open', () => {
+    const trigger = { focus: vi.fn(), isConnected: true };
+    const first = { focus: vi.fn() };
+    const last = { focus: vi.fn() };
+    const stage = { inert: false };
+    const desktopHub = { inert: false };
+    const shell = { children: [] };
+    const wrapper = { children: [], parentElement: shell };
+    let keydownHandler;
+    const documentStub = {
+        activeElement: trigger,
+        addEventListener: vi.fn((event, handler) => {
+            if (event === 'keydown') keydownHandler = handler;
+        }),
+        removeEventListener: vi.fn(),
+    };
+    vi.stubGlobal('document', documentStub);
+    const tree = GameHub({
+        chatLog: [],
+        rules: {},
+        isMobileModalOpen: true,
+        setMobileModalOpen: vi.fn(),
+        boardFirst: true,
+    });
+    const [modal] = findAll(tree, node => node.props?.className?.includes('z-50'));
+    const dialog = {
+        parentElement: wrapper,
+        closest: () => shell,
+        contains: element => element === first || element === last,
+        querySelectorAll: () => [first, last],
+    };
+    wrapper.children = [desktopHub, dialog];
+    shell.children = [stage, wrapper];
+    modal.props.ref.current = dialog;
+
+    const cleanup = harness.effects.at(-1)();
+    expect(first.focus).toHaveBeenCalledOnce();
+    expect(stage.inert).toBe(true);
+    expect(desktopHub.inert).toBe(true);
+
+    documentStub.activeElement = last;
+    const forwardTab = { key: 'Tab', shiftKey: false, preventDefault: vi.fn() };
+    keydownHandler(forwardTab);
+    expect(forwardTab.preventDefault).toHaveBeenCalledOnce();
+    expect(first.focus).toHaveBeenCalledTimes(2);
+
+    documentStub.activeElement = first;
+    const backwardTab = { key: 'Tab', shiftKey: true, preventDefault: vi.fn() };
+    keydownHandler(backwardTab);
+    expect(backwardTab.preventDefault).toHaveBeenCalledOnce();
+    expect(last.focus).toHaveBeenCalledOnce();
+
+    cleanup();
+    expect(stage.inert).toBe(false);
+    expect(desktopHub.inert).toBe(false);
+    expect(trigger.focus).toHaveBeenCalledOnce();
+});
+
+test('crossing the responsive breakpoint closes the mobile Hub', () => {
+    const trigger = { focus: vi.fn(), isConnected: true };
+    let mediaChangeHandler;
+    const mediaQuery = {
+        addEventListener: vi.fn((event, handler) => {
+            if (event === 'change') mediaChangeHandler = handler;
+        }),
+        removeEventListener: vi.fn(),
+    };
+    vi.stubGlobal('window', { matchMedia: vi.fn(() => mediaQuery) });
+    vi.stubGlobal('document', {
+        activeElement: trigger,
+        addEventListener: vi.fn(),
+        removeEventListener: vi.fn(),
+    });
+    const setMobileModalOpen = vi.fn();
+    const tree = GameHub({
+        chatLog: [],
+        rules: {},
+        isMobileModalOpen: true,
+        setMobileModalOpen,
+        boardFirst: true,
+    });
+    const [modal] = findAll(tree, node => node.props?.className?.includes('z-50'));
+    modal.props.ref.current = {
+        closest: () => null,
+        focus: vi.fn(),
+        querySelectorAll: () => [],
+    };
+
+    const cleanup = harness.effects.at(-1)();
+    expect(window.matchMedia).toHaveBeenCalledWith('(min-width: 1280px)');
+    mediaChangeHandler({ matches: true });
+    expect(setMobileModalOpen).toHaveBeenCalledWith(false);
+    cleanup();
+    expect(mediaQuery.removeEventListener).toHaveBeenCalledWith('change', mediaChangeHandler);
 });
 
 test('mobile Hub trigger and panel actions are at least 44px', () => {

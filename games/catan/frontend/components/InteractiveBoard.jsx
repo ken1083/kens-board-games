@@ -229,7 +229,7 @@ const TERRAIN_ICONS = {
 // that drifts sideways, clipped to the union of all fog hexes. The rect is
 // padded just past the cluster so the (costly) turbulence only covers the
 // centre. A faint "?" sits above the mist on each fog hex.
-function FogMistOverlay({ fogHexes }) {
+function FogMistOverlay({ fogHexes, reducedMotion }) {
     if (!fogHexes || fogHexes.length === 0) return null;
     const fs = SIZE * TILE_GAP;
     const hexPts = [
@@ -257,8 +257,8 @@ function FogMistOverlay({ fogHexes }) {
             </clipPath>
             <g clipPath="url(#fog-union-clip)">
                 <g>
-                    <animateTransform attributeName="transform" type="translate" dur="5s"
-                        values="-7 1; 7 -1; -7 1" repeatCount="indefinite" />
+                    {!reducedMotion && <animateTransform attributeName="transform" type="translate" dur="5s"
+                        values="-7 1; 7 -1; -7 1" repeatCount="indefinite" />}
                     <rect x={rx} y={ry} width={rw} height={rh} fill="#fff" filter="url(#fog-fx)" opacity="0.6" />
                 </g>
             </g>
@@ -395,6 +395,8 @@ export default function InteractiveBoard({
     onPlaceSettlement,
     onPlaceCity,
     onPlaceRoad,
+    robberLayer = null,
+    reducedMotion = false,
 }) {
     const map = gameState?.map || [];
     const ports = gameState?.ports || [];
@@ -512,6 +514,7 @@ export default function InteractiveBoard({
 
     return (
         <svg
+            className="catan-map-svg"
             viewBox={`${vbX} ${vbY} ${vbW} ${vbH}`}
             preserveAspectRatio="xMidYMid meet"
             style={{
@@ -563,8 +566,8 @@ export default function InteractiveBoard({
                 <filter id="fog-fx" x="-20%" y="-20%" width="140%" height="140%" colorInterpolationFilters="sRGB">
                     <feTurbulence type="fractalNoise" baseFrequency="0.018 0.026" numOctaves="5"
                         seed="7" stitchTiles="stitch" result="noise">
-                        <animate attributeName="baseFrequency" dur="200s"
-                            values="0.016 0.024; 0.022 0.031; 0.016 0.024" repeatCount="indefinite" />
+                        {!reducedMotion && <animate attributeName="baseFrequency" dur="200s"
+                            values="0.016 0.024; 0.022 0.031; 0.016 0.024" repeatCount="indefinite" />}
                     </feTurbulence>
                     <feColorMatrix in="noise" type="matrix"
                         values="0 0 0 0 1
@@ -662,7 +665,7 @@ export default function InteractiveBoard({
             })}
 
             {/* Fog Island · animated drifting mist over the covered tiles */}
-            <FogMistOverlay fogHexes={fogHexes} />
+            <FogMistOverlay fogHexes={fogHexes} reducedMotion={reducedMotion} />
 
             {/* port coins */}
             {ports.map((p, i) => {
@@ -711,11 +714,13 @@ export default function InteractiveBoard({
             {robberHex && (() => {
                 const { x, y } = hexToPx(robberHex.q, robberHex.r);
                 return (
-                    <g transform={`translate(${x}, ${y + 4})`}>
+                    <g data-catan-robber transform={`translate(${x}, ${y + 4})`}>
                         <Robber scale={0.95} />
                     </g>
                 );
             })()}
+
+            {robberLayer}
 
             {/* ── Build-mode hit targets ─────────────────────────────────── */}
             {(buildMode === 'settlement' || buildMode === 'settlement-setup' || buildMode === 'city') && (
@@ -743,7 +748,7 @@ export default function InteractiveBoard({
                                 <circle r="15" fill="transparent" />
                                 {/* halo — gently pulses while idle; steadies + brightens on hover */}
                                 <circle r="13" fill={tintFill} opacity={isHover ? 0.45 : 0.16}>
-                                    {!isHover && (
+                                    {!isHover && !reducedMotion && (
                                         <>
                                             <animate attributeName="r" values="11;15;11" dur="1.6s" repeatCount="indefinite" />
                                             <animate attributeName="opacity" values="0.16;0.34;0.16" dur="1.6s" repeatCount="indefinite" />
@@ -780,7 +785,7 @@ export default function InteractiveBoard({
                                 <rect x={-(ROAD_LEN + 8) / 2} y="-8" width={ROAD_LEN + 8} height="16" fill="transparent" />
                                 {/* halo — gently pulses while idle; steadies + brightens on hover */}
                                 <rect x={-(ROAD_LEN + 4) / 2} y="-6" width={ROAD_LEN + 4} height="12" rx="3" fill={tintFill} opacity={isHover ? 0.45 : 0.18}>
-                                    {!isHover && (
+                                    {!isHover && !reducedMotion && (
                                         <animate attributeName="opacity" values="0.18;0.45;0.18" dur="1.4s" repeatCount="indefinite" />
                                     )}
                                 </rect>

@@ -1,6 +1,6 @@
 # Game keyboard controls — deferred feature
 
-Status: deferred; bindings below are candidates, not implemented promises.
+Status: cross-game controls remain deferred; shipped game-specific scope is listed below. Candidate bindings remain unimplemented unless explicitly listed as shipped.
 Decision: 2026-09-14. Treat this as a cross-game interaction project, not a
 collection of global keydown handlers. No shared keyboard framework is approved yet.
 
@@ -18,6 +18,12 @@ Implementation: `games/battle-line/frontend/mainActionEnter.js`, wired by a butt
 ref in `Board.jsx`. It uses the existing click handler and disabled state; no new
 socket event, rule, or authoritative client state. Shared confirmation dialogs
 have dialog semantics so background shortcuts can recognize them.
+
+## Shipped scope: Catan panels and existing R/E
+
+Catan panels use native dialogs with title focus, forward/reverse Tab containment, background inertness, Escape cancellation/hiding, busy guards and focus return. Enter/Space activates the focused button; arrows scroll focused names/tables. Existing R (roll) and E (end turn) respect phase, Gold, animation, editable content, IME, modifiers, repeats and open overlays. Desktop/mobile More exposes read-only shortcut help and existing host/lobby actions. Example: Escape hides owed Gold; the turn control reopens it, while E cannot bypass the unresolved Gold event.
+
+See [Catan keyboard report](../games/catan/KEYBOARD_TEST_REPORT.md). Map/building/robber navigation is not a complete keyboard workflow; the live checks still use the existing robber drag. No cross-game framework or rebinding settings were introduced.
 
 ## Required discovery before further implementation
 

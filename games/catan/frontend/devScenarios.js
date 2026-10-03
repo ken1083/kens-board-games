@@ -1,9 +1,15 @@
 // ─────────────────────────────────────────────────────────────────────────
 // Catan · unified dev scenarios
 // ─────────────────────────────────────────────────────────────────────────
-// Discovered by platform/web/src/lib/dev/devRegistry.js. Three scenarios:
+// Discovered by platform/web/src/lib/dev/devRegistry.js. Includes:
 //   • mid-game        — literal state, 4-player main phase (one overflow hand)
 //   • end-game        — literal state, END_GAME with stats overlay
+//   • discard         — rolled 7, three players discard and one waits
+//   • panel-workbench — live discard → robber → trade/dev-card actions
+//   • resource-shortage — gold picks → Year of Plenty with limited bank stock
+//   • resource-last-card — Gold/Year of Plenty when the entire bank holds one card
+//   • asset-gallery   — literal state, all card and board assets at once
+//   • road-building-low-stock — Road Building with one road piece left
 //   • roll-production — replay seed, setup→TURN_START so animate mode shows
 //                       the dice→FlyingCards animation on first roll
 //
@@ -137,45 +143,45 @@ const SETUP_PRESETS = {
 // ─── Public presets export ───────────────────────────────────────────────
 
 export const presets = {
-    turn:    TURN_PRESETS,
-    trade:   TRADE_PRESETS,
+    turn: TURN_PRESETS,
+    trade: TRADE_PRESETS,
     discard: DISCARD_PRESETS,
-    setup:   SETUP_PRESETS,
+    setup: SETUP_PRESETS,
 };
 
 // ─── Shared map fixtures (same as previewState.js) ───────────────────────
 
 const DEFAULT_MAP = [
-    { q: 0,  r: -2, terrain: TERRAINS.MOUNTAINS, number: 10 },
-    { q: 1,  r: -2, terrain: TERRAINS.PASTURE,   number: 2 },
-    { q: 2,  r: -2, terrain: TERRAINS.FOREST,    number: 9 },
-    { q: -1, r: -1, terrain: TERRAINS.FIELDS,    number: 12 },
-    { q: 0,  r: -1, terrain: TERRAINS.HILLS,     number: 6 },
-    { q: 1,  r: -1, terrain: TERRAINS.PASTURE,   number: 4 },
-    { q: 2,  r: -1, terrain: TERRAINS.MOUNTAINS, number: 10 },
-    { q: -2, r:  0, terrain: TERRAINS.FIELDS,    number: 9 },
-    { q: -1, r:  0, terrain: TERRAINS.FOREST,    number: 11 },
-    { q: 0,  r:  0, terrain: TERRAINS.DESERT,    number: null },
-    { q: 1,  r:  0, terrain: TERRAINS.FOREST,    number: 3 },
-    { q: 2,  r:  0, terrain: TERRAINS.HILLS,     number: 8 },
-    { q: -2, r:  1, terrain: TERRAINS.FOREST,    number: 8 },
-    { q: -1, r:  1, terrain: TERRAINS.MOUNTAINS, number: 3 },
-    { q: 0,  r:  1, terrain: TERRAINS.FIELDS,    number: 4 },
-    { q: 1,  r:  1, terrain: TERRAINS.PASTURE,   number: 5 },
-    { q: -2, r:  2, terrain: TERRAINS.HILLS,     number: 5 },
-    { q: -1, r:  2, terrain: TERRAINS.FIELDS,    number: 6 },
-    { q: 0,  r:  2, terrain: TERRAINS.PASTURE,   number: 11 },
+    { q: 0, r: -2, terrain: TERRAINS.MOUNTAINS, number: 10 },
+    { q: 1, r: -2, terrain: TERRAINS.PASTURE, number: 2 },
+    { q: 2, r: -2, terrain: TERRAINS.FOREST, number: 9 },
+    { q: -1, r: -1, terrain: TERRAINS.FIELDS, number: 12 },
+    { q: 0, r: -1, terrain: TERRAINS.HILLS, number: 6 },
+    { q: 1, r: -1, terrain: TERRAINS.PASTURE, number: 4 },
+    { q: 2, r: -1, terrain: TERRAINS.MOUNTAINS, number: 10 },
+    { q: -2, r: 0, terrain: TERRAINS.FIELDS, number: 9 },
+    { q: -1, r: 0, terrain: TERRAINS.FOREST, number: 11 },
+    { q: 0, r: 0, terrain: TERRAINS.DESERT, number: null },
+    { q: 1, r: 0, terrain: TERRAINS.FOREST, number: 3 },
+    { q: 2, r: 0, terrain: TERRAINS.HILLS, number: 8 },
+    { q: -2, r: 1, terrain: TERRAINS.FOREST, number: 8 },
+    { q: -1, r: 1, terrain: TERRAINS.MOUNTAINS, number: 3 },
+    { q: 0, r: 1, terrain: TERRAINS.FIELDS, number: 4 },
+    { q: 1, r: 1, terrain: TERRAINS.PASTURE, number: 5 },
+    { q: -2, r: 2, terrain: TERRAINS.HILLS, number: 5 },
+    { q: -1, r: 2, terrain: TERRAINS.FIELDS, number: 6 },
+    { q: 0, r: 2, terrain: TERRAINS.PASTURE, number: 11 },
 ];
 
 const DEFAULT_PORTS = [
-    { q:  1, r: -3, edge: 2, ratio: '3:1', resource: null },
-    { q:  3, r: -3, edge: 3, ratio: '2:1', resource: 'WHEAT' },
-    { q:  3, r: -1, edge: 4, ratio: '3:1', resource: null },
-    { q:  2, r:  1, edge: 4, ratio: '2:1', resource: 'ORE' },
-    { q:  0, r:  3, edge: 5, ratio: '3:1', resource: null },
-    { q: -2, r:  3, edge: 0, ratio: '2:1', resource: 'SHEEP' },
-    { q: -3, r:  2, edge: 0, ratio: '2:1', resource: 'WOOD' },
-    { q: -3, r:  0, edge: 1, ratio: '2:1', resource: 'BRICK' },
+    { q: 1, r: -3, edge: 2, ratio: '3:1', resource: null },
+    { q: 3, r: -3, edge: 3, ratio: '2:1', resource: 'WHEAT' },
+    { q: 3, r: -1, edge: 4, ratio: '3:1', resource: null },
+    { q: 2, r: 1, edge: 4, ratio: '2:1', resource: 'ORE' },
+    { q: 0, r: 3, edge: 5, ratio: '3:1', resource: null },
+    { q: -2, r: 3, edge: 0, ratio: '2:1', resource: 'SHEEP' },
+    { q: -3, r: 2, edge: 0, ratio: '2:1', resource: 'WOOD' },
+    { q: -3, r: 0, edge: 1, ratio: '2:1', resource: 'BRICK' },
     { q: -1, r: -2, edge: 2, ratio: '3:1', resource: null },
 ];
 
@@ -190,7 +196,7 @@ export const scenarios = [
         description: '4人局，主阶段。玩家1 手牌 11（红色警告），玩家3 刚好 7（不变色）',
         seats: [
             { name: '玩家1 (你)' },
-            { name: '玩家2' },
+            { name: 'WWWWWWWWWWWWWWW' },
             { name: '玩家3' },
             { name: '玩家4' },
         ],
@@ -202,7 +208,7 @@ export const scenarios = [
                         id: id0, name: '玩家1 (你)', color: PLAYER_COLOR_ORDER[0], score: 4,
                         resources: { WOOD: 3, BRICK: 2, SHEEP: 1, WHEAT: 4, ORE: 1 },
                         devCards: [
-                            { type: DEV_CARDS.KNIGHT,         boughtThisTurn: false },
+                            { type: DEV_CARDS.KNIGHT, boughtThisTurn: false },
                             { type: DEV_CARDS.YEAR_OF_PLENTY, boughtThisTurn: false },
                         ],
                         playedDevCards: [], knightsPlayed: 0,
@@ -236,26 +242,26 @@ export const scenarios = [
                     map: DEFAULT_MAP,
                     ports: DEFAULT_PORTS,
                     settlements: [
-                        { q: 0,  r: -1, vertex: 4, color: PLAYER_COLOR_ORDER[0] },
-                        { q: -1, r:  1, vertex: 0, color: PLAYER_COLOR_ORDER[1] },
-                        { q: 1,  r:  1, vertex: 2, color: PLAYER_COLOR_ORDER[2] },
-                        { q: 0,  r: -2, vertex: 5, color: PLAYER_COLOR_ORDER[3] },
+                        { q: 0, r: -1, vertex: 4, color: PLAYER_COLOR_ORDER[0] },
+                        { q: -1, r: 1, vertex: 0, color: PLAYER_COLOR_ORDER[1] },
+                        { q: 1, r: 1, vertex: 2, color: PLAYER_COLOR_ORDER[2] },
+                        { q: 0, r: -2, vertex: 5, color: PLAYER_COLOR_ORDER[3] },
                     ],
                     cities: [
-                        { q: 1,  r: -1, vertex: 1, color: PLAYER_COLOR_ORDER[3] },
-                        { q: -1, r:  0, vertex: 4, color: PLAYER_COLOR_ORDER[0] },
+                        { q: 1, r: -1, vertex: 1, color: PLAYER_COLOR_ORDER[3] },
+                        { q: -1, r: 0, vertex: 4, color: PLAYER_COLOR_ORDER[0] },
                     ],
                     roads: [
-                        { q: 0,  r: -1, edge: 4, color: PLAYER_COLOR_ORDER[0] },
-                        { q: 0,  r: -1, edge: 3, color: PLAYER_COLOR_ORDER[0] },
-                        { q: -1, r:  0, edge: 4, color: PLAYER_COLOR_ORDER[0] },
-                        { q: 1,  r: -1, edge: 1, color: PLAYER_COLOR_ORDER[3] },
-                        { q: 1,  r: -1, edge: 0, color: PLAYER_COLOR_ORDER[3] },
-                        { q: 0,  r: -2, edge: 4, color: PLAYER_COLOR_ORDER[3] },
-                        { q: -1, r:  1, edge: 0, color: PLAYER_COLOR_ORDER[1] },
-                        { q: -1, r:  1, edge: 1, color: PLAYER_COLOR_ORDER[1] },
-                        { q: 1,  r:  1, edge: 2, color: PLAYER_COLOR_ORDER[2] },
-                        { q: 1,  r:  1, edge: 3, color: PLAYER_COLOR_ORDER[2] },
+                        { q: 0, r: -1, edge: 4, color: PLAYER_COLOR_ORDER[0] },
+                        { q: 0, r: -1, edge: 3, color: PLAYER_COLOR_ORDER[0] },
+                        { q: -1, r: 0, edge: 4, color: PLAYER_COLOR_ORDER[0] },
+                        { q: 1, r: -1, edge: 1, color: PLAYER_COLOR_ORDER[3] },
+                        { q: 1, r: -1, edge: 0, color: PLAYER_COLOR_ORDER[3] },
+                        { q: 0, r: -2, edge: 4, color: PLAYER_COLOR_ORDER[3] },
+                        { q: -1, r: 1, edge: 0, color: PLAYER_COLOR_ORDER[1] },
+                        { q: -1, r: 1, edge: 1, color: PLAYER_COLOR_ORDER[1] },
+                        { q: 1, r: 1, edge: 2, color: PLAYER_COLOR_ORDER[2] },
+                        { q: 1, r: 1, edge: 3, color: PLAYER_COLOR_ORDER[2] },
                     ],
                     robberHex: { q: 0, r: 0 },
                     players,
@@ -277,6 +283,184 @@ export const scenarios = [
             3: { onMyTurn: 'minimal', onDiscard: 'highest' },
         },
     },
+
+    {
+        id: 'discard',
+        label: '掷出 7 · 弃牌',
+        description: '玩家1 需弃 5/11 张，玩家2、4 需弃 4/8 张；seat=2 的玩家3 有 7 张，只需等待。',
+        seats: [{ name: '玩家1 (你)' }, { name: '玩家2' }, { name: '玩家3' }, { name: '玩家4' }],
+        seed: {
+            state: ({ ids }) => {
+                const state = scenarios.find(sc => sc.id === 'mid-game').seed.state({ ids });
+                return {
+                    ...state,
+                    phase: PHASES.WAIT_DISCARD,
+                    message: '掷出 7 — 等待手牌超过 7 张的玩家弃牌',
+                    diceRoll: { d1: 3, d2: 4, total: 7, seq: 3 },
+                    pendingDiscards: { [ids[0]]: 5, [ids[1]]: 4, [ids[3]]: 4 },
+                };
+            },
+        },
+        bots: {
+            1: { onMyTurn: 'minimal', onDiscard: 'highest' },
+            2: { onMyTurn: 'minimal', onDiscard: 'highest' },
+            3: { onMyTurn: 'minimal', onDiscard: 'highest' },
+        },
+    },
+
+    {
+        id: 'waiting-discard',
+        label: '等待其他玩家 · 弃牌',
+        description: '玩家1 手中7张，无需弃牌；其他三人待弃牌，回合按钮显示 WAITING。view 保持等待；live 约30秒后服务器自动完成弃牌，再由你移动强盗。刷新／Restart重置。',
+        seats: [{ name: '玩家1 (你)' }, { name: 'WWWWWWWWWWWWWWW' }, { name: '玩家3' }, { name: '玩家4' }],
+        seed: {
+            state: ({ ids }) => {
+                const state = scenarios.find(sc => sc.id === 'discard').seed.state({ ids });
+                [state.players[0].resources, state.players[2].resources] = [state.players[2].resources, state.players[0].resources];
+                state.pendingDiscards = { [ids[1]]: 4, [ids[2]]: 5, [ids[3]]: 4 };
+                state.settings = { ...state.settings, turnLimitSec: 30 };
+                state.turnDeadline = Date.now() + 30000;
+                state.turnTimerContext = 'discard';
+                state.message = '你无需弃牌 — 等待其他三位玩家；live约30秒后自动完成';
+                return state;
+            },
+        },
+        bots: { 1: { onDiscard: 'highest' }, 2: { onDiscard: 'highest' }, 3: { onDiscard: 'highest' } },
+    },
+
+    {
+        id: 'panel-workbench',
+        label: '面板操作 · 弃牌到交易与发展卡',
+        description: 'Live：先弃牌、移强盗，再测试玩家/银行交易、建造、丰收与垄断。发展卡每回合限出 1 张；结束回合后 Bot 会自动推进。终局请用 end-game。',
+        seats: [{ name: '玩家1 (你)' }, { name: 'WWWWWWWWWWWWWWW' }, { name: 'Winnie' }, { name: '玩家4' }],
+        seed: {
+            state: ({ ids, seats }) => {
+                const state = scenarios.find(sc => sc.id === 'discard').seed.state({ ids });
+                state.players[1].name = seats?.[1]?.name ?? state.players[1].name;
+                state.players[0].devCards.push(
+                    { type: DEV_CARDS.MONOPOLY, boughtThisTurn: false },
+                    { type: DEV_CARDS.ROAD_BUILDING, boughtThisTurn: false },
+                );
+                state.devDeck = [
+                    DEV_CARDS.KNIGHT, DEV_CARDS.VP, DEV_CARDS.ROAD_BUILDING,
+                    DEV_CARDS.YEAR_OF_PLENTY, DEV_CARDS.MONOPOLY,
+                ];
+                state.devDeckRemaining = state.devDeck.length;
+                // Opposite vertices on this hex give the active player a two-target steal picker.
+                Object.assign(state.settlements.find(piece => piece.color === PLAYER_COLOR_ORDER[2]),
+                    { q: -1, r: 1, vertex: 3 });
+                return state;
+            },
+        },
+        bots: {
+            1: { onMyTurn: 'minimal', onTradeOffer: 'accept', onDiscard: 'highest' },
+            2: { onMyTurn: 'minimal', onTradeOffer: 'reject', onDiscard: 'highest' },
+            3: { onMyTurn: 'minimal', onTradeOffer: 'reject', onDiscard: 'highest' },
+        },
+    },
+
+    {
+        id: 'resource-shortage',
+        label: '库存不足 · 金矿与丰收',
+        description: 'Live：银行木1、砖0、羊2、麦4、矿0。金矿先取两羊，再出丰收；空资源禁用，选木后不能重复选木，接着选麦完成。刷新可重置。',
+        seats: [{ name: '玩家1 (你)' }, { name: 'WWWWWWWWWWWWWWW' }, { name: '玩家3' }, { name: '玩家4' }],
+        seed: {
+            state: ({ ids, seats }) => {
+                const state = scenarios.find(sc => sc.id === 'mid-game').seed.state({ ids });
+                const stock = { WOOD: 1, BRICK: 0, SHEEP: 2, WHEAT: 4, ORE: 0 };
+                // Keep the resource totals while concentrating cards away from the bank.
+                for (const [resource, count] of Object.entries(stock)) {
+                    state.players[3].resources[resource] += state.bank[resource] - count;
+                }
+                state.bank = stock;
+                state.players[1].name = seats?.[1]?.name ?? 'WWWWWWWWWWWWWWW';
+                state.players[0].devCards = [{ type: DEV_CARDS.YEAR_OF_PLENTY, boughtThisTurn: false }];
+                // Seat 0's existing city borders this gold tile and owes two picks.
+                state.map = state.map.map(hex => hex.q === -1 && hex.r === 0
+                    ? { ...hex, terrain: TERRAINS.GOLD, number: 6 } : { ...hex });
+                state.pendingGoldChoices = { [ids[0]]: 2 };
+                state.diceRoll = { d1: 3, d2: 3, total: 6, seq: 3 };
+                state.message = '银行库存不足 — 先选 2 次金矿资源，再出丰收';
+                return state;
+            },
+        },
+        bots: {
+            1: { onMyTurn: 'minimal', onDiscard: 'highest' },
+            2: { onMyTurn: 'minimal', onDiscard: 'highest' },
+            3: { onMyTurn: 'minimal', onDiscard: 'highest' },
+        },
+    },
+
+    {
+        id: 'resource-last-card',
+        label: '银行最后 1 张 · 金矿与丰收',
+        description: '银行只剩 1 木，金矿欠选 2 次。金矿取木后剩余选择结束并显示提示，丰收显示银行已空；丰收最后一张使用 plenty-last-card-public。',
+        seats: [{ name: '玩家1 (你)' }, { name: 'WWWWWWWWWWWWWWW' }, { name: '玩家3' }, { name: '玩家4' }],
+        seed: {
+            state: ({ ids, seats }) => {
+                const state = scenarios.find(sc => sc.id === 'resource-shortage').seed.state({ ids, seats });
+                for (const resource of ['SHEEP', 'WHEAT']) {
+                    state.players[3].resources[resource] += state.bank[resource];
+                    state.bank[resource] = 0;
+                }
+                state.message = '银行总共只剩 1 木 — 测试丰收和金矿的最后一张边界';
+                return state;
+            },
+        },
+        bots: {
+            1: { onMyTurn: 'minimal', onDiscard: 'highest' },
+            2: { onMyTurn: 'minimal', onDiscard: 'highest' },
+            3: { onMyTurn: 'minimal', onDiscard: 'highest' },
+        },
+    },
+
+    ...['off', 'half-hidden', 'fully-hidden'].map(hiddenBank => ({
+        id: `resource-workbench-${hiddenBank === 'off' ? 'public' : hiddenBank === 'half-hidden' ? 'half-hidden' : 'hidden'}`,
+        label: `金矿 6 张与丰收 · ${hiddenBank === 'off' ? '公开' : hiddenBank === 'half-hidden' ? '半公开' : '隐藏'}银行`,
+        description: '银行木1、砖0、羊2、麦4、矿0，金矿欠选6张。先领两羊、四麦，再出丰收取最后一木；隐藏模式点两次木，实际领取一张。金矿期间暂停其他操作；丰收重选使用 plenty-shortage 对应模式。刷新重置。',
+        bots: { 1: { onMyTurn: 'minimal' }, 2: { onMyTurn: 'minimal' }, 3: { onMyTurn: 'minimal' } },
+        seats: [{ name: '玩家1 (你)' }, { name: 'WWWWWWWWWWWWWWW' }, { name: '玩家3' }, { name: '玩家4' }],
+        seed: {
+            state: ({ ids, seats }) => {
+                const state = scenarios.find(sc => sc.id === 'resource-shortage').seed.state({ ids, seats });
+                state.settings = { ...state.settings, hiddenBank };
+                state.pendingGoldChoices = { [ids[0]]: 6 };
+                return state;
+            },
+        },
+    })),
+    ...['half-hidden', 'fully-hidden'].map(hiddenBank => ({
+        id: `resource-last-card-${hiddenBank === 'half-hidden' ? 'half-hidden' : 'hidden'}`,
+        label: `银行最后 1 张 · ${hiddenBank === 'half-hidden' ? '半公开' : '隐藏'}`,
+        description: '银行实际只剩一木。金矿点一次领取，剩余欠选结束；丰收最后一张使用 plenty-last-card 对应模式。刷新重置。',
+        bots: { 1: { onMyTurn: 'minimal' }, 2: { onMyTurn: 'minimal' }, 3: { onMyTurn: 'minimal' } },
+        seats: [{ name: '玩家1 (你)' }, { name: 'WWWWWWWWWWWWWWW' }, { name: '玩家3' }, { name: '玩家4' }],
+        seed: {
+            state: ({ ids, seats }) => {
+                const state = scenarios.find(sc => sc.id === 'resource-last-card').seed.state({ ids, seats });
+                state.settings = { ...state.settings, hiddenBank };
+                return state;
+            },
+        },
+    })),
+
+    ...['shortage', 'last-card'].flatMap(kind => ['public', 'half-hidden', 'hidden'].map(mode => ({
+        id: `plenty-${kind}-${mode}`,
+        label: `丰收${kind === 'last-card' ? '最后一张' : '不足重选'} · ${mode === 'public' ? '公开' : mode === 'hidden' ? '隐藏' : '半公开'}`,
+        description: '无待领金矿，直接点击丰收。最后一张：公开点一次木，隐藏模式点两次木；不足重选：木只剩1张，重复木不足时改选木＋麦。取消只撤回本地选择，不消费卡牌。',
+        seats: [{ name: '玩家1 (你)' }, { name: 'WWWWWWWWWWWWWWW' }, { name: '玩家3' }, { name: '玩家4' }],
+        bots: { 1: { onMyTurn: 'minimal' }, 2: { onMyTurn: 'minimal' }, 3: { onMyTurn: 'minimal' } },
+        seed: {
+            state: ({ ids, seats }) => {
+                const source = kind === 'last-card' ? 'resource-last-card' : 'resource-shortage';
+                const state = scenarios.find(sc => sc.id === source).seed.state({ ids, seats });
+                delete state.pendingGoldChoices;
+                state.settings = { ...state.settings, hiddenBank: mode === 'public' ? 'off' : mode === 'hidden' ? 'fully-hidden' : mode };
+                state.message = '丰收独立测试起点 — 当前没有待领金矿';
+                return state;
+            },
+        },
+    }))),
 
     // ── Scenario 2: city build-mode — ghost-over-settlement overlap ───────
     //
@@ -333,18 +517,18 @@ export const scenarios = [
                     map: DEFAULT_MAP,
                     ports: DEFAULT_PORTS,
                     settlements: [
-                        { q: 0,  r: -1, vertex: 4, color: PLAYER_COLOR_ORDER[0] },  // 你 — upgrade target
-                        { q: -2, r:  0, vertex: 0, color: PLAYER_COLOR_ORDER[0] },  // 你 — upgrade target
-                        { q: -1, r:  1, vertex: 0, color: PLAYER_COLOR_ORDER[1] },  // 对手
-                        { q: 1,  r:  1, vertex: 2, color: PLAYER_COLOR_ORDER[2] },  // 对手
+                        { q: 0, r: -1, vertex: 4, color: PLAYER_COLOR_ORDER[0] },  // 你 — upgrade target
+                        { q: -2, r: 0, vertex: 0, color: PLAYER_COLOR_ORDER[0] },  // 你 — upgrade target
+                        { q: -1, r: 1, vertex: 0, color: PLAYER_COLOR_ORDER[1] },  // 对手
+                        { q: 1, r: 1, vertex: 2, color: PLAYER_COLOR_ORDER[2] },  // 对手
                     ],
                     cities: [
-                        { q: -1, r:  0, vertex: 4, color: PLAYER_COLOR_ORDER[0] },  // 你 — already a city
+                        { q: -1, r: 0, vertex: 4, color: PLAYER_COLOR_ORDER[0] },  // 你 — already a city
                     ],
                     roads: [
-                        { q: 0,  r: -1, edge: 4, color: PLAYER_COLOR_ORDER[0] },
-                        { q: -1, r:  0, edge: 4, color: PLAYER_COLOR_ORDER[0] },
-                        { q: -2, r:  0, edge: 1, color: PLAYER_COLOR_ORDER[0] },
+                        { q: 0, r: -1, edge: 4, color: PLAYER_COLOR_ORDER[0] },
+                        { q: -1, r: 0, edge: 4, color: PLAYER_COLOR_ORDER[0] },
+                        { q: -2, r: 0, edge: 1, color: PLAYER_COLOR_ORDER[0] },
                     ],
                     robberHex: { q: 0, r: 0 },
                     players,
@@ -383,7 +567,7 @@ export const scenarios = [
                 const [id0, id1, id2, id3] = ids;
                 const players = [
                     {
-                        id: id0, name: '玩家1 (你)', color: PLAYER_COLOR_ORDER[0], score: 10,
+                        id: id0, name: '玩家1 (你)ABCDEDFGHJKLO', color: PLAYER_COLOR_ORDER[0], score: 10,
                         resources: { WOOD: 0, BRICK: 0, SHEEP: 0, WHEAT: 1, ORE: 0 },
                         devCards: [{ type: DEV_CARDS.VP, boughtThisTurn: false }],
                         playedDevCards: [DEV_CARDS.KNIGHT, DEV_CARDS.KNIGHT, DEV_CARDS.KNIGHT],
@@ -391,7 +575,7 @@ export const scenarios = [
                         piecesLeft: { ROAD: 7, SETTLEMENT: 2, CITY: 1 },
                     },
                     {
-                        id: id1, name: '玩家2', color: PLAYER_COLOR_ORDER[1], score: 7,
+                        id: id1, name: 'WWWWWWWWWWWWWWW', color: PLAYER_COLOR_ORDER[1], score: 7,
                         resources: { WOOD: 2, BRICK: 1, SHEEP: 3, WHEAT: 0, ORE: 2 },
                         devCards: [], playedDevCards: [DEV_CARDS.MONOPOLY], knightsPlayed: 0,
                         piecesLeft: { ROAD: 9, SETTLEMENT: 2, CITY: 2 },
@@ -409,12 +593,12 @@ export const scenarios = [
                         piecesLeft: { ROAD: 10, SETTLEMENT: 2, CITY: 3 },
                     },
                 ];
-                const diceCounts = { 2:1, 3:3, 4:4, 5:5, 6:8, 7:4, 8:7, 9:5, 10:3, 11:2, 12:1 };
+                const diceCounts = { 2: 1, 3: 3, 4: 4, 5: 5, 6: 8, 7: 4, 8: 7, 9: 5, 10: 3, 11: 2, 12: 1 };
                 const production = {
                     [id0]: { WOOD: 11, BRICK: 8, SHEEP: 4, WHEAT: 14, ORE: 9 },
-                    [id1]: { WOOD: 6,  BRICK: 12, SHEEP: 7, WHEAT: 5, ORE: 3 },
-                    [id2]: { WOOD: 5,  BRICK: 5, SHEEP: 9, WHEAT: 3, ORE: 6 },
-                    [id3]: { WOOD: 8,  BRICK: 4, SHEEP: 6, WHEAT: 7, ORE: 2 },
+                    [id1]: { WOOD: 6, BRICK: 12, SHEEP: 7, WHEAT: 5, ORE: 3 },
+                    [id2]: { WOOD: 5, BRICK: 5, SHEEP: 9, WHEAT: 3, ORE: 6 },
+                    [id3]: { WOOD: 8, BRICK: 4, SHEEP: 6, WHEAT: 7, ORE: 2 },
                 };
                 const vpBreakdown = {
                     [id0]: { settlements: 2, cities: 4, longestRoad: 0, largestArmy: 2, devCardVp: 1, total: 9 },
@@ -431,29 +615,29 @@ export const scenarios = [
                     map: DEFAULT_MAP,
                     ports: DEFAULT_PORTS,
                     settlements: [
-                        { q: 0,  r: -1, vertex: 4, color: PLAYER_COLOR_ORDER[0] },
-                        { q: -2, r:  0, vertex: 0, color: PLAYER_COLOR_ORDER[0] },
-                        { q: -1, r:  1, vertex: 0, color: PLAYER_COLOR_ORDER[1] },
-                        { q: 2,  r: -2, vertex: 3, color: PLAYER_COLOR_ORDER[1] },
-                        { q: 0,  r:  2, vertex: 1, color: PLAYER_COLOR_ORDER[1] },
-                        { q: 1,  r:  1, vertex: 2, color: PLAYER_COLOR_ORDER[2] },
+                        { q: 0, r: -1, vertex: 4, color: PLAYER_COLOR_ORDER[0] },
+                        { q: -2, r: 0, vertex: 0, color: PLAYER_COLOR_ORDER[0] },
+                        { q: -1, r: 1, vertex: 0, color: PLAYER_COLOR_ORDER[1] },
+                        { q: 2, r: -2, vertex: 3, color: PLAYER_COLOR_ORDER[1] },
+                        { q: 0, r: 2, vertex: 1, color: PLAYER_COLOR_ORDER[1] },
+                        { q: 1, r: 1, vertex: 2, color: PLAYER_COLOR_ORDER[2] },
                         { q: -1, r: -1, vertex: 5, color: PLAYER_COLOR_ORDER[2] },
-                        { q: -2, r:  2, vertex: 1, color: PLAYER_COLOR_ORDER[2] },
-                        { q: 0,  r: -2, vertex: 5, color: PLAYER_COLOR_ORDER[3] },
-                        { q: 2,  r:  0, vertex: 4, color: PLAYER_COLOR_ORDER[3] },
+                        { q: -2, r: 2, vertex: 1, color: PLAYER_COLOR_ORDER[2] },
+                        { q: 0, r: -2, vertex: 5, color: PLAYER_COLOR_ORDER[3] },
+                        { q: 2, r: 0, vertex: 4, color: PLAYER_COLOR_ORDER[3] },
                     ],
                     cities: [
-                        { q: 1,  r: -1, vertex: 1, color: PLAYER_COLOR_ORDER[3] },
-                        { q: -1, r:  0, vertex: 4, color: PLAYER_COLOR_ORDER[0] },
-                        { q: 0,  r: -1, vertex: 0, color: PLAYER_COLOR_ORDER[0] },
-                        { q: 1,  r:  0, vertex: 3, color: PLAYER_COLOR_ORDER[3] },
+                        { q: 1, r: -1, vertex: 1, color: PLAYER_COLOR_ORDER[3] },
+                        { q: -1, r: 0, vertex: 4, color: PLAYER_COLOR_ORDER[0] },
+                        { q: 0, r: -1, vertex: 0, color: PLAYER_COLOR_ORDER[0] },
+                        { q: 1, r: 0, vertex: 3, color: PLAYER_COLOR_ORDER[3] },
                     ],
                     roads: [
-                        { q: 0,  r: -1, edge: 4, color: PLAYER_COLOR_ORDER[0] },
-                        { q: 0,  r: -1, edge: 3, color: PLAYER_COLOR_ORDER[0] },
-                        { q: -1, r:  0, edge: 4, color: PLAYER_COLOR_ORDER[0] },
-                        { q: -1, r:  0, edge: 5, color: PLAYER_COLOR_ORDER[0] },
-                        { q: -2, r:  0, edge: 1, color: PLAYER_COLOR_ORDER[0] },
+                        { q: 0, r: -1, edge: 4, color: PLAYER_COLOR_ORDER[0] },
+                        { q: 0, r: -1, edge: 3, color: PLAYER_COLOR_ORDER[0] },
+                        { q: -1, r: 0, edge: 4, color: PLAYER_COLOR_ORDER[0] },
+                        { q: -1, r: 0, edge: 5, color: PLAYER_COLOR_ORDER[0] },
+                        { q: -2, r: 0, edge: 1, color: PLAYER_COLOR_ORDER[0] },
                     ],
                     robberHex: { q: 0, r: 0 },
                     players,
@@ -474,7 +658,161 @@ export const scenarios = [
         },
     },
 
-    // ── Scenario 3: replay setup → TURN_START for FlyingCards animation ───
+    // ── Scenario 4: all card, achievement, and board-piece assets ─────────
+    {
+        id: 'asset-gallery',
+        label: '素材展厅 · 卡牌与棋子',
+        description: '五种资源、五种发展牌数量各不相同；红色持有最长道路、橙色持有最大军队，用于比较不同玩家颜色的皇冠与数字；同时展示岛上棋子。',
+        seats: [
+            { name: '玩家1 (你)' },
+            { name: '玩家2' },
+            { name: '玩家3' },
+            { name: '玩家4' },
+        ],
+        seed: {
+            state: ({ ids }) => {
+                const [id0, id1, id2, id3] = ids;
+                const players = [
+                    {
+                        id: id0, name: 'WMABCDFEHDSMMW', color: PLAYER_COLOR_ORDER[0], score: 6,
+                        resources: { WOOD: 1, BRICK: 2, SHEEP: 3, WHEAT: 4, ORE: 5 },
+                        devCards: [
+                            { type: DEV_CARDS.KNIGHT, boughtThisTurn: false },
+                            { type: DEV_CARDS.VP, boughtThisTurn: false },
+                            { type: DEV_CARDS.VP, boughtThisTurn: false },
+                            { type: DEV_CARDS.ROAD_BUILDING, boughtThisTurn: false },
+                            { type: DEV_CARDS.ROAD_BUILDING, boughtThisTurn: false },
+                            { type: DEV_CARDS.ROAD_BUILDING, boughtThisTurn: false },
+                            { type: DEV_CARDS.YEAR_OF_PLENTY, boughtThisTurn: false },
+                            { type: DEV_CARDS.YEAR_OF_PLENTY, boughtThisTurn: false },
+                            { type: DEV_CARDS.YEAR_OF_PLENTY, boughtThisTurn: false },
+                            { type: DEV_CARDS.YEAR_OF_PLENTY, boughtThisTurn: false },
+                            { type: DEV_CARDS.MONOPOLY, boughtThisTurn: false },
+                            { type: DEV_CARDS.MONOPOLY, boughtThisTurn: false },
+                            { type: DEV_CARDS.MONOPOLY, boughtThisTurn: false },
+                            { type: DEV_CARDS.MONOPOLY, boughtThisTurn: false },
+                            { type: DEV_CARDS.MONOPOLY, boughtThisTurn: false },
+                        ],
+                        playedDevCards: [DEV_CARDS.KNIGHT, DEV_CARDS.KNIGHT, DEV_CARDS.KNIGHT],
+                        knightsPlayed: 3,
+                        piecesLeft: { ROAD: 8, SETTLEMENT: 2, CITY: 1 },
+                    },
+                    {
+                        id: id1, name: '玩家2', color: PLAYER_COLOR_ORDER[1], score: 6,
+                        resources: { WOOD: 2, BRICK: 1, SHEEP: 4, WHEAT: 2, ORE: 3 },
+                        devCards: [
+                            { type: DEV_CARDS.KNIGHT, boughtThisTurn: false },
+                            { type: DEV_CARDS.MONOPOLY, boughtThisTurn: false },
+                        ],
+                        playedDevCards: [DEV_CARDS.KNIGHT, DEV_CARDS.KNIGHT], knightsPlayed: 2,
+                        piecesLeft: { ROAD: 10, SETTLEMENT: 3, CITY: 2 },
+                    },
+                    {
+                        id: id2, name: '1234567890', color: PLAYER_COLOR_ORDER[2], score: 7,
+                        resources: { WOOD: 3, BRICK: 4, SHEEP: 1, WHEAT: 3, ORE: 2 },
+                        devCards: [
+                            { type: DEV_CARDS.ROAD_BUILDING, boughtThisTurn: false },
+                            { type: DEV_CARDS.YEAR_OF_PLENTY, boughtThisTurn: false },
+                            { type: DEV_CARDS.VP, boughtThisTurn: false },
+                        ],
+                        playedDevCards: Array(4).fill(DEV_CARDS.KNIGHT), knightsPlayed: 4,
+                        piecesLeft: { ROAD: 11, SETTLEMENT: 3, CITY: 3 },
+                    },
+                    {
+                        id: id3, name: 'WWWWWWWWWWWWWWW', color: PLAYER_COLOR_ORDER[3], score: 4,
+                        resources: { WOOD: 4, BRICK: 3, SHEEP: 2, WHEAT: 1, ORE: 4 },
+                        devCards: [
+                            { type: DEV_CARDS.KNIGHT, boughtThisTurn: false },
+                            { type: DEV_CARDS.KNIGHT, boughtThisTurn: false },
+                            { type: DEV_CARDS.ROAD_BUILDING, boughtThisTurn: false },
+                            { type: DEV_CARDS.YEAR_OF_PLENTY, boughtThisTurn: false },
+                            { type: DEV_CARDS.MONOPOLY, boughtThisTurn: false },
+                        ],
+                        playedDevCards: [], knightsPlayed: 0,
+                        piecesLeft: { ROAD: 12, SETTLEMENT: 3, CITY: 3 },
+                    },
+                ];
+                return {
+                    phase: PHASES.MAIN_PHASE,
+                    phaseStack: [],
+                    currentPlayerIndex: 0,
+                    message: '素材展厅 — 卡牌、成就与棋子展示',
+                    map: DEFAULT_MAP,
+                    ports: DEFAULT_PORTS,
+                    settlements: [
+                        { q: 0, r: -1, vertex: 4, color: PLAYER_COLOR_ORDER[0] },
+                        { q: -2, r: 1, vertex: 2, color: PLAYER_COLOR_ORDER[0] },
+                        { q: 2, r: -1, vertex: 2, color: PLAYER_COLOR_ORDER[1] },
+                        { q: 1, r: 1, vertex: 2, color: PLAYER_COLOR_ORDER[2] },
+                        { q: 0, r: -2, vertex: 5, color: PLAYER_COLOR_ORDER[3] },
+                    ],
+                    cities: [
+                        { q: -1, r: 0, vertex: 4, color: PLAYER_COLOR_ORDER[0] },
+                        { q: 1, r: -1, vertex: 1, color: PLAYER_COLOR_ORDER[1] },
+                        { q: 2, r: 0, vertex: 4, color: PLAYER_COLOR_ORDER[3] },
+                    ],
+                    roads: [
+                        { q: 0, r: 0, edge: 0, color: PLAYER_COLOR_ORDER[0] },
+                        { q: 0, r: 0, edge: 1, color: PLAYER_COLOR_ORDER[0] },
+                        { q: 0, r: 0, edge: 2, color: PLAYER_COLOR_ORDER[0] },
+                        { q: 0, r: 0, edge: 3, color: PLAYER_COLOR_ORDER[0] },
+                        { q: 0, r: 0, edge: 4, color: PLAYER_COLOR_ORDER[0] },
+                        { q: 0, r: 0, edge: 5, color: PLAYER_COLOR_ORDER[0] },
+                        { q: 1, r: -1, edge: 4, color: PLAYER_COLOR_ORDER[0] },
+                        { q: 1, r: -1, edge: 1, color: PLAYER_COLOR_ORDER[1] },
+                        { q: 1, r: -1, edge: 0, color: PLAYER_COLOR_ORDER[1] },
+                        { q: 1, r: 1, edge: 2, color: PLAYER_COLOR_ORDER[2] },
+                        { q: 1, r: 1, edge: 3, color: PLAYER_COLOR_ORDER[2] },
+                        { q: 2, r: -2, edge: 3, color: PLAYER_COLOR_ORDER[3] },
+                    ],
+                    robberHex: { q: 0, r: 0 },
+                    players,
+                    bank: { WOOD: 11, BRICK: 12, SHEEP: 13, WHEAT: 14, ORE: 15 },
+                    diceRoll: { d1: 2, d2: 5, total: 7, seq: 12 },
+                    devDeckRemaining: 17,
+                    turnFlags: { hasRolled: true, devCardPlayed: false },
+                    longestRoad: { holderId: id0, length: 7 },
+                    largestArmy: { holderId: id2, count: 4 },
+                    pendingSetupRoad: null,
+                    stats: null,
+                    endGameStats: null,
+                };
+            },
+        },
+    },
+
+    // ── Scenario 5: Road Building after the player runs low on roads ──────
+    {
+        id: 'road-building-low-stock',
+        label: '修路卡 · 仅剩 1 条道路',
+        description: '玩家出修路卡前仅剩 1 条道路；进入修路阶段时为 0/1，只能免费放置这一条。',
+        seats: [
+            { name: '玩家1 (你)' },
+            { name: '玩家2' },
+            { name: '玩家3' },
+            { name: '玩家4' },
+        ],
+        seed: {
+            state: ({ ids }) => {
+                const base = scenarios.find(sc => sc.id === 'asset-gallery');
+                const state = base.seed.state({ ids });
+                const player = state.players[0];
+
+                const roadBuildingIndex = player.devCards.findIndex(card => card.type === DEV_CARDS.ROAD_BUILDING);
+                if (roadBuildingIndex >= 0) player.devCards.splice(roadBuildingIndex, 1);
+                player.playedDevCards = [...player.playedDevCards, DEV_CARDS.ROAD_BUILDING];
+                player.piecesLeft = { ...player.piecesLeft, ROAD: 1 };
+                state.phase = PHASES.ROAD_BUILDING;
+                state.phaseStack = [PHASES.MAIN_PHASE];
+                state.pendingRoadBuilding = { roadsLeft: 1, roadsTotal: 1 };
+                state.turnFlags = { ...state.turnFlags, devCardPlayed: true };
+                state.message = '修路卡 — 免费放置 1 条道路；出牌前库存仅剩 1 条';
+                return state;
+            },
+        },
+    },
+
+    // ── Scenario 6: replay setup → TURN_START for FlyingCards animation ───
     //
     // Derived with rngSeed=7: 4 players, startPlayerIndex=1 (snake order:
     // 1→2→3→0→0→3→2→1). 16 actions total. After the last PLACE_ROAD the
@@ -496,22 +834,22 @@ export const scenarios = [
             replay: {
                 settings: {},
                 actions: [
-                    { seat: 1, type: 'PLACE_SETTLEMENT', payload: { q: -2, r: 0,  vertex: 0 } },
-                    { seat: 1, type: 'PLACE_ROAD',       payload: { q: -2, r: 0,  edge: 0   } },
-                    { seat: 2, type: 'PLACE_SETTLEMENT', payload: { q: -2, r: 0,  vertex: 2 } },
-                    { seat: 2, type: 'PLACE_ROAD',       payload: { q: -2, r: 0,  edge: 1   } },
-                    { seat: 3, type: 'PLACE_SETTLEMENT', payload: { q: -2, r: 0,  vertex: 4 } },
-                    { seat: 3, type: 'PLACE_ROAD',       payload: { q: -2, r: 0,  edge: 3   } },
-                    { seat: 0, type: 'PLACE_SETTLEMENT', payload: { q: -2, r: 1,  vertex: 2 } },
-                    { seat: 0, type: 'PLACE_ROAD',       payload: { q: -2, r: 1,  edge: 1   } },
-                    { seat: 0, type: 'PLACE_SETTLEMENT', payload: { q: -2, r: 1,  vertex: 4 } },
-                    { seat: 0, type: 'PLACE_ROAD',       payload: { q: -2, r: 1,  edge: 3   } },
-                    { seat: 3, type: 'PLACE_SETTLEMENT', payload: { q: -2, r: 2,  vertex: 2 } },
-                    { seat: 3, type: 'PLACE_ROAD',       payload: { q: -2, r: 2,  edge: 1   } },
-                    { seat: 2, type: 'PLACE_SETTLEMENT', payload: { q: -2, r: 2,  vertex: 4 } },
-                    { seat: 2, type: 'PLACE_ROAD',       payload: { q: -2, r: 2,  edge: 3   } },
+                    { seat: 1, type: 'PLACE_SETTLEMENT', payload: { q: -2, r: 0, vertex: 0 } },
+                    { seat: 1, type: 'PLACE_ROAD', payload: { q: -2, r: 0, edge: 0 } },
+                    { seat: 2, type: 'PLACE_SETTLEMENT', payload: { q: -2, r: 0, vertex: 2 } },
+                    { seat: 2, type: 'PLACE_ROAD', payload: { q: -2, r: 0, edge: 1 } },
+                    { seat: 3, type: 'PLACE_SETTLEMENT', payload: { q: -2, r: 0, vertex: 4 } },
+                    { seat: 3, type: 'PLACE_ROAD', payload: { q: -2, r: 0, edge: 3 } },
+                    { seat: 0, type: 'PLACE_SETTLEMENT', payload: { q: -2, r: 1, vertex: 2 } },
+                    { seat: 0, type: 'PLACE_ROAD', payload: { q: -2, r: 1, edge: 1 } },
+                    { seat: 0, type: 'PLACE_SETTLEMENT', payload: { q: -2, r: 1, vertex: 4 } },
+                    { seat: 0, type: 'PLACE_ROAD', payload: { q: -2, r: 1, edge: 3 } },
+                    { seat: 3, type: 'PLACE_SETTLEMENT', payload: { q: -2, r: 2, vertex: 2 } },
+                    { seat: 3, type: 'PLACE_ROAD', payload: { q: -2, r: 2, edge: 1 } },
+                    { seat: 2, type: 'PLACE_SETTLEMENT', payload: { q: -2, r: 2, vertex: 4 } },
+                    { seat: 2, type: 'PLACE_ROAD', payload: { q: -2, r: 2, edge: 3 } },
                     { seat: 1, type: 'PLACE_SETTLEMENT', payload: { q: -1, r: -1, vertex: 0 } },
-                    { seat: 1, type: 'PLACE_ROAD',       payload: { q: -1, r: -1, edge: 0   } },
+                    { seat: 1, type: 'PLACE_ROAD', payload: { q: -1, r: -1, edge: 0 } },
                 ],
             },
         },
@@ -522,7 +860,7 @@ export const scenarios = [
         },
     },
 
-    // ── Scenario 5: Malaysia map (44 格, placeholder tiles) ───────────────
+    // ── Scenario 7: Malaysia map (44 格, placeholder tiles) ───────────────
     //
     // View-only look at the 44-tile Malaysia board: peninsula + Borneo as two
     // SEPARATE, unconnected land masses (no bridge). Terrain/numbers are RANDOM
@@ -588,7 +926,7 @@ export const scenarios = [
         },
     },
 
-    // ── Scenario 6: Pond map (24 格, data-driven mapdef) ──────────────────
+    // ── Scenario 8: Pond map (24 格, data-driven mapdef) ──────────────────
     //
     // View-only look at the 24-tile Pond board. Terrain/numbers are random
     // placeholder (regenerated each load) from the generic mapdef generator —

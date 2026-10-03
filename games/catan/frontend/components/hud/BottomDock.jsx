@@ -2,23 +2,24 @@
 // Catan · BottomDock — 4-column action bar
 // ─────────────────────────────────────────────────────────────────────────
 // Grid columns:
-//   [Resources 30%] [Dev Cards 18%] [Action cards 42%] [Dice + End Turn 10%]
+//   Resources / owned dev / actions share space; turn controls stay compact.
 //
 // The 5 action cards (Road / Settlement / City / Buy Dev / Trade) share the
 // same visual rhythm as ResChip cards in the Resources column. Click a piece
 // card to toggle build mode for that piece; click Buy Dev → BUY_DEV_CARD;
 // click Trade → open trade modal. Dice pair itself is clickable to roll.
 
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useId, useRef, useState } from 'react';
 import { HUD_PALETTE, PLAYER_COLORS } from '../theme.js';
 import { RES_LIST } from '../resources.jsx';
 import { ResChip } from './ResChip.jsx';
 import { Settlement, City, Road } from '../Pieces.jsx';
 import { AnimatedDie } from '../Dice.jsx';
 import { DEV_META } from '../DevCardChip.jsx';
-import { DevCardFace } from '../DevCard.jsx';
+import { DevCardBack, DevCardFace } from '../DevCard.jsx';
 import { DEV_CARDS, PHASES, ACTIONS, BUILD_COSTS } from '../../../shared/constants.js';
 import { getCurrentPlayer } from './playerHelpers.js';
+import { BankCard, computeBank } from './IntelRail.jsx';
 
 // Total starting stock — used by PieceCard's "x/MAX" badge.
 const PIECE_LIMITS = { settlement: 5, city: 4, road: 15 };
@@ -36,6 +37,70 @@ function costLabel(cost) {
     return Object.entries(cost).map(([r, n]) => `${n}${RES_LABEL[r] || r}`).join('+');
 }
 
+// Native top-layer popovers keep explanations above the dock without changing its size.
+function ReasonButton({ disabled, hardDisabled = false, reason, onClick, children, ...props }) {
+    const hintId = useId();
+    const hintRef = useRef(null);
+    const pinned = useRef(false);
+    const explainable = disabled && !hardDisabled && !!reason;
+    const hide = () => {
+        if (hintRef.current?.matches(':popover-open')) hintRef.current.hidePopover();
+        pinned.current = false;
+    };
+    const show = event => {
+        if (!explainable) return;
+        const hint = hintRef.current;
+        if (!hint.matches(':popover-open')) hint.showPopover();
+        const button = event.currentTarget.getBoundingClientRect();
+        const box = hint.getBoundingClientRect();
+        hint.style.left = `${Math.max(8, Math.min(innerWidth - box.width - 8, button.left + button.width / 2 - box.width / 2))}px`;
+        hint.style.top = `${Math.max(8, button.top - box.height - 6 >= 8 ? button.top - box.height - 6 : Math.min(innerHeight - box.height - 8, button.bottom + 6))}px`;
+    };
+    useEffect(() => {
+        const hint = hintRef.current;
+        const close = () => {
+            if (hint?.matches(':popover-open')) hint.hidePopover();
+            pinned.current = false;
+        };
+        close();
+        if (!explainable) return undefined;
+        window.addEventListener('resize', close);
+        window.addEventListener('scroll', close, true);
+        return () => {
+            close();
+            window.removeEventListener('resize', close);
+            window.removeEventListener('scroll', close, true);
+        };
+    }, [explainable, reason]);
+    return <>
+        <button {...props} disabled={disabled && !explainable}
+            aria-disabled={disabled || undefined} aria-describedby={explainable ? hintId : undefined}
+            popoverTarget={explainable ? hintId : undefined}
+            onClick={event => {
+                if (disabled) {
+                    event.preventDefault();
+                    if (!explainable) return;
+                    if (pinned.current) hide();
+                    else { show(event); pinned.current = true; }
+                    return;
+                }
+                onClick?.(event);
+            }}
+            onPointerEnter={event => { if (event.pointerType === 'mouse') show(event); }}
+            onPointerLeave={() => { if (!pinned.current) hide(); }}
+            onFocus={event => { if (event.currentTarget.matches(':focus-visible')) show(event); }}
+            onBlur={hide}
+        >{children}</button>
+        {explainable && <div id={hintId} ref={hintRef} popover="auto" role="tooltip" className="catan-action-hint"
+            onToggle={event => { if (event.newState === 'closed') pinned.current = false; }}
+            style={{ position: 'fixed', margin: 0, padding: '7px 10px', width: 'max-content', maxWidth: 'min(280px, calc(100vw - 16px))',
+                maxHeight: 'calc(100dvh - 16px)', overflow: 'auto', boxSizing: 'border-box',
+                background: HUD_PALETTE.cream, color: HUD_PALETTE.ink, border: `1px solid ${HUD_PALETTE.rule}`,
+                borderRadius: 8, boxShadow: '0 3px 12px rgba(31,27,21,0.18)', fontSize: 12, lineHeight: 1.4 }}
+        >{reason}</div>}
+    </>;
+}
+
 /**
  * Reason a build action is currently disabled, or null if it's available.
  * `kind` is one of 'road' | 'settlement' | 'city' | 'devCard' | 'trade'.
@@ -43,7 +108,14 @@ function costLabel(cost) {
 function disabledReason({ kind, isYourTurn, phase, you, piecesLeftCount, devDeckLeft }) {
     if (!isYourTurn) return '不是你的回合';
     if (phase === PHASES.TURN_START) return '请先掷骰';
-    if (phase !== PHASES.MAIN_PHASE) return '此阶段不能操作';
+    if (phase !== PHASES.MAIN_PHASE) return ({
+        [PHASES.WAIT_DISCARD]: '请先完成所有玩家的弃牌',
+        [PHASES.MOVE_ROBBER]: '请先完成强盗移动和偷牌',
+        [PHASES.ROAD_BUILDING]: '请先完成免费道路放置',
+        [PHASES.SETUP_ROUND_1]: '请先完成开局放置',
+        [PHASES.SETUP_ROUND_2]: '请先完成开局放置',
+        [PHASES.END_GAME]: '对局已结束',
+    })[phase] || '此阶段不能操作';
     if (kind === 'trade') return null;
     if (kind === 'devCard') {
         if (devDeckLeft <= 0) return '发展卡牌堆已空';
@@ -76,15 +148,17 @@ export default function BottomDock({
     onBuyDevCard,      // () → BUY_DEV_CARD
     onOpenTrade,
     onPlayDevCard,
-    onInvalidAction,   // (reasonText) → surface a toast/banner
+    turnAction,        // required-action reopen or waiting state in the turn slot
     buildMode = null,  // currently active build mode for highlighting
+    reducedMotion = false,
 }) {
     const players = gameState?.players || [];
     const you = players.find(p => p.id === currentPlayerId) || players[0];
     if (!you) return null;
 
     const current = getCurrentPlayer(gameState);
-    const isYourTurn = current?.id === you.id;
+    const isYourTurn = current?.id === currentPlayerId;
+    const goldPending = Object.values(gameState.pendingGoldChoices || {}).some(n => n > 0);
     const phase = gameState?.phase;
     const p = PLAYER_COLORS[you.color] || PLAYER_COLORS.red;
     // Piece stock — engine-authoritative.
@@ -114,8 +188,10 @@ export default function BottomDock({
     else devDeckLeft = devDeckRaw;
     // Pending-trade badge: any open offer whose target list includes us.
     const pt = gameState?.pendingTrade;
-    const hasOfferForMe = !!(pt && pt.proposerId !== you.id &&
-        (!pt.targetIds || pt.targetIds.includes(you.id)));
+    const hasOfferForMe = players.some(player => player.id === currentPlayerId)
+        && !!(pt && pt.proposerId !== currentPlayerId &&
+            (!pt.targetIds || pt.targetIds.includes(currentPlayerId)));
+    const hasDealForMe = !!pt && (pt.proposerId === currentPlayerId || hasOfferForMe);
 
     // Drive a shared tumble signal off `dice.seq` (monotonic per roll).
     // Both dice animate together — even when one face lands the same as last roll.
@@ -129,140 +205,171 @@ export default function BottomDock({
         return () => clearTimeout(t);
     }, [dice.seq]);
 
-    const canMainPhase = isYourTurn && phase === PHASES.MAIN_PHASE;
-    const canRoll = isYourTurn && phase === PHASES.TURN_START && !isRolling;
+    const canMainPhase = isYourTurn && phase === PHASES.MAIN_PHASE && !goldPending;
+    const canRoll = isYourTurn && phase === PHASES.TURN_START && !isRolling && !goldPending;
 
     useEffect(() => {
         const handleKeyDown = (e) => {
-            if (e.ctrlKey || e.altKey || e.metaKey) return;
-            const tag = document.activeElement?.tagName;
-            if (tag === 'INPUT' || tag === 'TEXTAREA' || document.activeElement?.contentEditable === 'true') return;
-            if (e.key.toLowerCase() === 'r' && canRoll) sendAction(ACTIONS.ROLL_DICE);
-            if (e.key.toLowerCase() === 'e' && canMainPhase) sendAction(ACTIONS.END_TURN);
+            if (e.defaultPrevented || e.ctrlKey || e.altKey || e.metaKey || e.repeat || e.isComposing || e.keyCode === 229) return;
+            if (document.activeElement?.closest('input, textarea, select, [contenteditable]:not([contenteditable="false"])')) return;
+            if (document.querySelector('dialog[open], [role="dialog"][aria-modal="true"], [popover]:popover-open')) return;
+            if (e.key.toLowerCase() === 'r' && canRoll) { e.preventDefault(); sendAction(ACTIONS.ROLL_DICE); }
+            if (e.key.toLowerCase() === 'e' && canMainPhase && !turnAction) { e.preventDefault(); sendAction(ACTIONS.END_TURN); }
         };
         document.addEventListener('keydown', handleKeyDown);
         return () => document.removeEventListener('keydown', handleKeyDown);
-    }, [canRoll, canMainPhase, sendAction]);
+    }, [canRoll, canMainPhase, sendAction, turnAction]);
 
     const togglePiece = (kind) => onSelectBuild?.(buildMode === kind ? null : kind);
 
     return (
-        <div style={{
+        <div className="catan-bottom-dock" data-dev-type-count={devGroups.length} style={{
             background: HUD_PALETTE.paper,
             border: `2px solid ${p.fill}`,
             borderRadius: 14,
             boxShadow: '0 12px 32px rgba(0,0,0,0.32)',
             padding: '8px 10px',
-            display: 'grid',
-            gridTemplateColumns: '3fr 2fr 3fr 2fr',
             gap: 8,
             alignItems: 'center',
             fontFamily: '"Helvetica Neue", Helvetica, Arial, sans-serif',
             height: '100%',
             boxSizing: 'border-box',
+        }} onKeyDownCapture={event => {
+            if (event.repeat && (event.key === 'Enter' || event.key === ' ')) event.preventDefault();
         }}>
+            <div className="catan-dock-bank"><BankCard bank={computeBank(gameState)} /></div>
+            <details className="catan-bank-disclosure">
+                <summary aria-label="展开或收起银行库存">
+                    <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                        <path d="M2 9 12 2 22 9Z" />
+                        <path d="M4 10v8m5-8v8m6-8v8m5-8v8" />
+                        <path d="M2 19h20v3H2Z" />
+                    </svg>
+                    <span className="catan-bank-tooltip" role="tooltip">银行库存</span>
+                </summary>
+                <BankCard bank={computeBank(gameState)} />
+            </details>
             {/* ── Col 1: Resources — 5-col grid ── */}
-            <div style={colStyle}>
+            <section className="catan-dock-resources" data-dock-region="resources" style={colStyle}>
                 <div style={colLabel}>资源</div>
-                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(5, 1fr)', gap: 2, alignItems: 'center' }}>
+                <div className="catan-resource-grid" style={{ display: 'grid', gridTemplateColumns: 'repeat(5, 1fr)', gap: 2, alignItems: 'center' }}>
                     {RES_LIST.map(r => (
                         <ResChip key={r} resource={r} count={you.resources?.[r] || 0} small />
                     ))}
                 </div>
-            </div>
+            </section>
 
             {/* ── Col 2: Dev Cards — owned cards (play here) ── */}
-            <div style={{ ...colStyle, borderLeft: `1px solid ${HUD_PALETTE.rule}`, paddingLeft: 8 }}>
-                <div style={colLabel}>发展卡</div>
-                {devGroups.length === 0 ? (
-                    <div style={{ fontSize: 10, color: HUD_PALETTE.inkSoft, padding: '4px 0' }}>
-                        无
-                    </div>
-                ) : (
-                    <div style={{
-                        display: 'grid',
-                        gridTemplateColumns: 'repeat(2, 1fr)',
-                        gridTemplateRows: 'repeat(3, auto)',
-                        gap: 3,
-                    }}>
-                        {devGroups.map(g => {
-                            const meta = DEV_META[g.type];
-                            if (!meta) return null;
-                            const isVp = g.type === DEV_CARDS.VP;
-                            const hasUnlocked = (you.devCards || []).some(c => c.type === g.type && !c.boughtThisTurn);
-                            // Engine rules:
-                            //   • KNIGHT — playable in TURN_START or MAIN_PHASE
-                            //   • Others — MAIN_PHASE only
-                            //   • Only one non-VP dev card per turn (turnFlags.devCardPlayed)
-                            //   • VP cards are never "played"
-                            const phaseOk = g.type === DEV_CARDS.KNIGHT
-                                ? (phase === PHASES.TURN_START || phase === PHASES.MAIN_PHASE)
-                                : phase === PHASES.MAIN_PHASE;
-                            const devPlayedThisTurn = !!gameState?.turnFlags?.devCardPlayed;
-                            const playable = hasUnlocked && phaseOk && isYourTurn && !devPlayedThisTurn;
-                            const reason = isVp ? '胜利点卡 — 终局自动结算'
-                                : !isYourTurn ? '不是你的回合'
-                                    : devPlayedThisTurn ? '本回合已出过发展卡'
-                                        : !hasUnlocked ? '本回合刚买，下回合才能出'
-                                            : !phaseOk ? (g.type === DEV_CARDS.KNIGHT ? '此阶段不能出' : '请先掷骰')
-                                                : `出 ${meta.name}`;
-                            return (
-                                <button
-                                    key={g.type}
-                                    type="button"
-                                    title={reason}
-                                    aria-disabled={!playable}
-                                    onClick={() => {
-                                        // Surface the reason via the shared error banner
-                                        // (toast) when the player tries to play an
-                                        // invalid card — avoids the "click does nothing"
-                                        // mystery on touch devices where hover-title is
-                                        // invisible.
-                                        if (!playable) {
-                                            onInvalidAction?.(reason);
-                                            return;
-                                        }
-                                        const idx = (you.devCards || []).findIndex(
-                                            c => c.type === g.type && !c.boughtThisTurn && c.type !== DEV_CARDS.VP
-                                        );
-                                        if (idx >= 0) onPlayDevCard?.(you.devCards[idx], idx);
-                                    }}
-                                    style={{
-                                        display: 'flex', alignItems: 'center', gap: 4,
-                                        padding: '3px 6px',
-                                        background: HUD_PALETTE.cream,
-                                        border: `1px solid ${HUD_PALETTE.rule}`,
-                                        borderRadius: 6,
-                                        fontSize: 10, fontWeight: 700,
-                                        color: HUD_PALETTE.ink,
-                                        cursor: playable ? 'pointer' : 'not-allowed',
-                                        opacity: playable ? 1 : 0.5,
-                                        fontFamily: 'inherit',
-                                        whiteSpace: 'nowrap',
-                                        minWidth: 0,
-                                    }}
-                                >
-                                    <span style={{
-                                        width: 16, height: 21, flexShrink: 0,
-                                        display: 'inline-block',
-                                    }}>
-                                        <DevCardFace type={g.type} showLabel={false} />
+            <section className="catan-dock-owned-dev" data-dock-region="owned-dev" style={colStyle}>
+                <div className="catan-dock-label" style={colLabel}>发展卡</div>
+                {(() => {
+                    const devList = devGroups.length === 0 ? (
+                        <div className="catan-dev-list catan-dev-empty" data-dev-type-count={0} style={{ fontSize: 10, color: HUD_PALETTE.inkSoft, padding: '4px 0' }}>
+                        </div>
+                    ) : (
+                        <div className="catan-dev-list" data-dev-type-count={devGroups.length} style={{
+                            '--catan-dev-type-count': devGroups.length,
+                            display: 'grid',
+                            gridTemplateColumns: `repeat(${devGroups.length}, minmax(0, 1fr))`,
+                            gap: 6,
+                        }}>
+                            {devGroups.map(g => {
+                                const meta = DEV_META[g.type];
+                                if (!meta) return null;
+                                const isVp = g.type === DEV_CARDS.VP;
+                                const hasUnlocked = (you.devCards || []).some(c => c.type === g.type && !c.boughtThisTurn);
+                                // Engine rules:
+                                //   • KNIGHT — playable in TURN_START or MAIN_PHASE
+                                //   • Others — MAIN_PHASE only
+                                //   • Only one non-VP dev card per turn (turnFlags.devCardPlayed)
+                                //   • VP cards are never "played"
+                                const phaseOk = g.type === DEV_CARDS.KNIGHT
+                                    ? (phase === PHASES.TURN_START || phase === PHASES.MAIN_PHASE)
+                                    : phase === PHASES.MAIN_PHASE;
+                                const devPlayedThisTurn = !!gameState?.turnFlags?.devCardPlayed;
+                                const playable = !isVp && hasUnlocked && phaseOk && isYourTurn && !devPlayedThisTurn && !goldPending;
+                                const reason = isVp ? '胜利点卡 — 终局自动结算'
+                                    : goldPending ? '请先完成所有玩家的金矿领取'
+                                        : !isYourTurn ? '不是你的回合'
+                                        : devPlayedThisTurn ? '本回合已出过发展卡'
+                                            : !hasUnlocked ? '本回合刚买，下回合才能出'
+                                                : !phaseOk ? (g.type === DEV_CARDS.KNIGHT ? '此阶段不能出' : '请先掷骰')
+                                                    : `出 ${meta.name}`;
+                                return (
+                                    <ReasonButton
+                                        key={g.type}
+                                        className="catan-owned-dev-card"
+                                        data-dev-type={g.type}
+                                        type="button"
+                                        title={`${meta.name} — ${reason}`}
+                                        aria-label={`${meta.name}，${g.count}张，${reason}`}
+                                        aria-disabled={!playable}
+                                        disabled={!playable}
+                                        reason={`${meta.name}：${reason}`}
+                                        onClick={(event) => {
+                                            if (!playable) {
+                                                return;
+                                            }
+                                            const idx = (you.devCards || []).findIndex(
+                                                c => c.type === g.type && !c.boughtThisTurn && c.type !== DEV_CARDS.VP
+                                            );
+                                            if (idx >= 0) {
+                                                onPlayDevCard?.(you.devCards[idx], idx);
+                                                event.currentTarget.closest('details')?.removeAttribute('open');
+                                            }
+                                        }}
+                                        style={{
+                                            display: 'flex', alignItems: 'center', gap: 4,
+                                            padding: '3px 6px',
+                                            background: HUD_PALETTE.cream,
+                                            border: `1px solid ${HUD_PALETTE.rule}`,
+                                            borderRadius: 6,
+                                            fontSize: 10, fontWeight: 700,
+                                            color: HUD_PALETTE.ink,
+                                            cursor: playable ? 'pointer' : 'not-allowed',
+                                            opacity: playable ? 1 : 0.5,
+                                            fontFamily: 'inherit',
+                                            whiteSpace: 'nowrap',
+                                            minWidth: 0,
+                                        }}
+                                    >
+                                        <span className="catan-owned-dev-face" style={{
+                                            width: 16, height: 21, flexShrink: 0,
+                                            display: 'inline-block',
+                                        }}>
+                                            <DevCardFace type={g.type} showLabel={false} />
+                                        </span>
+                                        <span className="catan-owned-dev-meta">
+                                            <span className="catan-owned-dev-count">{g.count}</span>
+                                        </span>
+                                    </ReasonButton>
+                                );
+                            })}
+                        </div>
+                    );
+                    return (
+                        <>
+                            {devGroups.length > 0 && <details className="catan-mobile-dev" data-dev-type-count={devGroups.length}>
+                                <summary data-dev-summary title="发展卡" aria-label={`Owned development cards: ${you.devCards?.length || 0}`}>
+                                    <span className="catan-dev-summary-face"><DevCardBack /></span>
+                                    <span className="catan-dev-summary-meta">
+                                        <strong>{you.devCards?.length || 0}</strong>
                                     </span>
-                                    <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', flex: 1 }}>{meta.name}</span>
-                                    <span style={{ fontWeight: 800, fontSize: 11, color: HUD_PALETTE.ink, flexShrink: 0 }}>{g.count}</span>
-                                </button>
-                            );
-                        })}
-                    </div>
-                )}
-            </div>
+                                </summary>
+                                {devList}
+                            </details>}
+                            {devList}
+                        </>
+                    );
+                })()}
+            </section>
 
             {/* ── Col 3: Action cards — 5 cards in a row ── */}
-            <div style={{ ...colStyle, borderLeft: `1px solid ${HUD_PALETTE.rule}`, paddingLeft: 8 }}>
-                <div style={colLabel}>操作</div>
-                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(5, 1fr)', gap: 2, alignItems: 'center' }}>
+            <section className="catan-dock-actions" data-dock-region="actions" style={colStyle}>
+                <div className="catan-dock-label" style={colLabel}>操作</div>
+                <div className="catan-action-grid" style={{ display: 'grid', gridTemplateColumns: 'repeat(5, 1fr)', gap: 2, alignItems: 'center' }}>
                     {(() => {
-                        const reasonFor = (kind, count) => disabledReason({
+                        const reasonFor = (kind, count) => goldPending ? '请先完成所有玩家的金矿领取' : disabledReason({
                             kind, isYourTurn, phase, you,
                             piecesLeftCount: count, devDeckLeft,
                         });
@@ -274,7 +381,7 @@ export default function BottomDock({
                         return (
                             <>
                                 <PieceCard
-                                    kind="road" label="道路"
+                                    kind="road" label="Road"
                                     color={you.color}
                                     count={left.road} max={PIECE_LIMITS.road}
                                     active={buildMode === 'road'}
@@ -283,7 +390,7 @@ export default function BottomDock({
                                     onClick={() => togglePiece('road')}
                                 />
                                 <PieceCard
-                                    kind="settlement" label="村庄"
+                                    kind="settlement" label="Settlement"
                                     color={you.color}
                                     count={left.settlement} max={PIECE_LIMITS.settlement}
                                     active={buildMode === 'settlement'}
@@ -292,7 +399,7 @@ export default function BottomDock({
                                     onClick={() => togglePiece('settlement')}
                                 />
                                 <PieceCard
-                                    kind="city" label="城市"
+                                    kind="city" label="City"
                                     color={you.color}
                                     count={left.city} max={PIECE_LIMITS.city}
                                     active={buildMode === 'city'}
@@ -309,27 +416,29 @@ export default function BottomDock({
                                     // Normally your-turn only, but an opponent with an
                                     // open offer for them can always reopen it to respond
                                     // or change their mind after closing the modal.
-                                    disabled={!!tradeReason && !hasOfferForMe}
+                                    disabled={!!tradeReason && !hasDealForMe}
                                     reason={tradeReason}
-                                    notification={hasOfferForMe}
+                                    notification={hasDealForMe}
                                     onClick={() => onOpenTrade?.()}
                                     // Clicking the greyed card explains WHY it's unavailable.
-                                    onDisabledClick={() => tradeReason && onInvalidAction?.(tradeReason)}
                                 />
                             </>
                         );
                     })()}
                 </div>
-            </div>
+            </section>
 
             {/* ── Col 4: Dice (clickable) + End Turn ── */}
-            <div style={{ ...colStyle, borderLeft: `1px solid ${HUD_PALETTE.rule}`, paddingLeft: 8 }}>
-                <div style={colLabel}>回合</div>
-                <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 6 }}>
-                    <button
+            <section className="catan-dock-turn" data-dock-region="turn" style={colStyle}>
+                <div className="catan-dock-label" style={colLabel}>回合</div>
+                <div className="catan-turn-controls" style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 6 }}>
+                    <ReasonButton
+                        className="catan-dice-button"
                         type="button"
                         onClick={() => sendAction(ACTIONS.ROLL_DICE)}
                         disabled={!canRoll}
+                        hardDisabled={isRolling}
+                        reason={goldPending ? '等待所有玩家完成金矿领取' : !isYourTurn ? '不是你的回合' : phase !== PHASES.TURN_START ? '此阶段不能掷骰' : '掷骰中…'}
                         title={canRoll ? '点击掷骰' : (isRolling ? '掷骰中…' : '现在不能掷骰')}
                         style={{
                             display: 'flex', gap: 4, padding: 2,
@@ -342,54 +451,49 @@ export default function BottomDock({
                         onMouseUp={(e) => { e.currentTarget.style.transform = ''; }}
                         onMouseLeave={(e) => { e.currentTarget.style.transform = ''; }}
                     >
-                        <AnimatedDie value={dice.d1} rolling={isRolling} size={30} />
-                        <AnimatedDie value={dice.d2} rolling={isRolling} size={30} accent />
-                    </button>
+                        <AnimatedDie value={dice.d1} rolling={isRolling} reducedMotion={reducedMotion} size={30} />
+                        <AnimatedDie value={dice.d2} rolling={isRolling} reducedMotion={reducedMotion} size={30} accent />
+                    </ReasonButton>
                     <ActionButton
-                        label="结束回合"
-                        onClick={() => sendAction(ACTIONS.END_TURN)}
-                        disabled={!canMainPhase}
-                        title={!isYourTurn ? '不是你的回合' : (phase === PHASES.TURN_START ? '请先掷骰' : '结束当前回合')}
+                        label={turnAction?.label || (goldPending ? 'WAITING' : 'End turn')}
+                        onClick={turnAction?.onClick || (() => sendAction(ACTIONS.END_TURN))}
+                        disabled={turnAction ? !!turnAction.disabled : !canMainPhase}
+                        title={turnAction?.title || (goldPending ? '等待所有玩家完成金矿领取' : !isYourTurn ? '不是你的回合' : (phase === PHASES.TURN_START ? '请先掷骰' : '结束当前回合'))}
                         variant="accent"
                     />
                 </div>
-            </div>
+            </section>
         </div>
     );
 }
 
 // ─── Action-card primitives (share ResChip-like visual) ─────────────────
 
-function ActionCardShell({ tone, label, count, max, active, disabled, onClick, title, notification, children, onDisabledClick }) {
-    // "Soft disabled": looks disabled but stays clickable so the click can
-    // surface WHY it's unavailable (e.g. a toast) instead of doing nothing.
-    const soft = disabled && !!onDisabledClick;
+function ActionCardShell({ tone, label, count, max, active, disabled, onClick, title, notification, children }) {
+    const name = { Road: '道路', Settlement: '村庄', City: '城市', Dev: '发展卡', Trade: '交易' }[label] || label;
     return (
-        <button
+        <ReasonButton
+            className="catan-action-card"
+            data-action={label.toLowerCase()}
             type="button"
-            onClick={soft ? onDisabledClick : onClick}
-            disabled={disabled && !soft}
-            title={title || label}
+            onClick={onClick}
+            disabled={disabled}
+            reason={`${name}：${title}`}
+            title={title ? `${name} — ${title}` : name}
+            aria-label={name}
+            aria-description={notification ? '进行中的交易' : undefined}
             style={{
                 display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 6,
                 padding: 0, background: 'transparent', border: 'none',
-                cursor: (disabled && !soft) ? 'default' : 'pointer',
+                cursor: 'pointer',
                 opacity: disabled ? 0.45 : 1,
                 fontFamily: 'inherit',
                 minWidth: 0,
                 position: 'relative',
             }}
         >
-            {notification && (
-                <span style={{
-                    position: 'absolute', top: -3, right: -3, zIndex: 2,
-                    width: 10, height: 10, borderRadius: '50%',
-                    background: '#dc2626',
-                    border: '2px solid #fbf6e9',
-                    boxShadow: '0 0 0 1px rgba(0,0,0,0.2)',
-                }} />
-            )}
-            <div style={{
+            <div className="catan-action-face" style={{
+                position: 'relative',
                 width: '100%',
                 aspectRatio: '3 / 4',
                 background: tone,
@@ -400,20 +504,28 @@ function ActionCardShell({ tone, label, count, max, active, disabled, onClick, t
                 borderRadius: 8,
                 display: 'flex', alignItems: 'center', justifyContent: 'center',
             }}>
+                {notification && (
+                    <span className="catan-trade-notification" aria-hidden="true" style={{
+                        position: 'absolute', top: 0, right: 0, zIndex: 2,
+                        width: 10, height: 10, borderRadius: '50%',
+                        background: '#dc2626',
+                    }} />
+                )}
                 {children}
             </div>
-            <div style={{
+            <div className="catan-action-meta" style={{
                 fontWeight: 700, fontSize: 11, color: HUD_PALETTE.ink,
                 lineHeight: 1, fontVariantNumeric: 'tabular-nums',
                 textAlign: 'center', minHeight: 11,
             }}>
-                {count != null && max != null ? (
-                    <>
-                        {count}<span style={{ color: HUD_PALETTE.inkSoft, fontWeight: 600 }}>/{max}</span>
-                    </>
-                ) : (count != null ? count : label)}
+                {count == null && <span className="catan-action-label">{name}</span>}
+                {count != null && (
+                    <span className="catan-action-count">
+                        {count}{max != null && <span style={{ color: HUD_PALETTE.inkSoft, fontWeight: 600 }}>/{max}</span>}
+                    </span>
+                )}
             </div>
-        </button>
+        </ReasonButton>
     );
 }
 
@@ -430,7 +542,7 @@ function PieceCard({ kind, label, color, count, max, active, disabled, reason, o
             count={count} max={max}
             active={active} disabled={disabled}
             onClick={onClick}
-            title={reason || `${label} (${count}/${max})`}
+            title={reason || `${count}/${max}`}
         >
             <svg viewBox="-9 -9 18 18" width="28" height="28">
                 {kind === 'road'
@@ -445,7 +557,7 @@ function DevBuyCard({ disabled, reason, onClick }) {
     return (
         <ActionCardShell
             tone={ACTION_TONE}
-            label="发展卡"
+            label="Dev"
             disabled={disabled}
             onClick={onClick}
             title={reason || '购买发展卡'}
@@ -463,15 +575,14 @@ function DevBuyCard({ disabled, reason, onClick }) {
     );
 }
 
-function TradeCard({ disabled, reason, notification, onClick, onDisabledClick }) {
+function TradeCard({ disabled, reason, notification, onClick }) {
     return (
         <ActionCardShell
             tone={ACTION_TONE}
-            label="交易"
+            label="Trade"
             disabled={disabled}
             onClick={onClick}
-            onDisabledClick={onDisabledClick}
-            title={notification ? '有交易提议待回应' : (reason || '发起交易')}
+            title={notification ? '进行中的交易 — 点击查看方案' : (reason || '发起交易')}
             notification={notification}
         >
             <svg viewBox="-9 -9 18 18" width="28" height="28">
@@ -501,15 +612,22 @@ function ActionButton({ label, onClick, disabled, title, variant = 'default' }) 
     const fg = (isPrimary || isAccent) ? HUD_PALETTE.cream : HUD_PALETTE.ink;
 
     return (
-        <button
+        <ReasonButton
+            className="catan-end-turn"
             type="button"
             onClick={onClick}
             disabled={disabled}
+            reason={title || label}
             title={title || label}
             style={{
-                padding: '6px 14px',
+                '--catan-button-bg': bg,
+                '--catan-button-shadow': (isPrimary || isAccent)
+                    ? '0 2px 0 rgba(0,0,0,0.18)'
+                    : `inset 0 0 0 1.5px ${HUD_PALETTE.rule}`,
+                padding: '6px 4px',
+                boxSizing: 'border-box', minWidth: 68, minHeight: 44, maxWidth: '100%',
                 fontFamily: 'inherit',
-                fontSize: 11, fontWeight: 700, letterSpacing: 0.4,
+                fontSize: 11, fontWeight: 700, letterSpacing: 0,
                 textTransform: 'uppercase',
                 border: 'none', cursor: disabled ? 'default' : 'pointer',
                 borderRadius: 7,
@@ -524,7 +642,7 @@ function ActionButton({ label, onClick, disabled, title, variant = 'default' }) 
             }}
         >
             {label}
-        </button>
+        </ReasonButton>
     );
 }
 

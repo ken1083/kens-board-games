@@ -13,6 +13,7 @@ export function ResChip({ resource, count, small = false }) {
 
     return (
         <div
+            className="catan-resource-chip"
             title={label}
             style={{
                 display: 'flex', flexDirection: 'column', alignItems: 'center',
@@ -20,7 +21,7 @@ export function ResChip({ resource, count, small = false }) {
             }}
         >
             {/* Illustrated resource card front */}
-            <div style={{
+            <div className="catan-resource-face" style={{
                 width: '100%',
                 aspectRatio: '3 / 4',
                 filter: 'drop-shadow(0 1px 3px rgba(0,0,0,0.18))',
@@ -28,7 +29,7 @@ export function ResChip({ resource, count, small = false }) {
                 <ResourceCardFace resource={resource} showLabel={!small} />
             </div>
             {/* Count below the card */}
-            <div style={{
+            <div className="catan-resource-count" style={{
                 fontWeight: 700, fontSize: 13 * s, color: HUD_PALETTE.ink,
                 lineHeight: 1, fontVariantNumeric: 'tabular-nums',
                 textAlign: 'center',

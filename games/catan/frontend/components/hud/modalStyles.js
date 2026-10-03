@@ -9,6 +9,7 @@ export const overlay = {
     position: 'fixed', inset: 0, zIndex: 65,
     background: 'rgba(20,15,8,0.55)',
     display: 'flex', alignItems: 'center', justifyContent: 'center',
+    boxSizing: 'border-box', padding: 8,
     fontFamily: '"Helvetica Neue", Helvetica, Arial, sans-serif',
 };
 
@@ -20,14 +21,11 @@ export function modalBox(accentColor) {
         ...(p ? { borderTop: `5px solid ${p.fill}` } : {}),
         borderRadius: 14,
         padding: 20,
-        minWidth: 440,
-        // box-sizing so an explicit `width` includes the padding (avoids the
-        // modal being 40px wider than intended), and clamp height so a tall
-        // modal scrolls inside the viewport instead of overflowing it.
+        minWidth: 'min(440px, calc(100vw - 16px))',
         boxSizing: 'border-box',
-        maxWidth: '94vw',
-        maxHeight: '90vh',
-        overflowY: 'auto',
+        maxWidth: 'calc(100vw - 16px)',
+        maxHeight: 'calc(100dvh - 16px)',
+        overflow: 'auto',
         boxShadow: '0 18px 48px rgba(0,0,0,0.4)',
         color: HUD_PALETTE.ink,
     };

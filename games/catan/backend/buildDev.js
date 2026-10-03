@@ -11,6 +11,7 @@ import {
 } from './engineHelpers.js';
 import { revealFogAroundRoad } from './fogGold.js';
 import { enterMoveRobber } from './turnLoop.js';
+import { normalizeHiddenBank } from '../shared/variants.js';
 import { popPhaseOrMain } from './engineHelpers.js';
 
 export function handleBuildRoad(gameState, current, payload) {
@@ -220,7 +221,8 @@ function playRoadBuilding(gameState, current) {
     gameState.phaseStack = gameState.phaseStack || [];
     gameState.phaseStack.push(gameState.phase);
     gameState.phase = PHASES.ROAD_BUILDING;
-    gameState.pendingRoadBuilding = { roadsLeft: Math.min(2, current.piecesLeft.ROAD) };
+    const roadsTotal = Math.min(2, current.piecesLeft.ROAD);
+    gameState.pendingRoadBuilding = { roadsLeft: roadsTotal, roadsTotal };
     return {
         success: true,
         chatMessages: [`{{road:${current.color}}} ${current.name} 出了修路卡 — 免费放置 ${gameState.pendingRoadBuilding.roadsLeft} 条道路`],
@@ -228,14 +230,21 @@ function playRoadBuilding(gameState, current) {
 }
 
 function playYearOfPlenty(gameState, current, payload) {
-    const picks = payload?.resources;
-    if (!Array.isArray(picks) || picks.length !== 2) {
+    const requested = payload?.resources;
+    if (!Array.isArray(requested)) {
         return { error: ERRORS.INVALID_DEV_CARD_PLAY };
     }
-    for (const r of picks) {
+    const count = Math.min(2, Object.values(gameState.bank).reduce((total, n) => total + n, 0));
+    if (count === 0) return { error: ERRORS.INSUFFICIENT_RESOURCES };
+    const hiddenLastCard = count === 1 && requested.length === 2
+        && normalizeHiddenBank(gameState.settings?.hiddenBank ?? 'off') !== 'off';
+    if (requested.length !== count && !hiddenLastCard) return { error: ERRORS.INVALID_DEV_CARD_PLAY };
+    for (const r of requested) {
         if (!RESOURCES[r]) return { error: ERRORS.INVALID_DEV_CARD_PLAY };
     }
-    // Check bank can cover both picks combined.
+    if (hiddenLastCard && requested[0] !== requested[1]) return { error: ERRORS.INSUFFICIENT_RESOURCES };
+    const picks = requested.slice(0, count);
+    // Check bank can cover all picks combined.
     const demand = {};
     for (const r of picks) demand[r] = (demand[r] || 0) + 1;
     for (const [r, n] of Object.entries(demand)) {

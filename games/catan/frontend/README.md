@@ -84,9 +84,9 @@ in join-order: 1st player → red, 2nd → blue, 3rd → orange, 4th → purple.
 - Player colors — `PLAYER_COLORS` in `theme.js`.
 - Hex border — `HEX_BORDER` / `HEX_BORDER_WIDTH` in `theme.js`.
 
-## Things still to design (batch C)
+## Implemented responsive HUD
 
-- Resource cards (5)
-- Dev cards (5 + back)
-- Dice (2 + roll animation)
-- Interaction overlays (placeable hints, hover/select states)
+Resource/development cards, dice and interaction overlays are implemented. See
+[responsive maintenance](RESPONSIVE_MAINTENANCE.md) for current frontend ownership,
+shared navigation contracts and panel behavior, and [responsive UI status](../RESPONSIVE_UI.md)
+for viewport ranges, acceptance decisions and remaining physical-device checks.

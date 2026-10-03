@@ -195,6 +195,34 @@ describe('processTimeout', () => {
         expect(isTimeout(res.chatMessages)).toBe(true);
     });
 
+    it('pauses auto-building when a free road reveals gold, then preserves the remaining road', () => {
+        const s = base({ turnLimitSec: 60 }, PHASES.ROAD_BUILDING);
+        s.phaseStack = [PHASES.MAIN_PHASE];
+        s.pendingRoadBuilding = { roadsLeft: 2, roadsTotal: 2 };
+        s.map = [
+            { q: 0, r: 0, terrain: 'FOREST', number: 6 },
+            { q: 1, r: 0, terrain: 'FOG', hiddenTerrain: 'GOLD', hiddenNumber: 5 },
+            { q: 0, r: 1, terrain: 'FIELDS', number: 8 },
+        ];
+        s.settlements = [{ q: 0, r: 0, vertex: 0, color: 'red' }];
+        s.roads = [];
+
+        engine.processTimeout(s, { rng: () => 0 });
+        expect(s.roads).toHaveLength(1);
+        expect(s.phase).toBe(PHASES.ROAD_BUILDING);
+        expect(s.pendingRoadBuilding.roadsLeft).toBe(1);
+        expect(s.pendingGoldChoices).toEqual({ p0: 1 });
+
+        engine.processTimeout(s, { rng: () => 0 }); // gold timeout resolves only the interrupt
+        expect(s.pendingGoldChoices).toBeUndefined();
+        expect(s.roads).toHaveLength(1);
+        expect(s.pendingRoadBuilding.roadsLeft).toBe(1);
+        engine.processTimeout(s, { rng: () => 0 });
+        expect(s.roads).toHaveLength(2);
+        expect(s.phase).toBe(PHASES.MAIN_PHASE);
+        expect(s.pendingRoadBuilding).toBeUndefined();
+    });
+
     it('forfeits gold picks the empty bank can never pay (no stall)', () => {
         const s = base({ turnLimitSec: 60 }, PHASES.MAIN_PHASE);
         s.pendingGoldChoices = { p0: 2 };

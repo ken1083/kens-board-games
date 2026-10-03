@@ -54,3 +54,4 @@ platform/server/data/
 .codegraph/*
 !.codegraph/.gitignore
 .playwright-mcp/
+.browser-check/

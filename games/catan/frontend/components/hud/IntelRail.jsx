@@ -3,13 +3,15 @@
 // ─────────────────────────────────────────────────────────────────────────
 // Brand chip + bank intel + players listed top→bottom in seat order
 // (player 1 first, player 2 second, …). The viewer's own card is tagged
-// "(你)". Pure render of derived gameState — no actions dispatched from here.
+// "YOU". Pure render of derived gameState — no actions dispatched from here.
 
 import React, { useState, useEffect } from 'react';
 import { HUD_PALETTE, PLAYER_COLORS } from '../theme.js';
 import { RES_LIST, RES_LABEL_CH } from '../resources.jsx';
-import { ResourceCardFace } from '../ResourceCard.jsx';
-import { DEV_CARDS } from '../../../shared/constants.js';
+import { ResourceCardBack, ResourceCardFace } from '../ResourceCard.jsx';
+import { DevCardBack } from '../DevCard.jsx';
+import { Road, Robber, Settlement, City } from '../Pieces.jsx';
+import { DEV_CARDS, PHASES } from '../../../shared/constants.js';
 import { describeVariants } from '../../../shared/variants.js';
 import {
     getPlayerByColor, totalResources, calcVP,
@@ -69,104 +71,115 @@ function waitingPlayerIds(gameState) {
     return cur ? new Set([cur.id]) : new Set();
 }
 
-export default function IntelRail({ gameState, currentPlayerId, playerSlotRefs, hideBank = false }) {
+export default function IntelRail({ gameState, currentPlayerId, hostId, playerSlotRefs, hideBank = false }) {
     const bank = computeBank(gameState);
     const players = gameState?.players || [];
     const currentIdx = gameState?.currentPlayerIndex ?? 0;
     const current = players[currentIdx];
+    const statuses = players.map(p => playerStatus(gameState, p.id, currentPlayerId));
 
     // Turn-timer countdown: one ticking value shown on whoever the timer waits on.
     const secondsLeft = useCountdown(gameState?.turnDeadline);
     const waiting = waitingPlayerIds(gameState);
 
-    // Active room rules surfaced as read-only chips — table-driven so any new
-    // variant shows up here automatically. goalVp is the accent (win condition);
-    // a boolean that's OFF is dimmed so enabled rules stand out.
-    const ACCENT_KEYS = new Set(['goalVp', 'discardLimit']);
-    const settingChips = describeVariants(gameState?.settings, players.length).map(d => ({
-        label: d.label,
-        value: d.value,
-        accent: ACCENT_KEYS.has(d.key),
-        dim: d.on === false,
-    }));
-
     return (
-        <div style={{
+        <div className="catan-intel-rail" style={{
+            '--catan-player-count': Math.max(1, players.length),
+            '--catan-player-status-count': statuses.filter(Boolean).length,
             display: 'flex', flexDirection: 'column', gap: 8,
             overflow: 'hidden', height: '100%',
             fontFamily: '"Helvetica Neue", Helvetica, Arial, sans-serif',
         }}>
-            {/* Title / status chip — pinned top */}
-            <div style={{
-                padding: '10px 12px',
-                background: 'rgba(0,0,0,0.40)',
-                border: '1px solid rgba(255,255,255,0.10)',
-                backdropFilter: 'blur(8px)',
-                borderRadius: 12,
-                display: 'flex', alignItems: 'center', gap: 10,
-                flex: '0 0 auto',
-            }}>
-                <div style={{ flex: 1, minWidth: 0 }}>
-                    <div style={{
-                        color: '#fff', fontSize: 13, fontWeight: 700, letterSpacing: 0.4,
-                        whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis',
-                    }}>
-                        卡坦岛
-                    </div>
-                    {/* Game-settings strip: map, victory target, and (future)
-                        any other room settings. Accent chip = win condition. */}
-                    <div style={{
-                        display: 'flex', alignItems: 'center', gap: 5,
-                        marginTop: 3, flexWrap: 'wrap',
-                    }}>
-                        {settingChips.map(c => (
-                            <span key={c.label} style={{
-                                fontSize: 9, fontWeight: 700, letterSpacing: 0.4,
-                                padding: '1px 6px', borderRadius: 7,
-                                background: c.accent
-                                    ? 'oklch(0.62 0.18 30)'
-                                    : c.dim ? 'rgba(255,255,255,0.05)' : 'rgba(255,255,255,0.14)',
-                                color: c.dim ? 'rgba(255,255,255,0.5)' : '#fff',
-                                whiteSpace: 'nowrap',
-                                fontVariantNumeric: 'tabular-nums',
-                            }}>
-                                {c.label} · {c.value}
-                            </span>
-                        ))}
-                    </div>
-                </div>
-            </div>
+            <SettingsSummary gameState={gameState} />
 
-            {/* Bank — shown here only when not separated into its own grid cell */}
             {!hideBank && (
                 <div style={{ flex: '0 0 auto' }}>
                     <BankCard bank={bank} />
                 </div>
             )}
-
-            {/* Spacer — pushes players to the bottom */}
-            <div style={{ flex: '1 1 auto' }} />
-
-            {/* Players — bottom-aligned, seat order top→bottom (player 1 first,
-                player 2 next…). The viewer's own card is tagged "(你)". */}
-            <div style={{
+            <div className="catan-intel-spacer" style={{ flex: '1 1 auto' }} />
+            <div className="catan-player-list" data-player-count={players.length} style={{
                 flex: '0 1 auto', minHeight: 0,
-                display: 'flex', flexDirection: 'column', gap: 6,
-                overflow: 'auto',
+                display: 'flex', flexDirection: 'column', gap: 6, overflow: 'auto',
             }}>
-                {players.map(p => (
-                    <div key={p.id} ref={playerSlotRefs?.[p.color]}>
+                {players.map((p, index) => {
+                    const status = statuses[index];
+                    return (
+                    <div className="catan-player-slot" key={p.id} ref={playerSlotRefs?.[p.color]}>
                         <PlayerIntelCard
-                            gameState={gameState}
-                            player={p}
-                            isCurrent={p.id === current?.id}
-                            you={p.id === currentPlayerId}
+                            gameState={gameState} player={p}
+                            isCurrent={p.id === current?.id} you={p.id === currentPlayerId}
+                            isHost={p.id === hostId}
                             countdown={waiting.has(p.id) ? secondsLeft : null}
+                            seatNumber={index + 1}
                         />
+                        {status && (
+                            <div
+                                className="catan-player-status"
+                                data-catan-robber-reminder={status === '拖动强盗到新的位置' ? '' : undefined}
+                                role={status === '拖动强盗到新的位置' ? 'status' : undefined}
+                                aria-label={status === '拖动强盗到新的位置' ? status : undefined}
+                                title={status === '拖动强盗到新的位置' ? status : undefined}
+                            >
+                                <span aria-hidden={status === '拖动强盗到新的位置' ? 'true' : undefined}>{status}</span>
+                            </div>
+                        )}
                     </div>
-                ))}
+                    );
+                })}
             </div>
         </div>
+    );
+}
+
+export function SettingsSummary({ gameState, expanded = false }) {
+    const settings = describeVariants(gameState?.settings, gameState?.players?.length || 0);
+    const settingSummary = ['map', 'goalVp', 'turnLimitSec'].map(key => settings.find(setting => setting.key === key));
+    return (
+        <section className="catan-intel-summary" style={{
+            padding: '10px 12px',
+            background: 'rgba(0,0,0,0.40)',
+            border: '1px solid rgba(255,255,255,0.10)',
+            backdropFilter: 'blur(8px)',
+            borderRadius: 12,
+            flex: '0 0 auto',
+        }}>
+            <details className="catan-settings-disclosure" open={expanded || undefined}>
+                <summary>
+                    <span className="catan-setting-summary">
+                        {settingSummary.map(setting => (
+                            <span
+                                key={setting.key}
+                                data-setting-summary={setting.key}
+                                title={setting.value}
+                                aria-label={`${setting.label}: ${setting.value}`}
+                            >
+                                <strong tabIndex={0} aria-label={`${setting.label}: ${setting.value}`}>
+                                    {setting.value}{setting.key === 'goalVp' ? ' VP' : ''}
+                                </strong>
+                            </span>
+                        ))}
+                    </span>
+                    <svg className="catan-settings-chevron" aria-hidden="true" viewBox="0 0 20 20">
+                        <path d="m5 7.5 5 5 5-5" />
+                    </svg>
+                </summary>
+                <div className="catan-settings-list">
+                    {settings.map(setting => (
+                        <div
+                            className="catan-setting-row"
+                            data-setting-key={setting.key}
+                            data-enabled={setting.on == null ? undefined : String(setting.on)}
+                            key={setting.key}
+                        >
+                            <span>{setting.label}</span>
+                            <strong>{setting.value}</strong>
+                        </div>
+                    ))}
+                </div>
+            </details>
+        </section>
+
     );
 }
 
@@ -174,7 +187,7 @@ export { PlayerIntelCard, BankCard, computeBank };
 
 function BankCard({ bank }) {
     return (
-        <div style={{
+        <div className="catan-bank-card" style={{
             padding: '8px 10px',
             background: HUD_PALETTE.paper,
             border: `2px solid ${HUD_PALETTE.rule}`,
@@ -195,58 +208,23 @@ function BankCard({ bank }) {
                 whenever the card is, and the cards auto-shrink with column width
                 on narrow rails. */}
             <div style={{
-                display: 'grid', gridTemplateColumns: 'repeat(5, 1fr)', gap: 4,
+                display: 'grid', gridTemplateColumns: 'repeat(6, minmax(0, 1fr))', gap: 4,
+                paddingBottom: 4,
                 flex: '0 1 auto', minHeight: 0, justifyItems: 'center', alignItems: 'start',
             }}>
-                {RES_LIST.map(r => (
-                    <div key={r} title={`${RES_LABEL_CH[r] || r}${bankTooltip(bank[r])}`} style={{
-                        position: 'relative', width: '100%', maxWidth: 30,
+                {[...RES_LIST, 'DEV'].map(r => (
+                    <div key={r} title={`${r === 'DEV' ? '发展卡牌堆' : RES_LABEL_CH[r] || r}${bankTooltip(bank[r])}`} style={{
+                        position: 'relative', width: '100%', maxWidth: 'var(--catan-bank-face-width, 30px)',
                     }}>
                         <div style={{
                             width: '100%', aspectRatio: '3 / 4',
                             filter: 'drop-shadow(0 1px 2px rgba(0,0,0,0.18))',
                         }}>
-                            <ResourceCardFace resource={r} showLabel={false} />
+                            {r === 'DEV' ? <DevCardBack /> : <ResourceCardFace resource={r} showLabel={false} />}
                         </div>
-                        <BankStockBadge value={bank[r]} />
+                        <BankStockBadge value={bank[r]} max={r === 'DEV' ? BANK_PIPS_MAX_DEV : BANK_PIPS_MAX_RES} />
                     </div>
                 ))}
-            </div>
-            <div style={{
-                display: 'flex', alignItems: 'center', gap: 6,
-                padding: '4px 7px',
-                background: HUD_PALETTE.cream,
-                border: `1px solid ${HUD_PALETTE.rule}`,
-                borderRadius: 6,
-                flex: '0 0 auto',
-            }}>
-                <span style={{
-                    width: 16, height: 16, borderRadius: 4,
-                    background: 'oklch(0.42 0.10 30)', color: '#fff',
-                    display: 'inline-flex', alignItems: 'center', justifyContent: 'center',
-                    fontSize: 10, fontWeight: 700, flexShrink: 0,
-                }}>D</span>
-                {/* Label + count share a text baseline so the number reads as
-                    aligned with the CJK label — centering the digit's line-box
-                    leaves it sitting visually high against the CJK glyphs. */}
-                <div style={{
-                    flex: 1, minWidth: 0,
-                    display: 'flex', alignItems: 'baseline', gap: 6,
-                }}>
-                    <span style={{
-                        fontSize: 11, fontWeight: 600, color: HUD_PALETTE.inkSoft,
-                        flex: 1, minWidth: 0, whiteSpace: 'nowrap',
-                    }}>
-                        发展卡牌堆
-                    </span>
-                    <span title={`发展卡牌堆${bankTooltip(bank.DEV)}`} style={{
-                        fontSize: 13, fontWeight: 800,
-                        color: HUD_PALETTE.ink, fontVariantNumeric: 'tabular-nums', flexShrink: 0,
-                        display: 'inline-flex', alignItems: 'baseline', gap: 4,
-                    }}>
-                        <BankStockInline value={bank.DEV} />
-                    </span>
-                </div>
             </div>
         </div>
     );
@@ -254,7 +232,35 @@ function BankCard({ bank }) {
 
 const fmtCountdown = (s) => (s >= 60 ? `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}` : `${s}s`);
 
-function PlayerIntelCard({ gameState, player, isCurrent, you = false, countdown = null }) {
+function playerStatus(gameState, playerId, currentPlayerId) {
+    if (gameState.phase === PHASES.END_GAME) return gameState.winnerId === playerId ? '获胜' : '';
+    const gold = gameState.pendingGoldChoices?.[playerId];
+    if (gold > 0) return `选择资源 ×${gold}`;
+    if (gameState.phase === PHASES.WAIT_DISCARD) {
+        const count = gameState.pendingDiscards?.[playerId];
+        return count > 0 ? `需弃 ${count} 张` : '';
+    }
+    if (Object.values(gameState.pendingGoldChoices || {}).some(count => count > 0)) return '';
+    if (gameState.players?.[gameState.currentPlayerIndex ?? 0]?.id !== playerId) return '';
+    switch (gameState.phase) {
+        case PHASES.SETUP_ROUND_1:
+        case PHASES.SETUP_ROUND_2: return gameState.pendingSetupRoad ? '放置道路' : '放置村庄';
+        case PHASES.TURN_START: return '等待掷骰';
+        case PHASES.MAIN_PHASE: return '行动中';
+        case PHASES.MOVE_ROBBER:
+            if (gameState.pendingSteal) return '选择偷取对象';
+            return playerId === currentPlayerId ? '拖动强盗到新的位置' : '移动强盗中';
+        case PHASES.ROAD_BUILDING: {
+            const pending = gameState.pendingRoadBuilding;
+            const total = pending?.roadsTotal ?? 2;
+            const left = pending?.roadsLeft ?? total;
+            return `免费道路 (${Math.max(0, total - left)}/${total})`;
+        }
+        default: return '';
+    }
+}
+
+function PlayerIntelCard({ gameState, player, isCurrent, you = false, isHost = false, countdown = null, seatNumber = 1 }) {
     const p = PLAYER_COLORS[player.color] || PLAYER_COLORS.red;
     const vp = calcVP(gameState, player.color);
     const cards = totalResources(player);
@@ -265,30 +271,53 @@ function PlayerIntelCard({ gameState, player, isCurrent, you = false, countdown 
     const knights = player.knightsPlayed || 0;
     const isLongestRoadHolder = gameState?.longestRoad?.holderId === player.id;
     const isLargestArmyHolder = gameState?.largestArmy?.holderId === player.id;
-    // Holding either bonus tints the whole card border in the player's own
-    // color (rather than the neutral rule color), so LR/LA ownership reads at
-    // a glance even when it isn't that player's turn.
-    const holdsBonus = isLongestRoadHolder || isLargestArmyHolder;
-    const borderColor = (isCurrent || holdsBonus) ? p.fill : HUD_PALETTE.rule;
+    const borderColor = isCurrent ? p.fill : HUD_PALETTE.rule;
     const lr = getPlayerRoadLength(gameState, player.color);
     // Hidden VP cards are only present on the viewer's own slot (Phase 9
     // redaction replaces opponent devCards with []). Surfacing the count
     // here is safe — opponents will always read 0.
     const vpDevCount = (player.devCards || []).filter(c => c.type === DEV_CARDS.VP).length;
+    const buildings = (
+        <div className="catan-player-buildings" style={{ display: 'grid', gridTemplateRows: '1fr 1fr', width: '100%', maxHeight: 56, gap: 2 }}>
+            {[
+                ['道路', Road, gameState.roads],
+                ['村庄', Settlement, gameState.settlements],
+                ['城市', City, gameState.cities],
+            ].map(([label, Piece, pieces]) => {
+                const count = (pieces || []).filter(building => building.color === player.color).length;
+                return (
+                    <div key={label} className={label === '道路' ? 'catan-built-road' : undefined} title={`已建${label}：${count}`} aria-label={`已建${label}：${count}`}
+                        style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 2, fontSize: 12, fontWeight: 800, color: HUD_PALETTE.ink }}>
+                        <svg viewBox="-18 -18 36 36" width="22" height="22" aria-hidden="true"><Piece color={player.color} rotation={label === '道路' ? -45 : undefined} /></svg>
+                        <span>{count}</span>
+                    </div>
+                );
+            })}
+        </div>
+    );
 
     return (
-        <div style={{
-            padding: '6px 8px',
-            background: isCurrent ? HUD_PALETTE.paper : 'rgba(246, 241, 230, 0.92)',
-            border: `2px solid ${borderColor}`,
-            borderRadius: 10,
-            boxShadow: isCurrent
-                ? `0 6px 20px ${p.fill}33, 0 0 0 1px ${p.fill}55`
-                : '0 2px 8px rgba(0,0,0,0.12)',
-            transition: 'all 0.25s',
-        }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                <div style={{
+        <div
+            className="catan-player-card"
+            role="group"
+            data-current-turn={String(isCurrent)}
+            aria-current={isCurrent ? 'true' : undefined}
+            aria-label={`${player.name || `Player ${seatNumber}`}, ${vp} victory points${isCurrent ? ', current turn' : ''}`}
+            style={{
+                position: 'relative',
+                '--catan-player': p.fill,
+                '--catan-player-soft': p.soft,
+                padding: '6px 8px',
+                background: isCurrent ? HUD_PALETTE.paper : 'rgba(246, 241, 230, 0.92)',
+                border: `2px solid ${borderColor}`,
+                borderRadius: 'var(--catan-player-radius, 10px)',
+                boxShadow: isCurrent
+                    ? `0 6px 20px ${p.fill}33, 0 0 0 1px ${p.fill}55`
+                    : '0 2px 8px rgba(0,0,0,0.12)',
+                transition: 'background-color 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease, transform 0.2s ease',
+            }}>
+            <div className="catan-player-card-head" style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                <div className="catan-player-avatar" style={{
                     width: 30, height: 30, borderRadius: '50%',
                     background: p.soft, color: p.ink,
                     border: `2px solid ${p.fill}`,
@@ -296,42 +325,37 @@ function PlayerIntelCard({ gameState, player, isCurrent, you = false, countdown 
                     fontWeight: 800, fontSize: 11,
                     flex: '0 0 auto',
                 }}>
-                    {[...(player.name || '?')][0]}
+                    <span className="catan-player-initial">{[...(player.name || '?')][0]}</span>
+                    <span className="catan-player-seat">P{seatNumber}</span>
                 </div>
-                <div style={{ flex: 1, minWidth: 0 }}>
+                <div className="catan-player-meta" style={{ flex: 1, minWidth: 0 }}>
                     <div style={{
                         fontSize: 12, fontWeight: 700, color: HUD_PALETTE.ink,
                         display: 'flex', alignItems: 'center', gap: 5,
                     }}>
-                        <span style={{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
-                            {you ? `${player.name} (你)` : player.name}
+                        <span className="catan-player-name" title={player.name} tabIndex={0}>
+                            {player.name}
                         </span>
-                        {isCurrent && (
-                            <span style={{
-                                fontSize: 8, padding: '1px 4px', borderRadius: 8,
-                                background: p.fill, color: '#fff',
-                                letterSpacing: 0.5, textTransform: 'uppercase', fontWeight: 700,
-                            }}>turn</span>
-                        )}
                         {countdown != null && (
                             <span style={{
                                 fontSize: 9, padding: '1px 5px', borderRadius: 8,
                                 background: countdown <= 10 ? 'rgba(239,68,68,0.15)' : 'rgba(0,0,0,0.06)',
                                 color: countdown <= 10 ? '#ef4444' : HUD_PALETTE.inkSoft,
                                 fontWeight: 800, fontVariantNumeric: 'tabular-nums',
-                                whiteSpace: 'nowrap',
+                                whiteSpace: 'nowrap', flexShrink: 0,
                             }}>⏱ {fmtCountdown(countdown)}</span>
                         )}
                     </div>
-                    <div style={{
+                    {(you || isHost) && <div className="catan-player-role" style={{
                         fontSize: 9, color: HUD_PALETTE.inkSoft,
+                        minHeight: '1.5em', lineHeight: 1.5,
                         letterSpacing: 0.4, textTransform: 'uppercase',
                     }}>
-                        {player.color}
-                    </div>
+                        {[you && 'YOU', isHost && 'HOST'].filter(Boolean).join(' · ')}
+                    </div>}
                 </div>
-                <div style={{ display: 'flex', alignItems: 'baseline', gap: 3 }}>
-                    <div style={{
+                <div className="catan-player-score" style={{ display: 'flex', alignItems: 'baseline', gap: 3 }}>
+                    <div className="catan-player-vp" style={{
                         display: 'flex', flexDirection: 'row', alignItems: 'baseline', gap: 4,
                         padding: '4px 9px',
                         background: p.fill, color: '#fff',
@@ -349,63 +373,119 @@ function PlayerIntelCard({ gameState, player, isCurrent, you = false, countdown 
                 </div>
             </div>
 
-            <div style={{
+            <div className="catan-player-stats" style={{
                 marginTop: 6,
-                display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 4,
+                display: 'grid', gridTemplateColumns: 'repeat(5, minmax(0, 1fr))', gap: 4,
+                justifyItems: 'center',
             }}>
                 {/* Cards over the discard limit turns the count red — matches the
                     discard-on-7-roll rule (settings.discardLimit, default 7).
                     Visible for ALL players: lets you spot who's at risk.
                     Road / Knights take the player's color when this player
                     currently holds longest-road / largest-army. */}
-                <IntelStat label="Cards" value={cards} alert={cards > discardLimit} />
-                <IntelStat label="Dev" value={devs} />
-                <IntelStat label="Road" value={lr} holderColor={isLongestRoadHolder ? p.fill : null} />
-                <IntelStat label="Knights" value={knights} holderColor={isLargestArmyHolder ? p.fill : null} />
+                <IntelStat label="资源牌" value={cards} alert={cards > discardLimit}>
+                    <ResourceCardBack />
+                </IntelStat>
+                <IntelStat label="发展卡" value={devs}>
+                    <DevCardBack />
+                </IntelStat>
+                <IntelStat
+                    label="最长道路长度"
+                    value={lr}
+                    holderColor={isLongestRoadHolder ? p.fill : null}
+                    bonusKey={isLongestRoadHolder ? 'longest-road' : null}
+                    bonusLabel={isLongestRoadHolder ? '最长道路' : null}
+                >
+                    <IntelAchievementFace kind="road" color={player.color} />
+                </IntelStat>
+                <IntelStat
+                    label="已使用骑士"
+                    value={knights}
+                    holderColor={isLargestArmyHolder ? p.fill : null}
+                    bonusKey={isLargestArmyHolder ? 'largest-army' : null}
+                    bonusLabel={isLargestArmyHolder ? '最大军队' : null}
+                >
+                    <IntelAchievementFace kind="army" color={player.color} />
+                </IntelStat>
+                {buildings}
             </div>
+            <div className="catan-player-piece-column">{buildings}</div>
         </div>
     );
 }
 
 /**
  * Compact value + label stat tile. Two optional emphasis modes:
- *   • `alert` — red border + red value (for "cards > 7" risk signal)
- *   • `holderColor` — colored border + colored value, using the player's
+ *   • `alert` — red value (for "cards > 7" risk signal)
+ *   • `holderColor` — colored value and achievement crown, using the player's
  *     identity color. Used when this player holds longest-road / largest-army.
  *
  * Alert wins over holderColor if both happen to be set (they shouldn't be —
  * different stats).
  */
-function IntelStat({ label, value, alert = false, holderColor = null }) {
+function IntelStat({ label, value, alert = false, holderColor = null, bonusKey = null, bonusLabel = null, children }) {
     const tone = alert
         ? HUD_PALETTE.accent
         : (holderColor || null);
-    const borderColor = tone || HUD_PALETTE.rule;
     const valueColor = tone || HUD_PALETTE.ink;
     return (
-        <div style={{
-            padding: '8px 3px',
-            background: HUD_PALETTE.cream,
-            border: `${tone ? 1.5 : 1}px solid ${borderColor}`,
-            borderRadius: 5,
-            marginBottom: 1,
-            display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 3,
-        }}>
-            <div style={{
-                fontSize: 14, fontWeight: 900,
+        <div
+            className="catan-intel-stat"
+            data-player-bonus={bonusKey || undefined}
+            title={`${label}: ${value}${bonusLabel ? ` · ${bonusLabel} +2 VP` : ''}`}
+            aria-label={`${label}: ${value}${bonusLabel ? `, ${bonusLabel} +2 VP` : ''}`}
+            style={{
+                position: 'relative',
+                width: '100%', maxWidth: 42, aspectRatio: '3 / 4',
+                minWidth: 0,
+                borderRadius: 6,
+                padding: 2,
+                boxSizing: 'border-box',
+                marginBottom: 1,
+            }}
+        >
+            <div aria-hidden="true" style={{ width: '100%', height: '100%' }}>{children}</div>
+            <div className="catan-intel-count" style={{
+                '--catan-count-digits': String(value).length,
+                position: 'absolute', top: -2, right: -2,
+                minWidth: 20, height: 20, padding: '0 4px', boxSizing: 'border-box',
+                display: 'flex', alignItems: 'center', justifyContent: 'center',
+                borderRadius: 6, background: HUD_PALETTE.cream,
+                border: `1px solid ${HUD_PALETTE.rule}`,
+                boxShadow: '0 1px 3px rgba(0,0,0,0.2)',
+                fontSize: 12, fontWeight: 900,
                 color: valueColor,
                 lineHeight: 1,
                 fontVariantNumeric: 'tabular-nums',
             }}>
+                {bonusKey && (
+                    <svg className="catan-stat-crown" aria-hidden="true" viewBox="0 0 16 12" width="14" height="10"
+                        style={{ position: 'absolute', bottom: 'calc(50% + 6px)', left: '50%', transform: 'translateX(-50%)', color: holderColor, pointerEvents: 'none' }}>
+                        <path d="M2 8 1 2l4 3 3-4 3 4 4-3-1 6Z M2 10h12" fill="currentColor" stroke="currentColor" strokeWidth="1.25" strokeLinejoin="round" />
+                    </svg>
+                )}
                 {value}
             </div>
-            <div style={{
-                fontSize: 8, color: HUD_PALETTE.inkSoft,
-                letterSpacing: 0.4, textTransform: 'uppercase',
-            }}>
-                {label}
-            </div>
         </div>
+    );
+}
+
+function IntelAchievementFace({ kind, color }) {
+    const road = kind === 'road';
+    return (
+        <svg viewBox="0 0 60 80" width="100%" height="100%" style={{ display: 'block' }}>
+            <rect x="1" y="1" width="58" height="78" rx="7" fill="#fbf6e9" stroke="#1f1b15" strokeWidth="1.5" />
+            <rect x="4" y="4" width="52" height="72" rx="5" fill={road ? '#e8cf99' : '#b6c5cf'} />
+            <circle cx="30" cy="37" r="20" fill="#fbf6e9" opacity="0.38" />
+            {road ? (
+                <g>
+                    <g transform="translate(21 45)"><Road color={color} length={24} rotation={-35} /></g>
+                    <g transform="translate(39 34)"><Road color={color} length={24} rotation={-35} /></g>
+                </g>
+            ) : (
+                <g transform="translate(30 39)"><Robber scale={1.15} /></g>
+            )}
+        </svg>
     );
 }
 
@@ -422,7 +502,7 @@ const railLabel = {
 
 // Resources top out at 19 (bucket idx 0-4); dev deck goes to 25 (bucket idx 5).
 const BANK_PIPS_MAX_RES = 4;   // resource badge — 4 pips at most
-const BANK_PIPS_MAX_DEV = 5;   // dev-deck inline — 5 pips at most
+const BANK_PIPS_MAX_DEV = 5;   // dev-deck badge — 5 pips at most
 
 // Suffix for the `title` (native tooltip) — appended to "木"/"砖"/… so hover
 // surfaces the exact range under range mode while staying empty otherwise.
@@ -434,7 +514,7 @@ function bankTooltip(value) {
 
 // Badge for the resource-card corner. Pips for range mode, '?' for full mode,
 // numeral otherwise.
-function BankStockBadge({ value }) {
+function BankStockBadge({ value, max = BANK_PIPS_MAX_RES }) {
     const isRange = value && typeof value === 'object' && 'bucket' in value;
     const isHidden = value === null;
     // 4 pips × 2px + 3 gaps × 2px = 14px content + 6px padding = 20px min.
@@ -450,29 +530,11 @@ function BankStockBadge({ value }) {
             fontVariantNumeric: 'tabular-nums',
             boxShadow: '0 1px 2px rgba(0,0,0,0.30)',
         }}>
-            {isRange ? <PipsIndicator filled={value.bucket} max={BANK_PIPS_MAX_RES} />
+            {isRange ? <PipsIndicator filled={value.bucket} max={max} />
                 : isHidden ? '?'
                     : Math.max(0, value)}
         </span>
     );
-}
-
-// Inline (baseline-aligned) version used in the dev-deck row. Numeral when off,
-// '?' when full, pips when range.
-// The row background is cream so pips must use dark ink colours (not cream).
-function BankStockInline({ value }) {
-    const isRange = value && typeof value === 'object' && 'bucket' in value;
-    const isHidden = value === null;
-    if (isRange) return (
-        <PipsIndicator
-            filled={value.bucket}
-            max={BANK_PIPS_MAX_DEV}
-            filledColor={HUD_PALETTE.ink}
-            emptyColor="rgba(0,0,0,0.15)"
-        />
-    );
-    if (isHidden) return '?';
-    return value;
 }
 
 // Signal-bar pip strip. `filled` bars are solid, the rest translucent.

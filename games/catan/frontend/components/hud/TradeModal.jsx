@@ -12,10 +12,12 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { HUD_PALETTE, PLAYER_COLORS } from '../theme.js';
 import { RES_LIST, RES_COLORS, ResGlyph, RES_LABEL_CH } from '../resources.jsx';
+import { ResourceCardFace } from '../ResourceCard.jsx';
 import { ACTIONS } from '../../../shared/constants.js';
 import {
-    overlay, modalBox, primaryBtn, secondaryBtn,
+    modalBox, primaryBtn, secondaryBtn,
 } from './modalStyles.js';
+import CatanModal, { PanelError } from './CatanModal.jsx';
 import { useDraggable } from './useDraggable.js';
 
 const DEFAULT_RATES = { WOOD: 4, BRICK: 4, SHEEP: 4, WHEAT: 4, ORE: 4 };
@@ -24,28 +26,31 @@ function canAffordResources(resources, cost) {
     return RES_LIST.every(r => (resources?.[r] || 0) >= (cost?.[r] || 0));
 }
 
-export default function TradeModal({ gameState, currentPlayerId, sendAction, onClose }) {
+export default function TradeModal({ gameState, currentPlayerId, sendAction, onClose, actionsBlocked = false, busy = false, error, onClearError }) {
     const [tab, setTab] = useState('players');
-    const { transform, handleProps, handleStyle } = useDraggable();
+    const { boxRef, transform, handleProps, handleStyle } = useDraggable();
     const you = gameState?.players?.find(p => p.id === currentPlayerId);
     if (!you) return null;
 
     return (
-        <div style={overlay} onClick={onClose}>
+        <CatanModal title="交易" onClose={onClose} busy={busy} error={error} onClearError={onClearError} returnFocusSelector={'[data-action="trade"]'} dismissOnBackdrop className="catan-action-overlay">
             <div
-                style={{ ...modalBox(you.color), width: 560, maxWidth: '94vw', transform }}
+                ref={boxRef}
+                className="catan-trade-modal"
+                style={{ ...modalBox(you.color), padding: 12, width: 640, maxWidth: 'calc(100vw - 16px)', transform }}
                 onClick={e => e.stopPropagation()}
             >
                 <div style={{
-                    display: 'flex', justifyContent: 'space-between', alignItems: 'center',
-                    marginBottom: 12,
+                    display: 'flex', flexWrap: 'wrap', gap: 8,
+                    justifyContent: 'space-between', alignItems: 'center',
+                    marginBottom: 8,
                 }}>
-                    <div {...handleProps} title="拖拽移动" style={{ fontSize: 16, fontWeight: 700, ...handleStyle }}>交易</div>
-                    <div style={{ display: 'flex', gap: 4 }}>
+                    <div {...handleProps} data-dialog-title tabIndex={-1} title="拖拽移动" style={{ fontSize: 16, fontWeight: 700, ...handleStyle }}>交易</div>
+                    <div style={{ display: 'flex', flexWrap: 'wrap', gap: 4 }}>
                         <TabBtn active={tab === 'players'} onClick={() => setTab('players')}>玩家</TabBtn>
                         <TabBtn active={tab === 'bank'}    onClick={() => setTab('bank')}>银行/港口</TabBtn>
-                        <button type="button" onClick={onClose} style={{
-                            padding: 0, width: 28, height: 28,
+                        <button type="button" onClick={onClose} disabled={busy} aria-label="关闭交易面板" style={{
+                            padding: 0, width: 44, height: 44,
                             background: 'transparent', color: HUD_PALETTE.inkSoft,
                             border: 'none', borderRadius: 6,
                             fontSize: 18, fontWeight: 600, cursor: 'pointer',
@@ -54,11 +59,15 @@ export default function TradeModal({ gameState, currentPlayerId, sendAction, onC
                     </div>
                 </div>
 
+                {(actionsBlocked || busy) && <div role="status" style={{ fontSize: 12, marginBottom: 8 }}>{busy ? '等待服务器确认…' : '等待所有玩家完成金矿领取。'}</div>}
+                <PanelError error={error} />
+                <fieldset disabled={actionsBlocked || busy} style={{ border: 0, padding: 0, margin: 0, minWidth: 0 }}>
                 {tab === 'players'
                     ? <PlayerTradeBody gameState={gameState} you={you} sendAction={sendAction} />
                     : <BankTradeBody    gameState={gameState} you={you} sendAction={sendAction} />}
+                </fieldset>
             </div>
-        </div>
+        </CatanModal>
     );
 }
 
@@ -115,19 +124,19 @@ function PlayerTradeBody({ gameState, you, sendAction }) {
 
     return (
         <div>
-            <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) minmax(0, 1fr)', gap: 14 }}>
+            <div className="catan-trade-sections">
                 <ResourceTrayBlock
                     title="你出"
                     values={give}
                     maxes={you.resources}
-                    inc={inc(setGive, you.resources)}
-                    dec={dec(setGive)}
+                    onAdd={inc(setGive, you.resources)}
+                    onRemove={dec(setGive)}
                 />
                 <ResourceTrayBlock
                     title="你要"
                     values={want}
-                    inc={inc(setWant, null)}
-                    dec={dec(setWant)}
+                    onAdd={inc(setWant, null)}
+                    onRemove={dec(setWant)}
                 />
             </div>
             <FooterBar
@@ -222,20 +231,22 @@ function ResponderStatusRow({ player, status, onConfirm }) {
                 : { text: '⏳ 等待', color: HUD_PALETTE.inkSoft };       // never responded
     return (
         <div style={{
-            display: 'flex', alignItems: 'center', justifyContent: 'space-between',
+            display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) auto', gap: 8,
+            alignItems: 'center',
             padding: '6px 10px',
             background: HUD_PALETTE.cream,
             border: `1.5px solid ${HUD_PALETTE.rule}`, borderRadius: 8,
         }}>
-            <span style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+            <span style={{ display: 'flex', alignItems: 'center', gap: 6, minWidth: 0 }}>
                 <span style={{
-                    width: 10, height: 10, borderRadius: '50%',
+                    width: 10, height: 10, flexShrink: 0, borderRadius: '50%',
                     background: pc.fill, border: `1px solid ${pc.ink}`,
                 }} />
-                <span style={{ fontSize: 13, fontWeight: 700 }}>{player.name}</span>
+                <span className="catan-trade-player-name" title={player.name} tabIndex={0}
+                    aria-label={`玩家名称：${player.name}，可横向滚动`}>{player.name}</span>
             </span>
-            <span style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-                <span style={{ fontSize: 12, fontWeight: 700, color: badge.color }}>{badge.text}</span>
+            <span style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                <span style={{ fontSize: 12, fontWeight: 700, color: badge.color, whiteSpace: 'nowrap' }}>{badge.text}</span>
                 {!!onConfirm && status === 'accept' && (
                     <button type="button" onClick={onConfirm} style={primaryBtn(true)}>成交</button>
                 )}
@@ -267,8 +278,10 @@ function ResponderView({ offer, gameState, you, sendAction }) {
                 : !canAfford ? <span style={{ color: HUD_PALETTE.accent }}>资源不足</span> : '';
     return (
         <div>
-            <div style={{ fontSize: 13, fontWeight: 700, marginBottom: 10 }}>
-                <span style={{ color: p.fill }}>{proposer?.name ?? '?'}</span> 发来交易提议：
+            <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 6, fontSize: 13, fontWeight: 700, marginBottom: 10 }}>
+                <span className="catan-trade-player-name" style={{ color: p.ink }} title={proposer?.name} tabIndex={0}
+                    aria-label={`提议者：${proposer?.name ?? '?'}，可横向滚动`}>{proposer?.name ?? '?'}</span>
+                <span>发来交易提议：</span>
             </div>
             <div style={{
                 padding: 12, background: HUD_PALETTE.cream,
@@ -283,7 +296,7 @@ function ResponderView({ offer, gameState, you, sendAction }) {
             <FooterBar
                 left={hint}
                 right={
-                    <div style={{ display: 'flex', gap: 8 }}>
+                    <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
                         {decided && (
                             <button
                                 type="button"
@@ -313,10 +326,10 @@ function ResponderView({ offer, gameState, you, sendAction }) {
 function OfferLine({ label, hand }) {
     const items = Object.entries(hand || {}).filter(([, v]) => v > 0);
     return (
-        <div style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '4px 0' }}>
+        <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 8, padding: '4px 0' }}>
             <span style={{
                 fontSize: 11, fontWeight: 700, color: HUD_PALETTE.inkSoft,
-                width: 30, letterSpacing: 0.4,
+                flex: '0 0 3em', whiteSpace: 'nowrap', letterSpacing: 0.4,
             }}>{label}</span>
             {items.length === 0
                 ? <span style={{ fontSize: 12, fontStyle: 'italic', color: HUD_PALETTE.inkSoft }}>无</span>
@@ -378,7 +391,7 @@ function BankTradeBody({ gameState, you, sendAction }) {
         if (total >= maxBuys) return prev;                       // can't afford more
         // Hidden Bank: stock can be a number (exact), null (full mode "some,
         // hidden"), 0 (verifiably empty), or { available, bucket, label }
-        // (range mode). Cap the +button only when we can prove the bank is at
+        // (range mode). Disable adding only when we can prove the bank is at
         // or below the current pick count; otherwise let it through and let
         // the engine validate on submit.
         const stock = gameState.bank?.[r];
@@ -406,24 +419,28 @@ function BankTradeBody({ gameState, you, sendAction }) {
 
     return (
         <div>
-            <Label>选择出牌</Label>
-            <BankResRow
-                values={you.resources || {}}
-                rates={rates}
-                selected={giveRes}
-                onSelect={chooseGive}
-            />
-            <Label style={{ marginTop: 14 }}>
-                选择要换的{giveRes ? `（最多 ${maxBuys} 张，每张 ${rate} 张${RES_LABEL_CH[giveRes]}）` : ''}
-            </Label>
-            <BankWantRow
-                want={want}
-                giveRes={giveRes}
-                bank={gameState.bank || {}}
-                remaining={maxBuys - wantTotal}
-                inc={incWant}
-                dec={decWant}
-            />
+            <div className="catan-trade-sections">
+                <div>
+                    <Label>你出</Label>
+                    <BankResRow
+                        values={you.resources || {}}
+                        rates={rates}
+                        selected={giveRes}
+                        onSelect={chooseGive}
+                    />
+                </div>
+                <div>
+                    <Label>你要{giveRes ? ` · ${rate}:1 · 最多 ${maxBuys} 张` : ''}</Label>
+                    <BankWantRow
+                        want={want}
+                        giveRes={giveRes}
+                        bank={gameState.bank || {}}
+                        remaining={maxBuys - wantTotal}
+                        onAdd={incWant}
+                    />
+                    <SelectedResourceCards values={want} onRemove={decWant} context="要换的资源" />
+                </div>
+            </div>
             <FooterBar
                 left={canTrade
                     ? <>用 <strong>{giveQty} 张 {RES_LABEL_CH[giveRes]}</strong> 换 <strong>{wantTotal} 张牌</strong></>
@@ -440,48 +457,34 @@ function BankTradeBody({ gameState, you, sendAction }) {
     );
 }
 
-// Want-side stepper grid: pick how many of each resource to receive, capped by
-// affordability (`remaining`) and the bank's stock. The give resource is dimmed.
-function BankWantRow({ want, giveRes, bank, remaining, inc, dec }) {
+// Each card adds one resource, capped by affordability and the bank's stock.
+function BankWantRow({ want, giveRes, bank, remaining, onAdd }) {
     return (
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(5, minmax(0, 1fr))', gap: 6 }}>
+        <div className="catan-trade-bank-want" style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'center', gap: 6 }}>
             {RES_LIST.map(r => {
                 const isGive = r === giveRes;
                 const count = want[r] || 0;
                 // Stock shapes (see incWant): number | null | 0 | {available,bucket,label}.
-                // Treat null and `{available:true}` as unlimited for the +button gate.
+                // Treat null and `{available:true}` as unlimited when adding cards.
                 const stock = bank[r];
                 let bankHas;
                 if (stock === null) bankHas = Infinity;
                 else if (typeof stock === 'object') bankHas = stock.available ? Infinity : 0;
                 else bankHas = stock || 0;
                 const canInc = !isGive && !!giveRes && remaining > 0 && count < bankHas;
-                const canDec = count > 0;
                 return (
-                    <div key={r} style={{
-                        display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 3,
-                        padding: '6px 2px', minWidth: 0,
-                        background: count > 0 ? HUD_PALETTE.paper : HUD_PALETTE.cream,
-                        border: count > 0
-                            ? `2px solid ${HUD_PALETTE.ink}`
-                            : `1.5px solid ${HUD_PALETTE.rule}`,
-                        borderRadius: 10,
-                        opacity: isGive ? 0.35 : 1,
+                    <button key={r} type="button" className="catan-trade-bank-want-tile"
+                        aria-label={`添加${RES_LABEL_CH[r]}到要换的资源`}
+                        title={`添加一张${RES_LABEL_CH[r]}`}
+                        onClick={() => onAdd(r)} disabled={!canInc} style={{
+                        display: 'flex', alignItems: 'center',
+                        justifyContent: 'center', padding: 4,
+                        background: 'transparent', border: 0, borderRadius: 6,
+                        fontFamily: 'inherit', cursor: canInc ? 'pointer' : 'not-allowed',
+                        opacity: canInc ? 1 : 0.4,
                     }}>
-                        <svg viewBox="-9 -9 18 18" width="24" height="24">
-                            <ResGlyph resource={r} color={RES_COLORS[r]} size={1.3} />
-                        </svg>
-                        <div style={{ fontSize: 10, fontWeight: 600 }}>{RES_LABEL_CH[r]}</div>
-                        <div style={{
-                            fontSize: 13, fontWeight: 800, lineHeight: 1,
-                            fontVariantNumeric: 'tabular-nums',
-                            color: count > 0 ? HUD_PALETTE.ink : HUD_PALETTE.inkSoft,
-                        }}>{count}</div>
-                        <div style={{ display: 'flex', gap: 3 }}>
-                            <button type="button" onClick={() => dec(r)} disabled={!canDec} style={miniBtnTrade}>−</button>
-                            <button type="button" onClick={() => inc(r)} disabled={!canInc} style={miniBtnTrade}>+</button>
-                        </div>
-                    </div>
+                        <div style={{ width: 32, height: 43 }}><ResourceCardFace resource={r} showLabel={false} /></div>
+                    </button>
                 );
             })}
         </div>
@@ -490,7 +493,7 @@ function BankWantRow({ want, giveRes, bank, remaining, inc, dec }) {
 
 function BankResRow({ values, rates, selected, onSelect, disableSame }) {
     return (
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(5, minmax(0, 1fr))', gap: 6 }}>
+        <div className="catan-trade-bank-give" style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'center', gap: 6 }}>
             {RES_LIST.map(r => {
                 const dis = disableSame === r;
                 const rate = rates?.[r];
@@ -499,11 +502,15 @@ function BankResRow({ values, rates, selected, onSelect, disableSame }) {
                 return (
                     <button
                         key={r}
+                        className="catan-trade-bank-give-tile"
                         type="button"
+                        aria-label={`选择${RES_LABEL_CH[r]}作为出牌资源`}
+                        aria-description={`手牌 ${values[r] || 0} 张，汇率 ${rate}:1`}
+                        title={`${RES_LABEL_CH[r]} · 手牌 ${values[r] || 0} 张 · ${rate}:1`}
                         onClick={() => !disabled && onSelect(r)}
                         disabled={disabled}
                         style={{
-                            padding: '6px 4px',
+                            position: 'relative', padding: '4px 2px',
                             background: selected === r ? HUD_PALETTE.paper : HUD_PALETTE.cream,
                             border: selected === r
                                 ? `2px solid ${HUD_PALETTE.ink}`
@@ -515,10 +522,10 @@ function BankResRow({ values, rates, selected, onSelect, disableSame }) {
                             display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 2,
                         }}
                     >
-                        <svg viewBox="-9 -9 18 18" width="26" height="26">
-                            <ResGlyph resource={r} color={RES_COLORS[r]} size={1.3} />
-                        </svg>
-                        <div style={{ fontSize: 10, fontWeight: 600 }}>{RES_LABEL_CH[r]}</div>
+                        <div style={{ position: 'relative', width: 32, height: 43 }}>
+                            <ResourceCardFace resource={r} showLabel={false} />
+                            <span className="catan-trade-card-count" style={{ background: HUD_PALETTE.ink, color: HUD_PALETTE.cream }}>{values[r] || 0}</span>
+                        </div>
                         {rates && (
                             <div style={{
                                 fontSize: 9, fontWeight: 700,
@@ -526,7 +533,7 @@ function BankResRow({ values, rates, selected, onSelect, disableSame }) {
                                      : rate === 3 ? 'oklch(0.45 0.13 80)'
                                                   : HUD_PALETTE.inkSoft,
                             }}>
-                                {rate}:1 ({values[r] || 0})
+                                {rate}:1
                             </div>
                         )}
                     </button>
@@ -538,43 +545,64 @@ function BankResRow({ values, rates, selected, onSelect, disableSame }) {
 
 // ─── Shared sub-components ───────────────────────────────────────────────
 
-function ResourceTrayBlock({ title, values, maxes, inc, dec }) {
+export function ResourceTrayBlock({ title, values, maxes, onAdd, onRemove, disableAdd = false }) {
     return (
-        <div style={{
-            padding: 10,
-            background: HUD_PALETTE.cream,
-            border: `1.5px solid ${HUD_PALETTE.rule}`,
-            borderRadius: 10,
-            minWidth: 0,
-        }}>
+        <div style={{ minWidth: 0 }}>
             <Label>{title}</Label>
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(5, minmax(0, 1fr))', gap: 4 }}>
+            <div className="catan-trade-tray-grid" style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'center', gap: 4 }}>
                 {RES_LIST.map(r => {
                     const have = maxes ? (maxes[r] || 0) : null;
                     const sel = values[r];
+                    const disabled = disableAdd || (maxes && sel >= have);
                     return (
-                        <div key={r} style={{
-                            display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 2,
-                            padding: 4,
-                            background: HUD_PALETTE.paper,
-                            border: `1px solid ${HUD_PALETTE.rule}`,
-                            borderRadius: 8,
-                            opacity: maxes && have === 0 ? 0.4 : 1,
+                        <button key={r} type="button" className="catan-trade-resource-tile"
+                            aria-label={`添加${RES_LABEL_CH[r]}到${title}`}
+                            aria-description={maxes ? `剩余 ${have - sel} 张` : '点击添加一张'}
+                            title={`${RES_LABEL_CH[r]} · 点击添加${maxes ? ` · 剩余 ${have - sel} 张` : ''}`}
+                            onClick={() => onAdd(r)} disabled={disabled} style={{
+                            position: 'relative', display: 'flex', alignItems: 'center',
+                            justifyContent: 'center', padding: 4,
+                            background: 'transparent', border: 0, borderRadius: 6,
+                            fontFamily: 'inherit', cursor: disabled ? 'not-allowed' : 'pointer',
+                            opacity: disabled ? 0.4 : 1,
                         }}>
-                            <svg viewBox="-9 -9 18 18" width="22" height="22">
-                                <ResGlyph resource={r} color={RES_COLORS[r]} size={1.3} />
-                            </svg>
-                            <div style={{ fontSize: 11, fontWeight: 700, color: HUD_PALETTE.ink }}>
-                                {sel}{maxes ? ` / ${have}` : ''}
+                            <div style={{ position: 'relative', width: 32, height: 43 }}>
+                                <ResourceCardFace resource={r} showLabel={false} />
+                                {maxes && <span className="catan-trade-card-count" style={{ background: HUD_PALETTE.paperDeep, color: HUD_PALETTE.ink }}>{have - sel}</span>}
                             </div>
-                            <div style={{ display: 'flex', gap: 2 }}>
-                                <button type="button" onClick={() => dec(r)} disabled={sel === 0} style={miniBtnTrade}>−</button>
-                                <button type="button" onClick={() => inc(r)} disabled={maxes && sel >= have} style={miniBtnTrade}>+</button>
-                            </div>
-                        </div>
+                        </button>
                     );
                 })}
             </div>
+            <SelectedResourceCards values={values} onRemove={onRemove} context={title} />
+        </div>
+    );
+}
+
+export function SelectedResourceCards({ values, onRemove, context }) {
+    const cards = RES_LIST.filter(r => values[r] > 0);
+    return (
+        <div className="catan-trade-selected" role="group" aria-label={`${context}已选资源`} style={{
+            display: 'flex', flexWrap: 'wrap', gap: 4, marginTop: 6,
+            minHeight: 54, padding: 4, background: HUD_PALETTE.cream,
+            border: `1px dashed ${HUD_PALETTE.rule}`, borderRadius: 7,
+        }}>
+            {cards.map(r => (
+                <button key={r} type="button" className="catan-trade-selected-card"
+                    aria-label={`从${context}移除${RES_LABEL_CH[r]}`}
+                    aria-description={`已选 ${values[r]} 张，点击移除一张`}
+                    title={`${RES_LABEL_CH[r]} · 已选 ${values[r]} 张 · 点击移除一张`}
+                    onClick={() => onRemove(r)} style={{
+                        position: 'relative', display: 'flex', alignItems: 'center', justifyContent: 'center',
+                        padding: 2, background: 'transparent', border: 0, borderRadius: 6,
+                        fontFamily: 'inherit', fontSize: 10, fontWeight: 700, cursor: 'pointer',
+                    }}>
+                    <div style={{ position: 'relative', width: 30, height: 40 }}>
+                        <ResourceCardFace resource={r} showLabel={false} />
+                        <span className="catan-trade-card-count" style={{ background: HUD_PALETTE.ink, color: HUD_PALETTE.cream }}>{values[r]}</span>
+                    </div>
+                </button>
+            ))}
         </div>
     );
 }
@@ -585,7 +613,7 @@ function TabBtn({ active, onClick, children }) {
             type="button"
             onClick={onClick}
             style={{
-                padding: '6px 12px',
+                padding: '6px 12px', minHeight: 44,
                 fontFamily: 'inherit', fontSize: 11, fontWeight: 700,
                 letterSpacing: 0.5, textTransform: 'uppercase',
                 border: `1.5px solid ${HUD_PALETTE.rule}`,
@@ -614,24 +642,13 @@ function Label({ children, style }) {
 function FooterBar({ left, right }) {
     return (
         <div style={{
-            marginTop: 14, padding: '10px 12px',
-            background: HUD_PALETTE.cream,
-            border: `1.5px solid ${HUD_PALETTE.rule}`, borderRadius: 8,
+            marginTop: 8,
             fontSize: 12, color: HUD_PALETTE.inkSoft,
-            display: 'flex', justifyContent: 'space-between', alignItems: 'center',
+            display: 'flex', flexWrap: 'wrap', gap: 8,
+            justifyContent: 'space-between', alignItems: 'center',
         }}>
             <span>{left}</span>
             {right}
         </div>
     );
 }
-
-const miniBtnTrade = {
-    width: 18, height: 18,
-    border: `1px solid ${HUD_PALETTE.rule}`,
-    background: HUD_PALETTE.cream,
-    borderRadius: 3,
-    fontSize: 10, fontWeight: 700,
-    cursor: 'pointer',
-    fontFamily: 'inherit',
-};

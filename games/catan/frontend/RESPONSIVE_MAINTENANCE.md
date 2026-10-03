@@ -1,0 +1,46 @@
+# Catan 前端结构
+
+[仓库指南](../../../README.md) · [游戏开发指南](../../../ADD_NEW_GAME.md) · [响应式布局与验收](../RESPONSIVE_UI.md)
+
+现有实现的维护入口，核对日期：2026-10-01。响应式布局的尺寸、交互与验证状态见 [RESPONSIVE_UI.md](../RESPONSIVE_UI.md)。
+
+## 主要文件
+
+| 文件 | 职责 |
+| --- | --- |
+| [Board.jsx](Board.jsx) | 根组件：状态订阅、动作发送、共享导航/Hub、弹层与动画编排 |
+| [InteractiveBoard.jsx](components/InteractiveBoard.jsx) | 地图交互与棋盘呈现 |
+| [theme.js](components/theme.js) | 六边形几何、地形与玩家视觉配置 |
+| [TerrainTile.jsx](components/TerrainTile.jsx)、[SeaTile.jsx](components/SeaTile.jsx) | 地形和海洋 SVG |
+| [Pieces.jsx](components/Pieces.jsx)、[Tokens.jsx](components/Tokens.jsx) | 道路/建筑/强盗、数字与港口标记 |
+| [BottomDock.jsx](components/hud/BottomDock.jsx)、[BuildMenu.jsx](components/hud/BuildMenu.jsx) | 操作与建造入口 |
+| [IntelRail.jsx](components/hud/IntelRail.jsx) | 玩家及银行信息 |
+| [ResourceCard.jsx](components/ResourceCard.jsx)、[DevCard.jsx](components/DevCard.jsx)、[Dice.jsx](components/Dice.jsx) | 资源牌、发展牌、骰子（已存在，不是待实现项） |
+| [FlyingCards.jsx](components/FlyingCards.jsx) | 资源生产飞行动画 |
+| [devScenarios.js](devScenarios.js) | 可复现开发局面 |
+
+`components/hud/` 还包含交易、弃牌、资源选择、偷牌选择和终局视图。不要把这些与地图交互割裂审查。
+
+上述面板与 `KeyBindingsModal.jsx` 共用 `CatanModal.jsx` 原生 dialog：标题初始焦点、Tab 首尾循环、背景 inert、Escape 与返回焦点。`Board.jsx` 的 `panelSubmission`／`resourceSubmission` 按权威状态确认解除 busy。`panelSubmission.js` 覆盖交易、银行批量兑换、弃牌和偷牌的确认条件。More 在所有游戏桌面及 Catan 手机提供操作入口，Catan 额外提供快捷键帮助。帮助的分区、键帽及内部滚动样式位于共享 `chromeTheme.css` 的 `.catan-keybindings-*`；上限 640px，标题与关闭按钮常驻。已实现范围与逐项测试见 [键盘报告](../KEYBOARD_TEST_REPORT.md)。
+
+暂时关闭的弃牌、偷牌、金矿和终局统计通过回合区原 End turn 按钮重开；交易仍用交易卡，红点表示相关 ongoing deal。金矿事件暂停所有其他游戏动作，全部玩家领取完成后恢复原阶段；丰收／垄断的取消只撤回本地选择。
+
+## 接口与规则
+
+共享导航接口：`GameTopNav.actionsBeforeHub` 提供 board-first 移动插槽，`desktopActions` 提供桌面插槽；两套入口共用一次挂载的弹层，避免重复 ID。`onOpenKeyBindings` 提供 Catan 只读快捷键帮助。桌面 More 使用原生 popover，房间号复制、模式、房主重开／终止及大厅操作沿用已有权限与确认；右边缘对齐按钮，不支持 CSS anchor 时按打开时的按钮坐标定位。Catan 的 `GameHub.desktopMediaQuery` 与 Desktop landscape 常驻 Hub 的 CSS 条件一致，其余游戏沿用默认值。
+
+错误在 socket 事件到达时通过 `useGameState.onGameError` 保存到当前提交面板，不依赖可能被同批状态更新清除的全局 toast。银行批量兑换部分失败时，释放等待态并要求按实际手牌重选，不自动重发已成功兑换。
+
+根组件遵循共享挂载契约，通过 `useIdentity`、`useGameState` 与共享 socket 接线，不直接替换权威状态。准确的状态字段与动作限制以 [引擎](../backend/engine.js)、[共享常量](../shared/constants.js)、[规则](../shared/rules.js)、[变体](../shared/variants.js) 及相关测试为准；不在这里复制一份容易过时的状态 schema。
+
+## 当前布局
+
+页面保持 64px mobile / 80px desktop 导航；tablet/phone 内容超高时由页面滚动，desktop 则固定为 `100dvh` 并让明确的局部区域滚动，使 stage 与右侧 Chat/Rules Hub 始终等高。触屏地图内单指直接拖动地图、双指平移／缩放，地图外滚页面，强盗手柄单指独立拖动；鼠标拖动平移、滚轮缩放、双击复位。笔记本 touchpad 双指滑动产生的 wheel 在地图上仍缩放，不同于触屏双指手势。大屏 HUD 从 W/H≥900px 开始渐增，密度、rail 高度预算与两排 dock 结构断点分开；当前尺寸及验收状态见 `../RESPONSIVE_UI.md` 第 4 轮。
+
+强盗落点确认／取消在可见地图内自动翻转和限位，避开浮动回合控件；非法落点显示具体短说明。合法落点先预览再确认，服务器最终验证规则；取消或非法 drop 不提交。
+
+`useReducedMotion.js` 在根组件读取并监听系统减少动态效果偏好：CSS／SVG SMIL 改为静态，骰子直接显示权威点数，资源飞牌跳过并取消排队／活动动画。保留迷雾遮罩、建造虚影、当前玩家及强盗静态提示；掷骰等待态和地图手势不变。关闭偏好不重播旧生产，测试入口为 `motion.browser-check.mjs`；没有新增游戏设置。
+
+横屏 W≥400px 的 D/TL/P-L/S-L 共用 side rail＋固定 Bank、右侧地图、三栏 dock 和 dock 外竖排骰子／End Turn；回合状态位于 intel 下方，设置在 topnav，intel 按实际卡片容量七项同行或上四下三。TL/P-L/S-L 导航可滚出，Desktop landscape 仍固定整体高度并保留右侧 Hub。<400px 极端 S-L 保留全宽地图滚动兜底。Portrait 的 D-P/T-P 共用顶部玩家排、全宽地图、三栏 dock、横排回合和 Hub 抽屉；P-P/S-P 共用双排 dock、Bank 开关及横排回合。普通 P-P 游戏区 100dvh，S-P 允许内容自然撑高、页面滚动，不隐藏核心 intel。已有 Dev 通常按空间显式／折叠，展开不撑高 dock；P-P/S-P 保持最多五类常显。详细尺寸、验收状态和例外只在 [响应式进度表](../RESPONSIVE_UI.md) 维护。
+
+通过 `/dev/catan/asset-gallery?mode=view` 检查卡牌、成就与岛上棋子，或通过 `/dev/catan/road-building-low-stock?mode=view&seat=0` 检查修路卡只剩 1 条道路的阶段状态；其他局面与动画验证见 [Dev Scenarios](../../../DEV_SCENARIOS.md)。

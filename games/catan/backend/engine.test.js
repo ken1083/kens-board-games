@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import engine from './engine.js';
-import { PHASES, ACTIONS, ERRORS, DEV_CARDS } from '../shared/constants.js';
+import { PHASES, PHASE_ACTIONS, ACTIONS, ERRORS, DEV_CARDS } from '../shared/constants.js';
 import { createRng } from '../../../shared/rng.js';
 
 const FOUR_PLAYERS = [
@@ -1000,7 +1000,20 @@ describe('Phase 7 · ROAD_BUILDING', () => {
         expect(res.success).toBe(true);
         expect(s.phase).toBe(PHASES.ROAD_BUILDING);
         expect(s.pendingRoadBuilding.roadsLeft).toBe(2);
+        expect(s.pendingRoadBuilding.roadsTotal).toBe(2);
         expect(s.phaseStack).toEqual([PHASES.MAIN_PHASE]);
+    });
+
+    it('enters ROAD_BUILDING with a one-road stock as 0/1 progress', () => {
+        const s = mainPhaseState();
+        s.players[0].piecesLeft.ROAD = 1;
+        s.players[0].devCards = [{ type: DEV_CARDS.ROAD_BUILDING, boughtThisTurn: false }];
+        const res = engine.processAction(s, 'p0', {
+            type: ACTIONS.PLAY_DEV_CARD, payload: { cardType: DEV_CARDS.ROAD_BUILDING },
+        });
+        expect(res.success).toBe(true);
+        expect(s.phase).toBe(PHASES.ROAD_BUILDING);
+        expect(s.pendingRoadBuilding).toEqual({ roadsLeft: 1, roadsTotal: 1 });
     });
 
     it('BUILD_ROAD in ROAD_BUILDING is free (no resources required)', () => {
@@ -1056,6 +1069,69 @@ describe('Phase 7 · ROAD_BUILDING', () => {
 });
 
 describe('Phase 7 · YEAR_OF_PLENTY', () => {
+    it.each(['half-hidden', 'fully-hidden'])('takes one actual card from a two-card intent in %s mode', hiddenBank => {
+        const s = mainPhaseState();
+        s.settings.hiddenBank = hiddenBank;
+        s.bank = { WOOD: 1, BRICK: 0, SHEEP: 0, WHEAT: 0, ORE: 0 };
+        s.players[0].devCards = [{ type: DEV_CARDS.YEAR_OF_PLENTY, boughtThisTurn: false }];
+        expect(engine.processAction(s, 'p0', {
+            type: ACTIONS.PLAY_DEV_CARD,
+            payload: { cardType: DEV_CARDS.YEAR_OF_PLENTY, resources: ['WOOD', 'WOOD'] },
+        }).success).toBe(true);
+        expect(s.players[0].resources.WOOD).toBe(1);
+        expect(s.bank.WOOD).toBe(0);
+        expect(s.players[0].devCards).toHaveLength(0);
+    });
+
+    it.each([
+        [1, 0, ['WOOD', 'GOLD'], ERRORS.INVALID_DEV_CARD_PLAY],
+        [1, 0, ['WOOD', 'BRICK'], ERRORS.INSUFFICIENT_RESOURCES],
+        [1, 1, ['WOOD', 'WOOD'], ERRORS.INSUFFICIENT_RESOURCES],
+        [2, 0, ['WOOD'], ERRORS.INVALID_DEV_CARD_PLAY],
+        [1, 0, ['WOOD', 'WOOD', 'WOOD'], ERRORS.INVALID_DEV_CARD_PLAY],
+    ])('hidden intent validates every resource and quantity (%i wood, %i brick)', (wood, brick, resources, error) => {
+        const s = mainPhaseState();
+        s.settings.hiddenBank = 'fully-hidden';
+        s.bank = { WOOD: wood, BRICK: brick, SHEEP: 0, WHEAT: 0, ORE: 0 };
+        s.players[0].devCards = [{ type: DEV_CARDS.YEAR_OF_PLENTY, boughtThisTurn: false }];
+        const before = structuredClone(s);
+        expect(engine.processAction(s, 'p0', {
+            type: ACTIONS.PLAY_DEV_CARD,
+            payload: { cardType: DEV_CARDS.YEAR_OF_PLENTY, resources },
+        })).toEqual({ error });
+        expect(s).toEqual(before);
+    });
+    it('takes the only remaining card and consumes Year of Plenty once', () => {
+        const s = mainPhaseState();
+        s.bank = { WOOD: 1, BRICK: 0, SHEEP: 0, WHEAT: 0, ORE: 0 };
+        s.players[0].devCards = [{ type: DEV_CARDS.YEAR_OF_PLENTY, boughtThisTurn: false }];
+        const result = engine.processAction(s, 'p0', {
+            type: ACTIONS.PLAY_DEV_CARD,
+            payload: { cardType: DEV_CARDS.YEAR_OF_PLENTY, resources: ['WOOD'] },
+        });
+        expect(result.success).toBe(true);
+        expect(s.bank.WOOD).toBe(0);
+        expect(s.players[0].resources.WOOD).toBe(1);
+        expect(s.players[0].devCards).toHaveLength(0);
+        expect(s.turnFlags.devCardPlayed).toBe(true);
+    });
+
+    it.each([
+        [0, [], ERRORS.INSUFFICIENT_RESOURCES],
+        [1, ['WOOD', 'WOOD'], ERRORS.INVALID_DEV_CARD_PLAY],
+        [2, ['WOOD'], ERRORS.INVALID_DEV_CARD_PLAY],
+    ])('rejects incorrect choice count with bank total %i without changing state', (stock, resources, error) => {
+        const s = mainPhaseState();
+        s.bank = { WOOD: stock, BRICK: 0, SHEEP: 0, WHEAT: 0, ORE: 0 };
+        s.players[0].devCards = [{ type: DEV_CARDS.YEAR_OF_PLENTY, boughtThisTurn: false }];
+        const before = structuredClone(s);
+        expect(engine.processAction(s, 'p0', {
+            type: ACTIONS.PLAY_DEV_CARD,
+            payload: { cardType: DEV_CARDS.YEAR_OF_PLENTY, resources },
+        })).toEqual({ error });
+        expect(s).toEqual(before);
+    });
+
     it('pulls 2 named resources from bank to player', () => {
         const s = mainPhaseState();
         s.players[0].devCards = [{ type: DEV_CARDS.YEAR_OF_PLENTY, boughtThisTurn: false }];
@@ -1104,6 +1180,78 @@ describe('Phase 7 · YEAR_OF_PLENTY', () => {
             payload: { cardType: DEV_CARDS.YEAR_OF_PLENTY, resources: ['GOLD', 'WOOD'] },
         });
         expect(res.error).toBe(ERRORS.INVALID_DEV_CARD_PLAY);
+    });
+});
+
+describe('Gold · sequential picks and competing players', () => {
+    it('blocks every other legal action until all players finish gold, then resumes the original phase', () => {
+        for (const phase of [PHASES.MAIN_PHASE, PHASES.ROAD_BUILDING, PHASES.SETUP_ROUND_2]) {
+            const s = mainPhaseState();
+            s.phase = phase;
+            s.pendingGoldChoices = { p0: 1, p1: 1 };
+            s.players[0].devCards = [{ type: DEV_CARDS.MONOPOLY, boughtThisTurn: false }];
+            const before = structuredClone(s);
+            for (const type of PHASE_ACTIONS[phase].filter(type => type !== ACTIONS.PICK_GOLD_RESOURCE)) {
+                expect(engine.processAction(s, 'p0', {
+                    type, payload: { cardType: DEV_CARDS.MONOPOLY, resource: 'WOOD' },
+                }), `${phase}: ${type}`).toEqual({ error: ERRORS.GOLD_PICK_PENDING });
+                expect(s).toEqual(before);
+            }
+            // Finishing your own pick still leaves the other player's event pending.
+            expect(engine.processAction(s, 'p0', {
+                type: ACTIONS.PICK_GOLD_RESOURCE, payload: { resource: 'WOOD' },
+            }).success).toBe(true);
+            const afterOwnPick = structuredClone(s);
+            expect(engine.processAction(s, 'p0', {
+                type: PHASE_ACTIONS[phase][0], payload: {},
+            })).toEqual({ error: ERRORS.GOLD_PICK_PENDING });
+            expect(s).toEqual(afterOwnPick);
+            expect(engine.processAction(s, 'p1', {
+                type: ACTIONS.PICK_GOLD_RESOURCE, payload: { resource: 'BRICK' },
+            }).success).toBe(true);
+            expect(s.pendingGoldChoices).toBeUndefined();
+            if (phase !== PHASES.SETUP_ROUND_2) expect(s.phase).toBe(phase);
+            if (phase === PHASES.MAIN_PHASE) {
+                expect(engine.processAction(s, 'p0', { type: ACTIONS.END_TURN }).success).toBe(true);
+            }
+        }
+    });
+
+    it.each([1, 2, 3, 4, 5, 6])('resolves %i owed picks one at a time', count => {
+        const s = mainPhaseState();
+        s.pendingGoldChoices = { p0: count };
+        s.bank = { WOOD: 3, BRICK: 3, SHEEP: 0, WHEAT: 0, ORE: 0 };
+        for (let i = 0; i < count; i++) {
+            expect(engine.processAction(s, 'p0', {
+                type: ACTIONS.PICK_GOLD_RESOURCE, payload: { resource: i < 3 ? 'WOOD' : 'BRICK' },
+            }).success).toBe(true);
+            expect(s.pendingGoldChoices?.p0 || 0).toBe(count - i - 1);
+        }
+        expect(s.pendingGoldChoices).toBeUndefined();
+        expect(s.players[0].resources.WOOD + s.players[0].resources.BRICK).toBe(count);
+    });
+
+    it('rejects a stale pick after another player takes the last wood, then allows retry', () => {
+        const s = mainPhaseState();
+        s.pendingGoldChoices = { p0: 6, p1: 1 };
+        s.bank = { WOOD: 1, BRICK: 2, SHEEP: 0, WHEAT: 0, ORE: 0 };
+        expect(engine.processAction(s, 'p1', {
+            type: ACTIONS.PICK_GOLD_RESOURCE, payload: { resource: 'WOOD' },
+        }).success).toBe(true);
+        const before = structuredClone(s);
+        expect(engine.processAction(s, 'p0', {
+            type: ACTIONS.PICK_GOLD_RESOURCE, payload: { resource: 'WOOD' },
+        })).toEqual({ error: ERRORS.INSUFFICIENT_RESOURCES });
+        expect(s).toEqual(before);
+        expect(engine.processAction(s, 'p0', {
+            type: ACTIONS.PICK_GOLD_RESOURCE, payload: { resource: 'BRICK' },
+        }).success).toBe(true);
+        expect(s.pendingGoldChoices.p0).toBe(5);
+        expect(engine.processAction(s, 'p0', {
+            type: ACTIONS.PICK_GOLD_RESOURCE, payload: { resource: 'BRICK' },
+        }).success).toBe(true);
+        expect(s.pendingGoldChoices).toBeUndefined();
+        expect(s.bank).toEqual({ WOOD: 0, BRICK: 0, SHEEP: 0, WHEAT: 0, ORE: 0 });
     });
 });
 

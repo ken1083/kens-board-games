@@ -129,37 +129,57 @@ const GLYPHS = {
     },
     road: {
         title: '道路',
-        viewBox: '-8 -8 16 16',
+        viewBox: '-10 -8 20 16',
+        ratio: 20 / 16,
         render: (c) => (
-            <rect
-                x="-7" y="-1.6" width="14" height="3.2" rx="1"
-                fill={c?.fill || '#a26a3f'}
-                stroke={c?.stroke || '#4a2d18'}
-                strokeWidth="0.7"
-            />
+            <g>
+                <rect x="-10" y="-3.7" width="20" height="7.4" rx="2" fill={c?.fill || '#a26a3f'} opacity="0.8" />
+                <rect x="-10" y="-3.7" width="20" height="2" fill="#fff" opacity="0.20" />
+                <rect x="-10" y="1.7" width="20" height="2" fill="#000" opacity="0.18" />
+            </g>
         ),
     },
     settlement: {
         title: '村庄',
         viewBox: '-8 -8 16 16',
-        render: (c) => (
-            <g fill={c?.fill || '#c93d3d'} stroke={c?.stroke || '#5e1818'} strokeWidth="0.7" strokeLinejoin="round">
-                <path d="M -5 -1 L 5 -1 L 5 6 L -5 6 Z" />
-                <path d="M -6 -1 L 0 -6.5 L 6 -1 Z" />
-            </g>
-        ),
+        render: (c) => {
+            const fill = c?.fill || '#c93d3d';
+            const ink = c?.stroke || '#5e1818';
+            return (
+                <g>
+                    <path d="M -6 -1 L 0 -6.5 L 6 -1 Z" fill={fill} />
+                    <path d="M -6 -1 L 0 -6.5 L 0 -1 Z" fill="#000" opacity="0.20" />
+                    <rect x="-5" y="-1" width="10" height="7" rx="0.5" fill={fill} />
+                    <rect x="-5" y="-1" width="10" height="1.6" fill="#fff" opacity="0.18" />
+                    <rect x="-5" y="4" width="10" height="2" fill="#000" opacity="0.20" />
+                    <rect x="-1.2" y="1.3" width="2.4" height="4.7" rx="0.3" fill={ink} opacity="0.7" />
+                </g>
+            );
+        },
     },
     city: {
         title: '城市',
         viewBox: '-8 -8 16 16',
-        render: (c) => (
-            <g fill={c?.fill || '#c93d3d'} stroke={c?.stroke || '#5e1818'} strokeWidth="0.7" strokeLinejoin="round">
-                <path d="M -7 -1 L 2 -1 L 2 6 L -7 6 Z" />
-                <path d="M -7.5 -1 L -2.5 -6 L 2.5 -1 Z" />
-                <rect x="2" y="-4" width="5" height="10" />
-                <path d="M 2 -4 L 2 -5 L 3.2 -5 L 3.2 -4 M 4.4 -4 L 4.4 -5 L 5.6 -5 L 5.6 -4 M 6.8 -4 L 6.8 -5 L 7 -5" />
-            </g>
-        ),
+        render: (c) => {
+            const fill = c?.fill || '#c93d3d';
+            const ink = c?.stroke || '#5e1818';
+            return (
+                <g>
+                    <path d="M -7.5 -1 L -2.5 -6 L 2.5 -1 Z" fill={fill} />
+                    <path d="M -7.5 -1 L -2.5 -6 L -2.5 -1 Z" fill="#000" opacity="0.20" />
+                    <rect x="-7" y="-1" width="9" height="7" rx="0.5" fill={fill} />
+                    <rect x="-7" y="-1" width="9" height="1.7" fill="#fff" opacity="0.18" />
+                    <rect x="-7" y="4" width="9" height="2" fill="#000" opacity="0.20" />
+                    <rect x="2" y="-4" width="5" height="10" rx="0.4" fill={fill} />
+                    <rect x="2" y="-4" width="5" height="1.7" fill="#fff" opacity="0.18" />
+                    <rect x="2" y="4" width="5" height="2" fill="#000" opacity="0.20" />
+                    <path d="M 2 -4 L 2 -5 L 3.2 -5 L 3.2 -4 M 4.4 -4 L 4.4 -5 L 5.6 -5 L 5.6 -4 M 6.8 -4 L 6.8 -5 L 7 -5" fill={fill} />
+                    <rect x="-5" y="1.3" width="1.7" height="3.2" rx="0.3" fill={ink} opacity="0.6" />
+                    <rect x="-2" y="1.3" width="1.7" height="3.2" rx="0.3" fill={ink} opacity="0.6" />
+                    <rect x="3.6" y="-2.5" width="2" height="2.4" rx="0.3" fill={ink} opacity="0.6" />
+                </g>
+            );
+        },
     },
     robber: {
         title: '强盗',
@@ -238,10 +258,11 @@ const GLYPHS = {
 
 // ─── Component ───────────────────────────────────────────────────────────
 
-export function InlineGlyph({ token, color, size = '1.1em' }) {
+export function InlineGlyph({ token, color, title, size = '1.1em' }) {
     const glyph = GLYPHS[token];
     if (!glyph) return <span>{`{{${token}}}`}</span>;
     const pieceColor = PIECE_COLORS[color] || null;
+    const label = title || glyph.title;
     // Glyphs default to a square box; a few (e.g. the portrait number card) opt
     // into their own aspect ratio so they aren't squashed to a square.
     const width = glyph.ratio ? `calc(${size} * ${glyph.ratio})` : size;
@@ -251,7 +272,7 @@ export function InlineGlyph({ token, color, size = '1.1em' }) {
             viewBox={glyph.viewBox}
             width={width}
             height={size}
-            aria-label={glyph.title}
+            aria-label={label}
             role="img"
             style={{
                 display: 'inline-block',
@@ -262,7 +283,7 @@ export function InlineGlyph({ token, color, size = '1.1em' }) {
         >
             {/* Native hover tooltip — names the icon on hover, everywhere
                 InlineGlyph is used (rules panel, chat, stats panel headers). */}
-            <title>{glyph.title}</title>
+            <title>{label}</title>
             {glyph.render(pieceColor, color)}
         </svg>
     );

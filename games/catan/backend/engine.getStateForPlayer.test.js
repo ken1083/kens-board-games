@@ -30,6 +30,33 @@ function makeState() {
     return s;
 }
 
+describe('getStateForPlayer · resource picker privacy', () => {
+    it.each(['off', 'fully-hidden', 'half-hidden'])('pickers use the existing bank view in %s mode', hiddenBank => {
+        const s = makeState();
+        s.phase = 'MAIN_PHASE';
+        s.currentPlayerIndex = 0;
+        s.settings.hiddenBank = hiddenBank;
+        s.bank = { WOOD: 1, BRICK: 0, SHEEP: 9, WHEAT: 19, ORE: 0 };
+        s.players[0].devCards = [{ type: DEV_CARDS.YEAR_OF_PLENTY, boughtThisTurn: false }];
+        s.pendingGoldChoices = { p1: 2 };
+        s.resourceChoiceLimits = { WOOD: 99 }; // Must never pass through from stored state.
+        const view = engine.getStateForPlayer(s, 'p0');
+        expect(view.resourceChoiceLimits).toBeUndefined();
+        if (hiddenBank === 'fully-hidden') expect(view.bank).toEqual({ WOOD: null, BRICK: 0, SHEEP: null, WHEAT: null, ORE: 0 });
+        if (hiddenBank === 'half-hidden') expect(view.bank.WOOD.label).toBe('1-4');
+        expect(engine.getStateForPlayer(s, 'p1').resourceChoiceLimits).toBeUndefined();
+        expect(engine.getStateForPlayer(s, 'p2').resourceChoiceLimits).toBeUndefined();
+        expect(engine.getStateForPlayer(s, null).resourceChoiceLimits).toBeUndefined();
+        s.turnFlags.devCardPlayed = true;
+        expect(engine.getStateForPlayer(s, 'p0').resourceChoiceLimits).toBeUndefined();
+        expect(s.bank.SHEEP).toBe(9);
+        if (hiddenBank !== 'off') {
+            s.bank.WOOD = 2;
+            expect(engine.getStateForPlayer(s, 'p0').bank).toEqual(view.bank);
+        }
+    });
+});
+
 describe('getStateForPlayer · self view', () => {
     it("returns the viewer's own resources and devCards unfiltered", () => {
         const s = makeState();
