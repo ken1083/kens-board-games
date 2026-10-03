@@ -1,6 +1,19 @@
 # Codebase Security Future Work / 代码库安全后续工作
 
-Last updated / 最后更新: 2026-08-02
+Last updated / 最后更新: 2026-10-03
+
+## Completed: Engine.IO dependency security patch / 已完成：Engine.IO 安全补丁
+
+The lockfile upgrades Engine.IO from 6.6.9 to 6.6.10, the first patched version for
+[GHSA-2gc4-cqfq-p2gv](https://github.com/advisories/GHSA-2gc4-cqfq-p2gv)
+(protocol revision mismatch denial of service). This stays within Socket.IO's
+existing dependency range; application configuration and game behavior are unchanged.
+For example, a malformed transport handshake is handled by the patched upstream
+dependency rather than by a new application-level workaround.
+
+锁文件将 Engine.IO 从 6.6.9 升级到该漏洞的首个修复版本 6.6.10；不更改 Socket.IO
+声明、应用配置或游戏行为。验证命令：`npm ci`、`npm audit --omit=dev`、`npm test`、
+`npm run lint --workspace platform/web`、`npm run build`。
 
 ## Priority 1: Measure and tune server capacity
 
