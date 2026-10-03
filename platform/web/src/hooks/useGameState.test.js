@@ -33,6 +33,7 @@ vi.mock('react', () => ({
     useCallback: vi.fn(callback => callback),
     useContext: vi.fn(),
     useEffect: vi.fn(effect => { harness.cleanup = effect(); }),
+    useEffectEvent: vi.fn(callback => callback),
     useRef: vi.fn(value => ({ current: value })),
     useState: vi.fn(initial => [
         typeof initial === 'function' ? initial() : initial,
@@ -101,6 +102,20 @@ test('saves game room context only after a successful initial rejoin acknowledge
 
     harness.cleanup();
     expect(harness.socket.off).toHaveBeenCalledWith(SERVER_EVENTS.REJOIN_FAILED, handler);
+});
+
+test('live dev routes rejoin the room identified by their initial game state', () => {
+    useGameState({
+        gameId: 'catan',
+        initialGameState: { roomId: 'abcd' },
+        onBackToLobby: vi.fn(),
+    });
+
+    expect(harness.socket.emit).toHaveBeenCalledWith(
+        CLIENT_EVENTS.REJOIN_ROOM,
+        { roomId: 'ABCD', gameId: 'catan' },
+        expect.any(Function),
+    );
 });
 
 test('shows an error when initial rejoin acknowledgement times out', () => {

@@ -16,12 +16,141 @@ One scenario definition can feed **up to three modes**:
 | **animate** | No | Play a deterministic state sequence → animations (dice, FlyingCards, card deals) |
 | **live** | **Yes** | Real engine + scripted bots actually executing — backend run-through |
 
+Known issue (2026-10-01, diagnosed, not fixed): changing **Perspective seat**
+inside a frozen preview can return to `/dev`. Reproduced with Catan
+`asset-gallery`, seat 0 → 1. `DevScenario` reload cleanup temporarily disables
+preview protection; the game's socket subscription can rebind and emit a real
+`REJOIN_ROOM` for the virtual `DEV` room. Server rejection invokes the preview's
+back-to-workbench callback. Seat 1 itself is valid: navigate with a full page
+load to `/dev/catan/asset-gallery?mode=view&seat=1` as a workaround.
+
 Every scenario has **view**. **animate** appears when a replay has actions; **live** appears
 when bot policies are configured.
 
 ---
 
 ## How it works
+
+### Catan panel keyboard checks
+
+Disabled-action explanations and persistent panel rejection feedback reuse the existing keyboard fixtures:
+
+```powershell
+$env:CATAN_FEEDBACK_ONLY = '1'
+node games/catan/frontend/keyboard.browser-check.mjs
+Remove-Item Env:CATAN_FEEDBACK_ONLY
+```
+
+This checks non-submitting explanations at 320×568, 568×320 and 1280×900, plus rejection/retry inside discard, steal, player trade, Gold and bank panels. Errors must survive the four-second global toast and an unrelated state update. The bank message must not claim a partially successful batch wholly failed. Results are written to the OS temp directory as `catan-feedback-results.json`. The script hides the developer toolbar only in its own test page so it cannot intercept game controls.
+
+`node games/catan/frontend/robber.browser-check.mjs` checks the unified player-status reminder (not the obsolete turn-banner breakpoint), screen-space touch targets and live pan/drag/confirm/steal behavior across nine portrait/landscape viewports. Resize assertions wait for the layout transition to settle. Both commands use `CATAN_DEV_URL` when provided.
+
+`node games/catan/frontend/map-interaction.browser-check.mjs` uses the existing frozen `mid-game` scenario to check wheel zoom, single-finger map pan, page scrolling outside the map, two-finger map pan/pinch, four illegal robber-drop reasons and confirmation/cancel reachability at all four map edges across seven portrait/landscape viewports. It holds outbound game actions in its own page to prove invalid drops and cancel never submit. Results go to the OS temp directory as `catan-map-interaction-results.json`; set `CATAN_DEV_URL` to the dev origin. The live robber script uses one finger to pan the map and one finger to drag its independent robber handle. Simulated touch does not replace physical-device verification.
+
+`node games/catan/frontend/spacious.browser-check.mjs` checks the existing frozen `asset-gallery` scenario across W/H=999/1000/1001 and H=1279/1280/1281, plus the formerly overflowing large-screen four-player rail. It waits for finite chrome transitions before comparing actual card, font, Bank and turn-control sizes; the intentional second dock row may redistribute a small amount of rail height. Results go to the OS temp directory as `catan-spacious-results.json`. This script, the responsive/portrait/intel checks and the map/robber checks accept `CATAN_DEV_URL` for isolated dev-server verification. Full gesture and physical-device acceptance remain separate.
+
+`node games/catan/frontend/motion.browser-check.mjs` uses the existing frozen `asset-gallery` Board and browser `prefers-reduced-motion` emulation to check CSS/SVG static hints, fog masking, authoritative dice faces, queued/active resource-flight cancellation, runtime preference changes, initial reduced-motion loading and no stale production replay. It injects controlled dice/production and a fog tile through the documented dev channel, holds outbound game actions in its own page, and checks six small/large portrait/landscape viewports. Set `CATAN_DEV_URL` to the dev origin. OS preference settings and physical-device behavior still require manual acceptance; emulation does not establish keyboard-only map play.
+
+Open-panel reflow checks reuse the same fixtures:
+
+```powershell
+$env:CATAN_PANEL_REFLOW_ONLY = '1'
+node games/catan/frontend/keyboard.browser-check.mjs
+Remove-Item Env:CATAN_PANEL_REFLOW_ONLY
+```
+
+This verifies mounted selection/draft, focus, scroll and control reachability across rotation, tablet/desktop changes, modeled 200% page zoom and doubled text. It writes `catan-panel-reflow-results.json` separately from the normal keyboard report. Device-specific rotation/font behavior still needs physical-device verification.
+
+Shared desktop More positioning and the redesigned Catan help can also be checked with:
+
+```powershell
+node platform/web/src/components/game/more-menu.browser-check.mjs
+```
+
+This covers all seven game desktop scenarios, window resizing, Catan Hub collapse/expansion, right-edge alignment and three help viewports.
+
+The shipped bindings and per-condition results are in [KEYBOARD_TEST_REPORT.md](games/catan/KEYBOARD_TEST_REPORT.md).
+Run the existing dev frontend/server first, then set `CATAN_DEV_URL` to its origin:
+
+```powershell
+$env:CATAN_DEV_URL = 'http://localhost:5174'
+node games/catan/frontend/keyboard.browser-check.mjs
+node games/catan/frontend/keyboard-live.browser-check.mjs
+```
+
+The first script checks actual panel components and Board against controlled states in existing frozen scenarios at 320×568, 568×320 and 1280×900. The second performs real engine-backed discard, steal, player/bank trades, Monopoly, Gold and Year of Plenty through existing live scenarios. It briefly holds outbound actions to verify busy behavior before sending them to the server. Reports are written to the OS temp directory as `catan-keyboard-results.json` and `catan-keyboard-live-results.json`. Both scripts require installed Edge. Native key presses are used; modifier/IME guards additionally use synthetic events.
+
+### Special-state inspection
+
+Catan special-state inspection: `/dev/catan/end-game?mode=view&seat=0` shows
+the end-game overlay; `/dev/catan/discard?mode=view&seat=0` shows a required
+5-of-11 discard. Use `seat=2` for the non-discarding player's waiting view.
+The discard scenario also offers `live` mode for engine-backed submission.
+`/dev/catan/waiting-discard?mode=view&seat=0` starts with your seven-card hand
+and three opponents still owing discards, so the turn button shows disabled
+`WAITING` without opening your discard panel. Use `mode=live`: the server's
+30-second discard timeout resolves the opponents, then you can move the robber.
+Reload / Restart resets the waiting state. No new progression controls are added.
+`/dev/catan/resource-shortage?mode=live&seat=0` combines Gold and Year of Plenty
+with bank stock WOOD 1, BRICK 0, SHEEP 2, WHEAT 4, ORE 0. Resolve the two initial
+Gold picks by taking SHEEP twice, then play Year of Plenty: choose WOOD once
+(the second WOOD becomes disabled), then WHEAT to succeed. Empty-stock resource
+options are disabled. The server still rejects invalid payloads without mutation;
+the picker stays open on rejection and allows retry.
+`view` freezes the initial Gold panel; reload or restart the live scenario to
+reset stock. This literal seed reuses the main-phase board, marks the existing
+city's tile as Gold, and moves bank cards into an opponent's hand to preserve
+19 cards of each resource. It tests shortage handling rather than replaying
+the original production roll. Submissions wait for authoritative success before
+closing; frozen `view` mode therefore keeps the busy panel open until reload/reset.
+`/dev/catan/resource-last-card?mode=live&seat=0` starts with exactly one card in
+the entire bank (WOOD 1; all other resources 0), two owed Gold picks, and Year
+of Plenty in hand. Take WOOD with Gold: the bank becomes empty, the remaining
+Gold pick is forfeited, and a visible notice explains this. Year of Plenty then
+shows an empty-bank message with all choices disabled and keeps the card.
+Use `plenty-last-card-public` to test Year of Plenty against the same one-card
+bank without a pending Gold event: one WOOD click completes the card.
+`view` freezes the initial Gold state.
+The last-card scenario also has `resource-last-card-half-hidden` and
+`resource-last-card-hidden` variants. Their pickers show the original `1-4`
+range or `?`, without exact choice limits. Year of Plenty accepts two WOOD
+selection intents and awards the single actual card, then reports the result.
+When the bank has at least two cards, insufficient combinations still reject
+atomically without consuming the development card.
+
+`resource-workbench-public`, `resource-workbench-half-hidden`, and
+`resource-workbench-hidden` combine six owed Gold picks and Year of Plenty
+in each bank mode. Take SHEEP twice then WHEAT four times: the remaining count
+decreases after each successful pick, the compact receipt records SHEEP ×2 /
+WHEAT ×4, and one WOOD remains for Year of Plenty. All players must finish Gold
+before other game actions resume; closing the picker only hides it.
+Use `plenty-shortage-public/half-hidden/hidden` for independent shortage / retry
+tests, and `plenty-last-card-public/half-hidden/hidden` for independent last-card
+tests. These seeds reuse the same board and conserved stock, with no pending Gold.
+Restart resets the seed; all variants offer `live` mode.
+Year of Plenty's first pending resource appears beside Cancel using the shared
+selected-card tray. Click that card to remove it and choose a different first
+resource without closing the picker or consuming the development card. Hidden
+bank labels remain unchanged by undo. The second choice still submits immediately;
+Gold and Monopoly have no pending first selection to undo.
+Gold receipts cover picks confirmed through this mounted UI; they are local
+feedback, not a persisted action history.
+
+The turn button now reopens Discard, Steal, Gold, or final stats using short
+labels (`弃牌`, `偷牌`, `金矿`, `战绩`); waiting for other players shows disabled
+`WAITING`. Trade reopens through the existing Trade card, whose red dot marks an
+ongoing offer for either proposer or recipient. Year of Plenty / Monopoly cancel
+local selection and do not create a reopen button. `turn-panel.browser-check.mjs`
+checks seven viewport sizes, non-current-player discards, Gold waiting / recovery,
+and final-stat reopens. `steal.browser-check.mjs` covers live Steal reopening;
+`resource-shortage.browser-check.mjs` also verifies real multi-client Gold gating.
+
+Run `CATAN_DEV_URL=http://localhost:5174 node games/catan/frontend/resource-shortage.browser-check.mjs`
+with the local dev server (set the environment variable using your shell's syntax).
+It also creates real clients to verify another player's stock update, stale-pick
+rejection/retry, and two simultaneous intents for the last bank card in all modes.
+See `games/catan/RESPONSIVE_UI.md` for implemented panel layouts and remaining
+work; scenario availability is not visual sign-off.
 
 ```
 Lobby ─ <DevPanel/> ─ compact link to /dev
@@ -157,6 +286,8 @@ Other engines get this seam only when they gain scenarios that need it.
 
 ## File map
 
+Local screenshots, mockups and verification copies stay in `.browser-check/`; Git ignores this directory and Vitest excludes it from test discovery. Keep maintained browser checks in the owning game's frontend directory, not inside local verification copies.
+
 | File | Role |
 |---|---|
 | `games/<id>/frontend/devScenarios.js` | Per-game `scenarios` + bot `presets` |
@@ -201,12 +332,15 @@ Other engines get this seam only when they gain scenarios that need it.
 
 ---
 
-## Existing scenarios (as of 2026-08)
+## Existing scenarios (inventory reviewed 2026-09-24)
+
+The `/dev` workbench and each game's `devScenarios.js` are the live inventory;
+the table below is a navigation aid, not a browser-verification status table.
 
 | Game | Scenarios |
 |---|---|
 | Battle Line | `fresh-tactics` · `endgame-winner` · `scout-two-cards-left` · `scout-nine-cards` · `scout-eight-cards` · `dense-battlefield` · `redeploy-long-status` |
-| Catan | `mid-game` · `city-upgrade` · `end-game` · `roll-production` · `malaysia-map` · `pond-map` |
+| Catan | `mid-game` · `discard` · `waiting-discard` · `panel-workbench` · `resource-shortage` · `resource-last-card` · `resource-last-card-half-hidden` · `resource-last-card-hidden` · `resource-workbench-public` · `resource-workbench-half-hidden` · `resource-workbench-hidden` · `plenty-shortage-{public,half-hidden,hidden}` · `plenty-last-card-{public,half-hidden,hidden}` · `city-upgrade` · `end-game` · `asset-gallery` · `road-building-low-stock` · `roll-production` · `malaysia-map` · `pond-map` |
 | No Thanks | `fresh` · `mid-runs` · `mid-runs-public` · `big-pot` · `game-over` · `replay-motion` |
 | High Society | `opening` · `normal-win` · `faux-pas-pending` |
 | For Sale | `resolution-motion` · `buying-turn` · `selling-partial` · `game-over` |

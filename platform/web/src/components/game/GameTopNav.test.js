@@ -14,10 +14,30 @@ vi.mock('lucide-react', () => ({
     MoreVertical: () => null,
     RotateCcw: () => null,
     Users: () => null,
+    Keyboard: () => null,
     XCircle: () => null,
 }));
 
 import { GameTopNav } from './GameTopNav.jsx';
+
+test('Catan desktop and phone share one More containing help and confirmed host/lobby actions', async () => {
+    const callbacks = { onRestartGame: vi.fn(), onEndGame: vi.fn(), onBackToLobby: vi.fn(), onOpenKeyBindings: vi.fn() };
+    const tree = GameTopNav({ boardFirst: true, isHost: true, ...callbacks });
+    expect(findAll(tree, node => node.type === 'button' && node.props?.['aria-label'] === '更多操作')).toHaveLength(2);
+    const [menu] = findAll(tree, node => node.props?.id === 'game-more-menu');
+    expect(findAll(tree, node => node.props?.id === 'game-more-menu')).toHaveLength(1);
+    const help = findAll(menu, node => node.props?.onClick === callbacks.onOpenKeyBindings)[0];
+    expect(help).toBeDefined();
+    expect(findAll(tree.props.children[1], node => node.type === 'button' && node.props?.title === '返回大厅')).toHaveLength(0);
+    const actions = findAll(menu, node => node.type === 'button' && node.props?.onClick !== callbacks.onOpenKeyBindings);
+    harness.confirm.mockResolvedValueOnce(false);
+    await actions[0].props.onClick();
+    expect(callbacks.onRestartGame).not.toHaveBeenCalled();
+    for (let i = 0; i < actions.length; i++) await actions[i].props.onClick();
+    expect(callbacks.onRestartGame).toHaveBeenCalledOnce();
+    expect(callbacks.onEndGame).toHaveBeenCalledOnce();
+    expect(callbacks.onBackToLobby).toHaveBeenCalledOnce();
+});
 
 test('More always offers room copying and only renders a supplied meaningful mode', () => {
     for (const mode of [undefined, 'TACTICS']) {
@@ -72,7 +92,7 @@ test('board-first More trigger targets a fixed native popover above game content
     });
     const mobileNav = tree.props.children[0];
     const trigger = findAll(mobileNav, node => node.props?.['aria-label'] === '更多操作')[0];
-    const menu = findAll(mobileNav, node => node.props?.id === 'game-more-menu')[0];
+    const menu = findAll(tree, node => node.props?.id === 'game-more-menu')[0];
 
     expect(trigger.type).toBe('button');
     expect(trigger.props.popoverTarget).toBe('game-more-menu');
@@ -117,7 +137,7 @@ test('board-first mobile nav centers chat and keeps every More action icon-label
     expect(chatButton.props.className).toContain('items-center');
     expect(chatButton.props.className).toContain('justify-center');
 
-    const menu = findAll(mobileNav, node => node.props?.id === 'game-more-menu')[0];
+    const menu = findAll(tree, node => node.props?.id === 'game-more-menu')[0];
     const options = findAll(menu, node => node.type === 'button');
     expect(options).toHaveLength(3);
     for (const option of options) {
@@ -136,8 +156,7 @@ test('board-first mobile nav keeps Lobby in More for non-host players', () => {
         boardFirst: true,
         onOpenHub: vi.fn(),
     });
-    const mobileNav = tree.props.children[0];
-    const menu = findAll(mobileNav, node => node.props?.id === 'game-more-menu')[0];
+    const menu = findAll(tree, node => node.props?.id === 'game-more-menu')[0];
     expect(menu).toBeDefined();
     expect(findAll(menu, node => node.type === 'button')).toHaveLength(1);
 });
@@ -203,4 +222,16 @@ test('board-first mobile nav omits chat when no Hub callback is available', () =
 
     expect(findAll(tree, node => node.props?.['aria-label'] === '打开聊天和规则'))
         .toHaveLength(0);
+});
+
+test('every game desktop uses the shared More, independently of keyboard help', () => {
+    for (const boardFirst of [false, true]) {
+        const tree = GameTopNav({ boardFirst, isHost: true });
+        const desktop = tree.props.children[1];
+        expect(findAll(desktop, node => node.type === 'button' && node.props?.popoverTarget === 'game-more-menu')).toHaveLength(1);
+        const menu = findAll(tree, node => node.props?.id === 'game-more-menu')[0];
+        expect(menu).toBeDefined();
+        expect(findAll(menu, node => node.type === 'button')).toHaveLength(3);
+        expect(findAll(desktop, node => node.type === 'button' && node.props?.title === '返回大厅')).toHaveLength(0);
+    }
 });

@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useEffectEvent, useRef } from 'react';
 import {
     socket,
     setLastRoomContext,
@@ -14,10 +14,12 @@ export function useGameState({
     gameId,
     initialGameState,
     onBackToLobby,
-    onBackToRoom
+    onBackToRoom,
+    onGameError,
 }) {
     const [gameState, setGameState] = useState(initialGameState);
     const [errorMsg, setErrorMsg] = useState('');
+    const notifyGameError = useEffectEvent(msg => onGameError?.(msg));
     // gameState.message 的系统消息在收到状态的事件回调里追加（而不是用
     // effect 监听 gameState.message —— effect 内同步 setState 会触发级联
     // 渲染）。初始状态自带的 message 在这里直接作为第一条聊天记录。
@@ -32,7 +34,7 @@ export function useGameState({
 
     // 服务器端的房间号始终是大写；URL 参数可能是小写（手动输入）。
     // 统一归一化，emit 与比较都用同一个值，避免静默丢弃状态更新。
-    const normalizedRoomId = roomId?.trim().toUpperCase();
+    const normalizedRoomId = (roomId ?? initialGameState?.roomId)?.trim().toUpperCase();
 
     useEffect(() => {
         let active = true;
@@ -65,6 +67,7 @@ export function useGameState({
         };
 
         const handleError = (msg) => {
+            notifyGameError(msg);
             setErrorMsg(msg);
             setTimeout(() => setErrorMsg(''), 4000);
         };

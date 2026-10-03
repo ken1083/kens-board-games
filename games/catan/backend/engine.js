@@ -34,7 +34,7 @@ import {
     handleTradeWithBank, handleProposeTrade, handleRespondTrade,
     handleConfirmTrade, handleCancelTrade, computeBankRatesFor,
 } from './trading.js';
-import { handlePickGoldResource, forfeitUnfulfillableGold } from './fogGold.js';
+import { handlePickGoldResource, forfeitUnfulfillableGold, hasPendingGold } from './fogGold.js';
 import { setTurnDeadline, resolveTimeout } from './turnTimer.js';
 
 // Map an exact bank/dev-deck count to its broadcast representation under the
@@ -163,6 +163,8 @@ class CatanEngine {
     getStateForPlayer(gameState, viewerId) {
         if (!gameState) return gameState;
         const out = { ...gameState };
+        // Discard the obsolete picker limits, including from restored snapshots.
+        delete out.resourceChoiceLimits;
 
         // Top-level deck redaction.
         out.devDeckRemaining = gameState.devDeck?.length || 0;
@@ -259,6 +261,11 @@ class CatanEngine {
         const allowed = PHASE_ACTIONS[gameState.phase] || [];
         if (!allowed.includes(action.type)) {
             return { error: ERRORS.WRONG_PHASE };
+        }
+        // Gold is an interrupt for everyone; resume the underlying phase only
+        // after all owed picks resolve (or the empty-bank safeguard clears them).
+        if (hasPendingGold(gameState) && action.type !== ACTIONS.PICK_GOLD_RESOURCE) {
+            return { error: ERRORS.GOLD_PICK_PENDING };
         }
 
         // DISCARD_CARDS is the only action that any player (in pendingDiscards)

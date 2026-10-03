@@ -3,12 +3,12 @@
 // Engines + scenarios are imported explicitly (no glob) so it runs under Node vitest.
 import { describe, it, expect } from 'vitest';
 import { replayScenario } from './engineRunner.js';
-import { validateScenario } from './devRegistry.js';
+import { validateScenario, getScenarioModes } from './devRegistry.js';
 
 import battleLineEngine from '@games/battle-line/backend/engine.js';
 import { scenarios as battleLineScenarios } from '@games/battle-line/frontend/devScenarios.js';
 import catanEngine from '@games/catan/backend/engine.js';
-import { scenarios as catanScenarios } from '@games/catan/frontend/devScenarios.js';
+import { scenarios as catanScenarios, presets as catanPresets } from '@games/catan/frontend/devScenarios.js';
 import noThanksEngine from '@games/no-thanks/backend/engine.js';
 import { scenarios as noThanksScenarios } from '@games/no-thanks/frontend/devScenarios.js';
 import highSocietyEngine from '@games/high-society/backend/engine.js';
@@ -76,6 +76,148 @@ it('Battle Line dense preview covers environments, full formations and a populat
         ...state.flags.flatMap(f => Object.values(f.cards).flat())].filter(c => c.suit);
     expect(troops).toHaveLength(60);
     expect(new Set(troops.map(c => c.id)).size).toBe(60);
+});
+
+it('Catan resource shortage allows rejected choices then gold and Year of Plenty to resolve', () => {
+    const scenario = catanScenarios.find(s => s.id === 'resource-shortage');
+    const { finalState: state } = replayScenario(catanEngine, scenario, {
+        ids: ['p0', 'p1', 'p2', 'p3'], viewerId: 'p0', redact: false,
+    });
+    const act = (type, payload) => catanEngine.processAction(state, 'p0', { type, payload });
+    expect(state.pendingGoldChoices.p0).toBe(2);
+    for (const resource of Object.keys(state.bank)) {
+        expect(state.bank[resource] + state.players.reduce((n, p) => n + p.resources[resource], 0)).toBe(19);
+    }
+    expect(act('PICK_GOLD_RESOURCE', { resource: 'BRICK' })).toEqual({ error: 'INSUFFICIENT_RESOURCES' });
+    expect(state.pendingGoldChoices.p0).toBe(2);
+    for (let i = 0; i < 2; i++) {
+        expect(act('PICK_GOLD_RESOURCE', { resource: 'SHEEP' })).toMatchObject({ success: true });
+    }
+    expect(state.pendingGoldChoices).toBeUndefined();
+    expect(state.bank.SHEEP).toBe(0);
+    expect(act('PLAY_DEV_CARD', { cardType: 'YEAR_OF_PLENTY', resources: ['WOOD', 'WOOD'] }))
+        .toEqual({ error: 'INSUFFICIENT_RESOURCES' });
+    expect(state.bank.WOOD).toBe(1);
+    expect(state.players[0].devCards).toHaveLength(1);
+    expect(state.turnFlags.devCardPlayed).toBe(false);
+    expect(act('PLAY_DEV_CARD', { cardType: 'YEAR_OF_PLENTY', resources: ['WOOD', 'WHEAT'] }))
+        .toMatchObject({ success: true });
+    expect(state.bank.WOOD).toBe(0);
+    expect(state.bank.WHEAT).toBe(3);
+    expect(state.players[0].playedDevCards).toEqual(['YEAR_OF_PLENTY']);
+});
+
+it('Catan last-card scenarios resolve one-card Year of Plenty and gold from legal starting states', () => {
+    const scenario = catanScenarios.find(s => s.id === 'plenty-last-card-public');
+    const { finalState: state } = replayScenario(catanEngine, scenario, {
+        ids: ['p0', 'p1', 'p2', 'p3'], viewerId: 'p0', redact: false,
+    });
+    const act = (type, payload) => catanEngine.processAction(state, 'p0', { type, payload });
+    const you = state.players[0];
+    expect(state.bank).toEqual({ WOOD: 1, BRICK: 0, SHEEP: 0, WHEAT: 0, ORE: 0 });
+    for (const resource of Object.keys(state.bank)) {
+        expect(state.bank[resource] + state.players.reduce((n, p) => n + p.resources[resource], 0)).toBe(19);
+    }
+    const initialHand = { ...you.resources };
+    const { finalState: goldState } = replayScenario(catanEngine, catanScenarios.find(s => s.id === 'resource-last-card'), {
+        ids: ['p0', 'p1', 'p2', 'p3'], viewerId: 'p0', redact: false,
+    });
+    expect(act('PLAY_DEV_CARD', { cardType: 'YEAR_OF_PLENTY', resources: ['WOOD', 'WOOD'] }))
+        .toEqual({ error: 'INVALID_DEV_CARD_PLAY' });
+    expect(you.resources).toEqual(initialHand);
+    expect(you.devCards).toHaveLength(1);
+    expect(state.bank.WOOD).toBe(1);
+    expect(state.pendingGoldChoices).toBeUndefined();
+    expect(state.turnFlags.devCardPlayed).toBe(false);
+    expect(act('PLAY_DEV_CARD', { cardType: 'YEAR_OF_PLENTY', resources: ['WOOD'] }))
+        .toMatchObject({ success: true });
+    expect(you.resources.WOOD).toBe(initialHand.WOOD + 1);
+    expect(you.devCards).toHaveLength(0);
+    expect(state.bank.WOOD).toBe(0);
+    expect(state.turnFlags.devCardPlayed).toBe(true);
+    expect(state.pendingGoldChoices).toBeUndefined();
+
+    const result = catanEngine.processAction(goldState, 'p0', { type: 'PICK_GOLD_RESOURCE', payload: { resource: 'WOOD' } });
+    expect(result).toMatchObject({ success: true });
+    expect(result.chatMessages.some(message => message.includes('银行已空'))).toBe(true);
+    expect(goldState.players[0].resources.WOOD).toBe(initialHand.WOOD + 1);
+    expect(goldState.pendingGoldChoices).toBeUndefined();
+    expect(Object.values(goldState.bank).reduce((n, count) => n + count, 0)).toBe(0);
+    expect(goldState.phase).toBe('MAIN_PHASE');
+    expect(catanEngine.processAction(goldState, 'p0', { type: 'PLAY_DEV_CARD', payload: { cardType: 'YEAR_OF_PLENTY', resources: [] } }))
+        .toEqual({ error: 'INSUFFICIENT_RESOURCES' });
+    expect(goldState.players[0].devCards).toHaveLength(1);
+    expect(catanEngine.processAction(goldState, 'p0', { type: 'END_TURN', payload: {} })).toMatchObject({ success: true });
+    expect(goldState.currentPlayerIndex).toBe(1);
+});
+
+it.each(['public', 'half-hidden', 'hidden'])('Catan %s resource workbench resolves six gold picks then last-card Plenty', mode => {
+    const scenario = catanScenarios.find(s => s.id === `resource-workbench-${mode}`);
+    expect(getScenarioModes(scenario)).toContain('live');
+    const { finalState: state } = replayScenario(catanEngine, scenario, {
+        ids: ['p0', 'p1', 'p2', 'p3'], viewerId: 'p0', redact: false,
+    });
+    const act = (type, payload) => catanEngine.processAction(state, 'p0', { type, payload });
+    expect(state.pendingGoldChoices.p0).toBe(6);
+    for (const resource of ['SHEEP', 'SHEEP', 'WHEAT', 'WHEAT', 'WHEAT', 'WHEAT']) {
+        expect(act('PICK_GOLD_RESOURCE', { resource }).success).toBe(true);
+    }
+    expect(state.pendingGoldChoices).toBeUndefined();
+    expect(state.bank).toEqual({ WOOD: 1, BRICK: 0, SHEEP: 0, WHEAT: 0, ORE: 0 });
+    expect(act('PLAY_DEV_CARD', { cardType: 'YEAR_OF_PLENTY', resources: mode === 'public' ? ['WOOD'] : ['WOOD', 'WOOD'] }).success).toBe(true);
+    for (const resource of Object.keys(state.bank)) {
+        expect(state.bank[resource] + state.players.reduce((n, p) => n + p.resources[resource], 0)).toBe(19);
+    }
+});
+
+it.each(['half-hidden', 'hidden'])('Catan %s last-card view has no exact picker limits', mode => {
+    const scenario = catanScenarios.find(s => s.id === `resource-last-card-${mode}`);
+    expect(getScenarioModes(scenario)).toContain('live');
+    const { finalState: view } = replayScenario(catanEngine, scenario, {
+        ids: ['p0', 'p1', 'p2', 'p3'], viewerId: 'p0',
+    });
+    expect(view.resourceChoiceLimits).toBeUndefined();
+    expect(view.bank.WOOD).toEqual(mode === 'hidden' ? null : { available: true, bucket: 1, label: '1-4' });
+});
+
+it('Catan panel workbench advances from discards through trade and both resource card picks', () => {
+    const scenario = catanScenarios.find(s => s.id === 'panel-workbench');
+    expect(scenario).toBeDefined();
+    const { finalState: state } = replayScenario(catanEngine, scenario, {
+        ids: ['p0', 'p1', 'p2', 'p3'], viewerId: 'p0', redact: false,
+    });
+    const act = (id, type, payload = {}) => expect(
+        catanEngine.processAction(state, id, { type, payload }, { rng: () => 0.5 }),
+    ).toMatchObject({ success: true });
+
+    expect(state.phase).toBe('WAIT_DISCARD');
+    expect(state.pendingDiscards.p0).toBe(5);
+    expect(state.devDeck.length).toBeGreaterThan(0);
+    for (const id of ['p0', 'p1', 'p3']) {
+        const action = catanPresets.discard.highest(state, id);
+        act(id, action.type, action.payload);
+    }
+    expect(state.phase).toBe('MOVE_ROBBER');
+    const target = state.map.find(hex => hex.q === -1 && hex.r === 1);
+    act('p0', 'MOVE_ROBBER', { q: target.q, r: target.r });
+    expect(state.pendingSteal.candidates).toEqual(['p1', 'p2']);
+    act('p0', 'STEAL_FROM', { targetId: state.pendingSteal.candidates[0] });
+    expect(state.phase).toBe('MAIN_PHASE');
+
+    act('p0', 'PROPOSE_TRADE', { give: { WOOD: 1 }, want: { ORE: 1 } });
+    act('p1', 'RESPOND_TRADE', { response: 'accept' });
+    act('p0', 'CONFIRM_TRADE', { partnerId: 'p1' });
+    expect(state.pendingTrade).toBeUndefined();
+    act('p0', 'PLAY_DEV_CARD', { cardType: 'YEAR_OF_PLENTY', resources: ['WHEAT', 'WHEAT'] });
+    act('p0', 'BUY_DEV_CARD');
+    act('p0', 'END_TURN');
+    for (const id of ['p1', 'p2', 'p3']) {
+        act(id, 'ROLL_DICE');
+        act(id, 'END_TURN');
+    }
+    act('p0', 'ROLL_DICE');
+    act('p0', 'PLAY_DEV_CARD', { cardType: 'MONOPOLY', resource: 'ORE' });
+    expect(state.players[0].playedDevCards).toEqual(['YEAR_OF_PLENTY', 'MONOPOLY']);
 });
 
 describe('dev scenarios — anti-drift', () => {

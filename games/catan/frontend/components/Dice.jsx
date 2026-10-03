@@ -37,12 +37,12 @@ export function Die({ value, size = 38, accent = false }) {
 // parent (BottomDock) owns the rolling signal so both dice animate together
 // — independent self-detection on value-change would miss the case where one
 // die lands on the same face as last roll.
-export function AnimatedDie({ value, rolling = false, size = 42, accent = false }) {
+export function AnimatedDie({ value, rolling = false, reducedMotion = false, size = 42, accent = false }) {
     const [face, setFace] = useState(value);
     const [tilt, setTilt] = useState({ x: 0, y: 0, scale: 1 });
 
     useEffect(() => {
-        if (!rolling) {
+        if (!rolling || reducedMotion) {
             setFace(value);
             setTilt({ x: 0, y: 0, scale: 1 });
             return undefined;
@@ -56,14 +56,14 @@ export function AnimatedDie({ value, rolling = false, size = 42, accent = false 
             });
         }, 70);
         return () => clearInterval(id);
-    }, [rolling, value]);
+    }, [rolling, value, reducedMotion]);
 
     return (
         <div style={{
-            transform: `translate(${tilt.x}px, ${tilt.y}px) scale(${tilt.scale}) rotate(${tilt.x * 1.2}deg)`,
-            transition: rolling ? 'none' : 'transform 0.25s cubic-bezier(0.18, 1.6, 0.4, 1)',
+            transform: reducedMotion ? 'none' : `translate(${tilt.x}px, ${tilt.y}px) scale(${tilt.scale}) rotate(${tilt.x * 1.2}deg)`,
+            transition: rolling || reducedMotion ? 'none' : 'transform 0.25s cubic-bezier(0.18, 1.6, 0.4, 1)',
         }}>
-            <Die value={face} size={size} accent={accent} />
+            <Die value={reducedMotion ? value : face} size={size} accent={accent} />
         </div>
     );
 }

@@ -14,6 +14,7 @@ export function GameHub({
     isCollapsed,
     setIsCollapsed,
     boardFirst,
+    desktopMediaQuery = boardFirst ? '(min-width: 1280px)' : '(min-width: 1024px)',
     showMobileTrigger = true
 }) {
     const [activeTab, setActiveTab] = useState('chat');
@@ -38,17 +39,63 @@ export function GameHub({
     useEffect(() => {
         if (!isMobileModalOpen) return;
         const trigger = document.activeElement;
+        const dialog = mobileHubRef.current;
+        const focusableSelector = 'button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
+        const getFocusable = () => [...(dialog?.querySelectorAll?.(focusableSelector) || [])]
+            .filter(element => !element.getClientRects || element.getClientRects().length > 0);
+        const inerted = [];
+        const shell = dialog?.closest?.('[data-chrome]');
+        const desktopQuery = typeof window !== 'undefined' && window.matchMedia
+            ? window.matchMedia(desktopMediaQuery)
+            : null;
+        const closeOnDesktop = event => {
+            if (event.matches) setMobileModalOpen(false);
+        };
+        let branch = dialog;
+        while (shell && branch && branch !== shell) {
+            const parent = branch.parentElement;
+            if (!parent) break;
+            for (const sibling of parent.children) {
+                if (sibling === branch || sibling.inert) continue;
+                sibling.inert = true;
+                inerted.push(sibling);
+            }
+            branch = parent;
+        }
         const handleKeyDown = event => {
-            if (event.key === 'Escape') setMobileModalOpen(false);
+            if (event.key === 'Escape') {
+                setMobileModalOpen(false);
+                return;
+            }
+            if (event.key !== 'Tab') return;
+            const focusable = getFocusable();
+            if (!focusable.length) {
+                event.preventDefault();
+                dialog?.focus();
+                return;
+            }
+            const first = focusable[0];
+            const last = focusable.at(-1);
+            const active = document.activeElement;
+            if (event.shiftKey && (active === first || !dialog?.contains(active))) {
+                event.preventDefault();
+                last.focus();
+            } else if (!event.shiftKey && (active === last || !dialog?.contains(active))) {
+                event.preventDefault();
+                first.focus();
+            }
         };
 
-        mobileHubRef.current?.focus();
+        (getFocusable()[0] || dialog)?.focus();
+        desktopQuery?.addEventListener('change', closeOnDesktop);
         document.addEventListener('keydown', handleKeyDown);
         return () => {
+            desktopQuery?.removeEventListener('change', closeOnDesktop);
             document.removeEventListener('keydown', handleKeyDown);
+            for (const element of inerted) element.inert = false;
             if (trigger?.isConnected) trigger.focus();
         };
-    }, [isMobileModalOpen, setMobileModalOpen]);
+    }, [desktopMediaQuery, isMobileModalOpen, setMobileModalOpen]);
     const hasUnread = !isFocusingChat && chatLog.length > lastSeenCount;
 
     const renderContent = () => {
@@ -166,6 +213,7 @@ export function GameHub({
                 <div
                     ref={mobileHubRef}
                     role="dialog"
+                    aria-modal="true"
                     aria-label="聊天和规则"
                     tabIndex={-1}
                     className={`${mobileVisibility} ${mobileModalLayout} z-50 flex flex-col bg-neutral-100/95 backdrop-blur-xl transition-all animate-in fade-in zoom-in-95 duration-200`}

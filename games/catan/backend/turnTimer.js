@@ -237,6 +237,7 @@ function autoRoadBuilding(gameState, rng) {
         const r = handleBuildRoad(gameState, current, { q: e.q, r: e.r, edge: e.edge });
         if (r.error) break;
         messages.push(...(r.chatMessages || []));
+        if (hasPendingGold(gameState)) return { success: true, chatMessages: messages };
     }
     if (gameState.phase === PHASES.ROAD_BUILDING) {  // no legal spot → forfeit the rest
         delete gameState.pendingRoadBuilding;

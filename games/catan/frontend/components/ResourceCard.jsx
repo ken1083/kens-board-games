@@ -95,66 +95,83 @@ function ResourceScene({ resource, theme: t }) {
     switch (resource) {
         case 'WOOD':
             return (
-                <g>
-                    {/* back trees */}
-                    <g fill={t.deep} opacity="0.85">
-                        <path d="M 14 40 L 9 52 L 19 52 Z" />
-                        <path d="M 14 33 L 10 44 L 18 44 Z" />
-                        <path d="M 44 42 L 39 54 L 49 54 Z" />
-                        <path d="M 44 35 L 40 46 L 48 46 Z" />
+                <g data-wood-log-layout="2-row" stroke={t.ink} strokeWidth="0.9" strokeLinejoin="round">
+                    <g data-wood-row="1" transform="translate(-1.5 -6)">
+                        <path d="M 18 35 H 48 Q 53 35 53 40 Q 53 45 48 45 H 18 Z" fill={t.accent} />
+                        <path d="M 29 38.5 H 41 M 33 41.5 H 48" fill="none" stroke="#7a4a2a" strokeWidth="0.45" />
+                        <g transform="translate(18 40)">
+                            <circle r="5" fill="#c89a63" />
+                            <path d="M -1 1.2 Q -3 -0.2 -1.8 -2 Q -0.4 -3.5 1.3 -2.4 Q 2.8 -1.1 1.3 1" fill="none" stroke="#7a4a2a" strokeWidth="0.65" strokeLinecap="round" />
+                        </g>
+                        <g transform="translate(31 40)">
+                            <circle r="5" fill="#c89a63" />
+                            <path d="M -1 1.2 Q -3 -0.2 -1.8 -2 Q -0.4 -3.5 1.3 -2.4 Q 2.8 -1.1 1.3 1" fill="none" stroke="#7a4a2a" strokeWidth="0.65" strokeLinecap="round" />
+                        </g>
                     </g>
-                    {/* log stack */}
-                    <g>
-                        <rect x="16" y="44" width="28" height="7" rx="3.5" fill={t.accent} />
-                        <rect x="13" y="51" width="34" height="7" rx="3.5" fill={t.accent} />
-                        {/* log ends (rings) */}
-                        <circle cx="16" cy="47.5" r="3.3" fill="#c89a63" stroke={t.ink} strokeWidth="0.6" />
-                        <circle cx="16" cy="47.5" r="1.4" fill="none" stroke={t.ink} strokeWidth="0.5" />
-                        <circle cx="30" cy="47.5" r="3.3" fill="#c89a63" stroke={t.ink} strokeWidth="0.6" />
-                        <circle cx="30" cy="47.5" r="1.4" fill="none" stroke={t.ink} strokeWidth="0.5" />
-                        <circle cx="13" cy="54.5" r="3.3" fill="#c89a63" stroke={t.ink} strokeWidth="0.6" />
-                        <circle cx="13" cy="54.5" r="1.4" fill="none" stroke={t.ink} strokeWidth="0.5" />
-                        <circle cx="27" cy="54.5" r="3.3" fill="#c89a63" stroke={t.ink} strokeWidth="0.6" />
-                        <circle cx="27" cy="54.5" r="1.4" fill="none" stroke={t.ink} strokeWidth="0.5" />
+                    <g data-wood-row="2" transform="translate(0 -6)">
+                        <path d="M 11 45 H 48 Q 54 45 54 50 Q 54 55 48 55 H 11 Z" fill={t.accent} />
+                        <path d="M 31 48.5 H 43 M 34 51.5 H 49" fill="none" stroke="#7a4a2a" strokeWidth="0.45" />
+                        <g transform="translate(11 50)">
+                            <circle r="5" fill="#c89a63" />
+                            <path d="M -1 1.2 Q -3 -0.2 -1.8 -2 Q -0.4 -3.5 1.3 -2.4 Q 2.8 -1.1 1.3 1" fill="none" stroke="#7a4a2a" strokeWidth="0.65" strokeLinecap="round" />
+                        </g>
+                        <g transform="translate(24 50)">
+                            <circle r="5" fill="#c89a63" />
+                            <path d="M -1 1.2 Q -3 -0.2 -1.8 -2 Q -0.4 -3.5 1.3 -2.4 Q 2.8 -1.1 1.3 1" fill="none" stroke="#7a4a2a" strokeWidth="0.65" strokeLinecap="round" />
+                        </g>
+                        <g transform="translate(37 50)">
+                            <circle r="5" fill="#c89a63" />
+                            <path d="M -1 1.2 Q -3 -0.2 -1.8 -2 Q -0.4 -3.5 1.3 -2.4 Q 2.8 -1.1 1.3 1" fill="none" stroke="#7a4a2a" strokeWidth="0.65" strokeLinecap="round" />
+                        </g>
                     </g>
                 </g>
             );
         case 'BRICK':
             return (
-                <g>
-                    {/* kiln glow sun */}
-                    <circle cx="44" cy="18" r="6" fill="#ffe1a8" opacity="0.7" />
-                    {/* brick pyramid */}
-                    <g stroke={t.ink} strokeWidth="0.6">
-                        <rect x="18" y="48" width="11" height="6" rx="1" fill={t.accent} />
-                        <rect x="30" y="48" width="11" height="6" rx="1" fill={t.accent} />
-                        <rect x="24" y="41" width="11" height="6" rx="1" fill="#d4583a" />
-                        <rect x="12" y="41" width="11" height="6" rx="1" fill="#d4583a" />
-                        <rect x="36" y="41" width="11" height="6" rx="1" fill="#d4583a" />
-                        <rect x="24" y="34" width="11" height="6" rx="1" fill="#e0664a" />
-                        <rect x="18" y="55" width="11" height="6" rx="1" fill={t.accent} />
-                        <rect x="30" y="55" width="11" height="6" rx="1" fill={t.accent} />
+                <g data-brick-layout="1-2-3" stroke={t.ink} strokeWidth="0.6" strokeLinejoin="round">
+                    <g data-brick-row="1">
+                        <rect x="24" y="26" width="12" height="7" rx="0.8" fill="#e0664a" />
+                    </g>
+                    <g data-brick-row="2">
+                        <rect x="17" y="35" width="12" height="7" rx="0.8" fill="#d4583a" />
+                        <rect x="31" y="35" width="12" height="7" rx="0.8" fill="#d4583a" />
+                    </g>
+                    <g data-brick-row="3">
+                        <rect x="10" y="44" width="12" height="7" rx="0.8" fill={t.accent} />
+                        <rect x="24" y="44" width="12" height="7" rx="0.8" fill={t.accent} />
+                        <rect x="38" y="44" width="12" height="7" rx="0.8" fill={t.accent} />
                     </g>
                 </g>
             );
         case 'SHEEP':
             return (
-                <g>
-                    {/* rolling hill */}
-                    <ellipse cx="30" cy="64" rx="34" ry="14" fill={t.deep} opacity="0.5" />
-                    {/* sheep body */}
-                    <g>
-                        <ellipse cx="29" cy="44" rx="15" ry="11" fill={t.accent} stroke={t.ink} strokeWidth="0.7" />
-                        <circle cx="17" cy="40" r="4.5" fill={t.accent} stroke={t.ink} strokeWidth="0.5" />
-                        <circle cx="41" cy="40" r="4.5" fill={t.accent} stroke={t.ink} strokeWidth="0.5" />
-                        <circle cx="24" cy="36" r="5" fill={t.accent} stroke={t.ink} strokeWidth="0.5" />
-                        <circle cx="35" cy="36" r="5" fill={t.accent} stroke={t.ink} strokeWidth="0.5" />
-                        {/* head */}
-                        <ellipse cx="42" cy="47" rx="5" ry="6" fill={t.ink} />
-                        <circle cx="40.5" cy="45" r="0.9" fill="#fff" />
-                        {/* legs */}
-                        <rect x="22" y="52" width="2" height="6" rx="1" fill={t.ink} />
-                        <rect x="34" y="52" width="2" height="6" rx="1" fill={t.ink} />
+                <g transform="translate(30, 42) scale(1.1)">
+                    <g data-terrain-sheep="one" transform="translate(-9, 0)">
+                        <g fill="#f5efe0" stroke={t.ink} strokeWidth="1" strokeLinejoin="round">
+                            <path d="M -10 0 q -3 -1 -3 -4 q 0 -4 4 -4 q 1 -3 5 -3 q 2 -2 5 -1 q 3 -1 5 1 q 4 0 4 4 q 0 3 -3 4 q 0 3 -4 3 l -10 0 q -3 0 -3 0 z" />
+                        </g>
+                        <rect x="-7" y="-0.5" width="2" height="5" fill={t.ink} />
+                        <rect x="5" y="-0.5" width="2" height="5" fill={t.ink} />
+                        <g transform="translate(9, -3)">
+                            <ellipse cx="0" cy="0" rx="3.2" ry="2.8" fill={t.ink} />
+                            <circle cx="-0.5" cy="-1" r="0.6" fill="#f5efe0" />
+                        </g>
+                    </g>
+                    <g data-terrain-sheep="two" transform="translate(10, 0)">
+                        <g fill="#f5efe0" stroke={t.ink} strokeWidth="1" strokeLinejoin="round">
+                            <path d="M -10 0 q -3 -1 -3 -4 q 0 -4 4 -4 q 1 -3 5 -3 q 2 -2 5 -1 q 3 -1 5 1 q 4 0 4 4 q 0 3 -3 4 q 0 3 -4 3 l -10 0 q -3 0 -3 0 z" />
+                        </g>
+                        <rect x="-7" y="-0.5" width="2" height="5" fill={t.ink} />
+                        <rect x="5" y="-0.5" width="2" height="5" fill={t.ink} />
+                        <g transform="translate(9, -3)">
+                            <ellipse cx="0" cy="0" rx="3.2" ry="2.8" fill={t.ink} />
+                            <circle cx="-0.5" cy="-1" r="0.6" fill="#f5efe0" />
+                        </g>
+                    </g>
+                    <g stroke={t.ink} strokeWidth="0.9" strokeLinecap="round" opacity="0.6">
+                        <path d="M -18 14 v -3" /> <path d="M -16 14 v -2" />
+                        <path d="M   0 14 v -3" /> <path d="M   2 14 v -2" />
+                        <path d="M  16 14 v -3" /> <path d="M  18 14 v -2" />
                     </g>
                 </g>
             );
@@ -182,17 +199,11 @@ function ResourceScene({ resource, theme: t }) {
             );
         case 'ORE':
             return (
-                <g>
-                    {/* mountain backdrop */}
-                    <path d="M 3 58 L 20 28 L 33 48 L 44 30 L 57 58 Z" fill={t.deep} opacity="0.6" />
-                    <path d="M 20 28 L 24 34 L 16 34 Z" fill="#eef2f6" opacity="0.85" />
-                    <path d="M 44 30 L 48 37 L 40 37 Z" fill="#eef2f6" opacity="0.85" />
-                    {/* ore boulder with crystal */}
-                    <g stroke={t.ink} strokeWidth="0.7">
-                        <path d="M 22 52 L 26 44 L 36 44 L 40 52 L 34 58 L 26 58 Z" fill={t.ground} />
-                        <path d="M 30 41 L 33 47 L 30 50 L 27 47 Z" fill={t.accent} />
-                        <path d="M 30 41 L 33 47 L 30 50 Z" fill="#eef2f6" opacity="0.6" />
-                    </g>
+                <g data-ore-symbol="faceted-rock" transform="translate(30 40)" stroke={t.ink} strokeWidth="0.85" strokeLinejoin="round">
+                    <path d="M -17 8 L -13 -5 L -3 -13 L 9 -10 L 17 1 L 12 12 L 1 15 L -11 13 Z" fill={t.ground} />
+                    <path d="M -13 -5 L -3 -13 L 0 -2 L -8 4 Z" fill={t.accent} />
+                    <path d="M -3 -13 L 9 -10 L 17 1 L 5 4 L 0 -2 Z" fill={t.deep} />
+                    <path d="M -8 4 L 0 -2 L 5 4 L 12 12 L 1 15 L -11 13 Z" fill={t.ground} />
                 </g>
             );
         default:
@@ -202,8 +213,8 @@ function ResourceScene({ resource, theme: t }) {
 
 /**
  * Generic card back — used face-down for deck draws / opponent hand fans and
- * as the in-flight look before a flying card flips to its face. Neutral wood
- * tone with a centered hex motif so it reads as "a Catan card".
+ * as the in-flight look before a flying card flips to its face. Warm brown
+ * stock with a centered island-in-hex motif.
  */
 export function ResourceCardBack() {
     const uid = useId().replace(/:/g, '');
@@ -218,23 +229,25 @@ export function ResourceCardBack() {
         >
             <defs>
                 <linearGradient id={backId} x1="0" y1="0" x2="1" y2="1">
-                    <stop offset="0%" stopColor="oklch(0.46 0.06 60)" />
-                    <stop offset="100%" stopColor="oklch(0.34 0.06 55)" />
+                    <stop offset="0%" stopColor="#D6A086" />
+                    <stop offset="100%" stopColor="#B77D62" />
                 </linearGradient>
             </defs>
             <rect x="1" y="1" width="58" height="78" rx="7" fill="#fbf6e9" />
             <rect x="1" y="1" width="58" height="78" rx="7" fill="none" stroke="#1f1b15" strokeWidth="1.5" />
             <rect x="4" y="4" width="52" height="72" rx="5" fill={`url(#${backId})`} />
-            {/* hex emblem */}
+            {/* plain corners; the island emblem carries the card identity */}
             <polygon
-                points="30,22 44,30 44,50 30,58 16,50 16,30"
-                fill="none" stroke="#fbf6e9" strokeWidth="1.6" opacity="0.85"
+                points="30,20 45,29 45,51 30,60 15,51 15,29"
+                fill="#f0d28d" stroke="#2f241a" strokeWidth="1.2" opacity="0.95"
             />
             <polygon
-                points="30,30 38,34.5 38,45.5 30,50 22,45.5 22,34.5"
-                fill="#fbf6e9" opacity="0.18"
+                points="30,25 40,31 40,49 30,55 20,49 20,31"
+                fill="#4c9fc0" stroke="#2f241a" strokeWidth="0.8"
             />
-            <circle cx="30" cy="40" r="3" fill="#fbf6e9" opacity="0.7" />
+            <circle cx="30" cy="31" r="4" fill="#fff0c4" opacity="0.9" />
+            <polygon points="20,42 27,34 33,40 40,36 40,49 30,55 20,49" fill="#4e8a57" />
+            <polygon points="20,44 29,41 40,44 40,49 30,55 20,49" fill="#f0d28d" opacity="0.8" />
         </svg>
     );
 }

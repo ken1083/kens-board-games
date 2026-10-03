@@ -41,11 +41,18 @@ export default function TurnBanner({ gameState, currentPlayerId }) {
     const isSetup = gameState?.phase === PHASES.SETUP_ROUND_1
                  || gameState?.phase === PHASES.SETUP_ROUND_2;
     const isYou = currentPlayerId && current.id === currentPlayerId;
+    const goldPending = gameState.phase !== PHASES.END_GAME
+        && Object.values(gameState.pendingGoldChoices || {}).some(n => n > 0);
+    const robberReminder = isYou
+        && gameState?.phase === PHASES.MOVE_ROBBER
+        && !gameState?.pendingSteal;
 
-    const hint = KEY_HINT[gameState?.phase];
-    const text = isSetup
+    const hint = goldPending ? null : KEY_HINT[gameState?.phase];
+    const text = goldPending
+        ? `${current.name} · 金矿领取`
+        : isSetup
         ? setupBannerText(gameState, current, isYou)
-        : `${current.name} (${current.color}) · ${PHASE_LABEL[gameState?.phase] || gameState?.phase || ''}${hint ? ` ${hint}` : ''}`;
+        : `${current.name} · ${PHASE_LABEL[gameState?.phase] || gameState?.phase || ''}`;
 
     return (
         <div style={{
@@ -58,7 +65,10 @@ export default function TurnBanner({ gameState, currentPlayerId }) {
             boxShadow: '0 2px 10px rgba(0,0,0,0.30)',
             fontFamily: '"Helvetica Neue", Helvetica, Arial, sans-serif',
         }}>
-            {text}
+            {robberReminder
+                ? <>{current.name} · <span data-catan-robber-reminder aria-label="拖动强盗到新的位置" title="拖动强盗到新的位置">拖动强盗到新的位置</span></>
+                : text}
+            {!isSetup && isYou && hint && <span className="catan-turn-key-hint"> {hint}</span>}
         </div>
     );
 }

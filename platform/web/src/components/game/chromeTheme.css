@@ -1,3 +1,85 @@
+/* More follows its invoker, including when a game Hub changes the nav width. */
+.game-more-menu {
+    inset: auto;
+    top: var(--more-top, 72px);
+    right: var(--more-right, 16px);
+    max-height: max(44px, calc(100dvh - var(--more-top, 72px) - 8px));
+}
+@supports (top: anchor(bottom)) {
+    button[popovertarget="game-more-menu"]:not([popovertargetaction]) { anchor-name: --game-more-trigger; }
+    .game-more-menu {
+        position-anchor: --game-more-trigger;
+        top: calc(anchor(bottom) + 8px);
+        right: anchor(right);
+    }
+}
+.catan-keybindings-modal { display: flex; flex-direction: column; }
+.catan-keybindings-header {
+    display: flex; align-items: center; gap: 12px; flex-shrink: 0;
+    padding: 18px 22px; background: #ede4d3; border-bottom: 1px solid #d4c5a9;
+}
+.catan-keybindings-header > svg { color: #795548; flex-shrink: 0; }
+.catan-keybindings-header h2 { margin: 0; font-size: 22px; font-weight: 800; line-height: 1.2; }
+.catan-keybindings-header h2 span { display: block; margin-top: 3px; font-size: 11px; font-weight: 600; letter-spacing: 1px; color: #6e5d4b; }
+.catan-keybindings-close {
+    display: grid; place-items: center; flex-shrink: 0; margin-left: auto;
+    width: 44px; height: 44px; border: 1px solid #c8b89b; border-radius: 8px;
+    background: #f9f4e9; color: #5d4037; cursor: pointer;
+}
+.catan-keybindings-close:hover { background: #e4d6bf; }
+.catan-keybindings-content {
+    min-height: 0; overflow-y: auto; padding: 20px 22px;
+    scrollbar-width: thin; scrollbar-color: #8d7c67 #f6f1e6;
+}
+.catan-keybindings-content section + section { margin-top: 22px; }
+.catan-keybindings-content h3 {
+    display: flex; align-items: center; gap: 8px; margin: 0 0 8px;
+    color: #5d4037; font-size: 14px; font-weight: 800;
+}
+.catan-keybindings-content h3 > span {
+    color: #8d7c67; font-size: 10px; font-weight: 700; font-variant-numeric: tabular-nums;
+}
+.catan-keybindings-list { margin: 0; }
+.catan-keybindings-row {
+    display: grid; grid-template-columns: minmax(0, 1fr) max-content;
+    align-items: center; gap: 12px; padding: 8px 0; border-bottom: 1px solid #ded3bf;
+}
+.catan-keybindings-row dt strong { font-size: 13px; font-weight: 700; }
+.catan-keybindings-row dt p { margin: 3px 0 0; color: #6e5d4b; font-size: 12px; line-height: 1.5; }
+.catan-keybindings-row dd { margin: 0; display: flex; align-items: center; gap: 5px; }
+.catan-keybindings-modal kbd {
+    display: inline-flex; align-items: center; justify-content: center;
+    min-width: 32px; min-height: 30px; padding: 3px 8px;
+    border: 1px solid #c8b89b; border-bottom-width: 3px; border-radius: 5px;
+    background: #fffaf0; color: #5d4037; font: 700 11px/1.2 monospace;
+    box-shadow: inset 0 1px 0 #fff;
+}
+.catan-keybindings-join { color: #8d7c67; font-size: 10px; }
+.catan-keybindings-content h3 kbd { margin-left: auto; min-height: 24px; }
+.catan-keybindings-rules {
+    margin: 0; padding: 2px 12px; background: #ede4d3;
+    border: 1px solid #d4c5a9; border-radius: 8px;
+}
+.catan-keybindings-rules > div { display: grid; grid-template-columns: 130px minmax(0, 1fr); gap: 12px; padding: 10px 0; }
+.catan-keybindings-rules > div + div { border-top: 1px solid #d4c5a9; }
+.catan-keybindings-rules dt { font-size: 12px; font-weight: 700; }
+.catan-keybindings-rules dd { margin: 0; font-size: 12px; line-height: 1.5; color: #6e5d4b; }
+.catan-keybindings-footer { margin: 20px -22px -20px; padding: 12px 22px; background: #ede4d3; border-top: 1px solid #d4c5a9; }
+.catan-keybindings-footer strong { font-size: 12px; }
+.catan-keybindings-footer p { margin: 4px 0 0; font-size: 12px; line-height: 1.5; color: #6e5d4b; }
+@media (max-width: 480px), (max-height: 500px) {
+    .catan-keybindings-header { padding: 12px 16px; gap: 8px; }
+    .catan-keybindings-header h2 { font-size: 18px; }
+    .catan-keybindings-content { padding: 14px 16px; }
+    .catan-keybindings-row { align-items: start; gap: 8px; }
+    .catan-keybindings-rules > div { grid-template-columns: minmax(0, 1fr); gap: 3px; }
+    .catan-keybindings-footer { margin: 14px -16px -14px; padding: 10px 16px; }
+}
+.catan-modal-overlay::backdrop { background: transparent; }
+.catan-modal-overlay :focus-visible { outline: 2px solid #795548; outline-offset: 2px; }
+.catan-keybindings-modal { scrollbar-width: thin; scrollbar-color: #8d7c67 #f6f1e6; }
+
+
 /* Per-game chrome theming. Activated by data-chrome="<name>" on a GameLayout
    root (or any ancestor of the reused chrome — e.g. a game's own mobile shell).
    Default (no attribute) keeps the platform's light look, so other games are
@@ -232,6 +314,3076 @@
         animation: none !important;
         scroll-behavior: auto !important;
         transition-duration: 0.01ms !important;
+    }
+}
+
+/* ── Catan: map-first responsive shell ───────────────────────────── */
+
+[data-chrome="catan"] .catan-dock-bank,
+[data-chrome="catan"] #catan-settings-panel,
+[data-chrome="catan"] .catan-nav-settings,
+[data-chrome="catan"] .catan-player-status,
+[data-chrome="catan"] .catan-player-piece-column {
+    display: none;
+}
+
+[data-chrome="catan"] .catan-built-road {
+    display: none !important;
+}
+
+[data-chrome="catan"] .catan-player-name {
+    min-width: 0;
+    max-width: 100%;
+    overflow-x: auto;
+    overflow-y: hidden;
+    white-space: nowrap;
+    scrollbar-width: thin;
+    scrollbar-color: var(--catan-player) transparent;
+    overscroll-behavior-x: contain;
+}
+
+[data-chrome="catan"] .catan-player-name::-webkit-scrollbar {
+    height: 3px;
+}
+
+[data-chrome="catan"] .catan-player-name::-webkit-scrollbar-thumb {
+    background: var(--catan-player);
+}
+
+[data-chrome="catan"] .catan-canvas {
+    display: grid;
+    grid-template-rows: minmax(0, 1fr) 20%;
+    grid-template-columns: 25% minmax(0, 1fr);
+}
+
+[data-chrome="catan"] .catan-intel-slot {
+    grid-area: 1 / 1;
+}
+
+[data-chrome="catan"] .catan-board-slot {
+    grid-area: 1 / 2;
+}
+
+[data-chrome="catan"] .catan-bank-slot {
+    grid-area: 2 / 1;
+}
+
+[data-chrome="catan"] .catan-dock-slot {
+    grid-area: 2 / 2;
+}
+
+[data-chrome="catan"] .catan-bottom-dock {
+    position: relative;
+    display: grid;
+    grid-template-columns: 3fr 2fr 3fr 2fr;
+}
+
+[data-chrome="catan"] .catan-dev-list button,
+[data-chrome="catan"] .catan-action-card,
+[data-chrome="catan"] .catan-dice-button,
+[data-chrome="catan"] .catan-end-turn {
+    min-height: 2.75rem;
+}
+
+[data-chrome="catan"] .catan-dock-owned-dev,
+[data-chrome="catan"] .catan-dock-actions,
+[data-chrome="catan"] .catan-dock-turn {
+    padding-left: 0.5rem;
+    border-left: 1px solid #d8c8ad;
+}
+
+[data-chrome="catan"] .catan-mobile-dev {
+    display: none;
+}
+
+[data-chrome="catan"] .catan-bank-disclosure {
+    display: none;
+}
+
+[data-chrome="catan"] .catan-board-settings {
+    display: none;
+}
+
+[data-chrome="catan"] .catan-dev-summary-face {
+    display: none;
+}
+
+[data-chrome="catan"] .catan-dev-summary-meta,
+[data-chrome="catan"] .catan-owned-dev-meta {
+    display: flex;
+    min-width: 0;
+    align-items: center;
+    justify-content: center;
+    gap: 0.25rem;
+}
+
+[data-chrome="catan"] .catan-owned-dev-meta {
+    flex: 1;
+}
+
+[data-chrome="catan"] .catan-owned-dev-label {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+[data-chrome="catan"] .catan-owned-dev-count {
+    flex-shrink: 0;
+    color: #2a2118;
+    font-size: 0.6875rem;
+    font-weight: 800;
+}
+
+[data-chrome="catan"] .catan-action-meta {
+    display: flex;
+    min-width: 0;
+    flex-direction: column;
+    gap: 0.15rem;
+}
+
+[data-chrome="catan"] .catan-action-label {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+[data-chrome="catan"] .catan-settings-disclosure {
+    color: #fff;
+}
+
+[data-chrome="catan"] .catan-settings-disclosure>summary {
+    display: grid;
+    min-height: 2.75rem;
+    grid-template-columns: minmax(0, 1fr) 1.25rem;
+    align-items: center;
+    gap: 0.35rem;
+    padding: 0.35rem 0.4rem;
+    border: 1px solid rgb(255 255 255 / 0.12);
+    border-radius: 0.6rem;
+    background: rgb(255 255 255 / 0.08);
+    cursor: pointer;
+    list-style: none;
+    transition: background-color 180ms ease, border-color 180ms ease;
+}
+
+[data-chrome="catan"] .catan-settings-disclosure>summary::-webkit-details-marker {
+    display: none;
+}
+
+[data-chrome="catan"] .catan-settings-disclosure>summary:hover {
+    border-color: rgb(255 255 255 / 0.22);
+    background: rgb(255 255 255 / 0.12);
+}
+
+[data-chrome="catan"] .catan-setting-summary {
+    display: grid;
+    min-width: 0;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+[data-chrome="catan"] .catan-setting-summary>span {
+    display: flex;
+    min-width: 0;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.1rem;
+    padding-inline: 0.35rem;
+    text-align: center;
+}
+
+[data-chrome="catan"] .catan-setting-summary>span+span {
+    border-left: 1px solid rgb(255 255 255 / 0.1);
+}
+
+[data-chrome="catan"] .catan-setting-summary span>span {
+    overflow: hidden;
+    color: rgb(255 255 255 / 0.58);
+    font-size: 0.5rem;
+    font-weight: 700;
+    letter-spacing: 0.04rem;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+[data-chrome="catan"] .catan-setting-summary strong {
+    max-width: 100%;
+    overflow: auto;
+    scrollbar-width: none;
+    overscroll-behavior: contain;
+    color: #fff;
+    font-size: 0.625rem;
+    font-variant-numeric: tabular-nums;
+    font-weight: 750;
+    white-space: nowrap;
+}
+
+[data-chrome="catan"] .catan-settings-chevron {
+    width: 1rem;
+    height: 1rem;
+    fill: none;
+    stroke: currentColor;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    stroke-width: 1.75;
+    transition: transform 180ms ease;
+}
+
+[data-chrome="catan"] .catan-settings-disclosure[open] .catan-settings-chevron {
+    transform: rotate(180deg);
+}
+
+[data-chrome="catan"] .catan-setting-summary strong::-webkit-scrollbar,
+[data-chrome="catan"] .catan-settings-list::-webkit-scrollbar {
+    display: none;
+}
+
+[data-chrome="catan"] .catan-settings-list {
+    scrollbar-width: none;
+    max-height: min(18rem, 42vh);
+    overflow-y: auto;
+    margin-top: 0.4rem;
+    padding: 0.25rem 0.4rem;
+    border: 1px solid rgb(255 255 255 / 0.1);
+    border-radius: 0.6rem;
+    background: rgb(2 24 44 / 0.36);
+    scrollbar-gutter: stable;
+}
+
+[data-chrome="catan"] .catan-setting-row {
+    display: flex;
+    min-height: 2rem;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    padding: 0.35rem 0.15rem;
+    border-bottom: 1px solid rgb(255 255 255 / 0.09);
+    color: rgb(255 255 255 / 0.7);
+    font-size: 0.625rem;
+}
+
+[data-chrome="catan"] .catan-setting-row:last-child {
+    border-bottom: 0;
+}
+
+[data-chrome="catan"] .catan-setting-row strong {
+    min-width: 0;
+    color: #fff;
+    font-variant-numeric: tabular-nums;
+    font-weight: 750;
+    overflow-wrap: anywhere;
+    text-align: right;
+}
+
+[data-chrome="catan"] .catan-setting-row[data-enabled="false"] strong {
+    color: rgb(255 255 255 / 0.46);
+}
+
+[data-chrome="catan"] :focus-visible {
+    outline: 3px solid #f4c15d;
+    outline-offset: 2px;
+}
+
+.catan-mobile-intel-dialog {
+    position: fixed;
+    inset: 0;
+    z-index: 60;
+    display: none;
+}
+
+.catan-mobile-intel-backdrop {
+    position: absolute;
+    inset: 0;
+    border: 0;
+    background: rgb(2 24 44 / 0.68);
+    backdrop-filter: blur(3px);
+}
+
+.catan-mobile-intel-sheet {
+    position: absolute;
+    inset: 4rem 0 0;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    border-radius: 1.25rem 1.25rem 0 0;
+    background: linear-gradient(180deg, #07558e, #06385f);
+    box-shadow: 0 -0.75rem 2rem rgb(2 24 44 / 0.35);
+}
+
+.catan-mobile-intel-header {
+    display: flex;
+    min-height: 3.5rem;
+    align-items: center;
+    justify-content: space-between;
+    padding-inline: 1rem 0.5rem;
+    color: #fff;
+}
+
+.catan-mobile-intel-header h2 {
+    margin: 0;
+    font-size: 1rem;
+    font-weight: 800;
+}
+
+.catan-mobile-intel-close {
+    display: inline-grid;
+    min-width: 2.75rem;
+    min-height: 2.75rem;
+    place-items: center;
+    border: 0;
+    border-radius: 0.75rem;
+    color: #fff;
+    background: rgb(255 255 255 / 0.12);
+    font: 700 1.5rem/1 sans-serif;
+    cursor: pointer;
+}
+
+.catan-mobile-intel-content {
+    min-height: 0;
+    flex: 1;
+    overflow-y: auto;
+    padding: 0 1rem max(1rem, env(safe-area-inset-bottom));
+}
+
+.catan-trade-sections {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 246px), 1fr));
+    gap: 12px;
+}
+
+.catan-endgame-content,
+.catan-endgame-table-scroll {
+    scrollbar-width: thin;
+    scrollbar-color: #8b7658 #eee2ce;
+}
+
+.catan-endgame-content {
+    container-type: inline-size;
+    overscroll-behavior: contain;
+}
+
+.catan-endgame-table-frame {
+    --data-column-width: clamp(48px, calc((100cqw - var(--player-column-width)) / var(--tab-data-columns)), 64px);
+    max-width: 100%;
+}
+
+.catan-endgame-table-frame:not(:first-child) {
+    margin-top: 12px;
+}
+
+.catan-endgame-table-frame .catan-endgame-section-heading {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+}
+
+.catan-endgame-table-scroll th,
+.catan-endgame-table-scroll td {
+    box-sizing: border-box;
+}
+
+.catan-endgame-table-scroll tr> :first-child {
+    position: sticky;
+    left: 0;
+    z-index: 1;
+    background: var(--endgame-cell-background, #f6f1e6);
+}
+
+.catan-endgame-table-frame[data-scroll-left="true"] tr> :first-child {
+    box-shadow: 2px 0 3px rgb(102 82 55 / 0.12);
+}
+
+.catan-endgame-table-scroll {
+    max-width: 100%;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    -webkit-overflow-scrolling: touch;
+}
+
+.catan-endgame-scroll-hints {
+    display: flex;
+    flex: 0 0 18px;
+    gap: 6px;
+    pointer-events: none;
+}
+
+.catan-endgame-scroll-hints::before,
+.catan-endgame-scroll-hints::after {
+    width: 6px;
+    height: 8px;
+    background: #8b7658;
+    content: "";
+    opacity: 0;
+}
+
+.catan-endgame-scroll-hints::before {
+    clip-path: polygon(100% 0, 100% 100%, 0 50%);
+}
+
+.catan-endgame-scroll-hints::after {
+    clip-path: polygon(0 0, 100% 50%, 0 100%);
+}
+
+.catan-endgame-table-frame[data-scroll-left="true"] .catan-endgame-scroll-hints::before,
+.catan-endgame-table-frame[data-scroll-right="true"] .catan-endgame-scroll-hints::after {
+    opacity: 1;
+}
+
+.catan-endgame-player-name {
+    scrollbar-width: thin;
+    scrollbar-color: #8b7658 #eee2ce;
+}
+
+.catan-endgame-content::-webkit-scrollbar,
+.catan-endgame-table-scroll::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+}
+
+.catan-endgame-content::-webkit-scrollbar-track,
+.catan-endgame-table-scroll::-webkit-scrollbar-track {
+    background: #eee2ce;
+    border-radius: 8px;
+}
+
+.catan-endgame-content::-webkit-scrollbar-thumb,
+.catan-endgame-table-scroll::-webkit-scrollbar-thumb {
+    background: #8b7658;
+    border: 2px solid #eee2ce;
+    border-radius: 8px;
+}
+
+.catan-endgame-content::-webkit-scrollbar-thumb:hover,
+.catan-endgame-table-scroll::-webkit-scrollbar-thumb:hover {
+    background: #665237;
+}
+
+.catan-endgame-player-name::-webkit-scrollbar {
+    height: 4px;
+}
+
+.catan-endgame-player-name::-webkit-scrollbar-track {
+    background: #eee2ce;
+}
+
+.catan-endgame-player-name::-webkit-scrollbar-thumb {
+    background: #8b7658;
+    border-radius: 4px;
+}
+
+@media (min-width: 1280px) {
+    .catan-action-overlay {
+        right: var(--catan-hub-width) !important;
+        width: calc(100% - var(--catan-hub-width)) !important;
+    }
+}
+
+.catan-trade-resource-tile,
+.catan-trade-bank-want-tile {
+    flex: 1 1 44px;
+    min-width: 44px;
+    max-width: 100px;
+    min-height: 51px;
+}
+
+.catan-trade-selected-card {
+    flex: 0 0 44px;
+    width: 44px;
+    min-height: 44px;
+}
+
+.catan-trade-card-count {
+    position: absolute;
+    top: 0;
+    right: 0;
+    min-width: 16px;
+    padding: 1px 3px;
+    border-radius: 4px;
+    font-size: 10px;
+    font-weight: 700;
+    line-height: 14px;
+    font-variant-numeric: tabular-nums;
+    pointer-events: none;
+}
+
+.catan-trade-bank-give-tile {
+    flex: 1 1 44px;
+    min-width: 44px;
+    max-width: 100px;
+}
+
+.catan-trade-modal button {
+    min-height: 44px;
+}
+
+.catan-trade-player-name {
+    display: block;
+    min-width: 0;
+    max-width: 160px;
+    white-space: nowrap;
+    overflow-x: auto;
+    overflow-y: hidden;
+    font-size: 13px;
+    font-weight: 700;
+    scrollbar-width: thin;
+    scrollbar-color: #8b7658 #eee2ce;
+}
+
+[data-chrome="catan"] .gl-intel-trigger {
+    display: none;
+}
+
+/* Catan desktop and tablet landscape share the full HUD. */
+@media (min-width: 1280px),
+(width < 1280px) and (height <=500px) and (orientation: landscape),
+(orientation: portrait),
+(min-width: 768px) and (width < 1280px) and (height > 500px) and (orientation: landscape),
+(width < 768px) and (height > 500px) and (orientation: landscape) {
+    [data-chrome="catan"].catan-shell {
+        --catan-intel-face-width: clamp(30px, calc(7.5dvh - 18px), 42px);
+        --catan-dock-face-height: clamp(44px, calc(10dvh - 20px), 60px);
+        --catan-dock-card-height: calc(var(--catan-dock-face-height) + 20px);
+        --catan-bank-face-width: clamp(24px, 3.75dvh, 30px);
+        --catan-card-padding: clamp(3px, calc(1.875dvh - 9px), 6px);
+        height: 100dvh;
+        overflow: hidden;
+    }
+
+    [data-chrome="catan"] .catan-intel-slot .catan-intel-summary {
+        display: none;
+    }
+
+    [data-chrome="catan"] .catan-board-header {
+        position: absolute;
+        inset: 1rem 1rem auto;
+        z-index: 60;
+        display: flex;
+        align-items: center;
+        gap: 0.75rem;
+        pointer-events: none;
+    }
+
+    [data-chrome="catan"] .catan-board-header .catan-turn-banner {
+        flex: 1;
+        min-width: 0;
+    }
+
+    [data-chrome="catan"] .catan-board-header .catan-turn-banner>div {
+        position: static !important;
+        width: fit-content;
+        min-height: 1.875rem;
+        line-height: 1.125rem;
+        box-sizing: border-box;
+    }
+
+    [data-chrome="catan"] .catan-board-settings {
+        display: block;
+        position: relative;
+        flex: 0 1 17rem;
+        min-width: 11rem;
+        pointer-events: auto;
+    }
+
+    [data-chrome="catan"] .catan-board-settings .catan-intel-summary {
+        padding: 0 !important;
+        border: 0 !important;
+        background: #123d55 !important;
+    }
+
+    [data-chrome="catan"] .catan-board-settings summary {
+        min-height: 1.875rem;
+        padding: 0.125rem 0.375rem;
+        box-sizing: border-box;
+    }
+
+    @media (pointer: coarse) {
+        [data-chrome="catan"] .catan-board-settings summary {
+            min-height: 2.75rem;
+        }
+    }
+
+    [data-chrome="catan"] .catan-board-settings .catan-settings-list {
+        position: absolute;
+        top: 100%;
+        right: 0;
+        width: max(100%, 17rem);
+        max-height: min(18rem, 50dvh);
+        box-sizing: border-box;
+        background: #123d55;
+        box-shadow: 0 8px 24px rgb(0 0 0 / 0.35);
+    }
+
+    [data-chrome="catan"] .catan-stage-shell,
+    [data-chrome="catan"] .catan-canvas {
+        min-height: 0;
+    }
+
+    [data-chrome="catan"] .catan-canvas {
+        grid-template-columns: clamp(15rem, 20vw, 18rem) minmax(0, 1fr);
+        grid-template-rows: minmax(0, 1fr) auto auto;
+    }
+
+    [data-chrome="catan"] .catan-intel-slot {
+        grid-area: 1 / 1;
+        padding: 1rem 0.5rem 0.5rem 1rem !important;
+    }
+
+    [data-chrome="catan"] .catan-board-slot {
+        grid-area: 1 / 2 / 3 / 3;
+    }
+
+    [data-chrome="catan"] .catan-bank-slot {
+        grid-area: 2 / 1;
+        padding: 0 0.5rem 0.5rem 1rem !important;
+    }
+
+    [data-chrome="catan"] .catan-dock-slot {
+        grid-area: 3 / 1 / 4 / 3;
+        container: catan-dock / inline-size;
+        padding: 0.5rem 1rem 1rem !important;
+        position: relative;
+        z-index: 20;
+        overflow: visible;
+    }
+
+    [data-chrome="catan"] .catan-intel-slot .catan-intel-rail {
+        container-type: inline-size;
+        overflow: visible !important;
+    }
+
+    [data-chrome="catan"] .catan-intel-slot .catan-player-slot {
+        width: 100cqw;
+        flex-shrink: 0;
+    }
+
+    [data-chrome="catan"] .catan-player-list {
+        flex: 1 1 auto !important;
+        min-height: 0;
+        width: calc(100% + 1rem);
+        align-items: flex-start;
+        overflow-x: hidden !important;
+        overflow-y: auto !important;
+        padding-right: 0;
+        scrollbar-gutter: stable;
+        scrollbar-width: thin;
+        scrollbar-color: rgb(255 255 255 / 0.4) transparent;
+    }
+
+    [data-chrome="catan"] .catan-intel-spacer {
+        display: none;
+    }
+
+    [data-chrome="catan"] .catan-player-card {
+        padding: var(--catan-card-padding) 8px !important;
+    }
+
+    [data-chrome="catan"] .catan-player-stats {
+        margin-top: var(--catan-card-padding) !important;
+    }
+
+    [data-chrome="catan"] .catan-intel-stat {
+        max-width: var(--catan-intel-face-width) !important;
+    }
+
+    [data-chrome="catan"] .catan-player-buildings {
+        height: calc(var(--catan-intel-face-width) * 4 / 3);
+        grid-template-rows: repeat(2, minmax(0, 1fr)) !important;
+        min-height: 0;
+    }
+
+    [data-chrome="catan"] .catan-player-buildings svg {
+        height: clamp(18px, calc(var(--catan-intel-face-width) / 2), 22px);
+    }
+
+    [data-chrome="catan"] .catan-bank-card {
+        padding: var(--catan-card-padding) 10px !important;
+    }
+
+    [data-chrome="catan"] .catan-bank-card,
+    [data-chrome="catan"] .catan-bottom-dock {
+        height: auto !important;
+    }
+
+    [data-chrome="catan"] .catan-bottom-dock {
+        --catan-dev-track: 8rem;
+        min-height: 0;
+        padding-block: var(--catan-card-padding) !important;
+        grid-template-columns:
+            minmax(15rem, 1fr) var(--catan-dev-track) minmax(15rem, 1fr);
+    }
+
+    [data-chrome="catan"] .catan-bottom-dock[data-dev-type-count="1"],
+    [data-chrome="catan"] .catan-bottom-dock[data-dev-type-count="2"] {
+        --catan-dev-track: 6.5625rem;
+    }
+
+    [data-chrome="catan"] .catan-resource-grid,
+    [data-chrome="catan"] .catan-action-grid,
+    [data-chrome="catan"] .catan-dock-owned-dev>.catan-dev-list,
+    [data-chrome="catan"] .catan-dock-owned-dev>.catan-mobile-dev {
+        margin-block: auto;
+    }
+
+    [data-chrome="catan"] .catan-bottom-dock[data-dev-type-count="3"] {
+        --catan-dev-track: 9.75rem;
+    }
+
+    [data-chrome="catan"] .catan-bottom-dock[data-dev-type-count="4"] {
+        --catan-dev-track: 12.9375rem;
+    }
+
+    @container catan-dock (min-width: 50rem) {
+        [data-chrome="catan"] .catan-bottom-dock[data-dev-type-count="5"] {
+            grid-template-columns:
+                repeat(3, minmax(15rem, 1fr));
+        }
+    }
+
+    [data-chrome="catan"] .catan-resource-chip,
+    [data-chrome="catan"] .catan-action-card {
+        display: grid !important;
+        height: var(--catan-dock-card-height);
+        grid-template-rows: var(--catan-dock-face-height) 18px;
+        align-items: stretch;
+        justify-items: center;
+        gap: 2px !important;
+    }
+
+    [data-chrome="catan"] .catan-resource-face,
+    [data-chrome="catan"] .catan-action-face {
+        width: calc(var(--catan-dock-face-height) * 3 / 4) !important;
+        height: var(--catan-dock-face-height);
+        box-sizing: border-box;
+    }
+
+    [data-chrome="catan"] .catan-resource-count,
+    [data-chrome="catan"] .catan-action-meta {
+        display: flex;
+        min-height: 18px;
+        align-items: center;
+        justify-content: center;
+    }
+
+    [data-chrome="catan"] .catan-dock-owned-dev {
+        position: relative;
+        container: catan-dev / inline-size;
+    }
+
+    [data-chrome="catan"] .catan-dock-owned-dev>.catan-dev-list {
+        display: none !important;
+        align-items: stretch;
+        justify-content: center;
+        gap: 0.375rem !important;
+    }
+
+    [data-chrome="catan"] .catan-mobile-dev {
+        display: block;
+        align-self: center;
+    }
+
+    [data-chrome="catan"] .catan-mobile-dev>summary,
+    [data-chrome="catan"] .catan-owned-dev-card {
+        display: grid !important;
+        height: var(--catan-dock-card-height);
+        grid-template-rows: var(--catan-dock-face-height) 18px;
+        align-items: stretch !important;
+        justify-items: center;
+        gap: 2px !important;
+        box-sizing: border-box;
+    }
+
+    [data-chrome="catan"] .catan-mobile-dev>summary {
+        cursor: pointer;
+        list-style: none;
+    }
+
+    [data-chrome="catan"] .catan-mobile-dev>summary::-webkit-details-marker {
+        display: none;
+    }
+
+    [data-chrome="catan"] .catan-dev-summary-face,
+    [data-chrome="catan"] .catan-owned-dev-face {
+        display: block !important;
+        width: calc(var(--catan-dock-face-height) * 3 / 4) !important;
+        height: var(--catan-dock-face-height) !important;
+    }
+
+    [data-chrome="catan"] .catan-dev-summary-meta,
+    [data-chrome="catan"] .catan-owned-dev-meta {
+        min-height: 18px;
+    }
+
+    [data-chrome="catan"] .catan-dev-summary-meta {
+        gap: 0.2rem;
+        font-size: 0.625rem;
+        font-weight: 800;
+    }
+
+    [data-chrome="catan"] .catan-dev-summary-meta strong {
+        font-size: 0.8rem;
+    }
+
+    [data-chrome="catan"] .catan-owned-dev-card {
+        min-width: 0;
+        padding: 0 !important;
+        border: 0 !important;
+        background: transparent !important;
+    }
+
+    [data-chrome="catan"] .catan-owned-dev-meta {
+        width: 100%;
+        flex-direction: column;
+        gap: 0;
+        line-height: 0.8rem;
+    }
+
+    [data-chrome="catan"] .catan-dock-owned-dev>.catan-dev-list .catan-owned-dev-label {
+        display: none;
+    }
+
+    [data-chrome="catan"] .catan-mobile-dev[open]>.catan-dev-list {
+        position: absolute;
+        bottom: calc(100% + 0.75rem);
+        left: 50%;
+        z-index: 20;
+        display: grid !important;
+        width: max-content;
+        max-width: min(24rem, calc(100vw - 2rem));
+        grid-template-columns: repeat(var(--catan-dev-type-count), 2.8125rem) !important;
+        gap: 0.75rem !important;
+        padding: 0.75rem !important;
+        border: 1px solid #c6ad82;
+        border-radius: 0.75rem;
+        background: #f7edd9;
+        box-shadow: 0 0.75rem 2rem rgb(2 24 44 / 0.35);
+        transform: translateX(-50%);
+    }
+
+    [data-chrome="catan"] .catan-mobile-dev[open]>.catan-dev-empty {
+        display: block !important;
+        min-width: 5rem;
+        text-align: center;
+    }
+
+    @container catan-dev (min-width: 6rem) {
+
+        [data-chrome="catan"] .catan-dock-owned-dev>.catan-dev-list[data-dev-type-count="1"],
+        [data-chrome="catan"] .catan-dock-owned-dev>.catan-dev-list[data-dev-type-count="2"] {
+            display: grid !important;
+        }
+
+        [data-chrome="catan"] .catan-mobile-dev[data-dev-type-count="1"],
+        [data-chrome="catan"] .catan-mobile-dev[data-dev-type-count="2"] {
+            display: none;
+        }
+    }
+
+    @container catan-dev (min-width: 9.1875rem) {
+        [data-chrome="catan"] .catan-dock-owned-dev>.catan-dev-list[data-dev-type-count="3"] {
+            display: grid !important;
+        }
+
+        [data-chrome="catan"] .catan-mobile-dev[data-dev-type-count="3"] {
+            display: none;
+        }
+    }
+
+    @container catan-dev (min-width: 12.375rem) {
+        [data-chrome="catan"] .catan-dock-owned-dev>.catan-dev-list[data-dev-type-count="4"] {
+            display: grid !important;
+        }
+
+        [data-chrome="catan"] .catan-mobile-dev[data-dev-type-count="4"] {
+            display: none;
+        }
+    }
+
+    @container catan-dev (min-width: 15.5625rem) {
+        [data-chrome="catan"] .catan-dock-owned-dev>.catan-dev-list[data-dev-type-count="5"] {
+            display: grid !important;
+        }
+
+        [data-chrome="catan"] .catan-mobile-dev[data-dev-type-count="5"] {
+            display: none;
+        }
+    }
+
+    [data-chrome="catan"] .catan-dock-turn {
+        position: absolute;
+        right: 0;
+        bottom: calc(100% + 8px);
+        width: 144px;
+        padding: 0;
+        border: 0;
+        background: none;
+        box-shadow: none;
+    }
+
+    [data-chrome="catan"] .catan-dock-turn>.catan-dock-label {
+        display: none;
+    }
+
+    [data-chrome="catan"] .catan-turn-controls {
+        display: flex !important;
+        flex-direction: row !important;
+        width: 144px;
+        height: 44px;
+        align-items: center !important;
+        gap: 8px !important;
+    }
+
+    [data-chrome="catan"] .catan-dice-button,
+    [data-chrome="catan"] .catan-end-turn {
+        width: 68px;
+        height: 44px;
+        min-height: 44px;
+        flex: 0 0 68px;
+        box-sizing: border-box;
+    }
+
+    [data-chrome="catan"] .catan-dice-button {
+        align-items: center;
+        justify-content: center;
+    }
+
+    [data-chrome="catan"] .catan-dice-button svg {
+        width: clamp(24px, 3.75dvh, 30px);
+        height: clamp(24px, 3.75dvh, 30px);
+    }
+
+    [data-chrome="catan"] .catan-end-turn {
+        padding: 0.125rem !important;
+        font-size: 0.5625rem !important;
+        letter-spacing: 0 !important;
+        position: relative;
+        isolation: isolate;
+        background: transparent !important;
+        box-shadow: none !important;
+    }
+
+    [data-chrome="catan"] .catan-end-turn::before {
+        content: '';
+        position: absolute;
+        inset: 6px 0;
+        z-index: -1;
+        border-radius: inherit;
+        background: var(--catan-button-bg);
+        box-shadow: var(--catan-button-shadow);
+        pointer-events: none;
+    }
+
+    @media (pointer: coarse) {
+        [data-chrome="catan"] .catan-action-card,
+        [data-chrome="catan"] .catan-owned-dev-card,
+        [data-chrome="catan"] .catan-mobile-dev>summary {
+            min-width: 44px;
+        }
+    }
+
+    [data-chrome="catan"] .catan-player-card[data-current-turn="true"] {
+        transform: none;
+    }
+}
+
+@media (min-width: 768px) and (width < 1280px) and (height > 500px) {
+    [data-chrome="catan"] .catan-intel-slot {
+        overflow: visible !important;
+    }
+
+    [data-chrome="catan"] .catan-canvas {
+        grid-template-columns: clamp(13.75rem, 24vw, 17rem) minmax(0, 1fr);
+    }
+
+    [data-chrome="catan"] .catan-board-header {
+        inset: 0.75rem 0.75rem auto;
+        gap: 0.5rem;
+    }
+
+    [data-chrome="catan"] .catan-board-settings {
+        flex-basis: clamp(11rem, 23vw, 16rem);
+    }
+
+    [data-chrome="catan"] .catan-bottom-dock {
+        /* Reserve both five-card rows before assigning dev space. */
+        grid-template-columns: minmax(15rem, 1fr) minmax(3.75rem, min(var(--catan-dev-track), calc(100cqw - 33rem))) minmax(15rem, 1fr);
+    }
+
+    [data-chrome="catan"] .catan-dev-list button,
+    [data-chrome="catan"] .catan-action-card,
+    [data-chrome="catan"] .catan-mobile-dev>summary {
+        min-width: 2.75rem;
+    }
+
+    /* Keep compact card faces; reserve non-overlapping touch targets in the turn stack. */
+    [data-chrome="catan"].catan-shell {
+        --catan-dock-card-height: calc(var(--catan-dock-face-height) + 20px);
+    }
+
+    [data-chrome="catan"] .catan-dice-button,
+    [data-chrome="catan"] .catan-end-turn {
+        min-height: 44px;
+    }
+
+    [data-chrome="catan"] .catan-end-turn {
+        height: 44px;
+        align-self: center;
+        position: relative;
+        isolation: isolate;
+        background: transparent !important;
+        box-shadow: none !important;
+    }
+
+    [data-chrome="catan"] .catan-end-turn::before {
+        content: '';
+        position: absolute;
+        inset: 6px 0;
+        z-index: -1;
+        border-radius: inherit;
+        background: var(--catan-button-bg);
+        box-shadow: var(--catan-button-shadow);
+        pointer-events: none;
+    }
+
+    [data-chrome="catan"] .catan-board-header .catan-turn-banner>div {
+        min-height: 1.625rem;
+        padding: 4px 8px !important;
+        font-size: clamp(10px, 1.375dvh, 11px) !important;
+        line-height: 1.125rem;
+        letter-spacing: 0.2px !important;
+    }
+
+    [data-chrome="catan"] .catan-board-settings summary {
+        min-height: 1.625rem;
+        padding: 2px 4px;
+        grid-template-columns: minmax(0, 1fr) 1rem;
+        gap: 2px;
+    }
+
+    [data-chrome="catan"] .catan-board-settings .catan-setting-summary>span {
+        padding-inline: 2px;
+    }
+
+    [data-chrome="catan"] .catan-board-settings .catan-setting-summary strong {
+        font-size: clamp(9px, 1.25dvh, 10px);
+    }
+
+    [data-chrome="catan"] .catan-board-settings .catan-settings-chevron {
+        width: 0.875rem;
+        height: 0.875rem;
+    }
+}
+
+@media (min-width: 768px) and (width < 1280px) and (height > 500px) and (orientation: landscape) {
+    [data-chrome="catan"] .catan-intel-slot {
+        padding-top: 8px !important;
+        padding-bottom: 4px !important;
+    }
+}
+
+/* Landscape intel uses actual rail height and player count. */
+@media (min-width: 1280px) and (orientation: landscape),
+(width < 1280px) and (height <=500px) and (orientation: landscape),
+(width < 1280px) and (height > 500px) and (orientation: landscape) {
+    [data-chrome="catan"] .catan-intel-slot .catan-intel-rail {
+        container-type: size;
+    }
+
+    [data-chrome="catan"] .catan-intel-slot .catan-player-slot {
+        container: catan-player / size;
+        height: clamp(48px, calc((100cqh - (var(--catan-player-count) - 1) * 6px) / var(--catan-player-count)), 112px);
+    }
+
+    [data-chrome="catan"] .catan-player-card {
+        --catan-intel-face-width: clamp(27px, calc((100cqh - 48px) * 0.75), 42px);
+        --catan-card-padding: clamp(3px, calc((100cqh - 80px) / 5), 6px);
+        height: 100%;
+        box-sizing: border-box;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+    }
+
+    [data-chrome="catan"] .catan-player-stats .catan-built-road {
+        display: flex !important;
+    }
+
+    [data-chrome="catan"] .catan-player-buildings {
+        grid-template-rows: repeat(3, minmax(0, 1fr)) !important;
+        gap: 0 !important;
+    }
+
+    [data-chrome="catan"] .catan-player-buildings>div {
+        min-height: 0;
+        line-height: 1;
+        font-size: clamp(10px, calc(var(--catan-intel-face-width) / 3), 12px) !important;
+    }
+
+    [data-chrome="catan"] .catan-player-buildings svg {
+        width: 18px;
+        height: min(18px, calc(var(--catan-intel-face-width) * 4 / 9));
+        flex-shrink: 0;
+    }
+
+    @container catan-player (height < 84px) or (width < 180px) {
+        [data-chrome="catan"] .catan-player-card {
+            padding: clamp(2px, calc((100cqh - 48px) / 6), 5px) 5px !important;
+            justify-content: flex-start;
+        }
+
+        [data-chrome="catan"] .catan-player-card .catan-player-avatar {
+            width: clamp(18px, 30cqh, 24px) !important;
+            height: clamp(18px, 30cqh, 24px) !important;
+            box-sizing: border-box;
+            border-width: 1.5px !important;
+            font-size: clamp(9px, 14cqh, 11px) !important;
+        }
+
+        [data-chrome="catan"] .catan-player-card .catan-player-card-head {
+            height: clamp(20px, 32cqh, 24px);
+            flex-shrink: 0;
+            gap: 3px !important;
+        }
+
+        [data-chrome="catan"] .catan-player-card .catan-player-meta {
+            display: flex;
+            align-items: center;
+            gap: 3px;
+        }
+
+        [data-chrome="catan"] .catan-player-card .catan-player-meta>div:first-child {
+            min-width: 0;
+            flex: 1;
+        }
+
+        [data-chrome="catan"] .catan-player-card .catan-player-name {
+            position: relative;
+            z-index: 2;
+            font-size: 11px;
+            line-height: 12px;
+            max-height: 20px;
+        }
+
+        [data-chrome="catan"] .catan-player-card .catan-player-role {
+            flex-shrink: 0;
+            font-size: 8px !important;
+            letter-spacing: 0 !important;
+            white-space: nowrap;
+        }
+
+        [data-chrome="catan"] .catan-player-card .catan-player-vp {
+            padding: 2px 4px !important;
+        }
+
+        [data-chrome="catan"] .catan-player-card .catan-player-vp>span:last-child {
+            font-size: 13px !important;
+        }
+
+        [data-chrome="catan"] .catan-player-card .catan-player-stats {
+            grid-template-columns: repeat(4, minmax(0, 1fr)) repeat(3, auto) !important;
+            gap: 2px !important;
+            margin-top: 2px !important;
+            flex: 1;
+            align-content: center;
+            align-items: center;
+        }
+
+        [data-chrome="catan"] .catan-player-card .catan-intel-stat {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 1px;
+            max-width: none !important;
+            aspect-ratio: auto !important;
+            height: clamp(18px, 32cqh, 24px);
+            padding: 0 !important;
+            margin: 0 !important;
+        }
+
+        [data-chrome="catan"] .catan-player-card .catan-intel-stat>div:first-child {
+            width: clamp(10px, 18cqh, 14px) !important;
+            height: clamp(16px, 30cqh, 22px) !important;
+            flex-shrink: 0;
+        }
+
+        [data-chrome="catan"] .catan-player-card .catan-intel-count {
+            position: relative !important;
+            top: auto !important;
+            right: auto !important;
+            min-width: 0 !important;
+            height: 16px !important;
+            padding: 0 !important;
+            border: 0 !important;
+            background: transparent !important;
+            box-shadow: none !important;
+            font-size: clamp(10px, 16cqh, 12px) !important;
+        }
+
+        [data-chrome="catan"] .catan-player-card .catan-stat-crown {
+            width: 9px;
+            height: 7px;
+        }
+
+        [data-chrome="catan"] .catan-player-card .catan-player-buildings {
+            display: contents !important;
+        }
+
+        [data-chrome="catan"] .catan-player-card .catan-player-buildings>div {
+            gap: 1px !important;
+            font-size: clamp(10px, 16cqh, 12px) !important;
+        }
+
+        [data-chrome="catan"] .catan-player-card .catan-player-buildings svg {
+            width: 12px;
+            height: clamp(18px, 32cqh, 24px);
+        }
+    }
+}
+
+/* Portrait stage structure is shared; P-P overrides density below. */
+@media (orientation: portrait) {
+    [data-chrome="catan"] .catan-canvas {
+        grid-template-columns: minmax(0, 1fr);
+        grid-template-rows: auto minmax(0, 1fr) auto;
+    }
+
+    [data-chrome="catan"] .catan-intel-slot {
+        grid-area: 1 / 1;
+        padding: 10px 12px 6px !important;
+    }
+
+    [data-chrome="catan"] .catan-intel-slot .catan-intel-rail {
+        height: auto !important;
+        container-type: normal;
+        gap: 0 !important;
+    }
+
+    [data-chrome="catan"] .catan-intel-slot .catan-player-list {
+        display: grid !important;
+        container-type: inline-size;
+        grid-template-columns: repeat(var(--catan-player-count), minmax(0, 1fr));
+        align-items: start;
+        width: 100%;
+        overflow: visible !important;
+        scrollbar-gutter: auto;
+    }
+
+    [data-chrome="catan"] .catan-intel-slot .catan-player-slot {
+        --catan-player-radius: 10px;
+        width: 100%;
+        min-width: 0;
+        isolation: isolate;
+    }
+
+    [data-chrome="catan"] .catan-intel-slot .catan-player-list:is([data-player-count="2"], [data-player-count="3"]) .catan-player-slot {
+        max-width: 260px;
+        justify-self: center;
+    }
+
+    [data-chrome="catan"] .catan-intel-slot .catan-player-card {
+        --catan-intel-face-width: clamp(22px, 3vw, 32px);
+        z-index: 1;
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) 44px;
+        row-gap: 6px;
+        padding: 10px 6px 6px !important;
+    }
+
+    [data-chrome="catan"] .catan-intel-slot .catan-player-card-head {
+        grid-area: 1 / 1 / 2 / -1;
+        min-height: 32px;
+        gap: 4px !important;
+    }
+
+    [data-chrome="catan"] .catan-intel-slot .catan-player-avatar {
+        width: 22px !important;
+        height: 22px !important;
+        font-size: 10px !important;
+        box-sizing: border-box;
+    }
+
+    [data-chrome="catan"] .catan-intel-slot .catan-player-vp {
+        padding: 3px 4px !important;
+        gap: 2px !important;
+    }
+
+    [data-chrome="catan"] .catan-intel-slot .catan-player-stats {
+        grid-area: 2 / 1;
+        align-self: stretch;
+        min-height: 54px;
+        align-items: stretch;
+        grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+        margin-top: 0 !important;
+    }
+
+    [data-chrome="catan"] .catan-intel-slot .catan-intel-stat {
+        display: flex;
+        flex-direction: column;
+        gap: 2px;
+        aspect-ratio: auto !important;
+        padding: 0 !important;
+        margin: 0 !important;
+    }
+
+    [data-chrome="catan"] .catan-intel-slot .catan-intel-stat>div:first-child {
+        height: auto !important;
+        aspect-ratio: 3 / 4;
+        flex-shrink: 0;
+    }
+
+    [data-chrome="catan"] .catan-intel-slot .catan-intel-count {
+        position: relative !important;
+        top: auto !important;
+        right: auto !important;
+        min-width: 0 !important;
+        height: auto !important;
+        min-height: 16px;
+        flex: 1;
+        padding: 0 !important;
+        border: 0 !important;
+        background: none !important;
+        box-shadow: none !important;
+        font-size: 11px !important;
+    }
+
+    [data-chrome="catan"] .catan-intel-slot .catan-stat-crown {
+        left: calc(50% + var(--catan-count-digits) * 0.5ch + 1px) !important;
+        bottom: 50% !important;
+        transform: translateY(50%) !important;
+        width: 8px;
+        height: 7px;
+    }
+
+    [data-chrome="catan"] .catan-intel-slot .catan-player-stats>.catan-player-buildings,
+    [data-chrome="catan"] .catan-board-slot>.catan-board-header,
+    [data-chrome="catan"] .catan-bank-slot,
+    [data-chrome="catan"] .catan-turn-key-hint {
+        display: none !important;
+    }
+
+    [data-chrome="catan"] .catan-intel-slot .catan-player-piece-column {
+        display: block;
+        grid-area: 2 / 2;
+        align-self: stretch;
+    }
+
+    [data-chrome="catan"] .catan-player-piece-column .catan-built-road {
+        display: flex !important;
+    }
+
+    [data-chrome="catan"] .catan-player-piece-column .catan-player-buildings {
+        grid-template: repeat(3, minmax(18px, 1fr)) / minmax(0, 1fr) !important;
+        height: 100%;
+        max-height: none !important;
+        gap: 0 !important;
+    }
+
+    [data-chrome="catan"] .catan-player-piece-column .catan-player-buildings svg {
+        width: 18px;
+        height: 18px;
+    }
+
+    [data-chrome="catan"] .catan-intel-slot .catan-player-status {
+        display: block;
+        position: relative;
+        z-index: 0;
+        width: 100%;
+        box-sizing: border-box;
+        margin-top: 0;
+        text-align: center;
+        padding: 3px 6px;
+        border: 0;
+        border-radius: 0 0 var(--catan-player-radius) var(--catan-player-radius);
+        background: #123d55;
+        color: #fbf6e9;
+        font-size: 11px;
+        font-weight: 800;
+        line-height: 16px;
+        overflow-wrap: anywhere;
+    }
+
+    /* Extend only the backing under the card's rounded corners, not the text. */
+    [data-chrome="catan"] .catan-intel-slot .catan-player-status::before {
+        content: "";
+        position: absolute;
+        inset: -16px 0 0;
+        border-radius: inherit;
+        background: inherit;
+        pointer-events: none;
+        z-index: -1;
+    }
+
+}
+
+/* Portrait and landscape use the same navigation settings popover. */
+@media (min-width: 300px) {
+    [data-chrome="catan"] .catan-nav-settings {
+        display: block;
+    }
+
+    [data-chrome="catan"] #catan-settings-panel {
+        position: fixed;
+        inset: 72px 12px auto auto;
+        margin: 0;
+        width: min(340px, calc(100vw - 24px));
+        max-height: calc(100dvh - 90px);
+        overflow: auto;
+        padding: 0;
+        border: 1px solid #d8c8ad;
+        border-radius: 12px;
+        background: #123d55;
+        color: white;
+    }
+
+    [data-chrome="catan"] #catan-settings-panel summary {
+        display: none;
+    }
+
+    [data-chrome="catan"] #catan-settings-panel:popover-open {
+        display: block;
+    }
+}
+
+@media (orientation: portrait) {
+    [data-chrome="catan"] .catan-board-slot {
+        grid-area: 2 / 1;
+        min-height: 0;
+    }
+
+    [data-chrome="catan"] .catan-dock-slot {
+        grid-area: 3 / 1;
+        padding: 6px 12px 12px !important;
+        position: relative;
+        z-index: 20;
+        overflow: visible;
+    }
+
+    [data-chrome="catan"] .catan-bottom-dock {
+        grid-template-columns: minmax(15rem, 1fr) minmax(3.75rem, min(var(--catan-dev-track), calc(100cqw - 33rem))) minmax(15rem, 1fr);
+    }
+
+    @container catan-dock (min-width: 57rem) {
+        [data-chrome="catan"] .catan-bottom-dock[data-dev-type-count="5"] {
+            grid-template-columns: repeat(3, minmax(15rem, 1fr));
+        }
+    }
+
+    [data-chrome="catan"] .catan-dock-turn,
+    [data-chrome="catan"] .catan-dock-bank {
+        position: absolute;
+        bottom: calc(100% + 8px);
+        padding: 0;
+        border: 0;
+        background: none;
+        box-shadow: none;
+    }
+
+    [data-chrome="catan"] .catan-dock-turn {
+        right: 0;
+    }
+
+    [data-chrome="catan"] .catan-dock-turn>.catan-dock-label {
+        display: none;
+    }
+
+    [data-chrome="catan"] .catan-dock-turn .catan-turn-controls {
+        display: flex !important;
+        flex-direction: row !important;
+        height: 44px !important;
+        min-height: 44px;
+        width: 144px !important;
+        gap: 8px !important;
+    }
+
+    [data-chrome="catan"] .catan-dock-turn .catan-dice-button,
+    [data-chrome="catan"] .catan-dock-turn .catan-end-turn {
+        width: 68px;
+        flex: 0 0 68px;
+    }
+
+    [data-chrome="catan"] .catan-dock-bank {
+        display: block;
+        left: 0;
+        width: 210px;
+    }
+
+    [data-chrome="catan"] .catan-dock-bank .catan-bank-card {
+        --catan-bank-face-width: 24px;
+        display: flex;
+        flex-direction: column !important;
+        align-items: stretch;
+        padding: 4px 8px !important;
+        border: 0 !important;
+        border-radius: 8px !important;
+        background: #f6f1e6 !important;
+        box-shadow: none !important;
+        overflow: visible !important;
+        gap: 2px !important;
+    }
+
+    [data-chrome="catan"] .catan-dock-bank .catan-bank-card>div:last-child {
+        flex: 1 !important;
+        justify-items: center !important;
+    }
+
+}
+
+@media (min-width: 768px) and (width < 1280px) and (height > 500px) and (max-height: 800px) and (orientation: portrait) {
+
+    [data-chrome="catan"] .catan-intel-slot .catan-player-card {
+        --catan-intel-face-width: 22px;
+    }
+}
+
+
+/* Phone portrait shares one HUD, with page scrolling on short viewports. */
+@media (width < 768px) and (orientation: portrait) {
+    [data-chrome="catan"].catan-shell {
+        --catan-dock-face-height: clamp(44px, 5.7dvh, 48px);
+        --catan-dock-card-height: calc(var(--catan-dock-face-height) + 18px);
+        height: auto;
+        overflow: visible;
+    }
+
+    [data-chrome="catan"] .catan-stage-shell {
+        min-height: 100dvh;
+    }
+
+    [data-chrome="catan"] .catan-canvas {
+        flex: 0 0 100dvh !important;
+        height: 100dvh;
+        grid-template-rows: auto minmax(0, 1fr) auto;
+        container-type: inline-size;
+        overflow: visible !important;
+    }
+
+    [data-chrome="catan"] .catan-board-slot {
+        min-height: 0;
+    }
+
+    [data-chrome="catan"] .catan-map-layer {
+        bottom: 52px !important;
+    }
+
+    [data-chrome="catan"] .catan-intel-slot {
+        padding: 6px 6px 2px !important;
+        overflow: visible !important;
+        z-index: 25 !important;
+    }
+
+    [data-chrome="catan"] .catan-intel-slot .catan-player-list {
+        gap: 4px !important;
+    }
+
+    [data-chrome="catan"] .catan-intel-slot .catan-player-card {
+        --catan-intel-face-width: clamp(12px, 3vw, 24px);
+        grid-template-columns: minmax(0, 1fr);
+        padding: 4px !important;
+        row-gap: 2px;
+    }
+
+    [data-chrome="catan"] .catan-intel-slot .catan-player-card-head {
+        display: grid !important;
+        grid-template-columns: minmax(0, 1fr) auto;
+        grid-template-rows: 14px 12px;
+        min-height: 28px;
+        gap: 2px 1px !important;
+    }
+
+    [data-chrome="catan"] .catan-intel-slot .catan-player-avatar {
+        display: none !important;
+    }
+
+    [data-chrome="catan"] .catan-intel-slot .catan-player-meta {
+        display: contents;
+    }
+
+    [data-chrome="catan"] .catan-intel-slot .catan-player-meta>div:first-child {
+        grid-area: 1 / 1 / 2 / -1;
+        font-size: 10px !important;
+        line-height: 14px;
+        min-width: 0;
+        gap: 0 !important;
+    }
+
+    [data-chrome="catan"] .catan-intel-slot .catan-player-name {
+        flex: 1;
+    }
+
+    [data-chrome="catan"] .catan-intel-slot .catan-player-role {
+        grid-area: 2 / 1;
+        min-width: 0;
+        overflow-x: auto;
+        scrollbar-width: thin;
+        font-size: 8px !important;
+        line-height: 12px !important;
+        min-height: 12px !important;
+        letter-spacing: 0 !important;
+        white-space: nowrap;
+        flex-shrink: 0;
+    }
+
+    [data-chrome="catan"] .catan-intel-slot .catan-player-score {
+        grid-area: 2 / 2;
+        justify-content: flex-end;
+        gap: 1px !important;
+        flex-shrink: 0;
+    }
+
+    [data-chrome="catan"] .catan-intel-slot .catan-player-score>span {
+        font-size: 8px !important;
+    }
+
+    [data-chrome="catan"] .catan-intel-slot .catan-player-vp {
+        padding: 1px 3px !important;
+        border-radius: 4px !important;
+        background: var(--catan-player) !important;
+        color: #fff !important;
+        line-height: 1;
+        gap: 1px !important;
+    }
+
+    [data-chrome="catan"] .catan-intel-slot .catan-player-vp>span:last-child {
+        font-size: 12px !important;
+    }
+
+    [data-chrome="catan"] .catan-intel-slot .catan-player-vp>span:first-child {
+        font-size: 7px !important;
+    }
+
+    [data-chrome="catan"] .catan-intel-slot .catan-player-stats {
+        grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+        min-height: 0;
+        gap: 2px !important;
+    }
+
+    [data-chrome="catan"] .catan-intel-slot .catan-intel-stat {
+        max-width: none !important;
+        flex-direction: column;
+        align-items: center;
+        gap: 1px;
+    }
+
+    [data-chrome="catan"] .catan-intel-slot .catan-intel-stat>div:first-child {
+        width: 100% !important;
+        max-width: var(--catan-intel-face-width);
+    }
+
+    [data-chrome="catan"] .catan-intel-slot .catan-intel-count {
+        font-size: 10px !important;
+    }
+
+    [data-chrome="catan"] .catan-intel-slot .catan-stat-crown {
+        width: 7px;
+        height: 6px;
+        bottom: 50% !important;
+        left: calc(50% + var(--catan-count-digits) * 0.5ch) !important;
+        transform: translateY(50%) !important;
+    }
+
+    [data-chrome="catan"] .catan-intel-slot .catan-player-piece-column {
+        display: block;
+        grid-area: 3 / 1;
+        margin: 0;
+        padding: 0;
+    }
+
+    [data-chrome="catan"] .catan-bank-disclosure>summary::-webkit-details-marker {
+        display: none;
+    }
+
+    [data-chrome="catan"] .catan-intel-slot .catan-player-piece-column .catan-player-buildings {
+        height: auto;
+        max-height: none !important;
+        grid-template: auto / repeat(3, minmax(0, 1fr)) !important;
+        gap: 1px !important;
+    }
+
+    [data-chrome="catan"] .catan-intel-slot .catan-player-piece-column .catan-player-buildings>div {
+        min-width: 0;
+        gap: 1px !important;
+        font-size: 10px !important;
+        line-height: 1;
+        padding: 0;
+    }
+
+    [data-chrome="catan"] .catan-intel-slot .catan-player-piece-column .catan-player-buildings svg {
+        width: clamp(9px, 2.5vw, 16px);
+        height: clamp(9px, 2.5vw, 16px);
+        flex-shrink: 0;
+    }
+
+    [data-chrome="catan"] .catan-intel-slot .catan-player-status {
+        font-size: 10px;
+        line-height: 14px;
+        padding: 2px;
+    }
+
+    [data-chrome="catan"] .catan-dock-slot {
+        padding: 4px max(6px, env(safe-area-inset-right)) max(6px, env(safe-area-inset-bottom)) max(6px, env(safe-area-inset-left)) !important;
+    }
+
+    [data-chrome="catan"] .catan-bottom-dock {
+        grid-template-columns: repeat(10, minmax(0, 1fr));
+        grid-template-areas: none;
+        column-gap: 2px !important;
+        row-gap: 4px !important;
+        padding: 5px !important;
+    }
+
+    [data-chrome="catan"] .catan-dock-resources {
+        grid-area: 2 / 1 / 3 / 6;
+        padding-right: 3px;
+    }
+
+    [data-chrome="catan"] .catan-dock-owned-dev {
+        grid-area: 2 / 6 / 3 / 11;
+        container-type: normal;
+        padding-left: 3px;
+        border-left: 0;
+    }
+
+    [data-chrome="catan"] .catan-dock-owned-dev::before {
+        content: '';
+        position: absolute;
+        left: -2px;
+        top: 0;
+        width: 2px;
+        height: var(--catan-dock-face-height);
+        background: #876b46;
+        pointer-events: none;
+    }
+
+    [data-chrome="catan"] .catan-dock-actions {
+        grid-area: 1 / 1 / 2 / 11;
+    }
+
+    [data-chrome="catan"] .catan-dock-turn {
+        position: absolute;
+        width: 144px;
+    }
+
+    [data-chrome="catan"] .catan-dock-turn .catan-turn-controls {
+        flex-direction: row !important;
+        width: 144px !important;
+        height: 44px !important;
+        gap: 8px !important;
+    }
+
+    [data-chrome="catan"] .catan-dock-turn .catan-dice-button,
+    [data-chrome="catan"] .catan-dock-turn .catan-end-turn {
+        width: 68px;
+        flex: 0 0 68px;
+    }
+
+    [data-chrome="catan"] .catan-dock-turn .catan-dice-button {
+        align-items: center;
+        justify-content: center;
+    }
+
+    [data-chrome="catan"] .catan-dock-turn .catan-end-turn {
+        padding: 2px !important;
+        font-size: 9px !important;
+    }
+
+    [data-chrome="catan"] .catan-dock-resources,
+    [data-chrome="catan"] .catan-dock-owned-dev {
+        --catan-dock-face-height: clamp(28px, calc((100cqw - 54px) * 2 / 15), 48px);
+        --catan-dock-card-height: calc(var(--catan-dock-face-height) + 18px);
+    }
+
+    [data-chrome="catan"] .catan-dock-owned-dev>.catan-dev-list {
+        display: grid !important;
+        grid-template-columns: repeat(5, minmax(0, 1fr)) !important;
+        gap: 2px !important;
+    }
+
+    [data-chrome="catan"] .catan-dock-owned-dev>.catan-mobile-dev {
+        display: none;
+    }
+
+    [data-chrome="catan"] .catan-dock-actions,
+    [data-chrome="catan"] .catan-dock-turn {
+        padding-left: 0;
+        border-left: 0;
+    }
+
+    [data-chrome="catan"] .catan-dock-label,
+    [data-chrome="catan"] .catan-dock-resources>div:first-child {
+        display: none;
+    }
+
+    [data-chrome="catan"] .catan-resource-chip,
+    [data-chrome="catan"] .catan-owned-dev-card {
+        min-width: 0;
+    }
+
+    [data-chrome="catan"] .catan-action-card,
+    [data-chrome="catan"] .catan-mobile-dev>summary {
+        grid-template-rows: var(--catan-dock-face-height) 16px;
+    }
+
+    [data-chrome="catan"] .catan-action-card,
+    [data-chrome="catan"] .catan-owned-dev-card,
+    [data-chrome="catan"] .catan-mobile-dev>summary {
+        min-width: 44px;
+    }
+
+    [data-chrome="catan"] .catan-resource-count,
+    [data-chrome="catan"] .catan-action-meta,
+    [data-chrome="catan"] .catan-owned-dev-meta,
+    [data-chrome="catan"] .catan-dev-summary-meta {
+        min-height: 16px;
+        font-size: 11px !important;
+        line-height: 16px;
+    }
+
+    [data-chrome="catan"] .catan-mobile-dev[open]>.catan-dev-list {
+        left: auto;
+        right: 0;
+        transform: none;
+        max-width: calc(100vw - 24px);
+        grid-template-columns: repeat(auto-fit, 44px) !important;
+        width: min(272px, calc(100vw - 24px));
+        max-height: min(240px, 40dvh);
+        overflow: auto;
+        box-sizing: border-box;
+        gap: 8px !important;
+    }
+
+    [data-chrome="catan"] .catan-dock-bank {
+        width: min(210px, calc(100% - 152px));
+    }
+
+    [data-chrome="catan"] .catan-dock-bank .catan-bank-card {
+        --catan-bank-face-width: 22px;
+        padding: 4px !important;
+    }
+
+    [data-chrome="catan"] .catan-dice-button,
+    [data-chrome="catan"] .catan-end-turn {
+        min-height: 44px;
+        height: 44px;
+    }
+
+    [data-chrome="catan"] .catan-end-turn {
+        position: relative;
+        isolation: isolate;
+        background: transparent !important;
+        box-shadow: none !important;
+    }
+
+    [data-chrome="catan"] .catan-end-turn::before {
+        content: '';
+        position: absolute;
+        inset: 6px 0;
+        z-index: -1;
+        border-radius: inherit;
+        background: var(--catan-button-bg);
+        pointer-events: none;
+    }
+
+    [data-chrome="catan"] .catan-bottom-dock>.catan-bank-disclosure {
+        width: 44px;
+        height: 44px;
+    }
+
+    [data-chrome="catan"] .catan-bottom-dock>.catan-bank-disclosure[open] {
+        width: min(258px, calc(100% - 152px));
+    }
+
+    [data-chrome="catan"] .catan-bottom-dock>.catan-bank-disclosure>summary {
+        width: 44px;
+    }
+
+    [data-chrome="catan"] .catan-bottom-dock>.catan-bank-disclosure>.catan-bank-card {
+        top: 0;
+        left: 48px;
+        transform: none;
+        width: calc(100% - 48px);
+        height: 44px !important;
+        overflow-x: auto !important;
+        scrollbar-width: thin;
+        scrollbar-color: #9b7950 transparent;
+    }
+
+    [data-chrome="catan"] .catan-bottom-dock>.catan-bank-disclosure>.catan-bank-card>div:last-child {
+        min-width: 194px;
+    }
+
+    @container catan-dev (min-width: 44px) {
+        [data-chrome="catan"] .catan-dock-owned-dev>.catan-dev-list[data-dev-type-count="1"] {
+            display: grid !important;
+        }
+
+        [data-chrome="catan"] .catan-mobile-dev[data-dev-type-count="1"] {
+            display: none;
+        }
+    }
+
+}
+
+@media (width < 768px) and (height <= 500px) and (orientation: portrait) {
+    [data-chrome="catan"] .catan-canvas {
+        flex: 0 0 auto !important;
+        height: auto;
+        min-height: 100dvh;
+    }
+
+    /* The classic island incl. ports is roughly square; reserve the control row too. */
+    [data-chrome="catan"] .catan-board-slot {
+        min-height: calc(100cqw + 52px);
+    }
+}
+
+[data-chrome="catan"] .catan-portrait-hub {
+    display: none;
+}
+
+@media (min-width: 1280px) and (orientation: portrait) {
+    [data-chrome="catan"].catan-shell {
+        --catan-hub-width: 0px !important;
+    }
+
+    [data-chrome="catan"] .catan-hub-slot {
+        width: 0 !important;
+    }
+
+    [data-chrome="catan"] .catan-hub-slot>.gl-hub {
+        display: none !important;
+    }
+
+    [data-chrome="catan"] .catan-hub-slot>[role="dialog"] {
+        display: flex !important;
+        top: 80px;
+    }
+
+    [data-chrome="catan"] .catan-portrait-hub {
+        display: flex;
+    }
+
+    [data-chrome="catan"] #catan-settings-panel {
+        top: 88px;
+    }
+
+}
+
+/* Phone portrait and landscape, including the short landscape range. */
+@media (width < 768px),
+(width < 1280px) and (height <=500px) {
+
+    [data-chrome="catan"] .catan-bank-slot,
+    [data-chrome="catan"] .catan-dock-bank {
+        display: none;
+    }
+
+    [data-chrome="catan"] .catan-bank-disclosure {
+        display: block;
+        position: absolute;
+        bottom: calc(100% + 8px);
+        left: 0;
+    }
+
+    [data-chrome="catan"] .catan-bank-disclosure>summary {
+        position: relative;
+        isolation: isolate;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 6px;
+        min-width: 44px;
+        min-height: 44px;
+        padding: 0;
+        list-style: none;
+        cursor: pointer;
+        background: transparent;
+        color: #675843;
+        border-radius: 8px;
+        font-size: 11px;
+        font-weight: 700;
+    }
+
+    [data-chrome="catan"] .catan-bank-disclosure>summary::-webkit-details-marker {
+        display: none;
+    }
+
+    [data-chrome="catan"] .catan-bank-disclosure>summary::before {
+        content: '';
+        position: absolute;
+        inset: 0;
+        z-index: -1;
+        border-radius: 7px;
+        background: #f6f1e6;
+        box-shadow: inset 0 0 0 1px #c6ad82;
+    }
+
+    [data-chrome="catan"] .catan-bank-disclosure>summary:focus-visible {
+        outline: 2px solid #f6f1e6;
+    }
+
+    [data-chrome="catan"] .catan-bank-disclosure>summary>svg {
+        width: 24px;
+        height: 24px;
+    }
+
+    [data-chrome="catan"] .catan-bank-tooltip {
+        display: none;
+        position: absolute;
+        bottom: 100%;
+        left: 0;
+        padding: 4px 8px;
+        border-radius: 4px;
+        background: #352c20;
+        color: #fff7e8;
+        white-space: nowrap;
+        pointer-events: none;
+    }
+
+    @media (hover: hover) and (pointer: fine) {
+
+        [data-chrome="catan"] .catan-bank-disclosure>summary:focus-visible .catan-bank-tooltip,
+        [data-chrome="catan"] .catan-bank-disclosure>summary:hover .catan-bank-tooltip {
+            display: block;
+        }
+    }
+
+    [data-chrome="catan"] .catan-bank-disclosure>.catan-bank-card {
+        position: absolute;
+        top: 50%;
+        left: calc(100% + 4px);
+        transform: translateY(-50%);
+        width: 210px;
+        height: auto;
+        --catan-bank-face-width: 24px;
+        padding: 4px 8px !important;
+        border: 0 !important;
+        border-radius: 8px !important;
+        box-shadow: none !important;
+    }
+
+    [data-chrome="catan"] .catan-bank-disclosure>.catan-bank-card>div:first-child {
+        display: none;
+    }
+}
+
+.catan-player-seat {
+    display: none;
+}
+
+@keyframes catan-turn-pulse {
+    50% {
+        box-shadow: 0 0 0 0.16rem #fff, 0 0 1.4rem 0.4rem var(--catan-player);
+    }
+}
+
+/* Mobile landscape shares rail/dock density and lets navigation scroll away. */
+
+@media (width < 1280px) and (orientation: landscape) {
+    [data-chrome="catan"].catan-shell {
+        --catan-sl-rail: clamp(156px, 26vw, 220px);
+        --catan-dock-face-height: clamp(36px, 11dvh, 46px);
+        --catan-dock-card-height: calc(var(--catan-dock-face-height) + 18px);
+        height: auto;
+        overflow: visible;
+    }
+
+    [data-chrome="catan"] .catan-canvas {
+        flex: 0 0 100dvh !important;
+        height: 100dvh;
+        grid-template-columns: var(--catan-sl-rail) minmax(0, 1fr);
+        grid-template-rows: minmax(0, 1fr) 58px auto;
+    }
+
+    [data-chrome="catan"] .catan-intel-slot {
+        grid-area: 1 / 1;
+        padding: 6px !important;
+        min-height: 0;
+        overflow: hidden !important;
+    }
+
+    [data-chrome="catan"] .catan-intel-slot .catan-player-list {
+        width: 100%;
+        gap: 4px !important;
+        scrollbar-gutter: auto;
+    }
+
+    [data-chrome="catan"] .catan-intel-slot .catan-intel-rail { container-name: catan-sl-intel; }
+
+    @container catan-player (height < 84px) or (width < 180px) {
+        [data-chrome="catan"] .catan-player-card .catan-intel-count {
+            flex-shrink: 0;
+            min-width: 2ch !important;
+            font-size: clamp(10px, min(16cqh, 8cqw), 12px) !important;
+        }
+        [data-chrome="catan"] .catan-player-card .catan-intel-stat>div:first-child {
+            width: clamp(10px, 6cqw, 14px) !important;
+        }
+    }
+
+    [data-chrome="catan"] .catan-intel-slot .catan-player-slot {
+        height: clamp(64px, calc((100cqh - (var(--catan-player-count) - 1) * 4px) / var(--catan-player-count)), 100px);
+        --catan-player-radius: 8px;
+        isolation: isolate;
+    }
+
+    [data-chrome="catan"] .catan-intel-slot .catan-player-slot:has(.catan-player-status) .catan-player-card {
+        height: calc(100% - 16px);
+    }
+
+    [data-chrome="catan"] .catan-intel-slot .catan-player-card {
+        position: relative;
+        z-index: 1;
+    }
+
+    [data-chrome="catan"] .catan-intel-slot .catan-player-meta {
+        min-width: 0;
+    }
+
+    [data-chrome="catan"] .catan-intel-slot .catan-player-status {
+        display: block;
+        position: relative;
+        padding-top: 8px;
+        margin-top: -8px;
+        height: 24px;
+        box-sizing: border-box;
+        border-radius: 0 0 var(--catan-player-radius) var(--catan-player-radius);
+        background: #123d55;
+        color: #fbf6e9;
+        font-size: 10px;
+        font-weight: 700;
+        line-height: 16px;
+        text-align: center;
+        white-space: nowrap;
+        overflow-x: auto;
+        scrollbar-width: none;
+    }
+
+    [data-chrome="catan"] .catan-bank-slot {
+        display: block;
+        grid-area: 2 / 1;
+        padding: 0 6px 4px !important;
+        min-width: 0;
+        min-height: 0;
+    }
+
+    [data-chrome="catan"] .catan-bank-slot .catan-bank-card {
+        --catan-bank-face-width: 23px;
+        height: 100% !important;
+        padding: 4px 5px !important;
+        gap: 2px !important;
+        border-width: 1px !important;
+        border-radius: 8px !important;
+    }
+
+    [data-chrome="catan"] .catan-bank-slot .catan-bank-card>div:first-child {
+        font-size: 8px !important;
+        line-height: 10px;
+    }
+
+    [data-chrome="catan"] .catan-bank-slot .catan-bank-card>div:last-child {
+        gap: 2px !important;
+    }
+
+    [data-chrome="catan"] .catan-bank-slot .catan-bank-card>div:last-child>div>span {
+        font-size: 9px !important;
+        min-width: 12px !important;
+        height: 12px !important;
+        right: -1px !important;
+        bottom: -2px !important;
+    }
+
+    [data-chrome="catan"] .catan-bank-disclosure {
+        display: none;
+    }
+
+    [data-chrome="catan"] .catan-board-slot {
+        grid-area: 1 / 2 / 3 / 3;
+        min-height: 0;
+    }
+
+    [data-chrome="catan"] .catan-map-layer {
+        bottom: 0 !important;
+        right: 80px !important;
+    }
+
+    [data-chrome="catan"] .catan-board-header,
+    [data-chrome="catan"] .catan-dock-label,
+    [data-chrome="catan"] .catan-dock-resources>div:first-child {
+        display: none;
+    }
+
+    [data-chrome="catan"] .catan-dock-slot {
+        grid-area: 3 / 1 / 4 / 3;
+        padding: 4px max(6px, env(safe-area-inset-right)) max(6px, env(safe-area-inset-bottom)) max(6px, env(safe-area-inset-left)) !important;
+        z-index: 20;
+        overflow: visible;
+    }
+
+    [data-chrome="catan"] .catan-bottom-dock {
+        --catan-sl-dev-track: 48px;
+        grid-template-columns: minmax(0, 1fr) var(--catan-sl-dev-track) minmax(0, 1fr);
+        gap: 4px !important;
+        padding: 4px !important;
+    }
+
+    @container catan-dock (min-width: 590px) {
+        [data-chrome="catan"] .catan-bottom-dock[data-dev-type-count="2"] {
+            --catan-sl-dev-track: 94px;
+        }
+    }
+
+    @container catan-dock (min-width: 636px) {
+        [data-chrome="catan"] .catan-bottom-dock[data-dev-type-count="3"] {
+            --catan-sl-dev-track: 140px;
+        }
+    }
+
+    @container catan-dock (min-width: 682px) {
+        [data-chrome="catan"] .catan-bottom-dock[data-dev-type-count="4"] {
+            --catan-sl-dev-track: 186px;
+        }
+    }
+
+    @container catan-dock (min-width: 728px) {
+        [data-chrome="catan"] .catan-bottom-dock[data-dev-type-count="5"] {
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+        }
+    }
+
+    [data-chrome="catan"] .catan-dock-resources,
+    [data-chrome="catan"] .catan-dock-owned-dev,
+    [data-chrome="catan"] .catan-dock-actions {
+        padding-left: 4px;
+        border-left: 0;
+        min-width: 0;
+    }
+
+    [data-chrome="catan"] .catan-dock-owned-dev,
+    [data-chrome="catan"] .catan-dock-actions {
+        position: relative;
+        padding-left: 4px;
+    }
+
+    [data-chrome="catan"] .catan-dock-owned-dev::before,
+    [data-chrome="catan"] .catan-dock-actions::before {
+        content: '';
+        position: absolute;
+        left: 0;
+        top: 50%;
+        transform: translateY(-50%);
+        width: 1px;
+        height: calc(var(--catan-dock-face-height) + 8px);
+        background: #876b46;
+        pointer-events: none;
+    }
+
+    [data-chrome="catan"] .catan-resource-grid,
+    [data-chrome="catan"] .catan-action-grid,
+    [data-chrome="catan"] .catan-dock-owned-dev>.catan-dev-list {
+        gap: 2px !important;
+    }
+
+    [data-chrome="catan"] .catan-resource-grid {
+        grid-template-columns: repeat(5, minmax(0, 1fr)) !important;
+    }
+
+    [data-chrome="catan"] .catan-resource-chip {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    [data-chrome="catan"] .catan-resource-face {
+        max-width: 100%;
+    }
+
+    [data-chrome="catan"] .catan-action-grid {
+        grid-template-columns: repeat(5, minmax(44px, 1fr)) !important;
+        overflow-x: auto;
+        scrollbar-width: thin;
+        scrollbar-color: #9b7950 transparent;
+        overscroll-behavior-x: contain;
+    }
+
+    [data-chrome="catan"] .catan-resource-chip,
+    [data-chrome="catan"] .catan-action-card,
+    [data-chrome="catan"] .catan-owned-dev-card,
+    [data-chrome="catan"] .catan-mobile-dev>summary {
+        height: var(--catan-dock-card-height);
+        grid-template-rows: var(--catan-dock-face-height) 16px;
+    }
+
+    [data-chrome="catan"] .catan-resource-count,
+    [data-chrome="catan"] .catan-action-meta,
+    [data-chrome="catan"] .catan-owned-dev-meta,
+    [data-chrome="catan"] .catan-dev-summary-meta {
+        min-height: 16px;
+        font-size: 10px !important;
+    }
+
+    [data-chrome="catan"] .catan-action-card {
+        min-width: 44px;
+        min-height: 44px;
+    }
+
+    [data-chrome="catan"] .catan-action-face {
+        height: var(--catan-dock-face-height);
+    }
+
+    [data-chrome="catan"] .catan-action-face svg {
+        width: 24px;
+        height: 24px;
+    }
+
+    [data-chrome="catan"] .catan-dock-turn {
+        position: absolute;
+        right: 6px;
+        bottom: calc(100% + 10px);
+        width: 68px;
+        padding: 0;
+        border: 0;
+        gap: 4px;
+    }
+
+    [data-chrome="catan"] .catan-dock-turn .catan-turn-controls {
+        display: flex !important;
+        flex-direction: column !important;
+        width: 68px !important;
+        height: 90px !important;
+        min-height: 90px;
+        gap: 2px !important;
+    }
+
+    [data-chrome="catan"] .catan-dock-turn .catan-dice-button,
+    [data-chrome="catan"] .catan-dock-turn .catan-end-turn {
+        width: 68px;
+        min-width: 44px;
+        height: 44px;
+        min-height: 44px;
+        flex: 0 0 44px;
+        padding: 0 !important;
+    }
+
+    [data-chrome="catan"] .catan-dock-turn .catan-dice-button { align-items: flex-end; }
+    [data-chrome="catan"] .catan-dice-button svg { display: block; }
+    [data-chrome="catan"] .catan-dock-turn .catan-end-turn { padding-bottom: 8px !important; }
+
+    [data-chrome="catan"] .catan-end-turn {
+        position: relative;
+        isolation: isolate;
+        background: transparent !important;
+        box-shadow: none !important;
+        font-size: 9px !important;
+    }
+
+    [data-chrome="catan"] .catan-end-turn::before {
+        content: '';
+        position: absolute;
+        inset: 2px 0 10px;
+        border-radius: inherit;
+        background: var(--catan-button-bg);
+        z-index: -1;
+        pointer-events: none;
+    }
+
+    [data-chrome="catan"] .catan-mobile-dev[open]>.catan-dev-list {
+        left: 50%;
+        right: auto;
+        transform: translateX(-50%);
+        max-width: calc(100vw - 48px);
+    }
+
+    @container catan-dev (min-width: 44px) {
+        [data-chrome="catan"] .catan-dock-owned-dev>.catan-dev-list[data-dev-type-count="1"] {
+            display: grid !important;
+        }
+
+        [data-chrome="catan"] .catan-mobile-dev[data-dev-type-count="1"] {
+            display: none;
+        }
+    }
+
+    @container catan-dev (min-width: 90px) {
+        [data-chrome="catan"] .catan-dock-owned-dev>.catan-dev-list[data-dev-type-count="2"] {
+            display: grid !important;
+        }
+
+        [data-chrome="catan"] .catan-mobile-dev[data-dev-type-count="2"] {
+            display: none;
+        }
+    }
+
+    @container catan-dev (min-width: 136px) {
+        [data-chrome="catan"] .catan-dock-owned-dev>.catan-dev-list[data-dev-type-count="3"] {
+            display: grid !important;
+        }
+
+        [data-chrome="catan"] .catan-mobile-dev[data-dev-type-count="3"] {
+            display: none;
+        }
+    }
+
+    @container catan-dev (min-width: 182px) {
+        [data-chrome="catan"] .catan-dock-owned-dev>.catan-dev-list[data-dev-type-count="4"] {
+            display: grid !important;
+        }
+
+        [data-chrome="catan"] .catan-mobile-dev[data-dev-type-count="4"] {
+            display: none;
+        }
+    }
+
+    @container catan-dev (min-width: 228px) {
+        [data-chrome="catan"] .catan-dock-owned-dev>.catan-dev-list[data-dev-type-count="5"] {
+            display: grid !important;
+        }
+
+        [data-chrome="catan"] .catan-mobile-dev[data-dev-type-count="5"] {
+            display: none;
+        }
+    }
+
+    @media (width < 620px) {
+        [data-chrome="catan"].catan-shell {
+            --catan-sl-rail: clamp(132px, 29vw, 176px);
+        }
+    }
+
+    @container catan-sl-intel (width < 200px) {
+        [data-chrome="catan"] .catan-intel-slot .catan-player-slot {
+            height: clamp(66px, calc((100cqh - (var(--catan-player-count) - 1) * 4px) / var(--catan-player-count)), 100px);
+        }
+
+        [data-chrome="catan"] .catan-intel-slot .catan-player-slot:has(.catan-player-status) {
+            height: clamp(82px, calc((100cqh - (var(--catan-player-count) - 1) * 4px) / var(--catan-player-count)), 100px);
+        }
+
+        [data-chrome="catan"] .catan-intel-slot .catan-player-card {
+            padding: 2px 4px !important;
+        }
+
+        [data-chrome="catan"] .catan-intel-slot .catan-player-card-head {
+            min-height: 24px;
+            gap: 3px !important;
+        }
+
+        [data-chrome="catan"] .catan-intel-slot .catan-player-meta {
+            display: flex;
+            flex-direction: column;
+            align-items: stretch;
+            gap: 0;
+        }
+
+        [data-chrome="catan"] .catan-intel-slot .catan-player-role {
+            line-height: 10px !important;
+            min-height: 10px !important;
+        }
+
+        [data-chrome="catan"] .catan-intel-slot .catan-player-score {
+            gap: 1px !important;
+        }
+
+        [data-chrome="catan"] .catan-intel-slot .catan-player-vp {
+            gap: 2px !important;
+            padding: 2px 3px !important;
+        }
+
+        [data-chrome="catan"] .catan-intel-slot .catan-player-score>span {
+            font-size: 9px !important;
+        }
+
+        [data-chrome="catan"] .catan-intel-slot .catan-player-stats {
+            grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+            grid-template-rows: 20px 14px;
+            align-content: center;
+            gap: 0 2px !important;
+            margin-top: 1px !important;
+        }
+
+        [data-chrome="catan"] .catan-intel-slot .catan-player-stats>.catan-player-buildings {
+            display: grid !important;
+            grid-column: 1 / -1;
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+            grid-template-rows: 14px !important;
+            height: 14px;
+        }
+
+        [data-chrome="catan"] .catan-intel-slot .catan-player-buildings svg {
+            width: 12px;
+            height: 12px;
+        }
+    }
+
+    @media (width < 550px) {
+        [data-chrome="catan"] .catan-bottom-dock {
+            grid-template-columns: minmax(148px, 1fr) 48px minmax(0, 236px);
+        }
+    }
+
+    @media (width < 400px) {
+        [data-chrome="catan"].catan-shell {
+            --catan-dock-face-height: 32px;
+        }
+
+        [data-chrome="catan"] .catan-canvas {
+            height: auto;
+            flex-basis: auto !important;
+            min-height: 100dvh;
+            grid-template-columns: minmax(0, 1fr);
+            grid-template-rows: 108px minmax(280px, 1fr) auto;
+        }
+
+        [data-chrome="catan"] .catan-intel-slot {
+            grid-area: 1 / 1;
+        }
+
+        [data-chrome="catan"] .catan-intel-slot .catan-player-list {
+            flex-direction: row !important;
+            overflow-x: auto !important;
+            overflow-y: hidden !important;
+            scroll-snap-type: x proximity;
+        }
+
+        [data-chrome="catan"] .catan-intel-slot .catan-player-slot {
+            flex: 0 0 154px;
+            height: 88px !important;
+            scroll-snap-align: start;
+        }
+
+        [data-chrome="catan"] .catan-intel-slot .catan-player-card,
+        [data-chrome="catan"] .catan-intel-slot .catan-player-slot:has(.catan-player-status) .catan-player-card {
+            height: 72px;
+            padding: 2px 4px !important;
+        }
+
+        [data-chrome="catan"] .catan-intel-slot .catan-player-stats {
+            grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+            grid-template-rows: 24px 14px;
+            align-content: center;
+            gap: 2px !important;
+            margin-top: 1px !important;
+        }
+
+        [data-chrome="catan"] .catan-intel-slot .catan-player-stats>.catan-player-buildings {
+            display: grid !important;
+            grid-column: 1 / -1;
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+            grid-template-rows: 14px !important;
+            height: 14px;
+        }
+
+        [data-chrome="catan"] .catan-intel-slot .catan-player-buildings svg {
+            width: 12px;
+            height: 12px;
+        }
+
+        [data-chrome="catan"] .catan-bank-slot {
+            display: none;
+        }
+
+        [data-chrome="catan"] .catan-board-slot {
+            grid-area: 2 / 1;
+        }
+
+        [data-chrome="catan"] .catan-map-layer {
+            right: 0 !important;
+            bottom: 54px !important;
+        }
+
+        [data-chrome="catan"] .catan-dock-slot {
+            grid-area: 3 / 1;
+        }
+
+        [data-chrome="catan"] .catan-bottom-dock {
+            grid-template-columns: 128px 48px minmax(0, 1fr);
+        }
+
+        [data-chrome="catan"] .catan-dock-turn {
+            display: flex;
+            flex-direction: row !important;
+            right: 0;
+            width: 144px;
+            align-items: center;
+        }
+
+        [data-chrome="catan"] .catan-dock-turn .catan-turn-controls {
+            flex-direction: row !important;
+            width: 144px !important;
+            height: 44px !important;
+            min-height: 44px;
+            gap: 8px !important;
+        }
+
+        [data-chrome="catan"] .catan-dock-turn .catan-dice-button,
+        [data-chrome="catan"] .catan-dock-turn .catan-end-turn {
+            flex-basis: 68px;
+        }
+
+        [data-chrome="catan"] .catan-dock-turn .catan-dice-button { align-items: center; }
+        [data-chrome="catan"] .catan-dock-turn .catan-end-turn { padding-bottom: 0 !important; }
+        [data-chrome="catan"] .catan-end-turn::before { inset: 6px 0; }
+
+        [data-chrome="catan"] .catan-bank-disclosure {
+            display: block;
+            bottom: calc(100% + 10px);
+            left: 4px;
+            height: 44px;
+            max-width: calc(100% - 160px);
+        }
+
+        [data-chrome="catan"] .catan-bank-disclosure[open] {
+            width: calc(100% - 160px);
+        }
+
+        [data-chrome="catan"] .catan-bank-disclosure>summary {
+            width: 44px;
+        }
+
+        [data-chrome="catan"] .catan-bank-disclosure>.catan-bank-card {
+            position: absolute;
+            top: 0;
+            left: 48px;
+            transform: none;
+            min-width: 0;
+            width: calc(100% - 48px);
+            height: 44px !important;
+            padding: 5px 4px !important;
+            --catan-bank-face-width: 20px;
+            overflow-x: auto !important;
+            scrollbar-width: thin;
+            scrollbar-color: #9b7950 transparent;
+        }
+
+        [data-chrome="catan"] .catan-bank-disclosure>.catan-bank-card>div:last-child {
+            min-width: 150px;
+            padding-right: 3px;
+            gap: 2px !important;
+        }
+    }
+}
+
+/* P-L uses the same divider color as TL/Desktop. */
+@media (width < 768px) and (height > 500px) and (orientation: landscape) {
+    [data-chrome="catan"] .catan-dock-owned-dev::before,
+    [data-chrome="catan"] .catan-dock-actions::before { background: #d8c8ad; }
+}
+
+/* Shared landscape structure; <400px keeps the full-width scrolling fallback. */
+@media (min-width: 400px) and (orientation: landscape) {
+    [data-chrome="catan"] .catan-board-header { display: none; }
+
+    [data-chrome="catan"] .catan-canvas {
+        grid-template-columns: clamp(146px, 26vw, 288px) minmax(0, 1fr);
+    }
+
+    [data-chrome="catan"] .catan-intel-slot {
+        padding: 8px 8px 4px !important;
+        overflow: hidden !important;
+    }
+
+    [data-chrome="catan"] .catan-bank-slot { padding: 0 8px 6px !important; }
+    [data-chrome="catan"] .catan-map-layer { right: 80px !important; bottom: 0 !important; }
+
+    [data-chrome="catan"] .catan-intel-slot .catan-player-list {
+        width: calc(100% + 1rem);
+        gap: 4px !important;
+        scrollbar-gutter: stable;
+    }
+
+    [data-chrome="catan"] .catan-intel-slot .catan-player-slot {
+        --catan-player-body-height: clamp(80px, calc((100cqh - (var(--catan-player-count) - 1) * 4px - var(--catan-player-status-count, 1) * 16px) / var(--catan-player-count)), 112px);
+        container-type: inline-size;
+        height: var(--catan-player-body-height);
+        isolation: isolate;
+    }
+
+    [data-chrome="catan"] .catan-intel-slot .catan-player-slot:has(.catan-player-status) {
+        height: calc(var(--catan-player-body-height) + 16px);
+    }
+
+    [data-chrome="catan"] .catan-intel-slot .catan-player-card,
+    [data-chrome="catan"] .catan-intel-slot .catan-player-slot:has(.catan-player-status) .catan-player-card {
+        --catan-main-stat-height: clamp(22px, calc(var(--catan-player-body-height) - 58px), 30px);
+        position: relative;
+        z-index: 1;
+        height: var(--catan-player-body-height);
+        padding: 4px !important;
+        justify-content: flex-start;
+    }
+
+    [data-chrome="catan"] .catan-intel-slot .catan-player-card-head { min-height: 24px; gap: 3px !important; }
+    [data-chrome="catan"] .catan-intel-slot .catan-player-avatar {
+        width: 22px !important;
+        height: 22px !important;
+        flex-shrink: 0;
+    }
+
+    [data-chrome="catan"] .catan-intel-slot .catan-player-meta {
+        display: flex;
+        flex-direction: column;
+        align-items: stretch;
+        gap: 0;
+    }
+
+    [data-chrome="catan"] .catan-intel-slot .catan-player-name { font-size: 11px; line-height: 12px; }
+    [data-chrome="catan"] .catan-intel-slot .catan-player-role { font-size: 8px !important; min-height: 10px !important; line-height: 10px !important; }
+    [data-chrome="catan"] .catan-intel-slot .catan-player-score { flex-shrink: 0; gap: 2px !important; }
+    [data-chrome="catan"] .catan-intel-slot .catan-player-score>span { font-size: 9px !important; }
+    [data-chrome="catan"] .catan-intel-slot .catan-player-vp { padding: 2px 3px !important; gap: 2px !important; }
+    [data-chrome="catan"] .catan-intel-slot .catan-player-vp>span:last-child { font-size: 13px !important; }
+
+    [data-chrome="catan"] .catan-intel-slot .catan-player-stats {
+        display: grid;
+        grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+        grid-template-rows: var(--catan-main-stat-height) 18px;
+        flex: 1;
+        gap: 2px !important;
+        margin-top: 2px !important;
+        align-content: center;
+        align-items: center;
+        justify-items: stretch;
+    }
+
+    [data-chrome="catan"] .catan-intel-slot .catan-intel-stat {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        height: var(--catan-main-stat-height);
+        gap: 2px;
+        max-width: none !important;
+        aspect-ratio: auto !important;
+        padding: 0 !important;
+    }
+
+    [data-chrome="catan"] .catan-intel-slot .catan-intel-stat>div:first-child {
+        width: min(clamp(12px, calc((100cqw - 100px) / 4), 22px), calc(var(--catan-main-stat-height) * 0.75)) !important;
+        height: auto !important;
+        aspect-ratio: 3 / 4;
+        flex-shrink: 0;
+    }
+
+    [data-chrome="catan"] .catan-intel-slot .catan-intel-count {
+        position: relative !important;
+        top: auto !important;
+        right: auto !important;
+        min-width: 2ch !important;
+        height: 16px !important;
+        flex-shrink: 0;
+        font-size: 11px !important;
+        padding: 0 !important;
+        border: 0 !important;
+        background: transparent !important;
+        box-shadow: none !important;
+    }
+
+    [data-chrome="catan"] .catan-intel-slot .catan-player-stats>.catan-player-buildings {
+        display: grid !important;
+        grid-column: 1 / -1;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        grid-template-rows: 18px !important;
+        height: 18px;
+    }
+
+    [data-chrome="catan"] .catan-intel-slot .catan-player-buildings>div { font-size: 11px !important; gap: 2px !important; }
+    [data-chrome="catan"] .catan-intel-slot .catan-player-buildings svg { width: 14px; height: 14px; }
+
+    @container catan-player (min-width: 250px) {
+        [data-chrome="catan"] .catan-intel-slot .catan-player-stats {
+            grid-template-columns: repeat(7, minmax(0, 1fr)) !important;
+            grid-template-rows: 30px;
+        }
+
+        [data-chrome="catan"] .catan-intel-slot .catan-intel-stat>div:first-child { width: clamp(14px, calc((100cqw - 140px) / 7), 20px) !important; }
+        [data-chrome="catan"] .catan-intel-slot .catan-intel-stat { height: 30px; }
+        [data-chrome="catan"] .catan-intel-slot .catan-player-stats>.catan-player-buildings { display: contents !important; }
+        [data-chrome="catan"] .catan-intel-slot .catan-player-buildings>div { height: 30px; }
+    }
+
+    [data-chrome="catan"] .catan-intel-slot .catan-player-status {
+        display: block;
+        position: relative;
+        margin-top: -8px;
+        padding-top: 8px;
+        height: 24px;
+        box-sizing: border-box;
+        border-radius: 0 0 var(--catan-player-radius, 10px) var(--catan-player-radius, 10px);
+        background: #123d55;
+        color: #fbf6e9;
+        font-size: 10px;
+        font-weight: 700;
+        line-height: 16px;
+        text-align: center;
+        white-space: nowrap;
+        overflow-x: auto;
+        scrollbar-width: none;
+    }
+
+    [data-chrome="catan"] .catan-dock-turn {
+        right: 0;
+        bottom: calc(100% + 8px);
+        width: 68px;
+    }
+
+    [data-chrome="catan"] .catan-dock-turn .catan-turn-controls {
+        flex-direction: column !important;
+        width: 68px !important;
+        height: 90px !important;
+        min-height: 90px;
+        gap: 2px !important;
+    }
+
+    [data-chrome="catan"] .catan-dock-turn .catan-dice-button,
+    [data-chrome="catan"] .catan-dock-turn .catan-end-turn { flex: 0 0 44px; height: 44px; }
+    [data-chrome="catan"] .catan-dock-turn .catan-dice-button { align-items: flex-end; }
+    [data-chrome="catan"] .catan-dock-turn .catan-end-turn { padding-bottom: 8px !important; }
+    [data-chrome="catan"] .catan-end-turn::before { inset: 2px 0 10px; }
+
+    @media (min-width: 1280px) {
+        [data-chrome="catan"] #catan-settings-panel {
+            inset: 88px calc(var(--catan-hub-width) + 12px) auto auto;
+            max-height: calc(100dvh - 104px);
+        }
+    }
+}
+
+@media (width < 768px) {
+    [data-chrome="catan"] .catan-player-status[data-catan-robber-reminder] {
+        font-size: 0 !important;
+    }
+
+    [data-chrome="catan"] .catan-player-status[data-catan-robber-reminder]::after {
+        content: '拖动强盗';
+        font-size: 10px;
+        line-height: 14px;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    [data-chrome="catan"].catan-shell *,
+    [data-chrome="catan"].catan-shell *::before,
+    [data-chrome="catan"].catan-shell *::after {
+        animation: none !important;
+        transition: none !important;
+        scroll-behavior: auto !important;
+    }
+
+    [data-chrome="catan"] .catan-player-card[data-current-turn="true"] {
+        animation: none !important;
+        box-shadow: 0 0 0 0.16rem #fff, 0 0 1rem 0.25rem var(--catan-player) !important;
+    }
+}
+
+/* Shared 4 + 3 intel; spacious portrait sizes grow through a 900–1000px band. */
+@media (min-width: 900px) and (min-height: 900px),
+(orientation: landscape) and (min-height: 700px) {
+    [data-chrome="catan"] .catan-intel-slot .catan-player-slot {
+        --catan-intel-grow: clamp(0px, min(calc((100dvw - 900px) / 25), calc((100dvh - 900px) / 25)), 4px);
+        --catan-intel-count-height: calc(12px + var(--catan-intel-grow) * 2);
+        --catan-intel-piece-height: calc(18px + var(--catan-intel-grow) * 2.5);
+        container-type: inline-size;
+    }
+
+    [data-chrome="catan"] .catan-intel-slot .catan-player-card,
+    [data-chrome="catan"] .catan-intel-slot .catan-player-slot:has(.catan-player-status) .catan-player-card {
+        --catan-intel-face-width: min(64px, calc((100cqw - 40px) / 4));
+        display: grid;
+        grid-template-columns: minmax(0, 1fr);
+        grid-template-rows: calc(24px + var(--catan-intel-grow) * 6) minmax(0, 1fr) var(--catan-intel-piece-height);
+        row-gap: calc(2px + var(--catan-intel-grow) * 0.5);
+        padding: calc(3px + var(--catan-intel-grow) * 0.25) 8px !important;
+        align-content: center;
+    }
+
+    [data-chrome="catan"] .catan-intel-slot .catan-player-card-head { grid-area: 1 / 1; min-height: calc(24px + var(--catan-intel-grow) * 6); }
+    [data-chrome="catan"] .catan-intel-slot .catan-player-avatar { width: calc(22px + var(--catan-intel-grow) * 2) !important; height: calc(22px + var(--catan-intel-grow) * 2) !important; font-size: calc(11px + var(--catan-intel-grow) * 0.5) !important; }
+    [data-chrome="catan"] .catan-intel-slot .catan-player-name,
+    [data-chrome="catan"] .catan-intel-slot .catan-player-meta>div:first-child { font-size: calc(12px + var(--catan-intel-grow)) !important; line-height: calc(12px + var(--catan-intel-grow) * 2.5); }
+    [data-chrome="catan"] .catan-intel-slot .catan-player-role { font-size: calc(8px + var(--catan-intel-grow) * 0.75) !important; line-height: calc(10px + var(--catan-intel-grow) * 1.5) !important; min-height: calc(10px + var(--catan-intel-grow) * 1.5) !important; }
+    [data-chrome="catan"] .catan-intel-slot .catan-player-vp>span:first-child { font-size: calc(9px + var(--catan-intel-grow) * 0.25) !important; }
+    [data-chrome="catan"] .catan-intel-slot .catan-player-vp>span:last-child { font-size: calc(14px + var(--catan-intel-grow) * 2) !important; }
+    [data-chrome="catan"] .catan-intel-slot .catan-player-score>span { font-size: calc(9px + var(--catan-intel-grow) * 0.75) !important; }
+
+    [data-chrome="catan"] .catan-intel-slot .catan-player-stats {
+        grid-area: 2 / 1;
+        grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+        grid-template-rows: auto;
+        gap: 4px !important;
+        margin-top: 0 !important;
+        justify-items: center;
+        align-items: center;
+        align-content: center;
+    }
+
+    [data-chrome="catan"] .catan-intel-slot .catan-intel-stat {
+        display: flex;
+        flex-direction: column;
+        width: 100%;
+        height: auto;
+        max-width: var(--catan-intel-face-width) !important;
+        gap: 2px;
+        font-size: calc(11px + var(--catan-intel-grow) * 1.25);
+    }
+
+    [data-chrome="catan"] .catan-intel-slot .catan-intel-stat>div:first-child {
+        width: 100% !important;
+        height: auto !important;
+        aspect-ratio: 3 / 4;
+    }
+
+    [data-chrome="catan"] .catan-intel-slot .catan-intel-count {
+        font-size: calc(11px + var(--catan-intel-grow) * 1.25) !important;
+        line-height: var(--catan-intel-count-height);
+        min-height: var(--catan-intel-count-height);
+        height: var(--catan-intel-count-height) !important;
+        flex: 0 0 var(--catan-intel-count-height);
+        min-width: 2ch !important;
+        position: relative !important;
+        top: auto !important;
+        right: auto !important;
+        padding: 0 !important;
+        border: 0 !important;
+        background: none !important;
+        box-shadow: none !important;
+    }
+
+    [data-chrome="catan"] .catan-intel-slot .catan-stat-crown {
+        left: calc(50% + var(--catan-count-digits) * 0.5ch + 1px) !important;
+        bottom: 50% !important;
+        transform: translateY(50%) !important;
+        width: 11px;
+        height: 10px;
+    }
+
+    [data-chrome="catan"] .catan-intel-slot .catan-player-stats>.catan-player-buildings { display: none !important; }
+    [data-chrome="catan"] .catan-intel-slot .catan-player-piece-column { display: block; grid-area: 3 / 1; width: 100%; }
+    [data-chrome="catan"] .catan-intel-slot .catan-player-piece-column .catan-built-road { display: flex !important; }
+    [data-chrome="catan"] .catan-intel-slot .catan-player-piece-column .catan-player-buildings {
+        display: grid !important;
+        grid-template: var(--catan-intel-piece-height) / repeat(3, minmax(0, 1fr)) !important;
+        height: var(--catan-intel-piece-height);
+        max-height: none !important;
+        gap: 0 !important;
+    }
+    [data-chrome="catan"] .catan-intel-slot .catan-player-buildings>div { height: var(--catan-intel-piece-height); font-size: calc(11px + var(--catan-intel-grow) * 1.25) !important; gap: calc(2px + var(--catan-intel-grow) * 0.5) !important; }
+    [data-chrome="catan"] .catan-intel-slot .catan-player-buildings svg { width: calc(14px + var(--catan-intel-grow) * 3); height: calc(14px + var(--catan-intel-grow) * 3); }
+    @media (orientation: portrait) {
+        [data-chrome="catan"] .catan-intel-slot .catan-player-card,
+        [data-chrome="catan"] .catan-intel-slot .catan-player-slot:has(.catan-player-status) .catan-player-card {
+            --catan-intel-face-width: min(clamp(var(--catan-intel-start-face, 18px), calc(var(--catan-intel-start-face, 18px) + (100dvw - 900px) * 0.32), 64px), calc((100cqw - 40px) / 4));
+        }
+        [data-chrome="catan"] .catan-intel-slot .catan-player-list:is([data-player-count="2"], [data-player-count="3"]) { --catan-intel-start-face: 32px; }
+    }
+}
+
+/* All tall landscape intel uses the actual remaining rail height, including statuses. */
+@media (orientation: landscape) and (min-height: 700px) {
+    [data-chrome="catan"] .catan-intel-slot .catan-player-slot {
+        --catan-intel-grow: clamp(0px, calc((100dvh - 700px) / 75), 4px);
+        --catan-status-extra: calc(16px + var(--catan-intel-grow) * 2);
+        --catan-player-body-height: min(220px, calc((100cqh - (var(--catan-player-count) - 1) * 4px - var(--catan-player-status-count, 1) * var(--catan-status-extra) - 1px) / var(--catan-player-count)));
+    }
+    [data-chrome="catan"] .catan-intel-slot .catan-player-slot:has(.catan-player-status) { height: calc(var(--catan-player-body-height) + var(--catan-status-extra)); }
+    [data-chrome="catan"] .catan-intel-slot .catan-player-card,
+    [data-chrome="catan"] .catan-intel-slot .catan-player-slot:has(.catan-player-status) .catan-player-card {
+        height: var(--catan-player-body-height);
+        grid-template-rows: auto minmax(0, 1fr) var(--catan-intel-piece-height);
+    }
+    [data-chrome="catan"] .catan-intel-slot .catan-player-stats { container-type: size; }
+    [data-chrome="catan"] .catan-intel-slot .catan-intel-stat {
+        --catan-intel-face-width: min(64px, calc((100cqw - 12px) / 4), max(0px, calc((100cqh - var(--catan-intel-count-height) - 2px) * 0.75)));
+        max-width: max(2ch, var(--catan-intel-face-width)) !important;
+        aspect-ratio: auto !important;
+        padding: 0 !important;
+        margin-bottom: 0;
+    }
+    [data-chrome="catan"] .catan-intel-slot .catan-intel-stat>div:first-child { width: var(--catan-intel-face-width) !important; }
+    [data-chrome="catan"] .catan-intel-slot .catan-player-status {
+        height: calc(8px + var(--catan-status-extra));
+        line-height: var(--catan-status-extra);
+        font-size: calc(10px + var(--catan-intel-grow) * 0.75);
+    }
+}
+
+/* Size interpolation is separate from the tall dock's structural breakpoint. */
+@media (min-width: 900px) and (min-height: 900px) {
+    [data-chrome="catan"].catan-shell {
+        --catan-hud-grow: clamp(0px, min(calc((100dvw - 900px) / 25), calc((100dvh - 900px) / 25)), 4px);
+        --catan-dock-base-face: 60px;
+        --catan-bank-base-face: 24px;
+        --catan-dock-face-height: calc(max(var(--catan-dock-base-face), 46px + var(--catan-hud-grow) * 3.5) + clamp(0px, min(calc((100dvh - 1280px) * 0.22), calc((100dvw - 1000px) * 1.5)), 52px));
+        --catan-dock-card-height: calc(var(--catan-dock-face-height) + 18px + var(--catan-hud-grow));
+        --catan-bank-face-width: clamp(var(--catan-bank-base-face), calc(24px + var(--catan-hud-grow) * 2), 32px);
+        --catan-turn-width: calc(68px + var(--catan-hud-grow) * 4.5);
+        --catan-turn-height: calc(44px + var(--catan-hud-grow) * 1.5);
+    }
+
+    /* A second dock row needs a genuinely tall canvas, not just a wide monitor. */
+    @media (min-width: 1000px) and (min-height: 1280px) {
+        [data-chrome="catan"] .catan-bottom-dock,
+        [data-chrome="catan"] .catan-bottom-dock[data-dev-type-count="5"] {
+            display: grid;
+            grid-template-columns: repeat(10, minmax(0, 1fr));
+            grid-template-rows: auto auto;
+            gap: 8px 4px !important;
+            padding: 6px 10px !important;
+        }
+        [data-chrome="catan"] .catan-dock-actions { grid-area: 1 / 1 / 2 / -1; padding-left: 0; border-left: 0; }
+        [data-chrome="catan"] .catan-dock-resources { grid-area: 2 / 1 / 3 / 6; }
+        [data-chrome="catan"] .catan-dock-owned-dev { grid-area: 2 / 6 / 3 / -1; position: relative; border-left: 0; }
+        [data-chrome="catan"] .catan-dock-actions::before { display: none; }
+        [data-chrome="catan"] .catan-dock-owned-dev::before {
+            content: '';
+            position: absolute;
+            left: 0;
+            top: 50%;
+            transform: translateY(-50%);
+            width: 1px;
+            height: var(--catan-dock-face-height);
+            background: #d8c8ad;
+            pointer-events: none;
+        }
+        [data-chrome="catan"] .catan-dock-owned-dev>.catan-dev-list { display: grid !important; }
+        [data-chrome="catan"] .catan-dock-owned-dev>.catan-mobile-dev { display: none; }
+    }
+    [data-chrome="catan"] .catan-bottom-dock>section>div:first-child { font-size: calc(8px + var(--catan-hud-grow)) !important; line-height: calc(12px + var(--catan-hud-grow) * 1.5); }
+    [data-chrome="catan"] .catan-resource-chip,
+    [data-chrome="catan"] .catan-action-card,
+    [data-chrome="catan"] .catan-owned-dev-card { grid-template-rows: var(--catan-dock-face-height) calc(18px + var(--catan-hud-grow)); }
+    [data-chrome="catan"] .catan-resource-count,
+    [data-chrome="catan"] .catan-action-meta,
+    [data-chrome="catan"] .catan-owned-dev-count { font-size: calc(11px + var(--catan-hud-grow) * 1.25) !important; line-height: calc(18px + var(--catan-hud-grow)); }
+    [data-chrome="catan"] .catan-action-face>svg { width: calc(30px + var(--catan-hud-grow) * 3.5); height: calc(30px + var(--catan-hud-grow) * 3.5); }
+
+    [data-chrome="catan"] .catan-bank-slot .catan-bank-card,
+    [data-chrome="catan"] .catan-dock-bank .catan-bank-card { --catan-bank-face-width: inherit; }
+    [data-chrome="catan"] .catan-bank-card>div:first-child { font-size: calc(8px + var(--catan-hud-grow)) !important; }
+    [data-chrome="catan"] .catan-bank-card>div:last-child>div>span { font-size: calc(9px + var(--catan-hud-grow)) !important; height: calc(14px + var(--catan-hud-grow)) !important; }
+    [data-chrome="catan"] .catan-dock-turn { width: calc(var(--catan-turn-width) * 2 + 8px); }
+    [data-chrome="catan"] .catan-dock-turn .catan-turn-controls { width: calc(var(--catan-turn-width) * 2 + 8px) !important; height: var(--catan-turn-height) !important; }
+    [data-chrome="catan"] .catan-dock-turn .catan-dice-button,
+    [data-chrome="catan"] .catan-dock-turn .catan-end-turn { width: var(--catan-turn-width); flex: 0 0 var(--catan-turn-width); height: var(--catan-turn-height); }
+    [data-chrome="catan"] .catan-dice-button svg { width: calc(24px + var(--catan-hud-grow) * 3); height: calc(24px + var(--catan-hud-grow) * 3); }
+    [data-chrome="catan"] .catan-end-turn { font-size: calc(9px + var(--catan-hud-grow) * 0.75) !important; }
+
+    @media (orientation: portrait) {
+        [data-chrome="catan"] .catan-intel-slot .catan-player-list:is([data-player-count="2"], [data-player-count="3"]) .catan-player-slot { max-width: calc(260px + var(--catan-hud-grow) * 25); }
+        [data-chrome="catan"] .catan-dock-bank { width: calc(210px + var(--catan-hud-grow) * 12); }
+        [data-chrome="catan"] .catan-map-layer { bottom: calc(72px + var(--catan-hud-grow) * 4) !important; }
+    }
+
+    @media (orientation: landscape) {
+        [data-chrome="catan"].catan-shell { --catan-bank-base-face: 30px; }
+        [data-chrome="catan"] .catan-canvas {
+            --catan-wide-rail-base: clamp(240px, 20vw, 288px);
+            grid-template-columns: clamp(var(--catan-wide-rail-base), calc(var(--catan-wide-rail-base) + min(100dvh - 900px, 100dvw - 900px) * 0.5), clamp(288px, 22vw, 360px)) minmax(0, 1fr);
+        }
+        @media (width < 1280px) {
+            [data-chrome="catan"].catan-shell { --catan-dock-base-face: 46px; --catan-bank-base-face: 23px; }
+            [data-chrome="catan"] .catan-canvas { --catan-wide-rail-base: var(--catan-sl-rail); }
+        }
+        [data-chrome="catan"] .catan-intel-slot .catan-player-list { gap: 4px !important; }
+        [data-chrome="catan"] .catan-map-layer { right: calc(var(--catan-turn-width) + 12px) !important; }
+        [data-chrome="catan"] .catan-dock-turn { width: var(--catan-turn-width); }
+        [data-chrome="catan"] .catan-dock-turn .catan-turn-controls { width: var(--catan-turn-width) !important; height: calc(var(--catan-turn-height) * 2 + 2px) !important; }
+        [data-chrome="catan"] .catan-dock-turn .catan-dice-button,
+        [data-chrome="catan"] .catan-dock-turn .catan-end-turn { flex-basis: var(--catan-turn-height); }
     }
 }
 
@@ -610,6 +3762,7 @@
         transition: none !important;
     }
 }
+
 /* Compact navigation measures space left after action buttons, not viewport width. */
 .gl-nav-identity {
     container: game-nav-identity / inline-size;

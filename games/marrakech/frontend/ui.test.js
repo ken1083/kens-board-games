@@ -225,7 +225,9 @@ test('Marrakech keeps the action slot transparent and scrolls the board and dock
     const css = readFileSync(new URL('../../../platform/web/src/components/game/chromeTheme.css', import.meta.url), 'utf8');
 
     expect(css).toMatch(/\[data-chrome="marrakech"\] \.gl-action-slot\s*\{\s*background: transparent !important;/s);
-    expect(css).not.toContain('grid-template-rows: auto minmax(0, 1fr) auto');
+    expect(css).not.toMatch(
+        /\[data-chrome="marrakech"\][^{}]*\{[^{}]*grid-template-rows:\s*auto\s+minmax\(0, 1fr\)\s+auto;/s,
+    );
     expect(css).not.toMatch(/\[data-chrome="marrakech"\]\[data-layout="board-first"\] \.gl-board-slot\s*\{[^}]*overflow: auto;/s);
 });
 

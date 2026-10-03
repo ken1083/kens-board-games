@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Check, Copy, XCircle, Home, MessageSquare, MoreVertical, RotateCcw, Users } from 'lucide-react';
+import { Check, Copy, XCircle, Home, Keyboard, MessageSquare, MoreVertical, RotateCcw, Users } from 'lucide-react';
 import { useDialog } from '@core/contexts/DialogContext';
 import ThemeToggle from '../ThemeToggle';
 import { copyText } from '../../lib/copyText';
@@ -37,7 +37,15 @@ function RoomCodeButton({ roomId }) {
     );
 }
 
-export function GameTopNav({ gameDef, roomId, isHost, onEndGame, onRestartGame, onBackToLobby, onToggleIntel, gameModeLabel, boardFirst, onOpenHub, actionsBeforeHub }) {
+// Pixel fallback for browsers without CSS anchor positioning.
+function positionMore(event) {
+    const menu = document.getElementById('game-more-menu');
+    const rect = event.currentTarget.getBoundingClientRect();
+    menu.style.setProperty('--more-top', `${rect.bottom + 8}px`);
+    menu.style.setProperty('--more-right', `${window.innerWidth - rect.right}px`);
+}
+
+export function GameTopNav({ gameDef, roomId, isHost, onEndGame, onRestartGame, onBackToLobby, onToggleIntel, gameModeLabel, boardFirst, onOpenHub, actionsBeforeHub, desktopActions, onOpenKeyBindings }) {
     const { confirm } = useDialog();
     const mobileVisibility = boardFirst ? 'xl:hidden' : 'lg:hidden';
     const desktopVisibility = boardFirst ? 'hidden xl:flex' : 'hidden lg:flex';
@@ -93,6 +101,7 @@ export function GameTopNav({ gameDef, roomId, isHost, onEndGame, onRestartGame, 
                             )}
                             <button
                                 type="button"
+                                onClick={positionMore}
                                 popoverTarget="game-more-menu"
                                 aria-controls="game-more-menu"
                                 aria-haspopup="menu"
@@ -101,18 +110,6 @@ export function GameTopNav({ gameDef, roomId, isHost, onEndGame, onRestartGame, 
                             >
                                 <MoreVertical size={18} />
                             </button>
-                            <div id="game-more-menu" popover="auto" aria-label="更多操作" className="fixed inset-auto right-4 top-[4.5rem] z-[100] m-0 w-[10rem] max-w-[calc(100vw-2rem)] rounded-xl bg-white p-1 shadow-lg border border-neutral-200">
-                                {gameModeLabel && <div className="flex items-center gap-2 px-3 py-2 text-left text-xs text-neutral-600"><span className="w-8 shrink-0">模式</span><span className="min-w-0 font-bold break-words">{gameModeLabel}</span></div>}
-                                {roomId && <RoomCodeButton roomId={roomId} />}
-                                {(gameModeLabel || roomId) && <hr className="my-1 border-neutral-200" />}
-                                {isHost && (
-                                    <>
-                                        <button type="button" popoverTarget="game-more-menu" popoverTargetAction="hide" onClick={handleRestartGame} className="min-h-11 min-w-11 w-full grid grid-cols-[1rem_1fr] items-center gap-2 px-3 py-2 text-left text-sm text-emerald-600 hover:bg-emerald-50 rounded-lg"><RotateCcw size={16} /><span className="justify-self-center text-center">重开一局</span></button>
-                                        <button type="button" popoverTarget="game-more-menu" popoverTargetAction="hide" onClick={handleEndGame} className="min-h-11 min-w-11 w-full grid grid-cols-[1rem_1fr] items-center gap-2 px-3 py-2 text-left text-sm text-red-500 hover:bg-red-50 rounded-lg"><XCircle size={16} /><span className="justify-self-center text-center">终止游戏</span></button>
-                                    </>
-                                )}
-                                <button type="button" popoverTarget="game-more-menu" popoverTargetAction="hide" onClick={handleHome} className="min-h-11 min-w-11 w-full grid grid-cols-[1rem_1fr] items-center gap-2 px-3 py-2 text-left text-sm text-[#8d7c67] hover:bg-[#f4ebd8] rounded-lg"><Home size={16} /><span className="justify-self-center text-center">回到大厅</span></button>
-                            </div>
                         </>
                     ) : (
                         <>
@@ -153,21 +150,24 @@ export function GameTopNav({ gameDef, roomId, isHost, onEndGame, onRestartGame, 
                     </div>
                 </div>
                 <div className="flex items-center gap-3">
+                    {desktopActions}
                     {gameDef?.supportsTheme && <ThemeToggle className="p-2.5 rounded-xl" />}
-                    {isHost && (
-                        <>
-                            <button onClick={handleRestartGame} className="flex items-center gap-1.5 px-4 py-2.5 bg-emerald-50 hover:bg-emerald-100 text-emerald-600 rounded-xl font-bold text-sm transition-all border border-emerald-200 shadow-sm hover:shadow-md hover:-translate-y-0.5">
-                                <RotateCcw size={16} /> 重开一局
-                            </button>
-                            <button onClick={handleEndGame} className="flex items-center gap-1.5 px-4 py-2.5 bg-red-50 hover:bg-red-100 text-red-600 rounded-xl font-bold text-sm transition-all border border-red-200 shadow-sm hover:shadow-md hover:-translate-y-0.5">
-                                <XCircle size={16} /> 终止游戏
-                            </button>
-                        </>
-                    )}
-                    <button onClick={handleHome} className="p-2.5 text-[#8d7c67] hover:text-[#5D4037] transition-all bg-[#f4ebd8] hover:bg-[#eadecc] rounded-xl border border-[#e3d7c1] shadow-sm hover:shadow-md hover:-translate-y-0.5" title="返回大厅">
-                        <Home size={20} />
+                    <button type="button" onClick={positionMore} popoverTarget="game-more-menu" aria-controls="game-more-menu" aria-haspopup="menu"
+                        aria-label="更多操作" className="min-h-11 min-w-11 p-2 text-neutral-600 bg-neutral-100 hover:bg-neutral-200 rounded-xl flex items-center justify-center">
+                        <MoreVertical size={18} />
                     </button>
                 </div>
+            </div>
+            <div id="game-more-menu" popover="auto" aria-label="更多操作" className="game-more-menu fixed z-[100] m-0 w-[10rem] max-w-[calc(100vw-2rem)] overflow-y-auto rounded-xl bg-white p-1 shadow-lg border border-neutral-200">
+                    {gameModeLabel && <div className="flex items-center gap-2 px-3 py-2 text-left text-xs text-neutral-600"><span className="w-8 shrink-0">模式</span><span className="min-w-0 font-bold break-words">{gameModeLabel}</span></div>}
+                    {roomId && <RoomCodeButton roomId={roomId} />}
+                    {(gameModeLabel || roomId) && <hr className="my-1 border-neutral-200" />}
+                    {onOpenKeyBindings && <button type="button" popoverTarget="game-more-menu" popoverTargetAction="hide" onClick={onOpenKeyBindings} className="min-h-11 min-w-11 w-full grid grid-cols-[1rem_1fr] items-center gap-2 px-3 py-2 text-left text-sm text-neutral-700 hover:bg-neutral-100 rounded-lg"><Keyboard size={16} /><span className="justify-self-center text-center">快捷键</span></button>}
+                    {isHost && <>
+                        <button type="button" popoverTarget="game-more-menu" popoverTargetAction="hide" onClick={handleRestartGame} className="min-h-11 min-w-11 w-full grid grid-cols-[1rem_1fr] items-center gap-2 px-3 py-2 text-left text-sm text-emerald-600 hover:bg-emerald-50 rounded-lg"><RotateCcw size={16} /><span className="justify-self-center text-center">重开一局</span></button>
+                        <button type="button" popoverTarget="game-more-menu" popoverTargetAction="hide" onClick={handleEndGame} className="min-h-11 min-w-11 w-full grid grid-cols-[1rem_1fr] items-center gap-2 px-3 py-2 text-left text-sm text-red-500 hover:bg-red-50 rounded-lg"><XCircle size={16} /><span className="justify-self-center text-center">终止游戏</span></button>
+                    </>}
+                    <button type="button" popoverTarget="game-more-menu" popoverTargetAction="hide" onClick={handleHome} className="min-h-11 min-w-11 w-full grid grid-cols-[1rem_1fr] items-center gap-2 px-3 py-2 text-left text-sm text-[#8d7c67] hover:bg-[#f4ebd8] rounded-lg"><Home size={16} /><span className="justify-self-center text-center">回到大厅</span></button>
             </div>
         </>
     );
