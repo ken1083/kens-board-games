@@ -341,11 +341,11 @@ test('letter cells scale their font from the board size at every viewport', () =
     expect(labelTree.props.className).toContain('th-label');
     expect(labelTree.props.className).not.toContain('sm:text-base');
     expect(css).toMatch(/\[data-chrome="treasure-hunt"\] \.th-cell \{[^}]*container-type: inline-size;/);
-    expect(css).toContain('[data-chrome="treasure-hunt"] .th-cell > span');
+    expect(css).toMatch(/\[data-chrome="treasure-hunt"\]\s+\.th-cell\s*>\s*span\s*\{/);
     expect(css).toContain('font-size: clamp(0.625rem, 75cqw, 1.5rem);');
     expect(css).toContain('@media (max-height: 600px) {');
     expect(css).toContain('font-size: clamp(0.1875rem, 75cqw, 1.25rem);');
-    expect(css).toContain('[data-chrome="treasure-hunt"] .th-label > span');
+    expect(css).toMatch(/\[data-chrome="treasure-hunt"\]\s+\.th-label\s*>\s*span\s*\{/);
     expect(css).toContain('font-size: clamp(0.1875rem, 75cqw, 1rem);');
     expect(css).toContain('width: min(100%, calc(100dvh - 10.5rem));');
     expect(css).toContain('width: min(100%, calc(100dvh - 7rem));');

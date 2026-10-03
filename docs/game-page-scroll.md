@@ -1,11 +1,17 @@
 # Whole-game page scrolling — 2026-09-12
 
+[Documentation index](README.md) · [Current UI/UX requirements](ui-ux.md)
+
+Status: implemented. Verification numbers below describe the dated rollout,
+not a new cross-game browser check on every subsequent documentation edit.
+
 All seven registered games use document scrolling for the main page. Navigation,
 board and action dock move together; no new navigation visibility breakpoint.
 Pages fill at least the viewport, then grow with content. This applies in portrait
 and landscape. Themes, game rules and socket behavior are unchanged.
 
-Implementation:
+## Implementation
+
 - GameLayout: min-height viewport, no fixed-height main column/stage scroller.
 - GameHub: bounded viewport-height chat/rules rail, in normal document flow.
 - Battle Line: battlefield no longer owns vertical scrolling. Sidebar stretches
@@ -18,17 +24,18 @@ Implementation:
   action grid do not collapse. Map drag/pinch/wheel zoom remains independent.
 - High Society: remove duplicated 100%-minimum-height board/action roots.
 
-Verification:
-- All seven existing view scenarios checked at844x390 and1920x1080.
-- All seven also checked at390x844: pages that fit do not scroll; overflowing
+## Verification at rollout
+
+- All seven games' sampled view scenarios checked at 844×390 and 1920×1080.
+- All seven also checked at 390×844: pages that fit do not scroll; overflowing
   content moves the navigation with the document.
 - Main page scrolling moves nav above viewport; local Battle Line hand/discard
   scrolling remains separate. Catan map wheel still zooms instead of scrolling
   the page; scrolling outside the map moves the entire page.
-- At1920x1080, sampled Marrakech, Treasure Hunt, For Sale, No Thanks, Catan and
+- At 1920×1080, sampled Marrakech, Treasure Hunt, For Sale, No Thanks, Catan and
   Battle Line fit without document vertical scrolling. High Society opening
-  naturally exceeds the viewport (~1131px); this is content, not double100% height.
-- Latest full suite1214 tests passed, frontend lint passed.
+  naturally exceeds the viewport (~1131px); this is content, not double 100% height.
+- At that rollout, the full suite passed 1214 tests; frontend lint passed.
 - Browser automation is not iPhone Safari hardware verification. User should
   recheck toolbar-expanded and toolbar-collapsed states on their phone.
 

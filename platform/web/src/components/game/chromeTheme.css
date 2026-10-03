@@ -217,7 +217,7 @@
     container-type: inline-size;
 }
 
-[data-chrome="treasure-hunt"] .th-cell > span {
+[data-chrome="treasure-hunt"] .th-cell>span {
     font-size: clamp(0.625rem, 75cqw, 1.5rem);
 }
 
@@ -270,11 +270,11 @@
 }
 
 @media (max-height: 600px) {
-    [data-chrome="treasure-hunt"] .th-cell > span {
+    [data-chrome="treasure-hunt"] .th-cell>span {
         font-size: clamp(0.1875rem, 75cqw, 1.25rem);
     }
 
-    [data-chrome="treasure-hunt"] .th-label > span {
+    [data-chrome="treasure-hunt"] .th-label>span {
         font-size: clamp(0.1875rem, 75cqw, 1rem);
         line-height: 1;
     }

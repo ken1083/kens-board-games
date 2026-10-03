@@ -8,7 +8,7 @@
     "author": "Ken",
     "gamePlay": {
         "maxPlayers": 4,
-        "minPlayers": 1,
+        "minPlayers": 2,
         "isTeamBased": false,
         "gameModes": [
             "CLASSIC"

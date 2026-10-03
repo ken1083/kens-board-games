@@ -1,20 +1,27 @@
 # Dev Scenarios
 
+[Documentation index](docs/README.md) · [Game development](docs/game-development.md) · [UI/UX](docs/ui-ux.md)
+
 A **dev-only** system for inspecting any game's UI in a specific, reproducible
 situation — without finding players and grinding to that state. Built for a
 **browser agent** (deterministic, URL-addressable, no-flake) and equally usable
 by a human from the lobby.
 
-> Everything here is gated by `import.meta.env.DEV` (client) / `NODE_ENV !== 'production'`
-> (server) and tree-shaken from production builds.
+> Client dev routes use `import.meta.env.DEV` and are excluded from production
+> builds. Server seeding/teardown handlers reject production use at runtime;
+> live bots also need the explicitly enabled development-session endpoint.
 
 One scenario definition can feed **up to three modes**:
 
-| Mode | Server? | What it's for |
+| Mode | Live game server? | What it's for |
 |---|---|---|
 | **view** | No | Static layout / typography / spacing of one frozen state |
 | **animate** | No | Play a deterministic state sequence → animations (dice, FlyingCards, card deals) |
 | **live** | **Yes** | Real engine + scripted bots actually executing — backend run-through |
+
+All modes still require the app's `/api/session` bootstrap on a fresh page load.
+Run `npm run dev` from the repository root to supply both frontend and backend.
+“No” means no live game room/socket action processing, not an offline application.
 
 Known issue (2026-10-01, diagnosed, not fixed): changing **Perspective seat**
 inside a frozen preview can return to `/dev`. Reproduced with Catan
@@ -181,8 +188,10 @@ English names and includes every registered game, even before that game has a sc
 Game headings show both names and use a native disclosure toggle to collapse each group.
 
 Because `view`/`animate` replay through the **same engine the server runs** (seeded),
-scenarios are valid by construction and can't silently drift; an anti-drift test
-(`platform/web/src/lib/dev/devScenarios.drift.test.mjs`) replays every scenario in CI.
+replay actions are checked against the engine. The anti-drift test
+(`platform/web/src/lib/dev/devScenarios.drift.test.mjs`) covers explicitly registered
+scenario modules in CI. Literal state factories do not prove legal reachability,
+and newly discovered files must be added to the test before they are covered.
 
 ---
 
@@ -221,7 +230,7 @@ export const scenarios = [
 - `seats.length` = N players. Every other field references a player **by seat index**.
 - `seed.replay.actions[].seat` and `bots` keys are seat **indices** — never raw player ids.
   The platform maps index → real id per mode (view/animate: viewer id + `dev-seat-N`; live:
-  host id + bot socket ids).
+  host id + bot player ids).
 - A scenario has **either** `replay` **or** `state` (the registry validates this).
 - `state` is a factory receiving `{ ids, seats }` (real ids, index-aligned) — use `ids[0]`,
   `ids[1]`, … wherever a player id appears, so literal states never hard-code placeholders.
@@ -270,13 +279,13 @@ at `TURN_START` to watch the real engine's production animation; or append a tra
 
 ---
 
-## Seedable RNG (battle-line + catan + marrakech)
+## Seedable RNG
 
-`view`/`animate` need reproducible decks/dice, so those engines accept an optional final
+`view`/`animate` need reproducible decks/dice. Engines using this seam accept an optional final
 argument `{ rng = Math.random }` on `initializeGame` / `processAction` and route every
 shuffle/dice/draw through it (`shared/rng.js#createRng(seed)` is a mulberry32 PRNG).
 
-> **Invariant:** any *new* randomness added to the battle-line, catan, or marrakech engine MUST route
+> **Invariant:** any *new* randomness added to an engine with seeded scenarios MUST route
 > through the injected `rng` (default `Math.random`) or it breaks dev-scenario determinism.
 > The default (no-rng) path is unchanged, so the server and existing tests are unaffected.
 
@@ -321,8 +330,8 @@ Local screenshots, mockups and verification copies stay in `.browser-check/`; Gi
 
 ## Browser verification workflow
 
-1. Run `npm run dev` from the repository root. This enables both frontend-only modes and
-   the development-session server needed by **live**.
+1. Reuse an existing `npm run dev` server, or run it from the repository root.
+   This supplies `/api/session` for all modes and development sessions for **live**.
 2. Open `/dev`, select the affected game and scenario, then use the relevant mode:
    **view** for the final layout, **animate** or `window.__dev` for transitions, and **live**
    for real socket and bot behavior.
