@@ -112,7 +112,7 @@ export const ACTIONS = {
     MOVE_ROBBER: 'MOVE_ROBBER',
     STEAL_FROM: 'STEAL_FROM',
     BUILD_SETTLEMENT: 'BUILD_SETTLEMENT',
-    BUILD_ROAD: 'BUILD_ROAD',
+    BUILD_ROAD: 'BUILD_ROAD',              // 免费放置发送 payload.free=true；过期请求不能转为付费建造
     BUILD_CITY: 'BUILD_CITY',
     BUY_DEV_CARD: 'BUY_DEV_CARD',
     PLAY_DEV_CARD: 'PLAY_DEV_CARD',

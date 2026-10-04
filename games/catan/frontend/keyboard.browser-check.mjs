@@ -44,12 +44,12 @@ async function cycle(scope) {
             assert.equal(await page.evaluate(() => document.activeElement.dataset.keyboardOrder), id);
         }
     });
-    await check(scope, 'background inert; title Enter/Space and R/E do nothing', async () => {
+    await check(scope, 'background inert; title Enter/Space and game shortcuts do nothing', async () => {
         await modal.locator('[data-dialog-title]').focus();
         await page.evaluate(() => document.querySelector('[data-action="trade"]').focus());
         assert.ok(await modal.evaluate(d => d.contains(document.activeElement)));
         const before = await actions();
-        for (const key of ['Enter', 'Space', 'r', 'e']) await page.keyboard.press(key);
+        for (const key of ['Enter', 'Space', 'r', 'e', '1', '2', '3', 'd', 't']) await page.keyboard.press(key);
         assert.deepEqual(await actions(), before);
         assert.deepEqual(await page.evaluate(() => window.boardActions), []);
     });
@@ -593,28 +593,28 @@ try {
     for(const [who,id] of [['self',ids[0]],['other',ids[1]]]) {
         await boardState({pendingGoldChoices:{[id]:2}});
         if(who==='self') await page.keyboard.press('Escape');
-        for(const key of ['r','e']) await check('gold '+who,key+' cannot bypass pending gold',async()=>{
+        for(const key of ['r','e','1','2','3','d','t']) await check('gold '+who,key+' cannot bypass pending gold',async()=>{
             await page.keyboard.press(key); assert.deepEqual(await page.evaluate(()=>window.boardActions),[]);
         });
         if(who==='other') assert.ok(await page.locator('.catan-end-turn').isDisabled());
     }
     for (const phase of ['MAIN_PHASE', 'TURN_START']) {
     await boardState({ phase });
-    await check('input guards ' + phase,'input/textarea/select/editable descendant ignore R/E',async()=>{
+    await check('input guards ' + phase,'input/textarea/select/editable descendant ignore game shortcuts',async()=>{
         for(const html of ['<input>','<textarea></textarea>','<select><option>r</option></select>','<div contenteditable="true"><span tabindex="0">text</span></div>']) {
             await page.evaluate(html=>{
                 const h=document.createElement('div'); h.id='keyboard-input'; h.innerHTML=html; document.body.append(h);
                 h.querySelector('input,textarea,select,span').focus();
             },html);
-            for(const key of ['r','e']) await page.keyboard.press(key);
+            for(const key of ['r','e','1','2','3','d','t']) await page.keyboard.press(key);
             assert.deepEqual(await page.evaluate(()=>window.boardActions),[]);
             await page.evaluate(()=>document.getElementById('keyboard-input').remove());
         }
     });
-    await check('input guards ' + phase,'modifiers/repeat/IME/229/handled events ignore R/E',async()=>{
+    await check('input guards ' + phase,'modifiers/repeat/IME/229/handled events ignore game shortcuts',async()=>{
         await page.evaluate(()=>{
             document.activeElement.blur();
-            for(const key of ['r','e']) for(const flags of [{ctrlKey:true},{altKey:true},{metaKey:true},{repeat:true},{isComposing:true},{keyCode:229}])
+            for(const key of ['r','e','1','2','3','d','t']) for(const flags of [{ctrlKey:true},{altKey:true},{metaKey:true},{repeat:true},{isComposing:true},{keyCode:229}])
                 document.dispatchEvent(new KeyboardEvent('keydown',{key,bubbles:true,...flags}));
             const e=new KeyboardEvent('keydown',{key:'e',bubbles:true,cancelable:true}); e.preventDefault(); document.dispatchEvent(e);
         }); assert.deepEqual(await page.evaluate(()=>window.boardActions),[]);
@@ -628,7 +628,8 @@ try {
             const menu=page.locator('#game-more-menu'); await menu.waitFor({state:'visible'});
             for(const name of ['快捷键','回到大厅']) assert.equal(await menu.getByRole('button',{name,exact:true}).count(),1);
             for(const name of ['重开一局','终止游戏']) assert.equal(await menu.getByRole('button',{name,exact:true}).count(),0,'view scenario is not the host');
-            await page.keyboard.press('e'); assert.deepEqual(await page.evaluate(()=>window.boardActions),[]);
+            for (const key of ['r', 'e', '1', '2', '3', 'd', 't']) await page.keyboard.press(key);
+            assert.deepEqual(await page.evaluate(()=>window.boardActions),[]);
             await activate(menu.getByRole('button',{name:'快捷键',exact:true}));
             await page.locator('.catan-keybindings-modal').waitFor();
             await page.screenshot({path:join(tmpdir(),'catan-more-help-'+width+'.png')});

@@ -991,6 +991,40 @@ describe('Phase 7 · KNIGHT', () => {
 });
 
 describe('Phase 7 · ROAD_BUILDING', () => {
+    it('rejects a late free-road placement after both free roads are built without charging resources', () => {
+        const s = mainPhaseState();
+        s.players[0].resources.WOOD = 3;
+        s.players[0].resources.BRICK = 3;
+        s.settlements.push({ q: 0, r: 0, vertex: 0, color: 'red' });
+        s.players[0].devCards = [{ type: DEV_CARDS.ROAD_BUILDING, boughtThisTurn: false }];
+        expect(engine.processAction(s, 'p0', {
+            type: ACTIONS.PLAY_DEV_CARD, payload: { cardType: DEV_CARDS.ROAD_BUILDING },
+        }).success).toBe(true);
+        const resources = { ...s.players[0].resources };
+        const bank = { ...s.bank };
+        for (const edge of [0, 5]) {
+            expect(engine.processAction(s, 'p0', {
+                type: ACTIONS.BUILD_ROAD, payload: { q: 0, r: 0, edge, free: true },
+            }).success).toBe(true);
+        }
+        expect(s.players[0].resources).toEqual(resources);
+        expect(s.bank).toEqual(bank);
+        expect(s.players[0].devCards).toEqual([]);
+        expect(s.players[0].playedDevCards).toContain(DEV_CARDS.ROAD_BUILDING);
+        expect(s.phase).toBe(PHASES.MAIN_PHASE);
+        const before = structuredClone(s);
+        expect(engine.processAction(s, 'p0', {
+            type: ACTIONS.BUILD_ROAD, payload: { q: 0, r: 0, edge: 1, free: true },
+        }).error).toBe(ERRORS.WRONG_PHASE);
+        expect(s).toEqual(before);
+        // An explicitly chosen normal road still has its normal cost.
+        expect(engine.processAction(s, 'p0', {
+            type: ACTIONS.BUILD_ROAD, payload: { q: 0, r: 0, edge: 1 },
+        }).success).toBe(true);
+        expect(s.players[0].resources.WOOD).toBe(resources.WOOD - 1);
+        expect(s.players[0].resources.BRICK).toBe(resources.BRICK - 1);
+    });
+
     it('enters ROAD_BUILDING with roadsLeft=2', () => {
         const s = mainPhaseState();
         s.players[0].devCards = [{ type: DEV_CARDS.ROAD_BUILDING, boughtThisTurn: false }];

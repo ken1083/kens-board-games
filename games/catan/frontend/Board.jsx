@@ -460,9 +460,11 @@ export default function Board({ gameDef, initialRoomData, initialGameState, onBa
         if (effectiveBuildMode === 'road-setup') {
             sendAction(ACTIONS.PLACE_ROAD, { q, r, edge });
         } else {
-            // BUILD_ROAD covers both main-phase paid roads and ROAD_BUILDING free roads
-            // — engine reads `phase === ROAD_BUILDING` to skip the cost.
-            sendAction(ACTIONS.BUILD_ROAD, { q, r, edge });
+            // Preserve free-placement intent across delayed clicks / phase changes.
+            // The server still decides whether a free road is legal.
+            const payload = { q, r, edge };
+            if (effectiveBuildMode === 'road-free') payload.free = true;
+            sendAction(ACTIONS.BUILD_ROAD, payload);
             // Only clear manual buildMode; 'road-free' clears when engine exits ROAD_BUILDING.
             if (effectiveBuildMode === 'road') setBuildMode(null);
         }
@@ -470,6 +472,7 @@ export default function Board({ gameDef, initialRoomData, initialGameState, onBa
 
     const handlePlayDevCard = (card, index) => {
         if (goldPending) return;
+        if (card.type === DEV_CARDS.ROAD_BUILDING) setBuildMode(null);
         if (card.type === DEV_CARDS.YEAR_OF_PLENTY || card.type === DEV_CARDS.MONOPOLY) {
             setErrorMsg('');
             setResourceError(null);
