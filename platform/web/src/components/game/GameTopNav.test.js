@@ -1,6 +1,13 @@
-import { expect, test, vi } from 'vitest';
+import { beforeEach, expect, test, vi } from 'vitest';
 
-const harness = vi.hoisted(() => ({ confirm: vi.fn(async () => true) }));
+const harness = vi.hoisted(() => ({ confirm: vi.fn(async () => true), mode: null }));
+
+vi.mock('react', async importOriginal => ({
+    ...await importOriginal(),
+    useContext: () => ({ mode: harness.mode }),
+}));
+
+beforeEach(() => { harness.mode = null; });
 
 vi.mock('@core/contexts/DialogContext', () => ({
     useDialog: () => ({ confirm: harness.confirm }),
@@ -19,6 +26,7 @@ vi.mock('lucide-react', () => ({
 }));
 
 import { GameTopNav } from './GameTopNav.jsx';
+import { getEnabledGames } from '@shared/game-registry';
 
 test('Catan desktop and phone share one More containing help and confirmed host/lobby actions', async () => {
     const callbacks = { onRestartGame: vi.fn(), onEndGame: vi.fn(), onBackToLobby: vi.fn(), onOpenKeyBindings: vi.fn() };
@@ -39,12 +47,35 @@ test('Catan desktop and phone share one More containing help and confirmed host/
     expect(callbacks.onBackToLobby).toHaveBeenCalledOnce();
 });
 
-test('More always offers room copying and only renders a supplied meaningful mode', () => {
-    for (const mode of [undefined, 'TACTICS']) {
-        const tree = GameTopNav({ boardFirst: true, roomId: 'ABCD', gameModeLabel: mode });
-        const menu = findAll(tree, node => node.props?.id === 'game-more-menu')[0];
-        expect(findAll(menu, node => node.type?.name === 'RoomCodeButton')[0].props.roomId).toBe('ABCD');
-        expect(findAll(menu, node => node.type === 'span' && node.props.children === '模式')).toHaveLength(mode ? 1 : 0);
+test('all registered games put room copying in More on both nav layouts, with no inline metadata', () => {
+    for (const gameDef of getEnabledGames()) {
+        for (const boardFirst of [false, true]) {
+            const tree = GameTopNav({ gameDef, boardFirst, roomId: 'ABCD', isHost: true });
+            const menu = findAll(tree, node => node.props?.id === 'game-more-menu')[0];
+            expect(findAll(menu, node => node.type?.name === 'RoomCodeButton')[0].props.roomId).toBe('ABCD');
+            for (const nav of tree.props.children.slice(0, 2)) {
+                expect(findAll(nav, node => node.props?.['aria-label'] === '更多操作')).toHaveLength(1);
+                expect(findAll(nav, node => node.props?.className?.includes('gl-nav-meta'))).toHaveLength(0);
+                expect(findAll(nav, node => ['重开一局', '终止游戏'].includes(node.props?.title))).toHaveLength(0);
+            }
+        }
+    }
+});
+
+test('mode visibility follows registered mode count and the platform session, never a game label override', () => {
+    for (const gameDef of getEnabledGames()) {
+        const modes = gameDef.gamePlay.gameModes;
+        for (const mode of modes) {
+            harness.mode = mode;
+            const tree = GameTopNav({ gameDef, roomId: 'ABCD', gameModeLabel: 'FAKE' });
+            const menu = findAll(tree, node => node.props?.id === 'game-more-menu')[0];
+            const labels = findAll(menu, node => node.type === 'span' && node.props.children === '模式');
+            expect(labels).toHaveLength(modes.length > 1 ? 1 : 0);
+            expect(findAll(menu, node => node.type === 'span' && node.props.children === 'FAKE')).toHaveLength(0);
+            if (modes.length > 1) {
+                expect(findAll(menu, node => node.type === 'span' && node.props.children === mode)).toHaveLength(1);
+            }
+        }
     }
 });
 
@@ -169,8 +200,7 @@ test('More actions center labels in the space after their icons', () => {
         boardFirst: true,
         onOpenHub: vi.fn(),
     });
-    const mobileNav = tree.props.children[0];
-    const menu = findAll(mobileNav, node => node.props?.id === 'game-more-menu')[0];
+    const menu = findAll(tree, node => node.props?.id === 'game-more-menu')[0];
     const options = findAll(menu, node => node.type === 'button');
 
     for (const option of options) {
@@ -181,7 +211,7 @@ test('More actions center labels in the space after their icons', () => {
     }
 });
 
-test('default mobile nav preserves its legacy compact control geometry', () => {
+test('default mobile nav also gives shared controls 44px targets and room for game names', () => {
     const tree = GameTopNav({
         gameDef: { name_ch: 'Game', name_en: 'Game', supportsTheme: true },
         roomId: 'ABCD',
@@ -196,11 +226,11 @@ test('default mobile nav preserves its legacy compact control geometry', () => {
 
     expect(targets.length).toBeGreaterThan(0);
     for (const target of targets) {
-        expect(target.props.className).not.toContain('min-h-11');
-        expect(target.props.className).not.toContain('min-w-11');
+        expect(target.props.className).toContain('min-h-11');
+        expect(target.props.className).toContain('min-w-11');
     }
-    expect(mobileNav.props.children[0].props.className).toBe('flex items-center gap-2 overflow-hidden');
-    expect(mobileNav.props.children[1].props.className).toBe('flex gap-2');
+    expect(mobileNav.props.children[0].props.className).toContain('min-w-0');
+    expect(mobileNav.props.children[1].props.className).toContain('shrink-0');
 });
 
 test('default mobile nav keeps the existing player intel action', () => {

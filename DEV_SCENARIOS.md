@@ -68,13 +68,13 @@ Remove-Item Env:CATAN_PANEL_REFLOW_ONLY
 
 This verifies mounted selection/draft, focus, scroll and control reachability across rotation, tablet/desktop changes, modeled 200% page zoom and doubled text. It writes `catan-panel-reflow-results.json` separately from the normal keyboard report. Device-specific rotation/font behavior still needs physical-device verification.
 
-Shared desktop More positioning and the redesigned Catan help can also be checked with:
+Shared More contents/positioning and the redesigned Catan help can also be checked with:
 
 ```powershell
 node platform/web/src/components/game/more-menu.browser-check.mjs
 ```
 
-This covers all seven game desktop scenarios, window resizing, Catan Hub collapse/expansion, right-edge alignment and three help viewports.
+This covers all seven games at 300×650, 568×320 and 1440×900: room copying in More, metadata absent from the nav identity, modes shown only for Battle Line (both CLASSIC and TACTICS), window resizing, Catan Hub collapse/expansion, right-edge alignment and three help viewports. Frozen scenarios use the platform-provided `DEV` room label; real rooms show their actual code.
 
 The shipped bindings and per-condition results are in [KEYBOARD_TEST_REPORT.md](games/catan/KEYBOARD_TEST_REPORT.md).
 Run the existing dev frontend/server first, then set `CATAN_DEV_URL` to its origin:

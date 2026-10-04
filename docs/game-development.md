@@ -125,6 +125,8 @@ const sendAction = (type, payload = {}) => {
 
 优先组合 `GameLayout`、`GameTopNav`、`GameHub`、共享 dialog 与主题样式。自定义 shell 仍遵守同样的导航、滚动和权限契约。不要把历史三栏或 player ring 当成每款游戏必需的结构。
 
+房间号与模式的显示由共享导航统一管理：手机与桌面都有 More，游戏不传 `gameModeLabel`。`GameMount` 通过 `GameNavigationContext` 提供房间号（房间 `id` → 初始状态 `roomId`）与会话模式（初始状态 `mode` → 房间 `settings.mode` → 注册 `defaultMode`）；仅多模式游戏显示模式行。模式在进行中的房间内固定，变更须先回房间；开发 state factory 应在初始状态中写明非默认模式。
+
 UI 具体要求见 [UI/UX 规范](ui-ux.md)。完整跨游戏快捷键仍待设计；不要复制全局 Enter 监听当作通用功能。
 
 ## 5. 场景与测试

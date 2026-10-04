@@ -1,5 +1,6 @@
 import { Suspense } from 'react';
 import OfflinePlayersBanner from './game/OfflinePlayersBanner';
+import { GameNavigationContext } from '../core/contexts/GameNavigationContext';
 
 const LoadingScreen = () => (
     <div className="min-h-screen flex items-center justify-center bg-neutral-100">
@@ -32,12 +33,20 @@ const ErrorScreen = ({ onBackToLobby }) => (
  */
 export default function GameMount({ GameComponent, gameDef, onBackToLobby, ...props }) {
     if (!GameComponent) return <ErrorScreen onBackToLobby={onBackToLobby} />;
+    // Mode is fixed while the room is playing. State factories can supply a mode
+    // without replay settings, so the actual initial state takes precedence.
+    const mode = props.initialGameState?.mode
+        ?? props.initialRoomData?.settings?.mode
+        ?? gameDef?.gamePlay?.defaultMode;
+    const roomId = props.initialRoomData?.id ?? props.initialGameState?.roomId;
     return (
-        <Suspense fallback={<LoadingScreen />}>
-            {/* Platform-level: surfaces offline seated players above any game's
-                layout. Game-agnostic — no per-game wiring. */}
-            <OfflinePlayersBanner />
-            <GameComponent gameDef={gameDef} onBackToLobby={onBackToLobby} {...props} />
-        </Suspense>
+        <GameNavigationContext value={{ mode, roomId }}>
+            <Suspense fallback={<LoadingScreen />}>
+                {/* Platform-level: surfaces offline seated players above any game's
+                    layout. Game-agnostic — no per-game wiring. */}
+                <OfflinePlayersBanner />
+                <GameComponent gameDef={gameDef} onBackToLobby={onBackToLobby} {...props} />
+            </Suspense>
+        </GameNavigationContext>
     );
 }

@@ -3762,14 +3762,3 @@
         transition: none !important;
     }
 }
-
-/* Compact navigation measures space left after action buttons, not viewport width. */
-.gl-nav-identity {
-    container: game-nav-identity / inline-size;
-}
-
-@container game-nav-identity (max-width: 320px) {
-    .gl-nav-meta {
-        display: none !important;
-    }
-}

@@ -30,7 +30,7 @@ Aliases are defined in Vite config; root `vitest.config.js` supplies test aliase
 
 `GameTopNav.actionsBeforeHub` supplies the board-first mobile slot; `desktopActions` supplies the desktop slot. Both visible entry points must share one mounted settings/help panel, avoiding duplicate IDs. `onOpenKeyBindings` supplies Catan's read-only keyboard help.
 
-Desktop More uses native popover and retains the existing permissions and confirmation flows for copy-room, mode, host restart/terminate and lobby actions. It aligns to its actual trigger; browsers without CSS anchor support use the trigger coordinates when opened. Desktop More is shared across all seven registered games; Catan also uses More on mobile, while other games retain their existing mobile controls.
+Every game uses shared More on desktop and mobile, independently of `boardFirst`. Room codes appear only in More, with copying and feedback; host restart/terminate and lobby actions retain their permissions and confirmations. `GameMount` supplies the session mode from initial state, room settings, then the registered default. The nav shows it only for games declaring multiple `gameModes`; games do not pass a mode label. More aligns to its actual trigger; browsers without CSS anchor support use the trigger coordinates when opened.
 
 `GameHub.desktopMediaQuery` must match the CSS condition for a permanently visible Hub. Catan overrides it for desktop landscape; other games retain the default. For example, a desktop-width portrait layout still needs its Hub drawer, so width alone must not close it. Shared design requirements belong to [UI/UX](../../docs/ui-ux.md), not this API reference.
 

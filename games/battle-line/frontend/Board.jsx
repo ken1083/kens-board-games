@@ -707,7 +707,6 @@ export default function BattleLineBoard({ gameDef, initialRoomData, initialGameS
                     </>
                 }
                 hideIntel={true}
-                gameModeLabel={isTacticsMode ? "TACTICS" : "CLASSIC"}
 
                 boardSlot={
                     <div className="w-full h-full flex flex-col items-center gap-6 animate-fade-in overflow-y-auto relative z-10">
