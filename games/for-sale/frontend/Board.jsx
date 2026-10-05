@@ -106,9 +106,9 @@ function playerStatus(player, gameState, submitted) {
     if (gameState.phase === PHASES.BUYING) {
         if (gameState.passedSeatIndexes?.includes(player.seatIndex)) return 'Passed';
         if (gameState.currentPlayerIndex === player.seatIndex) {
-            return player.bid > 0 ? `Bidding · Bid ${player.bid}` : 'Bidding';
+            return player.bid > 0 ? `Bidding · Bid ${formatMoney(player.bid)}` : 'Bidding';
         }
-        if (player.bid > 0) return `Bid ${player.bid}`;
+        if (player.bid > 0) return `Bid ${formatMoney(player.bid)}`;
         return 'Waiting';
     }
     if (gameState.phase === PHASES.SELLING) {
@@ -165,7 +165,7 @@ export function OfferArea({
     const remaining = isBuying ? gameState.propertyDeckRemaining : gameState.checkDeckRemaining;
     const highestBid = gameState.highestBid ?? 0;
     const highestBidder = gameState.players.find(player => player.bid === highestBid);
-    const bidAmountLabel = `${highestBid} ${highestBid === 1 ? 'bill' : 'bills'}`;
+    const bidAmountLabel = formatMoney(highestBid);
     const bidStatusLabel = highestBid === 0
         ? 'No bids yet'
         : `Highest bid ${bidAmountLabel} by ${highestBidder?.name ?? 'Unknown'}`;
@@ -260,7 +260,7 @@ export function BidStepper({ value, min, max, disabled, onChange }) {
             >
                 -
             </button>
-            <output aria-live="polite">{value}</output>
+            <output aria-live="polite">{formatMoney(value)}</output>
             <button
                 type="button"
                 aria-label="Increase bid"
@@ -281,7 +281,7 @@ function BuyingControls({ bidAmount, limits, disabled, pending, waitingFor, onCh
             <p className="fs-play-status" aria-live="polite">
                 {pending ? 'Waiting for server...' : waitingFor ? `Waiting for ${waitingFor}...` : limits.max < limits.min
                     ? 'You cannot raise this bid. Pass to take the lowest property.'
-                    : `Valid bid: ${limits.min} to ${limits.max}`}
+                    : `Valid bid: ${formatMoney(limits.min)} to ${formatMoney(limits.max)}`}
             </p>
             <div className="fs-action-content">
                 <BidStepper
@@ -700,7 +700,7 @@ export default function ForSaleBoard({
                             <div className="fs-hand-heading">
                                 <span className="fs-hand-label">Your hand</span>
                                 <div className="fs-hand-meta">
-                                    <strong className="fs-hand-value fs-hand-bills">{me.bills}</strong>
+                                    <strong className="fs-hand-value fs-hand-bills">{formatMoney(me.bills)}</strong>
                                     <span className="fs-hand-bills">{me.bills === 1 ? 'bill' : 'bills'}</span>
                                     <span className="fs-hand-separator" aria-hidden="true">·</span>
                                     <strong className="fs-hand-value fs-hand-checks">{formatMoney(checkTotal)}</strong>

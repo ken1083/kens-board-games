@@ -216,7 +216,7 @@ it('renders Bid and Pass only during Buying', () => {
     expect(html).not.toContain('Play Card');
 });
 
-it('shows Bills count and Check total in Hand meta', () => {
+it('shows remaining Bills and Check total in dollar units', () => {
     harness.gameState.players[0] = {
         ...harness.gameState.players[0],
         bills: 21,
@@ -230,7 +230,7 @@ it('shows Bills count and Check total in Hand meta', () => {
         html.indexOf('<div class="fs-hand">'),
     );
 
-    expect(handHeading).toContain('class="fs-hand-value fs-hand-bills">21</strong><span class="fs-hand-bills">bills</span>');
+    expect(handHeading).toContain('class="fs-hand-value fs-hand-bills">$21,000</strong><span class="fs-hand-bills">bills</span>');
     expect(handHeading).toContain('class="fs-hand-value fs-hand-checks">$10,000</strong><span class="fs-hand-checks">checks</span>');
     expect(handHeading).not.toContain('property');
 });
@@ -303,13 +303,13 @@ it('shows the current bid below the Buying offer and omits it during Selling', (
     harness.gameState.highestBid = 1;
     html = renderToStaticMarkup(createElement(Board, props));
     expect(html).toContain('class="fs-current-bid-label">Highest bid</span>');
-    expect(html).toContain('class="fs-current-bid-amount">1 bill</strong>');
+    expect(html).toContain('class="fs-current-bid-amount">$1,000</strong>');
     expect(html).toContain('class="fs-current-bidder">by Mira</span>');
 
     harness.gameState.players[1].bid = 5;
     harness.gameState.highestBid = 5;
     html = renderToStaticMarkup(createElement(Board, props));
-    expect(html).toContain('class="fs-current-bid-amount">5 bills</strong>');
+    expect(html).toContain('class="fs-current-bid-amount">$5,000</strong>');
 
     harness.gameState = {
         ...harness.gameState,
@@ -325,7 +325,7 @@ it('renders buying player rings with every active bid and passed precedence', ()
     harness.gameState = {
         ...harness.gameState,
         players: [
-            { id: 'p1', name: 'Alexandria Montgomery', seatIndex: 0, bid: 3, properties: [3], checks: [] },
+            { id: 'p1', name: 'Alexandria Montgomery', seatIndex: 0, bills: 21, bid: 3, properties: [3], checks: [] },
             { id: 'p2', name: 'Mira', seatIndex: 1, bid: 5, propertyCount: 2, checkCount: 1 },
             { id: 'p3', name: 'Jon', seatIndex: 2, bid: 7, propertyCount: 1, checkCount: 2 },
         ],
@@ -342,15 +342,15 @@ it('renders buying player rings with every active bid and passed precedence', ()
     expect(alexandria).toContain('aria-hidden="true">A</span>');
     expect(alexandria).toContain('class="fs-player-you">YOU</span>');
     expect(alexandria).toContain('Alexandria Montgomery');
-    expect(alexandria).toContain('>Bidding · Bid 3<');
-    expect(mira).toContain('>Bid 5<');
-    expect(jon).toContain('>Bid 7<');
+    expect(alexandria).toContain('>Bidding · Bid $3,000<');
+    expect(mira).toContain('>Bid $5,000<');
+    expect(jon).toContain('>Bid $7,000<');
 
     harness.gameState.passedSeatIndexes = [1];
     html = renderToStaticMarkup(createElement(Board, props));
     const passedMira = playerArticle(html, 'Mira');
     expect(passedMira).toContain('>Passed<');
-    expect(passedMira).not.toContain('>Bid 5<');
+    expect(passedMira).not.toContain('>Bid $5,000<');
 });
 
 it('renders selling submission badges independently from local identity', () => {
@@ -359,7 +359,7 @@ it('renders selling submission badges independently from local identity', () => 
         phase: PHASES.SELLING,
         currentPlayerIndex: null,
         players: [
-            { id: 'p1', name: 'Ken', seatIndex: 0, properties: [3], checks: [], playedProperty: 18 },
+            { id: 'p1', name: 'Ken', seatIndex: 0, bills: 21, properties: [3], checks: [], playedProperty: 18 },
             { id: 'p2', name: 'Mira', seatIndex: 1, propertyCount: 2, checkCount: 1, hasPlayedProperty: true },
             { id: 'p3', name: 'Jon', seatIndex: 2, propertyCount: 1, checkCount: 2, hasPlayedProperty: false },
         ],
@@ -387,7 +387,7 @@ it('renders the selling played strip with redaction-safe labels and stable ids',
         currentPlayerIndex: null,
         checksInPlay: [2, 8, 15],
         players: [
-            { id: 'p1', name: 'Ken', seatIndex: 0, properties: [3], checks: [], playedProperty: 18 },
+            { id: 'p1', name: 'Ken', seatIndex: 0, bills: 21, properties: [3], checks: [], playedProperty: 18 },
             { id: 'p2', name: 'Mira', seatIndex: 1, propertyCount: 2, checkCount: 1, hasPlayedProperty: true },
             { id: 'p3', name: 'Jon', seatIndex: 2, propertyCount: 1, checkCount: 2, hasPlayedProperty: false },
         ],

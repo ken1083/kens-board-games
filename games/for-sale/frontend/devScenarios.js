@@ -81,7 +81,7 @@ export const scenarios = [
                 propertiesInPlay: [3, 18, 30],
                 currentPlayerIndex: 0,
                 highestBid: 5,
-                log: ['Mira bid 5 Bills.'],
+                log: ['Mira bid $5,000.'],
                 message: 'Your turn to bid.',
             }),
         },

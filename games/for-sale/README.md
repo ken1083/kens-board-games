@@ -5,6 +5,15 @@ This backend follows the classic rules in the
 Every Bill is worth $1,000; the engine stores money in Bill units, so `3`
 means $3,000.
 
+The Hand, bid stepper, valid bid range, highest bid and player bid status display
+money as dollar amounts (3 means $3,000), alongside the Check total. Each step
+changes the bid by $1,000; actions still use integer Bill units. For example,
+a displayed $3,000 bid sends `amount: 3`. See [UI scope and verification](RESPONSIVE_UI.md).
+
+System chat uses the same dollar format for bids, refunds, bank payments and
+Checks. For example, a 3-Bill bid is announced as `Alice bid $3,000.` and a
+zero refund as `Refunded $0`. House numbers remain ranks, such as `House 18`.
+
 ## Classic mode (implemented)
 
 Shuffle the 30 Houses numbered 1-30 (one of each) and the 30 Checks valued

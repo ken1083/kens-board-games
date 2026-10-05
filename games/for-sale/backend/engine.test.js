@@ -47,7 +47,7 @@ describe('For Sale engine', () => {
         });
         expect(result).toEqual({
             success: true,
-            chatMessages: [`${active.name} bid 1 Bill.`],
+            chatMessages: [`${active.name} bid $1,000.`],
         });
     });
 
@@ -69,8 +69,8 @@ describe('For Sale engine', () => {
         const result = engine.processAction(game, finalPasser.id, { type: ACTIONS.PASS });
 
         expect(result.chatMessages).toEqual([
-            `${finalPasser.name} passed and took House ${finalPassProperty}. Refunded 0 Bills and paid 0 Bills to the bank.`,
-            `${bidder.name} won House ${winningProperty} and paid 1 Bill to the bank.`,
+            `${finalPasser.name} passed and took House ${finalPassProperty}. Refunded $0 and paid $0 to the bank.`,
+            `${bidder.name} won House ${winningProperty} and paid $1,000 to the bank.`,
             `Houses revealed: ${game.propertiesInPlay.join(', ')}.`,
         ]);
         expect(game.log.slice(logStart)).toEqual(result.chatMessages);
