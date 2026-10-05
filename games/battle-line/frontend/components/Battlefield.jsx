@@ -5,7 +5,7 @@ import { FLAG_STATUS, GAME_CONFIG } from '@games/battle-line/shared/constants';
 import { Swords, Trash } from 'lucide-react';
 import cardBack from '../assets/CardBack.svg';
 
-function FlagMiniMap({ flags, player1Id, playerId, opponentId, onJump, showOverview, discardCount }) {
+function FlagMiniMap({ flags, player1Id, playerId, opponentId, onJump, showOverview, discardCount, playerName = '我方', opponentName = '对方' }) {
     return (
         <div id="bl-flag-overview" hidden={!showOverview} className="bl-flag-minimap md:hidden w-full px-2 mb-2 z-30">
             <div className="flex items-stretch justify-between gap-1 px-2 py-2 rounded-xl bg-black/15 border border-[#7b5c3d]/40 shadow-inner">
@@ -17,7 +17,7 @@ function FlagMiniMap({ flags, player1Id, playerId, opponentId, onJump, showOverv
                         ? (flag.claimedBy === player1Id ? '#b13a3a' : '#3a5ab1')
                         : '#6b645c';
                     const environment = flag.environment === 'FOG' ? '迷雾 Fog' : flag.environment === 'MUD' ? '泥泞 Mud' : '';
-                    const label = `旗帜 ${idx + 1}，对方 ${oppCount} 张，我方 ${myCount} 张，${isUnclaimed ? '未占领' : flag.claimedBy === playerId ? '我方已占领' : '对方已占领'}${environment ? `，${environment}` : ''}`;
+                    const label = `旗帜 ${idx + 1}，${opponentName} ${oppCount} 张，${playerName} ${myCount} 张，${isUnclaimed ? '未占领' : `${flag.claimedBy === playerId ? playerName : opponentName}已占领`}${environment ? `，${environment}` : ''}`;
                     return (
                         <button
                             key={idx}
@@ -159,6 +159,7 @@ export function Battlefield({
     gameState,
     isTacticsMode,
     playerId,
+    viewerId = playerId,
     opponentId,
     onSelectForPlacement,
     onSelectForClaim,
@@ -175,7 +176,7 @@ export function Battlefield({
 }) {
     const me = gameState.players[playerId];
     const opponent = gameState.players[opponentId];
-    const isMyTurn = gameState.turn === playerId;
+    const isMyTurn = gameState.turn === viewerId && viewerId === playerId;
     const discardPile = gameState.discardPile || [];
     const player1Id = Object.keys(gameState.players)[0];
     const lanesRef = useRef(null);
@@ -216,6 +217,8 @@ export function Battlefield({
                 flags={gameState.flags}
                 player1Id={player1Id}
                 playerId={playerId}
+                playerName={viewerId === playerId ? '我方' : me.name}
+                opponentName={viewerId === playerId ? '对方' : opponent.name}
                 opponentId={opponentId}
                 onJump={handleJumpToLane}
             />
@@ -464,7 +467,7 @@ export function Battlefield({
             <div className="z-20 w-full px-4 mt-2">
                 <PlayerBadge
                     player={me}
-                    isCurrentTurn={isMyTurn}
+                    isCurrentTurn={gameState.turn === playerId}
                     isTacticsMode={isTacticsMode}
                 />
             </div>
