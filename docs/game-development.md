@@ -77,6 +77,16 @@ import { rules as myGameRules } from '../games/my-game/shared/rules.js';
 
 验证至少包括：payload 类型/边界、玩家是否参与、是否轮到此人、当前阶段、资源/卡牌所有权、重复提交、目标是否合法、游戏是否结束。失败不应留下部分状态修改。
 
+### 参赛者与观战者
+
+用 [getGameViewer](../shared/game-viewer.js) 根据当前引擎的 `gameState.players` 和稳定 `playerId` 判断身份：状态或身份尚未就绪为 `pending`；匹配到玩家为 `participant`；已加载但没有匹配为 `spectator`。支持玩家数组与 Battle Line 的玩家 ID 映射，玩家对象均使用 `id`。不要用房间成员、房主身份或私有手牌是否存在来代替参与者判断。
+
+例如房主 H 未入座，A / B / C 开始 For Sale：H 的投影仍包含 A / B / C，但没有 H。前端显示公开牌桌、玩家状态和结果，隐藏 H 的私人手牌与 Bid / Pass / Play Card；不能把缺少 H 当成 loading，也不能用 A 代替 H。`isHost` 独立判断，H 仍可重开或结束游戏并使用聊天。
+
+共享 `GAME_ACTION` 处理器在调用引擎前拒绝所有非参与者；payload 中伪造 `playerId: A` 不改变会话身份。引擎仍负责自己的回合、阶段和动作验证。当前房间规则禁止新身份在对局进行中加入；开局前已加入的观战者可以刷新与重连，中途加入的产品规则尚未调整。
+
+回归覆盖全部启用游戏的真实过滤场景渲染，以及真实 Socket 的普通观战者 / 未入座房主、开局、刷新重连、动作拒绝、聊天与房主管理。浏览器观战预览见 [DEV_SCENARIOS.md](../DEV_SCENARIOS.md)；预览与 Socket 自动化不能替代多人浏览器实测。
+
 例如索引型动作应拒绝 `{ handIndex: -1 }`、小数、越界值和不属于当前玩家的操作；合法的 `{ handIndex: 0 }` 也只有在当前阶段允许时才能执行。前端禁用按钮不能替代这些检查。
 
 ### 隐藏信息与安全

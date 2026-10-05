@@ -155,8 +155,7 @@ class RoomManager {
         }
 
         if (room.status !== 'lobby') {
-            // 游戏进行中允许后来者进入观战，但不能入座
-            // 简单处理：拒绝加入正在游戏中的房间
+            // 当前规则拒绝新身份中途加入；已有成员的重连在上方处理。
             return { error: '❌ 这个房间的游戏早就开始了，不可硬闯！', code: 'game_in_progress' };
         }
 

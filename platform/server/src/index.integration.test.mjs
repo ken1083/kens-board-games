@@ -3,6 +3,8 @@ import { io as ioc } from 'socket.io-client';
 import { SESSION_COOKIE, getSessionSecret, signSession } from './middlewares/auth.js';
 import { RoomPersistence } from './core/RoomPersistence.js';
 import logger from './utils/logger.js';
+import { GAME_REGISTRY } from '../../../shared/game-registry.js';
+import { getGameViewer } from '../../../shared/game-viewer.js';
 
 vi.mock('./resourceLimits.js', async (importOriginal) => ({
     ...await importOriginal(),
@@ -983,6 +985,66 @@ describe('C1: GAME_STARTED redacts opponent hand and deck contents', () => {
 // ═════════════════════════════════════════════════════════════════════════
 // H4 regression — engine exceptions don't kill the socket
 // ═════════════════════════════════════════════════════════════════════════
+describe('spectator lifecycle', () => {
+    it.each(GAME_REGISTRY.filter(game => game.enabled))('$id preserves spectator views through start and refresh, with host controls independent', async def => {
+        const prefix = `spectate-${def.id}`;
+        const hostId = `${prefix}-host`;
+        const host = await connect(hostId);
+        const created = await joinRoom(host, { roomId: null, playerName: 'Observer host', gameType: def.id });
+        const roomId = created.room.id;
+        const count = def.gamePlay.minPlayers;
+        await setMaxPlayers(host, count);
+        const observerId = `${prefix}-observer`;
+        const observer = await connect(observerId);
+        await joinRoom(observer, { roomId, playerName: 'Observer', gameType: def.id });
+        const players = [];
+        for (let index = 0; index < count; index++) {
+            const client = await connect(`${prefix}-p${index}`);
+            await joinRoom(client, { roomId, playerName: `Player ${index}`, gameType: def.id });
+            players.push(client);
+        }
+        await seatAll(players);
+        const started = waitFor(host, 'GAME_STARTED');
+        const observerStarted = waitFor(observer, 'GAME_STARTED');
+        expect(await emitAck(host, 'START_GAME', {})).toEqual({ success: true });
+        const room = roomManager.getRoom(def.id, roomId);
+        const startView = (await started).gameState;
+        expect(getGameViewer(startView, hostId).role).toBe('spectator');
+        expect(startView).toEqual(gameDispatcher.getStateForPlayer(def.id, room.gameState, hostId));
+        expect((await observerStarted).gameState).toEqual(gameDispatcher.getStateForPlayer(def.id, room.gameState, observerId));
+
+        const lateId = `${prefix}-late`;
+        const late = await connect(lateId);
+        const joined = await joinRoom(late, { roomId, playerName: 'Late observer', gameType: def.id });
+        expect(joined).toMatchObject({ success: false, error: expect.any(String) });
+        expect(room.players.some(player => player.playerId === lateId)).toBe(false);
+
+        const refresh = await connect(hostId);
+        const refreshed = waitFor(refresh, 'GAME_STARTED');
+        expect(await emitAck(refresh, 'REJOIN_ROOM', { roomId, gameId: def.id })).toEqual({ success: true });
+        expect((await refreshed).gameState).toEqual(gameDispatcher.getStateForPlayer(def.id, room.gameState, hostId));
+        const observerRejoined = waitFor(observer, 'GAME_STARTED');
+        expect(await emitAck(observer, 'REJOIN_ROOM', { roomId, gameId: def.id })).toEqual({ success: true });
+        expect((await observerRejoined).gameState).toEqual(gameDispatcher.getStateForPlayer(def.id, room.gameState, observerId));
+        const before = structuredClone(room.gameState);
+        const rejected = waitFor(refresh, 'GAME_ERROR');
+        refresh.emit('GAME_ACTION', { type: 'BID', payload: { amount: 1 }, playerId: `${prefix}-p0` });
+        expect(await rejected).toBe('❌ 观战者不能执行游戏操作');
+        expect(room.gameState).toEqual(before);
+
+        const chat = waitFor(players[0], 'NEW_CHAT_MESSAGE');
+        refresh.emit('CHAT_MESSAGE', 'spectator chat remains available');
+        expect((await chat).text).toBe('spectator chat remains available');
+        const restarted = waitFor(refresh, 'GAME_STARTED');
+        refresh.emit('RESTART_GAME');
+        expect(getGameViewer((await restarted).gameState, hostId).role).toBe('spectator');
+        const back = waitFor(observer, 'FORCE_BACK_TO_ROOM');
+        refresh.emit('END_GAME');
+        expect((await back).status).toBe('lobby');
+        expect(room.players.every(player => !player.seated)).toBe(true);
+    });
+});
+
 describe('H4: malformed GAME_ACTION yields GAME_ERROR without disconnect', () => {
     it('sends GAME_ERROR for a bogus action type and the socket stays connected', async () => {
         const [a, b] = await Promise.all([connect('pA'), connect('pB')]);
