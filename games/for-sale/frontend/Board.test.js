@@ -135,8 +135,8 @@ it('uses parchment board chrome and stacks the current bid metadata', () => {
     expect(propertyCardStyles).toMatch(/\.fs-current-bid-amount,\s*\.fs-current-bidder\s*\{/);
     expect(propertyCardStyles).toContain('font-size: 1rem;');
     expect(propertyCardStyles).toContain('padding: 12px 12px 2px;');
-    expect(propertyCardStyles).toContain('justify-content: space-around;');
-    expect(propertyCardStyles).toContain('justify-content: flex-start;');
+    expect(propertyCardStyles).not.toContain('justify-content: space-around;');
+    expect(propertyCardStyles).toContain('justify-content: space-evenly;');
 });
 
 it('uses the approved sage player-intel palette and heavier counts', () => {
@@ -353,7 +353,7 @@ it('renders buying player rings with every active bid and passed precedence', ()
     expect(passedMira).not.toContain('>Bid $5,000<');
 });
 
-it('renders selling submission badges independently from local identity', () => {
+it('keeps selling player identity without submission checkmarks', () => {
     harness.gameState = {
         ...harness.gameState,
         phase: PHASES.SELLING,
@@ -372,7 +372,9 @@ it('renders selling submission badges independently from local identity', () => 
 
     expect(ken).toContain('class="fs-player is-self is-submitted"');
     expect(ken).toContain('class="fs-player-you">YOU</span>');
-    expect(ken).toContain('class="fs-player-submitted" aria-hidden="true">✓</span>');
+    expect(ken).toContain('class="fs-player-ring"');
+    expect(html).not.toContain('fs-player-submitted');
+    expect(html).not.toContain('✓');
     expect(ken).toContain('>Submitted<');
     expect(mira).toContain('class="fs-player is-submitted"');
     expect(mira).toContain('>Submitted<');
@@ -487,6 +489,7 @@ it('steps the bid down and up without MIN or MAX controls', () => {
     });
     const buttons = stepper.props.children.filter(child => child.type === 'button');
 
+    expect(stepper.props.children.find(child => child.type === 'output').props.children).toBe('$6,000');
     expect(buttons.map(button => button.props['aria-label']))
         .toEqual(['Decrease bid', 'Increase bid']);
     buttons[0].props.onClick();

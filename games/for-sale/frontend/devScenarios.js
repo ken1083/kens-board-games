@@ -35,7 +35,86 @@ const base = (phase, players) => ({
     log: [],
 });
 
+export const presets = {
+    turn: { pause: () => null },
+};
+
 export const scenarios = [
+    {
+        id: 'opening-bid',
+        label: 'Buying: opening bid',
+        description: 'Two legal passes award the first auction; you start the second with $28,000. Bots pause for bid inspection.',
+        seats,
+        seed: {
+            rngSeed: 7,
+            replay: {
+                settings: {},
+                actions: [{ seat: 1, type: ACTIONS.PASS }, { seat: 2, type: ACTIONS.PASS }],
+            },
+        },
+        bots: { 1: { onMyTurn: 'pause' }, 2: { onMyTurn: 'pause' } },
+    },
+    ...[4, 5, 6].map(count => ({
+        id: `${count}-player-buying`,
+        label: `Buying: ${count} players`,
+        description: 'Opening auction through the real engine; checks offer capacity and player-name layout.',
+        seats: Array.from({ length: count }, (_, index) => ({
+            name: ['You', 'Alexandria Montgomery', 'Jon', '陈小明', 'Sam', 'Nadia'][index],
+        })),
+        seed: { rngSeed: 7, replay: { settings: {}, actions: [] } },
+        bots: Object.fromEntries(Array.from({ length: count - 1 }, (_, index) => [index + 1, { onMyTurn: 'pause' }])),
+    })),
+    {
+        id: 'full-hand',
+        label: 'Selling: ten-card hand',
+        description: 'Twenty legal passes complete all ten buying rounds; everyone holds ten properties at the first sale.',
+        seats,
+        seed: {
+            rngSeed: 7,
+            replay: {
+                settings: {},
+                actions: Array.from({ length: 20 }, (_, index) => ({ seat: (1 + index) % 3, type: ACTIONS.PASS })),
+            },
+        },
+        bots: { 1: { onMyTurn: 'pause' }, 2: { onMyTurn: 'pause' } },
+    },
+    {
+        id: 'six-player-selling',
+        label: 'Selling: six players',
+        description: 'Twenty-five legal passes complete buying; six checks, six submission slots and five cards per player.',
+        seats: Array.from({ length: 6 }, (_, index) => ({
+            name: ['You', 'Alexandria Montgomery', 'Jon', '陈小明', 'Sam', 'Nadia'][index],
+        })),
+        seed: {
+            rngSeed: 7,
+            replay: {
+                settings: {},
+                actions: Array.from({ length: 25 }, (_, index) => ({ seat: (2 + index) % 6, type: ACTIONS.PASS })),
+            },
+        },
+        bots: Object.fromEntries(Array.from({ length: 5 }, (_, index) => [index + 1, { onMyTurn: 'pause' }])),
+    },
+    {
+        id: 'manual-pass',
+        label: 'Buying: penniless player must pass',
+        description: 'Legal replay of an all-in winner starting the next auction with no Bills. Bid is disabled; Pass waits for your click. Bots pause for inspection.',
+        animateSpeed: 4000,
+        seats,
+        seed: {
+            rngSeed: 7,
+            replay: {
+                settings: {},
+                actions: [
+                    { seat: 1, type: ACTIONS.PASS },
+                    { seat: 2, type: ACTIONS.PASS },
+                    { seat: 0, type: ACTIONS.BID, payload: { amount: 28 } },
+                    { seat: 1, type: ACTIONS.PASS },
+                    { seat: 2, type: ACTIONS.PASS },
+                ],
+            },
+        },
+        bots: { 1: { onMyTurn: 'pause' }, 2: { onMyTurn: 'pause' } },
+    },
     {
         id: 'resolution-motion',
         label: 'Resolution motion',

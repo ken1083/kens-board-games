@@ -29,7 +29,7 @@
 | 游戏 | 文档 / 代码入口 |
 | --- | --- |
 | Battle Line | [规则与操作](../games/battle-line/README.md)、[响应式布局基线](../games/battle-line/RESPONSIVE_UI.md) |
-| For Sale | [规则与实现范围](../games/for-sale/README.md) |
+| For Sale | [规则与实现范围](../games/for-sale/README.md)、[当前布局差异与验证](../games/for-sale/RESPONSIVE_UI.md) |
 | Marrakech | [规则说明](../games/marrakech/README.md) |
 | Treasure Hunt | [规则说明](../games/treasure-hunt/README.md) |
 | Catan | [前端结构](../games/catan/frontend/README.md)、[响应式布局与验收](../games/catan/RESPONSIVE_UI.md)、[游戏规则数据](../games/catan/shared/rules.js) |

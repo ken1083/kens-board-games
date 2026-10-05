@@ -137,7 +137,6 @@ function PlayerStrip({ players, meId, gameState }) {
                         <div className="fs-player-ring-wrap">
                             <span className="fs-player-ring" id={`fs-player-${player.id}`} aria-hidden="true">{initial}</span>
                             {isSelf && <span className="fs-player-you">YOU</span>}
-                            {submitted && <span className="fs-player-submitted" aria-hidden="true">✓</span>}
                         </div>
                         <strong className="fs-player-name">{player.name}</strong>
                         <p className="fs-player-counts">
@@ -386,7 +385,8 @@ export default function ForSaleBoard({
     onBackToRoom,
     previewMode = false,
 }) {
-    const { roomId } = useParams();
+    const { roomId: routeRoomId } = useParams();
+    const roomId = routeRoomId ?? initialRoomData?.id;
     const meId = useIdentity();
     const isHost = initialRoomData?.hostId === meId;
     const [isHubCollapsed, setIsHubCollapsed] = useState(false);
@@ -662,12 +662,14 @@ export default function ForSaleBoard({
             <GameErrorBanner errorMsg={errorMsg} />
             <div className="fs-main">
                 <GameTopNav
+                    boardFirst
                     gameDef={gameDef}
                     roomId={roomId}
                     isHost={isHost}
                     onEndGame={() => socket.emit(CLIENT_EVENTS.END_GAME)}
                     onRestartGame={() => socket.emit(CLIENT_EVENTS.RESTART_GAME)}
                     onBackToLobby={onBackToLobby}
+                    onOpenHub={() => setMobileModalOpen(true)}
                 />
 
                 <main className="fs-table">
@@ -771,6 +773,8 @@ export default function ForSaleBoard({
 
             <div className={`fs-hub-wrap${isHubCollapsed ? ' is-collapsed' : ''}`}>
                 <GameHub
+                    boardFirst
+                    showMobileTrigger={false}
                     chatLog={chatLog}
                     chatContainerRef={chatContainerRef}
                     onSendChat={sendChat}
