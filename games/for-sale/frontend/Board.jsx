@@ -19,9 +19,9 @@ import {
     shouldPresentResolution,
 } from './resolution-motion.js';
 import { ResolutionFlyLayer } from './ResolutionFlyLayer.jsx';
-import lowPropertyArt from './assets/property-low.png';
-import midPropertyArt from './assets/property-mid.png';
-import highPropertyArt from './assets/property-high.png';
+import lowPropertyArt from './assets/property-low-512.webp';
+import midPropertyArt from './assets/property-mid-512.webp';
+import highPropertyArt from './assets/property-high-512.webp';
 import propertyBackArt from './assets/property-back.webp';
 import checkFaceArt from './assets/check-face.webp';
 import rulebookUrl from '../For-Sale_Rulebook_EN_IELLO_2020.pdf?url';

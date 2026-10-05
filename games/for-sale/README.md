@@ -14,6 +14,19 @@ System chat uses the same dollar format for bids, refunds, bank payments and
 Checks. For example, a 3-Bill bid is announced as `Alice bid $3,000.` and a
 zero refund as `Refunded $0`. House numbers remain ranks, such as `House 18`.
 
+## Property artwork (implemented)
+
+Property cards use `property-low-512.webp`, `property-mid-512.webp` and
+`property-high-512.webp`: 512×683 derivatives of the original 1086×1448 PNGs,
+resampled with Lanczos and encoded at WebP quality 90 / method 6. The three
+files total 364,560 bytes versus 8,856,855 bytes for the PNGs (about 96% smaller).
+This is an asset-size comparison, not a measured download-time improvement.
+
+All original PNGs and pre-existing high-resolution WebPs remain intact in
+`frontend/assets`; future asset maintenance must preserve them. Check and
+card-back artwork retain their existing WebPs. Card layout, artwork placement,
+number footers and resolution animations use the same components and styles.
+
 ## Classic mode (implemented)
 
 Shuffle the 30 Houses numbered 1-30 (one of each) and the 30 Checks valued

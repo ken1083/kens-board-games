@@ -77,9 +77,9 @@ it('renders property art and value in separate printed-deed rows', () => {
 it('uses semantic tier artwork names instead of example property numbers', () => {
     const html = renderToStaticMarkup(createElement(Board, props));
 
-    expect(html).toContain('property-low.png');
-    expect(html).toContain('property-mid.png');
-    expect(html).toContain('property-high.png');
+    expect(html).toContain('property-low-512.webp');
+    expect(html).toContain('property-mid-512.webp');
+    expect(html).toContain('property-high-512.webp');
 });
 
 it('keeps property artwork contained and the value footer readable at hand size', () => {
