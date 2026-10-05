@@ -126,7 +126,7 @@ export default function DevScenario() {
 
                 const ids = assignIds(scenario.seats.length, { mode, seat, myId });
                 const { frames } = await runScenario(gameDef.id, scenario, {
-                    ids, viewerId: ids[seat], seed,
+                    ids, viewerId: seat === 'spectator' ? myId : ids[seat], seed,
                 });
                 if (cancelled) return;
 

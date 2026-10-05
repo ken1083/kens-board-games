@@ -45,8 +45,9 @@ export function DevScenarioControls({
                     </label>
                     <label className="text-xs text-slate-400">
                         Perspective
-                        <select aria-label="Perspective seat" value={seat} disabled={mode === 'live'} onChange={(event) => onOptionsChange({ seat: Number(event.target.value) })} className={`${controlClass} mt-1 w-full`}>
+                        <select aria-label="Perspective seat" value={seat} disabled={mode === 'live'} onChange={(event) => onOptionsChange({ seat: event.target.value === 'spectator' ? 'spectator' : Number(event.target.value) })} className={`${controlClass} mt-1 w-full`}>
                             {scenario.seats.map((player, index) => <option key={index} value={index}>Seat {index + 1} · {player.name}</option>)}
+                            {mode !== 'live' && <option value="spectator">Spectator · 观战</option>}
                         </select>
                     </label>
                     <label className="text-xs text-slate-400">

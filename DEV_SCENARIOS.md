@@ -247,7 +247,7 @@ export const scenarios = [
 | param | default | meaning |
 |---|---|---|
 | `mode` | `view` | `view` \| `animate` \| `live` |
-| `seat` | `0` | which seat index is "you" (perspective; replaces the old A/B toggle) |
+| `seat` | `0` | seat index, or `spectator` for a read-only view/animate perspective; live still uses seat 0 |
 | `seed` | scenario `rngSeed` | RNG seed override |
 | `speed` | `900` (animate) / `700` (live) | ms between frames / bot actions; `0` = instant |
 
@@ -260,6 +260,28 @@ URL, so refresh just re-runs it — no reliance on `location.state`.
 
 Exposed only in view/animate so a browser agent can drive frames deterministically instead
 of racing the auto-play timer:
+### Spectator verification (2026-10-05)
+
+Use `seat=spectator` in **view** or **animate**. Every seated player gets a
+synthetic ID; the actual viewer ID remains outside the engine participant list.
+The real engine then produces its spectator projection. For example,
+`/dev/for-sale/selling-partial?mode=view&seat=spectator` shows public Checks,
+submission slots and card backs, with no Your Hand / Bid / Pass / Play Card.
+Use a full URL load when changing perspective; the frozen-preview switching
+issue described above is still deferred. Live mode still requires its host at
+seat 0 and does not simulate an unseated host.
+
+Representative checks: For Sale `selling-partial` and `6-player-buying`, Battle
+Line `dense-battlefield`, Catan `mid-game`, Treasure Hunt `opening`, No Thanks
+`fresh`, Marrakech `opening`, High Society `opening`. Test at 390×844 and
+1440×900 with `mode=view&seat=spectator`; public boards remain visible,
+participant-only prompts/hand controls remain absent or disabled, and More /
+chat / rules remain available. For Sale retains the separate selling slots and
+horizontal public-card scrolling. Catan retains public bank stock and dice,
+without another player's private inventory. A separate real-Socket integration
+test covers all seven games' start/rejoin/refresh, forged spectator actions,
+chat and unseated-host administration; it is not a multi-browser live test.
+
 
 ```js
 window.__dev.frames        // array of state frames
