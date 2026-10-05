@@ -7,8 +7,10 @@ means $3,000.
 
 ## Classic mode (implemented)
 
-Shuffle the 30 Houses numbered 1-30 and the 30 Checks valued
-0,0,2,2,...15,15 thousand dollars.
+Shuffle the 30 Houses numbered 1-30 (one of each) and the 30 Checks valued
+$0 and $2,000 through $15,000 in $1,000 increments (two of each value).
+There is no $1,000 Check. A House number determines its rank when selling;
+it is not a dollar amount. A $0 Check adds nothing to the final score.
 
 | Players | Bills each | Cards removed from each deck | Houses/Checks revealed per round | Rounds per phase |
 | ---: | ---: | ---: | ---: | ---: |
@@ -18,7 +20,12 @@ Shuffle the 30 Houses numbered 1-30 and the 30 Checks valued
 | 6 | 14 | 0 | 6 | 5 |
 
 Only a four-player classic game removes cards: after shuffling, remove two
-unseen Houses and two unseen Checks.
+unseen Houses and two unseen Checks. Three-, five- and six-player games use
+all 30 cards in each deck.
+The first player is chosen randomly. During play, each player's remaining
+Bills, House hand, received Checks and pending sale card are private. Bids,
+House awards and resolved sales are public; all player money and cards are
+revealed at game over.
 
 ### Phase 1: buying Houses
 
@@ -29,6 +36,16 @@ rest. For example, a bid of 5 Bills returns 2 Bills and costs 3 Bills. The last
 bidder takes the highest House and spends their full bid, then starts the next
 round. Buying ends when every House in the deck has been taken.
 
+The opening bid is at least 1 Bill. Bids must be whole numbers of Bills, exceed
+the current highest bid and fit within the bidder's remaining Bills plus their
+existing bid. A new bid is the round's total, so raising from 2 to 5 Bills costs
+only 3 more Bills. A player who cannot afford a legal raise must manually pass
+on their turn, including a penniless winner starting the next round. The server
+waits for their action; public status and chat do not disclose why they passed.
+Passing removes a player from the rest of that round; passing without a bid
+takes a House for free. If the last remaining player has not bid, their House
+is also free.
+
 ### Phase 2: selling Houses
 
 At the start of every round, reveal one Check per player. Everyone secretly
@@ -36,6 +53,10 @@ chooses one House, then all Houses are revealed together. Pair the lowest House
 with the lowest Check, the next-lowest House with the next-lowest Check, and so
 on; equivalently, the highest House receives the highest Check. Sold Houses
 leave the game. Selling ends after every Check has been awarded.
+Submitting a House is final for that round. For example, Houses 8, 20 and 28
+receive Checks worth $0, $12,000 and $13,000 respectively when those are the
+revealed Checks. Received Checks cannot be used as Bills, and a sold House
+cannot be played again.
 
 ### End of the game
 

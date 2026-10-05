@@ -187,6 +187,28 @@ it('renders the selected watercolor artwork on hidden Property cards', () => {
     expect(hidden).toContain('class="fs-property-back-art"');
 });
 
+it('shows Passed without disclosing the reason, including older resolution metadata', () => {
+    harness.gameState.passedSeatIndexes = [1];
+    harness.gameState.lastResolution = {
+        id: 1,
+        kind: 'PROPERTY_AWARDS',
+        awards: [{ playerId: 'p2', property: 3, automatic: true }],
+    };
+    const html = renderToStaticMarkup(createElement(Board, props));
+    const mira = playerArticle(html, 'Mira');
+    expect(mira).toContain('>Passed<');
+    expect(mira).not.toContain('Cannot raise');
+    expect(mira).not.toContain('bills');
+});
+
+it('lets a penniless current player choose Pass while disabling Bid', () => {
+    harness.gameState.players[0].bills = 0;
+    const html = renderToStaticMarkup(createElement(Board, props));
+    expect(html).toContain('You cannot raise this bid. Pass to take the lowest property.');
+    expect(html).toMatch(/<button[^>]*disabled=""[^>]*>Bid<\/button>/);
+    expect(html).toMatch(/<button(?=[^>]*fs-action-secondary)(?![^>]*disabled)[^>]*>Pass<\/button>/);
+});
+
 it('renders Bid and Pass only during Buying', () => {
     const html = renderToStaticMarkup(createElement(Board, props));
     expect(html).toContain('>Bid<');
