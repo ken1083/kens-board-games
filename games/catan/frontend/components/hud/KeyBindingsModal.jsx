@@ -1,23 +1,23 @@
-import React from 'react';
 import CatanModal from './CatanModal.jsx';
 import { modalBox } from './modalStyles.js';
+import { KeyBindingsList, KeyCaps } from '../../../../../platform/web/src/components/game/KeyBindingsList.jsx';
 
 const groups = [
     { title: '回合操作', rows: [
-        ['掷骰', ['R'], '自己的回合，等待掷骰且动画结束。'],
-        ['结束回合', ['E'], '自己的主阶段，按钮显示 End turn。'],
-        ['道路', ['1'], '选择道路放置；再按一次取消，点击地图完成建造。'],
-        ['村庄', ['2'], '选择村庄放置；再按一次取消，点击地图完成建造。'],
-        ['城市', ['3'], '选择城市升级；再按一次取消，点击地图完成建造。'],
-        ['购买发展卡', ['D'], '自己的主阶段，支付 1 羊 + 1 麦 + 1 矿购买一张。'],
-        ['打开交易', ['T'], '与交易按钮相同；收到交易方案时也可重开回应。'],
+        ['掷骰', [['R']], '自己的回合，等待掷骰且动画结束。'],
+        ['结束回合', [['E']], '自己的主阶段，按钮显示 End turn。'],
+        ['道路', [['1']], '选择道路放置；再按一次取消，点击地图完成建造。'],
+        ['村庄', [['2']], '选择村庄放置；再按一次取消，点击地图完成建造。'],
+        ['城市', [['3']], '选择城市升级；再按一次取消，点击地图完成建造。'],
+        ['购买发展卡', [['D']], '自己的主阶段，支付 1 羊 + 1 麦 + 1 矿购买一张。'],
+        ['打开交易', [['T']], '与交易按钮相同；收到交易方案时也可重开回应。'],
     ] },
     { title: '面板操作', rows: [
-        ['下一个控件', ['Tab'], '在当前面板内循环，跳过禁用控件。'],
-        ['上一个控件', ['Shift', 'Tab'], '反向循环面板内的可用控件。'],
-        ['操作聚焦按钮', ['Enter', 'Space'], '与点击相同；标题、名字或表格不会提交。'],
-        ['关闭或取消', ['Esc'], '只关闭最上层；等待服务器确认时不可关闭。'],
-        ['查看隐藏内容', ['←', '→'], '聚焦可滚动的姓名或表格后使用。'],
+        ['下一个控件', [['Tab']], '在当前面板内循环，跳过禁用控件。'],
+        ['上一个控件', [['Shift', 'Tab']], '反向循环面板内的可用控件。'],
+        ['操作聚焦按钮', [['Enter'], ['Space']], '与点击相同；标题、名字或表格不会提交。'],
+        ['关闭或取消', [['Esc']], '只关闭最上层；等待服务器确认时不可关闭。'],
+        ['查看隐藏内容', [['←'], ['→']], '聚焦可滚动的姓名或表格后使用。'],
     ] },
 ];
 const closeRules = [
@@ -30,7 +30,7 @@ const closeRules = [
 export default function KeyBindingsModal({ onClose }) {
     return (
         <CatanModal title="快捷键 / Key bindings" onClose={onClose} returnFocusSelector={'button[popovertarget="game-more-menu"]'}>
-            <div className="catan-keybindings-modal" style={{ ...modalBox(), width: 640, padding: 0, overflow: 'hidden' }}>
+            <div className="catan-keybindings-modal" style={{ ...modalBox(), width: 640, minWidth: 0, maxWidth: '100%', padding: 0, overflow: 'hidden' }}>
                 <header className="catan-keybindings-header">
                     <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" aria-hidden="true">
                         <rect x="2" y="4" width="20" height="16" rx="2" />
@@ -44,18 +44,10 @@ export default function KeyBindingsModal({ onClose }) {
                 <div className="catan-keybindings-content" tabIndex={0} role="region" aria-label="快捷键说明内容">
                     {groups.map((group, index) => <section key={group.title} aria-label={group.title}>
                         <h3><span aria-hidden="true">0{index + 1}</span>{group.title}</h3>
-                        <dl className="catan-keybindings-list">
-                            {group.rows.map(([action, keys, condition]) => <div className="catan-keybindings-row" key={action}>
-                                <dt><strong>{action}</strong><p>{condition}</p></dt>
-                                <dd>{keys.map((key, i) => <React.Fragment key={key}>
-                                    {i > 0 && <span className="catan-keybindings-join">{action === '上一个控件' ? '+' : '/'}</span>}
-                                    <kbd>{key}</kbd>
-                                </React.Fragment>)}</dd>
-                            </div>)}
-                        </dl>
+                        <KeyBindingsList rows={group.rows} />
                     </section>)}
                     <section aria-label="关闭规则">
-                        <h3><span aria-hidden="true">03</span>关闭规则 <kbd>Esc</kbd></h3>
+                        <h3><span aria-hidden="true">03</span>关闭规则 <KeyCaps bindings={[['Esc']]} /></h3>
                         <dl className="catan-keybindings-rules">
                             {closeRules.map(([panel, rule]) => <div key={panel}><dt>{panel}</dt><dd>{rule}</dd></div>)}
                         </dl>

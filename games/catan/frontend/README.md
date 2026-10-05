@@ -21,7 +21,7 @@
 
 `components/hud/` 还包含交易、弃牌、资源选择、偷牌选择和终局视图。不要把这些与地图交互割裂审查。
 
-上述面板与 `KeyBindingsModal.jsx` 共用 `CatanModal.jsx` 原生 dialog：标题初始焦点、Tab 首尾循环、背景 inert、Escape 与返回焦点。`Board.jsx` 的 `panelSubmission`／`resourceSubmission` 按权威状态确认解除 busy。`panelSubmission.js` 覆盖交易、银行批量兑换、弃牌和偷牌的确认条件。More 在所有游戏桌面及 Catan 手机提供操作入口，Catan 额外提供快捷键帮助。帮助的分区、键帽及内部滚动样式位于共享 `chromeTheme.css` 的 `.catan-keybindings-*`；上限 640px，标题与关闭按钮常驻。已实现范围与逐项测试见 [键盘报告](../KEYBOARD_TEST_REPORT.md)。
+上述面板与 `KeyBindingsModal.jsx` 共用 `CatanModal.jsx` 原生 dialog：标题初始焦点、Tab 首尾循环、背景 inert、Escape 与返回焦点。`Board.jsx` 的 `panelSubmission`／`resourceSubmission` 按权威状态确认解除 busy。`panelSubmission.js` 覆盖交易、银行批量兑换、弃牌和偷牌的确认条件。More 在所有游戏桌面及 Catan 手机提供操作入口，Catan 额外提供快捷键帮助。帮助的分区、主题及内部滚动样式位于共享 `chromeTheme.css` 的 `.catan-keybindings-*`；上限 640px，标题与关闭按钮常驻。说明行和键帽复用 `platform/web/src/components/game/KeyBindingsList.jsx` 与 `keyBindings.css`，动作左、键帽右，≤480px 条件移到下一整行；例如 `Shift` + `Tab` 是组合，`Enter` / `Space` 是备选，连接符在键帽外。遵循[共享规范](../../../docs/ui-ux.md#7-键盘与输入)，保留 Catan 纸张配色。已实现范围与逐项测试见 [键盘报告](../KEYBOARD_TEST_REPORT.md)。
 
 对局快捷键：`R` 掷骰、`E` 结束回合；`1` 道路、`2` 村庄、`3` 城市（再次按同一键取消选择，点击地图才建造）；`D` 购买发展卡；`T` 打开交易。新键与操作栏按钮共用资源、库存和阶段限制，例如没有羊／麦／矿时 `D` 不提交购买；收到交易方案的玩家也可在别人回合按 `T` 重开回应。开局及免费修路仍由地图直接放置。输入、IME、面板／菜单、Ctrl／Alt／Meta 和按键重复会暂停对局快捷键。
 
