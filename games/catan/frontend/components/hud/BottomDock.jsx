@@ -10,6 +10,7 @@
 // click Trade → open trade modal. Dice pair itself is clickable to roll.
 
 import React, { useEffect, useId, useRef, useState } from 'react';
+import { getGameViewer } from '../../../../../shared/game-viewer.js';
 import { HUD_PALETTE, PLAYER_COLORS } from '../theme.js';
 import { RES_LIST } from '../resources.jsx';
 import { ResChip } from './ResChip.jsx';
@@ -153,7 +154,7 @@ export default function BottomDock({
     reducedMotion = false,
 }) {
     const players = gameState?.players || [];
-    const you = players.find(p => p.id === currentPlayerId) || players[0];
+    const { role: viewerRole, player: you } = getGameViewer(gameState, currentPlayerId);
 
     const current = getCurrentPlayer(gameState);
     const isYourTurn = !!you && current?.id === currentPlayerId;
@@ -241,7 +242,23 @@ export default function BottomDock({
     const togglePiece = (kind) => onSelectBuild?.(buildMode === kind ? null : kind);
 
     // Keep hooks in the same order while player data is loading.
-    if (!you) return null;
+    if (viewerRole === 'pending') return null;
+    if (viewerRole === 'spectator') return (
+        <div className="catan-spectator-dock" style={{ display: 'flex', gap: 12, alignItems: 'center',
+            padding: 8, background: HUD_PALETTE.paper, color: HUD_PALETTE.ink,
+            border: `1px solid ${HUD_PALETTE.rule}`, borderRadius: 14, minWidth: 0 }}>
+            <div style={{ flex: '1 1 0', minWidth: 0 }} aria-label="银行库存"><BankCard bank={computeBank(gameState)} /></div>
+            <div style={{ flex: '0 0 auto', textAlign: 'center' }}>
+                <p role="status">观战中</p>
+                <div aria-label={`骰子：${dice.d1} 和 ${dice.d2}`} style={{ display: 'flex', justifyContent: 'center' }}>
+                    <AnimatedDie value={dice.d1} size={30} /><AnimatedDie value={dice.d2} size={30} />
+                </div>
+                {gameState.phase === PHASES.END_GAME && turnAction && (
+                    <button type="button" className="catan-end-turn" onClick={turnAction.onClick}>{turnAction.label}</button>
+                )}
+            </div>
+        </div>
+    );
 
     return (
         <div className="catan-bottom-dock" data-dev-type-count={devGroups.length} style={{
