@@ -1,7 +1,9 @@
 import Cell from '../Cell';
+import { getGameViewer } from '@shared/game-viewer.js';
 import { THEME } from '../theme';
 
 export function GridBoard({ gameState, playerId, isSetupPhase, isMyTurn, inGameSelection, onCellClick }) {
+    const isParticipant = getGameViewer(gameState, playerId).role === 'participant';
     const myIdx = gameState.players.findIndex(p => p.id === playerId);
     const playerIConfigured = myIdx !== -1 ? gameState.players[(myIdx + 1) % gameState.players.length] : null;
     const visibleTargetId = playerIConfigured?.id;
@@ -21,7 +23,7 @@ export function GridBoard({ gameState, playerId, isSetupPhase, isMyTurn, inGameS
                             c={c}
                             value={cellValue}
                             gameState={gameState}
-                            isSetupPhase={isSetupPhase}
+                            isSetupPhase={isSetupPhase && isParticipant}
                             isMyTurn={isMyTurn}
                             isGameOver={!!gameState.winner}
                             myTempSelection={isSetupPhase ? (gameState.setupTempSelection && gameState.setupTempSelection[playerId]) : inGameSelection}

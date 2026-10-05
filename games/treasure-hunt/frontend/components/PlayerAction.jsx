@@ -1,8 +1,14 @@
 import { socket } from '@services/socket';
 import { CLIENT_EVENTS } from '@shared/events';
+import { getGameViewer } from '@shared/game-viewer.js';
 
 export function PlayerAction({ gameState, playerId, isSetupPhase, isMyTurn, currentPlayer, inGameSelection, onConfirmInGameAction }) {
     if (gameState.winner) return null;
+    if (getGameViewer(gameState, playerId).role !== 'participant') return (
+        <p className="text-sm text-neutral-500 py-3 text-center" role="status">
+            {isSetupPhase ? '观战中 · 等待玩家完成配置' : `观战中 · 等待 ${currentPlayer?.name ?? '玩家'} 行动`}
+        </p>
+    );
 
     const setupSelection = gameState.setupTempSelection?.[playerId];
     const selectedSetupLetter = setupSelection ? gameState.board?.[setupSelection.r]?.[setupSelection.c] : '';
