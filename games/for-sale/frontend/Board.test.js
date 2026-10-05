@@ -4,9 +4,9 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { beforeEach, expect, it, vi } from 'vitest';
 import { PHASES } from '../shared/constants.js';
 
-const harness = vi.hoisted(() => ({ gameState: null }));
+const harness = vi.hoisted(() => ({ gameState: null, viewerId: 'p1' }));
 
-vi.mock('../../../platform/web/src/hooks/useIdentity', () => ({ useIdentity: () => 'p1' }));
+vi.mock('../../../platform/web/src/hooks/useIdentity', () => ({ useIdentity: () => harness.viewerId }));
 vi.mock('../../../platform/web/src/hooks/useGameState', () => ({
     useGameState: () => ({
         gameState: harness.gameState,
@@ -43,6 +43,7 @@ const props = {
 };
 
 beforeEach(() => {
+    harness.viewerId = 'p1';
     harness.gameState = {
         phase: PHASES.BUYING,
         players: [
@@ -60,6 +61,23 @@ beforeEach(() => {
         lastResolution: null,
         lastSale: null,
     };
+});
+
+it.each([PHASES.BUYING, PHASES.SELLING, PHASES.GAME_OVER])('renders the public %s table for an unseated viewer', phase => {
+    harness.viewerId = 'spectator';
+    harness.gameState.phase = phase;
+    delete harness.gameState.players[0].bills;
+    delete harness.gameState.players[0].properties;
+    delete harness.gameState.players[0].checks;
+    harness.gameState.checksInPlay = [3, 9, 15];
+    const html = renderToStaticMarkup(createElement(Board, props));
+    expect(html).not.toContain('Setting the table');
+    expect(html).toContain('Ken');
+    expect(html).toContain('Spectating');
+    expect(html).not.toContain('Your hand');
+    expect(html).not.toMatch(/>Bid<|>Pass<|>Play Card</);
+    if (phase === PHASES.SELLING) expect(html).toContain('fs-played-slot');
+    if (phase === PHASES.GAME_OVER) expect(html).toContain('View Rankings');
 });
 
 it('renders property art and value in separate printed-deed rows', () => {

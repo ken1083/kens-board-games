@@ -63,6 +63,14 @@
     min-width: 0;
 }
 
+.fs-spectator-status {
+    margin: 0;
+    padding: 6px 18px 0;
+    color: var(--fs-muted);
+    font-size: 0.75rem;
+    text-align: right;
+}
+
 .fs-offer,
 .fs-dock {
     border: 1px solid rgb(139 101 68 / 0.35);

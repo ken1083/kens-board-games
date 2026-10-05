@@ -14,6 +14,15 @@ System chat uses the same dollar format for bids, refunds, bank payments and
 Checks. For example, a 3-Bill bid is announced as `Alice bid $3,000.` and a
 zero refund as `Refunded $0`. House numbers remain ranks, such as `House 18`.
 
+## Spectators
+
+An unseated room member sees the public table, player status, face-down selling
+submissions and final rankings. Your Hand and Bid / Pass / Play Card are hidden;
+game shortcuts cannot submit actions. An unseated host can still restart or end
+the game, and chat / rules remain available. The server rejects spectator game
+actions before calling the engine. Preview with
+`/dev/for-sale/selling-partial?mode=view&seat=spectator`.
+
 ## Keyboard controls (implemented)
 
 Open **More → 快捷键** for the in-game guide, on desktop or mobile.

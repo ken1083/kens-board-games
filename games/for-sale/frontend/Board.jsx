@@ -5,6 +5,7 @@ import { socket } from '@services/socket';
 import { CLIENT_EVENTS, SERVER_EVENTS } from '@shared/events';
 import { useIdentity } from '../../../platform/web/src/hooks/useIdentity';
 import { useGameState } from '../../../platform/web/src/hooks/useGameState';
+import { getGameViewer } from '../../../shared/game-viewer.js';
 import { GameTopNav } from '../../../platform/web/src/components/game/GameTopNav';
 import { GameHub } from '../../../platform/web/src/components/game/GameHub';
 import { GameErrorBanner } from '../../../platform/web/src/components/game/GameErrorBanner';
@@ -424,7 +425,7 @@ export default function ForSaleBoard({
     const [presentationActive, setPresentationActive] = useState(false);
     const displayGameState = presentedGameState ?? gameState;
 
-    const me = displayGameState?.players?.find(player => player.id === meId) ?? null;
+    const { role: viewerRole, player: me } = getGameViewer(displayGameState, meId);
     const bidLimits = getBidLimits(displayGameState, me);
     const [bidAmount, setBidAmount] = useState(bidLimits.min);
     const isGameOver = displayGameState?.phase === PHASES.GAME_OVER;
@@ -625,15 +626,15 @@ export default function ForSaleBoard({
             handleForSaleKeyDown(event, {
                 root: boardRef.current,
                 phase: displayGameState?.phase,
-                locked: pendingRef.current || presentationActiveRef.current,
+                locked: viewerRole !== 'participant' || pendingRef.current || presentationActiveRef.current,
                 clearSelection: () => setSelectedProperty(null),
             });
         };
         document.addEventListener('keydown', handleKeyDown);
         return () => document.removeEventListener('keydown', handleKeyDown);
-    }, [displayGameState?.phase]);
+    }, [displayGameState?.phase, viewerRole]);
 
-    if (!displayGameState || !me) {
+    if (!displayGameState || viewerRole === 'pending') {
         return (
             <div className="fs-loading" aria-live="polite">
                 <div className="fs-loading-card" />
@@ -644,14 +645,14 @@ export default function ForSaleBoard({
 
     const currentPlayer = displayGameState.players[displayGameState.currentPlayerIndex];
     const isMyTurn = displayGameState.phase === PHASES.BUYING && currentPlayer?.id === meId;
-    const submittedProperty = me.playedProperty ?? null;
-    const checkTotal = (me.checks ?? []).reduce((sum, value) => sum + value, 0);
+    const submittedProperty = me?.playedProperty ?? null;
+    const checkTotal = (me?.checks ?? []).reduce((sum, value) => sum + value, 0);
     const offerHeading = displayGameState.phase === PHASES.BUYING
         ? isMyTurn ? 'Your turn to bid' : `${currentPlayer?.name ?? 'Player'} is bidding`
-        : 'Choose a property in secret';
+        : me ? 'Choose a property in secret' : 'Players are choosing properties in secret';
 
     const sendAction = (type, payload = {}) => {
-        if (pendingRef.current || presentationActiveRef.current) return;
+        if (viewerRole !== 'participant' || pendingRef.current || presentationActiveRef.current) return;
         if (!previewMode) setActionPending(true);
         socket.emit(CLIENT_EVENTS.GAME_ACTION, { type, payload });
     };
@@ -677,6 +678,7 @@ export default function ForSaleBoard({
                 />
 
                 <main className="fs-table">
+                    {viewerRole === 'spectator' && <p className="fs-spectator-status" role="status">Spectating</p>}
                     <div className="fs-table-inner">
                         <PlayerStrip
                             players={displayGameState.players}
@@ -702,7 +704,7 @@ export default function ForSaleBoard({
                             />
                         )}
 
-                        <section className="fs-dock" aria-label="Your properties and actions">
+                        {me && <section className="fs-dock" aria-label="Your properties and actions">
                             <div className="fs-hand-heading">
                                 <span className="fs-hand-label">Your hand</span>
                                 <div className="fs-hand-meta">
@@ -770,7 +772,12 @@ export default function ForSaleBoard({
                                     </button>
                                 )}
                             </div>
-                        </section>
+                        </section>}
+                        {!me && isGameOver && (
+                            <button ref={reopenRankingsRef} type="button"
+                                className="fs-action fs-action-primary fs-rankings-button"
+                                onClick={() => setRankingsOpen(true)}>View Rankings</button>
+                        )}
                     </div>
                 </main>
             </div>
