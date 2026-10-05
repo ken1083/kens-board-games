@@ -21,7 +21,7 @@
 | --- | --- |
 | [Render 部署](../DEPLOY_RENDER.md) | 当前仓库部署配置与操作入口 |
 | [游戏页面滚动](game-page-scroll.md) | 已实施的共享行为及当时的验证记录 |
-| [键盘控制路线图](keyboard-controls-roadmap.md) | 延后工程；仅其中标注的 Battle Line Enter 修复已交付 |
+| [键盘控制路线图](keyboard-controls-roadmap.md) | 共享体系延后；记录 Battle Line、Catan 和 For Sale 已交付的独立操作 |
 | [问题与后续工作](../PROBLEMS.md) | 按优先级和类别统一管理安全、可靠性、容量、规则与 UI/UX 待办 |
 
 ## 游戏资料

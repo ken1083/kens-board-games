@@ -730,6 +730,21 @@
     display: grid;
     place-items: center;
     padding: 18px;
+    margin: 0;
+    width: 100%;
+    height: 100dvh;
+    max-width: none;
+    max-height: none;
+    border: 0;
+    color: var(--fs-ink);
+    background: transparent;
+}
+
+.fs-modal-backdrop:not([open]) {
+    display: none;
+}
+
+.fs-modal-backdrop::backdrop {
     background: rgb(45 38 31 / 0.64);
 }
 
@@ -741,6 +756,9 @@
     border-radius: 16px;
     background: var(--fs-panel);
     box-shadow: 0 24px 70px rgb(48 43 37 / 0.35);
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
 }
 
 .fs-ranking header {
@@ -750,6 +768,7 @@
     gap: 18px;
     padding: 18px;
     border-bottom: 1px solid var(--fs-line);
+    flex-shrink: 0;
 }
 
 .fs-ranking h2 {
@@ -772,6 +791,49 @@
 
 .fs-ranking-scroll {
     overflow: auto;
+    min-height: 0;
+}
+
+.fs-keybindings {
+    width: min(640px, 100%);
+    --keybindings-line: var(--fs-line);
+    --keybindings-muted: var(--fs-muted);
+    --keybindings-border: var(--fs-line);
+    --keybindings-key-bg: var(--fs-paper);
+    --keybindings-key-text: var(--fs-ink);
+}
+
+.fs-keybindings header button {
+    min-width: 44px;
+    min-height: 44px;
+}
+
+.fs-keybindings h2 small {
+    display: block;
+    font-size: 0.8rem;
+    color: var(--fs-muted);
+}
+
+.fs-keybindings-content {
+    min-height: 0;
+    overflow: auto;
+    padding: 18px;
+    font-size: 0.85rem;
+    line-height: 1.6;
+}
+
+.fs-keybindings-content h3 {
+    margin: 0 0 8px;
+    font-weight: 800;
+}
+
+.fs-keybindings-content .game-keybindings-list {
+    margin: 0 0 20px;
+}
+
+.fs-keybindings-content p {
+    margin: 12px 0 0;
+    color: var(--fs-muted);
 }
 
 .fs-ranking table {

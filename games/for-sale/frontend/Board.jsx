@@ -19,6 +19,9 @@ import {
     shouldPresentResolution,
 } from './resolution-motion.js';
 import { ResolutionFlyLayer } from './ResolutionFlyLayer.jsx';
+import { ForSaleDialog } from './ForSaleDialog.jsx';
+import { KeyBindingsModal } from './KeyBindingsModal.jsx';
+import { handleForSaleKeyDown } from './keyboard-controls.js';
 import lowPropertyArt from './assets/property-low-512.webp';
 import midPropertyArt from './assets/property-mid-512.webp';
 import highPropertyArt from './assets/property-high-512.webp';
@@ -253,6 +256,7 @@ export function BidStepper({ value, min, max, disabled, onChange }) {
         <div className="fs-stepper" aria-label="Bid amount">
             <button
                 type="button"
+                data-fs-action="decrease"
                 aria-label="Decrease bid"
                 disabled={disabled || value <= min}
                 onClick={() => onChange(value - 1)}
@@ -262,6 +266,7 @@ export function BidStepper({ value, min, max, disabled, onChange }) {
             <output aria-live="polite">{formatMoney(value)}</output>
             <button
                 type="button"
+                data-fs-action="increase"
                 aria-label="Increase bid"
                 disabled={disabled || value >= max}
                 onClick={() => onChange(value + 1)}
@@ -291,10 +296,10 @@ function BuyingControls({ bidAmount, limits, disabled, pending, waitingFor, onCh
                     onChange={onChange}
                 />
                 <div className="fs-action-buttons">
-                    <button type="button" className="fs-action fs-action-primary" disabled={!canBid} onClick={onBid}>
+                    <button type="button" data-fs-action="bid" className="fs-action fs-action-primary" disabled={!canBid} onClick={onBid}>
                         Bid
                     </button>
-                    <button type="button" className="fs-action fs-action-secondary" disabled={disabled} onClick={onPass}>
+                    <button type="button" data-fs-action="pass" className="fs-action fs-action-secondary" disabled={disabled} onClick={onPass}>
                         Pass
                     </button>
                 </div>
@@ -315,6 +320,7 @@ function SellingControls({ selectedProperty, disabled, pending, submitted, onPla
             <div className="fs-action-content fs-selling-action">
                 <button
                     type="button"
+                    data-fs-action="play"
                     className="fs-action fs-action-primary"
                     disabled={disabled || submitted !== null || selectedProperty === null}
                     onClick={onPlay}
@@ -329,23 +335,18 @@ function SellingControls({ selectedProperty, disabled, pending, submitted, onPla
 function RankingModal({ finalScores, winnerIds, onClose }) {
     const winners = new Set(winnerIds ?? []);
     return (
-        <div className="fs-modal-backdrop">
-            <section
-                className="fs-ranking"
-                role="dialog"
-                aria-modal="true"
-                aria-labelledby="fs-ranking-title"
-            >
+        <ForSaleDialog titleId="fs-ranking-title" onClose={onClose} returnFocusSelector=".fs-rankings-button">
+            <section className="fs-ranking">
                 <header>
                     <div>
                         <span>Game over</span>
-                        <h2 id="fs-ranking-title" className='fs-ranking-title'>Final Rankings</h2>
+                        <h2 id="fs-ranking-title" className='fs-ranking-title' data-dialog-title tabIndex={-1}>Final Rankings</h2>
                     </div>
                     <button type="button" autoFocus onClick={onClose} aria-label="Close rankings">
                         <X size={20} aria-hidden="true" />
                     </button>
                 </header>
-                <div className="fs-ranking-scroll">
+                <div className="fs-ranking-scroll" tabIndex={0} role="region" aria-label="Final rankings table">
                     <table>
                         <thead>
                             <tr>
@@ -373,7 +374,7 @@ function RankingModal({ finalScores, winnerIds, onClose }) {
                     </table>
                 </div>
             </section>
-        </div>
+        </ForSaleDialog>
     );
 }
 
@@ -394,6 +395,8 @@ export default function ForSaleBoard({
     const [pending, setPending] = useState(false);
     const pendingRef = useRef(false);
     const [selectedProperty, setSelectedProperty] = useState(null);
+    const boardRef = useRef(null);
+    const [keyBindingsOpen, setKeyBindingsOpen] = useState(false);
     const reopenRankingsRef = useRef(null);
     const [flyer, setFlyer] = useState(null);
     const [salePlayback, setSalePlayback] = useState(null);
@@ -618,16 +621,17 @@ export default function ForSaleBoard({
     }, [releaseResolutionPresentation]);
 
     useEffect(() => {
-        if (!rankingsOpen) return undefined;
-        const closeOnEscape = event => {
-            if (event.key === 'Escape') {
-                setRankingsOpen(false);
-                requestAnimationFrame(() => reopenRankingsRef.current?.focus());
-            }
+        const handleKeyDown = event => {
+            handleForSaleKeyDown(event, {
+                root: boardRef.current,
+                phase: displayGameState?.phase,
+                locked: pendingRef.current || presentationActiveRef.current,
+                clearSelection: () => setSelectedProperty(null),
+            });
         };
-        window.addEventListener('keydown', closeOnEscape);
-        return () => window.removeEventListener('keydown', closeOnEscape);
-    }, [rankingsOpen]);
+        document.addEventListener('keydown', handleKeyDown);
+        return () => document.removeEventListener('keydown', handleKeyDown);
+    }, [displayGameState?.phase]);
 
     if (!displayGameState || !me) {
         return (
@@ -654,11 +658,10 @@ export default function ForSaleBoard({
 
     const closeRankings = () => {
         setRankingsOpen(false);
-        requestAnimationFrame(() => reopenRankingsRef.current?.focus());
     };
 
     return (
-        <div className="fs-shell" data-chrome="light">
+        <div ref={boardRef} className="fs-shell" data-chrome="light">
             <GameErrorBanner errorMsg={errorMsg} />
             <div className="fs-main">
                 <GameTopNav
@@ -670,6 +673,7 @@ export default function ForSaleBoard({
                     onRestartGame={() => socket.emit(CLIENT_EVENTS.RESTART_GAME)}
                     onBackToLobby={onBackToLobby}
                     onOpenHub={() => setMobileModalOpen(true)}
+                    onOpenKeyBindings={() => setKeyBindingsOpen(true)}
                 />
 
                 <main className="fs-table">
@@ -796,6 +800,7 @@ export default function ForSaleBoard({
                     onClose={closeRankings}
                 />
             )}
+            {keyBindingsOpen && <KeyBindingsModal onClose={() => setKeyBindingsOpen(false)} />}
             <ResolutionFlyLayer flyer={flyer} renderFlyer={renderFlyer} onDone={handleFlyerDone} />
         </div>
     );

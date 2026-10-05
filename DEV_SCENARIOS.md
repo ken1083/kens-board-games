@@ -371,6 +371,18 @@ property award; system chat must not disclose why you passed. `view` shows the
 seeded state and `animate` replays the auction. Check desktop and mobile.
 This scenario is covered by the existing For Sale anti-drift registration.
 
+For Sale keyboard verification: in `opening-bid?mode=live&seat=0`, use `+`/`-`
+to edit the amount and Enter from ordinary game content to submit; verify the
+authoritative balance and chat. In `manual-pass`, Enter must not substitute
+Pass, while `P` explicitly passes. In `full-hand?mode=live&seat=0`, arrows move
+hand focus without selection, Space/Enter on a card selects, Esc clears only
+the unsubmitted selection, and Enter on Play Card submits exactly once.
+Submitted hands remain disabled. More → 快捷键 opens the shipped guide on
+desktop/mobile; verify Tab/Shift+Tab containment, Esc return focus and local
+scrolling at 320×568, 390×844, 844×390 and 1440×900. Apply the same focus checks
+to `game-over` rankings. Typing in chat or opening a menu/dialog must suspend
+gameplay shortcuts. See [the player/developer guide](games/for-sale/README.md#keyboard-controls-implemented).
+
 1. Reuse an existing `npm run dev` server, or run it from the repository root.
    This supplies `/api/session` for all modes and development sessions for **live**.
 2. Open `/dev`, select the affected game and scenario, then use the relevant mode:

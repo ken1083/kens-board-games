@@ -14,6 +14,49 @@ System chat uses the same dollar format for bids, refunds, bank payments and
 Checks. For example, a 3-Bill bid is announced as `Alice bid $3,000.` and a
 zero refund as `Refunded $0`. House numbers remain ranks, such as `House 18`.
 
+## Keyboard controls (implemented)
+
+Open **More → 快捷键** for the in-game guide, on desktop or mobile.
+The guide uses the shared `KeyBindingsList` / `KeyCaps`: action labels on the
+left, individual keycaps on the right, and conditions below the labels (across
+the whole row at widths ≤480px). Chords use `+`; alternative bindings use `/`.
+For example, Shift + Tab has two keycaps, whereas Space / Enter offers two
+choices. The For Sale paper palette is retained. See the [shared UI standard](../../docs/ui-ux.md#7-键盘与输入).
+
+| Context | Key | Behavior |
+| --- | --- | --- |
+| Buying, your turn | `=` / `+` | Increase the bid by $1,000 within the button limits; on US keyboards, `=` and Shift + `=` both work |
+| Buying, your turn | `-` / `_` | Decrease the bid by $1,000 within the button limits; on US keyboards, `-` and Shift + `-` (underscore) both work |
+| Buying, ordinary game content | `Enter` | Submit the current enabled Bid; never substitute Pass when Bid is disabled |
+| Buying, your turn | `P` | Explicitly Pass using the existing action |
+| Selling, hand or ordinary game content | `←` / `→` | Move focus along the hand, revealing the target card without selecting it |
+| Focused property button | `Space` / `Enter` | Select the property using native button activation |
+| Selling, ordinary game content | `Enter` | Submit the selected property when Play Card is enabled |
+| Selling, before submission | `Esc` | Clear the local property selection |
+| Controls | `Tab` / `Shift+Tab` | Move focus; focused buttons retain native Enter/Space behavior |
+| Rankings / shortcut guide | `Esc` | Close the current dialog and restore focus; Tab stays inside the dialog |
+
+For example, focus Property 18 with the arrow keys, press Space to select it,
+then Tab to Play Card and press Enter to submit. Arrow navigation follows hand
+order even when cards wrap into several visual rows. Game shortcuts pause while
+typing, composing with an IME, opening a menu/dialog, holding Ctrl/Alt/Meta,
+waiting for the server, or presenting resolution animations. Modified Shift
+keys other than `+` / `_` and repeated keydowns do not activate shortcuts. Submitted
+properties cannot be withdrawn. Keyboard use with physical mobile/tablet
+keyboards still needs device testing.
+
+Implementation: `frontend/keyboard-controls.js` activates the enabled DOM
+buttons instead of duplicating bid or phase rules. `Board.jsx` registers and
+removes one named keydown listener, reads busy refs before acting, and retains
+the existing action payloads (`amount: 3`, `property: 18`). Native property
+buttons own selection; focused interactive controls own Enter. `ForSaleDialog`
+uses native `showModal()` for background inertness, contains Tab navigation,
+protects IME Escape, and restores visible focus on close. Engine validation
+and hidden-state projection remain authoritative. Regression tests check
+legal engine actions, budget/turn limits, input and overlay guards, selection
+versus submission, and busy/submitted states. Browser checks use `opening-bid`,
+`manual-pass`, `full-hand` and `game-over`; see [verification](RESPONSIVE_UI.md).
+
 ## Property artwork (implemented)
 
 Property cards use `property-low-512.webp`, `property-mid-512.webp` and
