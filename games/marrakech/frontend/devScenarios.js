@@ -170,6 +170,15 @@ export const scenarios = [
     },
     ...[2, 3, 4].map(makePlayerIntelScenario),
     {
+        id: 'ready-to-roll',
+        label: 'Ready to roll',
+        description: 'The direction is confirmed; check participant and spectator views before rolling.',
+        seats: [{ name: 'You' }, { name: 'Other Player' }],
+        seed: { rngSeed: 7, replay: { actions: [
+            { seat: 0, type: 'TURN_ASSAM', payload: { direction: DIRECTIONS.UP } },
+        ] } },
+    },
+    {
         id: 'dice-roll-animation',
         label: 'Dice · all-player roll animation',
         description: 'Replay the authoritative roll, then switch viewer seats to verify the same animation for every player.',
