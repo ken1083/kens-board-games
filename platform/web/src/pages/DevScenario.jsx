@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router';
 import { AlertTriangle } from 'lucide-react';
 import { getEnabledGames } from '@shared/game-registry';
@@ -61,10 +61,19 @@ export default function DevScenario() {
     const [frameCount, setFrameCount] = useState(1);
     const [isPlaying, setIsPlaying] = useState(false);
     const [runKey, setRunKey] = useState(0);
+    const requestKey = JSON.stringify([gameId, scenarioId, paramsKey, runKey, myId]);
+    const previewMode = mode !== 'live';
     const liveRef = useRef(null);
     const timerRef = useRef(null);
     const kickoffRef = useRef(null);
     const stepperRef = useRef(null);
+
+    // Keep preview protection active across replay reloads and before any
+    // game's passive socket subscriptions run. Only mode/route exit changes it.
+    useLayoutEffect(() => {
+        setPreviewMode(previewMode);
+        return () => setPreviewMode(false);
+    }, [previewMode]);
 
     useEffect(() => {
         let cancelled = false;
@@ -92,7 +101,6 @@ export default function DevScenario() {
             return undefined;
         }
 
-        setPreviewMode(mode !== 'live');
         const room = {
             id: mode === 'live' ? undefined : 'DEV',
             hostId: undefined,
@@ -116,6 +124,7 @@ export default function DevScenario() {
                     }
                     liveRef.current = session;
                     setMount({
+                        requestKey,
                         gameDef,
                         initialGameState: session.gameState,
                         initialRoomData: session.room,
@@ -164,7 +173,7 @@ export default function DevScenario() {
                     inject: injectInbound,
                 };
 
-                setMount({ gameDef, initialGameState: frames[index], initialRoomData: room });
+                setMount({ requestKey, gameDef, initialGameState: frames[index], initialRoomData: room });
                 setFrameCount(frames.length);
                 setReady(true);
                 kickoffRef.current = scheduleLiveStart(() => {
@@ -187,9 +196,8 @@ export default function DevScenario() {
             liveRef.current = null;
             stepperRef.current = null;
             delete window.__dev;
-            setPreviewMode(false);
         };
-    }, [canonicalParamsKey, gameDef, gameId, mode, myId, navigate, paramsKey, runKey, scenario, scenarioId, seat, seed, setParams, speed]);
+    }, [canonicalParamsKey, gameDef, gameId, mode, myId, navigate, paramsKey, requestKey, runKey, scenario, scenarioId, seat, seed, setParams, speed]);
 
     const changeOptions = (updates) => {
         const next = new URLSearchParams(params);
@@ -201,7 +209,7 @@ export default function DevScenario() {
     };
 
     if (error) return <DevScenarioError message={error} onRetry={() => setRunKey(value => value + 1)} />;
-    if (!scenario || !ready || !mount) {
+    if (!scenario || !ready || !mount || mount.requestKey !== requestKey) {
         return <div className="min-h-[100dvh] flex items-center justify-center bg-slate-100 font-mono text-sm text-slate-500 dark:bg-slate-950 dark:text-slate-400">Running scenario...</div>;
     }
 
@@ -212,7 +220,7 @@ export default function DevScenario() {
                 gameDef={mount.gameDef}
                 initialRoomData={mount.initialRoomData}
                 initialGameState={mount.initialGameState}
-                previewMode={mode !== 'live'}
+                previewMode={previewMode}
                 onBackToLobby={() => navigate('/dev')}
                 onBackToRoom={() => navigate('/dev')}
             />

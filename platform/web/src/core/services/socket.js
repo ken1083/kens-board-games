@@ -33,7 +33,12 @@ let _previewMode = false;
 const _realEmit = socket.emit.bind(socket);
 
 socket.emit = function previewAwareEmit(...args) {
-    if (_previewMode) return socket;     // swallow the emit; return socket for chaining compat
+    if (_previewMode) {
+        // Socket.IO normally consumes these per-emit modifiers. Keeping a
+        // swallowed timeout/volatile flag would change the next live emit/ack.
+        socket.flags = {};
+        return socket;
+    }
     return _realEmit(...args);
 };
 

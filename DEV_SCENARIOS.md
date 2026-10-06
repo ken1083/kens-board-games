@@ -23,13 +23,19 @@ All modes still require the app's `/api/session` bootstrap on a fresh page load.
 Run `npm run dev` from the repository root to supply both frontend and backend.
 “No” means no live game room/socket action processing, not an offline application.
 
-Known issue (2026-10-01, diagnosed, not fixed): changing **Perspective seat**
-inside a frozen preview can return to `/dev`. Reproduced with Catan
-`asset-gallery`, seat 0 → 1. `DevScenario` reload cleanup temporarily disables
-preview protection; the game's socket subscription can rebind and emit a real
-`REJOIN_ROOM` for the virtual `DEV` room. Server rejection invokes the preview's
-back-to-workbench callback. Seat 1 itself is valid: navigate with a full page
-load to `/dev/catan/asset-gallery?mode=view&seat=1` as a workaround.
+Fixed 2026-10-06: changing **Perspective seat** or **Mode** stays on the
+scenario route. Preview protection is set before game socket subscriptions and
+remains active across replay reloads; changing parameters immediately unmounts
+the previous game until its new frame/session is ready. This prevents real
+`REJOIN_ROOM` requests for the virtual `DEV` room and the resulting `/dev`
+redirect. Swallowed preview emits also consume Socket.IO's timeout/volatile
+modifiers, so the next live request uses its normal acknowledgement signature.
+
+2026-10-06 verification: all seven games' controls kept the scenario URL for
+seat 0 → spectator → seat 1; For Sale also passed View ↔ Animate and
+View → Live → View (including spectator normalization to live seat 0).
+Lifecycle and transport-modifier regression tests are included; this is not
+multi-browser production acceptance.
 
 Every scenario has **view**. **animate** appears when a replay has actions; **live** appears
 when bot policies are configured.
@@ -254,12 +260,6 @@ export const scenarios = [
 `gameId` is the **registry id** (e.g. `battle_line`, `catan`). The page recomputes from the
 URL, so refresh just re-runs it — no reliance on `location.state`.
 
----
-
-## `window.__dev` — agent stepper (view / animate)
-
-Exposed only in view/animate so a browser agent can drive frames deterministically instead
-of racing the auto-play timer:
 ### Spectator verification (2026-10-05)
 
 Use `seat=spectator` in **view** or **animate**. Every seated player gets a
@@ -267,9 +267,8 @@ synthetic ID; the actual viewer ID remains outside the engine participant list.
 The real engine then produces its spectator projection. For example,
 `/dev/for-sale/selling-partial?mode=view&seat=spectator` shows public Checks,
 submission slots and card backs, with no Your Hand / Bid / Pass / Play Card.
-Use a full URL load when changing perspective; the frozen-preview switching
-issue described above is still deferred. Live mode still requires its host at
-seat 0 and does not simulate an unseated host.
+Perspective can be changed in the scenario controls without a full URL load.
+Live mode still requires its host at seat 0 and does not simulate an unseated host.
 
 Representative checks: For Sale `selling-partial` and `6-player-buying`, Battle
 Line `dense-battlefield`, Catan `mid-game`, Treasure Hunt `opening`, No Thanks
@@ -282,6 +281,22 @@ without another player's private inventory. A separate real-Socket integration
 test covers all seven games' start/rejoin/refresh, forged spectator actions,
 chat and unseated-host administration; it is not a multi-browser live test.
 
+Catan spectator follow-up (2026-10-06): `mid-game` at 320×568, 568×320 and
+1440×900 keeps the public bank, actual rolled dice and "You are spectating"
+status, without personal resource/dev-card regions or game actions. Before the
+first roll, no fabricated dice result is shown. `discard`, `waiting-discard`
+and `resource-workbench-hidden` do not open participant prompts; `end-game`
+stats can be dismissed and reopened from the dock. Seat 0 retains its player
+dock. Targeted pendingTrade is filtered; proposal chat is public by design,
+while stolen resource details go only to the thief and victim. Catan's 463
+tests and the full 1,588-test suite passed, with zero-warning lint and build.
+
+---
+
+## `window.__dev` — agent stepper (view / animate)
+
+Exposed only in view/animate so a browser agent can drive frames deterministically instead
+of racing the auto-play timer:
 
 ```js
 window.__dev.frames        // array of state frames
@@ -351,6 +366,38 @@ Local screenshots, mockups and verification copies stay in `.browser-check/`; Gi
 ---
 
 ## Browser verification workflow
+
+Battle Line spectator checks use `dense-battlefield`, `scout-nine-cards`,
+`scout-eight-cards` and `endgame-winner` with `mode=view&seat=spectator`.
+At 320×568, 568×320 and 1440×900, check the centered themed status in the
+action-slot location (bottom: deck backs/counts left, text right; landscape H<=600px
+side dock: decks above text, centered), no hand/game
+controls and the existing winner banner. Both hands and decks are server-masked,
+including Scout returns and the finished view. Compare seat 0 for the original
+hand tray and enabled main action.
+
+Marrakech spectator checks use `opening` (direction), `ready-to-roll` (roll),
+`payment-phase` (tax), `mid-game-bankrupt` (rug placement) and `game-over`
+with `mode=view&seat=spectator`. Check the centered status inside the existing
+action dock, no game-action buttons or selectable cells, and the original
+ranking trigger inside the finished dock. Use 320×568, 568×320 and 1440×900;
+compare seat 0 to ensure participant controls remain available. The server
+projection strips every player's `rugInventory`; public counts remain visible.
+
+Treasure Hunt spectator checks use `opening`, `playing`, `moving` and
+`game-over` with `mode=view&seat=spectator`. The new play/results scenarios
+complete setup and turns through real engine actions. Verify the centered
+"You are spectating" action-area panel, disabled board cells, public player
+information and the final ranking trigger at 320×568, 568×320 and 1440×900.
+Before game over, targets and pending setup choices remain server-redacted;
+the final reveal is public. Participant action controls retain their layout.
+Use `partial-setup?mode=view&seat=0` to check that the completed configurer
+still sees the confirmed next-player start in the waiting instruction; seat 1
+has not yet configured its choices. During setup, confirmed starts remain
+visible only to their configurer in the server projection; all perspectives
+hide board pawns until setup completes. Check `partial-setup` as seat 1 and
+spectator too: no pawns or setup actions for spectators. In `playing`, both
+starts and pawns become public while targets remain private.
 
 For Sale layout checks use `/dev/for-sale/full-hand?mode=view&seat=0` for a
 ten-card hand and `six-player-selling` for six checks, six submission slots
