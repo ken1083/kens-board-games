@@ -23,7 +23,8 @@ export function GridBoard({ gameState, playerId, isSetupPhase, isMyTurn, inGameS
                             c={c}
                             value={cellValue}
                             gameState={gameState}
-                            isSetupPhase={isSetupPhase && isParticipant}
+                            isSetupPhase={isSetupPhase}
+                            canSelect={isParticipant && (!isSetupPhase || setupCount < 2)}
                             isMyTurn={isMyTurn}
                             isGameOver={!!gameState.winner}
                             myTempSelection={isSetupPhase ? (gameState.setupTempSelection && gameState.setupTempSelection[playerId]) : inGameSelection}

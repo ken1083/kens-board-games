@@ -3,12 +3,13 @@ import { CLIENT_EVENTS } from '@shared/events';
 import { getGameViewer } from '@shared/game-viewer.js';
 
 export function PlayerAction({ gameState, playerId, isSetupPhase, isMyTurn, currentPlayer, inGameSelection, onConfirmInGameAction }) {
-    if (gameState.winner) return null;
-    if (getGameViewer(gameState, playerId).role !== 'participant') return (
-        <p className="text-sm text-neutral-500 py-3 text-center" role="status">
-            {isSetupPhase ? '观战中 · 等待玩家完成配置' : `观战中 · 等待 ${currentPlayer?.name ?? '玩家'} 行动`}
+    const { role } = getGameViewer(gameState, playerId);
+    if (role === 'spectator') return (
+        <p className="w-full max-w-[550px] shrink-0 text-center text-base font-bold text-neutral-700 bg-white/80 px-6 py-3 rounded-xl shadow-sm border border-neutral-200/50 backdrop-blur-md" role="status">
+            You are spectating
         </p>
     );
+    if (gameState.winner || role === 'pending') return null;
 
     const setupSelection = gameState.setupTempSelection?.[playerId];
     const selectedSetupLetter = setupSelection ? gameState.board?.[setupSelection.r]?.[setupSelection.c] : '';
@@ -33,7 +34,7 @@ export function PlayerAction({ gameState, playerId, isSetupPhase, isMyTurn, curr
                                     👉 请点击字母格预选 <span style={{ color: targetPlayer?.color }} className="px-1 text-base">{targetName}</span> 的<span className="font-black"> 出发点</span>
                                 </span>
                             );
-                            return "等待其他玩家完成配置...";
+                            return `已为 ${targetName} 确认出发点 ${targetPlayer?.startName}。等待其他玩家完成配置...`;
                         })()}
                     </div>
                 ) : isMyTurn ? (

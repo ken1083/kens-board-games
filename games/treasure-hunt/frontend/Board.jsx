@@ -104,6 +104,18 @@ export default function TreasureHuntBoard({ gameDef, initialRoomData, initialGam
         setInGameSelection(null);
     };
 
+    const playerAction = (
+        <PlayerAction
+            gameState={gameState}
+            playerId={playerId}
+            isSetupPhase={isSetupPhase}
+            isMyTurn={isMyTurn}
+            currentPlayer={currentPlayer}
+            inGameSelection={inGameSelection}
+            onConfirmInGameAction={handleConfirmInGameAction}
+        />
+    );
+
     return (
         <GameLayout
             gameDef={gameDef}
@@ -160,7 +172,8 @@ export default function TreasureHuntBoard({ gameDef, initialRoomData, initialGam
             }
 
             actionSlot={
-                gameState.winner ? (
+                gameState.winner ? <div className="w-full max-w-[550px] flex flex-col items-center gap-3">
+                    {getGameViewer(gameState, playerId).role === 'spectator' && playerAction}
                     <WinnerLeaderboard
                         gameState={gameState}
                         open={winnerLeaderboardOpen}
@@ -168,15 +181,7 @@ export default function TreasureHuntBoard({ gameDef, initialRoomData, initialGam
                         onClose={() => setWinnerLeaderboardOpen(false)}
                         onOpen={() => setWinnerLeaderboardOpen(true)}
                     />
-                ) : <PlayerAction
-                    gameState={gameState}
-                    playerId={playerId}
-                    isSetupPhase={isSetupPhase}
-                    isMyTurn={isMyTurn}
-                    currentPlayer={currentPlayer}
-                    inGameSelection={inGameSelection}
-                    onConfirmInGameAction={handleConfirmInGameAction}
-                />
+                </div> : playerAction
             }
         />
     );
