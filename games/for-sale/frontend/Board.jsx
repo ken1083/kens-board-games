@@ -678,7 +678,6 @@ export default function ForSaleBoard({
                 />
 
                 <main className="fs-table">
-                    {viewerRole === 'spectator' && <p className="fs-spectator-status" role="status">Spectating</p>}
                     <div className="fs-table-inner">
                         <PlayerStrip
                             players={displayGameState.players}
@@ -704,7 +703,8 @@ export default function ForSaleBoard({
                             />
                         )}
 
-                        {me && <section className="fs-dock" aria-label="Your properties and actions">
+                        <section className="fs-dock" aria-label={me ? 'Your properties and actions' : 'Spectating'}>
+                            {me ? <>
                             <div className="fs-hand-heading">
                                 <span className="fs-hand-label">Your hand</span>
                                 <div className="fs-hand-meta">
@@ -738,8 +738,9 @@ export default function ForSaleBoard({
                                 )}
                             </div>
 
-                            <div className="fs-controls">
-                                <div className="fs-play-heading">Your play</div>
+                            </> : <p className={`fs-spectator-message${isGameOver ? ' is-game-over' : ''}`} role="status">You are spectating</p>}
+                            {(me || isGameOver) && <div className="fs-controls">
+                                {me && <div className="fs-play-heading">Your play</div>}
                                 {displayGameState.phase === PHASES.BUYING && (
                                     <BuyingControls
                                         bidAmount={bidAmount}
@@ -771,13 +772,8 @@ export default function ForSaleBoard({
                                         View Rankings
                                     </button>
                                 )}
-                            </div>
-                        </section>}
-                        {!me && isGameOver && (
-                            <button ref={reopenRankingsRef} type="button"
-                                className="fs-action fs-action-primary fs-rankings-button"
-                                onClick={() => setRankingsOpen(true)}>View Rankings</button>
-                        )}
+                            </div>}
+                        </section>
                     </div>
                 </main>
             </div>

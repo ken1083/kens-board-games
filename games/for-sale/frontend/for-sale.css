@@ -63,12 +63,21 @@
     min-width: 0;
 }
 
-.fs-spectator-status {
+.fs-spectator-message {
+    grid-column: 1 / -1;
     margin: 0;
-    padding: 6px 18px 0;
-    color: var(--fs-muted);
-    font-size: 0.75rem;
-    text-align: right;
+    padding: 12px 0;
+    color: var(--fs-ink);
+    font-size: 1rem;
+    font-weight: 700;
+    text-align: center;
+}
+
+.fs-spectator-message.is-game-over {
+    grid-column: 1;
+    grid-row: 1 / span 2;
+    align-self: center;
+    text-align: center;
 }
 
 .fs-offer,

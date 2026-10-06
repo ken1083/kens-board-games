@@ -17,11 +17,21 @@ zero refund as `Refunded $0`. House numbers remain ranks, such as `House 18`.
 ## Spectators
 
 An unseated room member sees the public table, player status, face-down selling
-submissions and final rankings. Your Hand and Bid / Pass / Play Card are hidden;
-game shortcuts cannot submit actions. An unseated host can still restart or end
+submissions and final rankings. The Your Hand dock contains only a centered
+"You are spectating" status; private hand details and Bid / Pass / Play Card are hidden.
+At game over, the status remains centered and View Rankings uses the same
+in-dock action area as the participant view.
+Game shortcuts cannot submit actions. An unseated host can still restart or end
 the game, and chat / rules remain available. The server rejects spectator game
 actions before calling the engine. Preview with
 `/dev/for-sale/selling-partial?mode=view&seat=spectator`.
+
+Filtering happens on the server before sending game or room payloads. During
+play, spectator payloads omit decks, Bills, property/check hands and unrevealed
+submissions. Partial secret submissions produce no public log or system chat;
+resolved sales, public auction history and final results remain visible.
+2026-10-06 regression checks include real Socket updates, reconnect payloads
+(including nested room state), and system chat through a complete selling round.
 
 ## Keyboard controls (implemented)
 

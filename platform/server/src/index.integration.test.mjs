@@ -5,6 +5,7 @@ import { RoomPersistence } from './core/RoomPersistence.js';
 import logger from './utils/logger.js';
 import { GAME_REGISTRY } from '../../../shared/game-registry.js';
 import { getGameViewer } from '../../../shared/game-viewer.js';
+import { CLIENT_EVENTS, SERVER_EVENTS } from '../../../shared/events.js';
 
 vi.mock('./resourceLimits.js', async (importOriginal) => ({
     ...await importOriginal(),
@@ -986,6 +987,66 @@ describe('C1: GAME_STARTED redacts opponent hand and deck contents', () => {
 // H4 regression — engine exceptions don't kill the socket
 // ═════════════════════════════════════════════════════════════════════════
 describe('spectator lifecycle', () => {
+    it('For Sale sends no secret submissions in spectator packets, reconnect payloads or system chat', async () => {
+        const host = await connect('fs-privacy-observer');
+        const created = await joinRoom(host, { roomId: null, playerName: 'Observer', gameType: 'for-sale' });
+        const roomId = created.room.id;
+        await setMaxPlayers(host, 3);
+        const players = [];
+        for (let index = 0; index < 3; index++) {
+            const client = await connect(`fs-privacy-p${index}`);
+            await joinRoom(client, { roomId, playerName: `Player ${index}`, gameType: 'for-sale' });
+            players.push(client);
+        }
+        await seatAll(players);
+        const started = waitFor(host, SERVER_EVENTS.GAME_STARTED);
+        await emitAck(host, CLIENT_EVENTS.START_GAME, {});
+        await started;
+        const room = roomManager.getRoom('for-sale', roomId);
+        const properties = [8, 10, 28];
+        room.gameState.phase = 'SELLING';
+        room.gameState.propertiesInPlay = [];
+        room.gameState.checksInPlay = [2, 12, 15];
+        room.gameState.checkDeck = [4, 5, 6];
+        room.gameState.players.forEach((player, index) => { player.properties = [properties[index]]; });
+        const logBefore = [...room.gameState.log];
+        const chats = [];
+        const collectChat = message => chats.push(message.text);
+        host.on(SERVER_EVENTS.NEW_CHAT_MESSAGE, collectChat);
+        const assertPrivateFieldsAbsent = state => {
+            expect(state).not.toHaveProperty('propertyDeck');
+            expect(state).not.toHaveProperty('checkDeck');
+            for (const player of state.players) {
+                for (const key of ['bills', 'properties', 'checks', 'playedProperty']) expect(player).not.toHaveProperty(key);
+            }
+        };
+        try {
+            for (let index = 0; index < 2; index++) {
+                const updated = waitFor(host, SERVER_EVENTS.GAME_STATE_UPDATED);
+                players[index].emit(CLIENT_EVENTS.GAME_ACTION, { type: 'PLAY_PROPERTY', payload: { property: properties[index] } });
+                const packet = await updated;
+                assertPrivateFieldsAbsent(packet);
+                expect(packet.log).toEqual(logBefore);
+                expect(packet.lastSale).toBeNull();
+                expect(packet.lastResolution).toBeNull();
+                expect(chats).toEqual([]);
+            }
+            const rejoined = waitFor(host, SERVER_EVENTS.GAME_STARTED);
+            await emitAck(host, CLIENT_EVENTS.REJOIN_ROOM, { roomId, gameId: 'for-sale' });
+            const packet = await rejoined;
+            assertPrivateFieldsAbsent(packet.gameState);
+            assertPrivateFieldsAbsent(packet.room.gameState);
+            const updated = waitFor(host, SERVER_EVENTS.GAME_STATE_UPDATED);
+            players[2].emit(CLIENT_EVENTS.GAME_ACTION, { type: 'PLAY_PROPERTY', payload: { property: properties[2] } });
+            const revealed = await updated;
+            assertPrivateFieldsAbsent(revealed);
+            expect(revealed.lastSale.map(sale => sale.property)).toEqual(properties);
+            expect(chats.some(text => text.includes('Selling round results'))).toBe(true);
+        } finally {
+            host.off(SERVER_EVENTS.NEW_CHAT_MESSAGE, collectChat);
+        }
+    });
+
     it.each(GAME_REGISTRY.filter(game => game.enabled))('$id preserves spectator views through start and refresh, with host controls independent', async def => {
         const prefix = `spectate-${def.id}`;
         const hostId = `${prefix}-host`;

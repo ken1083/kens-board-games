@@ -9,6 +9,36 @@ const players = count => Array.from({ length: count }, (_, index) => ({
 }));
 
 describe('For Sale engine', () => {
+    it('keeps partial secret submissions out of spectator state, logs and chat until resolution', () => {
+        const game = engine.initializeGame(players(3), {}, { rng: createRng(42) });
+        game.phase = PHASES.SELLING;
+        game.propertiesInPlay = [];
+        game.checksInPlay = [2, 12, 15];
+        game.checkDeck = [4, 5, 6];
+        const properties = [8, 10, 28];
+        game.players.forEach((player, index) => { player.properties = [properties[index]]; });
+        const logBefore = [...game.log];
+
+        for (let index = 0; index < 2; index++) {
+            const result = engine.processAction(game, game.players[index].id, {
+                type: ACTIONS.PLAY_PROPERTY, payload: { property: properties[index] },
+            });
+            expect(result).toEqual({ success: true });
+            const view = engine.getStateForPlayer(game, 'spectator');
+            expect(view.log).toEqual(logBefore);
+            expect(view.lastSale).toBeNull();
+            expect(view.lastResolution).toBeNull();
+            for (const player of view.players) {
+                for (const key of ['bills', 'properties', 'checks', 'playedProperty']) expect(player).not.toHaveProperty(key);
+            }
+        }
+        const result = engine.processAction(game, game.players[2].id, {
+            type: ACTIONS.PLAY_PROPERTY, payload: { property: properties[2] },
+        });
+        expect(result.chatMessages[0]).toContain('Selling round results');
+        expect(engine.getStateForPlayer(game, 'spectator').lastSale.map(sale => sale.property)).toEqual(properties);
+    });
+
     it('initializes a deterministic classic game and reveals the first Houses', () => {
         const first = engine.initializeGame(players(3), {}, { rng: createRng(42) });
         const second = engine.initializeGame(players(3), {}, { rng: createRng(42) });

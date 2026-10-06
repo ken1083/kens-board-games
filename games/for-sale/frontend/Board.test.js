@@ -73,11 +73,20 @@ it.each([PHASES.BUYING, PHASES.SELLING, PHASES.GAME_OVER])('renders the public %
     const html = renderToStaticMarkup(createElement(Board, props));
     expect(html).not.toContain('Setting the table');
     expect(html).toContain('Ken');
-    expect(html).toContain('Spectating');
+    const spectatorDock = html.match(/<section class="fs-dock"[^>]*>([\s\S]*?)<\/section>/)?.[1];
+    expect(spectatorDock).toContain('role="status">You are spectating</p>');
+    if (phase !== PHASES.GAME_OVER) {
+        expect(spectatorDock).toBe('<p class="fs-spectator-message" role="status">You are spectating</p>');
+    }
+    expect(html).not.toContain('fs-spectator-status');
     expect(html).not.toContain('Your hand');
     expect(html).not.toMatch(/>Bid<|>Pass<|>Play Card</);
     if (phase === PHASES.SELLING) expect(html).toContain('fs-played-slot');
-    if (phase === PHASES.GAME_OVER) expect(html).toContain('View Rankings');
+    if (phase === PHASES.GAME_OVER) {
+        expect(spectatorDock).toMatch(/class="fs-controls"[\s\S]*>View Rankings<\/button>/);
+        expect(spectatorDock).toContain('fs-spectator-message is-game-over');
+        expect(html.match(/>View Rankings<\/button>/g)).toHaveLength(1);
+    }
 });
 
 it('renders property art and value in separate printed-deed rows', () => {
