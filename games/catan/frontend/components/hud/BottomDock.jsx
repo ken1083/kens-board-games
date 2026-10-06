@@ -247,14 +247,17 @@ export default function BottomDock({
         <div className="catan-spectator-dock" style={{ display: 'flex', gap: 12, alignItems: 'center',
             padding: 8, background: HUD_PALETTE.paper, color: HUD_PALETTE.ink,
             border: `1px solid ${HUD_PALETTE.rule}`, borderRadius: 14, minWidth: 0 }}>
-            <div style={{ flex: '1 1 0', minWidth: 0 }} aria-label="银行库存"><BankCard bank={computeBank(gameState)} /></div>
-            <div style={{ flex: '0 0 auto', textAlign: 'center' }}>
-                <p role="status">观战中</p>
-                <div aria-label={`骰子：${dice.d1} 和 ${dice.d2}`} style={{ display: 'flex', justifyContent: 'center' }}>
-                    <AnimatedDie value={dice.d1} size={30} /><AnimatedDie value={dice.d2} size={30} />
-                </div>
+            <div style={{ flex: '1 0 160px', minWidth: 0 }} aria-label="银行库存"><BankCard bank={computeBank(gameState)} /></div>
+            <div style={{ flex: '0 1 160px', minWidth: 0, textAlign: 'center' }}>
+                <p role="status" style={{ fontWeight: 700 }}>You are spectating</p>
+                {gameState.diceRoll && <div className="catan-dice-button" aria-label={`骰子：${dice.d1} 和 ${dice.d2}`}
+                    style={{ display: 'flex', gap: 4, padding: 2, alignItems: 'center', justifyContent: 'center', marginInline: 'auto' }}>
+                    <AnimatedDie value={dice.d1} rolling={isRolling} reducedMotion={reducedMotion} size={30} />
+                    <AnimatedDie value={dice.d2} rolling={isRolling} reducedMotion={reducedMotion} size={30} accent />
+                </div>}
                 {gameState.phase === PHASES.END_GAME && turnAction && (
-                    <button type="button" className="catan-end-turn" onClick={turnAction.onClick}>{turnAction.label}</button>
+                    <ActionButton label={turnAction.label} title={turnAction.title} onClick={turnAction.onClick}
+                        disabled={!!turnAction.disabled} variant="accent" />
                 )}
             </div>
         </div>

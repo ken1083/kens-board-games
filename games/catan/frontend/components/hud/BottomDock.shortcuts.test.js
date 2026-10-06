@@ -90,6 +90,21 @@ test('T reopens an incoming offer outside your turn like the Trade button', () =
     press('t'); expect(ui.tradeOpen).toBe(true);
 });
 
+test('spectator shortcuts cannot act even with a public trade offer', () => {
+    const { state, ui } = setup({ pendingTrade: { proposerId: 'p1', targetIds: null } });
+    const before = structuredClone(state);
+    cleanups.forEach(cleanup => cleanup());
+    cleanups = [];
+    BottomDock({ gameState: engine.getStateForPlayer(state, 'spectator'), currentPlayerId: 'spectator',
+        sendAction: () => { throw new Error('Spectator submitted an action'); },
+        onSelectBuild: mode => { ui.mode = mode; }, onOpenTrade: () => { ui.tradeOpen = true; },
+        onBuyDevCard: () => { ui.purchases++; },
+    });
+    for (const key of ['r', 'e', '1', '2', '3', 'd', 't']) press(key);
+    expect(ui).toEqual({ mode: null, tradeOpen: false, purchases: 0 });
+    expect(state).toEqual(before);
+});
+
 test.each(['resources', 'pieces', 'deck'])('new keys respect unavailable %s', condition => {
     const { state, ui, render } = setup();
     if (condition === 'resources') state.players[0].resources = { WOOD: 0, BRICK: 0, SHEEP: 0, WHEAT: 0, ORE: 0 };
