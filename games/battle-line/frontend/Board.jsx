@@ -616,7 +616,7 @@ export default function BattleLineBoard({ gameDef, initialRoomData, initialGameS
                     z-index: 1;
                 }
 
-                .action-slot-container {
+                .action-slot-container, .bl-spectator-dock {
                     background: linear-gradient(180deg, #5d4037 0%, #3e2b25 100%);
                     border-top: 2px solid #7b5c3d;
                     box-shadow: 0 -20px 80px rgba(0,0,0,0.3), inset 0 1px 0 rgba(255,255,255,0.05);
@@ -761,9 +761,19 @@ export default function BattleLineBoard({ gameDef, initialRoomData, initialGameS
                 }
                 actionSlot={
                     viewerRole === 'spectator' ? (
-                        <div className="wine-text title-font text-center p-3" role="status">
-                            观战中 · {gameState.players[gameState.turn]?.name} 行动
-                            <div>部队牌库：{gameState.troopDeck?.length ?? 0}{isTacticsMode && ` · 技能牌库：${gameState.tacticsDeck?.length ?? 0}`}</div>
+                        <div className="bl-spectator-dock w-full max-w-7xl mx-auto grid grid-cols-[auto_minmax(0,1fr)] items-center gap-3 rounded-t-[24px] px-3 py-3 wine-text font-bold" style={{ containerType: 'inline-size' }}>
+                            <div className="flex items-center gap-2">
+                                {[
+                                    { label: '部队牌库', back: cardBack, count: gameState.troopDeck?.length ?? 0 },
+                                    ...(isTacticsMode ? [{ label: '技能牌库', back: tacticsCardBack, count: gameState.tacticsDeck?.length ?? 0 }] : []),
+                                ].map(deck => (
+                                    <div key={deck.label} className="flex flex-col items-center gap-1 text-xs" aria-label={`${deck.label}：${deck.count}`}>
+                                        <img src={deck.back} alt={deck.label} className="aspect-[76/106] object-contain" style={{ width: 'clamp(24px, 14cqw, 56px)' }} />
+                                        <span>{deck.count}</span>
+                                    </div>
+                                ))}
+                            </div>
+                            <p className="min-w-0 text-center [overflow-wrap:anywhere]" style={{ fontSize: 'clamp(12px, 5cqw, 16px)' }} role="status">You are spectating</p>
                         </div>
                     ) : <div className="w-full max-w-7xl mx-auto flex flex-col md:flex-row md:items-center gap-3 md:gap-0 px-3 md:px-12 py-3 translate-y-5 action-slot-container rounded-t-[40px]">
                         {/* Deck (Left on desktop, top-row on mobile alongside action button) */}

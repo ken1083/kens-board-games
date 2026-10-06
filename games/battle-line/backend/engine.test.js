@@ -47,9 +47,39 @@ describe('getStateForPlayer (C1: hidden-info redaction)', () => {
     let state;
     beforeEach(() => { state = makeState(); });
 
+    it.each(['spectator', null])('masks both hands and both decks for %s, including after game over', viewer => {
+        state.tacticsDeck = [morale('SCOUT')];
+        for (const phase of ['PLAYING', 'FINISHED']) {
+            state.phase = phase;
+            const view = engine.getStateForPlayer(state, viewer);
+            for (const player of Object.values(view.players)) {
+                expect(player.hand).toEqual(Array(player.hand.length).fill({ hidden: true }));
+            }
+            expect(view.troopDeck).toEqual(Array(3).fill({ hidden: true }));
+            expect(view.tacticsDeck).toEqual([{ hidden: true }]);
+        }
+    });
+
     it('shows the viewer their own hand cards intact', () => {
         const view = engine.getStateForPlayer(state, 'A');
         expect(view.players.A.hand).toEqual(state.players.A.hand);
+    });
+
+    it('Scout draws and returns keep card identities out of spectator state and public messages', () => {
+        state.mode = 'TACTICS';
+        state.subPhase = 'RESOLVING_GUILE';
+        state.guileAction = { type: 'SCOUT', step: 'DRAWING' };
+        const secretIds = [...state.troopDeck, ...Object.values(state.players).flatMap(player => player.hand)].map(card => card.id);
+        expect(engine.handleScoutResolution(state, 'A', { drawSet: { troop: 3, tactics: 0 } })).toEqual({ success: true });
+        for (const step of ['RETURNING_FIRST', 'RETURNING_SECOND', null]) {
+            const view = engine.getStateForPlayer(state, 'spectator');
+            expect(view.guileAction?.step ?? null).toBe(step);
+            const wire = JSON.stringify(view);
+            for (const id of secretIds) expect(wire.includes(id)).toBe(false);
+            expect(view.players.A.hand).toHaveLength(state.players.A.hand.length);
+            expect(view.troopDeck).toHaveLength(state.troopDeck.length);
+            if (step) expect(engine.handleScoutResolution(state, 'A', { handIndex: 3 })).toEqual({ success: true });
+        }
     });
 
     it("masks opponents' hand contents but preserves length", () => {

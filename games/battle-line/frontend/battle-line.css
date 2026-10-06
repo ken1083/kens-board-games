@@ -1079,6 +1079,12 @@
         align-self: stretch;
     }
 
+    [data-chrome="battle-line"] .bl-spectator-dock {
+        grid-template-columns: minmax(0, 1fr);
+        align-content: center;
+        justify-items: center;
+    }
+
     [data-chrome="battle-line"] .action-slot-container {
         /* Fill the field's grid row without the hand list sizing that row. */
         position: absolute;

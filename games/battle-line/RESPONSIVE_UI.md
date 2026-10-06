@@ -138,6 +138,30 @@ Synthetic fixtures are not evidence of a legally played complete match.
 
 ## Acceptance and remaining limits
 
+Spectators retain the public battlefield orientation and winner banner. The
+action-slot location uses the existing wood background, border and shadow;
+read-only deck backs and public counts sit on the left, with `You are spectating`
+on the right in bottom docks. It has no hand or game controls. In landscape at
+H<=600px, the existing left/right side dock stacks the decks above the text,
+with both centered as one group. Deck sizes and text scale with the dock width.
+Spectator content has its own class so the
+participant's three-region dock grid does not reposition spectator content.
+Check `dense-battlefield`, `scout-nine-cards`, `scout-eight-cards` and
+`endgame-winner` with `mode=view&seat=spectator`.
+
+2026-10-06 side-dock correction: `dense-battlefield` at 568×320, 844×390
+(left and right) and 900×600 stacks decks above text. At 900×601, 320×568
+and 1440×900, the bottom dock retains decks left/text right. No page/dock
+horizontal overflow or spectator game controls; Battle Line's 87 tests,
+the full 1,593-test suite and zero-warning frontend lint passed.
+
+2026-10-06: these four spectator scenarios were checked at 320×568, 568×320
+and 1440×900; no hand or game buttons, centered status, deck counts and winner
+banner retained, no whole-page horizontal overflow. Seat 0 Scout still shows
+nine cards and enables return confirmation after selection. All 1582 tests,
+zero-warning lint and production build passed. Static previews do not verify
+live multiplayer round trips.
+
 The user accepted current layout direction, overflow arrows and Fog/Mud indicators;
 iPhone14Pro Safari portrait and clipboard were user-checked. Ultra-short landscape
 scrolling/readability limitations remain accepted. Broader keyboard accessibility
