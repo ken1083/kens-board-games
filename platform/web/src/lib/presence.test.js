@@ -49,6 +49,8 @@ it('projects only public member metadata and classifies by engine identity, for 
         ]);
     }
     expect(player.hand).toEqual(['secret']);
+    room.players[0].online = false;
+    expect(selectRoomMembers(room, { players: [player] })[0]).toMatchObject({ color: '#ff0000', online: false });
     expect(selectRoomMembers(null, { players: [player] })).toBeNull();
     expect(selectRoomMembers({ players: [] }, { players: [] })).toEqual([]);
 });

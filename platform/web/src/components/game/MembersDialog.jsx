@@ -1,9 +1,11 @@
 import { useLayoutEffect, useRef } from 'react';
 import { Eye, Users, X } from 'lucide-react';
+import { useDraggable } from '@hooks/useDraggable.js';
 import './members.css';
 
 export function MembersDialog({ members, viewerId, onClose }) {
     const ref = useRef(null);
+    const { boxRef, transform, handleProps, handleStyle } = useDraggable();
     useLayoutEffect(() => {
         const dialog = ref.current;
         const trigger = document.activeElement;
@@ -34,9 +36,9 @@ export function MembersDialog({ members, viewerId, onClose }) {
                 (event.shiftKey ? controls.at(-1) : controls[0])?.focus();
             }
         }}>
-        <section className="game-members-panel">
+        <section ref={boxRef} className="game-members-panel" style={{ transform }}>
             <header className="game-members-header">
-                <div><h2 id="game-members-title" tabIndex={-1}>成员{members && <span> · {members.length}</span>}</h2>
+                <div {...handleProps} className="game-members-drag-handle" style={handleStyle} title="拖拽移动"><h2 id="game-members-title" tabIndex={-1}>成员{members && <span> · {members.length}</span>}</h2>
                     {members && <p>{online} 在线 · {members.length - online} 离线</p>}</div>
                 <button type="button" aria-label="关闭成员名单" onClick={onClose}><X size={20} aria-hidden="true" /></button>
             </header>
