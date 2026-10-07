@@ -185,23 +185,26 @@ describe('goalVp resolveDefault()', () => {
     });
 });
 
+/** Check resolved settings labels and defaults used by the settings summary. */
 describe('describeVariants()', () => {
     const byKey = (out) => Object.fromEntries(out.map(o => [o.key, o]));
 
+    /** Display the selected map's current label alongside resolved rule settings. */
     it('formats every variant with resolved display values', () => {
         const out = byKey(describeVariants(
             { map: 'FOG_ISLAND', friendlyRobber: false, goalVp: null, discardLimit: 9 }, 2,
         ));
-        expect(out.map.value).toBe('迷雾岛 (31 格)');
+        expect(out.map.value).toBe('迷雾岛');
         expect(out.friendlyRobber.value).toBe('关');
         expect(out.friendlyRobber.on).toBe(false);
         expect(out.goalVp.value).toBe('15');     // 2p resolved default (null)
         expect(out.discardLimit.value).toBe('9');
     });
 
+    /** Missing settings display the default map label and player-count victory target. */
     it('falls back to defaults when settings are missing', () => {
         const out = byKey(describeVariants({}, 4));
-        expect(out.map.value).toBe('经典 (19 格)');
+        expect(out.map.value).toBe('经典');
         expect(out.goalVp.value).toBe('10');     // 4p resolved default
         expect(out.discardLimit.value).toBe('7');
         expect(out.friendlyRobber.value).toBe('开');

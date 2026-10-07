@@ -11,6 +11,8 @@
 
 // 客户端 → 服务器
 export const CLIENT_EVENTS = {
+    // Read-only server clock ACK; never grants authority over a game deadline.
+    SYNC_TIME: 'SYNC_TIME',
     // 房间生命周期
     JOIN_OR_CREATE_ROOM: 'JOIN_OR_CREATE_ROOM',
     REJOIN_ROOM: 'REJOIN_ROOM',

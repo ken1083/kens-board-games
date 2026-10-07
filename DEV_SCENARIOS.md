@@ -241,6 +241,8 @@ export const scenarios = [
 
 ## URL & query params
 
+Catan timer 专属入口：`/dev/catan/timer-main?mode=live` 为 30 秒主阶段；`/dev/catan/timer-interrupt?mode=live` 为主阶段与修路共用 70 秒余额、被金矿 30 秒暂停的等待。领取后继续同一余额，两条免费路完成不会重置主阶段时间；余额耗尽则先完成剩余合法道路，再结束回合，途中金矿先领取。view 可检查显示，live 才验证服务器同步与超时。场景为显式 state fixture；计时规则和加时限制见 [Catan TIMER.md](games/catan/TIMER.md)。
+
 ```
 /dev/:gameId/:scenarioId
 ```

@@ -22,6 +22,7 @@ import { allLandVertices, allLandEdges } from '../shared/hexGeometry.js';
 import { TERRAINS, PHASES, DEV_CARDS, MAPS } from '../shared/constants.js';
 import { generateBoard } from '../backend/mapGenerator.js';
 import { PLAYER_COLOR_ORDER } from './components/theme.js';
+import engine from '../backend/engine.js';
 
 // ─── Helpers (internal) ──────────────────────────────────────────────────
 
@@ -173,6 +174,30 @@ const DEFAULT_MAP = [
     { q: 0, r: 2, terrain: TERRAINS.PASTURE, number: 11 },
 ];
 
+/** Seed the existing main fixture, optionally pausing its shared free-road balance for gold. */
+function timerScenarioState(args, interrupt = false) {
+    const source = scenarios.find(/** Select the already maintained main-phase fixture. */ scenario => scenario.id === 'mid-game');
+    const state = source.seed.state(args);
+    state.settings = { ...state.settings, turnLimitSec: interrupt ? 120 : 30 };
+    state.currentPlayerIndex = 0;
+    state.phase = PHASES.MAIN_PHASE;
+    state.phaseStack = [];
+    engine.refreshTurnDeadline(state);
+    if (interrupt) {
+        // Main and free roads have consumed 50 seconds of the same two-minute budget.
+        state.turnTimer.deadlineAt -= 40000;
+        state.phaseStack = [PHASES.MAIN_PHASE];
+        state.phase = PHASES.ROAD_BUILDING;
+        state.pendingRoadBuilding = { roadsLeft: 2 };
+        engine.refreshTurnDeadline(state);
+        state.turnTimer.deadlineAt -= 10000;
+        state.pendingGoldChoices = { [args.ids[0]]: 1 };
+        engine.refreshTurnDeadline(state);
+    }
+    return state;
+}
+
+
 const DEFAULT_PORTS = [
     { q: 1, r: -3, edge: 2, ratio: '3:1', resource: null },
     { q: 3, r: -3, edge: 3, ratio: '2:1', resource: 'WHEAT' },
@@ -188,6 +213,20 @@ const DEFAULT_PORTS = [
 // ─── Scenarios ───────────────────────────────────────────────────────────
 
 export const scenarios = [
+    {
+        id: 'timer-main', label: '计时 · 主阶段',
+        description: '主阶段 30 秒；建造不重置，超时自动结束。live 验证同步、重连与前后台切换。',
+        seats: [{ name: '玩家1 (你)' }, { name: '玩家2' }, { name: '玩家3' }, { name: '玩家4' }],
+        seed: { /** Build one timer-enabled main phase for each fresh room. */ state: args => timerScenarioState(args) },
+        bots: { 1: { onMyTurn: 'minimal' }, 2: { onMyTurn: 'minimal' }, 3: { onMyTurn: 'minimal' } },
+    },
+    {
+        id: 'timer-interrupt', label: '计时 · 修路与金矿中断',
+        description: '主阶段与修路共用 70 秒余额，金矿 30 秒。选金矿后继续修路，完成两条路也不会重置主预算。',
+        seats: [{ name: '玩家1 (你)' }, { name: '玩家2' }, { name: '玩家3' }, { name: '玩家4' }],
+        seed: { /** Build an explicit nested interrupt without hidden production controls. */ state: args => timerScenarioState(args, true) },
+        bots: { 1: { onMyTurn: 'minimal' }, 2: { onMyTurn: 'minimal' }, 3: { onMyTurn: 'minimal' } },
+    },
 
     // ── Scenario 1: mid main-phase, 4 players, one overflow hand ──────────
     {
@@ -314,13 +353,13 @@ export const scenarios = [
         description: '玩家1 手中7张，无需弃牌；其他三人待弃牌，回合按钮显示 WAITING。view 保持等待；live 约30秒后服务器自动完成弃牌，再由你移动强盗。刷新／Restart重置。',
         seats: [{ name: '玩家1 (你)' }, { name: 'WWWWWWWWWWWWWWW' }, { name: '玩家3' }, { name: '玩家4' }],
         seed: {
+            /** Seed a shared discard timer for both frozen previews and live rooms. */
             state: ({ ids }) => {
                 const state = scenarios.find(sc => sc.id === 'discard').seed.state({ ids });
                 [state.players[0].resources, state.players[2].resources] = [state.players[2].resources, state.players[0].resources];
                 state.pendingDiscards = { [ids[1]]: 4, [ids[2]]: 5, [ids[3]]: 4 };
                 state.settings = { ...state.settings, turnLimitSec: 30 };
-                state.turnDeadline = Date.now() + 30000;
-                state.turnTimerContext = 'discard';
+                engine.refreshTurnDeadline(state);
                 state.message = '你无需弃牌 — 等待其他三位玩家；live约30秒后自动完成';
                 return state;
             },

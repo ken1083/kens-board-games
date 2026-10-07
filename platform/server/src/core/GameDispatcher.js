@@ -80,13 +80,14 @@ export class GameDispatcher {
     //   - actionData: 动作数据({type, payload})
     // 返回值：{success: true} 或 {error: "错误信息"}
     // ═══════════════════════════════════════════════════════════════════════════════════
-    processGameAction(gameType, gameState, playerId, actionData) {
+    /** Forward the accepted action timestamp and game options to the registered engine. */
+    processGameAction(gameType, gameState, playerId, actionData, opts = {}) {
         const engine = this.getGameEngine(gameType);
         if (!engine) {
             return { error: `Unknown game type: ${gameType}` };
         }
         // 调用引擎的 processAction 方法处理玩家动作
-        return engine.processAction(gameState, playerId, actionData);
+        return engine.processAction(gameState, playerId, actionData, opts);
     }
 
     // ═══════════════════════════════════════════════════════════════════════════════════
@@ -111,14 +112,16 @@ export class GameDispatcher {
     // ── Turn-timer hooks (optional per engine) ─────────────────────────────
     // The platform arms a setTimeout from gameState.turnDeadline; these let it
     // refresh the deadline after an action and resolve a timeout generically.
-    refreshTurnDeadline(gameType, gameState) {
+    /** Ask an engine to reconcile its budget, with an optional deterministic clock. */
+    refreshTurnDeadline(gameType, gameState, opts = {}) {
         if (!gameState) return;
         const engine = this.getGameEngine(gameType);
         if (engine && typeof engine.refreshTurnDeadline === 'function') {
-            engine.refreshTurnDeadline(gameState);
+            engine.refreshTurnDeadline(gameState, opts);
         }
     }
 
+    /** Dispatch an optional game-specific automatic operation after platform expiry. */
     processTimeout(gameType, gameState, opts = {}) {
         if (!gameState) return null;
         const engine = this.getGameEngine(gameType);

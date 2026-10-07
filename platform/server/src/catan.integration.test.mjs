@@ -17,6 +17,8 @@ import { describe, it, expect, beforeAll, afterAll, beforeEach, afterEach, vi } 
 import { io as ioc } from 'socket.io-client';
 import { SESSION_COOKIE, getSessionSecret, signSession } from './middlewares/auth.js';
 import logger from './utils/logger.js';
+import { CLIENT_EVENTS, SERVER_EVENTS } from '../../../shared/events.js';
+import { addTimerTime, expireTimer } from '../../../shared/gameTimer.js';
 
 const { start, stop, server, roomManager } = await import('./index.js');
 
@@ -120,6 +122,29 @@ async function startCatan(playerIds, names) {
 function stateOf(roomId) {
     return roomManager.rooms.get(`catan:${roomId}`).gameState;
 }
+
+/** Verify the real socket exposes time and broadcasts canonical extension without a client deadline. */
+it('Catan timer wire: read-only clock ACK and authorized server-side extension', async () => {
+    const { clients: [host, other], roomId, gameState } = await startCatan(['timer-a', 'timer-b'], ['Timer A', 'Timer B']);
+    const sample = await emitAck(host, CLIENT_EVENTS.SYNC_TIME, {});
+    expect(sample.serverNow).toBeGreaterThan(Date.now() - 1000);
+    jumpToMainPhase(gameState, 0);
+    gameState.settings.turnLimitSec = 30;
+    const engine = (await import('../../../games/catan/backend/engine.js')).default;
+    engine.refreshTurnDeadline(gameState);
+    const deadline = gameState.turnTimer.deadlineAt;
+    addTimerTime(gameState.turnTimer, 30000);
+    gameState.players[0].resources.WHEAT = 8;
+    const updated = waitFor(other, SERVER_EVENTS.GAME_STATE_UPDATED);
+    // A normal server-authorized action follows the same refresh/broadcast/rearm path.
+    host.emit(CLIENT_EVENTS.GAME_ACTION, { type: 'TRADE_WITH_BANK', payload: { give: 'WHEAT', want: 'WOOD' } });
+    const result = await updated;
+    expect(result.turnTimer.deadlineAt).toBe(deadline + 30000);
+    expect(result.turnDeadline).toBe(deadline + 30000);
+    expect(result.turnTimerStack).toBeUndefined();
+    expect(result.players[0].resources.WHEAT).toBe(0);
+    expect(expireTimer(gameState.turnTimer, deadline)).toBe(false);
+});
 
 /** Drop the player at `seatIdx` into MAIN_PHASE with hasRolled=true. */
 function jumpToMainPhase(state, seatIdx = state.currentPlayerIndex) {

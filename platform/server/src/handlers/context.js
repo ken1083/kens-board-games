@@ -14,10 +14,12 @@
 // ─────────────────────────────────────────────────────────────────────────
 
 import logger from '../utils/logger.js';
-import { SERVER_EVENTS } from '../../../../shared/events.js';
+import { CLIENT_EVENTS, SERVER_EVENTS } from '../../../../shared/events.js';
 import { createFixedWindowLimiter } from '../middlewares/security.js';
 import { MAX_LIVE_SOCKETS } from '../resourceLimits.js';
+import { expireTimer, cancelTimer } from '../../../../shared/gameTimer.js';
 
+/** Own authenticated sessions, per-player broadcasts and authoritative timer scheduling. */
 export function createHandlerContext({ io, roomManager, gameDispatcher, counters, onRoomsMutated = null }) {
     // playerSessions: Map { playerId → { gameType, roomId, socketId } }
     // Keyed by stable playerId (not ephemeral socket.id) so refresh /
@@ -115,49 +117,101 @@ export function createHandlerContext({ io, roomManager, gameDispatcher, counters
     // The timer keeps running through disconnects so an AFK player never
     // stalls play.
 
+    /** Cancel the scheduled wake-up without changing the game's saved budget. */
     function clearTurnTimer(roomKey) {
         const h = roomTimers.get(roomKey);
         if (h) { clearTimeout(h); roomTimers.delete(roomKey); }
     }
 
+    /** Schedule one guarded wake-up; long deadlines are checked in safe chunks. */
     function armTurnTimer(room) {
         if (!room) return;
         const roomKey = `${room.gameType}:${room.id}`;
         clearTurnTimer(roomKey);
         if (room.status !== 'playing') return;
-        const deadline = room.gameState?.turnDeadline;
-        if (typeof deadline !== 'number') return;
-        const delay = Math.max(0, deadline - Date.now());
-        roomTimers.set(roomKey, setTimeout(() => handleTurnTimeout(room), delay));
+        const state = room.gameState;
+        const timer = state?.turnTimer;
+        if (timer && timer.status !== 'running') return;
+        const deadline = timer ? timer.deadlineAt : state?.turnDeadline;
+        if (!Number.isSafeInteger(deadline) || deadline < 0) return;
+        const revision = timer?.revision;
+        const delay = Math.min(2147483647, Math.max(0, deadline - Date.now()));
+        /** Ignore callbacks from replaced rooms, states, budgets or scheduler handles. */
+        const wake = () => {
+            if (roomTimers.get(roomKey) !== handle) return;
+            roomTimers.delete(roomKey);
+            if (room.gameState !== state || state.turnTimer !== timer || timer?.revision !== revision) return;
+            if (typeof roomManager.getRoom === 'function' && roomManager.getRoom(room.gameType, room.id) !== room) return;
+            if (!settleExpiredTimer(room)) armTurnTimer(room);
+        };
+        const handle = setTimeout(wake, delay);
+        roomTimers.set(roomKey, handle);
     }
 
-    function handleTurnTimeout(room) {
+    /** Deliver game-owned private system messages only to their named room members. */
+    function sendPrivateSystemMessages(room, messages) {
+        if (!Array.isArray(messages)) return;
+        for (const message of messages) {
+            const targets = new Set(message.playerIds || []);
+            if (targets.size === 0 || !message.text) continue;
+            for (const player of room.players) {
+                if (player.socketId && targets.has(player.playerId)) {
+                    io.to(player.socketId).emit(SERVER_EVENTS.NEW_CHAT_MESSAGE, {
+                        sender: '系统', text: message.text, time: Date.now(),
+                        isSystem: true, isPrivate: true,
+                    });
+                }
+            }
+        }
+    }
+
+    /** Consume expiry before calling a game's optional hook, including late action checks. */
+    function settleExpiredTimer(room, nowMs = Date.now()) {
+        if (!room || room.status !== 'playing' || !room.gameState) return false;
+        if (typeof roomManager.getRoom === 'function' && roomManager.getRoom(room.gameType, room.id) !== room) return false;
         const roomKey = `${room.gameType}:${room.id}`;
-        roomTimers.delete(roomKey);
-        if (!room || room.status !== 'playing' || !room.gameState) return;
+        const timer = room.gameState.turnTimer;
+        if (timer) {
+            if (!expireTimer(timer, nowMs)) return false;
+        } else if (!Number.isSafeInteger(room.gameState.turnDeadline) || nowMs < room.gameState.turnDeadline) {
+            return false;
+        }
+        clearTurnTimer(roomKey);
+        room.gameState.turnDeadline = null;
         const startedAt = performance.now();
         const hadWinner = Boolean(room.gameState.winner);
         let res;
         try {
-            res = gameDispatcher.processTimeout(room.gameType, room.gameState, { rng: Math.random });
+            res = gameDispatcher.processTimeout?.(room.gameType, room.gameState, { rng: Math.random, nowMs });
+            if (res?.error) throw new Error('Game timeout action failed');
         } catch (err) {
+            if (room.gameState.turnTimer) cancelTimer(room.gameState.turnTimer);
+            room.gameState.turnDeadline = null;
             logger.error({
                 event: 'game.timeout', result: 'failed',
                 gameType: room.gameType, roomId: room.id,
                 reason: 'engine_exception', durationMs: Math.round(performance.now() - startedAt), err,
             });
-            return;
+            /** Broadcast only the safe, projected state following an engine failure. */
+            emitPerPlayer(room, SERVER_EVENTS.GAME_STATE_UPDATED, view => ({ ...view.gameState, roomId: room.id }));
+            /** Give players a public failure message without engine/private details. */
+            emitPerPlayer(room, SERVER_EVENTS.GAME_ERROR, () => '计时器自动操作失败，请联系房主');
+            return true;
         }
         if (res && Array.isArray(res.chatMessages)) {
             for (const text of res.chatMessages) {
                 sendSystemChat(roomKey, text, { isSystem: true });
             }
         }
+        sendPrivateSystemMessages(room, res?.privateMessages);
+        /** Publish the new timer and game state through the existing privacy projection. */
         emitPerPlayer(room, SERVER_EVENTS.GAME_STATE_UPDATED, view => ({
             ...view.gameState,
             roomId: room.id,
         }));
-        armTurnTimer(room);   // re-arm from the fresh turnDeadline (or stop if null)
+        // A hook that keeps a spent legacy deadline must not cause a 0ms loop.
+        if (!room.gameState.turnTimer && room.gameState.turnDeadline <= nowMs) room.gameState.turnDeadline = null;
+        armTurnTimer(room);
         logger.info({
             event: 'game.timeout', result: 'success',
             gameType: room.gameType, roomId: room.id,
@@ -170,6 +224,7 @@ export function createHandlerContext({ io, roomManager, gameDispatcher, counters
                 reason: 'winner_declared', completionSource: 'timeout',
             });
         }
+        return true;
     }
 
     return {
@@ -188,8 +243,10 @@ export function createHandlerContext({ io, roomManager, gameDispatcher, counters
         emitPerPlayer,
         notifyRoomsMutated,
         sendSystemChat,
+        sendPrivateSystemMessages,
         clearTurnTimer,
         armTurnTimer,
+        settleExpiredTimer,
     };
 }
 
@@ -250,4 +307,13 @@ export function createSocketBinder(ctx, socket, playerId) {
     };
 
     return { safeOn, onWithSession };
+}
+
+/** Register a read-only time query before room membership, using the safe socket binder. */
+export function registerTimeHandlers(ctx, socket, playerId) {
+    const { safeOn } = createSocketBinder(ctx, socket, playerId);
+    /** Answer only a valid ACK callback; no client-supplied time enters game state. */
+    safeOn(CLIENT_EVENTS.SYNC_TIME, (_payload, callback) => {
+        if (typeof callback === 'function') callback({ serverNow: Date.now() });
+    });
 }

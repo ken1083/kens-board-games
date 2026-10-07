@@ -73,6 +73,8 @@ import { rules as myGameRules } from '../games/my-game/shared/rules.js';
 | `getStateForPlayer(gameState, viewerPlayerId)` | 完整状态 → 可发送的玩家视图 | 新游戏必须实现；未知身份/观战者不能看到私有信息 |
 | `refreshTurnDeadline(gameState)` / `processTimeout(gameState, opts)` | 可选回合时限钩子 | 仅在规则需要超时时实现，复用平台计时器 |
 
+使用 timer 时遵循[通用 Timer 设计与接入](game-timer.md)，公开 `gameState.turnTimer`，游戏自行定义预算和超时操作。每款接入游戏必须提供并链接自己的 `TIMER.md` 或等价规则文档，写明阶段时限、中断/恢复、多人等待、超时、加时权限和验证入口；参考 [Catan Timer](../games/catan/TIMER.md)。
+
 实际签名见 [GameDispatcher](../platform/server/src/core/GameDispatcher.js)。可复现场景需要随机性时，沿用引擎的可选 `{ rng = Math.random }` 参数与 [shared/rng.js](../shared/rng.js)，不要把随机源散落到其他路径。
 
 验证至少包括：payload 类型/边界、玩家是否参与、是否轮到此人、当前阶段、资源/卡牌所有权、重复提交、目标是否合法、游戏是否结束。失败不应留下部分状态修改。

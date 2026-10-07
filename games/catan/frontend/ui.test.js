@@ -2,9 +2,11 @@ import { expect, test, vi } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { HUD_PALETTE } from './components/theme.js';
 
+/** Hold authoritative UI fixtures and local panel-open state between renders. */
 const harness = vi.hoisted(() => ({
     mobileIntelOpen: false,
     buildMode: null,
+    openActionPanels: false,
     useStateCall: 0,
     gameState: {
         bank: { WOOD: 19, BRICK: 19, SHEEP: 19, WHEAT: 19, ORE: 19 },
@@ -27,13 +29,17 @@ const harness = vi.hoisted(() => ({
     },
 }));
 
+/** Replace React scheduling for static Board output checks. */
 vi.mock('react', () => ({
     default: { createRef: () => ({ current: null }) },
     useEffect: vi.fn(),
     useMemo: factory => factory(),
     useRef: initial => ({ current: initial }),
+    /** Model stale open action panels without changing production components. */
     useState: initial => {
         const call = harness.useStateCall++;
+        if (harness.openActionPanels && [5, 14, 15, 16].includes(call)) return [true, vi.fn()];
+        if (harness.openActionPanels && call === 6) return [{ cardType: 'YEAR_OF_PLENTY' }, vi.fn()];
         const value = call === 2 && harness.mobileIntelOpen
             ? true
             : call === 4 ? harness.buildMode
@@ -42,7 +48,10 @@ vi.mock('react', () => ({
     },
 }));
 vi.mock('react-router', () => ({ useParams: () => ({ roomId: 'ABCD' }) }));
-vi.mock('@services/socket', () => ({ socket: { emit: vi.fn() } }));
+vi.mock('@services/socket', /** Supply the live-mode contract used by the shared countdown. */ () => ({
+    socket: { emit: vi.fn() },
+    isPreviewMode: /** Keep static HUD assertions outside dev-preview mode. */ () => false,
+}));
 vi.mock('@hooks/useIdentity', () => ({ useIdentity: () => 'player-1' }));
 vi.mock('@hooks/useGameState', () => ({
     useGameState: () => ({
@@ -124,6 +133,24 @@ function renderBoard() {
         onBackToRoom: vi.fn(),
     });
 }
+
+/** Terminal state must suppress stale action dialogs while keeping the victory overlay. */
+test.each(['MAIN_PHASE', 'END_GAME'])('renders actionable panels only before victory, phase=%s', phase => {
+    const previousState = harness.gameState;
+    harness.openActionPanels = true;
+    harness.gameState = { ...previousState, phase, pendingGoldChoices: { 'player-1': 1 } };
+    try {
+        const tree = renderBoard();
+        const actions = findAll(tree, /** Inspect actual Board output, not source text. */
+            node => ['trade-modal', 'discard-modal', 'steal-picker', 'resource-picker-modal'].includes(node.type));
+        expect(actions).toHaveLength(phase === 'END_GAME' ? 0 : 5);
+        expect(findAll(tree, /** Victory stats remain available after suppressing actions. */ node => node.type === 'end-game-stats'))
+            .toHaveLength(phase === 'END_GAME' ? 1 : 0);
+    } finally {
+        harness.openActionPanels = false;
+        harness.gameState = previousState;
+    }
+});
 
 test.each(['road', 'settlement', 'city', 'road-free'])('keeps %s placement active without text covering the map', mode => {
     const previousState = harness.gameState;
@@ -221,6 +248,7 @@ test('player intel exposes current turn through state instead of a turn label', 
     expect(textContent(tree).toLowerCase()).not.toContain('turn');
 });
 
+/** Keep all rules accessible and expose the current map label in the compact summary. */
 test('intel settings disclose every rule while keeping only map, goal, and timer in the summary', () => {
     const tree = SettingsSummary({
         gameState: {
@@ -248,8 +276,8 @@ test('intel settings disclose every rule while keeping only map, goal, and timer
     expect(summaryFacts.map(node => node.props['data-setting-summary']))
         .toEqual(['map', 'goalVp', 'turnLimitSec']);
     expect(summaryFacts[0].props).toMatchObject({
-        title: '池塘 (24 格)',
-        'aria-label': '地图: 池塘 (24 格)',
+        title: '池塘',
+        'aria-label': '地图: 池塘',
     });
     expect(settingRows).toHaveLength(8);
     expect(settingRows.map(node => node.props['data-setting-key']))

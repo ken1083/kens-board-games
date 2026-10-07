@@ -32,10 +32,11 @@ function sanitizeReactionKey(raw) {
     return cleaned.slice(0, REACTION_KEY_MAX);
 }
 
+/** Register authenticated game actions, room lifecycle and in-game communication. */
 export function registerGameHandlers(ctx, socket, playerId) {
     const {
         io, roomManager, gameDispatcher,
-        emitPerPlayer, sendSystemChat, clearTurnTimer, armTurnTimer, reactionLimiter, chatSessionLimiter,
+        emitPerPlayer, sendSystemChat, sendPrivateSystemMessages, clearTurnTimer, armTurnTimer, reactionLimiter, chatSessionLimiter,
     } = ctx;
     const { onWithSession } = createSocketBinder(ctx, socket, playerId);
 
@@ -117,6 +118,7 @@ export function registerGameHandlers(ctx, socket, playerId) {
         if (callback) callback({ success: true });
     });
 
+    /** Validate player input and settle elapsed budgets before applying an action. */
     onWithSession(CLIENT_EVENTS.GAME_ACTION, (session, actionData) => {
         const actionType = safeActionType(actionData);
         const startedAt = performance.now();
@@ -142,6 +144,12 @@ export function registerGameHandlers(ctx, socket, playerId) {
             });
             return;
         }
+        const actionNowMs = Date.now();
+        if (ctx.settleExpiredTimer(room, actionNowMs)) {
+            ctx.counters.gameActions.rejected++;
+            socket.emit(SERVER_EVENTS.GAME_ERROR, '操作计时已结束，请重试');
+            return;
+        }
         const hadWinner = Boolean(room.gameState?.winner);
 
         // H4: trap engine exceptions so a malformed payload (or an engine
@@ -152,7 +160,8 @@ export function registerGameHandlers(ctx, socket, playerId) {
                 room.gameType,
                 room.gameState,
                 playerId,
-                actionData
+                actionData,
+                { nowMs: actionNowMs }
             );
             if (res?.error) {
                 const errorCode = safeErrorCode(res.code);
@@ -178,27 +187,11 @@ export function registerGameHandlers(ctx, socket, playerId) {
             // Private system messages (e.g. robber steal reveal): each entry is
             // delivered only to the sockets of its `playerIds`, so opponents never
             // see which specific card moved.
-            if (res && Array.isArray(res.privateMessages)) {
-                for (const pm of res.privateMessages) {
-                    const targets = new Set(pm.playerIds || []);
-                    if (targets.size === 0 || !pm.text) continue;
-                    for (const player of room.players) {
-                        if (player.socketId && targets.has(player.playerId)) {
-                            io.to(player.socketId).emit(SERVER_EVENTS.NEW_CHAT_MESSAGE, {
-                                sender: '系统',
-                                text: pm.text,
-                                time: Date.now(),
-                                isSystem: true,
-                                isPrivate: true,
-                            });
-                        }
-                    }
-                }
-            }
+            sendPrivateSystemMessages(room, res?.privateMessages);
             // Recompute the deadline FIRST so the broadcast below carries the
             // fresh turnDeadline (clients sync their countdown from it); then
             // re-arm the server-side timer.
-            gameDispatcher.refreshTurnDeadline(room.gameType, room.gameState);
+            gameDispatcher.refreshTurnDeadline(room.gameType, room.gameState, { nowMs: actionNowMs });
             // Per-player redaction at the broadcast.
             emitPerPlayer(room, SERVER_EVENTS.GAME_STATE_UPDATED, view => ({
                 ...view.gameState,

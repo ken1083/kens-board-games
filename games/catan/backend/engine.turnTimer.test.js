@@ -13,6 +13,7 @@ const FOUR = [
     { playerId: 'p3', name: 'Dave' },
 ];
 
+/** Prepare a chosen phase while preserving the normal initialized game shape. */
 function base(settings, phase) {
     const s = engine.initializeGame(FOUR, { settings: { catan: settings } }, { rng: () => 0 });
     s.phase = phase;
@@ -55,27 +56,30 @@ describe('refreshTurnDeadline', () => {
         expect(secsUntil(s.turnDeadline, t0)).toBe(30);
     });
 
+    /** Keep the current authoritative deadline across main-phase sub-actions. */
     it('does NOT reset within the same context (sub-actions keep the budget)', () => {
         const s = base({ turnLimitSec: 120 }, PHASES.MAIN_PHASE);
         engine.refreshTurnDeadline(s);
         const first = s.turnDeadline;
         // simulate ~20s elapsed, then another main-phase action refreshes
-        s.turnDeadline = Date.now() + 20000;
+        s.turnTimer.deadlineAt = Date.now() + 20000;
+        s.turnDeadline = s.turnTimer.deadlineAt;
         const mid = s.turnDeadline;
         engine.refreshTurnDeadline(s);                 // still main:0 → unchanged
         expect(s.turnDeadline).toBe(mid);
         expect(first).not.toBe(mid);                   // (sanity: we did move it)
     });
 
+    /** Resume a saved main balance without granting the configured duration again. */
     it('pauses the main budget for a gold pick and resumes it afterwards', () => {
         const s = base({ turnLimitSec: 120 }, PHASES.MAIN_PHASE);
         engine.refreshTurnDeadline(s);                 // main context
-        s.turnDeadline = Date.now() + 19000;           // pretend 19s remain
+        s.turnTimer.deadlineAt = Date.now() + 19000;  // authoritative timer owns the remaining budget
         // Gold revealed (e.g. road touched a fog tile) → interrupt
         s.pendingGoldChoices = { p0: 1 };
         let t0 = Date.now(); engine.refreshTurnDeadline(s);
         expect(secsUntil(s.turnDeadline, t0)).toBe(30); // 30s gold timer
-        expect(s.turnTimerPaused.context).toBe('main:0');
+        expect(s.turnTimerStack[0].context).toBe('main:0');
         // Gold resolved → back to main, resumes near 19s (not a fresh 120)
         delete s.pendingGoldChoices;
         t0 = Date.now(); engine.refreshTurnDeadline(s);
@@ -83,11 +87,12 @@ describe('refreshTurnDeadline', () => {
         expect(s.turnTimerPaused).toBeUndefined();
     });
 
+    /** Snake-order setup rounds have distinct budgets for the same player. */
     it('treats the two setup rounds as separate contexts (fresh timer each)', () => {
         const s = base({ turnLimitSec: 60 }, PHASES.SETUP_ROUND_1);
         s.currentPlayerIndex = 0;
         engine.refreshTurnDeadline(s);                 // setup1:0
-        s.turnDeadline = Date.now() + 4000;            // pretend nearly expired
+        s.turnTimer.deadlineAt = Date.now() + 4000;   // pretend nearly expired
         // Snake order: same player is first in round 2 → must NOT inherit the
         // round-1 deadline (else one timeout cascades both placements).
         s.phase = PHASES.SETUP_ROUND_2;

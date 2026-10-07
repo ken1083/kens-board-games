@@ -264,6 +264,8 @@ export function checkVictory(gameState, player) {
     if (effectiveScore(player) < target) return null;
     gameState.phase = PHASES.END_GAME;
     gameState.winnerId = player.id;
+    // Victory ends resource decisions, including gold revealed by the winning road.
+    delete gameState.pendingGoldChoices;
     gameState.endGameStats = computeFinalStats(gameState);
     return `{{vp}} ${player.name} 达到 ${target} 分，赢得游戏!`;
 }
@@ -274,8 +276,10 @@ export function checkVictory(gameState, player) {
  * After MOVE_ROBBER / STEAL_FROM resolves, return to the source phase:
  *   • Knight pushes the source phase (TURN_START or MAIN_PHASE) onto phaseStack.
  *   • Roll-of-7 pushes nothing → falls back to MAIN_PHASE.
+ * A completed victory stays terminal even when a free-road interrupt finishes.
  */
 export function popPhaseOrMain(gameState) {
+    if (gameState.phase === PHASES.END_GAME) return;
     if (gameState.phaseStack && gameState.phaseStack.length > 0) {
         gameState.phase = gameState.phaseStack.pop();
     } else {

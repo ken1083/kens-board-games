@@ -14,7 +14,7 @@ import { RoomPersistence, resolveSnapshotPath } from './core/RoomPersistence.js'
 import logger from './utils/logger.js';
 import { createOperationalCounters, createOperationalMetrics } from './utils/operationalMetrics.js';
 import { SERVER_EVENTS } from '../../../shared/events.js';
-import { createHandlerContext } from './handlers/context.js';
+import { createHandlerContext, registerTimeHandlers } from './handlers/context.js';
 import { registerRoomHandlers } from './handlers/roomHandlers.js';
 import { registerGameHandlers } from './handlers/gameHandlers.js';
 import { registerDevHandlers } from './handlers/devHandlers.js';
@@ -131,6 +131,7 @@ const operationalMetrics = createOperationalMetrics({
     io, roomManager, ctx, persistence, counters, logger,
 });
 
+/** Bind one authenticated transport to the shared room, game and clock handlers. */
 io.on('connection', (socket) => {
     const { playerId } = socket.data;
     socket.data.log = logger.child({ playerId, socketId: socket.id });
@@ -153,6 +154,7 @@ io.on('connection', (socket) => {
     socket.emit(SERVER_EVENTS.ACTIVE_ROOMS_INFO, playerRooms.map(r => ctx.viewRoomForPlayer(r, playerId)));
 
     registerRoomHandlers(ctx, socket, playerId);
+    registerTimeHandlers(ctx, socket, playerId);
     registerGameHandlers(ctx, socket, playerId);
     registerDevHandlers(ctx, socket, playerId);
 });
@@ -166,6 +168,7 @@ io.on('connection', (socket) => {
 let sweepIntervalHandle = null;
 let shutdownPromise = null;
 
+/** Start the server and recover game-owned timers before arming restored rooms. */
 async function start(port = process.env.PORT || 3000) {
     shutdownPromise = null;
     const startedAt = performance.now();
@@ -179,7 +182,11 @@ async function start(port = process.env.PORT || 3000) {
     const restored = persistence.load();
     if (restored > 0) {
         for (const room of roomManager.rooms.values()) {
-            if (room.status === 'playing') ctx.armTurnTimer(room);
+            if (room.status === 'playing') {
+                // Migrate saved budgets before expiry consumes the legacy deadline.
+                gameDispatcher.refreshTurnDeadline(room.gameType, room.gameState);
+                ctx.armTurnTimer(room);
+            }
         }
     }
 

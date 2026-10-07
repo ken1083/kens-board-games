@@ -80,6 +80,7 @@ const ERROR_MESSAGES = {
 
 // ─────────────────────────────────────────────────────────────────────────
 
+/** Compose authoritative Catan state, local controls and dialogs; terminal state shows results only. */
 export default function Board({ gameDef, initialRoomData, initialGameState, onBackToLobby, onBackToRoom }) {
     const { roomId: routeRoomId } = useParams();
     const roomId = routeRoomId ?? initialRoomData?.id;
@@ -276,7 +277,7 @@ export default function Board({ gameDef, initialRoomData, initialGameState, onBa
     const needsDiscard = typeof gameState.pendingDiscards?.[currentPlayerId] === 'number';
     const youAreStealer = !!gameState.pendingSteal
         && gameState.players?.[gameState.currentPlayerIndex]?.id === currentPlayerId;
-    const goldOwed = (gameState.pendingGoldChoices?.[currentPlayerId] ?? 0) > 0;
+    const goldOwed = gameState.phase !== PHASES.END_GAME && (gameState.pendingGoldChoices?.[currentPlayerId] ?? 0) > 0;
     const prevNeedsDiscardRef = useRef(false);
     const prevYouAreStealerRef = useRef(false);
     const prevGoldOwedRef = useRef(0);
@@ -290,6 +291,7 @@ export default function Board({ gameDef, initialRoomData, initialGameState, onBa
         else if (!youAreStealer && prevYouAreStealerRef.current) setStealOpen(false);
         prevYouAreStealerRef.current = youAreStealer;
     }, [youAreStealer]);
+    /** Close completed or terminal gold decisions and reset the next game's open trigger. */
     useEffect(() => {
         if (goldOwed && !prevGoldOwedRef.current) {
             setGoldOpen(true);
@@ -306,7 +308,7 @@ export default function Board({ gameDef, initialRoomData, initialGameState, onBa
                 setResourceNotice(prev => resourceSubmission?.kind === DEV_CARDS.YEAR_OF_PLENTY ? `${prev} ${message}` : message);
             }
         }
-        prevGoldOwedRef.current = gameState.pendingGoldChoices?.[currentPlayerId] || 0;
+        prevGoldOwedRef.current = goldOwed ? gameState.pendingGoldChoices[currentPlayerId] : 0;
     }, [goldOwed, bankEmpty, gameState.pendingGoldChoices, gameState.players, currentPlayerId, resourceSubmission]);
     // Active flying-card descriptors. Cleared on each new roll trigger.
     const [flyingCards, setFlyingCards] = useState([]);
@@ -408,7 +410,7 @@ export default function Board({ gameDef, initialRoomData, initialGameState, onBa
     const isSetup = gameState.phase === PHASES.SETUP_ROUND_1
         || gameState.phase === PHASES.SETUP_ROUND_2;
     const isRoadBuilding = gameState.phase === PHASES.ROAD_BUILDING;
-    const isYourTurn = gameState.currentPlayerIndex === youSeatIndex;
+    const isYourTurn = gameState.phase !== PHASES.END_GAME && gameState.currentPlayerIndex === youSeatIndex;
 
     // When YOUR turn ends (incl. a turn-limit timeout that auto-ends it), close
     // any action panels you left open — an unconfirmed trade / build / dev-card
@@ -833,6 +835,8 @@ export default function Board({ gameDef, initialRoomData, initialGameState, onBa
                     </div>
 
                     {/* Modals (overlay the entire canvas) */}
+                    {/* Terminal states must not mount stale action dialogs over the results. */}
+                    {gameState.phase !== PHASES.END_GAME && <>
                     {/* TradeModal visibility is driven purely by `tradeOpen`. An
                         incoming offer pops it open ONCE but never
                         traps the player — the X always closes, and the trade card
@@ -930,6 +934,7 @@ export default function Board({ gameDef, initialRoomData, initialGameState, onBa
                             cancelLabel="暂时关闭"
                         />
                     )}
+                    </>}
 
                     {/* Flying-cards overlay — spans the whole canvas so cards
                         can travel from the board column to intel-rail cards. */}

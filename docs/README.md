@@ -19,6 +19,7 @@
 
 | 文档 | 类型 / 状态 |
 | --- | --- |
+| [通用游戏 Timer](game-timer.md) | 共享计时与加时、服务器同步、引擎接入、各游戏规则文档要求；首个接入为 [Catan](../games/catan/TIMER.md) |
 | [Render 部署](../DEPLOY_RENDER.md) | 当前仓库部署配置与操作入口 |
 | [游戏页面滚动](game-page-scroll.md) | 已实施的共享行为及当时的验证记录 |
 | [键盘控制路线图](keyboard-controls-roadmap.md) | 延后工程；仅其中标注的 Battle Line Enter 修复已交付 |

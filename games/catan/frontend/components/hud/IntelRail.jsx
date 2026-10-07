@@ -5,7 +5,8 @@
 // (player 1 first, player 2 second, …). The viewer's own card is tagged
 // "YOU". Pure render of derived gameState — no actions dispatched from here.
 
-import React, { useState, useEffect } from 'react';
+import React from 'react';
+import { useCountdown } from '@hooks/useCountdown';
 import { HUD_PALETTE, PLAYER_COLORS } from '../theme.js';
 import { RES_LIST, RES_LABEL_CH } from '../resources.jsx';
 import { ResourceCardBack, ResourceCardFace } from '../ResourceCard.jsx';
@@ -40,28 +41,12 @@ function computeBank(gameState) {
 }
 
 /**
- * Live remaining seconds until `deadline` (epoch ms), ticking each second.
- * Returns null when there's no deadline (timer off / END_GAME).
- */
-function useCountdown(deadline) {
-    const [now, setNow] = useState(() => Date.now());
-    useEffect(() => {
-        if (!deadline) return undefined;
-        setNow(Date.now());
-        const id = setInterval(() => setNow(Date.now()), 1000);
-        return () => clearInterval(id);
-    }, [deadline]);
-    if (!deadline) return null;
-    return Math.max(0, Math.ceil((deadline - now) / 1000));
-}
-
-/**
  * The set of player ids the turn timer is currently waiting on — mirrors the
  * engine's deadline priority: gold-pickers, else discarders, else the current
  * player. Empty when there's no active deadline.
  */
 function waitingPlayerIds(gameState) {
-    if (!gameState?.turnDeadline) return new Set();
+    if (!['running', 'paused'].includes(gameState?.turnTimer?.status)) return new Set();
     const gold = gameState.pendingGoldChoices;
     if (gold && Object.keys(gold).length) return new Set(Object.keys(gold));
     if (gameState.phase === 'WAIT_DISCARD' && gameState.pendingDiscards) {
@@ -71,6 +56,7 @@ function waitingPlayerIds(gameState) {
     return cur ? new Set([cur.id]) : new Set();
 }
 
+/** Render player/bank information and the shared clock on the players currently waiting. */
 export default function IntelRail({ gameState, currentPlayerId, hostId, playerSlotRefs, hideBank = false }) {
     const bank = computeBank(gameState);
     const players = gameState?.players || [];
@@ -79,7 +65,7 @@ export default function IntelRail({ gameState, currentPlayerId, hostId, playerSl
     const statuses = players.map(p => playerStatus(gameState, p.id, currentPlayerId));
 
     // Turn-timer countdown: one ticking value shown on whoever the timer waits on.
-    const secondsLeft = useCountdown(gameState?.turnDeadline);
+    const countdown = useCountdown(gameState?.turnTimer);
     const waiting = waitingPlayerIds(gameState);
 
     return (
@@ -102,7 +88,7 @@ export default function IntelRail({ gameState, currentPlayerId, hostId, playerSl
                 flex: '0 1 auto', minHeight: 0,
                 display: 'flex', flexDirection: 'column', gap: 6, overflow: 'auto',
             }}>
-                {players.map((p, index) => {
+                {players.map(/** Place the shared countdown only on the actors still waiting. */ (p, index) => {
                     const status = statuses[index];
                     return (
                     <div className="catan-player-slot" key={p.id} ref={playerSlotRefs?.[p.color]}>
@@ -110,7 +96,7 @@ export default function IntelRail({ gameState, currentPlayerId, hostId, playerSl
                             gameState={gameState} player={p}
                             isCurrent={p.id === current?.id} you={p.id === currentPlayerId}
                             isHost={p.id === hostId}
-                            countdown={waiting.has(p.id) ? secondsLeft : null}
+                            countdown={waiting.has(p.id) ? countdown : null}
                             seatNumber={index + 1}
                         />
                         {status && (
@@ -260,6 +246,7 @@ function playerStatus(gameState, playerId, currentPlayerId) {
     }
 }
 
+/** Render one player's public information, role and optional synchronized countdown. */
 function PlayerIntelCard({ gameState, player, isCurrent, you = false, isHost = false, countdown = null, seatNumber = 1 }) {
     const p = PLAYER_COLORS[player.color] || PLAYER_COLORS.red;
     const vp = calcVP(gameState, player.color);
@@ -336,14 +323,14 @@ function PlayerIntelCard({ gameState, player, isCurrent, you = false, isHost = f
                         <span className="catan-player-name" title={player.name} tabIndex={0}>
                             {player.name}
                         </span>
-                        {countdown != null && (
-                            <span style={{
+                        {countdown && (
+                            <span role="timer" aria-live="off" title={countdown.isSynced ? '服务器计时' : '正在同步服务器时间，显示可能有误差'} style={{
                                 fontSize: 9, padding: '1px 5px', borderRadius: 8,
-                                background: countdown <= 10 ? 'rgba(239,68,68,0.15)' : 'rgba(0,0,0,0.06)',
-                                color: countdown <= 10 ? '#ef4444' : HUD_PALETTE.inkSoft,
+                                background: countdown.secondsLeft != null && countdown.secondsLeft <= 10 ? 'rgba(239,68,68,0.15)' : 'rgba(0,0,0,0.06)',
+                                color: countdown.secondsLeft != null && countdown.secondsLeft <= 10 ? '#ef4444' : HUD_PALETTE.inkSoft,
                                 fontWeight: 800, fontVariantNumeric: 'tabular-nums',
                                 whiteSpace: 'nowrap', flexShrink: 0,
-                            }}>⏱ {fmtCountdown(countdown)}</span>
+                            }}>⏱ {countdown.secondsLeft == null ? '同步中' : `${countdown.status === 'paused' ? '暂停 ' : countdown.isSynced ? '' : '约 '}${fmtCountdown(countdown.secondsLeft)}`}</span>
                         )}
                     </div>
                     {(you || isHost) && <div className="catan-player-role" style={{
