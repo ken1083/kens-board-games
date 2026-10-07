@@ -18,12 +18,23 @@ async function aligned() {
 }
 try {
     for (const [game, scenario] of [['catan','mid-game'],['battle_line','dense-battlefield'],['marrakech','opening'],['treasure_hunt','opening'],['no-thanks','fresh'],['for-sale','buying-turn'],['high-society','opening']]) {
-        await page.setViewportSize({width:1440,height:900});
-        await page.goto(base + '/dev/' + game + '/' + scenario + '?mode=view&seat=0');
-        await more.waitFor();
-        assert.equal(await more.count(), 1);
-        await more.click(); await menu.waitFor(); await aligned();
-        assert.equal(await menu.getByRole('button',{name:'回到大厅',exact:true}).count(),1);
+        for (const [width,height] of [[300,650],[568,320],[1440,900]]) {
+            await page.setViewportSize({width,height});
+            await page.goto(base + '/dev/' + game + '/' + scenario + '?mode=view&seat=0');
+            await more.waitFor();
+            assert.equal(await more.count(), 1);
+            await more.click(); await menu.waitFor(); await aligned();
+            assert.equal(await menu.getByRole('button',{name:'复制房间号 DEV',exact:true}).count(),1);
+            assert.equal(await menu.getByRole('button',{name:'回到大厅',exact:true}).count(),1);
+            assert.equal(await menu.getByText('模式',{exact:true}).count(),game === 'battle_line' ? 1 : 0);
+            if (game === 'battle_line') assert.equal(await menu.getByText('TACTICS',{exact:true}).count(),1);
+            assert.ok(await more.evaluate(button => {
+                const nav = button.closest('.gl-bar');
+                return !nav.textContent.includes('// Room') && !nav.textContent.includes('TACTICS');
+            }), 'room and mode are absent from nav identity');
+            await page.keyboard.press('Escape'); await menu.waitFor({state:'hidden'});
+        }
+        await more.click(); await menu.waitFor();
         await page.setViewportSize({width:1360,height:850}); await aligned();
         await page.keyboard.press('Escape'); await menu.waitFor({state:'hidden'});
         if (game === 'catan') {
@@ -34,8 +45,12 @@ try {
                 await page.keyboard.press('Escape');
             }
         }
-        console.log(game + ': shared desktop More and anchor alignment passed');
+        console.log(game + ': shared phone, landscape and desktop More passed');
     }
+    await page.goto(base + '/dev/battle_line/endgame-winner?mode=view&seat=0');
+    await more.click(); await menu.waitFor();
+    assert.equal(await menu.getByText('CLASSIC',{exact:true}).count(),1);
+    await page.keyboard.press('Escape');
     for (const [width,height] of [[320,568],[568,320],[1280,900]]) {
         await page.setViewportSize({width,height});
         await page.goto(base + '/dev/catan/mid-game?mode=view&seat=0');
@@ -72,5 +87,5 @@ try {
         await page.keyboard.press('Escape');
     }
     assert.deepEqual(errors,[]);
-    console.log('All-game desktop More; Catan expanded/collapsed Hub; resize; three help layouts passed.');
+    console.log('All-game phone/landscape/desktop More; both Battle Line modes; Catan Hub; resize; three help layouts passed.');
 } finally { await browser.close(); }

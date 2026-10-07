@@ -21,7 +21,11 @@
 
 `components/hud/` 还包含交易、弃牌、资源选择、偷牌选择和终局视图。不要把这些与地图交互割裂审查。
 
-上述面板与 `KeyBindingsModal.jsx` 共用 `CatanModal.jsx` 原生 dialog：标题初始焦点、Tab 首尾循环、背景 inert、Escape 与返回焦点。`Board.jsx` 的 `panelSubmission`／`resourceSubmission` 按权威状态确认解除 busy。`panelSubmission.js` 覆盖交易、银行批量兑换、弃牌和偷牌的确认条件。More 在所有游戏桌面及 Catan 手机提供操作入口，Catan 额外提供快捷键帮助。帮助的分区、键帽及内部滚动样式位于共享 `chromeTheme.css` 的 `.catan-keybindings-*`；上限 640px，标题与关闭按钮常驻。已实现范围与逐项测试见 [键盘报告](../KEYBOARD_TEST_REPORT.md)。
+上述面板与 `KeyBindingsModal.jsx` 共用 `CatanModal.jsx` 原生 dialog：标题初始焦点、Tab 首尾循环、背景 inert、Escape 与返回焦点。`Board.jsx` 的 `panelSubmission`／`resourceSubmission` 按权威状态确认解除 busy。`panelSubmission.js` 覆盖交易、银行批量兑换、弃牌和偷牌的确认条件。More 在所有游戏桌面及 Catan 手机提供操作入口，Catan 额外提供快捷键帮助。帮助的分区、主题及内部滚动样式位于共享 `chromeTheme.css` 的 `.catan-keybindings-*`；上限 640px，标题与关闭按钮常驻。说明行和键帽复用 `platform/web/src/components/game/KeyBindingsList.jsx` 与 `keyBindings.css`，动作左、键帽右，≤480px 条件移到下一整行；例如 `Shift` + `Tab` 是组合，`Enter` / `Space` 是备选，连接符在键帽外。遵循[共享规范](../../../docs/ui-ux.md#7-键盘与输入)，保留 Catan 纸张配色。已实现范围与逐项测试见 [键盘报告](../KEYBOARD_TEST_REPORT.md)。
+
+对局快捷键：`R` 掷骰、`E` 结束回合；`1` 道路、`2` 村庄、`3` 城市（再次按同一键取消选择，点击地图才建造）；`D` 购买发展卡；`T` 打开交易。新键与操作栏按钮共用资源、库存和阶段限制，例如没有羊／麦／矿时 `D` 不提交购买；收到交易方案的玩家也可在别人回合按 `T` 重开回应。开局及免费修路仍由地图直接放置。输入、IME、面板／菜单、Ctrl／Alt／Meta 和按键重复会暂停对局快捷键。
+
+`node games/catan/frontend/action-shortcuts.browser-check.mjs` 复用已有 `mid-game` live 房间并注入 `asset-gallery` 棋盘、受控资源及两张发展牌，在桌面／手机尺寸验证新键的实际购买、建造费用、选择／取消、交易打开、长按和空牌堆限制。可用 `CATAN_DEV_URL` 指向现有开发服务器；完整面板及输入保护回归继续运行 `keyboard.browser-check.mjs`。
 
 暂时关闭的弃牌、偷牌、金矿和终局统计通过回合区原 End turn 按钮重开；交易仍用交易卡，红点表示相关 ongoing deal。金矿事件暂停所有其他游戏动作，全部玩家领取完成后恢复原阶段；丰收／垄断的取消只撤回本地选择。
 
@@ -46,3 +50,7 @@
 横屏 W≥400px 的 D/TL/P-L/S-L 共用 side rail＋固定 Bank、右侧地图、三栏 dock 和 dock 外竖排骰子／End Turn；回合状态位于 intel 下方，设置在 topnav，intel 按实际卡片容量七项同行或上四下三。TL/P-L/S-L 导航可滚出，Desktop landscape 仍固定整体高度并保留右侧 Hub。<400px 极端 S-L 保留全宽地图滚动兜底。Portrait 的 D-P/T-P 共用顶部玩家排、全宽地图、三栏 dock、横排回合和 Hub 抽屉；P-P/S-P 共用双排 dock、Bank 开关及横排回合。普通 P-P 游戏区 100dvh，S-P 允许内容自然撑高、页面滚动，不隐藏核心 intel。已有 Dev 通常按空间显式／折叠，展开不撑高 dock；P-P/S-P 保持最多五类常显。详细尺寸、验收状态和例外只在 [响应式进度表](../RESPONSIVE_UI.md) 维护。
 
 通过 `/dev/catan/asset-gallery?mode=view` 检查卡牌、成就与岛上棋子，或通过 `/dev/catan/road-building-low-stock?mode=view&seat=0` 检查修路卡只剩 1 条道路的阶段状态；其他局面与动画验证见 [Dev Scenarios](../../../DEV_SCENARIOS.md)。
+
+修路卡成功打出时由服务器消耗卡牌，并进入免费道路阶段。前端清除之前选择的普通建造模式，免费放路发送 `BUILD_ROAD` 的 `{ q, r, edge, free: true }`。`free` 仅声明免费放置意图，是否免费仍由服务器阶段决定；例如第二条免费道路完成后迟到的第三次免费点击返回 `WRONG_PHASE`，不扣木、砖，也不放路。普通建路仍发送 `{ q, r, edge }` 并支付 1 木 + 1 砖。
+
+启动现有开发服务器后运行 `node games/catan/frontend/road-building.browser-check.mjs`（可用 `CATAN_DEV_URL` 指定地址）。检查复用 `mid-game` 的 live 房间，通过开发种子注入可用修路卡及仅剩 1 条道路的库存，在 1440×900 和 320×568 验证出卡消耗、免费放路、旧建造模式清除、过期请求拒绝与正常建路费用；手机尺寸是浏览器模拟，未替代实机触摸验收。

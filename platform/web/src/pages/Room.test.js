@@ -1,5 +1,8 @@
 import { beforeEach, expect, test, vi } from 'vitest';
 import { CLIENT_EVENTS } from '@shared/events';
+import { CATAN_VARIANTS } from '@games/catan/shared/variants.js';
+import catanSpec from '@games/catan/gameSpec.json';
+import battleLineSpec from '@games/battle-line/gameSpec.json';
 
 const harness = vi.hoisted(() => ({
     effectCleanup: [],
@@ -7,7 +10,10 @@ const harness = vi.hoisted(() => ({
     hookIndex: 0,
     runEffects: true,
     states: [],
+    gameId: 'marrakech',
+    gameDef: { id: 'marrakech' },
     navigate: vi.fn(),
+    showToast: vi.fn(),
     setLastRoomContext: vi.fn(),
     socket: {
         emit: vi.fn((event, _payload, callback) => {
@@ -47,13 +53,13 @@ vi.mock('../core/services/socket', () => ({
 }));
 vi.mock('react-router', () => ({
     useNavigate: () => harness.navigate,
-    useParams: () => ({ gameId: 'marrakech', roomId: 'ABCD' }),
+    useParams: () => ({ gameId: harness.gameId, roomId: 'ABCD' }),
 }));
 vi.mock('@shared/game-registry', () => ({
-    getEnabledGames: () => [{ id: 'marrakech' }],
+    getEnabledGames: () => [harness.gameDef],
 }));
 vi.mock('@hooks/useIdentity', () => ({ useIdentity: () => 'player-1' }));
-vi.mock('../core/contexts/DialogContext', () => ({ useDialog: () => ({ showToast: vi.fn() }) }));
+vi.mock('../core/contexts/DialogContext', () => ({ useDialog: () => ({ showToast: harness.showToast }) }));
 vi.mock('../core/contexts/RoomContext', () => ({
     useRoom: () => ({ removeActiveRoom: vi.fn(), updateActiveRoom: vi.fn() }),
 }));
@@ -73,6 +79,10 @@ function renderRoom() {
 
 function findAll(element, predicate, found = []) {
     if (element == null || typeof element !== 'object') return found;
+    if (Array.isArray(element)) {
+        element.forEach(child => findAll(child, predicate, found));
+        return found;
+    }
     if (predicate(element)) found.push(element);
     const children = element.props?.children;
     for (const child of Array.isArray(children) ? children : [children]) {
@@ -87,7 +97,96 @@ beforeEach(() => {
     harness.hookIndex = 0;
     harness.runEffects = true;
     harness.states = [];
+    harness.gameId = 'marrakech';
+    harness.gameDef = { id: 'marrakech' };
     vi.clearAllMocks();
+});
+
+function settingsTree({ hostId = 'player-2', status = 'lobby', gameId = 'catan' } = {}) {
+    harness.gameId = gameId;
+    harness.gameDef = {
+        ...(gameId === 'catan' ? catanSpec : battleLineSpec),
+        variants: gameId === 'catan' ? CATAN_VARIANTS : [],
+    };
+    harness.states[0] = {
+        id: 'ABCD', hostId, status, players: [],
+        settings: { maxPlayers: gameId === 'catan' ? 3 : 2, mode: 'CLASSIC', [gameId]: { goalVp: null } },
+    };
+    harness.runEffects = false;
+    const rows = findAll(renderRoom(), node => ['SettingRow', 'VariantRow'].includes(node.type?.name));
+    function expand(node) {
+        if (Array.isArray(node)) return node.map(expand);
+        if (!node?.props) return node;
+        if (['SettingRow', 'VariantRow', 'EnumSlider', 'NumberSlider', 'Toggle'].includes(node.type?.name)) {
+            return expand(node.type(node.props));
+        }
+        return { ...node, props: { ...node.props, children: expand(node.props.children) } };
+    }
+    return expand(rows);
+}
+
+test('non-hosts see host controls and choices but changes never alter local values or emit settings', () => {
+    const tree = settingsTree();
+    expect(findAll(tree, node => node.type === 'details')).toHaveLength(0);
+    const selects = findAll(tree, node => node.type === 'select');
+    expect(selects).toHaveLength(3);
+    expect(selects.every(node => !node.props.disabled)).toBe(true);
+    const labels = findAll(tree, node => node.type === 'option').map(node => [node.props.children].flat().join(''));
+    expect(labels).toEqual(expect.arrayContaining(['2 人', '3 人', '4 人']));
+    expect(labels).toEqual(expect.arrayContaining(CATAN_VARIANTS.find(v => v.key === 'map').options.map(o => o.label)));
+    const statesBefore = [...harness.states];
+    expect(harness.showToast).not.toHaveBeenCalled();
+    selects[0].props.onChange({ target: { value: '4' } });
+    selects[1].props.onChange({ target: { value: 'MALAYSIA' } });
+    findAll(tree, node => node.type === 'input').forEach(node => node.props.onChange({ target: { value: '5' } }));
+    findAll(tree, node => node.props?.role === 'switch' || node.props?.children === '默认')
+        .forEach(node => node.props.onClick());
+    expect(harness.states).toEqual(statesBefore);
+    const modes = settingsTree({ gameId: 'battle_line' });
+    const modeLabels = findAll(modes, node => node.type === 'option').map(node => node.props.children);
+    expect(modeLabels).toEqual(expect.arrayContaining(['Classic', 'Tactics']));
+    findAll(modes, node => node.type === 'select')[1].props.onChange({ target: { value: 'TACTICS' } });
+    expect(harness.socket.emit).not.toHaveBeenCalled();
+    expect(harness.showToast).toHaveBeenCalledTimes(11);
+    expect(harness.showToast.mock.calls.every(call => call[0] === '只有房主能修改房间设定' && call[1] === 'error')).toBe(true);
+});
+
+test('hosts still edit lobby settings using the existing socket payloads', () => {
+    const tree = settingsTree({ hostId: 'player-1' });
+    expect(findAll(tree, node => node.type === 'details')).toHaveLength(0);
+    const selects = findAll(tree, node => node.type === 'select');
+    selects[0].props.onChange({ target: { value: '4' } });
+    selects[1].props.onChange({ target: { value: 'MALAYSIA' } });
+    const modes = settingsTree({ hostId: 'player-1', gameId: 'battle_line' });
+    findAll(modes, node => node.type === 'select')[1].props.onChange({ target: { value: 'TACTICS' } });
+    expect(harness.socket.emit.mock.calls).toEqual([
+        [CLIENT_EVENTS.CHANGE_SETTINGS, { maxPlayers: 4 }],
+        [CLIENT_EVENTS.CHANGE_SETTINGS, { catan: { map: 'MALAYSIA' } }],
+        [CLIENT_EVENTS.CHANGE_SETTINGS, { mode: 'TACTICS' }],
+    ]);
+    expect(harness.showToast).not.toHaveBeenCalled();
+});
+
+test('hosts can only inspect settings after the game starts', () => {
+    const tree = settingsTree({ hostId: 'player-1', status: 'playing' });
+    expect(findAll(tree, node => node.type === 'select')).toHaveLength(3);
+    const statesBefore = [...harness.states];
+    findAll(tree, node => node.type === 'select')[0].props.onChange({ target: { value: '4' } });
+    findAll(tree, node => node.type === 'input').forEach(node => node.props.onChange({ target: { value: '5' } }));
+    findAll(tree, node => node.props?.role === 'switch' || node.props?.children === '默认')
+        .forEach(node => node.props.onClick());
+    expect(harness.states).toEqual(statesBefore);
+    expect(harness.socket.emit).not.toHaveBeenCalled();
+    expect(harness.showToast).toHaveBeenCalledTimes(9);
+    expect(harness.showToast).toHaveBeenLastCalledWith('游戏进行中不能修改房间设定', 'error');
+});
+
+test('losing edit permission displays confirmed slider values instead of pending host previews', () => {
+    const hostTree = settingsTree({ hostId: 'player-1' });
+    findAll(hostTree, node => node.type === 'input')
+        .forEach(node => node.props.onChange({ target: { value: '5' } }));
+    const readonlyTree = settingsTree();
+    expect(findAll(readonlyTree, node => node.type === 'input').map(node => node.props.value)).toEqual([7, 10, 6]);
 });
 
 test('persists Room context only after a successful rejoin acknowledgement', () => {

@@ -23,13 +23,19 @@ All modes still require the app's `/api/session` bootstrap on a fresh page load.
 Run `npm run dev` from the repository root to supply both frontend and backend.
 “No” means no live game room/socket action processing, not an offline application.
 
-Known issue (2026-10-01, diagnosed, not fixed): changing **Perspective seat**
-inside a frozen preview can return to `/dev`. Reproduced with Catan
-`asset-gallery`, seat 0 → 1. `DevScenario` reload cleanup temporarily disables
-preview protection; the game's socket subscription can rebind and emit a real
-`REJOIN_ROOM` for the virtual `DEV` room. Server rejection invokes the preview's
-back-to-workbench callback. Seat 1 itself is valid: navigate with a full page
-load to `/dev/catan/asset-gallery?mode=view&seat=1` as a workaround.
+Fixed 2026-10-06: changing **Perspective seat** or **Mode** stays on the
+scenario route. Preview protection is set before game socket subscriptions and
+remains active across replay reloads; changing parameters immediately unmounts
+the previous game until its new frame/session is ready. This prevents real
+`REJOIN_ROOM` requests for the virtual `DEV` room and the resulting `/dev`
+redirect. Swallowed preview emits also consume Socket.IO's timeout/volatile
+modifiers, so the next live request uses its normal acknowledgement signature.
+
+2026-10-06 verification: all seven games' controls kept the scenario URL for
+seat 0 → spectator → seat 1; For Sale also passed View ↔ Animate and
+View → Live → View (including spectator normalization to live seat 0).
+Lifecycle and transport-modifier regression tests are included; this is not
+multi-browser production acceptance.
 
 Every scenario has **view**. **animate** appears when a replay has actions; **live** appears
 when bot policies are configured.
@@ -37,6 +43,14 @@ when bot policies are configured.
 ---
 
 ## How it works
+
+### Shared room-member checks
+
+2026-10-07: open `/dev/for-sale/members?mode=view&seat=spectator` for four players, the unseated host Ken and offline observer Amy; More → `成员 · 6` appears above keyboard help. `/dev/for-sale/members-many?mode=view&seat=spectator` provides the room limit of 20 members and a 15-character name. Check filled avatar rings, player/observer groups, self/host/offline labels, list-only scrolling at 320×568 and 568×320, Tab/Shift+Tab cycling, Escape/backdrop/X close and return focus. These virtual presence fixtures do not simulate network delivery.
+
+Member panels also drag by the title text area using Catan's shared hook: verify movement, clamping with an 8px overlay margin, resize recentering, list scrolling and close after dragging. Pointer cancellation/multiple-pointer isolation are covered by unit tests; these checks do not replace physical touch testing.
+
+All seven existing scenarios (`for-sale/members`, `treasure_hunt/opening`, `marrakech/opening`, `battle_line/dense-battlefield`, `catan/mid-game`, `no-thanks/fresh`, `high-society/opening`) passed 320×568 spectator, 568×320 player and 1440×900 spectator checks: correct groups/counts, self labels, reachable close and no horizontal list overflow. Player previews without observer fixtures show `暂无观众`; spectator previews add the viewing identity to the virtual room. Separate real Socket.IO regressions cover observer disconnect/reconnect, retained counts and per-recipient hidden-state projection in all seven games. Physical-device and multi-browser acceptance remain separate.
 
 ### Catan panel keyboard checks
 
@@ -68,13 +82,13 @@ Remove-Item Env:CATAN_PANEL_REFLOW_ONLY
 
 This verifies mounted selection/draft, focus, scroll and control reachability across rotation, tablet/desktop changes, modeled 200% page zoom and doubled text. It writes `catan-panel-reflow-results.json` separately from the normal keyboard report. Device-specific rotation/font behavior still needs physical-device verification.
 
-Shared desktop More positioning and the redesigned Catan help can also be checked with:
+Shared More contents/positioning and the redesigned Catan help can also be checked with:
 
 ```powershell
 node platform/web/src/components/game/more-menu.browser-check.mjs
 ```
 
-This covers all seven game desktop scenarios, window resizing, Catan Hub collapse/expansion, right-edge alignment and three help viewports.
+This covers all seven games at 300×650, 568×320 and 1440×900: room copying in More, metadata absent from the nav identity, modes shown only for Battle Line (both CLASSIC and TACTICS), window resizing, Catan Hub collapse/expansion, right-edge alignment and three help viewports. Frozen scenarios use the platform-provided `DEV` room label; real rooms show their actual code.
 
 The shipped bindings and per-condition results are in [KEYBOARD_TEST_REPORT.md](games/catan/KEYBOARD_TEST_REPORT.md).
 Run the existing dev frontend/server first, then set `CATAN_DEV_URL` to its origin:
@@ -228,6 +242,7 @@ export const scenarios = [
 
 **Rules**
 - `seats.length` = N players. Every other field references a player **by seat index**.
+- Optional `observers: [{ name, online?, isHost? }]` supplies virtual room presence for View/Animate only. Engine seat IDs and room participant IDs match. In spectator perspective the first observer uses the viewing identity; without a fixture, a single online `You` observer is added. The first seated player is the default virtual host unless an observer explicitly has `isHost: true`. Live continues to use the real server roster.
 - `seed.replay.actions[].seat` and `bots` keys are seat **indices** — never raw player ids.
   The platform maps index → real id per mode (view/animate: viewer id + `dev-seat-N`; live:
   host id + bot player ids).
@@ -249,12 +264,43 @@ Catan timer 专属入口：`/dev/catan/timer-main?mode=live` 为 30 秒主阶段
 | param | default | meaning |
 |---|---|---|
 | `mode` | `view` | `view` \| `animate` \| `live` |
-| `seat` | `0` | which seat index is "you" (perspective; replaces the old A/B toggle) |
+| `seat` | `0` | seat index, or `spectator` for a read-only view/animate perspective; live still uses seat 0 |
 | `seed` | scenario `rngSeed` | RNG seed override |
 | `speed` | `900` (animate) / `700` (live) | ms between frames / bot actions; `0` = instant |
 
 `gameId` is the **registry id** (e.g. `battle_line`, `catan`). The page recomputes from the
 URL, so refresh just re-runs it — no reliance on `location.state`.
+
+### Spectator verification (2026-10-05)
+
+Use `seat=spectator` in **view** or **animate**. Every seated player gets a
+synthetic ID; the actual viewer ID remains outside the engine participant list.
+The real engine then produces its spectator projection. For example,
+`/dev/for-sale/selling-partial?mode=view&seat=spectator` shows public Checks,
+submission slots and card backs, with no Your Hand / Bid / Pass / Play Card.
+Perspective can be changed in the scenario controls without a full URL load.
+Live mode still requires its host at seat 0 and does not simulate an unseated host.
+
+Representative checks: For Sale `selling-partial` and `6-player-buying`, Battle
+Line `dense-battlefield`, Catan `mid-game`, Treasure Hunt `opening`, No Thanks
+`fresh`, Marrakech `opening`, High Society `opening`. Test at 390×844 and
+1440×900 with `mode=view&seat=spectator`; public boards remain visible,
+participant-only prompts/hand controls remain absent or disabled, and More /
+chat / rules remain available. For Sale retains the separate selling slots and
+horizontal public-card scrolling. Catan retains public bank stock and dice,
+without another player's private inventory. A separate real-Socket integration
+test covers all seven games' start/rejoin/refresh, forged spectator actions,
+chat and unseated-host administration; it is not a multi-browser live test.
+
+Catan spectator follow-up (2026-10-06): `mid-game` at 320×568, 568×320 and
+1440×900 keeps the public bank, actual rolled dice and "You are spectating"
+status, without personal resource/dev-card regions or game actions. Before the
+first roll, no fabricated dice result is shown. `discard`, `waiting-discard`
+and `resource-workbench-hidden` do not open participant prompts; `end-game`
+stats can be dismissed and reopened from the dock. Seat 0 retains its player
+dock. Targeted pendingTrade is filtered; proposal chat is public by design,
+while stolen resource details go only to the thief and victim. Catan's 463
+tests and the full 1,588-test suite passed, with zero-warning lint and build.
 
 ---
 
@@ -332,6 +378,91 @@ Local screenshots, mockups and verification copies stay in `.browser-check/`; Gi
 
 ## Browser verification workflow
 
+Battle Line spectator checks use `dense-battlefield`, `scout-nine-cards`,
+`scout-eight-cards` and `endgame-winner` with `mode=view&seat=spectator`.
+At 320×568, 568×320 and 1440×900, check the centered themed status in the
+action-slot location (bottom: deck backs/counts left, text right; landscape H<=600px
+side dock: decks above text, centered), no hand/game
+controls and the existing winner banner. Both hands and decks are server-masked,
+including Scout returns and the finished view. Compare seat 0 for the original
+hand tray and enabled main action.
+
+Marrakech spectator checks use `opening` (direction), `ready-to-roll` (roll),
+`payment-phase` (tax), `mid-game-bankrupt` (rug placement) and `game-over`
+with `mode=view&seat=spectator`. Check the centered status inside the existing
+action dock, no game-action buttons or selectable cells, and the original
+ranking trigger inside the finished dock. Use 320×568, 568×320 and 1440×900;
+compare seat 0 to ensure participant controls remain available. The server
+projection strips every player's `rugInventory`; public counts remain visible.
+
+Treasure Hunt spectator checks use `opening`, `playing`, `moving` and
+`game-over` with `mode=view&seat=spectator`. The new play/results scenarios
+complete setup and turns through real engine actions. Verify the centered
+"You are spectating" action-area panel, disabled board cells, public player
+information and the final ranking trigger at 320×568, 568×320 and 1440×900.
+Before game over, targets and pending setup choices remain server-redacted;
+the final reveal is public. Participant action controls retain their layout.
+Use `partial-setup?mode=view&seat=0` to check that the completed configurer
+still sees the confirmed next-player start in the waiting instruction; seat 1
+has not yet configured its choices. During setup, confirmed starts remain
+visible only to their configurer in the server projection; all perspectives
+hide board pawns until setup completes. Check `partial-setup` as seat 1 and
+spectator too: no pawns or setup actions for spectators. In `playing`, both
+starts and pawns become public while targets remain private.
+
+For Sale layout checks use `/dev/for-sale/full-hand?mode=view&seat=0` for a
+ten-card hand and `six-player-selling` for six checks, six submission slots
+and long player names. `4-player-buying`, `5-player-buying` and
+`6-player-buying` cover opening auctions at each capacity. These fixtures
+initialize/replay the real engine and are covered by the For Sale drift tests.
+Player intel uses an auto-fit grid in every viewport: it wraps when the next
+100px player column does not fit, without scrolling the whole player strip.
+At widths up to 768px, both portrait and landscape use compact player
+names/spacing/line height and count labels with 48px rings. The public card tray
+uses the user-adjusted 95% width and 14/12/16px top/side/bottom padding. Verify the
+768/769px boundary, both orientations, horizontal scroll and unchanged card
+and selling-slot styles. Selling slots and empty-hand states retain their
+existing layout and breakpoints.
+At 769–1279px, player names and spacing grow gradually. At all widths from
+769px, counts use P/C when the individual player's content width is below
+144px, otherwise full labels. At 1280px, verify six players with chat expanded
+(P/C) and collapsed (full labels), then full labels at 1440px and wider.
+Compare three and six players at 769px and six players at 900/1024/1279px;
+check the 768/769 and 1279/1280 boundaries. Rings remain 48px, and the dock
+keeps its 1024px stacked/side-by-side breakpoint.
+At widths from 1280px, the public area grows with available height up to
+520px; the dock follows the content and extra height remains as wood below.
+Compare `buying-turn` at 1440x900/1400/2000 and `six-player-selling` at normal,
+short and tall heights. Selling slots and card sizes remain unchanged;
+content may still scroll vertically when it does not fit.
+`opening-bid?mode=live&seat=0` lets you change the bid control from `$1,000` to
+`$2,000` and submit, then verify that the server deducts two Bills ($2,000);
+bots pause for inspection. Hand Bills, bid controls and labels use dollar
+amounts; the action still sends `amount: 2`. `full-hand`
+also supports live property submission. See
+[For Sale current layout scope and dated verification](games/for-sale/RESPONSIVE_UI.md) for tested
+sizes, menu/chat checks and the small-screen scroll fallback.
+
+For Sale's `/dev/for-sale/manual-pass?mode=live&seat=0` replays a legal all-in
+auction, leaving you as the penniless starter of the next round. Confirm that
+Bid is disabled and Pass remains enabled, and that nothing advances until
+you click Pass. Bots pause so you can inspect the normal `Passed` status and
+property award; system chat must not disclose why you passed. `view` shows the
+seeded state and `animate` replays the auction. Check desktop and mobile.
+This scenario is covered by the existing For Sale anti-drift registration.
+
+For Sale keyboard verification: in `opening-bid?mode=live&seat=0`, use `+`/`-`
+to edit the amount and Enter from ordinary game content to submit; verify the
+authoritative balance and chat. In `manual-pass`, Enter must not substitute
+Pass, while `P` explicitly passes. In `full-hand?mode=live&seat=0`, arrows move
+hand focus without selection, Space/Enter on a card selects, Esc clears only
+the unsubmitted selection, and Enter on Play Card submits exactly once.
+Submitted hands remain disabled. More → 快捷键 opens the shipped guide on
+desktop/mobile; verify Tab/Shift+Tab containment, Esc return focus and local
+scrolling at 320×568, 390×844, 844×390 and 1440×900. Apply the same focus checks
+to `game-over` rankings. Typing in chat or opening a menu/dialog must suspend
+gameplay shortcuts. See [the player/developer guide](games/for-sale/README.md#keyboard-controls-implemented).
+
 1. Reuse an existing `npm run dev` server, or run it from the repository root.
    This supplies `/api/session` for all modes and development sessions for **live**.
 2. Open `/dev`, select the affected game and scenario, then use the relevant mode:
@@ -354,6 +485,6 @@ the table below is a navigation aid, not a browser-verification status table.
 | Catan | `mid-game` · `discard` · `waiting-discard` · `panel-workbench` · `resource-shortage` · `resource-last-card` · `resource-last-card-half-hidden` · `resource-last-card-hidden` · `resource-workbench-public` · `resource-workbench-half-hidden` · `resource-workbench-hidden` · `plenty-shortage-{public,half-hidden,hidden}` · `plenty-last-card-{public,half-hidden,hidden}` · `city-upgrade` · `end-game` · `asset-gallery` · `road-building-low-stock` · `roll-production` · `malaysia-map` · `pond-map` |
 | No Thanks | `fresh` · `mid-runs` · `mid-runs-public` · `big-pot` · `game-over` · `replay-motion` |
 | High Society | `opening` · `normal-win` · `faux-pas-pending` |
-| For Sale | `resolution-motion` · `buying-turn` · `selling-partial` · `game-over` |
+| For Sale | `opening-bid` · `full-hand` · `six-player-selling` · `4-player-buying` · `5-player-buying` · `6-player-buying` · `manual-pass` · `resolution-motion` · `buying-turn` · `selling-partial` · `game-over` |
 | Marrakech | `opening` · `game-over` · `player-intel-2p-bankrupt` · `player-intel-3p-bankrupt` · `player-intel-4p-bankrupt` · `dice-roll-animation` · `game-over-winner-bankrupt` · `mid-game-bankrupt` · `payment-phase` |
 | Treasure Hunt | `opening` |

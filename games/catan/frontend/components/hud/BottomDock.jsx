@@ -10,6 +10,7 @@
 // click Trade → open trade modal. Dice pair itself is clickable to roll.
 
 import React, { useEffect, useId, useRef, useState } from 'react';
+import { getGameViewer } from '../../../../../shared/game-viewer.js';
 import { HUD_PALETTE, PLAYER_COLORS } from '../theme.js';
 import { RES_LIST } from '../resources.jsx';
 import { ResChip } from './ResChip.jsx';
@@ -153,23 +154,22 @@ export default function BottomDock({
     reducedMotion = false,
 }) {
     const players = gameState?.players || [];
-    const you = players.find(p => p.id === currentPlayerId) || players[0];
-    if (!you) return null;
+    const { role: viewerRole, player: you } = getGameViewer(gameState, currentPlayerId);
 
     const current = getCurrentPlayer(gameState);
-    const isYourTurn = current?.id === currentPlayerId;
-    const goldPending = Object.values(gameState.pendingGoldChoices || {}).some(n => n > 0);
+    const isYourTurn = !!you && current?.id === currentPlayerId;
+    const goldPending = Object.values(gameState?.pendingGoldChoices || {}).some(n => n > 0);
     const phase = gameState?.phase;
-    const p = PLAYER_COLORS[you.color] || PLAYER_COLORS.red;
+    const p = PLAYER_COLORS[you?.color] || PLAYER_COLORS.red;
     // Piece stock — engine-authoritative.
-    const stock = you.piecesLeft || { ROAD: 0, SETTLEMENT: 0, CITY: 0 };
+    const stock = you?.piecesLeft || { ROAD: 0, SETTLEMENT: 0, CITY: 0 };
     const left = {
         road: stock.ROAD ?? 0,
         settlement: stock.SETTLEMENT ?? 0,
         city: stock.CITY ?? 0,
     };
     const dice = gameState?.diceRoll || { d1: 1, d2: 1, total: 2, seq: 0 };
-    const devGroups = groupDevCards(you.devCards);
+    const devGroups = groupDevCards(you?.devCards);
     // Hidden Bank: server may redact devDeckRemaining as:
     //   • `null`  (full mode, some-but-hidden)
     //   • `0`     (verifiably empty)
@@ -193,6 +193,17 @@ export default function BottomDock({
             (!pt.targetIds || pt.targetIds.includes(currentPlayerId)));
     const hasDealForMe = !!pt && (pt.proposerId === currentPlayerId || hasOfferForMe);
 
+    // Buttons and shortcuts share the same phase, resource and stock checks.
+    const reasonFor = (kind, count) => goldPending ? '请先完成所有玩家的金矿领取' : disabledReason({
+        kind, isYourTurn, phase, you, piecesLeftCount: count, devDeckLeft,
+    });
+    const roadReason = reasonFor('road', left.road);
+    const settReason = reasonFor('settlement', left.settlement);
+    const cityReason = reasonFor('city', left.city);
+    const devBuyReason = reasonFor('devCard');
+    const tradeReason = reasonFor('trade');
+    const canOpenTrade = !!you && (!tradeReason || hasDealForMe);
+
     // Drive a shared tumble signal off `dice.seq` (monotonic per roll).
     // Both dice animate together — even when one face lands the same as last roll.
     const [isRolling, setIsRolling] = useState(false);
@@ -215,12 +226,42 @@ export default function BottomDock({
             if (document.querySelector('dialog[open], [role="dialog"][aria-modal="true"], [popover]:popover-open')) return;
             if (e.key.toLowerCase() === 'r' && canRoll) { e.preventDefault(); sendAction(ACTIONS.ROLL_DICE); }
             if (e.key.toLowerCase() === 'e' && canMainPhase && !turnAction) { e.preventDefault(); sendAction(ACTIONS.END_TURN); }
+            const build = { '1': ['road', roadReason], '2': ['settlement', settReason], '3': ['city', cityReason] }[e.key];
+            if (build && !build[1]) {
+                e.preventDefault();
+                onSelectBuild?.(buildMode === build[0] ? null : build[0]);
+            }
+            if (e.key.toLowerCase() === 'd' && !devBuyReason) { e.preventDefault(); onBuyDevCard?.(); }
+            if (e.key.toLowerCase() === 't' && canOpenTrade) { e.preventDefault(); onOpenTrade?.(); }
         };
         document.addEventListener('keydown', handleKeyDown);
         return () => document.removeEventListener('keydown', handleKeyDown);
-    }, [canRoll, canMainPhase, sendAction, turnAction]);
+    }, [canRoll, canMainPhase, sendAction, turnAction, roadReason, settReason, cityReason,
+        devBuyReason, canOpenTrade, buildMode, onSelectBuild, onBuyDevCard, onOpenTrade]);
 
     const togglePiece = (kind) => onSelectBuild?.(buildMode === kind ? null : kind);
+
+    // Keep hooks in the same order while player data is loading.
+    if (viewerRole === 'pending') return null;
+    if (viewerRole === 'spectator') return (
+        <div className="catan-spectator-dock" style={{ display: 'flex', gap: 12, alignItems: 'center',
+            padding: 8, background: HUD_PALETTE.paper, color: HUD_PALETTE.ink,
+            border: `1px solid ${HUD_PALETTE.rule}`, borderRadius: 14, minWidth: 0 }}>
+            <div style={{ flex: '1 0 160px', minWidth: 0 }} aria-label="银行库存"><BankCard bank={computeBank(gameState)} /></div>
+            <div style={{ flex: '0 1 160px', minWidth: 0, textAlign: 'center' }}>
+                <p role="status" style={{ fontWeight: 700 }}>You are spectating</p>
+                {gameState.diceRoll && <div className="catan-dice-button" aria-label={`骰子：${dice.d1} 和 ${dice.d2}`}
+                    style={{ display: 'flex', gap: 4, padding: 2, alignItems: 'center', justifyContent: 'center', marginInline: 'auto' }}>
+                    <AnimatedDie value={dice.d1} rolling={isRolling} reducedMotion={reducedMotion} size={30} />
+                    <AnimatedDie value={dice.d2} rolling={isRolling} reducedMotion={reducedMotion} size={30} accent />
+                </div>}
+                {gameState.phase === PHASES.END_GAME && turnAction && (
+                    <ActionButton label={turnAction.label} title={turnAction.title} onClick={turnAction.onClick}
+                        disabled={!!turnAction.disabled} variant="accent" />
+                )}
+            </div>
+        </div>
+    );
 
     return (
         <div className="catan-bottom-dock" data-dev-type-count={devGroups.length} style={{
@@ -369,15 +410,6 @@ export default function BottomDock({
                 <div className="catan-dock-label" style={colLabel}>操作</div>
                 <div className="catan-action-grid" style={{ display: 'grid', gridTemplateColumns: 'repeat(5, 1fr)', gap: 2, alignItems: 'center' }}>
                     {(() => {
-                        const reasonFor = (kind, count) => goldPending ? '请先完成所有玩家的金矿领取' : disabledReason({
-                            kind, isYourTurn, phase, you,
-                            piecesLeftCount: count, devDeckLeft,
-                        });
-                        const roadReason = reasonFor('road', left.road);
-                        const settReason = reasonFor('settlement', left.settlement);
-                        const cityReason = reasonFor('city', left.city);
-                        const devBuyReason = reasonFor('devCard');
-                        const tradeReason = reasonFor('trade');
                         return (
                             <>
                                 <PieceCard
@@ -416,7 +448,7 @@ export default function BottomDock({
                                     // Normally your-turn only, but an opponent with an
                                     // open offer for them can always reopen it to respond
                                     // or change their mind after closing the modal.
-                                    disabled={!!tradeReason && !hasDealForMe}
+                                    disabled={!canOpenTrade}
                                     reason={tradeReason}
                                     notification={hasDealForMe}
                                     onClick={() => onOpenTrade?.()}
@@ -475,6 +507,7 @@ function ActionCardShell({ tone, label, count, max, active, disabled, onClick, t
         <ReasonButton
             className="catan-action-card"
             data-action={label.toLowerCase()}
+            aria-keyshortcuts={{ Road: '1', Settlement: '2', City: '3', Dev: 'D', Trade: 'T' }[label]}
             type="button"
             onClick={onClick}
             disabled={disabled}

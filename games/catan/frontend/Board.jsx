@@ -17,6 +17,7 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useParams } from 'react-router';
 import { socket } from '@services/socket';
 import { CLIENT_EVENTS } from '@shared/events';
+import { getGameViewer } from '@shared/game-viewer.js';
 import { useIdentity } from '@hooks/useIdentity';
 import { useGameState } from '@hooks/useGameState';
 import { GameTopNav } from '../../../platform/web/src/components/game/GameTopNav';
@@ -162,6 +163,7 @@ export default function Board({ gameDef, initialRoomData, initialGameState, onBa
     // Generic action dispatcher matching the existing platform protocol.
     const goldPending = Object.values(gameState.pendingGoldChoices || {}).some(n => n > 0);
     const sendAction = (type, payload = {}) => {
+        if (getGameViewer(gameState, currentPlayerId).role !== 'participant') return;
         if (goldPending && type !== ACTIONS.PICK_GOLD_RESOURCE) {
             setErrorMsg(ERROR_MESSAGES.GOLD_PICK_PENDING);
             return;
@@ -462,9 +464,11 @@ export default function Board({ gameDef, initialRoomData, initialGameState, onBa
         if (effectiveBuildMode === 'road-setup') {
             sendAction(ACTIONS.PLACE_ROAD, { q, r, edge });
         } else {
-            // BUILD_ROAD covers both main-phase paid roads and ROAD_BUILDING free roads
-            // — engine reads `phase === ROAD_BUILDING` to skip the cost.
-            sendAction(ACTIONS.BUILD_ROAD, { q, r, edge });
+            // Preserve free-placement intent across delayed clicks / phase changes.
+            // The server still decides whether a free road is legal.
+            const payload = { q, r, edge };
+            if (effectiveBuildMode === 'road-free') payload.free = true;
+            sendAction(ACTIONS.BUILD_ROAD, payload);
             // Only clear manual buildMode; 'road-free' clears when engine exits ROAD_BUILDING.
             if (effectiveBuildMode === 'road') setBuildMode(null);
         }
@@ -472,6 +476,7 @@ export default function Board({ gameDef, initialRoomData, initialGameState, onBa
 
     const handlePlayDevCard = (card, index) => {
         if (goldPending) return;
+        if (card.type === DEV_CARDS.ROAD_BUILDING) setBuildMode(null);
         if (card.type === DEV_CARDS.YEAR_OF_PLENTY || card.type === DEV_CARDS.MONOPOLY) {
             setErrorMsg('');
             setResourceError(null);
@@ -495,8 +500,7 @@ export default function Board({ gameDef, initialRoomData, initialGameState, onBa
         sendAction(ACTIONS.PLAY_DEV_CARD, payload);
     };
 
-    const youPlayer = gameState.players?.find(p => p.id === currentPlayerId)
-        || gameState.players?.[0];
+    const { player: youPlayer } = getGameViewer(gameState, currentPlayerId);
     const currentPlayerColor = youPlayer?.color || 'red';
 
     const currentPlayer = gameState.players?.[gameState.currentPlayerIndex ?? 0];

@@ -3,6 +3,9 @@ import { io as ioc } from 'socket.io-client';
 import { SESSION_COOKIE, getSessionSecret, signSession } from './middlewares/auth.js';
 import { RoomPersistence } from './core/RoomPersistence.js';
 import logger from './utils/logger.js';
+import { GAME_REGISTRY } from '../../../shared/game-registry.js';
+import { getGameViewer } from '../../../shared/game-viewer.js';
+import { CLIENT_EVENTS, SERVER_EVENTS } from '../../../shared/events.js';
 
 vi.mock('./resourceLimits.js', async (importOriginal) => ({
     ...await importOriginal(),
@@ -983,6 +986,144 @@ describe('C1: GAME_STARTED redacts opponent hand and deck contents', () => {
 // ═════════════════════════════════════════════════════════════════════════
 // H4 regression — engine exceptions don't kill the socket
 // ═════════════════════════════════════════════════════════════════════════
+describe('spectator lifecycle', () => {
+    it('For Sale sends no secret submissions in spectator packets, reconnect payloads or system chat', async () => {
+        const host = await connect('fs-privacy-observer');
+        const created = await joinRoom(host, { roomId: null, playerName: 'Observer', gameType: 'for-sale' });
+        const roomId = created.room.id;
+        await setMaxPlayers(host, 3);
+        const players = [];
+        for (let index = 0; index < 3; index++) {
+            const client = await connect(`fs-privacy-p${index}`);
+            await joinRoom(client, { roomId, playerName: `Player ${index}`, gameType: 'for-sale' });
+            players.push(client);
+        }
+        await seatAll(players);
+        const started = waitFor(host, SERVER_EVENTS.GAME_STARTED);
+        await emitAck(host, CLIENT_EVENTS.START_GAME, {});
+        await started;
+        const room = roomManager.getRoom('for-sale', roomId);
+        const properties = [8, 10, 28];
+        room.gameState.phase = 'SELLING';
+        room.gameState.propertiesInPlay = [];
+        room.gameState.checksInPlay = [2, 12, 15];
+        room.gameState.checkDeck = [4, 5, 6];
+        room.gameState.players.forEach((player, index) => { player.properties = [properties[index]]; });
+        const logBefore = [...room.gameState.log];
+        const chats = [];
+        const collectChat = message => chats.push(message.text);
+        host.on(SERVER_EVENTS.NEW_CHAT_MESSAGE, collectChat);
+        const assertPrivateFieldsAbsent = state => {
+            expect(state).not.toHaveProperty('propertyDeck');
+            expect(state).not.toHaveProperty('checkDeck');
+            for (const player of state.players) {
+                for (const key of ['bills', 'properties', 'checks', 'playedProperty']) expect(player).not.toHaveProperty(key);
+            }
+        };
+        try {
+            for (let index = 0; index < 2; index++) {
+                const updated = waitFor(host, SERVER_EVENTS.GAME_STATE_UPDATED);
+                players[index].emit(CLIENT_EVENTS.GAME_ACTION, { type: 'PLAY_PROPERTY', payload: { property: properties[index] } });
+                const packet = await updated;
+                assertPrivateFieldsAbsent(packet);
+                expect(packet.log).toEqual(logBefore);
+                expect(packet.lastSale).toBeNull();
+                expect(packet.lastResolution).toBeNull();
+                expect(chats).toEqual([]);
+            }
+            const rejoined = waitFor(host, SERVER_EVENTS.GAME_STARTED);
+            await emitAck(host, CLIENT_EVENTS.REJOIN_ROOM, { roomId, gameId: 'for-sale' });
+            const packet = await rejoined;
+            assertPrivateFieldsAbsent(packet.gameState);
+            assertPrivateFieldsAbsent(packet.room.gameState);
+            const updated = waitFor(host, SERVER_EVENTS.GAME_STATE_UPDATED);
+            players[2].emit(CLIENT_EVENTS.GAME_ACTION, { type: 'PLAY_PROPERTY', payload: { property: properties[2] } });
+            const revealed = await updated;
+            assertPrivateFieldsAbsent(revealed);
+            expect(revealed.lastSale.map(sale => sale.property)).toEqual(properties);
+            expect(chats.some(text => text.includes('Selling round results'))).toBe(true);
+        } finally {
+            host.off(SERVER_EVENTS.NEW_CHAT_MESSAGE, collectChat);
+        }
+    });
+
+    it.each(GAME_REGISTRY.filter(game => game.enabled))('$id preserves spectator views through start and refresh, with host controls independent', async def => {
+        const prefix = `spectate-${def.id}`;
+        const hostId = `${prefix}-host`;
+        const host = await connect(hostId);
+        const created = await joinRoom(host, { roomId: null, playerName: 'Observer host', gameType: def.id });
+        const roomId = created.room.id;
+        const count = def.gamePlay.minPlayers;
+        await setMaxPlayers(host, count);
+        const observerId = `${prefix}-observer`;
+        const observer = await connect(observerId);
+        await joinRoom(observer, { roomId, playerName: 'Observer', gameType: def.id });
+        const players = [];
+        for (let index = 0; index < count; index++) {
+            const client = await connect(`${prefix}-p${index}`);
+            await joinRoom(client, { roomId, playerName: `Player ${index}`, gameType: def.id });
+            players.push(client);
+        }
+        await seatAll(players);
+        const started = waitFor(host, 'GAME_STARTED');
+        const observerStarted = waitFor(observer, 'GAME_STARTED');
+        expect(await emitAck(host, 'START_GAME', {})).toEqual({ success: true });
+        const room = roomManager.getRoom(def.id, roomId);
+        const startView = (await started).gameState;
+        expect(getGameViewer(startView, hostId).role).toBe('spectator');
+        expect(startView).toEqual(gameDispatcher.getStateForPlayer(def.id, room.gameState, hostId));
+        expect((await observerStarted).gameState).toEqual(gameDispatcher.getStateForPlayer(def.id, room.gameState, observerId));
+
+        // Shared More consumes these same public room snapshots in every game.
+        const hostOffline = waitFor(host, SERVER_EVENTS.ROOM_UPDATED);
+        const playerOffline = waitFor(players[0], SERVER_EVENTS.ROOM_UPDATED);
+        observer.disconnect();
+        for (const [snapshot, viewerId] of [[await hostOffline, hostId], [await playerOffline, `${prefix}-p0`]]) {
+            expect(snapshot.players).toHaveLength(count + 2);
+            expect(snapshot.players.find(member => member.playerId === observerId).online).toBe(false);
+            expect(snapshot.hostId).toBe(hostId);
+            expect(snapshot.gameState).toEqual(gameDispatcher.getStateForPlayer(def.id, room.gameState, viewerId));
+        }
+        const observerOnline = waitFor(host, SERVER_EVENTS.ROOM_UPDATED);
+        observer.connect();
+        await waitFor(observer, 'connect');
+        expect(await emitAck(observer, CLIENT_EVENTS.REJOIN_ROOM, { roomId, gameId: def.id })).toEqual({ success: true });
+        const onlineRoom = await observerOnline;
+        expect(onlineRoom.players).toHaveLength(count + 2);
+        expect(onlineRoom.players.find(member => member.playerId === observerId).online).toBe(true);
+
+        const lateId = `${prefix}-late`;
+        const late = await connect(lateId);
+        const joined = await joinRoom(late, { roomId, playerName: 'Late observer', gameType: def.id });
+        expect(joined).toMatchObject({ success: false, error: expect.any(String) });
+        expect(room.players.some(player => player.playerId === lateId)).toBe(false);
+
+        const refresh = await connect(hostId);
+        const refreshed = waitFor(refresh, 'GAME_STARTED');
+        expect(await emitAck(refresh, 'REJOIN_ROOM', { roomId, gameId: def.id })).toEqual({ success: true });
+        expect((await refreshed).gameState).toEqual(gameDispatcher.getStateForPlayer(def.id, room.gameState, hostId));
+        const observerRejoined = waitFor(observer, 'GAME_STARTED');
+        expect(await emitAck(observer, 'REJOIN_ROOM', { roomId, gameId: def.id })).toEqual({ success: true });
+        expect((await observerRejoined).gameState).toEqual(gameDispatcher.getStateForPlayer(def.id, room.gameState, observerId));
+        const before = structuredClone(room.gameState);
+        const rejected = waitFor(refresh, 'GAME_ERROR');
+        refresh.emit('GAME_ACTION', { type: 'BID', payload: { amount: 1 }, playerId: `${prefix}-p0` });
+        expect(await rejected).toBe('❌ 观战者不能执行游戏操作');
+        expect(room.gameState).toEqual(before);
+
+        const chat = waitFor(players[0], 'NEW_CHAT_MESSAGE');
+        refresh.emit('CHAT_MESSAGE', 'spectator chat remains available');
+        expect((await chat).text).toBe('spectator chat remains available');
+        const restarted = waitFor(refresh, 'GAME_STARTED');
+        refresh.emit('RESTART_GAME');
+        expect(getGameViewer((await restarted).gameState, hostId).role).toBe('spectator');
+        const back = waitFor(observer, 'FORCE_BACK_TO_ROOM');
+        refresh.emit('END_GAME');
+        expect((await back).status).toBe('lobby');
+        expect(room.players.every(player => !player.seated)).toBe(true);
+    });
+});
+
 describe('H4: malformed GAME_ACTION yields GAME_ERROR without disconnect', () => {
     it('sends GAME_ERROR for a bogus action type and the socket stays connected', async () => {
         const [a, b] = await Promise.all([connect('pA'), connect('pB')]);

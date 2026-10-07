@@ -5,6 +5,7 @@ import { socket } from '@services/socket';
 import { CLIENT_EVENTS } from '@shared/events';
 import { useIdentity } from '@hooks/useIdentity';
 import { useGameState } from '@hooks/useGameState';
+import { getGameViewer } from '@shared/game-viewer.js';
 import { GameLayout } from '@/components/game/GameLayout';
 import { ACTION_TYPES, FLAG_STATUS, TROOP_SUITS, TACTICS_TYPES, GAME_CONFIG } from '@games/battle-line/shared/constants';
 import { Battlefield } from './components/Battlefield';
@@ -66,7 +67,8 @@ export default function BattleLineBoard({ gameDef, initialRoomData, initialGameS
     const deserterAction = isGuileResolving && gameState?.guileAction?.type === 'DESERTER' ? gameState?.guileAction : null;
     const traitorAction = isGuileResolving && gameState?.guileAction?.type === 'TRAITOR' ? gameState?.guileAction : null;
 
-    const myPlayer = gameState?.players?.[playerId];
+    const { role: viewerRole, player: myPlayer } = getGameViewer(gameState, playerId);
+    const boardPlayerId = myPlayer ? playerId : Object.keys(gameState?.players ?? {})[0];
 
     useEffect(() => {
         if (scoutAction?.step === 'DRAWING') {
@@ -92,7 +94,7 @@ export default function BattleLineBoard({ gameDef, initialRoomData, initialGameS
         }
     }, [scoutAction?.step, redeployAction, deserterAction, traitorAction]);
 
-    const opponentId = gameState?.players ? Object.keys(gameState.players).find(id => id !== playerId) : null;
+    const opponentId = gameState?.players ? Object.keys(gameState.players).find(id => id !== boardPlayerId) : null;
     const selectedCard = selectedCardIdx !== null ? myPlayer?.hand?.[selectedCardIdx] : null;
     const isGuileSelected = selectedCard?.type === TACTICS_TYPES.GUILE;
 
@@ -614,7 +616,7 @@ export default function BattleLineBoard({ gameDef, initialRoomData, initialGameS
                     z-index: 1;
                 }
 
-                .action-slot-container {
+                .action-slot-container, .bl-spectator-dock {
                     background: linear-gradient(180deg, #5d4037 0%, #3e2b25 100%);
                     border-top: 2px solid #7b5c3d;
                     box-shadow: 0 -20px 80px rgba(0,0,0,0.3), inset 0 1px 0 rgba(255,255,255,0.05);
@@ -707,7 +709,6 @@ export default function BattleLineBoard({ gameDef, initialRoomData, initialGameS
                     </>
                 }
                 hideIntel={true}
-                gameModeLabel={isTacticsMode ? "TACTICS" : "CLASSIC"}
 
                 boardSlot={
                     <div className="w-full h-full flex flex-col items-center gap-6 animate-fade-in overflow-y-auto relative z-10">
@@ -736,7 +737,8 @@ export default function BattleLineBoard({ gameDef, initialRoomData, initialGameS
                             showOverview={showOverview}
                                 isTacticsMode={isTacticsMode}
                                 gameState={gameState}
-                                playerId={playerId}
+                                playerId={boardPlayerId}
+                                viewerId={playerId}
                                 opponentId={opponentId}
                                 onSelectForPlacement={handleSelectForPlacement}
                                 onSelectForClaim={handleSelectForClaim}
@@ -758,7 +760,22 @@ export default function BattleLineBoard({ gameDef, initialRoomData, initialGameS
                     </div>
                 }
                 actionSlot={
-                    <div className="w-full max-w-7xl mx-auto flex flex-col md:flex-row md:items-center gap-3 md:gap-0 px-3 md:px-12 py-3 translate-y-5 action-slot-container rounded-t-[40px]">
+                    viewerRole === 'spectator' ? (
+                        <div className="bl-spectator-dock w-full max-w-7xl mx-auto grid grid-cols-[auto_minmax(0,1fr)] items-center gap-3 rounded-t-[24px] px-3 py-3 wine-text font-bold" style={{ containerType: 'inline-size' }}>
+                            <div className="flex items-center gap-2">
+                                {[
+                                    { label: '部队牌库', back: cardBack, count: gameState.troopDeck?.length ?? 0 },
+                                    ...(isTacticsMode ? [{ label: '技能牌库', back: tacticsCardBack, count: gameState.tacticsDeck?.length ?? 0 }] : []),
+                                ].map(deck => (
+                                    <div key={deck.label} className="flex flex-col items-center gap-1 text-xs" aria-label={`${deck.label}：${deck.count}`}>
+                                        <img src={deck.back} alt={deck.label} className="aspect-[76/106] object-contain" style={{ width: 'clamp(24px, 14cqw, 56px)' }} />
+                                        <span>{deck.count}</span>
+                                    </div>
+                                ))}
+                            </div>
+                            <p className="min-w-0 text-center [overflow-wrap:anywhere]" style={{ fontSize: 'clamp(12px, 5cqw, 16px)' }} role="status">You are spectating</p>
+                        </div>
+                    ) : <div className="w-full max-w-7xl mx-auto flex flex-col md:flex-row md:items-center gap-3 md:gap-0 px-3 md:px-12 py-3 translate-y-5 action-slot-container rounded-t-[40px]">
                         {/* Deck (Left on desktop, top-row on mobile alongside action button) */}
                         <div className="md:flex-1 flex justify-center order-2 md:order-none">
                             <div className="flex items-center mr-2 md:mr-6 gap-2 md:gap-0">

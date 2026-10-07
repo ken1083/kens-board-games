@@ -50,7 +50,7 @@ describe('For Sale buying', () => {
         revealProperties(game);
         expect(handleBid(game, game.players[0], 1)).toEqual({ success: true });
         expect(game.players[0]).toMatchObject({ bills: 9, bid: 1 });
-        expect(game.log.at(-1)).toBe('A bid 1 Bill.');
+        expect(game.log.at(-1)).toBe('A bid $1,000.');
         game.currentPlayerIndex = 0;
         game.highestBid = 5;
         expect(handleBid(game, game.players[0], 6)).toEqual({ success: true });
@@ -116,10 +116,10 @@ describe('For Sale buying', () => {
         expect(game.currentPlayerIndex).toBe(0);
         expect(game.propertiesInPlay).toEqual([2, 11, 21]);
         expect(game.log).toContain(
-            'B passed and took House 1. Refunded 0 Bills and paid 0 Bills to the bank.',
+            'B passed and took House 1. Refunded $0 and paid $0 to the bank.',
         );
         expect(game.log).toContain(
-            'A won House 20 and paid 3 Bills to the bank.',
+            'A won House 20 and paid $3,000 to the bank.',
         );
         expect(game.resolutionId).toBe(2);
         expect(game.lastResolution).toEqual({

@@ -8,6 +8,7 @@ import TurnBanner from './TurnBanner.jsx';
 import TradeModal from './TradeModal.jsx';
 import DiscardModal from './DiscardModal.jsx';
 import StealPicker from './StealPicker.jsx';
+import { HUD_PALETTE } from '../theme.js';
 
 function state() {
     const gameState = engine.initializeGame([
@@ -23,6 +24,23 @@ const render = (gameState, props = {}) => renderToStaticMarkup(createElement(Bot
 }));
 
 describe('BottomDock contextual turn action', () => {
+    it('shows public bank stock without another player private inventory or action buttons for spectators', () => {
+        const gameState = engine.getStateForPlayer(state(), 'spectator');
+        const markup = render(gameState, { currentPlayerId: 'spectator' });
+        expect(markup).toContain('银行库存');
+        expect(markup).toContain('You are spectating');
+        expect(markup).not.toContain('data-dock-region="resources"');
+        expect(markup).not.toContain('data-dock-region="owned-dev"');
+        expect(markup).not.toContain('data-action="road"');
+        expect(markup).not.toContain('catan-end-turn');
+        expect(markup).not.toContain('aria-label="骰子：');
+        gameState.diceRoll = { d1: 3, d2: 5, total: 8, seq: 1 };
+        const rolled = render(gameState, { currentPlayerId: 'spectator' });
+        expect(rolled).toContain('aria-label="骰子：3 和 5"');
+        const dice = rolled.slice(rolled.indexOf('aria-label="骰子：3 和 5"'));
+        expect(dice).toContain(`fill="${HUD_PALETTE.cream}"`);
+        expect(dice).toContain(`fill="${HUD_PALETTE.accent}"`);
+    });
     it.each(['road', 'settlement', 'city', 'dev'])('keeps unavailable %s focusable with an associated explanation', action => {
         const markup = render(state());
         const button = markup.match(new RegExp(`<button[^>]*data-action="${action}"[^>]*>`))[0];
@@ -49,7 +67,7 @@ describe('BottomDock contextual turn action', () => {
         const gameState = state();
         gameState.currentPlayerIndex = 1;
         const markup = render(gameState, { turnAction: { label: '弃牌', title: '重新打开弃牌面板', onClick: () => {} } });
-        expect(markup.match(/<button class="catan-end-turn"[^>]*>/)[0]).not.toContain('disabled');
+        expect(markup.match(/<button(?=[^>]*class="catan-end-turn")[^>]*>/)[0]).not.toContain('disabled');
         expect(markup).toContain('>弃牌</button>');
     });
     it('marks an ongoing deal for both proposer and responder', () => {
@@ -71,8 +89,12 @@ describe('BottomDock contextual turn action', () => {
         const gameState = state();
         gameState.pendingTrade = { proposerId: 'p1', targetIds: ['p0'] };
         expect(render(gameState, { currentPlayerId: 'spectator' }).includes('aria-description="进行中的交易"')).toBe(false);
-        const markup = render(gameState, { currentPlayerId: 'spectator', turnAction: { label: '战绩', onClick: () => {} } });
-        expect(markup.match(/<button class="catan-end-turn"[^>]*>/)[0]).not.toContain('disabled');
+        gameState.phase = PHASES.END_GAME;
+        const turnAction = { label: '战绩', title: '查看战绩', onClick: () => {} };
+        const markup = render(gameState, { currentPlayerId: 'spectator', turnAction });
+        const button = html => html.match(/<button(?=[^>]*class="catan-end-turn")[^>]*>/)[0];
+        expect(button(markup)).not.toContain('disabled');
+        expect(button(markup)).toBe(button(render(gameState, { turnAction })));
     });
 });
 

@@ -55,10 +55,11 @@ describe('For Sale visibility', () => {
         });
     });
 
-    it('gives spectators no private player information', () => {
-        const view = getPublicState(state(), null);
+    it.each([null, 'spectator'])('gives spectator %s no private player information', viewerId => {
+        const view = getPublicState(state(), viewerId);
         expect(view.players.every(player => player.bills === undefined)).toBe(true);
         expect(view.players.every(player => player.properties === undefined)).toBe(true);
+        expect(view.players.every(player => player.checks === undefined)).toBe(true);
         expect(view.players.every(player => player.playedProperty === undefined)).toBe(true);
     });
 

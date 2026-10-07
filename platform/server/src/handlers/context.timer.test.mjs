@@ -34,6 +34,7 @@ it.each([false, true])('delivers private notifications without public leakage, t
     const { room, ctx, saved } = fixture(/** Return game-owned private notifications. */ () => result);
     room.players = ['thief', 'victim', 'other', 'spectator'].map(/** Give every viewer a distinct transport. */
         playerId => ({ playerId, socketId: `${playerId}-socket` }));
+    room.gameState.players = ['thief', 'victim', 'other'].map(/** Declare the engine's actual participants. */ id => ({ id }));
     const deliveries = [];
     ctx.io.to = /** Record actual outbound payloads by destination. */ target => ({
         /** Capture a delivery without a networking dependency. */
@@ -180,6 +181,7 @@ it('chunks long delays and rechecks the authoritative clock', () => {
 /** Reject a late player action before it can affect the next automatic phase. */
 it('settles an expired budget before accepting a player action', () => {
     const { room, ctx, processTimeout } = fixture();
+    room.gameState.players = [{ id: 'player' }];
     const handlers = {};
     const socket = {
         id: 'player-socket', emit: vi.fn(),

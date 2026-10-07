@@ -18,7 +18,6 @@ export function GameLayout({
     onSendChat,
     rules,
     themeThemeBg, // e.g. "bg-[#fdfaf6] text-[#5D4037]"
-    gameModeLabel, // New prop to display the mode
     
     // Configurable slots
     intelSlot,
@@ -87,7 +86,6 @@ export function GameLayout({
                     boardFirst={boardFirst}
                     onOpenHub={hideHub ? undefined : () => setMobileModalOpen(true)}
                     isIntelOpen={isMobileIntelOpen}
-                    gameModeLabel={gameModeLabel}
                     actionsBeforeHub={topNavActions}
                 />
 

@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { socket } from '@services/socket';
 import { CLIENT_EVENTS } from '@shared/events';
+import { getGameViewer } from '@shared/game-viewer.js';
 import { GAME_PHASES } from '../../shared/constants';
 import { cn } from '@utils/utils';
 import { Dice } from './Dice';
@@ -86,7 +87,8 @@ function renderMessageLines(message) {
     return message?.split('\n').map((line, index) => <span key={index} className="block">{line}</span>) ?? null;
 }
 
-export function PlayerAction({ gameState, isMyTurn, currentPlayer, inGameSelection, setInGameSelection, tempAssamDir, setTempAssamDir, errorMsg, onOpenRankings }) {
+export function PlayerAction({ gameState, playerId, isMyTurn, currentPlayer, inGameSelection, setInGameSelection, tempAssamDir, setTempAssamDir, errorMsg, onOpenRankings }) {
+    const isSpectator = getGameViewer(gameState, playerId).role === 'spectator';
     const [isRolling, setIsRolling] = useState(false);
     const previousDiceRollSeqRef = useRef(gameState.diceRollSeq ?? 0);
     const rollPendingRef = useRef(false);
@@ -329,6 +331,14 @@ export function PlayerAction({ gameState, isMyTurn, currentPlayer, inGameSelecti
             data-action-dock="marrakech"
             className="marrakech-action-dock relative isolate w-full max-w-[920px] flex-none overflow-hidden rounded-3xl border border-amber-900/15 bg-[#fffaf2] shadow-[0_-12px_35px_rgba(70,35,10,0.10)] sm:rounded-2xl"
         >
+            {isSpectator ? (
+                <div className="flex flex-col items-center gap-3 px-3 py-3 sm:px-4">
+                    <p role="status" className="text-center text-base font-bold text-stone-700">You are spectating</p>
+                    {gameState.phase === GAME_PHASES.GAME_OVER && (
+                        <div className="w-full max-w-60">{renderActions()}</div>
+                    )}
+                </div>
+            ) : <>
             <div className="pointer-events-none absolute inset-0 -z-10 opacity-[0.08] mix-blend-multiply bg-[url('data:image/svg+xml,%3Csvg viewBox=%220 0 200 200%22 xmlns=%22http://www.w3.org/2000/svg%22%3E%3Cfilter id=%22n%22%3E%3CfeTurbulence type=%22fractalNoise%22 baseFrequency=%220.3%22 numOctaves=%222%22/%3E%3C/filter%3E%3Crect width=%22100%25%22 height=%22100%25 filter=%22url(%23n)%22/%3E%3C/svg%3E')]" aria-hidden="true" />
             <div className="flex min-w-0 items-center gap-3 border-b border-amber-900/10 px-3 pb-3 pt-3 sm:px-4" data-dock-row="turn">
                 <span className="truncate text-sm font-black text-stone-900">{turnLabel}</span>
@@ -347,6 +357,7 @@ export function PlayerAction({ gameState, isMyTurn, currentPlayer, inGameSelecti
                     {renderActions()}
                 </div>
             </div>
+            </>}
         </section>
     );
 }

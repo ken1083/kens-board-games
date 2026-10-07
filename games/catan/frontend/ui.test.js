@@ -44,7 +44,7 @@ vi.mock('react', () => ({
             ? true
             : call === 4 ? harness.buildMode
                 : (typeof initial === 'function' ? initial() : initial);
-        return [value, vi.fn()];
+        return [value, call === 4 ? next => { harness.buildMode = next; } : vi.fn()];
     },
 }));
 vi.mock('react-router', () => ({ useParams: () => ({ roomId: 'ABCD' }) }));
@@ -96,6 +96,9 @@ vi.mock('./components/FlyingCards.jsx', () => ({
 }));
 
 import Board from './Board.jsx';
+import { socket } from '@services/socket';
+import engine from '../backend/engine.js';
+import { scenarios } from './devScenarios.js';
 import { ActualBottomDock } from './components/hud/BottomDock.jsx';
 import { ActualTurnBanner } from './components/hud/TurnBanner.jsx';
 import { SettingsSummary, PlayerIntelCard, ActualIntelRail, ActualBankCard } from './components/hud/IntelRail.jsx';
@@ -148,6 +151,58 @@ test.each(['MAIN_PHASE', 'END_GAME'])('renders actionable panels only before vic
             .toHaveLength(phase === 'END_GAME' ? 1 : 0);
     } finally {
         harness.openActionPanels = false;
+        harness.gameState = previousState;
+    }
+});
+
+test('a stale free-road map callback cannot spend resources in the main phase', () => {
+    const previousState = harness.gameState;
+    const state = scenarios.find(s => s.id === 'asset-gallery').seed.state({
+        ids: ['player-1', 'player-2', 'player-3', 'player-4'],
+    });
+    harness.gameState = { ...state, phase: 'ROAD_BUILDING', pendingRoadBuilding: { roadsLeft: 1, roadsTotal: 2 } };
+    const before = structuredClone(state);
+    let result;
+    socket.emit.mockImplementation((_event, action) => {
+        result = engine.processAction(state, 'player-1', action);
+    });
+    try {
+        const board = findAll(renderBoard(), node => node.type === 'interactive-board')[0];
+        board.props.onPlaceRoad({ q: 1, r: -2, edge: 2 });
+        expect(result.error).toBe('WRONG_PHASE');
+        expect(state).toEqual(before);
+    } finally {
+        socket.emit.mockReset();
+        harness.gameState = previousState;
+    }
+});
+
+test('playing Road Building clears a previously selected paid road mode after the free roads finish', () => {
+    const previousState = harness.gameState;
+    const state = scenarios.find(s => s.id === 'asset-gallery').seed.state({
+        ids: ['player-1', 'player-2', 'player-3', 'player-4'],
+    });
+    harness.gameState = state;
+    harness.buildMode = 'road';
+    socket.emit.mockImplementation((_event, action) => {
+        expect(engine.processAction(state, 'player-1', action).success).toBe(true);
+    });
+    try {
+        const dock = findAll(renderBoard(), node => node.type === 'bottom-dock')[0];
+        dock.props.onPlayDevCard({ type: 'ROAD_BUILDING', boughtThisTurn: false }, 3);
+        const resources = { ...state.players[0].resources };
+        const freeBoard = findAll(renderBoard(), node => node.type === 'interactive-board')[0];
+        expect(freeBoard.props.buildMode).toBe('road-free');
+        freeBoard.props.onPlaceRoad({ q: 1, r: -2, edge: 2 });
+        freeBoard.props.onPlaceRoad({ q: 1, r: -2, edge: 1 });
+        expect(state.phase).toBe('MAIN_PHASE');
+        expect(state.players[0].resources).toEqual(resources);
+        expect(state.players[0].devCards.filter(c => c.type === 'ROAD_BUILDING')).toHaveLength(2);
+        const board = findAll(renderBoard(), node => node.type === 'interactive-board')[0];
+        expect(board.props.buildMode).toBeNull();
+    } finally {
+        socket.emit.mockReset();
+        harness.buildMode = null;
         harness.gameState = previousState;
     }
 });

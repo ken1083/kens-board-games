@@ -577,6 +577,7 @@ function actionTree(overrides = {}) {
             message: 'Server message',
             phase: 'MOVE_ASSAM_TURN',
             turnIndex: 0,
+            players,
         },
         playerId: '1',
         isMyTurn: true,
@@ -616,7 +617,7 @@ test('Marrakech action dock keeps the turn, phase, die, and action regions visib
     expect(findAll(actionRegion, node => node.type === 'button')).toHaveLength(4);
 });
 
-test('Marrakech action dock keeps the current player and disabled phase action visible to spectators', () => {
+test('Marrakech action dock keeps the current player and disabled phase action visible to waiting participants', () => {
     const { tree } = actionTree({
         gameState: { phase: 'PAY_TAX', latestDiceRoll: 4, message: 'Player 2 must pay 4 Dirhams' },
         currentPlayer: players[1],
@@ -629,6 +630,29 @@ test('Marrakech action dock keeps the current player and disabled phase action v
     expect(textContent(tree)).toContain('最近点数');
     expect(buttons).toHaveLength(1);
     expect(buttons[0].props.disabled).toBe(true);
+});
+
+test.each(['MOVE_ASSAM_TURN', 'MOVE_ASSAM_ROLL', 'PAY_TAX', 'PLACE_RUG'])('Marrakech spectators get only a status in the %s action dock', phase => {
+    const { tree } = actionTree({ playerId: 'spectator', isMyTurn: false, gameState: { phase } });
+    expect(textContent(tree)).toBe('You are spectating');
+    expect(findAll(tree, node => node.props?.role === 'status')).toHaveLength(1);
+    expect(findAll(tree, node => node.type === 'button')).toHaveLength(0);
+    expect(findAll(tree, node => node.props?.['data-dock-row'] === 'turn')).toHaveLength(0);
+});
+
+test('Marrakech spectators keep the ranking trigger inside the finished action dock', () => {
+    const onOpenRankings = vi.fn();
+    const { tree } = actionTree({
+        playerId: 'spectator', isMyTurn: false, onOpenRankings,
+        gameState: { phase: 'GAME_OVER' },
+    });
+    expect(textContent(tree)).toContain('You are spectating');
+    const buttons = findAll(tree, node => node.type === 'button');
+    expect(buttons).toHaveLength(1);
+    expect(buttons[0].props.id).toBe('marrakech-ranking-trigger');
+    buttons[0].props.onClick();
+    expect(onOpenRankings).toHaveBeenCalledOnce();
+    expect(socketHarness.emit).not.toHaveBeenCalled();
 });
 
 test('Marrakech action panel keeps directions selectable and confirms the selected direction payload', () => {

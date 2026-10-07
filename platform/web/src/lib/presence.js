@@ -1,3 +1,5 @@
+import { getGameViewer } from '@shared/game-viewer';
+
 // ─────────────────────────────────────────────────────────────────────────
 // Presence selectors — derive who is "away" from a room's player list.
 //
@@ -20,4 +22,20 @@
 export function selectOfflineSeated(players) {
     if (!Array.isArray(players)) return [];
     return players.filter(p => p && p.seated && p.online === false);
+}
+
+/** Only public roster fields enter the shared member dialog. */
+export function selectRoomMembers(room, gameState) {
+    if (!Array.isArray(room?.players)) return null;
+    return room.players.map(member => {
+        const { player } = getGameViewer(gameState, member.playerId);
+        return {
+            id: member.playerId,
+            name: member.name,
+            role: player ? 'participant' : 'spectator',
+            color: player?.color ?? null,
+            isHost: member.playerId === room.hostId,
+            online: member.online !== false,
+        };
+    });
 }

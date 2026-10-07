@@ -6,6 +6,7 @@ vi.mock('@services/socket', () => ({ socket: harness.socket }));
 vi.mock('@utils/utils', () => ({ cn: (...classes) => classes.filter(Boolean).join(' ') }));
 
 import { PlayerIntel } from './components/PlayerIntel.jsx';
+import { GridBoard } from './components/GridBoard.jsx';
 import Cell, { isCellSelectable } from './Cell.jsx';
 import { PlayerAction } from './components/PlayerAction.jsx';
 import { THEME } from './theme';
@@ -44,6 +45,62 @@ function directText(element) {
 }
 
 beforeEach(() => vi.clearAllMocks());
+
+test.each(['A', 'B', 'spectator'])('setup phase stays separate from cell permissions for %s', playerId => {
+    const tree = GridBoard({
+        gameState: {
+            phase: 'SETUP_POSITIONS', board: [['A']],
+            players: [{ id: 'A' }, { id: 'B' }], playerConfigCount: { A: 2, B: 0 },
+        },
+        playerId, isSetupPhase: true, isMyTurn: false,
+    });
+    const cells = tree.props.children.props.children.flat();
+    expect(cells).toHaveLength(1);
+    expect(cells[0].props.isSetupPhase).toBe(true);
+    expect(cells[0].props.canSelect).toBe(playerId === 'B');
+});
+
+test('read-only setup letter cells cannot be selected', () => {
+    const tree = Cell({
+        r: 1, c: 1, value: 'A', gameState: { players: [] },
+        isSetupPhase: true, canSelect: false,
+    });
+    expect(tree.props.disabled).toBe(true);
+    expect(tree.props.onClick).toBeUndefined();
+});
+
+test('completed setup keeps the confirmed next-player start visible in the waiting instruction', () => {
+    const tree = PlayerAction({
+        gameState: {
+            phase: 'SETUP_POSITIONS',
+            players: [{ id: 'A', name: 'Atlas' }, { id: 'B', name: 'Rook', startName: 'G' }],
+            playerConfigCount: { A: 2, B: 0 },
+        },
+        playerId: 'A',
+        isSetupPhase: true,
+        isMyTurn: false,
+    });
+    expect(textContent(tree)).toContain('已为 Rook 确认出发点 G');
+    expect(textContent(tree)).toContain('等待其他玩家完成配置');
+    expect(findAll(tree, node => node.type === 'button')).toHaveLength(0);
+});
+
+test.each(['SETUP_POSITIONS', 'PLACE_X', 'MOVE', 'GAME_OVER'])('spectators get only an explicit status in the %s action area', phase => {
+    const tree = PlayerAction({
+        gameState: {
+            phase,
+            players: [{ id: 'A', name: 'Atlas' }, { id: 'B', name: 'Rook' }],
+            winner: phase === 'GAME_OVER' ? 'Atlas' : null,
+        },
+        playerId: 'spectator',
+        isSetupPhase: phase === 'SETUP_POSITIONS',
+        isMyTurn: false,
+        currentPlayer: { id: 'A', name: 'Atlas' },
+    });
+    expect(textContent(tree)).toBe('You are spectating');
+    expect(findAll(tree, node => node.props?.role === 'status')).toHaveLength(1);
+    expect(findAll(tree, node => node.type === 'button')).toHaveLength(0);
+});
 
 test('compact setup intel shows every player progress without repeating the board instruction', () => {
     const tree = PlayerIntel({

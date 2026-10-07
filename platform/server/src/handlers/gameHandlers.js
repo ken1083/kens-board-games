@@ -3,6 +3,7 @@
 // ─────────────────────────────────────────────────────────────────────────
 
 import { CLIENT_EVENTS, SERVER_EVENTS } from '../../../../shared/events.js';
+import { getGameViewer } from '../../../../shared/game-viewer.js';
 import { createSocketBinder } from './context.js';
 
 const REACTION_KEY_MAX = 24;         // short token only — not a chat bypass
@@ -142,6 +143,17 @@ export function registerGameHandlers(ctx, socket, playerId) {
                 reason: 'game_not_playing',
                 durationMs: Math.round(performance.now() - startedAt),
             });
+            return;
+        }
+        if (getGameViewer(room.gameState, playerId).role !== 'participant') {
+            ctx.counters.gameActions.rejected++;
+            socket.data.log.info({
+                event: 'game.action', result: 'rejected',
+                gameType: session.gameType, roomId: session.roomId, actionType,
+                reason: 'not_game_participant',
+                durationMs: Math.round(performance.now() - startedAt),
+            });
+            socket.emit(SERVER_EVENTS.GAME_ERROR, '❌ 观战者不能执行游戏操作');
             return;
         }
         const actionNowMs = Date.now();

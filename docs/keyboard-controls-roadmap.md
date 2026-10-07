@@ -2,7 +2,8 @@
 
 [Documentation index](README.md) · [UI/UX requirements](ui-ux.md) · [Game development](game-development.md)
 
-Status: deferred; bindings below are candidates, not implemented promises.
+Status: the shared cross-game framework remains deferred. Shipped game-specific
+controls are listed below; the later candidate model is not an implemented promise.
 Decision: 2026-09-14. Treat this as a cross-game interaction project, not a
 collection of global keydown handlers. No shared keyboard framework is approved yet.
 
@@ -20,6 +21,22 @@ Implementation: `games/battle-line/frontend/mainActionEnter.js`, wired by a butt
 ref in `Board.jsx`. It uses the existing click handler and disabled state; no new
 socket event, rule, or authoritative client state. Shared confirmation dialogs
 have dialog semantics so background shortcuts can recognize them.
+
+## Shipped scope: Catan panels and For Sale actions
+
+Catan's current bindings and modal behavior live in
+[Catan responsive UI](../games/catan/RESPONSIVE_UI.md); its More menu includes
+the in-game shortcut guide.
+
+For Sale (2026-10-05) implements `+`/`-` bid changes, Enter submission, explicit
+`P` passing, arrow-key hand focus and Esc cancellation before submission.
+Focused property buttons retain native selection. Rankings and the More-menu
+shortcut guide use native modal dialogs with contained focus. The complete
+player guide, developer ownership and limits are in
+[For Sale keyboard controls](../games/for-sale/README.md#keyboard-controls-implemented).
+For example, pressing Enter when you cannot afford a raise does nothing;
+`P` still passes explicitly. A shared framework is not required for these
+approved, isolated game implementations.
 
 ## Required discovery before further implementation
 

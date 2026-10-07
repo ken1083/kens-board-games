@@ -31,7 +31,7 @@ export function normalizeScenarioOptions(scenario, values = {}) {
   const availableModes = getScenarioModes(scenario);
   const mode = availableModes.includes(values.mode) ? values.mode : 'view';
   const requestedSeat = finiteNumber(values.seat);
-  const seat = mode === 'live' ? 0 : Number.isInteger(requestedSeat)
+  const seat = mode === 'live' ? 0 : values.seat === 'spectator' ? 'spectator' : Number.isInteger(requestedSeat)
     && requestedSeat >= 0
     && requestedSeat < scenario.seats.length
     ? requestedSeat

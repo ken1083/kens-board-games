@@ -1,6 +1,6 @@
 # 2026-10-08 修路共享主预算与终止订阅清理
 
-用户批准仅将 Road Building 改为共享主阶段预算，并落实前一位 reviewer 的 P3 订阅优化。骑士保持独立强盗预算；掷骰 15 秒、弃牌/金矿 30 秒、全部房间时长档位不变。代码保留在原 `codex/shared-game-timer` worktree，未提交或合并。
+用户批准仅将 Road Building 改为共享主阶段预算，并落实前一位 reviewer 的 P3 订阅优化。骑士保持独立强盗预算；掷骰 15 秒、弃牌/金矿 30 秒、全部房间时长档位不变。实现位于原 `codex/shared-game-timer` worktree。
 
 ## 当前行为
 
@@ -39,3 +39,9 @@
 同一 GPT-6.1 Sol、xhigh reviewer `timer_fresh_review_61` 完成只读增量复审：**没有新增 P0/P1/P2/P3 缺陷，原 P3 已解决。** 他独立运行 5 文件 / 66 项目标回归，并额外断言截止前 1ms 的首/末道路金矿、空银行连续结算、不限时及多个活动订阅者的清理/reset。父级 live 结果单独归属父级，他没有重复全套测试、lint/build 或操作开发服务。
 
 真实系统前后台切换、物理设备与跨进程恢复未新增验收。Render 快照仍关闭，不承诺房间跨重启保留。测试入口：[主阶段](http://localhost:5177/dev/catan/timer-main?mode=live) · [修路/金矿共享预算](http://localhost:5177/dev/catan/timer-interrupt?mode=live)；5177/3007 服务保留。
+
+## 与最新 main 整合的验证
+
+Timer 提交为 `cfbe52d`，随后整合 main `bb0ddc7`。操作入口先拒绝观战者，再结算参与者的到期预算；例如观战者发送 BID 不触发结算，已超时参与者发送 MOVE 则先结算并拒绝该操作。前端保留 main 的免费道路防误操作测试，以及 timer 的终局弹窗清理测试。测试夹具同步声明真实参与者和 countdown 使用的 socket mode 契约。
+
+整合结果完整 `npm test`：112 文件 / **1637 项通过**；lint 与 build 通过。重启开发服务后，隔离 Edge 再次通过金矿恢复 70 秒、两条免费路保持 deadline、5 秒真实超时结束回合、结束订阅释放与 reset 恢复，无 pageerror。热更新期间旧诊断脚本导入了独立 socket 模块而观察不到事件；刷新 Vite 模块图后同一检查通过，未修改产品计时行为。

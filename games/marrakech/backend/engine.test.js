@@ -24,6 +24,13 @@ describe('getStateForPlayer (C5: rugInventory redaction)', () => {
     let state;
     beforeEach(() => { state = engine.initializeGame(mockPlayers2P()); });
 
+    it.each(['spectator', null])('hides every inventory from %s while preserving public counts and turn state', viewer => {
+        const view = engine.getStateForPlayer(state, viewer);
+        expect(view).toEqual(engine.getStateForPlayer(state, 'A'));
+        for (const player of view.players) expect(player).not.toHaveProperty('rugInventory');
+        expect(view.players.map(player => player.rugCountsRemaining)).toEqual(state.players.map(player => player.rugCountsRemaining));
+    });
+
     it('strips rugInventory from every player (own and others)', () => {
         const view = engine.getStateForPlayer(state, 'A');
         for (const p of view.players) {

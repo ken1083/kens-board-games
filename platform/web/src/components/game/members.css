@@ -1,0 +1,41 @@
+.game-members-dialog {
+    --members-bg: #fffaf0; --members-ink: #3b3328; --members-muted: #746a5a;
+    --members-line: #e9dfce; --members-focus: #92622f;
+    position: fixed; inset: 0; margin: 0; padding: 18px;
+    width: 100%; height: 100dvh; max-width: none; max-height: none;
+    display: grid; place-items: center; overflow: hidden;
+    background: transparent; border: 0; color: var(--members-ink);
+}
+.game-members-dialog:not([open]) { display: none; }
+.game-members-dialog::backdrop { background: rgb(45 38 31 / 0.64); }
+.game-members-panel { width: min(420px, 100%); max-height: calc(100dvh - 36px); display: flex; flex-direction: column; background: var(--members-bg); border: 1px solid var(--members-line); border-radius: 18px; box-shadow: 0 20px 70px #25190e38; overflow: hidden; }
+.game-members-header { flex: none; display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 18px 20px 16px; border-bottom: 1px solid var(--members-line); }
+.game-members-drag-handle { flex: 1; min-width: 0; }
+.game-members-header h2 { margin: 0; font-size: 20px; font-weight: 750; line-height: 1.3; outline: none; }
+.game-members-header h2 span { font-weight: 500; color: var(--members-muted); }
+.game-members-header p { margin: 5px 0 0; font-size: 12px; color: var(--members-muted); }
+.game-members-header button { display: grid; place-items: center; flex: none; width: 44px; height: 44px; border-radius: 10px; color: var(--members-muted); }
+.game-members-header button:hover { background: color-mix(in srgb, var(--members-muted) 10%, transparent); }
+.game-members-body { min-height: 0; overflow: auto; overscroll-behavior: contain; padding: 18px 20px 20px; }
+.game-members-body section + section { border-top: 1px solid var(--members-line); margin-top: 16px; padding-top: 18px; }
+.game-members-body h3 { display: flex; align-items: center; gap: 8px; margin: 0 0 10px; font-size: 13px; font-weight: 700; color: var(--members-muted); }
+.game-members-body h3 span { margin-left: auto; font-variant-numeric: tabular-nums; }
+.game-members-body ul { list-style: none; padding: 0; margin: 0; }
+.game-member-row { display: flex; align-items: center; gap: 12px; min-height: 52px; padding: 7px 0; }
+.game-member-avatar { display: inline-grid; place-items: center; flex: none; width: 34px; height: 34px; border: 2px solid var(--member-color); border-radius: 50%; background: color-mix(in srgb, var(--member-color) 20%, var(--members-bg)); color: var(--members-ink); font-weight: 750; font-size: 14px; }
+.game-member-identity { flex: 1; min-width: 0; display: flex; align-items: center; flex-wrap: wrap; gap: 7px; }
+.game-member-name { font-size: 14px; font-weight: 600; overflow-wrap: anywhere; }
+.game-member-tags { display: inline-flex; flex: none; gap: 4px; }
+.game-member-tag { padding: 2px 6px; border-radius: 4px; background: color-mix(in srgb, #3e8276 12%, var(--members-bg)); color: var(--members-ink); font-size: 11px; font-weight: 650; }
+.game-member-tag.is-host { background: color-mix(in srgb, #ad8535 16%, var(--members-bg)); }
+.game-member-offline { flex: none; font-size: 12px; color: var(--members-muted); }
+.game-member-row.is-offline .game-member-avatar { opacity: 0.55; }
+.game-member-row.is-offline .game-member-name { color: var(--members-muted); }
+.game-members-empty { margin: 0; padding: 16px 0 8px; font-size: 14px; color: var(--members-muted); }
+.game-members-dialog button:focus-visible, .game-members-body:focus-visible { outline: 2px solid var(--members-focus); outline-offset: -3px; }
+[data-chrome="petrol"] .game-members-dialog { --members-bg: #102826; --members-ink: #eef4f2; --members-muted: #a1b4ae; --members-line: #43534a; --members-focus: #d9ae52; }
+[data-chrome="battle-line"] .game-members-dialog { --members-bg: #2c2426; --members-ink: #f5e6d0; --members-muted: #c4b4a3; --members-line: #584849; --members-focus: #d9ae52; }
+[data-chrome="catan"] .game-members-dialog { --members-bg: #f6f1e6; --members-ink: #5d4037; --members-muted: #6e5d4b; --members-line: #ded3bf; }
+[data-chrome="treasure-hunt"] .game-members-dialog { --members-bg: #fff; --members-ink: #404040; --members-muted: #737373; --members-line: #e5e5e5; --members-focus: #526d9c; }
+@media (max-width: 767px) { .game-members-header { padding: 14px 16px 12px; } .game-members-body { padding: 16px; } }
+@media (max-height: 450px) { .game-members-header { padding-block: 8px; } }
