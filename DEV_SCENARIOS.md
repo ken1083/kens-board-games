@@ -44,6 +44,12 @@ when bot policies are configured.
 
 ## How it works
 
+### Shared room-member checks
+
+2026-10-07: open `/dev/for-sale/members?mode=view&seat=spectator` for four players, the unseated host Ken and offline observer Amy; More → `成员 · 6` appears above keyboard help. `/dev/for-sale/members-many?mode=view&seat=spectator` provides the room limit of 20 members and a 15-character name. Check filled avatar rings, player/observer groups, self/host/offline labels, list-only scrolling at 320×568 and 568×320, Tab/Shift+Tab cycling, Escape/backdrop/X close and return focus. These virtual presence fixtures do not simulate network delivery.
+
+All seven existing scenarios (`for-sale/members`, `treasure_hunt/opening`, `marrakech/opening`, `battle_line/dense-battlefield`, `catan/mid-game`, `no-thanks/fresh`, `high-society/opening`) passed 320×568 spectator, 568×320 player and 1440×900 spectator checks: correct groups/counts, self labels, reachable close and no horizontal list overflow. Player previews without observer fixtures show `暂无观众`; spectator previews add the viewing identity to the virtual room. Separate real Socket.IO regressions cover observer disconnect/reconnect, retained counts and per-recipient hidden-state projection in all seven games. Physical-device and multi-browser acceptance remain separate.
+
 ### Catan panel keyboard checks
 
 Disabled-action explanations and persistent panel rejection feedback reuse the existing keyboard fixtures:
@@ -234,6 +240,7 @@ export const scenarios = [
 
 **Rules**
 - `seats.length` = N players. Every other field references a player **by seat index**.
+- Optional `observers: [{ name, online?, isHost? }]` supplies virtual room presence for View/Animate only. Engine seat IDs and room participant IDs match. In spectator perspective the first observer uses the viewing identity; without a fixture, a single online `You` observer is added. The first seated player is the default virtual host unless an observer explicitly has `isHost: true`. Live continues to use the real server roster.
 - `seed.replay.actions[].seat` and `bots` keys are seat **indices** — never raw player ids.
   The platform maps index → real id per mode (view/animate: viewer id + `dev-seat-N`; live:
   host id + bot player ids).

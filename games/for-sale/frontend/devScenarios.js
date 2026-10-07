@@ -41,6 +41,25 @@ export const presets = {
 
 export const scenarios = [
     {
+        id: 'members',
+        label: 'Shared More: room members',
+        description: 'Four participants, an unseated host and an offline observer. Open More → 成员; spectator perspective is the host.',
+        seats: [{ name: 'Mira' }, { name: 'Jon' }, { name: 'AlexandriaMontgo' }, { name: 'Lin' }],
+        observers: [{ name: 'Ken', isHost: true }, { name: 'Amy', online: false }],
+        seed: { rngSeed: 7, replay: { settings: {}, actions: [] } },
+    },
+    {
+        id: 'members-many',
+        label: 'Shared More: maximum room members',
+        description: '20 retained members, long names and offline observers. Check list scrolling and reachable header at short heights.',
+        seats: [{ name: 'Mira' }, { name: 'Jon' }, { name: 'Lin' }, { name: 'Sam' }, { name: 'Kai' }, { name: 'Zoe' }],
+        observers: Array.from({ length: 14 }, (_, index) => ({
+            name: index === 0 ? 'AlexandriaMontgo' : `Observer ${index + 1}`,
+            isHost: index === 0, online: index % 3 !== 2,
+        })),
+        seed: { rngSeed: 7, replay: { settings: {}, actions: [] } },
+    },
+    {
         id: 'opening-bid',
         label: 'Buying: opening bid',
         description: 'Two legal passes award the first auction; you start the second with $28,000. Bots pause for bid inspection.',

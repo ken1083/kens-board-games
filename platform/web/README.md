@@ -32,6 +32,8 @@ Aliases are defined in Vite config; root `vitest.config.js` supplies test aliase
 
 Every game uses shared More on desktop and mobile, independently of `boardFirst`. Room codes appear only in More, with copying and feedback; host restart/terminate and lobby actions retain their permissions and confirmations. `GameMount` supplies the session mode from initial state, room settings, then the registered default. The nav shows it only for games declaring multiple `gameModes`; games do not pass a mode label. More aligns to its actual trigger; browsers without CSS anchor support use the trigger coordinates when opened.
 
+More always includes `成员 · N` before optional keyboard help. `GameMount` reuses `RoomContext.activeRooms` matched by game type and room code, falling back to initial room data (preview scenarios always use their virtual roster). `selectRoomMembers` whitelists ID, name, public player color, participant/spectator role, host and online status; engine participant identity determines the group, while the room roster determines the total, including retained offline members. `MembersDialog` uses a native modal dialog, filled color rings, a fixed header and scrolling list. Escape/backdrop/X close it and restore focus to the visible More trigger; host controls follow the current room host. Existing server projections and mid-game joining restrictions remain in force.
+
 `GameHub.desktopMediaQuery` must match the CSS condition for a permanently visible Hub. Catan overrides it for desktop landscape; other games retain the default. For example, a desktop-width portrait layout still needs its Hub drawer, so width alone must not close it. Shared design requirements belong to [UI/UX](../../docs/ui-ux.md), not this API reference.
 
 ## Verification

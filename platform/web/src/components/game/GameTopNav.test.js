@@ -1,13 +1,14 @@
 import { beforeEach, expect, test, vi } from 'vitest';
 
-const harness = vi.hoisted(() => ({ confirm: vi.fn(async () => true), mode: null }));
+const harness = vi.hoisted(() => ({ confirm: vi.fn(async () => true), mode: null, members: null, setOpen: vi.fn() }));
 
 vi.mock('react', async importOriginal => ({
     ...await importOriginal(),
-    useContext: () => ({ mode: harness.mode }),
+    useContext: () => ({ mode: harness.mode, members: harness.members, viewerId: 'viewer' }),
+    useState: () => [false, harness.setOpen],
 }));
 
-beforeEach(() => { harness.mode = null; });
+beforeEach(() => { harness.mode = null; harness.members = null; harness.setOpen.mockClear(); });
 
 vi.mock('@core/contexts/DialogContext', () => ({
     useDialog: () => ({ confirm: harness.confirm }),
@@ -23,6 +24,8 @@ vi.mock('lucide-react', () => ({
     Users: () => null,
     Keyboard: () => null,
     XCircle: () => null,
+    Eye: () => null,
+    X: () => null,
 }));
 
 import { GameTopNav } from './GameTopNav.jsx';
@@ -37,7 +40,7 @@ test('Catan desktop and phone share one More containing help and confirmed host/
     const help = findAll(menu, node => node.props?.onClick === callbacks.onOpenKeyBindings)[0];
     expect(help).toBeDefined();
     expect(findAll(tree.props.children[1], node => node.type === 'button' && node.props?.title === '返回大厅')).toHaveLength(0);
-    const actions = findAll(menu, node => node.type === 'button' && node.props?.onClick !== callbacks.onOpenKeyBindings);
+    const actions = findAll(menu, node => node.type === 'button' && node.props?.onClick !== callbacks.onOpenKeyBindings && node.props?.['aria-haspopup'] !== 'dialog');
     harness.confirm.mockResolvedValueOnce(false);
     await actions[0].props.onClick();
     expect(callbacks.onRestartGame).not.toHaveBeenCalled();
@@ -170,7 +173,7 @@ test('board-first mobile nav centers chat and keeps every More action icon-label
 
     const menu = findAll(tree, node => node.props?.id === 'game-more-menu')[0];
     const options = findAll(menu, node => node.type === 'button');
-    expect(options).toHaveLength(3);
+    expect(options).toHaveLength(4);
     for (const option of options) {
         expect(option.props.className).toContain('items-center');
         expect(option.props.className).toContain('gap-2');
@@ -189,7 +192,7 @@ test('board-first mobile nav keeps Lobby in More for non-host players', () => {
     });
     const menu = findAll(tree, node => node.props?.id === 'game-more-menu')[0];
     expect(menu).toBeDefined();
-    expect(findAll(menu, node => node.type === 'button')).toHaveLength(1);
+    expect(findAll(menu, node => node.type === 'button')).toHaveLength(2);
 });
 
 test('More actions center labels in the space after their icons', () => {
@@ -261,7 +264,23 @@ test('every game desktop uses the shared More, independently of keyboard help', 
         expect(findAll(desktop, node => node.type === 'button' && node.props?.popoverTarget === 'game-more-menu')).toHaveLength(1);
         const menu = findAll(tree, node => node.props?.id === 'game-more-menu')[0];
         expect(menu).toBeDefined();
-        expect(findAll(menu, node => node.type === 'button')).toHaveLength(3);
+        expect(findAll(menu, node => node.type === 'button')).toHaveLength(4);
         expect(findAll(desktop, node => node.type === 'button' && node.props?.title === '返回大厅')).toHaveLength(0);
     }
+});
+
+test('members precede shortcuts, include offline members, and use the current host identity', () => {
+    harness.members = [{ id: 'viewer', isHost: true, online: true }, { id: 'observer', online: false }];
+    const onOpenKeyBindings = vi.fn();
+    const tree = GameTopNav({ isHost: false, onOpenKeyBindings });
+    const menu = findAll(tree, node => node.props?.id === 'game-more-menu')[0];
+    const buttons = findAll(menu, node => node.type === 'button');
+    expect(buttons[0].props.children[1].props.children).toBe('成员 · 2');
+    expect(buttons[1].props.onClick).toBe(onOpenKeyBindings);
+    expect(buttons[0].props.popoverTargetAction).toBe('hide');
+    buttons[0].props.onClick();
+    expect(harness.setOpen).toHaveBeenCalledWith(true);
+    expect(findAll(menu, node => node.type === 'span' && node.props?.children === '重开一局')).toHaveLength(1);
+    harness.members[0].isHost = false;
+    expect(findAll(GameTopNav({ isHost: true }), node => node.type === 'span' && node.props?.children === '重开一局')).toHaveLength(0);
 });

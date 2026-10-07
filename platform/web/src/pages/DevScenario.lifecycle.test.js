@@ -35,7 +35,7 @@ vi.mock('@shared/game-registry', () => ({ getEnabledGames: () => [harness.game] 
 vi.mock('@hooks/useIdentity', () => ({ useIdentity: () => 'viewer' }));
 vi.mock('../core/services/socket', () => ({ setPreviewMode: value => { harness.preview = value; } }));
 vi.mock('../lib/dev/devRegistry.js', () => ({
-    assignIds: () => ['viewer', 'other'],
+    assignIds: (_count, { seat }) => seat === 'spectator' ? ['dev-seat-0', 'dev-seat-1'] : ['viewer', 'other'],
     findCanonicalGame: () => harness.game,
     getScenario: () => harness.scenario,
     getScenarioModes: () => ['view', 'animate', 'live'],
@@ -75,6 +75,7 @@ beforeEach(() => {
     harness.states = []; harness.refs = [];
     harness.params = new URLSearchParams('mode=view&seat=0');
     harness.preview = false;
+    delete harness.scenario.observers;
     vi.stubGlobal('window', {});
     vi.clearAllMocks();
 });
@@ -108,4 +109,26 @@ test('changing mode never mounts the old room with the new transport mode', asyn
     layoutCleanup?.();
     harness.layout.forEach(effect => effect());
     expect(harness.preview).toBe(false);
+});
+
+test('preview roster uses actual engine identities and includes the spectator viewer', async () => {
+    harness.params = new URLSearchParams('mode=view&seat=spectator');
+    harness.scenario.observers = [{ name: 'Ken', isHost: true }, { name: 'Amy', online: false }];
+    const { tree, scenarioCleanup } = await loadPreview();
+    const room = gameMount(tree).props.initialRoomData;
+    expect(room.gameType).toBe('for-sale');
+    expect(room.hostId).toBe('viewer');
+    expect(room.players.map(member => member.playerId)).toEqual(['dev-seat-0', 'dev-seat-1', 'viewer', 'dev-observer-1']);
+    expect(room.players[3].online).toBe(false);
+    scenarioCleanup();
+});
+
+test.each([undefined, []])('spectator preview includes the viewer with an empty observer fixture: %j', async observers => {
+    harness.params = new URLSearchParams('mode=view&seat=spectator');
+    harness.scenario.observers = observers;
+    const { tree, scenarioCleanup } = await loadPreview();
+    const room = gameMount(tree).props.initialRoomData;
+    expect(room.players.map(member => member.playerId)).toEqual(['dev-seat-0', 'dev-seat-1', 'viewer']);
+    expect(room.hostId).toBe('dev-seat-0');
+    scenarioCleanup();
 });

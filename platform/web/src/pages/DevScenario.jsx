@@ -101,17 +101,6 @@ export default function DevScenario() {
             return undefined;
         }
 
-        const room = {
-            id: mode === 'live' ? undefined : 'DEV',
-            hostId: undefined,
-            gameId: gameDef.id,
-            status: 'playing',
-            settings: scenario.seed?.replay?.settings || {},
-            players: scenario.seats.map((player, index) => ({
-                playerId: `seat-${index}`, name: player.name, seated: true,
-            })),
-        };
-
         async function load() {
             try {
                 if (mode === 'live') {
@@ -134,6 +123,19 @@ export default function DevScenario() {
                 }
 
                 const ids = assignIds(scenario.seats.length, { mode, seat, myId });
+                const observers = (scenario.observers?.length ? scenario.observers : (seat === 'spectator' ? [{ name: 'You' }] : []))
+                    .map((observer, index) => ({
+                        ...observer, playerId: seat === 'spectator' && index === 0 ? myId : `dev-observer-${index}`,
+                        seated: false, seatIndex: null, online: observer.online !== false,
+                    }));
+                const room = {
+                    id: 'DEV', gameType: gameDef.id, status: 'playing',
+                    hostId: observers.find(observer => observer.isHost)?.playerId ?? ids[0],
+                    settings: scenario.seed?.replay?.settings || {},
+                    players: [...scenario.seats.map((player, index) => ({
+                        playerId: ids[index], name: player.name, seated: true, seatIndex: index, online: true,
+                    })), ...observers],
+                };
                 const { frames } = await runScenario(gameDef.id, scenario, {
                     ids, viewerId: seat === 'spectator' ? myId : ids[seat], seed,
                 });

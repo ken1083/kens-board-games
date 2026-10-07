@@ -4,6 +4,7 @@ import { useDialog } from '@core/contexts/DialogContext';
 import ThemeToggle from '../ThemeToggle';
 import { copyText } from '../../lib/copyText';
 import { GameNavigationContext } from '../../core/contexts/GameNavigationContext';
+import { MembersDialog } from './MembersDialog';
 // Per-game chrome theming (data-chrome="<name>"). Co-located with GameTopNav —
 // the one chrome component always present whether a game uses GameLayout or
 // builds its own shell (e.g. No Thanks) — so the [data-chrome] overrides for
@@ -49,6 +50,9 @@ function positionMore(event) {
 export function GameTopNav({ gameDef, roomId: suppliedRoomId, isHost, onEndGame, onRestartGame, onBackToLobby, onToggleIntel, boardFirst, onOpenHub, actionsBeforeHub, desktopActions, onOpenKeyBindings }) {
     const { confirm } = useDialog();
     const session = useContext(GameNavigationContext);
+    const [membersOpen, setMembersOpen] = useState(false);
+    const members = session?.members ?? null;
+    const isRoomHost = members ? members.some(member => member.isHost && member.id === session.viewerId) : isHost;
     const roomId = session?.roomId ?? suppliedRoomId;
     const modes = gameDef?.gamePlay?.gameModes || [];
     const gameModeLabel = modes.length > 1 && modes.includes(session?.mode) ? session.mode : null;
@@ -152,13 +156,15 @@ export function GameTopNav({ gameDef, roomId: suppliedRoomId, isHost, onEndGame,
                     {gameModeLabel && <div className="flex items-center gap-2 px-3 py-2 text-left text-xs text-neutral-600"><span className="w-8 shrink-0">模式</span><span className="min-w-0 font-bold break-words">{gameModeLabel}</span></div>}
                     {roomId && <RoomCodeButton roomId={roomId} />}
                     {(gameModeLabel || roomId) && <hr className="my-1 border-neutral-200" />}
+                    <button type="button" popoverTarget="game-more-menu" popoverTargetAction="hide" aria-haspopup="dialog" onClick={() => setMembersOpen(true)} className="min-h-11 min-w-11 w-full grid grid-cols-[1rem_1fr] items-center gap-2 px-3 py-2 text-left text-sm text-neutral-700 hover:bg-neutral-100 rounded-lg"><Users size={16} aria-hidden="true" /><span className="justify-self-center text-center">{members ? `成员 · ${members.length}` : '成员'}</span></button>
                     {onOpenKeyBindings && <button type="button" popoverTarget="game-more-menu" popoverTargetAction="hide" onClick={onOpenKeyBindings} className="min-h-11 min-w-11 w-full grid grid-cols-[1rem_1fr] items-center gap-2 px-3 py-2 text-left text-sm text-neutral-700 hover:bg-neutral-100 rounded-lg"><Keyboard size={16} /><span className="justify-self-center text-center">快捷键</span></button>}
-                    {isHost && <>
+                    {isRoomHost && <>
                         <button type="button" popoverTarget="game-more-menu" popoverTargetAction="hide" onClick={handleRestartGame} className="min-h-11 min-w-11 w-full grid grid-cols-[1rem_1fr] items-center gap-2 px-3 py-2 text-left text-sm text-emerald-600 hover:bg-emerald-50 rounded-lg"><RotateCcw size={16} /><span className="justify-self-center text-center">重开一局</span></button>
                         <button type="button" popoverTarget="game-more-menu" popoverTargetAction="hide" onClick={handleEndGame} className="min-h-11 min-w-11 w-full grid grid-cols-[1rem_1fr] items-center gap-2 px-3 py-2 text-left text-sm text-red-500 hover:bg-red-50 rounded-lg"><XCircle size={16} /><span className="justify-self-center text-center">终止游戏</span></button>
                     </>}
                     <button type="button" popoverTarget="game-more-menu" popoverTargetAction="hide" onClick={handleHome} className="min-h-11 min-w-11 w-full grid grid-cols-[1rem_1fr] items-center gap-2 px-3 py-2 text-left text-sm text-[#8d7c67] hover:bg-[#f4ebd8] rounded-lg"><Home size={16} /><span className="justify-self-center text-center">回到大厅</span></button>
             </div>
+            {membersOpen && <MembersDialog members={members} viewerId={session?.viewerId} onClose={() => setMembersOpen(false)} />}
         </>
     );
 }

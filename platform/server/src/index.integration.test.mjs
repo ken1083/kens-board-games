@@ -1074,6 +1074,24 @@ describe('spectator lifecycle', () => {
         expect(startView).toEqual(gameDispatcher.getStateForPlayer(def.id, room.gameState, hostId));
         expect((await observerStarted).gameState).toEqual(gameDispatcher.getStateForPlayer(def.id, room.gameState, observerId));
 
+        // Shared More consumes these same public room snapshots in every game.
+        const hostOffline = waitFor(host, SERVER_EVENTS.ROOM_UPDATED);
+        const playerOffline = waitFor(players[0], SERVER_EVENTS.ROOM_UPDATED);
+        observer.disconnect();
+        for (const [snapshot, viewerId] of [[await hostOffline, hostId], [await playerOffline, `${prefix}-p0`]]) {
+            expect(snapshot.players).toHaveLength(count + 2);
+            expect(snapshot.players.find(member => member.playerId === observerId).online).toBe(false);
+            expect(snapshot.hostId).toBe(hostId);
+            expect(snapshot.gameState).toEqual(gameDispatcher.getStateForPlayer(def.id, room.gameState, viewerId));
+        }
+        const observerOnline = waitFor(host, SERVER_EVENTS.ROOM_UPDATED);
+        observer.connect();
+        await waitFor(observer, 'connect');
+        expect(await emitAck(observer, CLIENT_EVENTS.REJOIN_ROOM, { roomId, gameId: def.id })).toEqual({ success: true });
+        const onlineRoom = await observerOnline;
+        expect(onlineRoom.players).toHaveLength(count + 2);
+        expect(onlineRoom.players.find(member => member.playerId === observerId).online).toBe(true);
+
         const lateId = `${prefix}-late`;
         const late = await connect(lateId);
         const joined = await joinRoom(late, { roomId, playerName: 'Late observer', gameType: def.id });
