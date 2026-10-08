@@ -46,7 +46,7 @@ export default function GameMount({ GameComponent, gameDef, onBackToLobby, ...pr
     const roomId = (props.initialRoomData?.id ?? props.initialGameState?.roomId)?.trim().toUpperCase();
     const room = (!props.previewMode && activeRooms.find(candidate =>
         candidate.id === roomId && candidate.gameType === gameDef?.id)) || props.initialRoomData;
-    const members = selectRoomMembers(room, room?.gameState?.players ? room.gameState : props.initialGameState);
+    const members = selectRoomMembers(room, room?.gameState?.players ? room.gameState : props.initialGameState, gameDef?.id);
     return (
         <GameNavigationContext value={{ mode, roomId, members, viewerId }}>
             <Suspense fallback={<LoadingScreen />}>

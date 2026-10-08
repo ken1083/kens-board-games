@@ -673,7 +673,7 @@ export default function ForSaleBoard({
                     onEndGame={() => socket.emit(CLIENT_EVENTS.END_GAME)}
                     onRestartGame={() => socket.emit(CLIENT_EVENTS.RESTART_GAME)}
                     onBackToLobby={onBackToLobby}
-                    onOpenHub={() => setMobileModalOpen(true)}
+                    onOpenHub={() => setMobileModalOpen(open => !open)}
                     onOpenKeyBindings={() => setKeyBindingsOpen(true)}
                 />
 
@@ -783,6 +783,7 @@ export default function ForSaleBoard({
                     boardFirst
                     showMobileTrigger={false}
                     chatLog={chatLog}
+                    currentPlayerId={meId}
                     chatContainerRef={chatContainerRef}
                     onSendChat={sendChat}
                     rules={{

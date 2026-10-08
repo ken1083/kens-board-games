@@ -18,6 +18,7 @@ import { CLIENT_EVENTS, SERVER_EVENTS } from '../../../../shared/events.js';
 import { createFixedWindowLimiter } from '../middlewares/security.js';
 import { MAX_LIVE_SOCKETS } from '../resourceLimits.js';
 import { expireTimer, cancelTimer } from '../../../../shared/gameTimer.js';
+import { appendChatMessage, getChatHistory, recordStateMessage } from '../core/ChatHistory.js';
 
 /** Own authenticated sessions, per-player broadcasts and authoritative timer scheduling. */
 export function createHandlerContext({ io, roomManager, gameDispatcher, counters, onRoomsMutated = null }) {
@@ -83,6 +84,7 @@ export function createHandlerContext({ io, roomManager, gameDispatcher, counters
      */
     function emitPerPlayer(room, eventName, buildPayload, excludeSocketId = null) {
         if (!room || !Array.isArray(room.players)) return;
+        captureStateChat(room);
         for (const player of room.players) {
             if (!player.socketId) continue;
             if (excludeSocketId && player.socketId === excludeSocketId) continue;
@@ -101,12 +103,42 @@ export function createHandlerContext({ io, roomManager, gameDispatcher, counters
 
     /** Broadcast a system chat line to everyone in a composite room. */
     function sendSystemChat(compositeRoomId, text, extra = {}) {
-        io.to(compositeRoomId).emit(SERVER_EVENTS.NEW_CHAT_MESSAGE, {
+        const [gameType, roomId] = compositeRoomId.split(':');
+        const room = roomManager.getRoom(gameType, roomId);
+        if (!room) return;
+        sendChatMessage(room, {
             sender: '系统',
             text,
             time: Date.now(),
             ...extra,
+            isSystem: true,
         });
+    }
+
+    function sendChatMessage(room, payload, recipientIds = null) {
+        const message = appendChatMessage(room, payload, recipientIds);
+        if (!message) return;
+        if (message.isPrivate) {
+            for (const player of room.players) {
+                if (player.socketId && recipientIds.includes(player.playerId)) {
+                    io.to(player.socketId).emit(SERVER_EVENTS.NEW_CHAT_MESSAGE, message);
+                }
+            }
+        } else io.to(`${room.gameType}:${room.id}`).emit(SERVER_EVENTS.NEW_CHAT_MESSAGE, message);
+        notifyRoomsMutated();
+    }
+
+    function captureStateChat(room) {
+        const message = recordStateMessage(room);
+        if (message) {
+            io.to(`${room.gameType}:${room.id}`).emit(SERVER_EVENTS.NEW_CHAT_MESSAGE, message);
+            notifyRoomsMutated();
+        }
+    }
+
+    function sendChatHistory(room, playerId, socket) {
+        captureStateChat(room);
+        socket.emit(SERVER_EVENTS.CHAT_HISTORY, getChatHistory(room, playerId));
     }
 
     // ── Turn timer (server-authoritative) ────────────────────────────────
@@ -148,20 +180,16 @@ export function createHandlerContext({ io, roomManager, gameDispatcher, counters
         roomTimers.set(roomKey, handle);
     }
 
-    /** Deliver game-owned private system messages only to their named room members. */
+    /** Record private game notifications through the chat pipeline and deliver only to named members. */
     function sendPrivateSystemMessages(room, messages) {
         if (!Array.isArray(messages)) return;
         for (const message of messages) {
             const targets = new Set(message.playerIds || []);
             if (targets.size === 0 || !message.text) continue;
-            for (const player of room.players) {
-                if (player.socketId && targets.has(player.playerId)) {
-                    io.to(player.socketId).emit(SERVER_EVENTS.NEW_CHAT_MESSAGE, {
-                        sender: '系统', text: message.text, time: Date.now(),
-                        isSystem: true, isPrivate: true,
-                    });
-                }
-            }
+            sendChatMessage(room, {
+                sender: '系统', text: message.text, time: Date.now(),
+                isSystem: true, isPrivate: true,
+            }, [...targets]);
         }
     }
 
@@ -244,6 +272,8 @@ export function createHandlerContext({ io, roomManager, gameDispatcher, counters
         notifyRoomsMutated,
         sendSystemChat,
         sendPrivateSystemMessages,
+        sendChatMessage,
+        sendChatHistory,
         clearTurnTimer,
         armTurnTimer,
         settleExpiredTimer,

@@ -4,11 +4,16 @@
 
 import { CLIENT_EVENTS, SERVER_EVENTS } from '../../../../shared/events.js';
 import { getGameViewer } from '../../../../shared/game-viewer.js';
+import { CHAT_MAX_CHARACTERS } from '../../../../shared/constants.js';
+import { getPlayerColor } from '../../../../shared/player-colors.js';
 import { createSocketBinder } from './context.js';
 
 const REACTION_KEY_MAX = 24;         // short token only — not a chat bypass
 const ACTION_TYPE_MAX = 64;
 const ERROR_CODE_MAX = 64;
+// One last acknowledged send per player/room. Weak keys release receipts with
+// the room; this is retry protection, not persisted chat history.
+const chatReceipts = new WeakMap();
 
 function safeActionType(actionData) {
     return typeof actionData?.type === 'string' && actionData.type
@@ -37,7 +42,7 @@ function sanitizeReactionKey(raw) {
 export function registerGameHandlers(ctx, socket, playerId) {
     const {
         io, roomManager, gameDispatcher,
-        emitPerPlayer, sendSystemChat, sendPrivateSystemMessages, clearTurnTimer, armTurnTimer, reactionLimiter, chatSessionLimiter,
+        emitPerPlayer, sendSystemChat, sendChatMessage, sendPrivateSystemMessages, clearTurnTimer, armTurnTimer, reactionLimiter, chatSessionLimiter,
     } = ctx;
     const { onWithSession } = createSocketBinder(ctx, socket, playerId);
 
@@ -250,13 +255,13 @@ export function registerGameHandlers(ctx, socket, playerId) {
                 });
                 return;
             }
+            sendSystemChat(`${session.gameType}:${session.roomId}`, '房主重开了游戏', { systemType: 'restart' });
             emitPerPlayer(room, SERVER_EVENTS.GAME_STARTED, view => ({
                 room: view,
                 gameState: view.gameState,
                 roomId: session.roomId,
             }));
             armTurnTimer(room);
-            sendSystemChat(`${session.gameType}:${session.roomId}`, '房主重开了游戏');
             socket.data.log.info({
                 event: 'game.restarted', result: 'success',
                 gameType: session.gameType, roomId: session.roomId,
@@ -310,7 +315,38 @@ export function registerGameHandlers(ctx, socket, playerId) {
         }
     }, { silent: true });
 
-    onWithSession(CLIENT_EVENTS.CHAT_MESSAGE, (session, text) => {
+    onWithSession(CLIENT_EVENTS.CHAT_MESSAGE, (session, payload, callback) => {
+        const reply = response => { if (typeof callback === 'function') callback(response); };
+        // Strings remain supported for existing clients, with the same limit.
+        const text = typeof payload === 'string' ? payload : payload?.text;
+        const requestId = typeof payload === 'string' ? null : payload?.requestId;
+        if (typeof payload !== 'string' && (typeof requestId !== 'string' || !requestId || requestId.length > 80)) {
+            reply({ success: false, error: '消息格式无效，请重新发送' });
+            return;
+        }
+        if (typeof text !== 'string' || !text.trim()) {
+            socket.data.log.debug({
+                event: 'chat.message', result: 'rejected', reason: 'invalid_or_empty',
+                gameType: session.gameType, roomId: session.roomId,
+            });
+            reply({ success: false, error: '请输入消息内容' });
+            return;
+        }
+        if (text.length > CHAT_MAX_CHARACTERS * 2 || Array.from(text).length > CHAT_MAX_CHARACTERS) {
+            reply({ success: false, error: `消息最多 ${CHAT_MAX_CHARACTERS} 字符，请缩短后发送` });
+            return;
+        }
+        const room = roomManager.getRoom(session.gameType, session.roomId);
+        const p = room?.players.find(player => player.playerId === playerId);
+        if (!p) {
+            reply({ success: false, error: '未连接到房间，请重新加入后发送' });
+            return;
+        }
+        const previous = chatReceipts.get(room)?.get(playerId);
+        if (requestId && previous?.requestId === requestId) {
+            reply(previous.text === text ? { success: true } : { success: false, error: '消息标识已使用，请重新发送' });
+            return;
+        }
         if (!chatSessionLimiter.allow(playerId)) {
             ctx.counters.rateLimitDrops.chat++;
             if (!socket.data.chatLimitLogged) {
@@ -320,35 +356,31 @@ export function registerGameHandlers(ctx, socket, playerId) {
                     limit: 10, windowMs: 10_000,
                 });
             }
+            reply({ success: false, error: '发送太频繁，请稍后重试' });
             return;
         }
-        if (typeof text !== 'string' || !text.trim()) {
-            socket.data.log.debug({
-                event: 'chat.message', result: 'rejected', reason: 'invalid_or_empty',
-                gameType: session.gameType, roomId: session.roomId,
-            });
-            return;
-        }
-        const room = roomManager.getRoom(session.gameType, session.roomId);
-
-        if (room) {
-            const p = room.players.find(p => p.playerId === playerId);
-            if (p) {
-                const compositeRoomId = `${session.gameType}:${session.roomId}`;
-                const emittedText = text.substring(0, 100);
-                io.to(compositeRoomId).emit(SERVER_EVENTS.NEW_CHAT_MESSAGE, {
-                    sender: p.name,
-                    text: emittedText,
-                    time: Date.now()
-                });
-                socket.data.log.info({
-                    event: 'chat.message', result: 'success',
-                    gameType: session.gameType, roomId: session.roomId,
-                    characterCount: emittedText.length,
-                });
+        const senderSeat = roomManager.getSeatedPlayers(room).findIndex(player => player.playerId === playerId);
+        const gamePlayer = Object.values(room.gameState?.players || {}).find(player => player.id === playerId);
+        sendChatMessage(room, {
+            sender: p.name, senderId: playerId,
+            senderSeat: senderSeat < 0 ? null : senderSeat,
+            senderColor: getPlayerColor(session.gameType, gamePlayer?.color, senderSeat),
+            text, time: Date.now(),
+        });
+        if (requestId) {
+            if (!chatReceipts.has(room)) chatReceipts.set(room, new Map());
+            const receipts = chatReceipts.get(room);
+            for (const id of receipts.keys()) {
+                if (!room.players.some(player => player.playerId === id)) receipts.delete(id);
             }
+            receipts.set(playerId, { requestId, text });
         }
-    }, { silent: true });
+        reply({ success: true });
+        socket.data.log.info({
+            event: 'chat.message', result: 'success', gameType: session.gameType,
+            roomId: session.roomId, characterCount: Array.from(text).length,
+        });
+    });
 
     // Generic player reaction (e.g. No Thanks 起哄). Game-agnostic: the server
     // only rate-limits and relays a short token to the room; the game decides

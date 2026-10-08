@@ -4,8 +4,10 @@ import {
     setLastRoomContext,
     clearLastRoomContext,
     SOCKET_ACK_TIMEOUT_MS,
+    isPreviewMode,
 } from '@services/socket';
 import { CLIENT_EVENTS, SERVER_EVENTS } from '@shared/events';
+import { mergeChatMessages } from '../lib/chat-history.js';
 
 const mkSystemMsg = (text) => ({ sender: '系统', text, time: Date.now(), isSystem: true });
 
@@ -20,12 +22,12 @@ export function useGameState({
     const [gameState, setGameState] = useState(initialGameState);
     const [errorMsg, setErrorMsg] = useState('');
     const notifyGameError = useEffectEvent(msg => onGameError?.(msg));
-    // gameState.message 的系统消息在收到状态的事件回调里追加（而不是用
-    // effect 监听 gameState.message —— effect 内同步 setState 会触发级联
-    // 渲染）。初始状态自带的 message 在这里直接作为第一条聊天记录。
+    // Live state hints arrive as server-owned chat records. Only frozen preview
+    // scenarios synthesize them locally; replaying a state must not duplicate chat.
     const [chatLog, setChatLog] = useState(() =>
-        initialGameState?.message ? [mkSystemMsg(initialGameState.message)] : []
+        isPreviewMode() && initialGameState?.message ? mergeChatMessages([], [mkSystemMsg(initialGameState.message)]) : []
     );
+    const historyLoaded = useRef({ roomKey: null, historyId: null });
 
     // We separate the generic selection to be handled by the game component,
     // but the hook handles the standard socket callbacks.
@@ -38,25 +40,20 @@ export function useGameState({
 
     useEffect(() => {
         let active = true;
+        const roomKey = `${gameId}:${normalizedRoomId}`;
+        if (historyLoaded.current.roomKey !== roomKey) {
+            if (historyLoaded.current.roomKey !== null) setChatLog([]);
+            historyLoaded.current = { roomKey, historyId: null };
+        }
 
-        const scrollChatSoon = () => {
-            setTimeout(() => {
-                if (chatContainerRef.current) {
-                    chatContainerRef.current.scrollTop = chatContainerRef.current.scrollHeight;
-                }
-            }, 100);
-        };
-
-        // 把 state.message 追加为系统聊天行（与上一条相同则去重，
-        // 避免重连重播同一条消息时刷屏）。
+        // Frozen scenarios do not have a server history.
         const appendStateMessage = (msg) => {
-            if (!msg) return;
+            if (!isPreviewMode() || !msg) return;
             setChatLog(prev => {
                 const lastMsg = prev[prev.length - 1];
                 if (lastMsg && lastMsg.isSystem && lastMsg.text === msg) return prev;
-                return [...prev, mkSystemMsg(msg)];
+                return mergeChatMessages(prev, [mkSystemMsg(msg)]);
             });
-            scrollChatSoon();
         };
 
         const handleUpdate = (state) => {
@@ -73,8 +70,16 @@ export function useGameState({
         };
 
         const handleChat = (msgObj) => {
-            setChatLog(prev => [...prev, msgObj]);
-            scrollChatSoon();
+            if ((msgObj.roomId && msgObj.roomId !== normalizedRoomId) || (msgObj.gameId && msgObj.gameId !== gameId)) return;
+            setChatLog(prev => mergeChatMessages(prev, [msgObj]));
+        };
+        const handleHistory = snapshot => {
+            if (snapshot.roomId !== normalizedRoomId || snapshot.gameId !== gameId) return;
+            const historical = historyLoaded.current.historyId !== snapshot.historyId;
+            historyLoaded.current.historyId = snapshot.historyId;
+            setChatLog(prev => mergeChatMessages(prev, snapshot.messages, {
+                historical, firstSeq: snapshot.firstSeq, historyId: snapshot.historyId,
+            }));
         };
 
         const handleGameRestart = ({ gameState: newState, roomId: incomingRoomId }) => {
@@ -97,6 +102,7 @@ export function useGameState({
         socket.on(SERVER_EVENTS.GAME_STARTED, handleGameRestart);
         socket.on(SERVER_EVENTS.GAME_ERROR, handleError);
         socket.on(SERVER_EVENTS.NEW_CHAT_MESSAGE, handleChat);
+        socket.on(SERVER_EVENTS.CHAT_HISTORY, handleHistory);
         socket.on(SERVER_EVENTS.FORCE_BACK_TO_ROOM, handleForceBack);
         socket.on(SERVER_EVENTS.REJOIN_FAILED, handleForceBack);
 
@@ -119,16 +125,25 @@ export function useGameState({
             socket.off(SERVER_EVENTS.GAME_STARTED, handleGameRestart);
             socket.off(SERVER_EVENTS.GAME_ERROR, handleError);
             socket.off(SERVER_EVENTS.NEW_CHAT_MESSAGE, handleChat);
+            socket.off(SERVER_EVENTS.CHAT_HISTORY, handleHistory);
             socket.off(SERVER_EVENTS.FORCE_BACK_TO_ROOM, handleForceBack);
             socket.off(SERVER_EVENTS.REJOIN_FAILED, handleForceBack);
             clearLastRoomContext();
         };
     }, [normalizedRoomId, gameId, onBackToLobby, onBackToRoom]);
 
-    const sendChat = (text) => {
-        if (text.trim()) {
-            socket.emit(CLIENT_EVENTS.CHAT_MESSAGE, text);
-        }
+    const sendChat = (text, requestId) => {
+        if (isPreviewMode()) return Promise.resolve({ success: false, error: '预览模式无法发送消息，请切换到 Live 模式' });
+        if (!socket.connected) return Promise.resolve({ success: false, error: '连接已断开，消息未发送；恢复连接后可重试' });
+        return new Promise(resolve => {
+            // Never buffer a failed chat for an unexpected send after reconnect.
+            socket.volatile.timeout(SOCKET_ACK_TIMEOUT_MS).emit(CLIENT_EVENTS.CHAT_MESSAGE, { text, requestId }, (timeoutError, response) => {
+                resolve(timeoutError
+                    ? { success: false, error: '未能确认发送，请检查连接后重试' }
+                    : response?.success ? { success: true }
+                        : { success: false, error: response?.error || '发送失败，请重试' });
+            });
+        });
     };
 
     return {

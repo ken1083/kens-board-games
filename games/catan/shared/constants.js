@@ -103,6 +103,14 @@ export const PHASE_ACTIONS = {
 // `color` 与 frontend/components/theme.js 的 PLAYER_COLORS 一致。
 export const PLAYER_COLOR_ORDER = ['red', 'blue', 'orange', 'purple'];
 
+// Board pieces, HUD and shared player avatars use the same tones.
+export const PLAYER_COLORS = {
+    red: { fill: 'oklch(0.55 0.20 25)', ink: 'oklch(0.28 0.12 25)', soft: 'oklch(0.78 0.10 25)' },
+    blue: { fill: 'oklch(0.48 0.15 250)', ink: 'oklch(0.24 0.10 250)', soft: 'oklch(0.74 0.09 250)' },
+    orange: { fill: 'oklch(0.72 0.17 55)', ink: 'oklch(0.42 0.13 55)', soft: 'oklch(0.88 0.08 60)' },
+    purple: { fill: 'oklch(0.50 0.18 305)', ink: 'oklch(0.28 0.13 305)', soft: 'oklch(0.78 0.10 305)' },
+};
+
 // 后台通信 Action Type
 export const ACTIONS = {
     ROLL_DICE: 'ROLL_DICE',

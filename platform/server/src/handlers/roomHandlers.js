@@ -272,6 +272,7 @@ export function registerRoomHandlers(ctx, socket, playerId) {
             }
             // 其他人也要被告知该玩家回来了 (per-player redaction)
             emitPerPlayer(room, SERVER_EVENTS.ROOM_UPDATED, v => v, socket.id);
+            ctx.sendChatHistory(room, playerId, socket);
             ctx.counters.roomActions.success++;
             socket.data.log.info({
                 event: 'room.rejoined', result: 'success',

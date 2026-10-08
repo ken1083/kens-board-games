@@ -1,3 +1,4 @@
+import { useRef, useLayoutEffect } from 'react';
 import { parseInlineTokens } from './InlineGlyph.jsx';
 
 function renderRuleList(items, ordered = true, depth = 0) {
@@ -24,11 +25,16 @@ function renderRuleList(items, ordered = true, depth = 0) {
     );
 }
 
-export function RulesPanel({ rules }) {
+export function RulesPanel({ rules, scrollStateRef }) {
+    const containerRef = useRef(null);
+    useLayoutEffect(() => {
+        const node = containerRef.current;
+        if (node && scrollStateRef) node.scrollTop = scrollStateRef.current;
+    }, [scrollStateRef]);
     if (!rules) return <div className="p-4 text-center text-neutral-500">No rules available.</div>;
 
     return (
-        <div className="rp-root flex-1 overflow-y-auto w-full p-4 space-y-4 pb-8">
+        <div className="rp-root flex-1 min-h-0 overflow-y-auto w-full p-4 space-y-4 pb-8" ref={containerRef} tabIndex={0} aria-label="游戏规则正文" onScroll={event => { if (scrollStateRef) scrollStateRef.current = event.currentTarget.scrollTop; }}>
             <div className="text-xs text-[#7d6b55] leading-relaxed bg-[#f4ebd8] p-3 rounded-xl border border-[#e3d7c1] shadow-sm tracking-wide font-medium">
                 {parseInlineTokens(rules.brief)}
             </div>

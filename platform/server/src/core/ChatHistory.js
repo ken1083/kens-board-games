@@ -1,0 +1,39 @@
+import { randomUUID } from 'node:crypto';
+import { CHAT_HISTORY_LIMIT } from '../../../../shared/constants.js';
+
+// Transient room history stays outside serialized room/game state, especially private records.
+const histories = new WeakMap();
+function historyFor(room) {
+    if (!histories.has(room)) histories.set(room, { epoch: randomUUID(), seq: 0, entries: [] });
+    return histories.get(room);
+}
+
+export function appendChatMessage(room, payload, recipientIds = null) {
+    if (!payload.text || (payload.isPrivate && !recipientIds?.length)) return null;
+    const history = historyFor(room);
+    const seq = ++history.seq;
+    const message = { ...payload, id: `${history.epoch}:${seq}`, historyId: history.epoch, seq, time: Date.now(), roomId: room.id, gameId: room.gameType };
+    history.entries.push({ message, recipientIds: payload.isPrivate ? [...recipientIds] : null });
+    if (history.entries.length > CHAT_HISTORY_LIMIT) history.entries.shift();
+    return message;
+}
+
+export function getChatHistory(room, playerId) {
+    const history = historyFor(room);
+    return {
+        roomId: room.id, gameId: room.gameType, historyId: history.epoch,
+        firstSeq: history.entries[0]?.message.seq ?? 1, latestSeq: history.seq,
+        messages: history.entries.filter(entry => !entry.recipientIds || entry.recipientIds.includes(playerId))
+            .map(entry => entry.message),
+    };
+}
+
+export function recordStateMessage(room) {
+    const history = historyFor(room);
+    const state = room.gameState;
+    const text = state?.message;
+    if (history.state === state && history.stateText === text) return null;
+    history.state = state;
+    history.stateText = text;
+    return text ? appendChatMessage(room, { sender: '系统', text, isSystem: true }) : null;
+}

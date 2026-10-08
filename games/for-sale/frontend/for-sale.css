@@ -1071,7 +1071,8 @@
     }
 }
 
-@media (769px <= width < 1280px) {
+@media (769px <=width < 1280px) {
+
     /* Interpolate player spacing and name size between the 768px and 1280px layouts. */
     .fs-players {
         row-gap: clamp(6px, 0.78125vw, 10px);
@@ -1133,7 +1134,7 @@
 }
 
 /* Keep chat/rules inside the viewport, including when the game needs page scroll. */
-.fs-hub-wrap > .gl-hub {
+.fs-hub-wrap>.gl-hub {
     position: sticky;
     top: 0;
     height: 100dvh;
@@ -1147,17 +1148,20 @@
     justify-content: center;
 }
 
-.fs-hub-wrap .cp-input { min-height: 44px; }
-
-.fs-hub-wrap [role="dialog"] {
-    height: min(70dvh, calc(100dvh - 80px));
+.fs-hub-wrap .cp-input {
+    min-height: 44px;
 }
 
-.fs-hub-wrap [role="dialog"] > .h-16 {
+.fs-hub-wrap .gamehub-sheet>.h-16 {
     padding-block: 8px;
 }
 
 @media (min-width: 1280px) {
-    .fs-hub-wrap { width: 370px; }
-    .fs-hub-wrap.is-collapsed { width: 80px; }
+    .fs-hub-wrap {
+        width: 370px;
+    }
+
+    .fs-hub-wrap.is-collapsed {
+        width: 80px;
+    }
 }

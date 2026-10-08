@@ -19,6 +19,18 @@ function fakeSocket(id, records) {
     };
 }
 
+it('marks every shared system broadcast as system, including rejoin and restart notices', () => {
+    const emit = vi.fn();
+    const room = { id: 'TEST', gameType: 'for-sale' };
+    const ctx = createHandlerContext({ io: { to: () => ({ emit }) }, roomManager: { getRoom: () => room }, gameDispatcher: {} });
+    ctx.sendSystemChat('for-sale:TEST', '重新加入');
+    ctx.sendSystemChat('for-sale:TEST', '重开', { systemType: 'restart' });
+    expect(emit.mock.calls.map(([, message]) => message)).toEqual([
+        expect.objectContaining({ sender: '系统', text: '重新加入', time: expect.any(Number), isSystem: true, seq: 1 }),
+        expect.objectContaining({ sender: '系统', text: '重开', time: expect.any(Number), isSystem: true, systemType: 'restart', seq: 2 }),
+    ]);
+});
+
 describe('handler context resource limits', () => {
     it('bounds reaction cooldown state to 500 identities', () => {
         const ctx = createHandlerContext({

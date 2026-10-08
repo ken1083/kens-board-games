@@ -45,7 +45,7 @@ it('projects only public member metadata and classifies by engine identity, for 
     for (const players of [[player], { a: player }]) {
         expect(selectRoomMembers(room, { players })).toEqual([
             { id: 'a', name: 'Alice', role: 'participant', color: '#ff0000', isHost: false, online: true },
-            { id: 'host', name: 'Ken', role: 'spectator', color: null, isHost: true, online: false },
+            { id: 'host', name: 'Ken', role: 'spectator', color: '#64748b', isHost: true, online: false },
         ]);
     }
     expect(player.hand).toEqual(['secret']);
@@ -53,4 +53,18 @@ it('projects only public member metadata and classifies by engine identity, for 
     expect(selectRoomMembers(room, { players: [player] })[0]).toMatchObject({ color: '#ff0000', online: false });
     expect(selectRoomMembers(null, { players: [player] })).toBeNull();
     expect(selectRoomMembers({ players: [] }, { players: [] })).toEqual([]);
+});
+
+it('uses game tones for Catan and the same seat/spectator fallbacks as chat', () => {
+    const room = { gameType: 'catan', players: [
+        { playerId: 'a' }, { playerId: 'b' }, { playerId: 'observer' },
+    ] };
+    const players = [{ id: 'a', color: 'red' }, { id: 'b', color: 'blue' }];
+    expect(selectRoomMembers(room, { players }).map(member => member.color)).toEqual([
+        'oklch(0.55 0.20 25)', 'oklch(0.48 0.15 250)', '#64748b',
+    ]);
+    room.gameType = 'no-thanks';
+    expect(selectRoomMembers(room, { players: players.map(({ id }) => ({ id })) }).map(member => member.color)).toEqual([
+        '#ff3b30', '#007aff', '#64748b',
+    ]);
 });

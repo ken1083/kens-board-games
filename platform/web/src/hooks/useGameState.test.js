@@ -8,6 +8,7 @@ const harness = vi.hoisted(() => ({
     lastRoomContext: null,
     listeners: new Map(),
     setErrorMsg: vi.fn(),
+    setChatLog: vi.fn(),
     socket: {
         connected: false,
         connect: vi.fn(() => {
@@ -37,11 +38,12 @@ vi.mock('react', () => ({
     useRef: vi.fn(value => ({ current: value })),
     useState: vi.fn(initial => [
         typeof initial === 'function' ? initial() : initial,
-        initial === '' ? harness.setErrorMsg : vi.fn(),
+        initial === '' ? harness.setErrorMsg : typeof initial === 'function' ? harness.setChatLog : vi.fn(),
     ]),
 }));
 
 vi.mock('@services/socket', () => ({
+    isPreviewMode: () => false,
     clearLastRoomContext: vi.fn(() => { harness.lastRoomContext = null; }),
     setLastRoomContext: vi.fn(context => { harness.lastRoomContext = context; }),
     SOCKET_ACK_TIMEOUT_MS: 8_000,
@@ -49,6 +51,7 @@ vi.mock('@services/socket', () => ({
 }));
 
 vi.mock('../core/services/socket', () => ({
+    isPreviewMode: () => false,
     clearLastRoomContext: vi.fn(() => { harness.lastRoomContext = null; }),
     setLastRoomContext: vi.fn(context => { harness.lastRoomContext = context; }),
     SOCKET_ACK_TIMEOUT_MS: 8_000,
@@ -66,6 +69,60 @@ beforeEach(() => {
     harness.listeners.clear();
     harness.socket.connected = false;
     vi.clearAllMocks();
+});
+
+test('chat remains unsent while disconnected and is never queued for reconnect', async () => {
+    const { sendChat } = useGameState({ roomId: 'ABCD', gameId: 'for-sale', initialGameState: {} });
+    harness.socket.emit.mockClear();
+    expect(await sendChat('断线草稿', 'send-1')).toEqual(expect.objectContaining({ success: false, error: expect.stringContaining('连接') }));
+    expect(harness.socket.emit).not.toHaveBeenCalled();
+});
+
+test('chat waits for server acknowledgement and reports a timeout without claiming success', async () => {
+    const { sendChat } = useGameState({ roomId: 'ABCD', gameId: 'for-sale', initialGameState: {} });
+    harness.socket.connected = true;
+    harness.socket.volatile = harness.socket;
+    const sending = sendChat('待确认消息', 'send-1');
+    const [, payload, ack] = harness.socket.emit.mock.calls.find(([event]) => event === CLIENT_EVENTS.CHAT_MESSAGE);
+    expect(payload).toEqual({ text: '待确认消息', requestId: 'send-1' });
+    ack(new Error('timeout'));
+    expect(await sending).toEqual(expect.objectContaining({ success: false, error: expect.stringContaining('确认') }));
+    const retry = sendChat('待确认消息', 'send-1');
+    const retryAck = harness.socket.emit.mock.calls.at(-1)[2];
+    retryAck(null, { success: true });
+    expect(await retry).toEqual({ success: true });
+});
+
+test('receiving chat leaves scroll position to the visible chat panel', () => {
+    vi.useFakeTimers();
+    try {
+        const result = useGameState({ roomId: 'ABCD', gameId: 'marrakech', initialGameState: {}, onBackToLobby: vi.fn() });
+        const scroller = { scrollTop: 120, scrollHeight: 800 };
+        result.chatContainerRef.current = scroller;
+        harness.listeners.get(SERVER_EVENTS.NEW_CHAT_MESSAGE)({ sender: 'Mei', text: '新消息', time: 1 });
+        vi.runAllTimers();
+        expect(scroller.scrollTop).toBe(120);
+        harness.cleanup();
+    } finally { vi.useRealTimers(); }
+});
+
+test('initial history is quiet, reconnect recovery adds unseen chat once and state replay adds no duplicate', () => {
+    useGameState({ roomId: 'ABCD', gameId: 'for-sale', initialGameState: { message: 'start' } });
+    const entry = seq => ({ id: `epoch:${seq}`, seq, text: 'same', roomId: 'ABCD', gameId: 'for-sale' });
+    const history = harness.listeners.get(SERVER_EVENTS.CHAT_HISTORY);
+    history({ roomId: 'OTHER', gameId: 'for-sale', messages: [entry(9)], firstSeq: 1 });
+    expect(harness.setChatLog).not.toHaveBeenCalled();
+    history({ roomId: 'ABCD', gameId: 'for-sale', messages: [entry(1)], firstSeq: 1 });
+    harness.listeners.get(SERVER_EVENTS.NEW_CHAT_MESSAGE)(entry(3));
+    history({ roomId: 'ABCD', gameId: 'for-sale', messages: [entry(1), entry(2), entry(3)], firstSeq: 1 });
+    harness.listeners.get(SERVER_EVENTS.GAME_STARTED)({ gameState: { message: 'start' }, roomId: 'ABCD' });
+    let log = [];
+    for (const [update] of harness.setChatLog.mock.calls) log = update(log);
+    expect(log.map(message => message.seq)).toEqual([1, 2, 3]);
+    expect(log[0].isHistorical).toBe(true);
+    expect(log.slice(1).every(message => !message.isHistorical)).toBe(true);
+    harness.cleanup();
+    expect(harness.socket.off).toHaveBeenCalledWith(SERVER_EVENTS.CHAT_HISTORY, history);
 });
 
 test('saves game room context only after a successful initial rejoin acknowledgement', () => {

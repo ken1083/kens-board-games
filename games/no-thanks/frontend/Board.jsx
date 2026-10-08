@@ -1,6 +1,6 @@
 import { useState, useRef, useEffect, useCallback } from 'react';
 import { useParams } from 'react-router';
-import { MessageSquare, ScrollText, X } from 'lucide-react';
+import { MessageSquare } from 'lucide-react';
 import { socket } from '@services/socket';
 import { CLIENT_EVENTS, SERVER_EVENTS } from '@shared/events';
 import { useIdentity } from '@hooks/useIdentity';
@@ -9,8 +9,6 @@ import { useTheme } from '@core/contexts/ThemeContext';
 import { GameTopNav } from '@/components/game/GameTopNav';
 import { GameHub } from '@/components/game/GameHub';
 import { GameErrorBanner } from '@/components/game/GameErrorBanner';
-import { ChatPanel } from '@/components/game/ChatPanel';
-import { RulesPanel } from '@/components/game/RulesPanel';
 import { NumberCard, CardBack, ChipIcon, PlayerHand } from './assets.jsx';
 import { FlyLayer } from './FlyLayer.jsx';
 import { ACTIONS, DISPLAY, GAME_PHASES } from '../shared/constants.js';
@@ -353,11 +351,10 @@ export default function NoThanksBoard({ gameDef, initialRoomData, initialGameSta
     // flip the board's own nt-* palette via data-nt-theme.
     const { theme } = useTheme();
     const isLight = theme === 'light';
-    const chromeAttr = isLight ? undefined : 'petrol';
+    const chromeAttr = isLight ? 'default' : 'petrol';
     const ntTheme = isLight ? 'light' : 'dark';
     const seatsRef = useRef(null);
     const [hubOpen, setHubOpen] = useState(false);
-    const [hubTab, setHubTab] = useState('chat');
     const [isHubCollapsed, setIsHubCollapsed] = useState(false);  // desktop hub (③)
 
     const { gameState, errorMsg, chatLog, chatContainerRef, sendChat } = useGameState({
@@ -507,11 +504,13 @@ export default function NoThanksBoard({ gameDef, initialRoomData, initialGameSta
     // ── Desktop (≥ lg): custom Catan-style shell. Top nav spans intel+board
     //    (no per-column header), a single continuous petrol surface (no stage
     //    card), wider intel rail. GameHub stays the reused right column. ──
-    if (isDesktop) {
-        return (
-            <>
-                <style>{STYLE}</style>
-                <div className="nt-shell" data-chrome={chromeAttr} data-nt-theme={ntTheme}>
+    // Keep the Hub at one React position across breakpoints so its draft,
+    // selected tab, read counts and scroll refs survive responsive shell changes.
+    return (
+        <>
+            <style>{STYLE}</style>
+            <div className={isDesktop ? 'nt-shell' : 'nt-root'} data-chrome={chromeAttr} data-nt-theme={ntTheme}>
+                {isDesktop ? <>
                     <GameErrorBanner errorMsg={errorMsg} />
                     <div className="nt-shell-main">
                         <GameTopNav
@@ -530,29 +529,7 @@ export default function NoThanksBoard({ gameDef, initialRoomData, initialGameSta
                             <div className="nt-boardcol"><div className="nt-stage">{stage}</div></div>
                         </div>
                     </div>
-                    <div className={`flex-shrink-0 transition-[width] duration-300 ease-in-out w-0 ${isHubCollapsed ? 'lg:w-20' : 'lg:w-[370px]'}`}>
-                        <GameHub
-                            chatLog={chatLog}
-                            chatContainerRef={chatContainerRef}
-                            onSendChat={sendChat}
-                            rules={rules}
-                            isMobileModalOpen={false}
-                            setMobileModalOpen={() => { }}
-                            isCollapsed={isHubCollapsed}
-                            setIsCollapsed={setIsHubCollapsed}
-                        />
-                    </div>
-                </div>
-                {overlays}
-            </>
-        );
-    }
-
-    // ── Mobile (< lg): from-scratch single column + FAB chat/rules drawer ───────
-    return (
-        <>
-            <style>{STYLE}</style>
-            <div className="nt-root" data-chrome={chromeAttr} data-nt-theme={ntTheme}>
+                </> : <>
                 <GameTopNav
                     gameDef={gameDef}
                     roomId={roomId}
@@ -579,32 +556,13 @@ export default function NoThanksBoard({ gameDef, initialRoomData, initialGameSta
                     </div>
                 )}
 
-                <button className="nt-fab" onClick={() => setHubOpen(true)} title="通讯 / 规则">
+                <button className="nt-fab" data-game-hub-trigger="" onClick={() => setHubOpen(open => !open)} aria-label="打开聊天和规则" title="通讯 / 规则">
                     <MessageSquare size={22} />
                 </button>
-                {hubOpen && (
-                    <div className="nt-modal">
-                        <div className="nt-modalbar">
-                            <div className="nt-tabs">
-                                <button className={`nt-tab${hubTab === 'chat' ? ' on' : ''}`} onClick={() => setHubTab('chat')}>
-                                    <MessageSquare size={14} /> 通讯
-                                </button>
-                                <button className={`nt-tab rules${hubTab === 'rules' ? ' on' : ''}`} onClick={() => setHubTab('rules')}>
-                                    <ScrollText size={14} /> 规则
-                                </button>
-                            </div>
-                            <button onClick={() => setHubOpen(false)}
-                                style={{ padding: 8, background: 'rgba(255,255,255,.06)', color: '#cdd8d6', borderRadius: 999, border: 'none', cursor: 'pointer' }}>
-                                <X size={20} />
-                            </button>
-                        </div>
-                        <div className="nt-modalbody">
-                            {hubTab === 'chat'
-                                ? <ChatPanel chatLog={chatLog} chatContainerRef={chatContainerRef} onSendChat={sendChat} />
-                                : <RulesPanel rules={rules} />}
-                        </div>
-                    </div>
-                )}
+                </>}
+                <div className={`flex-shrink-0 transition-[width] duration-300 ease-in-out w-0 ${isHubCollapsed ? 'lg:w-20' : 'lg:w-[370px]'}`}>
+                    <GameHub chatLog={chatLog} currentPlayerId={playerId} chatContainerRef={chatContainerRef} onSendChat={sendChat} rules={rules} isMobileModalOpen={hubOpen} setMobileModalOpen={setHubOpen} isCollapsed={isHubCollapsed} setIsCollapsed={setIsHubCollapsed} showMobileTrigger={false} />
+                </div>
             </div>
             {overlays}
         </>

@@ -677,6 +677,7 @@ export default function BattleLineBoard({ gameDef, initialRoomData, initialGameS
                 onBackToLobby={onBackToLobby}
                 errorMsg={errorMsg}
                 chatLog={chatLog}
+                currentPlayerId={playerId}
                 chatContainerRef={chatContainerRef}
                 onSendChat={sendChat}
                 rules={gameDef.rules}

@@ -110,6 +110,7 @@ export function GameTopNav({ gameDef, roomId: suppliedRoomId, isHost, onEndGame,
                         <button
                             type="button"
                             onClick={onOpenHub}
+                            data-game-hub-trigger=""
                             className="min-h-11 min-w-11 p-2 flex items-center justify-center text-blue-600 bg-blue-50 hover:bg-blue-100 rounded-xl transition-all active:scale-95"
                             aria-label="打开聊天和规则"
                         >

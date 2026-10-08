@@ -81,16 +81,9 @@ export const TERRAIN_PALETTE = {
 //   blue   L 48
 // Different L means they stay distinguishable in grayscale.
 
-export const PLAYER_COLORS = {
-  red: { fill: 'oklch(0.55 0.20 25)', ink: 'oklch(0.28 0.12 25)', soft: 'oklch(0.78 0.10 25)' },
-  blue: { fill: 'oklch(0.48 0.15 250)', ink: 'oklch(0.24 0.10 250)', soft: 'oklch(0.74 0.09 250)' },
-  orange: { fill: 'oklch(0.72 0.17 55)', ink: 'oklch(0.42 0.13 55)', soft: 'oklch(0.88 0.08 60)' },
-  purple: { fill: 'oklch(0.50 0.18 305)', ink: 'oklch(0.28 0.13 305)', soft: 'oklch(0.78 0.10 305)' },
-};
-
 // Join-order assignment: 1st player → red, 2nd → blue, 3rd → orange, 4th → purple.
 // Re-exported from shared/constants.js so backend + frontend stay aligned.
-export { PLAYER_COLOR_ORDER } from '../../shared/constants.js';
+export { PLAYER_COLORS, PLAYER_COLOR_ORDER } from '../../shared/constants.js';
 
 export const HEX_BORDER = '#2b2014';
 export const HEX_BORDER_WIDTH = 3;

@@ -126,6 +126,7 @@ export default function TreasureHuntBoard({ gameDef, initialRoomData, initialGam
             onBackToLobby={onBackToLobby}
             errorMsg={errorMsg}
             chatLog={chatLog}
+            currentPlayerId={playerId}
             chatContainerRef={chatContainerRef}
             onSendChat={sendChat}
             rules={rules}

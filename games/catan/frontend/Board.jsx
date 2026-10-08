@@ -681,7 +681,7 @@ export default function Board({ gameDef, initialRoomData, initialGameState, onBa
                         desktopActions={<>
                             {settingsButton}
                             <button type="button" className="catan-portrait-hub min-h-11 min-w-11 p-2 items-center justify-center text-blue-600 bg-blue-50 hover:bg-blue-100 rounded-xl"
-                                aria-label="打开聊天和规则" onClick={() => setMobileModalOpen(true)}>
+                                data-game-hub-trigger="" aria-label="打开聊天和规则" onClick={() => setMobileModalOpen(open => !open)}>
                                 <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round">
                                     <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2Z" />
                                 </svg>
@@ -704,7 +704,7 @@ export default function Board({ gameDef, initialRoomData, initialGameState, onBa
                             {settingsButton}
                             </>
                         }
-                        onOpenHub={() => setMobileModalOpen(true)}
+                        onOpenHub={() => setMobileModalOpen(open => !open)}
                     />
                     <div id="catan-settings-panel" popover="auto" aria-label="对局设置（只读）">
                         <SettingsSummary gameState={gameState} expanded />
@@ -997,6 +997,7 @@ export default function Board({ gameDef, initialRoomData, initialGameState, onBa
             >
                 <GameHub
                     chatLog={chatLog}
+                    currentPlayerId={currentPlayerId}
                     chatContainerRef={chatContainerRef}
                     onSendChat={sendChat}
                     rules={rules}

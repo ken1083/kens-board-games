@@ -6,6 +6,7 @@ import logger from './utils/logger.js';
 import { GAME_REGISTRY } from '../../../shared/game-registry.js';
 import { getGameViewer } from '../../../shared/game-viewer.js';
 import { CLIENT_EVENTS, SERVER_EVENTS } from '../../../shared/events.js';
+import { appendChatMessage } from './core/ChatHistory.js';
 
 vi.mock('./resourceLimits.js', async (importOriginal) => ({
     ...await importOriginal(),
@@ -597,6 +598,54 @@ it('uses the signed cookie identity instead of forged socket auth', async () => 
 
 // Track clients made during a test so afterEach can clean up even on failure.
 const liveClients = new Set();
+it('recovers bounded room chat across refresh/restart while filtering private records and rejecting nonmember recovery', async () => {
+    const host = await connect('history-host');
+    const guest = await connect('history-guest');
+    const observer = await connect('history-observer');
+    const { room: created } = await joinRoom(host, { roomId: null, playerName: 'Host', gameType: 'battle_line' });
+    const roomId = created.id;
+    await joinRoom(guest, { roomId, playerName: 'Guest', gameType: 'battle_line' });
+    await joinRoom(observer, { roomId, playerName: 'Observer', gameType: 'battle_line' });
+    await seatAll([host, guest]);
+    await emitAck(host, CLIENT_EVENTS.START_GAME, {});
+    const room = roomManager.getRoom('battle_line', roomId);
+    await emitAck(host, CLIENT_EVENTS.CHAT_MESSAGE, { text: 'before refresh', requestId: 'history-1' });
+    host.disconnect();
+    await waitForClientCount(2);
+    await emitAck(guest, CLIENT_EVENTS.CHAT_MESSAGE, { text: 'while offline', requestId: 'history-2' });
+    appendChatMessage(room, { text: 'private\nsecond line', isSystem: true, isPrivate: true }, ['history-host']);
+    const refreshed = await connect('history-host');
+    const snapshot = waitFor(refreshed, SERVER_EVENTS.CHAT_HISTORY);
+    const roomView = waitFor(refreshed, SERVER_EVENTS.ROOM_UPDATED);
+    expect(await emitAck(refreshed, CLIENT_EVENTS.REJOIN_ROOM, { roomId, gameId: 'battle_line' })).toEqual({ success: true });
+    const history = await snapshot;
+    expect(history.messages.map(message => message.text)).toEqual(expect.arrayContaining(['before refresh', 'while offline', 'private\nsecond line']));
+    expect(JSON.stringify(await roomView)).not.toContain('private');
+    const publicSnapshot = waitFor(observer, SERVER_EVENTS.CHAT_HISTORY);
+    await emitAck(observer, CLIENT_EVENTS.REJOIN_ROOM, { roomId, gameId: 'battle_line' });
+    expect((await publicSnapshot).messages.some(message => message.isPrivate)).toBe(false);
+    const restarted = waitFor(refreshed, SERVER_EVENTS.GAME_STARTED);
+    refreshed.emit(CLIENT_EVENTS.RESTART_GAME);
+    await restarted;
+    const afterRestart = waitFor(refreshed, SERVER_EVENTS.CHAT_HISTORY);
+    await emitAck(refreshed, CLIENT_EVENTS.REJOIN_ROOM, { roomId, gameId: 'battle_line' });
+    const replay = await afterRestart;
+    expect(replay.historyId).toBe(history.historyId);
+    expect(replay.messages).toEqual(expect.arrayContaining(history.messages));
+    expect(replay.messages.some(message => message.systemType === 'restart')).toBe(true);
+    for (let i = 0; i < 501; i++) appendChatMessage(room, { text: `system ${i}`, isSystem: true });
+    const boundedSnapshot = waitFor(refreshed, SERVER_EVENTS.CHAT_HISTORY);
+    await emitAck(refreshed, CLIENT_EVENTS.REJOIN_ROOM, { roomId, gameId: 'battle_line' });
+    const bounded = await boundedSnapshot;
+    expect(bounded.messages).toHaveLength(500);
+    expect(bounded.firstSeq).toBe(bounded.latestSeq - 499);
+    expect(bounded.messages[0].text).toBe('system 1');
+    const outsider = await connect('history-outsider');
+    const spy = vi.fn(); outsider.on(SERVER_EVENTS.CHAT_HISTORY, spy);
+    expect(await emitAck(outsider, CLIENT_EVENTS.REJOIN_ROOM, { roomId, gameId: 'battle_line' })).toMatchObject({ success: false });
+    expect(spy).not.toHaveBeenCalled();
+    outsider.off(SERVER_EVENTS.CHAT_HISTORY, spy);
+});
 afterEach(async () => {
     for (const c of liveClients) {
         try { c.removeAllListeners(); c.disconnect(); } catch { /* noop */ }
@@ -1571,6 +1620,33 @@ describe('Session resilience: refresh keeps player connected', () => {
         player = roomManager.getRoom('battle_line', roomId)
             .players.find(p => p.playerId === 'stale-auth-player');
         expect(player.name).toBe('Current');
+    });
+
+    it('confirms chat length and retry delivery across a replacement socket', async () => {
+        const host = await connect('chat-ack-player');
+        const created = await joinRoom(host, { roomId: null, playerName: 'Host', gameType: 'battle_line' });
+        const roomId = created.room.id;
+        const observer = await connect('chat-ack-observer');
+        await joinRoom(observer, { roomId, playerName: 'Observer', gameType: 'battle_line' });
+        const messages = [];
+        const record = message => messages.push(message);
+        observer.on(SERVER_EVENTS.NEW_CHAT_MESSAGE, record);
+        try {
+            const payload = { text: '😀'.repeat(100), requestId: 'chat-ack-1' };
+            const delivered = waitFor(observer, SERVER_EVENTS.NEW_CHAT_MESSAGE);
+            expect(await emitAck(host, CLIENT_EVENTS.CHAT_MESSAGE, payload)).toEqual({ success: true });
+            expect(await delivered).toMatchObject({ text: payload.text, senderId: 'chat-ack-player', sender: 'Host' });
+            const rejected = await emitAck(host, CLIENT_EVENTS.CHAT_MESSAGE, { text: '中'.repeat(101), requestId: 'chat-ack-2' });
+            expect(rejected).toMatchObject({ success: false, error: expect.stringContaining('100') });
+            const replacement = await connect('chat-ack-player');
+            await emitAck(replacement, CLIENT_EVENTS.REJOIN_ROOM, { roomId, gameId: 'battle_line' });
+            expect(await emitAck(replacement, CLIENT_EVENTS.CHAT_MESSAGE, payload)).toEqual({ success: true });
+            const marker = waitFor(observer, SERVER_EVENTS.NEW_CHAT_MESSAGE);
+            await emitAck(replacement, CLIENT_EVENTS.CHAT_MESSAGE, { text: 'after retry', requestId: 'chat-ack-3' });
+            await marker;
+            expect(messages.map(message => message.text)).toEqual([payload.text, 'after retry']);
+            expect(await emitAck(host, CLIENT_EVENTS.CHAT_MESSAGE, payload)).toMatchObject({ success: false });
+        } finally { observer.off(SERVER_EVENTS.NEW_CHAT_MESSAGE, record); }
     });
 
     it('keeps the chat budget across session takeover', async () => {

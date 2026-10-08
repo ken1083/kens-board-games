@@ -14,6 +14,7 @@ export function GameLayout({
     onBackToLobby,
     errorMsg,
     chatLog,
+    currentPlayerId,
     chatContainerRef,
     onSendChat,
     rules,
@@ -84,7 +85,7 @@ export function GameLayout({
                     onBackToLobby={onBackToLobby}
                     onToggleIntel={() => setIsMobileIntelOpen(true)}
                     boardFirst={boardFirst}
-                    onOpenHub={hideHub ? undefined : () => setMobileModalOpen(true)}
+                    onOpenHub={hideHub || !boardFirst ? undefined : () => setMobileModalOpen(open => !open)}
                     isIntelOpen={isMobileIntelOpen}
                     actionsBeforeHub={topNavActions}
                 />
@@ -109,6 +110,7 @@ export function GameLayout({
             {!hideHub && (
                 <GameHub 
                     chatLog={chatLog}
+                    currentPlayerId={currentPlayerId}
                     chatContainerRef={chatContainerRef}
                     onSendChat={onSendChat}
                     rules={rules}

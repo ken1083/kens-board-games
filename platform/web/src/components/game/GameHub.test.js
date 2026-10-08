@@ -1,13 +1,17 @@
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 
-const harness = vi.hoisted(() => ({ effects: [], stateIndex: 0, stateOverrides: [] }));
+const harness = vi.hoisted(() => ({ effects: [], stateIndex: 0, stateOverrides: [], desktop: false, refs: [], refIndex: 0 }));
 
 vi.mock('react', () => ({
     useEffect: effect => harness.effects.push(effect),
-    useRef: initial => ({ current: initial }),
+    useRef: initial => harness.refs[harness.refIndex++] ||= { current: initial },
+    useCallback: callback => callback,
+    useSyncExternalStore: () => harness.desktop,
     useState: initial => {
-        const override = harness.stateOverrides[harness.stateIndex++];
-        return [override === undefined ? initial : override, vi.fn()];
+        const index = harness.stateIndex++;
+        const override = harness.stateOverrides[index];
+        const value = override === undefined ? initial : override;
+        return [value, next => { harness.stateOverrides[index] = typeof next === 'function' ? next(harness.stateOverrides[index] ?? value) : next; }];
     },
 }));
 vi.mock('lucide-react', () => ({ Menu: () => null, MessageSquare: () => null, ScrollText: () => null, X: () => null }));
@@ -29,6 +33,8 @@ beforeEach(() => {
     harness.effects = [];
     harness.stateIndex = 0;
     harness.stateOverrides = [];
+    harness.desktop = false;
+    harness.refs = []; harness.refIndex = 0;
 });
 
 afterEach(() => {
@@ -38,25 +44,25 @@ afterEach(() => {
 test('board-first mobile Hub is a bounded left panel so pending actions remain reachable', () => {
     const tree = GameHub({ chatLog: [], rules: {}, isMobileModalOpen: true, setMobileModalOpen: vi.fn(), boardFirst: true });
 
-    const [modal] = findAll(tree, node => node.props?.className?.includes('z-50'));
+    const [modal] = findAll(tree, node => node.props?.['data-gamehub-panel'] !== undefined);
     expect(modal.props.className).toContain('left-4');
     expect(modal.props.className).toContain('max-w-[24rem]');
     expect(modal.props.className).not.toContain('inset-0');
 });
 
-test('board-first mobile Hub uses a bounded 70dvh panel below the 64px top nav', () => {
+test('board-first mobile Hub uses a bounded 75dvh panel with an 8px top gap', () => {
     const tree = GameHub({ chatLog: [], rules: {}, isMobileModalOpen: true, setMobileModalOpen: vi.fn(), boardFirst: true });
 
-    const [modal] = findAll(tree, node => node.props?.className?.includes('z-50'));
-    expect(modal.props.className).toContain('top-16');
-    expect(modal.props.className).toContain('h-[70dvh]');
+    const [modal] = findAll(tree, node => node.props?.['data-gamehub-panel'] !== undefined);
+    expect(modal.props.className).toContain('top-2');
+    expect(modal.props.className).toContain('h-[75dvh]');
     expect(modal.props.className).not.toContain('h-[60dvh]');
 });
 
 test('board-first mobile Hub uses rounded clipping and centers close control', () => {
     const tree = GameHub({ chatLog: [], rules: {}, isMobileModalOpen: true, setMobileModalOpen: vi.fn(), boardFirst: true });
 
-    const [modal] = findAll(tree, node => node.props?.className?.includes('z-50'));
+    const [modal] = findAll(tree, node => node.props?.['data-gamehub-panel'] !== undefined);
     expect(modal.props.className).toContain('rounded-2xl');
     expect(modal.props.className).toContain('overflow-hidden');
 
@@ -65,11 +71,51 @@ test('board-first mobile Hub uses rounded clipping and centers close control', (
     expect(close.props.className).toContain('justify-center');
 });
 
-test('default mobile Hub remains the existing full-screen modal', () => {
+test('default mobile Hub retains its existing bottom margin', () => {
     const tree = GameHub({ chatLog: [], rules: {}, isMobileModalOpen: true, setMobileModalOpen: vi.fn() });
 
-    const [modal] = findAll(tree, node => node.props?.className?.includes('z-50'));
-    expect(modal.props.className).toContain('inset-0');
+    const [modal] = findAll(tree, node => node.props?.['data-gamehub-panel'] !== undefined);
+    expect(modal.props.className).toContain('bottom-24');
+});
+
+test('failed sends retain the draft and retry identity across Hub close and desktop remount', async () => {
+    let resolve;
+    const onSendChat = vi.fn(() => new Promise(done => { resolve = done; }));
+    const props = { chatLog: [], rules: {}, isMobileModalOpen: true, setMobileModalOpen: vi.fn(), onSendChat };
+    const panel = overrides => {
+        harness.stateIndex = harness.refIndex = 0;
+        return findAll(GameHub({ ...props, ...overrides }), node => node.props?.draft !== undefined)[0];
+    };
+    panel().props.onDraftChange('保留并重试');
+    const first = panel().props.onSendChat('保留并重试');
+    expect(panel().props.draft).toBe('保留并重试');
+    expect(panel().props.sendState.status).toBe('sending');
+    panel().props.onSendChat('保留并重试');
+    expect(onSendChat).toHaveBeenCalledOnce();
+    resolve({ success: false, error: '网络断开' }); await first;
+    expect(panel().props.sendState.error).toBe('网络断开');
+    panel({ isMobileModalOpen: false });
+    harness.desktop = true;
+    const reopened = panel({ isMobileModalOpen: false });
+    expect(reopened.props.draft).toBe('保留并重试');
+    expect(reopened.props.sendState.status).toBe('error');
+    const retry = reopened.props.onSendChat('保留并重试');
+    expect(onSendChat.mock.calls[1]).toEqual(onSendChat.mock.calls[0]);
+    resolve({ success: true }); await retry;
+    expect(panel({ isMobileModalOpen: false }).props.draft).toBe('');
+    expect(panel({ isMobileModalOpen: false }).props.sendState.status).toBe('idle');
+});
+
+test('backdrop consumes the dismissing click before an underlying game action', () => {
+    const close = vi.fn();
+    const tree = GameHub({ chatLog: [], rules: {}, isMobileModalOpen: true, setMobileModalOpen: close, boardFirst: true });
+    const [backdrop] = findAll(tree, node => node.props?.['data-gamehub-backdrop'] !== undefined);
+    expect(backdrop).toBeDefined();
+    const event = { preventDefault: vi.fn(), stopPropagation: vi.fn() };
+    backdrop.props.onClick(event);
+    expect(event.preventDefault).toHaveBeenCalledOnce();
+    expect(event.stopPropagation).toHaveBeenCalledOnce();
+    expect(close).toHaveBeenCalledWith(false);
 });
 
 test.each([
@@ -141,6 +187,38 @@ test('closing the mobile Hub returns focus to its still-connected trigger', () =
     cleanup();
 
     expect(trigger.focus).toHaveBeenCalledOnce();
+});
+
+test('a touch opener restores focus without duplicating its button in the modal', () => {
+    vi.stubGlobal('document', { activeElement: {}, addEventListener: vi.fn(), removeEventListener: vi.fn() });
+    const trigger = { focus: vi.fn(), isConnected: true, className: 'nt-fab', getClientRects: () => [{}], getBoundingClientRect: () => ({ left: 310, top: 750, width: 56, height: 56 }) };
+    const tree = GameHub({ chatLog: [], rules: {}, isMobileModalOpen: true, setMobileModalOpen: vi.fn() });
+    const [modal] = findAll(tree, node => node.props?.role === 'dialog');
+    expect(findAll(modal, node => node.props?.['aria-label'] === '收起聊天和规则')).toHaveLength(0);
+    const shell = { querySelectorAll: () => [trigger] };
+    modal.props.ref.current = { style: {}, closest: () => shell, focus: vi.fn() };
+    const cleanup = harness.effects.at(-1)();
+    cleanup();
+    expect(trigger.focus).toHaveBeenCalledOnce();
+    expect(trigger.focus).toHaveBeenCalledWith({ preventScroll: true });
+});
+
+test('focus returns to the clicked invoker when the shell has two visible Hub buttons', () => {
+    vi.stubGlobal('document', { activeElement: {}, addEventListener: vi.fn(), removeEventListener: vi.fn() });
+    const nav = { getClientRects: () => [{}] };
+    const fab = { className: 'clicked-fab', isConnected: true, focus: vi.fn(), getClientRects: () => [{}], getBoundingClientRect: () => ({ left: 310, top: 730, width: 54, height: 54 }) };
+    let capture;
+    const shell = { querySelectorAll: () => [nav, fab], addEventListener: (_event, handler) => { capture = handler; }, removeEventListener: vi.fn() };
+    const tree = GameHub({ chatLog: [], rules: {}, isMobileModalOpen: true, setMobileModalOpen: vi.fn() });
+    const [desktop] = findAll(tree, node => node.props?.className?.includes('gl-hub'));
+    desktop.props.ref.current = { closest: () => shell };
+    harness.effects[1]();
+    capture({ target: { closest: () => fab } });
+    const [modal] = findAll(tree, node => node.props?.role === 'dialog');
+    modal.props.ref.current = { style: {}, closest: () => shell, focus: vi.fn() };
+    const cleanup = harness.effects.at(-1)();
+    cleanup();
+    expect(fab.focus).toHaveBeenCalledOnce();
 });
 
 test('mobile Hub traps focus and makes the surrounding game inert while open', () => {

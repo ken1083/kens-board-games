@@ -1,3 +1,19 @@
+/* Keep mobile Hub scrolling inside its modal. */
+html:has(.gamehub-modal), body:has(.gamehub-modal) { overflow: hidden; }
+.gamehub-modal [data-chat-scroll], .gamehub-modal .rp-root { overscroll-behavior-y: contain; }
+.gamehub-sheet { max-height: calc(100% - 16px); }
+.gl-bar [data-game-hub-trigger] { position: relative; }
+[data-hub-unread]::after {
+    content: attr(data-hub-unread);
+    position: absolute; right: -3px; top: -3px;
+    min-width: 19px; height: 19px; padding-inline: 3px;
+    display: inline-flex; align-items: center; justify-content: center;
+    border-radius: 999px; background: #b84332; color: white;
+    font-size: 10px; font-weight: 700; border: 2px solid white;
+}
+.gamehub-modal > [data-gamehub-panel="full"] { max-height: calc(100% - 96px); }
+.nt-root .gamehub-sheet { background: var(--nt-modal-bg); }
+.nt-root .gamehub-sheet > .h-16 { background: var(--nt-bar-bg); }
 /* More follows its invoker, including when a game Hub changes the nav width. */
 .game-more-menu {
     inset: auto;
@@ -2244,7 +2260,6 @@
 
     [data-chrome="catan"] .catan-hub-slot>[role="dialog"] {
         display: flex !important;
-        top: 80px;
     }
 
     [data-chrome="catan"] .catan-portrait-hub {
@@ -3752,3 +3767,35 @@
         transition: none !important;
     }
 }
+
+[data-chrome="petrol"] .cp-meta { color: #8aa09c; }
+[data-chrome="petrol"] .gamehub-sheet .cp-root { background: #0c1a19 !important; }
+.cp-avatar { background: color-mix(in srgb, var(--cp-avatar-color) 20%, var(--cp-avatar-base, #fff)); }
+.cp-filters { background: #f1f5f9; color: #64748b; }
+.cp-filters [aria-pressed="true"] { background: #fff; color: #1d4ed8; box-shadow: 0 1px 4px #0f172a12; }
+.cp-fold-toggle, .cp-fold-summary { color: #1d4ed8; }
+.cp-fold-icon { display: none; }
+.cp-jump-count { display: none; }
+.cp-fold-summary { list-style: none; }
+.cp-fold-summary::-webkit-details-marker { display: none; }
+[data-chrome="petrol"] .cp-filters { background: #102826; color: #8aa09c; }
+[data-chrome="petrol"] .cp-filters [aria-pressed="true"] { background: #263d30; color: #e7cd8a; }
+[data-chrome="petrol"] .cp-fold { background: #142721; border-color: #8d733d; }
+[data-chrome="petrol"] .cp-fold-toggle, [data-chrome="petrol"] .cp-fold-summary { color: #e7cd8a; }
+@media (max-height: 500px) {
+    .cp-controls { display: flex; align-items: center; gap: 4px; padding-top: 4px; }
+    .cp-filters { flex: 1; min-width: 0; }
+    .cp-filter-count, .cp-fold-label { display: none; }
+    .cp-fold-icon { display: inline-flex; }
+    .cp-filters button { font-size: 11px; white-space: nowrap; }
+    .cp-root[data-chat-unread] .cp-controls { padding-right: 60px; padding-left: 8px; }
+    .cp-jump { position: absolute; top: 8px; right: 8px; min-width: 44px; padding: 0 6px; margin: 0; border-radius: 10px; }
+    .cp-jump-label { display: none; }
+    .cp-jump-count { display: inline; }
+    .gamehub-modal > [data-gamehub-panel="board-first"] { height: calc(100% - 16px); max-height: calc(100% - 16px); }
+    .gamehub-modal > [data-gamehub-panel="full"] { bottom: 80px; max-height: calc(100% - 80px); }
+}
+[data-chrome="petrol"] .cp-avatar { --cp-avatar-base: #102826; color: #eef4f2; }
+[data-chrome="petrol"] .cp-root .bg-amber-50 { background: #332710; border-color: #9a7536; color: #f4d58d; }
+[data-chrome="petrol"] .cp-root .bg-amber-50 .text-amber-700,
+[data-chrome="petrol"] .cp-root .bg-amber-50 .text-amber-800 { color: #f4d58d; }

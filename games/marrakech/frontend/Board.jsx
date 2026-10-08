@@ -136,6 +136,7 @@ export default function MarrakechBoard({ gameDef, initialRoomData, initialGameSt
             onBackToLobby={onBackToLobby}
             errorMsg={errorMsg}
             chatLog={chatLog}
+            currentPlayerId={playerId}
             chatContainerRef={chatContainerRef}
             onSendChat={sendChat}
             rules={rules}
