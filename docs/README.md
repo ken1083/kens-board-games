@@ -10,6 +10,7 @@
 | [UI/UX 规范](ui-ux.md) | 移动优先、导航与 More、布局、滚动、交互及视口验收 |
 | [AGENTS.md](../AGENTS.md) | 代理必须遵守的规则；CLAUDE.md 引用同一入口 |
 | [Codex 开发流程与配置](agent-workflow.md) | skills 分工、MCP 选择、配置归属、维护与审计记录 |
+| [Learning partnership](learn/README.md) | 边开发边学习、练习约定、学习笔记与进度 |
 | [前端工作区](../platform/web/README.md) | 前端目录、共享组件与开发环境注意事项 |
 | [Dev Scenarios](../DEV_SCENARIOS.md) | 可复现局面、view/animate/live、浏览器验证 |
 
