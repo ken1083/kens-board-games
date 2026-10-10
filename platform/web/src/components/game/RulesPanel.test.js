@@ -44,18 +44,42 @@ it('connects a chapter directory to unique semantic sections across readers', ()
 });
 
 it('keeps ranked rules ordered and renders labelled exceptions separately', () => {
-    const html = renderToStaticMarkup(createElement(RulesPanel, { rules: {
-        sections: [{ title: '阵型', ordered: true, list: ['同色顺子', '三条'], note: '相同级别再比总和。' }],
-    } }));
+    const html = renderToStaticMarkup(createElement(RulesPanel, {
+        rules: {
+            sections: [{ title: '阵型', ordered: true, list: ['同色顺子', '三条'], note: '相同级别再比总和。' }],
+        }
+    }));
     expect(html).toContain('<ol');
     expect(html).toContain('注意');
     expect(html).toContain('相同级别再比总和。');
 });
 
+it('renders note body and unordered bullets with safe emphasis and glyphs', () => {
+    const html = renderToStaticMarkup(createElement(RulesPanel, {
+        rules: {
+            sections: [{
+                title: '库存', note: {
+                    body: '库存**不足** {{wood}}。',
+                    list: ['<script>alert(1)</script>', '保留**资源**。'],
+                }
+            }],
+        }
+    }));
+    const note = html.match(/<aside class="rr-note">([\s\S]*?)<\/aside>/)[1];
+    expect(note).toContain('<strong>不足</strong>');
+    expect(note).toContain('data-res-glyph="wood-logs"');
+    expect(note).toContain('<ul class="rr-list">');
+    expect(note).toContain('<strong>资源</strong>');
+    expect(note).toContain('&lt;script&gt;alert(1)&lt;/script&gt;');
+    expect(note).not.toContain('<script>');
+});
+
 it('uses one collapsed directory for chapter navigation without a duplicate select', () => {
-    const html = renderToStaticMarkup(createElement(RulesPanel, { rules: {
-        sections: [{ label: '建造', title: '路 / 村 / 城' }, { label: '胜利', title: '目标分' }],
-    } }));
+    const html = renderToStaticMarkup(createElement(RulesPanel, {
+        rules: {
+            sections: [{ label: '建造', title: '路 / 村 / 城' }, { label: '胜利', title: '目标分' }],
+        }
+    }));
     expect(html).not.toContain('<select');
     expect(html).not.toContain('<details class="rr-directory" open');
     expect(html).toContain('建造');
@@ -81,3 +105,24 @@ it('restores the selected card independently of keyboard focus', () => {
     expect(html).toMatch(/data-selected="true"[^>]*aria-labelledby/);
     expect(html).toContain('aria-current="location"');
 });
+
+it('note with only 2 ordered lists without body', () => {
+    const html = renderToStaticMarkup(createElement(RulesPanel, {
+        rules: {
+            sections: [
+                {
+                    title: '银行库存',
+                    note: {
+                        ordered: true,
+                        list: [
+                            'RES: 19',
+                            'DEV: 25',
+                        ]
+                    }
+                }]
+        }
+    }));
+    expect(html).toContain('<ol')
+    expect(html).toContain('RES: 19')
+    expect(html).toContain('DEV: 25')
+})

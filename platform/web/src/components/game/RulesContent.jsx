@@ -73,7 +73,9 @@ export function RulesContent({ rules, showBrief = true, directoryOpen, onDirecto
                 </div>
             )}
             <div className="rr-chapters">
-                {rules.sections?.map((section, index) => (
+                {rules.sections?.map((section, index) => {
+                    const note = typeof section.note === 'string' ? { body: section.note } : section.note;
+                    return (
                     <section key={index} id={`${readerId}-chapter-${index}`} data-rule-section=""
                         data-selected={selectedChapter === index || (onChapterSelect ? false : undefined)} tabIndex={-1}
                         onClick={() => selectedChapter === index
@@ -89,14 +91,19 @@ export function RulesContent({ rules, showBrief = true, directoryOpen, onDirecto
                         </header>
                         {section.body && <p><RulesText text={section.body} /></p>}
                         {section.list && <RuleList items={section.list} ordered={section.ordered} />}
-                        {section.note && <aside className="rr-note"><strong className="rr-callout-label">注意</strong><p><RulesText text={section.note} /></p></aside>}
+                        {section.note && <aside className="rr-note">
+                            <strong className="rr-callout-label">注意</strong>
+                            {note.body && <p><RulesText text={note.body} /></p>}
+                            {note.list && <RuleList items={note.list} ordered={note.ordered} />}
+                        </aside>}
                         {section.examples?.map((example, exampleIndex) => (
                             <aside className="rr-example" key={exampleIndex}>
                                 <strong className="rr-callout-label">示例</strong><p><RulesText text={example} /></p>
                             </aside>
                         ))}
                     </section>
-                ))}
+                    );
+                })}
             </div>
             {rules.source && <footer className="rr-source"><span>游戏来源</span><p>{rules.source}</p></footer>}
         </article>

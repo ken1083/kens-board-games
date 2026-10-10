@@ -164,6 +164,42 @@ verified. The existing bundle-size advisory and user-accepted dismissible
 resource-notice overlap remain. Gold production uses local engine replay for
 the shortage fixture; this is not live-server dice-roll acceptance.
 
+#### Structured note lists — prepared checks, 2026-10-10
+
+`note` now accepts the existing string or `{ body, list, ordered }`, reusing
+the rule list renderer. `/dev-ui/rules/formats` retains 13 format categories;
+its note category shows three cards: legacy string, body with nested bullets,
+and an ordered list without body. The prototype search includes structured
+note body/list text instead of object metadata. Catan's finalized text was
+not changed.
+
+Prepared-code checks passed: 1,700 tests / 118 files with two workers,
+zero-warning frontend lint, production build, 58 formal-reader cases, and
+four prototype/two format-guide cases. The guide checks all three note forms,
+nested ordering and absence of empty paragraphs at 300px/1440px. The 390px
+note preview was visually inspected with no horizontal overflow. The user's
+reserved unit test for an ordered note without body remains pending; this
+is not final learning acceptance or a new commit. The additional Astra review
+was interrupted by usage limits. Physical-device and production acceptance
+remain outside these checks; the existing bundle-size advisory remains.
+
+2026-10-10 final follow-up: the user corrected the test's data nesting so
+`note` belongs to `rules.sections[0]`. All nine focused reader tests passed;
+the exercise is accepted. The user's Catan edits put ordinary-shortage notes
+in bullets, group gold production in a nested list and add three allocation
+examples. Their wording and test assertions were preserved; the agent only
+removed a test-line trailing space.
+
+Final checks passed with that content: 1,701 tests / 118 files, zero-warning
+frontend lint, production build, all 58 formal-reader cases and all six
+prototype/guide cases. Catan's 390px menu screenshot was inspected. Earlier
+attempts hit allocation failures and missing temporary files while C: reported
+zero free space; the successful retry ran serially with one worker, a 384MB
+Node heap cap and TEMP/TMP in this worktree's ignored `.browser-check` directory
+on D:. No timeout/config change or user-file cleanup was used. The additional
+Astra review remains unavailable due to usage limits; do not extend its earlier
+verdict to this follow-up. Physical-device/production checks remain separate.
+
 ### Catan panel keyboard checks
 
 Disabled-action explanations and persistent panel rejection feedback reuse the existing keyboard fixtures:

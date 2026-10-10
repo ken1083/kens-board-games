@@ -15,7 +15,14 @@ const examples = [
         { text: '建造道路', ordered: true, list: ['支付 1 {{wood}} 和 1 {{brick}}。', '放置道路。'] },
         { text: '其他行动', list: ['交易资源。', '购买发展卡。'] },
     ] }] }],
-    ['注意事项 · note', { sections: [{ title: '使用发展卡', note: '本回合刚购买的行动卡，**不能立即使用**。' }] }],
+    ['注意事项 · note', { sections: [
+        { title: '使用发展卡', note: '本回合刚购买的行动卡，**不能立即使用**。' },
+        { title: '注意事项列表', note: { body: '以下为格式示例：', list: [
+            '**无序条目**可以包含 {{wood}} 图标。',
+            { text: '嵌套流程', ordered: true, list: ['第一步。', '第二步。'] },
+        ] } },
+        { title: '只有编号列表', note: { ordered: true, list: ['确认资源。', '完成操作。'] } },
+    ] }],
     ['示例 · examples', { sections: [{ title: '胜利点示例', examples: ['2 个村庄和 1 个城市合计 4 VP：2 × 1 + 1 × 2 = **4 VP**。'] }] }],
     ['原文 PDF · rulebook', { rulebook: { href: rulebookUrl, label: 'For Sale · IELLO 2020 英文规则书' } }],
     ['来源 · source', { source: '展示用来源文本：Catan，由 Klaus Teuber 设计。' }],

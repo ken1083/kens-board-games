@@ -102,7 +102,13 @@ try {
             assert.equal(await preview.locator('.rules-content').evaluate(node => getComputedStyle(node).fontSize), '15px');
             assert.doesNotMatch(await preview.innerText(), /\{\{|\*\*/, 'preview renders authored tokens');
         }
-        assert.equal(await previews.locator('.rr-note').count(), 1);
+        assert.equal(await previews.locator('.rr-note').count(), 3);
+        const notePreview = page.getByLabel('注意事项 · note渲染效果', { exact: true });
+        assert.equal(await notePreview.locator('.rr-note > ul').count(), 1, 'note supports unordered lists');
+        assert.equal(await notePreview.locator('.rr-note ul ol').count(), 1, 'note supports nested ordered lists');
+        const numberedNote = notePreview.locator('.rr-note').last();
+        assert.equal(await numberedNote.locator(':scope > ol > li').count(), 2, 'note supports an ordered list without body');
+        assert.equal(await numberedNote.locator('p').count(), 0, 'list-only note has no empty paragraph');
         assert.equal(await previews.locator('.rr-example').count(), 1);
         assert.ok(await previews.locator('ul ul').count() > 0 && await previews.locator('ul ol').count() > 0, 'nested ordered and unordered examples render');
         assert.ok(await previews.locator('strong svg[aria-label]').count() > 0, 'glyphs can combine with emphasis');
