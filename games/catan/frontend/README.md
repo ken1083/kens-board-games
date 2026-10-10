@@ -37,6 +37,8 @@
 
 2026-10-09 金矿库存调整：服务器先结算普通产出，再决定金矿待领数量；单人最多领完剩余库存，多人总量不足则全部取消。选择框继续读取 `pendingGoldChoices`，不新增客户端配额或座次队列，同种资源先到先得。普通资源单人短缺改为领取该种资源的全部剩余库存，动画与生产统计使用实际发放量。玩法契约见 [rules.js](../shared/rules.js)，超时处理见 [TIMER.md](../TIMER.md)。
 
+2026-10-10 用户文案跟进：普通资源库存注意事项使用 `note.body`／`note.list` 分条；金矿产出使用嵌套列表，并增加普通资源先结算、单人剩余库存缩减、多人不足全部取消三个例子。例如普通产出后银行剩 3 张，C 应领 4 张时只领 3 张；若 C、D 各应领 2 张，则两人都不领。保留用户文本，未再次修改玩法代码；列表格式见[格式指南](../../../docs/rules-format-guide.md#10-注意事项note)。
+
 共享导航的 `actionsBeforeHub`／`desktopActions` 是两种可见入口，不是两份弹层；设置等共享弹层只挂载一次，避免重复 ID。`GameHub.desktopMediaQuery` 与常驻 Hub 的 CSS 条件一致，Catan 为 Desktop landscape；不要让宽度断点误关仍需保留的抽屉。More 的通用要求归 UI/UX 规范，不在此重复菜单权限和布局规则。
 
 根组件遵循共享挂载契约，通过 `useIdentity`、`useGameState` 与共享 socket 接线，不直接替换权威状态。准确的状态字段与动作限制以 [引擎](../backend/engine.js)、[共享常量](../shared/constants.js)、[规则](../shared/rules.js)、[变体](../shared/variants.js) 及相关测试为准；不在这里复制一份容易过时的状态 schema。
