@@ -41,6 +41,11 @@ export default function DevWorkbench() {
                     <ThemeToggle className="min-h-11 min-w-11" />
                 </header>
 
+                <Link to="/dev-ui/rules" className="mb-6 flex min-h-11 flex-wrap items-center justify-between gap-2 rounded-xl border border-emerald-300 bg-emerald-50 px-4 py-3 text-sm text-emerald-950 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 dark:border-emerald-800 dark:bg-emerald-950 dark:text-emerald-100">
+                    <span className="font-semibold">Catan · 规则阅读原型 ↗</span>
+                    <span className="text-xs">布局 / 搜索 / 字号 / 高亮</span>
+                </Link>
+
                 <section aria-label="Scenario filters" className="sticky top-0 z-20 mb-6 grid gap-3 rounded-2xl border border-slate-300 bg-white/95 p-3 shadow-sm backdrop-blur dark:border-slate-700 dark:bg-slate-900/95 sm:grid-cols-[minmax(0,1fr)_12rem_10rem]">
                     <label className="text-xs font-semibold text-slate-600 dark:text-slate-300">
                         Search scenarios

@@ -63,6 +63,14 @@ import { rules as myGameRules } from '../games/my-game/shared/rules.js';
 
 前端通过 `React.lazy` 按需加载；后端 `GameDispatcher.initialize()` 在启动时加载所有启用引擎。房间选项优先使用既有声明式 `variants` 契约，参考 [No Thanks variants](../games/no-thanks/shared/variants.js)，不要为普通选项新增平台分支。
 
+### 规则阅读数据
+
+逐项写法及实际展示见[规则面板格式与示例](rules-format-guide.md)。
+
+GameMenu 与局内 RulesPanel 共用 `RulesContent`，数据仍来自注册的 `shared/rules.js`。`sections` 保留 `emoji`、`label`、`title`、`body`、`list`；列表项可以是字符串或 `{ text, list, ordered }`。列表默认无序，只有流程、排名等有先后关系的章节／嵌套项设置 `ordered: true`。可选 `note` 接受注意事项字符串或 `{ body, list, ordered }`，对象的正文与列表均可省略其中一项；列表复用相同的嵌套格式，`ordered` 只控制该注意事项的列表，不继承章节设置。`examples` 仍是示例字符串数组。
+
+规则正文支持 `**重点**` 和已有 `{{glyph}}`，两者可以组合，例如 `**1 {{wood}} + 1 {{brick}}**`。这是规则专用标记，不是 Markdown／HTML 渲染器；聊天的解析方式不变。只强调成本、胜负条件和容易误解的限制，避免整段加粗。`rulebook: { href, label }` 保留原文 PDF 入口，`source` 保留来源。说明必须符合当前引擎；待决定的玩法另外记录，不能借文案升级改变规则。
+
 ## 3. 引擎契约
 
 默认导出引擎对象或实例。它由多间房共享，因此可变游戏数据必须留在传入的 `gameState`，不能保存在单例实例字段中。

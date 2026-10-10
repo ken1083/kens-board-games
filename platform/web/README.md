@@ -86,6 +86,24 @@ While the mobile modal is present, shared CSS disables user scrolling on the doc
 
 ## Verification
 
+### Shared rules reader
+
+GameMenu and RulesPanel share `RulesContent` and the rule-only `RulesText` renderer. The registered game rules keep their glyph tokens and accept selective `**strong**` text, optional `note` / `examples`, and explicit `ordered` lists; see [rule data contract](../../docs/game-development.md#规则阅读数据). Chat parsing is unchanged. The collapsed sticky chapter directory focuses the chosen heading's section; in-game jumps scroll only `.rp-root`, desktop menu jumps scroll `.gm-rules-scroll`, and phone menus use document scrolling. Hub scroll refs continue to retain reading position. Scoped theme variables cover neutral light/dark and the petrol theme without depending on old utility classes.
+
+The menu and in-game reader use continuous chapters, a collapsed top directory, 15px body text, comfortable spacing and selective bold emphasis. The directory is the only chapter jump control; the duplicate chapter select was removed from the reader and mockup. The mockup still offers alternate layouts and typography for comparison. An opaque theme background covers the scroll viewport's reserved top padding (and the phone menu's gap below its tabs), leaving the directory's existing sticky position and introduction placement intact. Directory buttons move focus into the chosen chapter.
+
+The summary reads `规则目录 N`, where N counts rendered rule cards (`sections.length`), without a chapter suffix. [Rule format guide](../../docs/rules-format-guide.md) documents every supported field with examples; `/dev-ui/rules/formats`, linked from the rules mockup, renders 13 examples through the shared component. Both prototype routes are development-only.
+
+Clicking a selected rule card or its directory entry again, or pressing Escape, clears selection without moving the reader. Controlled cards expose `data-selected="false"` when unselected, so pointer focus cannot draw a second outline before the click updates selection. Escape retains the existing focus instead of highlighting the directory. Directory controls retain their keyboard focus styles; cancelling through a closing directory entry returns focus to its visible summary. `rulesSelection` also handles the mobile Hub's capture-phase Escape: first clear a visible selection, otherwise close the modal. IME Escape is ignored. Catan inline resources, pieces, robber and knight reuse the existing game artwork through `InlineGlyph`; the shared tokens also update chat and stats.
+
+GameMenu and GameHub retain the directory's open state alongside the existing reading position. `RulesContent.directoryOpen` / `onDirectoryToggle` accept owner-controlled state; RulesPanel forwards these props. Native toggles update the owner, and chapter jumps explicitly close both the DOM directory and its saved state. This survives tab changes and Hub close/collapse within the mounted page, without persistence across refresh/navigation.
+
+The owners also retain `selectedChapter` (a section index or null), updated by `onChapterSelect` when a card receives focus through a directory jump or direct interaction. `data-selected="true"` keeps the accent outline visible independently of DOM focus, and the matching directory button exposes `aria-current="location"`. Remount restores the marker without refocusing or scrolling the card. Selection has the same page-local lifetime as directory state.
+
+Two-column directories fill the left column before the right while keeping DOM/keyboard order sequential. Catan therefore shows 1–7 on the left and 8–14 on the right. Phone GameMenu saves a separate document scroll offset for Rules and Join/create when switching tabs and restores it in a layout effect after mounting the destination content. Example: read at 3,777px, switch to Join/create, return to Rules at 3,777px. This state lasts only while that menu is mounted; Hub state similarly belongs to the current game page, not browser refresh or navigation away.
+
+Run `node platform/web/src/components/game/rules.browser-check.mjs` from the repository root against a running dev server. `GAMEHUB_DEV_URL` overrides its localhost:5173 default; `RULES_OUTPUT_DIR` overrides the OS temp `gamehub-rules` folder. It uses existing frozen scenarios and the real GameMenu routes; no engine actions or rooms are created.
+
 From the repository root:
 
 ```bash

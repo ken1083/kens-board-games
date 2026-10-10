@@ -96,6 +96,110 @@ Final verification: 28 browser cases passed with no page errors; 1,619 tests acr
 
 2026-10-08 pre-commit verification preserves the user's `top-2` change: board-first sheets now leave 8px at the visual viewport top, including Catan portrait, and their height cap subtracts 16px to retain an 8px bottom margin as well. Normal portrait stays 75dvh. Full sheets retain their existing top/bottom geometry. All 31 browser cases passed with explicit top-gap and visible-height bounds and no page errors; all 1,680 tests across 115 files, zero-warning frontend lint and production build passed using Node 22.22.0. Physical-device and production-session acceptance remain pending.
 
+### Shared rules checks
+
+#### Catan rules design prototype
+
+`/dev-ui/rules` is a development-only interactive mockup, also linked from `/dev`. It uses the real Catan rules and shared renderer. Compare GameMenu / GamePage context, continuous / single-chapter reading, top / side directory, desktop / phone preview, light / dark, 15 / 17 / 19px text, comfortable / compact density and plain / bold / highlighted emphasis. Search includes authored text in headings, body, nested lists, notes and examples; an empty result can return to all chapters. The mockup has no game actions or room creation. Search and typography controls are prototype features, not changes to the production rule panel.
+
+Run `node platform/web/src/pages/rulesMockup.browser-check.mjs` with `GAMEHUB_DEV_URL` pointing to the frontend dev server. Four cases at 300×650, 390×844, 568×320 and 1440×1000 passed: searching/clearing/no results, layout/directory switching, previous/next chapter, font/density/emphasis, preview theme independent of the app theme, phone width, reset and keyboard directory navigation. Screenshots go to the OS temp `rules-mockup` folder; do not commit them. This is UI prototype acceptance, not Catan gameplay or physical-device acceptance.
+
+Prototype verification: 1,685 tests across 117 files passed, zero-warning frontend lint and production build passed; the built assets contain no mockup page code or scoped mockup CSS. Phone and desktop screenshots were inspected. The existing shared-bundle size advisory remains.
+
+#### Shared reader acceptance
+
+2026-10-08: `node platform/web/src/components/game/rules.browser-check.mjs` checks the existing seven frozen game scenarios and each real GameMenu route at 300×650, 390×844, 568×320 and 1440×900, plus No Thanks dark at 390×844 / 1440×900. `GAMEHUB_DEV_URL` overrides localhost:5173; `RULES_OUTPUT_DIR` overrides the OS temp `gamehub-rules` folder. Each game uses a fresh browser context to release its module graph. No game actions or rooms are created.
+
+The 58 cases check 15px body text, rendered emphasis/glyphs, no horizontal overflow, directory collapse, focused target sections clear of the sticky directory, unchanged game-page scroll on chapter jumps, and Rules → Chat → Rules reading-position restoration. Dark body/headings must meet 4.5:1 contrast against their actual card background. Screenshots cover For Sale phone, Catan phone/desktop menu, and No Thanks dark phone/desktop. Catan uses three numbered turn steps, with optional pre-roll knights in a note and grouped timer details under room settings. Browser checks do not replace physical touch, soft-keyboard or production-session acceptance.
+
+All 58 cases passed without page errors after the directory jump included the scroll container's top padding. For Sale, Catan and No Thanks screenshots were visually inspected. Standalone Chromium intermittently exhausted resources during repeated runs; the successful final run isolated each game's browser context and ran after the unit suite.
+
+Final verification on Node 22.22.0: 1,684 tests across 116 files passed, frontend lint had zero warnings, and production build passed (the shared bundle still triggers the 500 kB size advisory). No engine or Socket.IO behavior changed.
+
+2026-10-08 rules feedback: the same 58 cases now assert column-first ordering, phone Rules → Join/create → Rules document-scroll restoration, and Hub close/collapse → reopen restoration in addition to the existing Chat round trip. Catan phone reproduced 3,777px → 0 before the menu fix and retains 3,777px afterward. The four prototype cases also check column-first ordering in the top directory and phone's two-column side directory. Reading position is retained within the mounted menu/game page; refresh or navigating away is outside this scope.
+
+Feedback verification: all 62 browser cases and 1,686 tests across 117 files passed, frontend lint had zero warnings, and production build passed with the existing bundle-size advisory. No game rules or Socket.IO behavior changed.
+
+2026-10-08 follow-up: native chapter selects coexist with the directory in menus and game panels; single/side mockup layouts retain their own select. The directory's sticky position is unchanged, with opaque theme masks covering the scroll viewport's top padding and the phone menu's 4px tab gap. The same 62 browser cases now check select jumps, repeated ArrowUp selection without losing focus, blur reset, padding-mask geometry/theme, and mockup selects in continuous/single layouts. All 1,687 tests in 117 files, zero-warning frontend lint and production build passed; the existing bundle-size advisory remains. Light phone/menu, dark desktop/menu and dark phone/game screenshots were inspected. Physical devices were not tested.
+
+2026-10-08 final preference supersedes the select follow-up: GameMenu is the design baseline, with in-game rules using the same continuous chapters, collapsed top directory, 15px body, comfortable spacing and selective bold. Duplicate chapter selects were removed from the shared reader and mockup; directory navigation and single-chapter previous/next still work. All 62 browser cases passed after this removal, checking that the continuous reader has no select while retaining chapter jumps, reading positions and opaque padding masks. The Catan phone menu was visually inspected. Layout/font controls remain available only in the mockup.
+
+Final-preference verification: 1,687 tests across 117 files, zero-warning frontend lint and production build passed. The existing bundle-size advisory remains; physical-device acceptance is still separate.
+
+2026-10-08 format documentation: the shared summary now reads `规则目录 N`, where N is the rendered rule-card count, without `章` and with lower emphasis. `/dev-ui/rules/formats`, linked from the rules mockup, demonstrates all 13 documented formats through `RulesContent` with source data alongside. The prototype browser check adds 300px/1440px guide cases for actual glyph/bold/list/note/example rendering, a reachable PDF, shared dark styling, no page overflow and return navigation. All 64 browser cases and 1,687 tests in 117 files passed; frontend lint had zero warnings and production build passed with the existing bundle-size advisory. A dark desktop guide screenshot was inspected. The guide and prototype are excluded from production; physical-device acceptance remains separate.
+
+2026-10-09 directory-state feedback: Catan reproduced an expanded directory becoming closed after Rules → Join/create → Rules and Rules → Chat → Rules, despite restoring the numeric scroll offset. GameMenu/GameHub now own the directory's open state, forwarded through RulesPanel to RulesContent. The 58 formal-reader cases additionally check expanded state and reading position across both tab round trips and Hub close/collapse/reopen. All passed; 1,688 tests in 117 files, zero-warning frontend lint and production build passed, with the existing bundle-size advisory. Directory jumps still close the menu; refresh/navigation persistence and physical devices remain outside this verification.
+
+2026-10-09 selected-card correction: the user's reported brown border was the card's focus outline, not the directory's open state. Catan phone reproduced unchanged 1,456.67px document scroll after Join/create, but the returned card had no solid outline because it no longer held focus. The owner now saves a section index; `data-selected` retains the 2px theme outline and the directory marks its button with `aria-current`. The exact Catan flow passed with `rgb(121, 85, 72)` outline before/after, without refocusing; direct card selection also replaced the old marker and survived the round trip. The screenshot was inspected. All 58 formal-reader cases now check selected marker/visible outline through tab and Hub remounts; 1,689 tests in 117 files, zero-warning frontend lint and production build passed. The existing bundle advisory and physical-device gap remain.
+
+2026-10-09 cancellation and Catan artwork: 58 formal-reader cases passed repeated card/directory selection, Escape cancellation, IME Escape, tab round trips after cancellation, and mobile Hub's first-Escape-clear / second-Escape-close behavior. Catan resources, board pieces, robber and knight now reuse the game's components. Resource/knight markers and SVG bounds passed at 15px body text (16.5px inline glyph height), with no clipping. The Catan phone construction-cost screenshot was inspected; a separate 390px/1440px menu check confirmed Escape preserves document scroll (phone 3,202.67px before/after). The four mockup and two format-guide cases also passed. All 1,690 tests in 117 files, zero-warning frontend lint and production build passed. The shared artwork also updates these tokens in chat/stats; the main production chunk is about 529KB versus 514KB previously, retaining the existing size advisory. Text corrections remain suggestions recorded as RULE-02; physical-device and production-session acceptance were not performed.
+
+#### Final rules-panel review — 2026-10-10
+
+Astra high independently reviewed every tracked/untracked session change against
+`24a90b1c1b01c410da8bb5b37b74c6c956533fdc`, including connected renderer callers,
+Catan frontend/backend contracts, tests and docs. No actionable findings were
+reported; the user's finalized Catan `rules.js` remains unchanged by this review.
+Its gold-shortage paragraph describes the agreed website policy, not official
+clockwise Seafarers allocation.
+
+Independent browser checks passed all seven games' spectator/keyboard readers
+at 390×844 and 1440×900 (14 cases). Catan desktop → phone → desktop retained
+scrollTop 3,564, the expanded directory and selected chapter index 5. Light
+phone/dark desktop Catan and short 568×320 For Sale spectator screenshots were
+inspected. Sticky masking, chapter focus, single selection and Escape worked.
+
+The coordinating agent reran all 58 formal-reader cases, four prototype cases,
+two format-guide cases, and Catan's resource-shortage script (real multi-client
+broadcasts/retry, local-engine shortage replay, and 15 bank-mode/viewport cases).
+All passed. Frontend lint had zero warnings, production build passed, and its
+assets contained no prototype/format-guide content or scoped prototype CSS.
+Full `npm test -- --maxWorkers=2` passed 1,698 tests / 118 files. The initial
+default-concurrency run timed out in the unchanged startup configuration test;
+that test passed separately, then the complete suite passed with fewer workers.
+No source or timeout setting was changed to obtain this result.
+
+Physical devices, screen-reader software and production sessions were not
+verified. The existing bundle-size advisory and user-accepted dismissible
+resource-notice overlap remain. Gold production uses local engine replay for
+the shortage fixture; this is not live-server dice-roll acceptance.
+
+#### Structured note lists — prepared checks, 2026-10-10
+
+`note` now accepts the existing string or `{ body, list, ordered }`, reusing
+the rule list renderer. `/dev-ui/rules/formats` retains 13 format categories;
+its note category shows three cards: legacy string, body with nested bullets,
+and an ordered list without body. The prototype search includes structured
+note body/list text instead of object metadata. Catan's finalized text was
+not changed.
+
+Prepared-code checks passed: 1,700 tests / 118 files with two workers,
+zero-warning frontend lint, production build, 58 formal-reader cases, and
+four prototype/two format-guide cases. The guide checks all three note forms,
+nested ordering and absence of empty paragraphs at 300px/1440px. The 390px
+note preview was visually inspected with no horizontal overflow. The user's
+reserved unit test for an ordered note without body remains pending; this
+is not final learning acceptance or a new commit. The additional Astra review
+was interrupted by usage limits. Physical-device and production acceptance
+remain outside these checks; the existing bundle-size advisory remains.
+
+2026-10-10 final follow-up: the user corrected the test's data nesting so
+`note` belongs to `rules.sections[0]`. All nine focused reader tests passed;
+the exercise is accepted. The user's Catan edits put ordinary-shortage notes
+in bullets, group gold production in a nested list and add three allocation
+examples. Their wording and test assertions were preserved; the agent only
+removed a test-line trailing space.
+
+Final checks passed with that content: 1,701 tests / 118 files, zero-warning
+frontend lint, production build, all 58 formal-reader cases and all six
+prototype/guide cases. Catan's 390px menu screenshot was inspected. Earlier
+attempts hit allocation failures and missing temporary files while C: reported
+zero free space; the successful retry ran serially with one worker, a 384MB
+Node heap cap and TEMP/TMP in this worktree's ignored `.browser-check` directory
+on D:. No timeout/config change or user-file cleanup was used. The additional
+Astra review remains unavailable due to usage limits; do not extend its earlier
+verdict to this follow-up. Physical-device/production checks remain separate.
+
 ### Catan panel keyboard checks
 
 Disabled-action explanations and persistent panel rejection feedback reuse the existing keyboard fixtures:
@@ -212,10 +316,35 @@ and final-stat reopens. `steal.browser-check.mjs` covers live Steal reopening;
 
 Run `CATAN_DEV_URL=http://localhost:5174 node games/catan/frontend/resource-shortage.browser-check.mjs`
 with the local dev server (set the environment variable using your shell's syntax).
-It also creates real clients to verify another player's stock update, stale-pick
-rejection/retry, and two simultaneous intents for the last bank card in all modes.
+It also creates real clients to verify another player's stock update and stale-pick
+rejection/retry in all modes. A deterministic local-engine production replay with
+two gold recipients and one remaining card cancels all gold before seeding the
+real room; both clients' subsequent picks reject with `NO_PENDING_GOLD`, and
+the retained bank stock stays redacted correctly. This replay is not a live-server
+dice-roll check. The older last-card UI seeds deliberately retain two pending
+choices to exercise empty-bank cleanup; real production now caps a sole recipient
+to one choice before broadcasting.
 See `games/catan/RESPONSIVE_UI.md` for implemented panel layouts and remaining
 work; scenario availability is not visual sign-off.
+
+2026-10-09 resource-stock change verification in the rules-panel worktree:
+`npm test` passed 1,697 tests across 118 files; frontend lint had zero warnings,
+and the production build passed with existing chunk-size/plugin timing notices.
+The updated resource-shortage browser script passed real multi-client broadcasts,
+stale-choice retry and replay-based shortage rejection in all three bank modes,
+plus the picker checks at 280×568, 320×568, 568×320, 768×1024 and 1280×720
+(15 mode/viewport combinations). The narrow last-card resource notice obstructs
+the Hub trigger until dismissed; recorded as UX-CATAN-01, not fixed in this rule
+change. The user's single-city shortage test exercise remains pending; this is
+not a claim that the learning task or physical-device acceptance is complete.
+
+2026-10-10 follow-up: the user's single-city test now checks the returned action
+success and has a shorter title; the exercise is accepted. Full `npm test`
+passed 1,698 tests / 118 files after an initial 5-second timeout in
+`start.test.mjs`'s invalid-production-configuration test. That test passed
+separately and the unchanged full suite passed on recheck. The user accepted
+UX-CATAN-01 because the resource notice can be dismissed; no layout change or
+new browser/device acceptance was performed in this follow-up.
 
 ```
 Lobby ─ <DevPanel/> ─ compact link to /dev
@@ -517,6 +646,10 @@ gameplay shortcuts. See [the player/developer guide](games/for-sale/README.md#ke
    verification gap instead of claiming browser verification.
 
 ---
+
+2026-10-09 focus follow-up: holding the pointer on card B while A was selected reproduced two outlines: A from `data-selected`, B from native focus before the click. Controlled cards now render explicit false selection and their outlines follow only true selection; theme focus styles cannot redraw a cancelled card. Escape keeps the original focused card and clears selection, with no outline on the card or directory. The browser check now asserts the pointer-down frame, completed switch, retained focus and unchanged reader/page scroll. Desktop Battle Line also exposed browser scroll anchoring during the Hub width animation; `.rp-root` disables anchoring and the check waits for the finite width transition before verifying restoration. All 58 formal cases were verified across the first 32 and remaining 26 cases, followed by four mockup/two guide cases. The harness now waits for lazy GameMenu markup before deciding whether to click its mobile Rules tab. All 1,690 tests in 117 files, zero-warning lint and production build passed; the existing bundle advisory and physical-device/production-session gaps remain.
+
+2026-10-09 Catan copy follow-up: the 14 cards now lead with victory and turn flow, separate trade acceptance from confirmation, explain when trading resumes after a 7, and group current maps and timers under room settings. The Catan `mid-game` menu/game passed at four viewports, together with two No Thanks dark-theme regression cases (10 formal cases), four mockup cases and two format-guide cases. The mockup check selects Longest Road and Largest Army independently using their distinct titles. All 1,690 tests in 117 files, zero-warning frontend lint and the production build passed. This verification covers the rendered copy and existing reader interactions; no engine or Socket.IO behavior changed, and physical-device/production verification remains outstanding.
 
 ## Existing scenarios (inventory reviewed 2026-09-24)
 
