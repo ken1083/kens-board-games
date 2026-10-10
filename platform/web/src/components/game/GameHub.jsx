@@ -3,6 +3,7 @@ import { MessageSquare, ScrollText, X, Menu } from 'lucide-react';
 import { cn } from '@utils/utils';
 import { ChatPanel } from './ChatPanel';
 import { RulesPanel } from './RulesPanel';
+import { handleRuleEscape } from './rulesSelection';
 import { CHAT_MAX_CHARACTERS } from '@shared/constants';
 import { chatHistoryId, latestChatCursor, unreadChatCount } from '../../lib/chat-history';
 
@@ -34,6 +35,8 @@ export function GameHub({
     const chatScrollStateRef = useRef({ top: 0, following: true });
     const chatDisplayStateRef = useRef({ preferences: { filter: 'all', folded: false, expanded: [] }, scroll: {} });
     const ruleScrollStateRef = useRef(0);
+    const [ruleDirectoryOpen, setRuleDirectoryOpen] = useState(false);
+    const [selectedRuleChapter, setSelectedRuleChapter] = useState(null);
     const isDesktop = useSyncExternalStore(useCallback(notify => {
         const query = window.matchMedia(desktopMediaQuery);
         query.addEventListener('change', notify);
@@ -110,6 +113,7 @@ export function GameHub({
         }
         const handleKeyDown = event => {
             if (event.key === 'Escape' && !event.isComposing) {
+                if (handleRuleEscape(event, dialog, setSelectedRuleChapter)) return;
                 event.preventDefault?.();
                 event.stopPropagation?.();
                 setMobileModalOpen(false);
@@ -190,13 +194,15 @@ export function GameHub({
         if (activeTab === 'chat') {
             return <ChatPanel chatLog={chatLog} currentPlayerId={currentPlayerId} chatContainerRef={chatContainerRef} onSendChat={sendChat} sendState={chatSendState} draft={chatDraft} onDraftChange={changeDraft} scrollStateRef={chatScrollStateRef} displayStateRef={chatDisplayStateRef} displayPreferences={chatDisplayPreferences} onDisplayChange={setChatDisplayPreferences} readCount={lastSeenCount} onRead={handleRead} />;
         }
-        return <RulesPanel rules={rules} scrollStateRef={ruleScrollStateRef} />;
+        return <RulesPanel rules={rules} scrollStateRef={ruleScrollStateRef}
+            directoryOpen={ruleDirectoryOpen} onDirectoryToggle={setRuleDirectoryOpen}
+            selectedChapter={selectedRuleChapter} onChapterSelect={setSelectedRuleChapter} />;
     };
 
     return (
         <>
             {/* Desktop HUB */}
-            <div ref={hubRootRef} className={cn(
+            <div ref={hubRootRef} onKeyDown={event => handleRuleEscape(event, event.currentTarget, setSelectedRuleChapter)} className={cn(
                 "gl-hub flex-col h-[100dvh] self-start overflow-hidden min-h-0 bg-white/50 backdrop-blur-md border-l border-[#e3d7c1]/50 z-10 shadow-[-4px_0_24px_rgba(0,0,0,0.03)] transition-all duration-300 ease-in-out",
                 desktopVisibility,
                 isCollapsed ? "w-20" : "w-full"

@@ -1,0 +1,83 @@
+.rules-reader {
+    --rr-bg: #f8fafc;
+    --rr-card: #fff;
+    --rr-text: #334155;
+    --rr-heading: #0f172a;
+    --rr-muted: #64748b;
+    --rr-line: #e2e8f0;
+    --rr-accent: #795548;
+    --rr-note: #fff8e8;
+    --rr-example: #f1f5f9;
+    color: var(--rr-text);
+    background: var(--rr-bg);
+}
+.dark .rules-reader {
+    --rr-bg: #0a0a0a;
+    --rr-card: #171717;
+    --rr-text: #d4d4d4;
+    --rr-heading: #fafafa;
+    --rr-muted: #a3a3a3;
+    --rr-line: #404040;
+    --rr-accent: #e7cd8a;
+    --rr-note: #332710;
+    --rr-example: #262626;
+}
+[data-chrome="petrol"] .rules-reader {
+    --rr-bg: #0c1a19;
+    --rr-card: #142721;
+    --rr-text: #cdd8d6;
+    --rr-heading: #eef4f2;
+    --rr-muted: #a2b7b2;
+    --rr-line: #425348;
+    --rr-accent: #e7cd8a;
+    --rr-note: #332710;
+    --rr-example: #1b342c;
+}
+.rules-content { width: 100%; max-width: 48rem; margin-inline: auto; font-size: 15px; line-height: 1.75; overflow-wrap: anywhere; }
+.rules-content strong { color: var(--rr-heading); font-weight: 700; }
+.rules-content p { margin: 0; }
+.rr-brief { margin-bottom: 16px !important; }
+.rr-rulebook {
+    display: flex; flex-direction: column; justify-content: center; min-height: 44px;
+    margin-bottom: 16px; padding: 10px 14px; border: 1px solid var(--rr-line); border-radius: 10px;
+    background: var(--rr-card); color: var(--rr-accent); font-weight: 600; text-decoration: none;
+}
+.rr-rulebook-label { color: var(--rr-muted); font-size: 12px; font-weight: 400; }
+.rr-navigation { position: sticky; top: 0; z-index: 1; margin-bottom: 16px; background: var(--rr-bg); }
+.rr-directory { border: 1px solid var(--rr-line); border-radius: 10px; background: var(--rr-card); }
+.rr-directory summary { min-height: 44px; padding: 10px 14px; color: var(--rr-heading); font-weight: 600; cursor: pointer; }
+.rr-directory summary > span { margin-left: 8px; font-size: 12px; font-weight: 400; color: var(--rr-muted); }
+.rr-directory nav { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: repeat(var(--rr-directory-rows), auto); grid-auto-flow: column; gap: 4px; max-height: min(45dvh, 22rem); overflow-y: auto; padding: 0 8px 8px; overscroll-behavior: contain; }
+.rr-directory button { display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 8px; border-radius: 6px; text-align: left; color: var(--rr-text); font-size: 14px; font-weight: 600; }
+.rr-directory button > span { flex: none; color: var(--rr-muted); font-size: 12px; font-weight: 400; font-variant-numeric: tabular-nums; }
+.rr-directory button:hover, .rr-rulebook:hover { background: var(--rr-example); }
+.rules-reader :focus-visible { outline: 2px solid var(--rr-accent); outline-offset: 2px; }
+.rr-chapters { display: grid; gap: 16px; }
+.rr-section { padding: 18px; border: 1px solid var(--rr-line); border-radius: 12px; background: var(--rr-card); scroll-margin-top: 140px; }
+.rules-reader .rr-section[data-selected='false']:focus { outline: none; }
+.rules-reader .rr-section:not([data-selected]):focus, .rules-reader .rules-content .rr-section[data-selected='true'] { outline: 2px solid var(--rr-accent); outline-offset: -2px; }
+.rr-section-header { display: flex; align-items: center; gap: 10px; margin-bottom: 12px; }
+.rr-icon { flex: none; font-size: 24px; line-height: 1.3; }
+.rr-label { color: var(--rr-muted); font-size: 12px; line-height: 1.4; margin-bottom: 3px !important; }
+.rr-section h2 { margin: 0; color: var(--rr-heading); font-size: 18px; font-weight: 700; line-height: 1.4; }
+.rr-list { margin: 10px 0 0; padding-left: 1.4em; }
+ul.rr-list { list-style: disc; }
+ol.rr-list { list-style: decimal; }
+.rr-list li + li { margin-top: 8px; }
+.rr-list .rr-list { margin-top: 6px; }
+.rr-list li::marker { color: var(--rr-accent); }
+.rr-note, .rr-example { margin-top: 14px; padding: 12px 14px; border-radius: 8px; }
+.rr-note { background: var(--rr-note); }
+.rr-example { background: var(--rr-example); }
+.rr-callout-label { display: block; margin-bottom: 4px; font-size: 12px; }
+.rr-source { margin-top: 24px; padding-top: 16px; border-top: 1px solid var(--rr-line); color: var(--rr-muted); font-size: 12px; }
+.rr-source > span { display: block; margin-bottom: 4px; font-weight: 600; }
+.gm-rules .rr-navigation { top: 76px; }
+.gm-rules .rr-navigation::before { content: ''; position: absolute; bottom: 100%; left: 0; right: 0; height: 4px; background: var(--rr-bg); pointer-events: none; }
+.gm-rules-scroll .rr-navigation { top: 0; }
+.gm-rules-scroll .rr-navigation::before { display: none; }
+.rp-root { --rr-scroll-inset: 16px; overflow-anchor: none; }
+.gm-rules-scroll.rules-reader { --rr-scroll-inset: 40px; background: var(--rr-bg); }
+/* Paint only the scroll viewport's padding, without moving or covering the introduction. */
+.rp-root::before, .gm-rules-scroll::before { content: ''; display: block; position: sticky; top: calc(-1 * var(--rr-scroll-inset)); height: var(--rr-scroll-inset); margin-top: calc(-1 * var(--rr-scroll-inset)); background: var(--rr-bg); z-index: 2; pointer-events: none; }
+@media (max-width: 360px) { .rr-section { padding: 14px; } }

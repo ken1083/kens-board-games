@@ -157,7 +157,7 @@ test('opening the mobile Hub moves focus inside and Escape closes it', () => {
     });
     const [modal] = findAll(tree, node => node.props?.className?.includes('z-50'));
     const focus = vi.fn();
-    modal.props.ref.current = { focus };
+    modal.props.ref.current = { focus, querySelectorAll: () => [] };
 
     const cleanup = harness.effects.at(-1)();
     expect(focus).toHaveBeenCalledOnce();
