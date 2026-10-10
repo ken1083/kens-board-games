@@ -15,7 +15,7 @@ import { queueGoldPick, hasPendingGold } from './fogGold.js';
 /**
  * For each non-robber land hex matching `total`, accumulate per-player gains
  * (settlement = 1, city = 2). If total demand for a resource exceeds the bank
- * stock, that resource is fully suppressed this roll (5th-ed official).
+ * stock, multiple recipients get none; a sole recipient gets the remaining stock.
  * Mutates `gameState.bank` and `players[*].resources`.
  *
  * Returns:
@@ -105,7 +105,20 @@ function produceResources(gameState, total) {
 
     const suppressed = new Set();
     for (const [res, d] of Object.entries(demand)) {
-        if (d > gameState.bank[res]) suppressed.add(res);
+        if (d <= gameState.bank[res]) continue;
+        const recipients = Object.entries(gainsByPid).filter(([, bag]) => bag[res] > 0);
+        if (recipients.length > 1) {
+            suppressed.add(res);
+        } else {
+            const [pid, bag] = recipients[0];
+            bag[res] = gameState.bank[res];
+            let remaining = bag[res];
+            for (const distribution of rawDistributions) {
+                if (distribution.playerId !== pid || distribution.resource !== res) continue;
+                distribution.count = Math.min(distribution.count, remaining);
+                remaining -= distribution.count;
+            }
+        }
     }
 
     const gainedByPid = {};
@@ -113,7 +126,7 @@ function produceResources(gameState, total) {
         const player = gameState.players.find(p => p.id === pid);
         const gained = [];
         for (const [res, n] of Object.entries(bag)) {
-            if (suppressed.has(res)) continue;
+            if (suppressed.has(res) || n <= 0) continue;
             player.resources[res] += n;
             gameState.bank[res] -= n;
             gained.push([res, n]);
@@ -130,7 +143,7 @@ function produceResources(gameState, total) {
         blockedByPid[pid] = Object.entries(bag);
     }
 
-    const distributions = rawDistributions.filter(d => !suppressed.has(d.resource));
+    const distributions = rawDistributions.filter(d => d.count > 0 && !suppressed.has(d.resource));
     return {
         gainedByPid, suppressed: [...suppressed],
         blockedByPid, blockedGoldByPid: blockedGoldRaw,

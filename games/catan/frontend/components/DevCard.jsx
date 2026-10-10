@@ -92,18 +92,19 @@ export function DevCardFace({ type, showLabel = true }) {
 
 // Knight card-center motif for compact HUD labels. It reuses the same scene
 // geometry as the full card instead of maintaining a second knight drawing.
-export function KnightGlyph({ size = 16 }) {
+export function KnightGlyph({ size = 16, title = '骑士' }) {
     const t = DEV_THEME[DEV_CARDS.KNIGHT];
     return (
         <svg
             data-knight-symbol="card-center"
             viewBox="12 19 36 41"
-            width={size * 36 / 41}
+            width={typeof size === 'number' ? size * 36 / 41 : `calc(${size} * ${36 / 41})`}
             height={size}
-            aria-label="骑士"
+            aria-label={title}
             role="img"
             style={{ display: 'inline-block', verticalAlign: '-0.18em', margin: '0 0.08em', flexShrink: 0 }}
         >
+            <title>{title}</title>
             <DevScene type={DEV_CARDS.KNIGHT} theme={t} />
         </svg>
     );

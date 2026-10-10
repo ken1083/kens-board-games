@@ -8,99 +8,44 @@
 // Unknown tokens are left as plain text, so misspellings are visible.
 //
 // Adding a new glyph:
-//   1. Add an entry to GLYPHS below with a `viewBox` and `render({fg, stroke})`
+//   1. Add an entry to GLYPHS below with a `viewBox` and `render(color)`
 //      that returns the inner SVG nodes.
 //   2. Use `{{your-token-name}}` in rules.js.
 //
 // Design constraints:
 //   • All glyphs are designed inside a viewBox of '-8 -8 16 16' (16×16 box,
 //     centered on origin) so they share a baseline. Size them via the `size`
-//     prop on <InlineGlyph>; defaults to 1em so they ride with the text.
+//     prop on <InlineGlyph>; defaults to 1.1em so they ride with the text.
 
 import React from 'react';
-
-// ─── Player piece colors (Catan) ─────────────────────────────────────────
-const PIECE_COLORS = {
-    red:    { fill: 'oklch(0.55 0.20 25)',  stroke: 'oklch(0.28 0.12 25)' },
-    blue:   { fill: 'oklch(0.48 0.15 250)', stroke: 'oklch(0.24 0.10 250)' },
-    orange: { fill: 'oklch(0.72 0.17 55)',  stroke: 'oklch(0.42 0.13 55)' },
-    purple: { fill: 'oklch(0.50 0.18 305)', stroke: 'oklch(0.28 0.13 305)' },
-};
+import { ResGlyph } from '../../../../../games/catan/frontend/components/resources.jsx';
+import { Road, Settlement, City, Robber } from '../../../../../games/catan/frontend/components/Pieces.jsx';
+import { KnightGlyph } from '../../../../../games/catan/frontend/components/DevCard.jsx';
 
 // ─── Glyph registry ──────────────────────────────────────────────────────
 
 const GLYPHS = {
-    // ── Catan resources ─────────────────────────────────────────────────
+    // Catan resources and pieces share the artwork used on cards and the board.
     wood: {
-        title: '木',
-        viewBox: '-8 -8 16 16',
-        render: () => (
-            <path
-                d="M 0 -7 L -4.5 -1 L -2.5 -1 L -5.5 4 L -1 4 L -1 7 L 1 7 L 1 4 L 5.5 4 L 2.5 -1 L 4.5 -1 Z"
-                fill="#3d6b3d" stroke="#1f3a1f" strokeWidth="0.6" strokeLinejoin="round"
-            />
-        ),
+        title: '木', viewBox: '-8 -8 16 16',
+        render: () => <ResGlyph resource="WOOD" />,
     },
     brick: {
-        title: '砖',
-        viewBox: '-8 -8 16 16',
-        render: () => (
-            <g fill="#a04e2c" stroke="#5c2a14" strokeWidth="0.4">
-                <rect x="-5.5" y="-5" width="4.5" height="2.5" rx="0.4" />
-                <rect x= "1"   y="-5" width="4.5" height="2.5" rx="0.4" />
-                <rect x="-3.2" y="-1.5" width="4.5" height="2.5" rx="0.4" />
-                <rect x="-5.5" y= "2" width="4.5" height="2.5" rx="0.4" />
-                <rect x= "1"   y= "2" width="4.5" height="2.5" rx="0.4" />
-                <rect x="-3.2" y= "5.5" width="4.5" height="2.5" rx="0.4" />
-            </g>
-        ),
+        title: '砖', viewBox: '-8 -8 16 16',
+        render: () => <ResGlyph resource="BRICK" />,
     },
     sheep: {
-        title: '羊',
-        viewBox: '-8 -8 16 16',
-        render: () => (
-            <g>
-                <ellipse cx="-1.5" cy="1" rx="5.5" ry="4" fill="#f5efe0" stroke="#3a3a3a" strokeWidth="0.6" />
-                <ellipse cx="3.5" cy="-0.5" rx="2.5" ry="2.2" fill="#3a3a3a" />
-                <circle cx="3" cy="-1" r="0.5" fill="#f5efe0" />
-                <rect x="-4" y="4" width="1.4" height="2.6" fill="#3a3a3a" />
-                <rect x="-0.5" y="4" width="1.4" height="2.6" fill="#3a3a3a" />
-            </g>
-        ),
+        title: '羊', viewBox: '-8 -8 16 16',
+        render: () => <ResGlyph resource="SHEEP" />,
     },
     wheat: {
-        title: '麦',
-        viewBox: '-8 -8 16 16',
-        render: () => (
-            <g stroke="#a87420" strokeWidth="1" fill="#e0b040" strokeLinecap="round">
-                <line x1="0" y1="-7" x2="0" y2="7" />
-                <ellipse cx="0" cy="-5" rx="1" ry="2" />
-                <ellipse cx="-2.5" cy="-3" rx="1" ry="2" transform="rotate(-30 -2.5 -3)" />
-                <ellipse cx= "2.5" cy="-3" rx="1" ry="2" transform="rotate( 30  2.5 -3)" />
-                <ellipse cx="-2.5" cy= "0" rx="1" ry="2" transform="rotate(-30 -2.5  0)" />
-                <ellipse cx= "2.5" cy= "0" rx="1" ry="2" transform="rotate( 30  2.5  0)" />
-                <ellipse cx="0" cy="-1.5" rx="1" ry="2" />
-            </g>
-        ),
+        title: '麦', viewBox: '-8 -8 16 16',
+        render: () => <ResGlyph resource="WHEAT" />,
     },
     ore: {
-        title: '矿',
-        viewBox: '-8 -8 16 16',
-        render: () => (
-            <g>
-                <path
-                    d="M -5 -2 L -2 -6 L 3 -6 L 6 -2 L 3 5 L -2 5 Z"
-                    fill="#8e8eaa" stroke="#3a3a52" strokeWidth="0.6" strokeLinejoin="round"
-                />
-                <path
-                    d="M -2 -6 L 0 -2 L 3 -6 M 0 -2 L -5 -2 M 0 -2 L 6 -2 M 0 -2 L 3 5 M 0 -2 L -2 5"
-                    stroke="#3a3a52" strokeWidth="0.5" fill="none" opacity="0.6"
-                />
-            </g>
-        ),
+        title: '矿', viewBox: '-8 -8 16 16',
+        render: () => <ResGlyph resource="ORE" />,
     },
-
-    // ── Catan pieces / score ────────────────────────────────────────────
     vp: {
         title: '胜利点',
         viewBox: '-8 -8 16 16',
@@ -111,88 +56,21 @@ const GLYPHS = {
             />
         ),
     },
-    knight: {
-        title: '骑士',
-        viewBox: '-8 -8 16 16',
-        render: (c) => (
-            <g>
-                <path
-                    d="M -5 -6 L 5 -6 L 5 0 Q 5 5 0 7 Q -5 5 -5 0 Z"
-                    fill={c?.fill || '#c93d3d'} stroke={c?.stroke || '#5e1818'} strokeWidth="0.7" strokeLinejoin="round"
-                />
-                <path
-                    d="M 0 -4 L 0 4 M -3 0 L 3 0"
-                    stroke="#f5efd8" strokeWidth="1.2" strokeLinecap="round"
-                />
-            </g>
-        ),
-    },
     road: {
-        title: '道路',
-        viewBox: '-10 -8 20 16',
-        ratio: 20 / 16,
-        render: (c) => (
-            <g>
-                <rect x="-10" y="-3.7" width="20" height="7.4" rx="2" fill={c?.fill || '#a26a3f'} opacity="0.8" />
-                <rect x="-10" y="-3.7" width="20" height="2" fill="#fff" opacity="0.20" />
-                <rect x="-10" y="1.7" width="20" height="2" fill="#000" opacity="0.18" />
-            </g>
-        ),
+        title: '道路', viewBox: '-10 -8 20 16', ratio: 20 / 16,
+        render: color => <Road color={color} length={18} scale={0.95} />,
     },
     settlement: {
-        title: '村庄',
-        viewBox: '-8 -8 16 16',
-        render: (c) => {
-            const fill = c?.fill || '#c93d3d';
-            const ink = c?.stroke || '#5e1818';
-            return (
-                <g>
-                    <path d="M -6 -1 L 0 -6.5 L 6 -1 Z" fill={fill} />
-                    <path d="M -6 -1 L 0 -6.5 L 0 -1 Z" fill="#000" opacity="0.20" />
-                    <rect x="-5" y="-1" width="10" height="7" rx="0.5" fill={fill} />
-                    <rect x="-5" y="-1" width="10" height="1.6" fill="#fff" opacity="0.18" />
-                    <rect x="-5" y="4" width="10" height="2" fill="#000" opacity="0.20" />
-                    <rect x="-1.2" y="1.3" width="2.4" height="4.7" rx="0.3" fill={ink} opacity="0.7" />
-                </g>
-            );
-        },
+        title: '村庄', viewBox: '-8 -8 16 16',
+        render: color => <Settlement color={color} scale={0.66} />,
     },
     city: {
-        title: '城市',
-        viewBox: '-8 -8 16 16',
-        render: (c) => {
-            const fill = c?.fill || '#c93d3d';
-            const ink = c?.stroke || '#5e1818';
-            return (
-                <g>
-                    <path d="M -7.5 -1 L -2.5 -6 L 2.5 -1 Z" fill={fill} />
-                    <path d="M -7.5 -1 L -2.5 -6 L -2.5 -1 Z" fill="#000" opacity="0.20" />
-                    <rect x="-7" y="-1" width="9" height="7" rx="0.5" fill={fill} />
-                    <rect x="-7" y="-1" width="9" height="1.7" fill="#fff" opacity="0.18" />
-                    <rect x="-7" y="4" width="9" height="2" fill="#000" opacity="0.20" />
-                    <rect x="2" y="-4" width="5" height="10" rx="0.4" fill={fill} />
-                    <rect x="2" y="-4" width="5" height="1.7" fill="#fff" opacity="0.18" />
-                    <rect x="2" y="4" width="5" height="2" fill="#000" opacity="0.20" />
-                    <path d="M 2 -4 L 2 -5 L 3.2 -5 L 3.2 -4 M 4.4 -4 L 4.4 -5 L 5.6 -5 L 5.6 -4 M 6.8 -4 L 6.8 -5 L 7 -5" fill={fill} />
-                    <rect x="-5" y="1.3" width="1.7" height="3.2" rx="0.3" fill={ink} opacity="0.6" />
-                    <rect x="-2" y="1.3" width="1.7" height="3.2" rx="0.3" fill={ink} opacity="0.6" />
-                    <rect x="3.6" y="-2.5" width="2" height="2.4" rx="0.3" fill={ink} opacity="0.6" />
-                </g>
-            );
-        },
+        title: '城市', viewBox: '-8 -8 16 16',
+        render: color => <City color={color} scale={0.5} />,
     },
     robber: {
-        title: '强盗',
-        viewBox: '-8 -8 16 16',
-        render: () => (
-            <g>
-                <path
-                    d="M -5 6 L -3.5 -2 Q -3.5 -7 0 -7 Q 3.5 -7 3.5 -2 L 5 6 Z"
-                    fill="#2a2620" stroke="#000" strokeWidth="0.6" strokeLinejoin="round"
-                />
-                <ellipse cx="0" cy="-3" rx="1.6" ry="2" fill="#5a5a5a" />
-            </g>
-        ),
+        title: '强盗', viewBox: '-8 -8 16 16',
+        render: () => <Robber scale={0.44} />,
     },
     dice: {
         title: '骰子',
@@ -244,7 +122,7 @@ const GLYPHS = {
         title: '牌',
         viewBox: '-6 -8 12 16',
         ratio: 12 / 16,   // portrait (≈ the real 5:7 card), so it isn't squashed
-        render: (_c, val) => (
+        render: val => (
             <g>
                 <rect x="-5" y="-7" width="10" height="14" rx="1.6"
                       fill="#15302d" stroke="#D9AE52" strokeWidth="0.8" />
@@ -259,13 +137,13 @@ const GLYPHS = {
 // ─── Component ───────────────────────────────────────────────────────────
 
 export function InlineGlyph({ token, color, title, size = '1.1em' }) {
+    if (token === 'knight') return <KnightGlyph size={size} title={title} />;
     const glyph = GLYPHS[token];
     if (!glyph) return <span>{`{{${token}}}`}</span>;
-    const pieceColor = PIECE_COLORS[color] || null;
     const label = title || glyph.title;
     // Glyphs default to a square box; a few (e.g. the portrait number card) opt
     // into their own aspect ratio so they aren't squashed to a square.
-    const width = glyph.ratio ? `calc(${size} * ${glyph.ratio})` : size;
+    const width = glyph.ratio ? (typeof size === 'number' ? size * glyph.ratio : `calc(${size} * ${glyph.ratio})`) : size;
 
     return (
         <svg
@@ -284,7 +162,7 @@ export function InlineGlyph({ token, color, title, size = '1.1em' }) {
             {/* Native hover tooltip — names the icon on hover, everywhere
                 InlineGlyph is used (rules panel, chat, stats panel headers). */}
             <title>{label}</title>
-            {glyph.render(pieceColor, color)}
+            {glyph.render(color)}
         </svg>
     );
 }

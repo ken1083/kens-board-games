@@ -173,22 +173,6 @@ html:has(.gamehub-modal), body:has(.gamehub-modal) { overflow: hidden; }
     color: #6f827f !important;
 }
 
-/* rules cards */
-[data-chrome="petrol"] .rp-root .bg-white\/80,
-[data-chrome="petrol"] .rp-root .bg-\[\#f4ebd8\] {
-    background: rgba(255, 255, 255, 0.03) !important;
-    border-color: rgba(217, 174, 82, 0.16) !important;
-    color: #b9c6c3 !important;
-}
-
-[data-chrome="petrol"] .rp-root .text-\[\#5D4037\] {
-    color: #eef4f2 !important;
-}
-
-[data-chrome="petrol"] .rp-root .text-neutral-600 {
-    color: #9fb0ad !important;
-}
-
 [data-layout="board-first"] .gl-game-stage {
     display: grid;
     grid-template-areas: "intel" "board" "action";
