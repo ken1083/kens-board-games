@@ -26,6 +26,8 @@ const DevGallery = import.meta.env.DEV ? lazy(() => import('./pages/DevGallery.j
 const MarrakechActionDockMockup = import.meta.env.DEV
   ? lazy(() => import('@games/marrakech/frontend/ActionDockMockup.jsx'))
   : null;
+const RulesMockup = import.meta.env.DEV ? lazy(() => import('./pages/RulesMockup.jsx')) : null;
+const RulesFormatGuide = import.meta.env.DEV ? lazy(() => import('./pages/RulesFormatGuide.jsx')) : null;
 
 function App() {
   const isTabActive = useTabActive();
@@ -92,6 +94,20 @@ function App() {
                   </Suspense>
                 )}
               />
+            )}
+            {import.meta.env.DEV && RulesMockup && (
+              <Route path="/dev-ui/rules" element={(
+                <Suspense fallback={<div className="min-h-screen flex items-center justify-center">加载规则原型…</div>}>
+                  <RulesMockup />
+                </Suspense>
+              )} />
+            )}
+            {import.meta.env.DEV && RulesFormatGuide && (
+              <Route path="/dev-ui/rules/formats" element={(
+                <Suspense fallback={<div className="min-h-screen flex items-center justify-center">加载格式示例…</div>}>
+                  <RulesFormatGuide />
+                </Suspense>
+              )} />
             )}
           </Routes>
         </RoomProvider>
