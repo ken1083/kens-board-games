@@ -28,8 +28,8 @@ export function KeyBindingsNotes({ children }) {
     return <section className="game-keybindings-help" aria-label="快捷键何时暂停">
         <h3>快捷键何时暂停</h3>
         <ul className="game-keybindings-notes">
-            <li>正在输入或输入法组字、菜单或弹窗打开时，游戏区域快捷操作暂停；面板内的导航与按钮按键仍按面板规则工作。</li>
-            <li>Ctrl / Alt / Meta 组合不触发游戏区域快捷操作；长按不会重复触发游戏区域快捷操作。</li>
+            <li>正在输入或输入法组字、菜单或弹窗打开时，游戏区域快捷操作暂停。面板内的导航与按钮按键仍按面板规则工作。</li>
+            <li>Ctrl / Alt / Meta 组合不触发游戏区域快捷操作。长按不会重复触发游戏区域快捷操作。</li>
             {children}
         </ul>
     </section>;
