@@ -183,6 +183,9 @@ export default function Cell({
     return (
         <button
             type="button"
+            data-treasure-cell=""
+            data-r={r}
+            data-c={c}
             disabled={!interactive}
             onClick={interactive ? () => onClick(r, c) : undefined}
             aria-label={accessibleName}

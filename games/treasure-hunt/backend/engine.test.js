@@ -14,6 +14,31 @@ const mockPlayers3P = () => [
     { playerId: 'C', name: 'Charlie' },
 ];
 
+it('cancels only the sender setup preview and preserves confirmed configuration', () => {
+    const state = engine.initializeGame(mockPlayers2P());
+    engine.processAction(state, 'A', { payload: { r: 1, c: 1 } });
+    engine.processAction(state, 'A', { type: 'CONFIRM_SETUP_SELECTION', payload: {} });
+    engine.processAction(state, 'A', { payload: { r: 1, c: 5 } });
+    engine.processAction(state, 'B', { payload: { r: 9, c: 9 } });
+    const result = engine.processAction(state, 'A', { type: 'CANCEL_SETUP_SELECTION', payload: {} });
+    expect(result).toEqual({ success: true });
+    expect(state.setupTempSelection.A).toBeNull();
+    expect(state.setupTempSelection.B).toEqual({ r: 9, c: 9 });
+    expect(state.playerConfigCount.A).toBe(1);
+    expect(state.players[1].targetPos).toEqual({ r: 1, c: 1 });
+    expect(engine.processAction(state, 'A', { type: 'CONFIRM_SETUP_SELECTION', payload: {} })).toHaveProperty('error');
+});
+
+it('rejects spectator setup cancellation without changing player previews', () => {
+    const state = engine.initializeGame(mockPlayers2P());
+    engine.processAction(state, 'A', { payload: { r: 1, c: 1 } });
+    const before = JSON.stringify(state);
+    expect(engine.processAction(state, 'spectator', {
+        type: 'CANCEL_SETUP_SELECTION', payload: {},
+    })).toHaveProperty('error');
+    expect(JSON.stringify(state)).toBe(before);
+});
+
 it('returns a safe rejection without logging submitted player identifiers', () => {
     const state = engine.initializeGame(mockPlayers2P());
     const error = vi.spyOn(console, 'error').mockImplementation(() => {});

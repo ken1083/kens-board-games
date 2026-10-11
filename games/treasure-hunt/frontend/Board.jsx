@@ -6,6 +6,8 @@ import { getGameViewer } from '@shared/game-viewer.js';
 import { useIdentity } from '../../../platform/web/src/hooks/useIdentity';
 import { rules } from '../shared/rules';
 import { THEME } from './theme';
+import { handleTreasureHuntKeyDown } from './keyboard-controls';
+import { KeyBindingsContent } from './KeyBindingsContent';
 
 import { useGameState } from '../../../platform/web/src/hooks/useGameState';
 import { GameLayout } from '../../../platform/web/src/components/game/GameLayout';
@@ -44,6 +46,24 @@ export default function TreasureHuntBoard({ gameDef, initialRoomData, initialGam
     useEffect(() => {
         if (gameState?.winner) setWinnerLeaderboardOpen(true);
     }, [gameState?.winner]);
+
+    useEffect(() => {
+        if (typeof document === 'undefined' || !gameState || gameState.winner ||
+            getGameViewer(gameState, playerId).role !== 'participant') return;
+        const setup = gameState.phase === 'SETUP_POSITIONS';
+        if (setup ? (gameState.playerConfigCount?.[playerId] ?? 0) >= 2
+            : gameState.players[gameState.turnIndex]?.id !== playerId) return;
+        const handleKeyDown = event => handleTreasureHuntKeyDown(event, {
+            board: document.querySelector('[data-chrome="treasure-hunt"] .th-board'),
+            button: document.querySelector('[data-treasure-confirm]'),
+            cancel: () => {
+                if (setup) socket.emit(CLIENT_EVENTS.GAME_ACTION, { type: 'CANCEL_SETUP_SELECTION', payload: {} });
+                else setInGameSelection(null);
+            },
+        });
+        document.addEventListener('keydown', handleKeyDown);
+        return () => document.removeEventListener('keydown', handleKeyDown);
+    }, [gameState, playerId]);
 
     // 加载状态/错误状态
     if (!gameState) {
@@ -130,6 +150,7 @@ export default function TreasureHuntBoard({ gameDef, initialRoomData, initialGam
             chatContainerRef={chatContainerRef}
             onSendChat={sendChat}
             rules={rules}
+            keyBindings={<KeyBindingsContent />}
             themeThemeBg={THEME.bg}
             theme="treasure-hunt"
             

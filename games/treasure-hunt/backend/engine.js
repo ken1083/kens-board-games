@@ -353,11 +353,15 @@ class TreasureHunt {
     // 作用：玩家点击格子进行预选（仅更新setupTempSelection，不保存）
     // ═══════════════════════════════════════════════════════════════════════════════════
     handleSetupPhase(gameState, socketId, action) {
-        const { r, c } = action.payload;
-
         // 找出执行者在玩家列表中的索引
         const executorIdx = gameState.players.findIndex(p => p.id === socketId);
         if (executorIdx === -1) return { error: "你不在游戏中！" };
+
+        if (action.type === 'CANCEL_SETUP_SELECTION') {
+            gameState.setupTempSelection[socketId] = null;
+            return { success: true };
+        }
+        const { r, c } = action.payload;
 
         // 计算下一个玩家的索引(被配置者)
         const targetIdx = (executorIdx + 1) % gameState.players.length;
