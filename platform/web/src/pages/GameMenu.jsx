@@ -27,10 +27,12 @@ import { handleRuleEscape } from '../components/game/rulesSelection';
 import { RulesText } from '../components/game/RulesText';
 import forSaleRulebookUrl from '@games/for-sale/For-Sale_Rulebook_EN_IELLO_2020.pdf?url';
 import noThanksRulebookUrl from '@games/no-thanks/02455-GB-AmigoRule.pdf?url';
+import marrakechRulebookUrl from '@games/marrakech/GIGAMIC_MARRAKESH_RULES_EN.pdf?url';
 
 const rulebookUrls = {
     'for-sale': forSaleRulebookUrl,
     'no-thanks': noThanksRulebookUrl,
+    'marrakech': marrakechRulebookUrl,
 };
 
 export default function GameMenu() {

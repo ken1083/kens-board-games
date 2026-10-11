@@ -184,7 +184,7 @@ export function PlayerAction({ gameState, playerId, isMyTurn, currentPlayer, inG
         } else if (isMyTurn && gameState.phase === GAME_PHASES.PLACE_RUG) {
             instruction = [
                 '从 Assam 相邻格开始选择地毯。',
-                '已选择 1/2 格，再选一个相邻空格；也可立即清除。',
+                '已选择 1/2 格，再选一个相邻的可铺设格；也可立即清除。',
                 '已选择 2/2 格，确认铺设或重新选择。',
             ][selectedCount];
         }
@@ -238,6 +238,7 @@ export function PlayerAction({ gameState, playerId, isMyTurn, currentPlayer, inG
                         {directions.map(({ dir, label }) => (
                             <button
                                 key={label}
+                                data-marrakech-direction={dir}
                                 type="button"
                                 disabled={!isMyTurn}
                                 aria-pressed={tempAssamDir === dir}
@@ -257,6 +258,7 @@ export function PlayerAction({ gameState, playerId, isMyTurn, currentPlayer, inG
                         type="button"
                         disabled={!isMyTurn || tempAssamDir === null}
                         onClick={handleConfirmDirection}
+                        data-marrakech-confirm=""
                         className={`${BUTTON_CLASS} mt-2 w-full border-amber-700 bg-amber-600 text-white hover:bg-amber-700`}
                         data-action-row="confirm"
                     >
@@ -273,6 +275,7 @@ export function PlayerAction({ gameState, playerId, isMyTurn, currentPlayer, inG
                     disabled={!isMyTurn || isRolling}
                     aria-busy={isRolling}
                     onClick={handleRollClick}
+                    data-marrakech-confirm=""
                     className={`${BUTTON_CLASS} w-full border-amber-700 bg-amber-600 text-white hover:bg-amber-700`}
                 >
                     {isRolling ? '掷骰中…' : '掷骰子'}
@@ -287,6 +290,7 @@ export function PlayerAction({ gameState, playerId, isMyTurn, currentPlayer, inG
                     type="button"
                     disabled={!isMyTurn}
                     onClick={() => socket.emit(CLIENT_EVENTS.GAME_ACTION, { type: 'CONFIRM_PAYMENT' })}
+                    data-marrakech-confirm=""
                     className={`${BUTTON_CLASS} w-full border-red-700 bg-red-600 text-white hover:bg-red-700`}
                 >
                     {amount ? `支付 ${amount}` : '确认支付'}
@@ -309,6 +313,7 @@ export function PlayerAction({ gameState, playerId, isMyTurn, currentPlayer, inG
                         type="button"
                         disabled={!isMyTurn || selectedCount !== 2}
                         onClick={handleConfirmRug}
+                        data-marrakech-confirm=""
                         className={`${BUTTON_CLASS} border-amber-700 bg-amber-600 text-white hover:bg-amber-700`}
                     >
                         确认铺设
