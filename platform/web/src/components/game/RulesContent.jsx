@@ -17,6 +17,22 @@ function RuleList({ items, ordered = false }) {
     );
 }
 
+function RuleCallouts({ note, examples }) {
+    const content = typeof note === 'string' ? { body: note } : note;
+    return <>
+        {note && <aside className="rr-note">
+            <strong className="rr-callout-label">注意</strong>
+            {content.body && <p><RulesText text={content.body} /></p>}
+            {content.list && <RuleList items={content.list} ordered={content.ordered} />}
+        </aside>}
+        {examples?.map((example, index) => (
+            <aside className="rr-example" key={index}>
+                <strong className="rr-callout-label">示例</strong><p><RulesText text={example} /></p>
+            </aside>
+        ))}
+    </>;
+}
+
 export function RulesContent({ rules, showBrief = true, directoryOpen, onDirectoryToggle, selectedChapter, onChapterSelect }) {
     const readerId = useId();
     const contentRef = useRef(null);
@@ -74,7 +90,6 @@ export function RulesContent({ rules, showBrief = true, directoryOpen, onDirecto
             )}
             <div className="rr-chapters">
                 {rules.sections?.map((section, index) => {
-                    const note = typeof section.note === 'string' ? { body: section.note } : section.note;
                     return (
                     <section key={index} id={`${readerId}-chapter-${index}`} data-rule-section=""
                         data-selected={selectedChapter === index || (onChapterSelect ? false : undefined)} tabIndex={-1}
@@ -91,15 +106,8 @@ export function RulesContent({ rules, showBrief = true, directoryOpen, onDirecto
                         </header>
                         {section.body && <p><RulesText text={section.body} /></p>}
                         {section.list && <RuleList items={section.list} ordered={section.ordered} />}
-                        {section.note && <aside className="rr-note">
-                            <strong className="rr-callout-label">注意</strong>
-                            {note.body && <p><RulesText text={note.body} /></p>}
-                            {note.list && <RuleList items={note.list} ordered={note.ordered} />}
-                        </aside>}
-                        {section.examples?.map((example, exampleIndex) => (
-                            <aside className="rr-example" key={exampleIndex}>
-                                <strong className="rr-callout-label">示例</strong><p><RulesText text={example} /></p>
-                            </aside>
+                        {(section.callouts ?? [section]).map((callout, calloutIndex) => (
+                            <RuleCallouts key={calloutIndex} {...callout} />
                         ))}
                     </section>
                     );

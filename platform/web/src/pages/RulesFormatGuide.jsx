@@ -26,6 +26,12 @@ const examples = [
     ['示例 · examples', { sections: [{ title: '胜利点示例', examples: ['2 个村庄和 1 个城市合计 4 VP：2 × 1 + 1 × 2 = **4 VP**。'] }] }],
     ['原文 PDF · rulebook', { rulebook: { href: rulebookUrl, label: 'For Sale · IELLO 2020 英文规则书' } }],
     ['来源 · source', { source: '展示用来源文本：Catan，由 Klaus Teuber 设计。' }],
+    ['交错注意与示例 · callouts', { sections: [{ title: '支付税金', callouts: [
+        { note: '只有不足额支付才破产。' },
+        { examples: ['应付 5，正好有 5 时仍继续游戏。'] },
+        { note: { list: ['两种颜色分别计算区域。'] } },
+        { examples: ['新蓝毯不连接其他蓝毯，算 2 格。'] },
+    ] }] }],
 ];
 
 export default function RulesFormatGuide() {

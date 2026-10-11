@@ -6,7 +6,9 @@ export function searchRuleSections(sections, query) {
     const term = query.trim().toLocaleLowerCase();
     if (!term) return sections;
     return sections.filter(section => [section.label, section.title, section.body,
-        ...(typeof section.note === 'string' ? [section.note] : [section.note?.body, ...listText(section.note?.list)]),
-        ...(section.examples || []), ...listText(section.list)]
+        ...(section.callouts ?? [section]).flatMap(({ note, examples }) => [
+            ...(typeof note === 'string' ? [note] : [note?.body, ...listText(note?.list)]),
+            ...(examples || []),
+        ]), ...listText(section.list)]
         .join(' ').replaceAll('**', '').toLocaleLowerCase().includes(term));
 }

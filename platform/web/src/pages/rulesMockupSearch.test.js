@@ -21,3 +21,18 @@ it('searches structured note body and nested lists without indexing object metad
     expect(searchRuleSections(sections, '立即')).toEqual([sections[1]]);
     expect(searchRuleSections(sections, 'object')).toEqual([]);
 });
+
+it('searches every ordered callout and matches the rendered content', () => {
+    const sections = [{
+        title: '税金', note: '被替代的旧说明',
+        callouts: [
+            { note: '不足额支付' },
+            { examples: ['恰好付清'] },
+            { note: { list: [{ text: '同色', list: ['蓝色区域'] }] } },
+            { examples: ['红蓝分别计算'] },
+        ],
+    }];
+    for (const query of ['不足额', '恰好', '蓝色', '红蓝']) expect(searchRuleSections(sections, query)).toEqual(sections);
+    expect(searchRuleSections(sections, '旧说明')).toEqual([]);
+    expect(searchRuleSections(sections, 'callouts')).toEqual([]);
+});

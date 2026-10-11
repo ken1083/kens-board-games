@@ -71,6 +71,8 @@ import { rules as myGameRules } from '../games/my-game/shared/rules.js';
 
 GameMenu 与局内 RulesPanel 共用 `RulesContent`，数据仍来自注册的 `shared/rules.js`。`sections` 保留 `emoji`、`label`、`title`、`body`、`list`；列表项可以是字符串或 `{ text, list, ordered }`。列表默认无序，只有流程、排名等有先后关系的章节／嵌套项设置 `ordered: true`。可选 `note` 接受注意事项字符串或 `{ body, list, ordered }`，对象的正文与列表均可省略其中一项；列表复用相同的嵌套格式，`ordered` 只控制该注意事项的列表，不继承章节设置。`examples` 仍是示例字符串数组。
 
+同一章节需要交错多组注意／示例时，使用 `callouts: [{ note: '说明一' }, { examples: ['例子一'] }, { note: '说明二' }, { examples: ['例子二'] }]`，按数组顺序渲染在正文／列表之后。每项沿用相同的 `note`／`examples` 格式；一项同时含两者时先注意后示例。有 `callouts` 时替代章节顶层 `note`／`examples`，不要混用；没有它的旧数据无需迁移。不能在同一对象中重复同名字段，JavaScript 会只保留最后一个值。
+
 规则正文支持 `**重点**` 和已有 `{{glyph}}`，两者可以组合，例如 `**1 {{wood}} + 1 {{brick}}**`。这是规则专用标记，不是 Markdown／HTML 渲染器；聊天的解析方式不变。只强调成本、胜负条件和容易误解的限制，避免整段加粗。`rulebook: { href, label }` 保留原文 PDF 入口，`source` 保留来源。说明必须符合当前引擎；待决定的玩法另外记录，不能借文案升级改变规则。
 
 ## 3. 引擎契约
