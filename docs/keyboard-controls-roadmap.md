@@ -17,11 +17,11 @@ repeat/handled events, an open room panel and other visible dialogs/popovers
 block the shortcut. Escape closes through the existing dialog behavior and
 restores a usable trigger; body/documentElement fall back to the visible More
 button. The Members entry exposes `aria-keyshortcuts="O"` and a tooltip;
-Battle Line, Catan and For Sale include O in their guides.
+Battle Line, Catan, For Sale, Treasure Hunt and Marrakech include O in their guides.
 
 `P` was not available: For Sale already maps it to Pass in Buying. That binding
 and handler are preserved. The shared navigation listener does not reserve P.
-All three guides reuse `KeyBindingsNotes` for a “快捷键何时暂停” section: shared
+All five guides reuse `KeyBindingsNotes` for a “快捷键何时暂停” section: shared
 input/IME/overlay/modifier/repeat explanations followed by game-specific limits.
 Native panel controls retain their own behavior. Bullet lists use justify and
 a left-aligned last line, with one separator above the section. Catan keeps its
@@ -70,6 +70,38 @@ For example, pressing Enter when you cannot afford a raise does nothing;
 `P` still passes explicitly. A shared framework is not required for these
 approved, isolated game implementations.
 
+## Shipped scope: Treasure Hunt grid controls
+
+Treasure Hunt uses native focusable cells. Tab enters/leaves the grid; arrows
+move focus along the grid axis, skipping disabled cells without selecting or
+wrapping. Enter/Space selects a focused cell. Enter on the selected cell or
+page background clicks the enabled confirmation button. Escape cancels only
+an unconfirmed selection. For example, focus A, press Enter to preview, then
+Enter again to confirm. Confirmed setup points cannot be undone.
+
+Setup cancellation sends `CANCEL_SETUP_SELECTION` through the existing
+`GAME_ACTION`; the engine clears only the sender's temporary preview. Play
+previews remain local. The handler pauses for inputs, IME, modifiers, repeated
+events and visible dialogs/popovers, and is absent for spectators, finished
+games and waiting participants. The existing O shortcut remains available.
+The guide uses shared `KeyBindingsList` / `KeyBindingsNotes` in RoomPanel.
+
+## Shipped scope: Marrakech phase controls
+
+Tab enters native direction buttons and selectable rug cells. Arrows move focus
+within direction options or along a grid axis, skipping disabled cells without
+wrapping or selecting. Enter/Space selects a direction or toggles a rug cell.
+Enter on a selected direction, a complete rug selection, the page background or
+the current action button confirms, rolls or pays through the existing button.
+For example, Space selects two rug halves, then Enter confirms placement.
+Escape clears only local unsubmitted direction/rug selections.
+
+The handler pauses during dice animation and visible overlays, and for inputs,
+IME, modifiers and repeats. It is absent while waiting, bankrupt, spectating or
+finished. O and native panel navigation remain available. The guide is supplied
+through the existing GameLayout / RoomPanel slot; there is no new socket action
+or cross-game keyboard framework.
+
 ## Required discovery before further implementation
 
 Audit frontend focus/selection, shared action contracts, engine phase/turn rules,
@@ -81,7 +113,7 @@ The list below is an audit agenda, not a completed per-game specification.
 | Battle Line | Hand/flag selection, claiming, deck choice, Scout returns, source/destination tactics |
 | For Sale | Bids, passing, sale-card selection and submission |
 | Marrakech | Direction, movement/dice, rug placement and orientation, payments |
-| Treasure Hunt | Phase decisions, continue/return choices, resolution timing |
+| Treasure Hunt | Setup treasure/start selection, obstacle and movement focus/confirmation; current controls documented above |
 | No Thanks | Take/pass actions, chip constraints, irreversible choices |
 | High Society | Bid editing, passing, different auction types and resolution |
 | Catan | Map focus, building, dice, robber, trades, discards, multi-step choices |

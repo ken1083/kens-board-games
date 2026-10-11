@@ -37,7 +37,7 @@ try {
                 const nav = button.closest('.gl-bar');
                 return !nav.textContent.includes('// Room') && !nav.textContent.includes('TACTICS');
             }), 'room and mode are absent from nav identity');
-            const labels = ['成员', '房间设置', ...(['catan', 'for-sale', 'battle_line'].includes(game) ? ['快捷键'] : [])];
+            const labels = ['成员', '房间设置', ...(['catan', 'for-sale', 'battle_line', 'treasure_hunt', 'marrakech'].includes(game) ? ['快捷键'] : [])];
             const tabLabels = labels.map(label => label === '房间设置' ? '设置' : label);
             let playerCount;
             for (const label of labels) {
@@ -309,5 +309,5 @@ try {
     await page.screenshot({ path: join(tmpdir(), 'room-panel-no-thanks-settings-dark-390.png') });
     await page.keyboard.press('Escape');
     assert.deepEqual(errors,[]);
-    console.log('All-game phone/landscape/desktop More; both Battle Line modes; Catan Hub; resize; three help layouts passed.');
+    console.log('All-game phone/landscape/desktop More; both Battle Line modes; Catan Hub; resize; supplied help layouts passed.');
 } finally { await browser.close(); }

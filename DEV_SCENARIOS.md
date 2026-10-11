@@ -840,6 +840,25 @@ ranking trigger inside the finished dock. Use 320×568, 568×320 and 1440×900;
 compare seat 0 to ensure participant controls remain available. The server
 projection strips every player's `rugInventory`; public counts remain visible.
 
+Treasure Hunt rules/keyboard checks use
+`node games/treasure-hunt/frontend/copy-keyboard.browser-check.mjs`, with optional
+`TREASURE_HUNT_DEV_URL` (default `http://127.0.0.1:5191`). The existing `opening`,
+`partial-setup`, `playing`, `moving` and `game-over` View scenarios cover 300×650,
+568×320 and 1440×900 in participant/spectator views. It checks RoomPanel settings,
+the eight-row keyboard guide, Rules chapters/notes/examples and GameMenu rules.
+Both submitted preparation examples must appear as separate boxes in the
+in-game reader and the visible GameMenu reader at all three viewport sizes;
+the mobile GameMenu first switches from Join/Create to its Rules tab.
+Keyboard interaction checks distinguish focus, preview, confirmation and Escape,
+including O/dialog guards. Captured client payloads are applied to the real
+engine initialized/replayed from the same fixture, then its filtered state is
+injected through the existing dev channel. This verifies engine acceptance and
+UI updates. A separate injected public terminal view checks the leaderboard's
+15-step path around a wall against the engine and places the 8-step player
+ahead; this isolates display calculation rather than replaying an endgame.
+Frozen View scenes do not verify real Socket delivery. Screenshots
+are saved in the OS temp directory. Physical devices remain separate acceptance.
+
 Treasure Hunt spectator checks use `opening`, `playing`, `moving` and
 `game-over` with `mode=view&seat=spectator`. The new play/results scenarios
 complete setup and turns through real engine actions. Verify the centered
@@ -922,6 +941,29 @@ gameplay shortcuts. See [the player/developer guide](games/for-sale/README.md#ke
 2026-10-09 focus follow-up: holding the pointer on card B while A was selected reproduced two outlines: A from `data-selected`, B from native focus before the click. Controlled cards now render explicit false selection and their outlines follow only true selection; theme focus styles cannot redraw a cancelled card. Escape keeps the original focused card and clears selection, with no outline on the card or directory. The browser check now asserts the pointer-down frame, completed switch, retained focus and unchanged reader/page scroll. Desktop Battle Line also exposed browser scroll anchoring during the Hub width animation; `.rp-root` disables anchoring and the check waits for the finite width transition before verifying restoration. All 58 formal cases were verified across the first 32 and remaining 26 cases, followed by four mockup/two guide cases. The harness now waits for lazy GameMenu markup before deciding whether to click its mobile Rules tab. All 1,690 tests in 117 files, zero-warning lint and production build passed; the existing bundle advisory and physical-device/production-session gaps remain.
 
 2026-10-09 Catan copy follow-up: the 14 cards now lead with victory and turn flow, separate trade acceptance from confirmation, explain when trading resumes after a 7, and group current maps and timers under room settings. The Catan `mid-game` menu/game passed at four viewports, together with two No Thanks dark-theme regression cases (10 formal cases), four mockup cases and two format-guide cases. The mockup check selects Longest Road and Largest Army independently using their distinct titles. All 1,690 tests in 117 files, zero-warning frontend lint and the production build passed. This verification covers the rendered copy and existing reader interactions; no engine or Socket.IO behavior changed, and physical-device/production verification remains outstanding.
+
+## Marrakech copy and keyboard checks (2026-10-11)
+
+Run `node games/marrakech/frontend/copy-keyboard.browser-check.mjs` against the
+existing dev server (default 5191; override with `MARRAKECH_DEV_URL`). It uses
+`opening`, `ready-to-roll`, `payment-phase`, `mid-game-bankrupt` and `game-over`
+at 300×650, 568×320 and 1440×900, as a participant and spectator. Check the five
+rule chapters, notes/examples, settings' 2–4-player description, eight keyboard
+rows and the local PDF in both GameMenu and the in-game reader.
+
+The script separates focus from selection, confirms directions and complete
+rugs, rolls/pays, cancels local previews, preserves selection after a panel
+closes, and blocks modified Enter, animation and other-player actions. Captured
+frontend payloads are accepted by the real engine using a deterministic roll.
+Frozen previews do not verify actual multiplayer Socket delivery or physical
+mobile keyboards.
+
+Shared callout follow-up: the payment chapter uses `callouts` for two notes and
+two examples, in note/example/note/example order. Its maintained check asserts
+all four blocks in both readers and confirms the unimplemented variant notice
+is absent from the player rules. `/dev-ui/rules/formats` now demonstrates 14
+formats, including repeated/interleaved notes and examples; the existing format
+and shared seven-game reader checks cover old-data compatibility.
 
 ## Existing scenarios (inventory reviewed 2026-09-24)
 
