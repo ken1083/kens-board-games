@@ -2,8 +2,6 @@
  * Marrakech (地毯商人) 常量定义
  */
 
-import { PLAYER_COLORS } from '../../../shared/constants.js';
-
 // 棋盘大小7x7
 const BOARD_SIZE = 7;
 
@@ -76,7 +74,8 @@ const GAME_PHASES = {
     GAME_OVER: 'GAME_OVER'              // 游戏结束
 };
 
-const MARRAKECH_COLORS = PLAYER_COLORS;
+// These IDs match the four illustrated rug assets; shared avatar palettes must not change them.
+const MARRAKECH_COLORS = ['#ff3b30', '#007aff', '#8d30ff', '#34c759'];
 
 export {
     BOARD_SIZE,

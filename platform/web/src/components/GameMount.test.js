@@ -1,8 +1,9 @@
 import { beforeEach, expect, test, vi } from 'vitest';
 import { renderToStaticMarkup } from 'react-dom/server';
-import { createElement } from 'react';
+import { createElement, useContext } from 'react';
 import GameMount from './GameMount.jsx';
 import { GameTopNav } from './game/GameTopNav.jsx';
+import { GameNavigationContext } from '../core/contexts/GameNavigationContext';
 
 vi.mock('./game/OfflinePlayersBanner', () => ({ default: () => null }));
 vi.mock('@core/contexts/DialogContext', () => ({ useDialog: () => ({ confirm: vi.fn() }) }));
@@ -18,14 +19,18 @@ const gameDef = {
 function GameComponent({ gameDef }) {
     return createElement(GameTopNav, { gameDef });
 }
+function ModeProbe() {
+    const { mode } = useContext(GameNavigationContext);
+    return createElement('output', null, mode);
+}
 
 test.each([
     [{ initialGameState: { mode: 'TACTICS' }, initialRoomData: { settings: { mode: 'CLASSIC' } } }, 'TACTICS'],
     [{ initialRoomData: { settings: { mode: 'TACTICS' } } }, 'TACTICS'],
     [{}, 'CLASSIC'],
-])('platform mount supplies current mode without game-specific nav wiring: %j', (props, expected) => {
-    const html = renderToStaticMarkup(createElement(GameMount, { GameComponent, gameDef, ...props }));
-    expect(html).toMatch(new RegExp(`>模式</span><span[^>]*>${expected}</span>`));
+])('platform mount supplies current mode for shared room settings: %j', (props, expected) => {
+    const html = renderToStaticMarkup(createElement(GameMount, { GameComponent: ModeProbe, gameDef, ...props }));
+    expect(html).toBe(`<output>${expected}</output>`);
 });
 
 test('platform mount supplies room copying even without a room URL parameter or game wiring', () => {

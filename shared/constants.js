@@ -4,7 +4,7 @@
  */
 
 // 玩家颜色 (全局配置)
-const PLAYER_COLORS = ['#ff3b30', '#007aff', '#8d30ff', '#34c759', '#5856d6', '#5ac8fa'];
+const PLAYER_COLORS = ['#ff3b30', '#007aff', '#8d30ff', '#34c759', '#ff9500', '#a66a3f', '#00a896', '#ff2d8d', '#5ac8fa'];
 // Unicode code points, shared by the composer and server (a basic emoji counts once).
 const CHAT_MAX_CHARACTERS = 100;
 const CHAT_HISTORY_LIMIT = 500;

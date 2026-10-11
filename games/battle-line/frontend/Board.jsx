@@ -12,6 +12,7 @@ import { Battlefield } from './components/Battlefield';
 import { Card } from './components/Card';
 import { HandScroll } from './components/HandScroll';
 import { mainActionEnter } from './mainActionEnter';
+import { KeyBindingsContent } from './KeyBindingsContent';
 import './battle-line.css';
 import cardBack from './assets/CardBack.svg';
 import tacticsCardBack from './assets/TacticsCardBack.svg';
@@ -681,32 +682,33 @@ export default function BattleLineBoard({ gameDef, initialRoomData, initialGameS
                 chatContainerRef={chatContainerRef}
                 onSendChat={sendChat}
                 rules={gameDef.rules}
+                keyBindings={<KeyBindingsContent />}
                 themeThemeBg="bg-[#a67c52] text-[#2d241e]"
                 theme="battle-line"
                 boardFirst
                 actionDockSide={dockSide}
                 topNavActions={
                     <>
-                    <button
-                        type="button"
-                        className="bl-overview-toggle min-h-11 min-w-11 p-2 items-center justify-center text-neutral-600 bg-neutral-100 hover:bg-neutral-200 rounded-xl"
-                        aria-label={showOverview ? '隐藏战场总览' : '显示战场总览'}
-                        title={showOverview ? '隐藏战场总览' : '显示战场总览'}
-                        aria-expanded={showOverview}
-                        aria-controls="bl-flag-overview"
-                        onClick={() => setShowOverview(show => !show)}
-                    >
-                        <Search size={18} aria-hidden="true" />
-                    </button>
-                    <button
-                        type="button"
-                        className="bl-dock-side-toggle min-h-11 min-w-11 p-2 items-center justify-center text-neutral-600 bg-neutral-100 hover:bg-neutral-200 rounded-xl"
-                        aria-label={dockSide === 'right' ? '将操作栏移到左侧' : '将操作栏移到右侧'}
-                        title={dockSide === 'right' ? '将操作栏移到左侧' : '将操作栏移到右侧'}
-                        onClick={() => setDockSide(side => side === 'right' ? 'left' : 'right')}
-                    >
-                        <ArrowLeftRight size={18} aria-hidden="true" />
-                    </button>
+                        <button
+                            type="button"
+                            className="bl-overview-toggle min-h-11 min-w-11 p-2 items-center justify-center text-neutral-600 bg-neutral-100 hover:bg-neutral-200 rounded-xl"
+                            aria-label={showOverview ? '隐藏战场总览' : '显示战场总览'}
+                            title={showOverview ? '隐藏战场总览' : '显示战场总览'}
+                            aria-expanded={showOverview}
+                            aria-controls="bl-flag-overview"
+                            onClick={() => setShowOverview(show => !show)}
+                        >
+                            <Search size={18} aria-hidden="true" />
+                        </button>
+                        <button
+                            type="button"
+                            className="bl-dock-side-toggle min-h-11 min-w-11 p-2 items-center justify-center text-neutral-600 bg-neutral-100 hover:bg-neutral-200 rounded-xl"
+                            aria-label={dockSide === 'right' ? '将操作栏移到左侧' : '将操作栏移到右侧'}
+                            title={dockSide === 'right' ? '将操作栏移到左侧' : '将操作栏移到右侧'}
+                            onClick={() => setDockSide(side => side === 'right' ? 'left' : 'right')}
+                        >
+                            <ArrowLeftRight size={18} aria-hidden="true" />
+                        </button>
                     </>
                 }
                 hideIntel={true}
@@ -734,8 +736,8 @@ export default function BattleLineBoard({ gameDef, initialRoomData, initialGameS
 
                         {/* Main Battlefield Area */}
                         <div className="w-full relative">
-                        <Battlefield
-                            showOverview={showOverview}
+                            <Battlefield
+                                showOverview={showOverview}
                                 isTacticsMode={isTacticsMode}
                                 gameState={gameState}
                                 playerId={boardPlayerId}

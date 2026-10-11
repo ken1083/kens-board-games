@@ -12,7 +12,8 @@ vi.mock('@hooks/useGameState', () => ({ useGameState: () => ({ gameState: harnes
 vi.mock('@services/socket', () => ({ socket: { emit: vi.fn() } }));
 vi.mock('lucide-react', () => import('../../../platform/web/node_modules/lucide-react/dist/cjs/lucide-react.js'));
 vi.mock('@/components/game/GameLayout', () => ({
-    GameLayout: ({ boardSlot, actionSlot }) => React.createElement('main', null, boardSlot,
+    GameLayout: ({ boardSlot, actionSlot, keyBindings }) => React.createElement('main', null,
+        React.createElement('aside', { 'data-test-keys': true }, keyBindings), boardSlot,
         React.createElement('section', { 'data-test-action': true }, actionSlot)),
 }));
 
@@ -31,6 +32,7 @@ function renderScenario(id) {
 test.each(['dense-battlefield', 'scout-nine-cards', 'scout-eight-cards', 'endgame-winner'])('spectator %s keeps a themed status dock without hand or game controls', id => {
     const html = renderScenario(id);
     expect(html.includes('bl-spectator-dock')).toBe(true);
+    expect(html).toContain('确认当前操作');
     const dock = html.slice(html.indexOf('<section data-test-action'));
     expect(dock).toContain('You are spectating');
     expect(dock).not.toContain('<button');
@@ -45,5 +47,6 @@ test('participant keeps the hand tray and main action', () => {
     harness.viewerId = 'A';
     const html = renderScenario('dense-battlefield');
     expect(html).toContain('hand-slot-inner');
+    expect(html).toContain('确认当前操作');
     expect(html).not.toContain('You are spectating');
 });

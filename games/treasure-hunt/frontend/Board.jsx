@@ -139,7 +139,6 @@ export default function TreasureHuntBoard({ gameDef, initialRoomData, initialGam
                     gameState={gameState} 
                     playerId={playerId} 
                     isSetupPhase={isSetupPhase} 
-                    initialRoomData={initialRoomData} 
                 />
             }
             compactIntelSlot={
@@ -147,7 +146,6 @@ export default function TreasureHuntBoard({ gameDef, initialRoomData, initialGam
                     gameState={gameState}
                     playerId={playerId}
                     isSetupPhase={isSetupPhase}
-                    initialRoomData={initialRoomData}
                     compact
                 />
             }

@@ -10,6 +10,7 @@ const harness = vi.hoisted(() => ({
     useStateCall: 0,
     gameState: {
         bank: { WOOD: 19, BRICK: 19, SHEEP: 19, WHEAT: 19, ORE: 19 },
+        settings: {},
         cities: [],
         currentPlayerIndex: 0,
         devDeckRemaining: 20,
@@ -38,7 +39,7 @@ vi.mock('react', () => ({
     /** Model stale open action panels without changing production components. */
     useState: initial => {
         const call = harness.useStateCall++;
-        if (harness.openActionPanels && [5, 14, 15, 16].includes(call)) return [true, vi.fn()];
+        if (harness.openActionPanels && [5, 13, 14, 15].includes(call)) return [true, vi.fn()];
         if (harness.openActionPanels && call === 6) return [{ cardType: 'YEAR_OF_PLENTY' }, vi.fn()];
         const value = call === 2 && harness.mobileIntelOpen
             ? true
@@ -243,8 +244,6 @@ test('Catan opts its custom shell into board-first shared chrome', () => {
     const hub = findAll(tree, node => node.type === GameHub)[0];
     const hubSlot = findAll(tree, node => node.props?.className?.includes('catan-hub-slot'))[0];
     const intelAction = findAll(topNav.props.actionsBeforeHub, node => node.props?.['aria-label'] === 'Open player and bank information')[0];
-    const settingsAction = findAll(topNav.props.actionsBeforeHub, node => node.props?.['aria-label'] === '对局设置')[0];
-    const settingsPanel = findAll(tree, node => node.props?.id === 'catan-settings-panel')[0];
 
     expect(tree.props).toMatchObject({ 'data-chrome': 'catan' });
     expect(tree.props.style).toMatchObject({ minHeight: '100dvh', display: 'flex' });
@@ -254,11 +253,9 @@ test('Catan opts its custom shell into board-first shared chrome', () => {
     expect(intelAction).toBeDefined();
     expect(intelAction.props['aria-label']).toBe('Open player and bank information');
     expect(typeof intelAction.props.onClick).toBe('function');
-    expect(settingsAction.props.popoverTarget).toBe(settingsPanel.props.id);
-    expect(settingsPanel.props.popover).toBe('auto');
-    const desktopSettings = findAll(topNav.props.desktopActions, node => node.props?.['aria-label'] === '对局设置')[0];
-    expect(desktopSettings.props.popoverTarget).toBe(settingsPanel.props.id);
-    expect(findAll(tree, node => node.props?.id === 'catan-settings-panel')).toHaveLength(1);
+    expect(topNav.props.roomSettings.type.name).toBe('RoomSettingsContent');
+    expect(topNav.props.keyBindings.type.name).toBe('KeyBindingsContent');
+    expect(findAll(tree, node => node.props?.id === 'catan-settings-panel')).toHaveLength(0);
     expect(topNav.props.showBoardFirstIntel).toBeUndefined();
     expect(topNav.props.onToggleIntel).toBeUndefined();
     expect(typeof topNav.props.onOpenHub).toBe('function');
@@ -358,10 +355,10 @@ test('turn banner shows player and phase without redundant color text', () => {
     expect(textContent(robber)).toContain('拖动强盗到新的位置');
 });
 
-test('player role indicators distinguish viewer and host from current turn', () => {
+test('player intel labels only the viewer; host identity stays in RoomPanel', () => {
     for (const [you, isHost, expected] of [
-        [true, false, 'YOU'], [false, true, 'HOST'],
-        [true, true, 'YOU · HOST'], [false, false, ''],
+        [true, false, 'YOU'], [false, true, ''],
+        [true, true, 'YOU'], [false, false, ''],
     ]) {
         const card = PlayerIntelCard({
             gameState: harness.gameState, player: harness.gameState.players[0],
@@ -372,19 +369,19 @@ test('player role indicators distinguish viewer and host from current turn', () 
         const meta = findAll(card, node => node.props?.className === 'catan-player-meta')[0];
         expect(findAll(meta, node => node.props?.className === 'catan-player-role')).toEqual(expected ? [role] : []);
         expect(textContent(card).match(/YOU/g) || []).toHaveLength(you ? 1 : 0);
-        expect(textContent(card).match(/HOST/g) || []).toHaveLength(isHost ? 1 : 0);
+        expect(textContent(card).match(/HOST/g) || []).toHaveLength(0);
         const name = findAll(card, node => node.props?.className === 'catan-player-name')[0];
         expect(name.props.title).toBe(harness.gameState.players[0].name);
         expect(name.props.tabIndex).toBe(0);
     }
 });
 
-test('each viewer sees their own YOU role without changing the host role', () => {
+test('each viewer sees their own YOU role without exposing a game-page host badge', () => {
     const players = ['p0', 'p1', 'p2'].map(id => ({ ...harness.gameState.players[0], id }));
     for (const [viewer, expected] of [
-        ['p0', ['YOU', 'HOST', '']],
-        ['p1', ['', 'YOU · HOST', '']],
-        [null, ['', 'HOST', '']],
+        ['p0', ['YOU', '', '']],
+        ['p1', ['', 'YOU', '']],
+        [null, ['', '', '']],
     ]) {
         const rail = ActualIntelRail({ gameState: { ...harness.gameState, players }, currentPlayerId: viewer, hostId: 'p1' });
         const roles = findAll(rail, node => node.type === PlayerIntelCard).map(node => {

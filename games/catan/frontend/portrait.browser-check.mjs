@@ -36,8 +36,9 @@ try {
             const r = el.getBoundingClientRect(); return r.top >= 0 && r.bottom <= innerHeight;
         }), 'turn button is reachable by page scrolling');
         await page.evaluate(() => window.scrollTo(0, 0));
-        await page.getByRole('button', { name: '对局设置', exact: true }).click();
-        assert.equal(await page.locator('#catan-settings-panel').isVisible(), true);
+        await page.getByRole('button', { name: '更多操作', exact: true }).filter({ visible: true }).click();
+        await page.getByRole('button', { name: '房间设置', exact: true }).click();
+        assert.equal(await page.locator('.game-members-dialog').isVisible(), true);
         await page.keyboard.press('Escape');
         await page.screenshot({ path: join(tmpdir(), `catan-portrait-${width}x${height}.png`), fullPage: true });
     }
@@ -100,8 +101,9 @@ try {
         })), 'enlarged player counters remain inside their columns');
         console.log(JSON.stringify({ width, height, largePortraitSizes: sizes }));
         previousLargeSize = sizes;
-        await page.getByRole('button', { name: '对局设置', exact: true }).click();
-        assert.equal(await page.locator('#catan-settings-panel').isVisible(), true);
+        await page.getByRole('button', { name: '更多操作', exact: true }).filter({ visible: true }).click();
+        await page.locator('#game-more-menu').getByRole('button', { name: '房间设置', exact: true }).click();
+        assert.equal(await page.locator('.game-members-dialog').isVisible(), true);
         await page.keyboard.press('Escape');
         await page.getByRole('button', { name: '打开聊天和规则', exact: true }).click();
         await page.getByRole('dialog', { name: '聊天和规则', exact: true }).waitFor();
@@ -193,10 +195,11 @@ try {
         const faces = await hand.evaluateAll(nodes => nodes.map(el => ({ visible: el.checkVisibility(), x: el.getBoundingClientRect().x, y: el.getBoundingClientRect().y, right: el.getBoundingClientRect().right })));
         assert.equal(faces.length, 10);
         assert.ok(faces.every(face => face.visible && Math.abs(face.y - faces[0].y) < 1 && face.x >= 0 && face.right <= width), 'all ten hand cards are visible on one row');
-        await page.getByRole('button', { name: '对局设置', exact: true }).click();
-        assert.equal(await page.locator('#catan-settings-panel').isVisible(), true);
+        await page.getByRole('button', { name: '更多操作', exact: true }).filter({ visible: true }).click();
+        await page.locator('#game-more-menu').getByRole('button', { name: '房间设置', exact: true }).click();
+        assert.equal(await page.locator('.game-members-dialog').isVisible(), true);
         await page.keyboard.press('Escape');
-        assert.equal(await page.locator('#catan-settings-panel').isVisible(), false);
+        assert.equal(await page.locator('.game-members-dialog').isVisible(), false);
         await page.getByRole('button', { name: '打开聊天和规则' }).click();
         const dialog = page.getByRole('dialog');
         await dialog.waitFor();

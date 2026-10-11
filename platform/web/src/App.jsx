@@ -28,6 +28,12 @@ const MarrakechActionDockMockup = import.meta.env.DEV
   : null;
 const RulesMockup = import.meta.env.DEV ? lazy(() => import('./pages/RulesMockup.jsx')) : null;
 const RulesFormatGuide = import.meta.env.DEV ? lazy(() => import('./pages/RulesFormatGuide.jsx')) : null;
+const NoThanksLayoutMockup = import.meta.env.DEV
+  ? lazy(() => import('@games/no-thanks/frontend/LayoutMockup.jsx'))
+  : null;
+const RoomPanelMockup = import.meta.env.DEV
+  ? lazy(() => import('./pages/RoomPanelMockup.jsx'))
+  : null;
 
 function App() {
   const isTabActive = useTabActive();
@@ -38,6 +44,11 @@ function App() {
         <RoomProvider>
           {!isTabActive && <InactiveTabOverlay />}
           <Routes>
+            {import.meta.env.DEV && RoomPanelMockup && (
+              <Route path="/dev-ui/shared/room-panel" element={(
+                <Suspense fallback={<div>Loading…</div>}><RoomPanelMockup /></Suspense>
+              )} />
+            )}
             {/* 视图1: HOME_LOBBY - 游戏列表页面 */}
             <Route path="/" element={<Lobby />} />
 
@@ -106,6 +117,13 @@ function App() {
               <Route path="/dev-ui/rules/formats" element={(
                 <Suspense fallback={<div className="min-h-screen flex items-center justify-center">加载格式示例…</div>}>
                   <RulesFormatGuide />
+                </Suspense>
+              )} />
+            )}
+            {import.meta.env.DEV && NoThanksLayoutMockup && (
+              <Route path="/dev-ui/no-thanks/layouts" element={(
+                <Suspense fallback={<div className="min-h-screen flex items-center justify-center text-neutral-500">Loading…</div>}>
+                  <NoThanksLayoutMockup />
                 </Suspense>
               )} />
             )}

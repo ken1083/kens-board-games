@@ -37,7 +37,8 @@ export function replayScenario(engine, scenario, { ids, viewerId, seed, redact =
     actions.forEach((a, n) => {
       let res;
       try {
-        res = engine.processAction(state, ids[a.seat], { type: a.type, payload: a.payload ?? {} }, { rng });
+        const payload = typeof a.payload === 'function' ? a.payload(state) : a.payload ?? {};
+        res = engine.processAction(state, ids[a.seat], { type: a.type, payload }, { rng });
       } catch (e) {
         throw new Error(`scenario "${scenario.id}" action #${n} (${a.type}) threw: ${e.message}`);
       }

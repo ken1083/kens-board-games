@@ -43,6 +43,16 @@ test('dragging stays inside its overlay, resumes from the previous offset and re
     expect(renderDrag().transform).toBe('translate(0px, 0px)');
 });
 
+test('explicit reset recenters after content changes and cancels the previous pointer', () => {
+    const hook = renderDrag();
+    hook.handleProps.onPointerDown(event(300, 200));
+    hook.handleProps.onPointerMove(event(400, 300));
+    expect(renderDrag().transform).toBe('translate(100px, 100px)');
+    hook.resetDrag();
+    hook.handleProps.onPointerMove(event(500, 400));
+    expect(renderDrag().transform).toBe('translate(0px, 0px)');
+});
+
 test('other pointers and cancelled capture cannot continue dragging', () => {
     const hook = renderDrag();
     hook.handleProps.onPointerDown(event(300, 200));
