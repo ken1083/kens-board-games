@@ -21,7 +21,7 @@ import {
 } from './resolution-motion.js';
 import { ResolutionFlyLayer } from './ResolutionFlyLayer.jsx';
 import { ForSaleDialog } from './ForSaleDialog.jsx';
-import { KeyBindingsModal } from './KeyBindingsModal.jsx';
+import { KeyBindingsContent } from './KeyBindingsContent.jsx';
 import { handleForSaleKeyDown } from './keyboard-controls.js';
 import lowPropertyArt from './assets/property-low-512.webp';
 import midPropertyArt from './assets/property-mid-512.webp';
@@ -397,7 +397,6 @@ export default function ForSaleBoard({
     const pendingRef = useRef(false);
     const [selectedProperty, setSelectedProperty] = useState(null);
     const boardRef = useRef(null);
-    const [keyBindingsOpen, setKeyBindingsOpen] = useState(false);
     const reopenRankingsRef = useRef(null);
     const [flyer, setFlyer] = useState(null);
     const [salePlayback, setSalePlayback] = useState(null);
@@ -674,7 +673,7 @@ export default function ForSaleBoard({
                     onRestartGame={() => socket.emit(CLIENT_EVENTS.RESTART_GAME)}
                     onBackToLobby={onBackToLobby}
                     onOpenHub={() => setMobileModalOpen(open => !open)}
-                    onOpenKeyBindings={() => setKeyBindingsOpen(true)}
+                    keyBindings={<KeyBindingsContent />}
                 />
 
                 <main className="fs-table">
@@ -804,7 +803,6 @@ export default function ForSaleBoard({
                     onClose={closeRankings}
                 />
             )}
-            {keyBindingsOpen && <KeyBindingsModal onClose={() => setKeyBindingsOpen(false)} />}
             <ResolutionFlyLayer flyer={flyer} renderFlyer={renderFlyer} onDone={handleFlyerDone} />
         </div>
     );

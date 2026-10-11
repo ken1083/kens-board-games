@@ -196,7 +196,7 @@ test('compact Intel uses a clean parent and a 2x2 setup details grid', () => {
     expect(textContent(details)).toContain('配置：1/2');
 });
 
-test('compact Intel places YOU and HOST badges on the ring corners', () => {
+test('compact Intel keeps YOU on the ring and leaves host identity to the room panel', () => {
     const tree = PlayerIntel({
         gameState: { players: [{ id: 'A', name: 'Atlas', color: '#2563eb' }], playerConfigCount: { A: 0 } },
         playerId: 'A',
@@ -207,14 +207,11 @@ test('compact Intel places YOU and HOST badges on the ring corners', () => {
 
     const ring = findAll(tree, node => node.props?.className?.includes('th-player-ring'))[0];
     const you = findAll(ring, node => node.props?.className?.includes('th-ring-badge-you'))[0];
-    const host = findAll(ring, node => node.props?.className?.includes('th-ring-badge-host'))[0];
     expect(you.props.className).toContain('-top-1');
     expect(you.props.className).toContain('-left-3.5');
     expect(you.props.className).not.toContain('-bottom-1');
-    expect(host.props.className).toContain('-top-1');
-    expect(host.props.className).toContain('left-5');
     expect(textContent(ring)).toContain('YOU');
-    expect(textContent(ring)).toContain('HOST');
+    expect(textContent(ring)).not.toContain('HOST');
 });
 
 test('compact game Intel uses a split destination row and full-width current row', () => {

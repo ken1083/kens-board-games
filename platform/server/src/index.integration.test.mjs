@@ -1173,6 +1173,54 @@ describe('spectator lifecycle', () => {
     });
 });
 
+it('No Thanks rejects duplicate takes and old-round requests through real sockets', async () => {
+    const host = await connect('nt-observer-host');
+    const created = await joinRoom(host, { roomId: null, playerName: 'Observer host', gameType: 'no-thanks' });
+    const roomId = created.room.id;
+    await setMaxPlayers(host, 3);
+    const clients = [];
+    for (let i = 0; i < 3; i++) {
+        const client = await connect(`nt-p${i}`);
+        await joinRoom(client, { roomId, playerName: `Player ${i}`, gameType: 'no-thanks' });
+        clients.push(client);
+    }
+    await seatAll(clients);
+    const started = waitFor(host, SERVER_EVENTS.GAME_STARTED);
+    expect(await emitAck(host, CLIENT_EVENTS.START_GAME, {})).toEqual({ success: true });
+    const initial = (await started).gameState;
+    const room = roomManager.getRoom('no-thanks', roomId);
+    const actorIndex = initial.currentPlayerIndex;
+    const actor = clients[actorIndex];
+    const request = { type: 'TAKE_CARD', payload: { roundId: initial.roundId, actionSeq: initial.actionSeq } };
+    const updated = waitFor(host, SERVER_EVENTS.GAME_STATE_UPDATED);
+    const rejected = waitFor(actor, SERVER_EVENTS.GAME_ERROR);
+    actor.emit(CLIENT_EVENTS.GAME_ACTION, request);
+    actor.emit(CLIENT_EVENTS.GAME_ACTION, request);
+    const afterTake = await updated;
+    expect(await rejected).toContain('牌桌已更新');
+    expect(room.gameState.players[actorIndex].cards).toEqual([initial.currentCard]);
+    expect(room.gameState.deck).toHaveLength(22);
+    expect(afterTake.players.every(p => p.chips === '?')).toBe(true);
+    expect(afterTake.deck).toBeUndefined();
+
+    const nextTake = waitFor(host, SERVER_EVENTS.GAME_STATE_UPDATED);
+    actor.emit(CLIENT_EVENTS.GAME_ACTION, {
+        type: 'TAKE_CARD', payload: { roundId: afterTake.roundId, actionSeq: afterTake.actionSeq },
+    });
+    await nextTake;
+    expect(room.gameState.players[actorIndex].cards).toEqual([initial.currentCard, afterTake.currentCard]);
+
+    const restart = waitFor(host, SERVER_EVENTS.GAME_STARTED);
+    host.emit(CLIENT_EVENTS.RESTART_GAME);
+    const newRound = (await restart).gameState;
+    const current = clients[newRound.currentPlayerIndex];
+    const before = structuredClone(room.gameState);
+    const oldRoundError = waitFor(current, SERVER_EVENTS.GAME_ERROR);
+    current.emit(CLIENT_EVENTS.GAME_ACTION, request);
+    expect(await oldRoundError).toContain('牌桌已更新');
+    expect(room.gameState).toEqual(before);
+});
+
 describe('H4: malformed GAME_ACTION yields GAME_ERROR without disconnect', () => {
     it('sends GAME_ERROR for a bogus action type and the socket stays connected', async () => {
         const [a, b] = await Promise.all([connect('pA'), connect('pB')]);

@@ -26,6 +26,8 @@ export function GameLayout({
     boardSlot,
     actionSlot,
     topNavActions,
+    roomSettings,
+    keyBindings,
     actionDockSide,
 
     // Layout configuration
@@ -88,6 +90,8 @@ export function GameLayout({
                     onOpenHub={hideHub || !boardFirst ? undefined : () => setMobileModalOpen(open => !open)}
                     isIntelOpen={isMobileIntelOpen}
                     actionsBeforeHub={topNavActions}
+                    roomSettings={roomSettings}
+                    keyBindings={keyBindings}
                 />
 
                 {boardFirst ? (

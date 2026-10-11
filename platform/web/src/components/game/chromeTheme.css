@@ -29,61 +29,8 @@ html:has(.gamehub-modal), body:has(.gamehub-modal) { overflow: hidden; }
         right: anchor(right);
     }
 }
-.catan-keybindings-modal { display: flex; flex-direction: column; }
-.catan-keybindings-header {
-    display: flex; align-items: center; gap: 12px; flex-shrink: 0;
-    padding: 18px 22px; background: #ede4d3; border-bottom: 1px solid #d4c5a9;
-}
-.catan-keybindings-header > svg { color: #795548; flex-shrink: 0; }
-.catan-keybindings-header h2 { margin: 0; font-size: 22px; font-weight: 800; line-height: 1.2; }
-.catan-keybindings-header h2 span { display: block; margin-top: 3px; font-size: 11px; font-weight: 600; letter-spacing: 1px; color: #6e5d4b; }
-.catan-keybindings-close {
-    display: grid; place-items: center; flex-shrink: 0; margin-left: auto;
-    width: 44px; height: 44px; border: 1px solid #c8b89b; border-radius: 8px;
-    background: #f9f4e9; color: #5d4037; cursor: pointer;
-}
-.catan-keybindings-close:hover { background: #e4d6bf; }
-.catan-keybindings-content {
-    min-height: 0; overflow-y: auto; padding: 20px 22px;
-    scrollbar-width: thin; scrollbar-color: #8d7c67 #f6f1e6;
-}
-.catan-keybindings-content section + section { margin-top: 22px; }
-.catan-keybindings-content h3 {
-    display: flex; align-items: center; gap: 8px; margin: 0 0 8px;
-    color: #5d4037; font-size: 14px; font-weight: 800;
-}
-.catan-keybindings-content h3 > span {
-    color: #8d7c67; font-size: 10px; font-weight: 700; font-variant-numeric: tabular-nums;
-}
-.catan-keybindings-modal {
-    --keybindings-line: #ded3bf;
-    --keybindings-muted: #6e5d4b;
-    --keybindings-border: #c8b89b;
-    --keybindings-key-bg: #fffaf0;
-    --keybindings-key-text: #5d4037;
-}
-.catan-keybindings-content h3 .game-keycaps { margin-left: auto; }
-.catan-keybindings-rules {
-    margin: 0; padding: 2px 12px; background: #ede4d3;
-    border: 1px solid #d4c5a9; border-radius: 8px;
-}
-.catan-keybindings-rules > div { display: grid; grid-template-columns: 130px minmax(0, 1fr); gap: 12px; padding: 10px 0; }
-.catan-keybindings-rules > div + div { border-top: 1px solid #d4c5a9; }
-.catan-keybindings-rules dt { font-size: 12px; font-weight: 700; }
-.catan-keybindings-rules dd { margin: 0; font-size: 12px; line-height: 1.5; color: #6e5d4b; }
-.catan-keybindings-footer { margin: 20px -22px -20px; padding: 12px 22px; background: #ede4d3; border-top: 1px solid #d4c5a9; }
-.catan-keybindings-footer strong { font-size: 12px; }
-.catan-keybindings-footer p { margin: 4px 0 0; font-size: 12px; line-height: 1.5; color: #6e5d4b; }
-@media (max-width: 480px), (max-height: 500px) {
-    .catan-keybindings-header { padding: 12px 16px; gap: 8px; }
-    .catan-keybindings-header h2 { font-size: 18px; }
-    .catan-keybindings-content { padding: 14px 16px; }
-    .catan-keybindings-rules > div { grid-template-columns: minmax(0, 1fr); gap: 3px; }
-    .catan-keybindings-footer { margin: 14px -16px -14px; padding: 10px 16px; }
-}
 .catan-modal-overlay::backdrop { background: transparent; }
 .catan-modal-overlay :focus-visible { outline: 2px solid #795548; outline-offset: 2px; }
-.catan-keybindings-modal { scrollbar-width: thin; scrollbar-color: #8d7c67 #f6f1e6; }
 
 
 /* Per-game chrome theming. Activated by data-chrome="<name>" on a GameLayout
@@ -326,8 +273,6 @@ html:has(.gamehub-modal), body:has(.gamehub-modal) { overflow: hidden; }
 /* ── Catan: map-first responsive shell ───────────────────────────── */
 
 [data-chrome="catan"] .catan-dock-bank,
-[data-chrome="catan"] #catan-settings-panel,
-[data-chrome="catan"] .catan-nav-settings,
 [data-chrome="catan"] .catan-player-status,
 [data-chrome="catan"] .catan-player-piece-column {
     display: none;
@@ -1720,35 +1665,6 @@ html:has(.gamehub-modal), body:has(.gamehub-modal) { overflow: hidden; }
 
 }
 
-/* Portrait and landscape use the same navigation settings popover. */
-@media (min-width: 300px) {
-    [data-chrome="catan"] .catan-nav-settings {
-        display: block;
-    }
-
-    [data-chrome="catan"] #catan-settings-panel {
-        position: fixed;
-        inset: 72px 12px auto auto;
-        margin: 0;
-        width: min(340px, calc(100vw - 24px));
-        max-height: calc(100dvh - 90px);
-        overflow: auto;
-        padding: 0;
-        border: 1px solid #d8c8ad;
-        border-radius: 12px;
-        background: #123d55;
-        color: white;
-    }
-
-    [data-chrome="catan"] #catan-settings-panel summary {
-        display: none;
-    }
-
-    [data-chrome="catan"] #catan-settings-panel:popover-open {
-        display: block;
-    }
-}
-
 @media (orientation: portrait) {
     [data-chrome="catan"] .catan-board-slot {
         grid-area: 2 / 1;
@@ -2264,10 +2180,6 @@ html:has(.gamehub-modal), body:has(.gamehub-modal) { overflow: hidden; }
 
     [data-chrome="catan"] .catan-portrait-hub {
         display: flex;
-    }
-
-    [data-chrome="catan"] #catan-settings-panel {
-        top: 88px;
     }
 
 }
@@ -3140,12 +3052,6 @@ html:has(.gamehub-modal), body:has(.gamehub-modal) { overflow: hidden; }
     [data-chrome="catan"] :is(.catan-dock-turn, .catan-spectator-dock) .catan-end-turn { padding: 0 0 8px !important; }
     [data-chrome="catan"] .catan-end-turn::before { inset: 2px 0 10px; }
 
-    @media (min-width: 1280px) {
-        [data-chrome="catan"] #catan-settings-panel {
-            inset: 88px calc(var(--catan-hub-width) + 12px) auto auto;
-            max-height: calc(100dvh - 104px);
-        }
-    }
 }
 
 @media (width < 768px) {
@@ -3588,14 +3494,6 @@ html:has(.gamehub-modal), body:has(.gamehub-modal) { overflow: hidden; }
     border-color: #bfdbfe;
     color: #2563eb;
     background: #dbeafe;
-}
-
-[data-chrome="marrakech"] .marrakech-badge-host {
-    top: 0;
-    right: -0.6rem;
-    border-color: #fde68a;
-    color: #b45309;
-    background: #fef3c7;
 }
 
 [data-chrome="marrakech"] .marrakech-bankrupt-badge {

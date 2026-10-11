@@ -68,3 +68,13 @@ it('uses game tones for Catan and the same seat/spectator fallbacks as chat', ()
         '#ff3b30', '#007aff', '#64748b',
     ]);
 });
+
+it('gives all seven No Thanks seats distinct colors shared with chat, preserving stored engine colors', () => {
+    const players = Array.from({ length: 7 }, (_, index) => ({ id: `p${index}` }));
+    const room = { gameType: 'no-thanks', players: players.map(({ id }) => ({ playerId: id })) };
+    const members = selectRoomMembers(room, { players });
+    expect(new Set(members.map(member => member.color)).size).toBe(7);
+    expect(members[6].color).toBe('#00a896');
+    players[6].color = '#5ac8fa';
+    expect(selectRoomMembers(room, { players })[6].color).toBe('#5ac8fa');
+});

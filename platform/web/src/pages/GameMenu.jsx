@@ -24,6 +24,12 @@ import { useParams, useNavigate } from 'react-router';
 import ThemeToggle from '../components/ThemeToggle';
 import { parseInlineTokens } from '../components/game/InlineGlyph';
 import forSaleRulebookUrl from '@games/for-sale/For-Sale_Rulebook_EN_IELLO_2020.pdf?url';
+import noThanksRulebookUrl from '@games/no-thanks/02455-GB-AmigoRule.pdf?url';
+
+const rulebookUrls = {
+    'for-sale': forSaleRulebookUrl,
+    'no-thanks': noThanksRulebookUrl,
+};
 
 function renderRuleList(items, ordered = true, depth = 0) {
     const Tag = ordered ? 'ol' : 'ul';
@@ -124,10 +130,10 @@ export default function GameMenu() {
         );
     };
 
-    const rules = gameDef.id === 'for-sale' && gameDef.rules?.rulebook
+    const rules = rulebookUrls[gameDef.id] && gameDef.rules?.rulebook
         ? {
             ...gameDef.rules,
-            rulebook: { ...gameDef.rules.rulebook, href: forSaleRulebookUrl },
+            rulebook: { ...gameDef.rules.rulebook, href: rulebookUrls[gameDef.id] },
         }
         : gameDef.rules;
 

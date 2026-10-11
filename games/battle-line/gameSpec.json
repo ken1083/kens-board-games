@@ -10,8 +10,15 @@
         "maxPlayers": 2,
         "minPlayers": 2,
         "isTeamBased": false,
-        "gameModes": ["CLASSIC", "TACTICS"],
-        "defaultMode": "CLASSIC"
+        "gameModes": [
+            "CLASSIC",
+            "TACTICS"
+        ],
+        "defaultMode": "CLASSIC",
+        "modeDescriptions": {
+            "CLASSIC": "经典模式只使用 60 张部队牌，不加入战术牌。",
+            "TACTICS": "战术模式使用 60 张部队牌和 10 张战术牌。补牌时，两种牌库都有牌才可选择抽取部队或战术牌，只剩一种时自动补牌。其他详情请查看规则。"
+        }
     },
     "tags": [
         "strategy",

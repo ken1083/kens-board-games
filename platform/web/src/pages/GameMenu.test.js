@@ -2,6 +2,7 @@ import { beforeEach, expect, test, vi } from 'vitest';
 import { CLIENT_EVENTS } from '@shared/events';
 
 const harness = vi.hoisted(() => ({
+    gameId: 'for-sale',
     callback: null,
     hookIndex: 0,
     states: [],
@@ -28,7 +29,7 @@ vi.mock('react', () => ({
     },
 }));
 vi.mock('../core/services/socket', () => ({ SOCKET_ACK_TIMEOUT_MS: 8_000, socket: harness.socket }));
-vi.mock('react-router', () => ({ useNavigate: () => vi.fn(), useParams: () => ({ gameId: 'for-sale' }) }));
+vi.mock('react-router', () => ({ useNavigate: () => vi.fn(), useParams: () => ({ gameId: harness.gameId }) }));
 vi.mock('@shared/game-registry', () => ({
     getEnabledGames: () => [{
         id: 'for-sale',
@@ -40,6 +41,19 @@ vi.mock('@shared/game-registry', () => ({
             rulebook: {
                 label: 'IELLO 2020 English Rulebook (PDF)',
                 file: 'For-Sale_Rulebook_EN_IELLO_2020.pdf',
+            },
+            sections: [{ emoji: 'book', label: 'Rules', title: 'How to play', body: 'Play.' }],
+        },
+    }, {
+        id: 'no-thanks',
+        icon: 'hand',
+        name_ch: '不了，谢谢！',
+        name_en: 'No Thanks!',
+        rules: {
+            brief: 'Rules summary',
+            rulebook: {
+                label: 'AMIGO 2024 English Rulebook (PDF · 含特殊牌扩展；本项目仅基础游戏)',
+                file: '02455-GB-AmigoRule.pdf',
             },
             sections: [{ emoji: 'book', label: 'Rules', title: 'How to play', body: 'Play.' }],
         },
@@ -74,10 +88,26 @@ function findAll(element, predicate, found = []) {
 }
 
 beforeEach(() => {
+    harness.gameId = 'for-sale';
     harness.callback = null;
     harness.hookIndex = 0;
     harness.states = [];
     vi.clearAllMocks();
+});
+
+test('renders the No Thanks rulebook in both responsive rules sections', () => {
+    harness.gameId = 'no-thanks';
+    let tree = renderMenu();
+    findAll(tree, node => node.type === 'button' && node.props?.children === '游戏规则')[0].props.onClick();
+    tree = renderMenu();
+    const links = findAll(tree, node => (
+        node.type === 'a'
+        && String(node.props?.href ?? '').includes('02455-GB-AmigoRule.pdf')
+    ));
+
+    expect(links).toHaveLength(2);
+    expect(links.every(link => link.props.target === '_blank')).toBe(true);
+    expect(links.every(link => link.props.rel === 'noopener noreferrer')).toBe(true);
 });
 
 test('clears Game Menu loading and shows an error when joining times out', () => {

@@ -2,7 +2,7 @@ import { cn } from '@utils/utils';
 import { Layers, Trophy } from 'lucide-react';
 import { THEME } from '../theme';
 
-export function PlayerIntel({ gameState, playerId, initialRoomData, compact = false }) {
+export function PlayerIntel({ gameState, playerId, compact = false }) {
     // 简单的全图遍历函数来查点这名玩家在场上的地毯格子数（用于算分）
     const getVisibleRugCellsCount = (targetPlayerId) => {
         if (!gameState || !gameState.board) return 0;
@@ -47,7 +47,6 @@ export function PlayerIntel({ gameState, playerId, initialRoomData, compact = fa
                                             {initial}
                                         </span>
                                         {p.id === playerId && <span className="marrakech-intel-badge marrakech-badge-you">YOU</span>}
-                                        {p.id === initialRoomData?.hostId && <span className="marrakech-intel-badge marrakech-badge-host">HOST</span>}
                                         {p.isBankrupt && (
                                             <span
                                                 className="marrakech-intel-badge marrakech-bankrupt-badge"
@@ -130,7 +129,6 @@ export function PlayerIntel({ gameState, playerId, initialRoomData, compact = fa
                                 </div>
                                 <div className="flex gap-1.5 flex-wrap justify-end pl-2">
                                     {p.id === playerId && <span className="text-[10px] bg-amber-100/80 border border-amber-200/80 text-amber-600 px-1.5 py-0.5 rounded font-black tracking-wide">YOU</span>}
-                                    {p.id === initialRoomData?.hostId && <span className="text-[10px] bg-stone-100/80 border border-stone-200/80 text-stone-600 px-1.5 py-0.5 rounded font-black tracking-wide">HOST</span>}
                                 </div>
                             </div>
 

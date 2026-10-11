@@ -2,10 +2,31 @@
 
 [Documentation index](README.md) · [UI/UX requirements](ui-ux.md) · [Game development](game-development.md)
 
-Status: the shared cross-game framework remains deferred. Shipped game-specific
-controls are listed below; the later candidate model is not an implemented promise.
+Status: the shared cross-game gameplay framework remains deferred. The shipped
+room-panel navigation shortcut and game-specific controls are listed below;
+the later candidate model is not an implemented promise.
 Decision: 2026-09-14. Treat this as a cross-game interaction project, not a
 collection of global keydown handlers. No shared keyboard framework is approved yet.
+
+## Shipped scope: shared room-panel O
+
+Since 2026-10-11, unmodified `O` opens RoomPanel on Members for every game using
+GameTopNav, including spectators. It reuses the existing panel/tab state. Input
+focus or targets, contenteditable, IME composition/keyCode 229, modifiers,
+repeat/handled events, an open room panel and other visible dialogs/popovers
+block the shortcut. Escape closes through the existing dialog behavior and
+restores a usable trigger; body/documentElement fall back to the visible More
+button. The Members entry exposes `aria-keyshortcuts="O"` and a tooltip;
+Battle Line, Catan and For Sale include O in their guides.
+
+`P` was not available: For Sale already maps it to Pass in Buying. That binding
+and handler are preserved. The shared navigation listener does not reserve P.
+All three guides reuse `KeyBindingsNotes` for a “快捷键何时暂停” section: shared
+input/IME/overlay/modifier/repeat explanations followed by game-specific limits.
+Native panel controls retain their own behavior. Bullet lists use justify and
+a left-aligned last line, with one separator above the section. Catan keeps its
+close rules as a plain list with single row dividers and moves map gestures to
+their own section; the former boxed footer is removed.
 
 ## Shipped scope: Battle Line Enter conflict fix
 
@@ -22,11 +43,22 @@ ref in `Board.jsx`. It uses the existing click handler and disabled state; no ne
 socket event, rule, or authoritative client state. Shared confirmation dialogs
 have dialog semantics so background shortcuts can recognize them.
 
+Since 2026-10-10, Battle Line's More → Keyboard opens the shared RoomPanel guide.
+It describes this existing Enter action, native button/focus navigation and panel
+tabs; placement and claiming/end-turn examples name the visible action. It adds
+no gameplay shortcuts: hand, flag, deck and tactic-target selection still require
+a pointer or touch. Guide copy belongs to `frontend/KeyBindingsContent.jsx` in
+the game; both modes and participant/spectator access were browser-checked.
+
 ## Shipped scope: Catan panels and For Sale actions
 
 Catan's current bindings and modal behavior live in
 [Catan responsive UI](../games/catan/RESPONSIVE_UI.md); its More menu includes
-the in-game shortcut guide.
+the in-game shortcut guide. Since 2026-10-09, Members, Settings and the guide
+share `RoomPanel` tabs; only supplied content appears. For Sale supplies Members,
+Settings and its guide; No Thanks supplies Members and Settings. Arrow keys / Home / End
+switch tabs; native Tab navigation, Escape and focus restoration stay contained.
+This shared help shell does not introduce common gameplay bindings.
 
 For Sale (2026-10-05) implements `+`/`-` bid changes, Enter submission, explicit
 `P` passing, arrow-key hand focus and Esc cancellation before submission.
