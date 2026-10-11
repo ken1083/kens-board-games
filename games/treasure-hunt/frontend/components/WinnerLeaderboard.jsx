@@ -1,4 +1,5 @@
 import { useEffect } from 'react';
+import { isOutOfBounds } from '../../shared/validator.js';
 
 const DIRECTIONS = [[-1, -1], [-1, 0], [-1, 1], [0, -1], [0, 1], [1, -1], [1, 0], [1, 1]];
 
@@ -13,7 +14,7 @@ export function stepsToTreasure(board, start, target) {
             const r = current.r + dr;
             const c = current.c + dc;
             const key = `${r},${c}`;
-            if (r < 0 || c < 0 || r >= board.length || c >= board[r].length || visited.has(key)) continue;
+            if (isOutOfBounds(r, c) || r >= board.length || c >= board[r].length || visited.has(key)) continue;
             if (board[r][c] === 'X' || board[r][c] === 'x') continue;
             if (r === target.r && c === target.c) return current.steps + 1;
             visited.add(key);

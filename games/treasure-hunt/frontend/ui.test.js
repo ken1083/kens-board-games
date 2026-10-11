@@ -13,6 +13,7 @@ import { THEME } from './theme';
 import { socket } from '@services/socket';
 import { CLIENT_EVENTS } from '@shared/events';
 import { rankPlayers, stepsToTreasure } from './components/WinnerLeaderboard.jsx';
+import engine from '../backend/engine.js';
 
 function findAll(element, predicate, found = []) {
     if (element == null || typeof element !== 'object') return found;
@@ -653,6 +654,21 @@ test('winner state removes actions and allows compact intel to reveal existing t
 
     expect(textContent(tree)).toContain('H');
     expect(textContent(tree)).toContain('A');
+});
+
+test('leaderboard paths stay inside the playable grid and match engine ranking', () => {
+    const { board } = engine.initializeGame([
+        { playerId: 'A', name: 'Atlas' }, { playerId: 'B', name: 'Rook' },
+    ]);
+    for (let r = 2; r <= 7; r++) board[r][4] = 'x';
+    const players = [
+        { id: 'A', name: 'Atlas', currentPos: { r: 1, c: 1 }, targetPos: { r: 1, c: 9 } },
+        { id: 'B', name: 'Rook', currentPos: { r: 1, c: 9 }, targetPos: { r: 9, c: 9 } },
+    ];
+    expect(engine.getShortestPathLength(board, players[0].currentPos, players[0].targetPos)).toBe(15);
+    expect(stepsToTreasure(board, players[0].currentPos, players[0].targetPos)).toBe(15);
+    expect(rankPlayers(players, board).map(player => [player.name, player.rankSteps]))
+        .toEqual([['Rook', 8], ['Atlas', 15]]);
 });
 
 test('winner leaderboard ranks players by shortest available path to treasure', () => {
