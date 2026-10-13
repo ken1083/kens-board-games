@@ -10,6 +10,7 @@
 | [UI/UX 规范](ui-ux.md) | 移动优先、导航与 More、布局、滚动、交互及视口验收 |
 | [AGENTS.md](../AGENTS.md) | 代理必须遵守的规则；CLAUDE.md 引用同一入口 |
 | [Codex 开发流程与配置](agent-workflow.md) | skills 分工、MCP 选择、配置归属、维护与审计记录 |
+| [Learning partnership](learn/README.md) | 边开发边学习、练习约定、学习笔记与进度 |
 | [前端工作区](../platform/web/README.md) | 前端目录、共享组件与开发环境注意事项 |
 | [Dev Scenarios](../DEV_SCENARIOS.md) | 可复现局面、view/animate/live、浏览器验证 |
 
@@ -22,6 +23,7 @@
 | [通用游戏 Timer](game-timer.md) | 共享计时与加时、服务器同步、引擎接入、各游戏规则文档要求；首个接入为 [Catan](../games/catan/TIMER.md) |
 | [Render 部署](../DEPLOY_RENDER.md) | 当前仓库部署配置与操作入口 |
 | [游戏页面滚动](game-page-scroll.md) | 已实施的共享行为及当时的验证记录 |
+| [规则面板格式与示例](rules-format-guide.md) | 当前支持的数据字段、逐项例子与可运行的渲染预览 |
 | [键盘控制路线图](keyboard-controls-roadmap.md) | 共享体系延后；记录 Battle Line、Catan 和 For Sale 已交付的独立操作 |
 | [问题与后续工作](../PROBLEMS.md) | 按优先级和类别统一管理安全、可靠性、容量、规则与 UI/UX 待办 |
 
@@ -54,4 +56,4 @@
 - 写清“当前实现 / 交付要求 / 待做 / 历史”，不要把候选方案写成已上线功能。
 - 命令以 `package.json`、部署以 `render.yaml`、接口以实际代码为准；变更时同步所属文档与相对链接。
 - 历史验证结果保留日期和范围；不要改一个测试数字来暗示所有旧结论已重新验证。
-- 不提交临时截图和 mockup；生产素材、规则原件及用户创作草稿不是清理目标。
+- 不提交临时截图和一次性 mockup；用户明确要求保留的开发原型按代码管理。生产素材、规则原件及用户创作草稿不是清理目标。

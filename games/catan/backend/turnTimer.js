@@ -10,7 +10,7 @@ import {
 } from '../shared/placementRules.js';
 import { isLegalRobberTarget } from '../shared/robberRules.js';
 import { bagToTokens, popPhaseOrMain } from './engineHelpers.js';
-import { hasPendingGold, handlePickGoldResource } from './fogGold.js';
+import { hasPendingGold, handlePickGoldResource, settleGoldShortage } from './fogGold.js';
 import { handlePlaceSettlement, handlePlaceRoad } from './setupPhase.js';
 import {
     handleRollDice, handleDiscardCards, handleMoveRobber, handleStealFrom, handleEndTurn,
@@ -199,7 +199,7 @@ const timeoutTag = (name, what) => `⏱ 超时 · ${name} ${what}`;
 
 /** Resolve every outstanding gold choice through the normal handler. */
 function autoResolveGold(gameState, rng) {
-    const messages = [];
+    const messages = settleGoldShortage(gameState);
     for (const [pid, count] of Object.entries(gameState.pendingGoldChoices || {})) {
         const player = gameState.players.find(p => p.id === pid);
         if (!player) continue;

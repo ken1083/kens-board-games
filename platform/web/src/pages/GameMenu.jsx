@@ -11,7 +11,7 @@
  *   桌面 (≥ lg)：左右两栏布局 — 表单 + 规则
  */
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useLayoutEffect, useRef } from 'react';
 import { useRoom } from '../core/contexts/RoomContext';
 import { useDialog } from '../core/contexts/DialogContext';
 import { socket, SOCKET_ACK_TIMEOUT_MS } from '../core/services/socket';
@@ -22,7 +22,9 @@ import { isValidRoomId } from '../../../../shared/validators';
 import { getEnabledGames } from '@shared/game-registry';
 import { useParams, useNavigate } from 'react-router';
 import ThemeToggle from '../components/ThemeToggle';
-import { parseInlineTokens } from '../components/game/InlineGlyph';
+import { RulesContent } from '../components/game/RulesContent';
+import { handleRuleEscape } from '../components/game/rulesSelection';
+import { RulesText } from '../components/game/RulesText';
 import forSaleRulebookUrl from '@games/for-sale/For-Sale_Rulebook_EN_IELLO_2020.pdf?url';
 import noThanksRulebookUrl from '@games/no-thanks/02455-GB-AmigoRule.pdf?url';
 
@@ -30,30 +32,6 @@ const rulebookUrls = {
     'for-sale': forSaleRulebookUrl,
     'no-thanks': noThanksRulebookUrl,
 };
-
-function renderRuleList(items, ordered = true, depth = 0) {
-    const Tag = ordered ? 'ol' : 'ul';
-    const paddingClass = `ml-${depth * 4 + 2}`;
-    const listClass = ordered ? 'list-decimal' : 'list-disc';
-    const className = `${listClass} list-inside ${paddingClass} space-y-1 text-xs sm:text-sm`;
-
-    return (
-        <Tag className={className}>
-            {items.map((item, index) => {
-                if (typeof item === 'string') {
-                    return <li key={index}>{parseInlineTokens(item)}</li>;
-                }
-
-                return (
-                    <li key={index}>
-                        {item.text && <span>{parseInlineTokens(item.text)}</span>}
-                        {item.list && renderRuleList(item.list, true, depth + 1)}
-                    </li>
-                );
-            })}
-        </Tag>
-    );
-}
 
 export default function GameMenu() {
     const { gameId } = useParams();
@@ -75,6 +53,21 @@ export default function GameMenu() {
     const [roomsExpanded, setRoomsExpanded] = useState(true);
     // 手机/平板：tab 切换
     const [tab, setTab] = useState('join'); // 'join' | 'rules'
+    const [ruleDirectoryOpen, setRuleDirectoryOpen] = useState(false);
+    const [selectedRuleChapter, setSelectedRuleChapter] = useState(null);
+    const tabScrollRef = useRef({ join: 0, rules: 0 });
+    const restoreTabScrollRef = useRef(false);
+    const changeTab = next => {
+        if (next === tab) return;
+        tabScrollRef.current[tab] = window.scrollY;
+        restoreTabScrollRef.current = true;
+        setTab(next);
+    };
+    useLayoutEffect(() => {
+        if (!restoreTabScrollRef.current) return;
+        window.scrollTo({ top: tabScrollRef.current[tab], behavior: 'instant' });
+        restoreTabScrollRef.current = false;
+    }, [tab]);
 
     // 如果 gameDef 找不到，安全地在 effect 中跳回首页（不要在 render 期间 navigate）
     useEffect(() => {
@@ -251,56 +244,17 @@ export default function GameMenu() {
         </form>
     );
 
-    const RulesSection = (
-        rules?.sections?.length > 0 ? (
-            <div className="space-y-3 sm:space-y-4">
-                {rules.brief && (
-                    <p className="text-xs sm:text-sm text-neutral-500 dark:text-neutral-400 leading-relaxed px-1">{parseInlineTokens(rules.brief)}</p>
-                )}
-                {rules.rulebook?.href && (
-                    <a
-                        href={rules.rulebook.href}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="flex min-h-[52px] items-center justify-between gap-3 rounded-2xl border border-blue-100 bg-blue-50/70 p-4 text-sm font-semibold text-blue-700 transition-colors hover:bg-blue-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 dark:border-blue-900/60 dark:bg-blue-950/40 dark:text-blue-300 dark:hover:bg-blue-950/70"
-                    >
-                        <span>Click here to read the {rules.rulebook.label}</span>
-                        <ArrowRight size={16} aria-hidden="true" />
-                    </a>
-                )}
-                {rules.sections.map((step, i) => (
-                    <div key={i} className="bg-white dark:bg-neutral-900 rounded-2xl border border-neutral-100 dark:border-neutral-800 p-4 sm:p-5 flex gap-3 sm:gap-4 shadow-sm">
-                        <div className="shrink-0 w-10 h-10 sm:w-11 sm:h-11 rounded-xl bg-neutral-100 dark:bg-neutral-800 flex items-center justify-center text-xl sm:text-2xl">
-                            {step.emoji}
-                        </div>
-                        <div className="text-sm text-neutral-600 dark:text-neutral-400 leading-relaxed min-w-0">
-                            <p className="text-[10px] font-bold text-neutral-400 dark:text-neutral-500 uppercase tracking-widest mb-1">{step.label}</p>
-                            <p className="font-bold text-neutral-800 dark:text-neutral-200 text-sm sm:text-base mb-1.5">{step.title}</p>
-                            <div className="space-y-2">
-                                <p className="text-xs sm:text-sm">{parseInlineTokens(step.body)}</p>
-                                {step.list && renderRuleList(step.list)}
-                            </div>
-                        </div>
-                    </div>
-                ))}
-                {rules.source && (
-                    <div className="mt-6 pt-6 border-t border-neutral-100 dark:border-neutral-800 text-center">
-                        <p className="text-[10px] font-black tracking-[0.2em] text-neutral-400 dark:text-neutral-500 uppercase mb-2">游戏来源说明</p>
-                        <p className="text-xs italic text-neutral-500 dark:text-neutral-400 leading-relaxed px-4 font-medium">{rules.source}</p>
-                    </div>
-                )}
-            </div>
-        ) : (
-            <p className="text-sm text-neutral-400 dark:text-neutral-600">暂无介绍。</p>
-        )
-    );
+    const RulesSection = <div className="gm-rules rules-reader"><RulesContent rules={rules} showBrief={false}
+        directoryOpen={ruleDirectoryOpen} onDirectoryToggle={setRuleDirectoryOpen}
+        selectedChapter={selectedRuleChapter} onChapterSelect={setSelectedRuleChapter} /></div>;
 
     // ═══════════════════════════════════════════════════════════════════════════
     // 主渲染
     // ═══════════════════════════════════════════════════════════════════════════
 
     return (
-        <div className="min-h-screen bg-neutral-100 dark:bg-neutral-950 font-sans transition-colors">
+        <div className="min-h-screen bg-neutral-100 dark:bg-neutral-950 font-sans transition-colors"
+            onKeyDown={event => handleRuleEscape(event, event.currentTarget, setSelectedRuleChapter)}>
             {/* ── 桌面布局 (lg+)：左右两栏 ── */}
             <div className="hidden lg:flex lg:flex-row lg:h-screen max-w-[1400px] mx-auto">
                 {/* 左栏：返回 + 游戏信息 + 表单 */}
@@ -320,7 +274,7 @@ export default function GameMenu() {
                         <h1 className="text-2xl font-bold text-neutral-900 dark:text-neutral-50">{gameDef.name_ch}</h1>
                         <p className="text-base font-medium text-neutral-500 dark:text-neutral-400 mb-1">{gameDef.name_en}</p>
                         {rules?.brief && (
-                            <p className="text-sm text-neutral-500 leading-relaxed text-justify mt-3">{parseInlineTokens(rules.brief)}</p>
+                            <p className="text-sm text-neutral-600 dark:text-neutral-300 leading-relaxed text-left mt-3"><RulesText text={rules.brief} /></p>
                         )}
                     </header>
 
@@ -329,7 +283,7 @@ export default function GameMenu() {
                 </div>
 
                 {/* 右栏：规则 */}
-                <div className="flex-1 bg-neutral-50 dark:bg-neutral-950/50 px-10 py-10 overflow-y-auto">
+                <div className="gm-rules-scroll rules-reader flex-1 bg-neutral-50 dark:bg-neutral-950/50 px-10 py-10 overflow-y-auto">
                     <h2 className="flex items-center gap-2 text-neutral-800 dark:text-neutral-200 font-bold text-base mb-6 pb-3 border-b border-neutral-200 dark:border-neutral-800">
                         <BookOpen size={18} className="text-blue-600 dark:text-blue-400" />
                         游戏介绍 / 规则
@@ -361,7 +315,7 @@ export default function GameMenu() {
                         </div>
                     </div><div>
                         {rules?.brief && (
-                            <p className="text-sm text-neutral-500 leading-relaxed text-justify mb-5">{rules.brief}</p>
+                            <p className="text-sm text-neutral-600 dark:text-neutral-300 leading-relaxed mb-5"><RulesText text={rules.brief} /></p>
                         )}
                     </div>
 
@@ -370,7 +324,7 @@ export default function GameMenu() {
                         <div className="flex gap-1 bg-neutral-200/70 dark:bg-neutral-900 rounded-xl p-1 backdrop-blur">
                             {/* <div className="flex gap-1 bg-neutral-200/70 dark:bg-neutral-900 rounded-xl p-1 mb-5"> */}
                             <button
-                                onClick={() => setTab('join')}
+                                onClick={() => changeTab('join')}
                                 className={cn(
                                     "flex-1 py-2.5 rounded-lg text-sm font-semibold transition-all",
                                     tab === 'join'
@@ -381,7 +335,7 @@ export default function GameMenu() {
                                 加入 / 创建
                             </button>
                             <button
-                                onClick={() => setTab('rules')}
+                                onClick={() => changeTab('rules')}
                                 className={cn(
                                     "flex-1 py-2.5 rounded-lg text-sm font-semibold transition-all",
                                     tab === 'rules'

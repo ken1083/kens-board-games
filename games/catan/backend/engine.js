@@ -34,7 +34,7 @@ import {
     handleTradeWithBank, handleProposeTrade, handleRespondTrade,
     handleConfirmTrade, handleCancelTrade, computeBankRatesFor,
 } from './trading.js';
-import { handlePickGoldResource, forfeitUnfulfillableGold, hasPendingGold } from './fogGold.js';
+import { handlePickGoldResource, settleGoldShortage, hasPendingGold } from './fogGold.js';
 import { setTurnDeadline, resolveTimeout } from './turnTimer.js';
 
 /** Settle an expired shared main budget: complete free roads, yield to gold, then end the turn. */
@@ -45,7 +45,7 @@ function refreshWaitingTimer(gameState, opts) {
         && !hasPendingGold(gameState) && gameState.turnTimer?.status === 'expired') {
         const continuation = resolveTimeout(gameState, opts.rng ?? Math.random);
         if (continuation?.error) throw new Error(continuation.error);
-        messages.push(...(continuation?.chatMessages || []), ...forfeitUnfulfillableGold(gameState));
+        messages.push(...(continuation?.chatMessages || []), ...settleGoldShortage(gameState));
         setTurnDeadline(gameState, opts);
     }
     return messages;
@@ -157,7 +157,7 @@ class CatanEngine {
     processTimeout(gameState, { rng = Math.random, nowMs = Date.now() } = {}) {
         const result = resolveTimeout(gameState, rng);
         if (result && result.chatMessages) {
-            result.chatMessages.push(...forfeitUnfulfillableGold(gameState));
+            result.chatMessages.push(...settleGoldShortage(gameState));
         }
         if (result && result.success) {
             gameState.message = '';
@@ -263,12 +263,11 @@ class CatanEngine {
     processAction(gameState, playerId, action, opts = {}) {
         opts = { ...opts, nowMs: opts.nowMs ?? Date.now() };
         const result = this._dispatchAction(gameState, playerId, action, opts);
-        // Safeguard: forfeit gold picks the bank can never pay (else they wait
-        // forever). No-op unless the bank is fully empty + a pick is owed.
+        // Check the remaining bank only after the action has paid ordinary resources.
         if (result && result.success) {
-            const forfeit = forfeitUnfulfillableGold(gameState);
-            if (forfeit.length) {
-                result.chatMessages = [...(result.chatMessages || []), ...forfeit];
+            const shortage = settleGoldShortage(gameState);
+            if (shortage.length) {
+                result.chatMessages = [...(result.chatMessages || []), ...shortage];
             }
             // Clear the initial setup message so useGameState.appendStateMessage
             // doesn't re-append it to chat after every action (Catan uses the
@@ -290,7 +289,7 @@ class CatanEngine {
             return { error: ERRORS.WRONG_PHASE };
         }
         // Gold is an interrupt for everyone; resume the underlying phase only
-        // after all owed picks resolve (or the empty-bank safeguard clears them).
+        // after all owed picks resolve (or shortage settlement clears them).
         if (hasPendingGold(gameState) && action.type !== ACTIONS.PICK_GOLD_RESOURCE) {
             return { error: ERRORS.GOLD_PICK_PENDING };
         }

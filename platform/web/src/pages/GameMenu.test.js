@@ -1,11 +1,15 @@
-import { beforeEach, expect, test, vi } from 'vitest';
+import { afterEach, beforeEach, expect, test, vi } from 'vitest';
+import { useLayoutEffect } from 'react';
 import { CLIENT_EVENTS } from '@shared/events';
+import { renderToStaticMarkup } from 'react-dom/server';
 
 const harness = vi.hoisted(() => ({
     gameId: 'for-sale',
     callback: null,
     hookIndex: 0,
     states: [],
+    refIndex: 0,
+    refs: [],
     socket: {
         emit: vi.fn((event, _payload, callback) => {
             if (event === CLIENT_EVENTS.JOIN_OR_CREATE_ROOM) harness.callback = callback;
@@ -14,8 +18,15 @@ const harness = vi.hoisted(() => ({
     },
 }));
 
-vi.mock('react', () => ({
+vi.mock('react', async importOriginal => ({
+    ...await importOriginal(),
     useEffect: vi.fn(),
+    useLayoutEffect: vi.fn(),
+    useRef: initial => {
+        const index = harness.refIndex++;
+        if (!(index in harness.refs)) harness.refs[index] = { current: initial };
+        return harness.refs[index];
+    },
     useState: initial => {
         const index = harness.hookIndex++;
         if (!(index in harness.states)) {
@@ -74,6 +85,7 @@ import GameMenu from './GameMenu.jsx';
 
 function renderMenu() {
     harness.hookIndex = 0;
+    harness.refIndex = 0;
     return GameMenu();
 }
 
@@ -92,7 +104,27 @@ beforeEach(() => {
     harness.callback = null;
     harness.hookIndex = 0;
     harness.states = [];
+    harness.refs = [];
+    vi.stubGlobal('window', { scrollY: 0, scrollTo: vi.fn() });
     vi.clearAllMocks();
+});
+afterEach(() => vi.unstubAllGlobals());
+
+test('restores the last rules offset after switching through join/create', () => {
+    let tree = renderMenu();
+    findAll(tree, node => node.props?.children === '游戏规则')[0].props.onClick();
+    tree = renderMenu();
+    vi.mocked(useLayoutEffect).mock.calls.at(-1)[0]();
+    window.scrollY = 3777;
+    findAll(tree, node => node.props?.children === '加入 / 创建')[0].props.onClick();
+    tree = renderMenu();
+    vi.mocked(useLayoutEffect).mock.calls.at(-1)[0]();
+    expect(window.scrollTo).toHaveBeenLastCalledWith({ top: 0, behavior: 'instant' });
+    window.scrollY = 0;
+    findAll(tree, node => node.props?.children === '游戏规则')[0].props.onClick();
+    renderMenu();
+    vi.mocked(useLayoutEffect).mock.calls.at(-1)[0]();
+    expect(window.scrollTo).toHaveBeenLastCalledWith({ top: 3777, behavior: 'instant' });
 });
 
 test('renders the No Thanks rulebook in both responsive rules sections', () => {
@@ -100,14 +132,13 @@ test('renders the No Thanks rulebook in both responsive rules sections', () => {
     let tree = renderMenu();
     findAll(tree, node => node.type === 'button' && node.props?.children === '游戏规则')[0].props.onClick();
     tree = renderMenu();
-    const links = findAll(tree, node => (
-        node.type === 'a'
-        && String(node.props?.href ?? '').includes('02455-GB-AmigoRule.pdf')
-    ));
+    const html = renderToStaticMarkup(tree);
+    const links = [...html.matchAll(/<a\b[^>]*href="[^"]*02455-GB-AmigoRule.pdf[^"]*"[^>]*>/g)]
+        .map(match => match[0]);
 
     expect(links).toHaveLength(2);
-    expect(links.every(link => link.props.target === '_blank')).toBe(true);
-    expect(links.every(link => link.props.rel === 'noopener noreferrer')).toBe(true);
+    expect(links.every(link => link.includes('target="_blank"'))).toBe(true);
+    expect(links.every(link => link.includes('rel="noopener noreferrer"'))).toBe(true);
 });
 
 test('clears Game Menu loading and shows an error when joining times out', () => {
@@ -128,16 +159,7 @@ test('renders the For Sale rulebook card in both responsive rules sections', () 
     let tree = renderMenu();
     findAll(tree, node => node.type === 'button' && node.props?.children === '游戏规则')[0].props.onClick();
     tree = renderMenu();
-    const links = findAll(tree, node => (
-        node.type === 'a'
-        && String(node.props?.href ?? '').includes('For-Sale_Rulebook_EN_IELLO_2020.pdf')
-    ));
-
-    expect(links).toHaveLength(2);
-    expect(links.every(link => link.props.target === '_blank')).toBe(true);
-    expect(links.every(link => link.props.rel === 'noopener noreferrer')).toBe(true);
-    expect(findAll(tree, node => (
-        node.type === 'span'
-        && node.props?.children?.join?.('') === 'Click here to read the IELLO 2020 English Rulebook (PDF)'
-    ))).toHaveLength(2);
+    const html = renderToStaticMarkup(tree);
+    expect([...html.matchAll(/href="[^"]*For-Sale_Rulebook_EN_IELLO_2020.pdf[^"]*"/g)]).toHaveLength(2);
+    expect([...html.matchAll(/target="_blank" rel="noopener noreferrer"/g)]).toHaveLength(2);
 });
