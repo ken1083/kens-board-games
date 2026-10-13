@@ -811,47 +811,6 @@
     min-height: 0;
 }
 
-.fs-keybindings {
-    width: min(640px, 100%);
-    --keybindings-line: var(--fs-line);
-    --keybindings-muted: var(--fs-muted);
-    --keybindings-border: var(--fs-line);
-    --keybindings-key-bg: var(--fs-paper);
-    --keybindings-key-text: var(--fs-ink);
-}
-
-.fs-keybindings header button {
-    min-width: 44px;
-    min-height: 44px;
-}
-
-.fs-keybindings h2 small {
-    display: block;
-    font-size: 0.8rem;
-    color: var(--fs-muted);
-}
-
-.fs-keybindings-content {
-    min-height: 0;
-    overflow: auto;
-    padding: 18px;
-    font-size: 0.85rem;
-    line-height: 1.6;
-}
-
-.fs-keybindings-content h3 {
-    margin: 0 0 8px;
-    font-weight: 800;
-}
-
-.fs-keybindings-content .game-keybindings-list {
-    margin: 0 0 20px;
-}
-
-.fs-keybindings-content p {
-    margin: 12px 0 0;
-    color: var(--fs-muted);
-}
 
 .fs-ranking table {
     width: 100%;
@@ -1138,14 +1097,6 @@
     position: sticky;
     top: 0;
     height: 100dvh;
-}
-
-.fs-hub-wrap .gl-bar button {
-    min-width: 44px;
-    min-height: 44px;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
 }
 
 .fs-hub-wrap .cp-input {

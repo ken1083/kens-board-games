@@ -1,5 +1,5 @@
 import { execFileSync } from 'node:child_process';
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { expect, test } from 'vitest';
@@ -10,14 +10,14 @@ const forbiddenImport = new RegExp(
     `(?:from\\s+|import\\s*\\(\\s*|import\\s*)['"]${forbiddenPackage}['"]`
 );
 
-test('tracked sources use the single react-router package', () => {
+test('working-tree sources use the single react-router package', () => {
     const files = execFileSync(
         'git',
-        ['-c', `safe.directory=${root.replace(/\\/g, '/')}`, 'ls-files', '-z'],
+        ['-c', `safe.directory=${root.replace(/\\/g, '/')}`, 'ls-files', '--cached', '--others', '--exclude-standard', '--deduplicate', '-z'],
         { cwd: root, encoding: 'utf8' }
     )
         .split('\0')
-        .filter(file => /\.(?:[cm]?[jt]sx?)$/.test(file));
+        .filter(file => /\.(?:[cm]?[jt]sx?)$/.test(file) && existsSync(path.join(root, file)));
 
     const offenders = files.filter(file =>
         forbiddenImport.test(readFileSync(path.join(root, file), 'utf8'))

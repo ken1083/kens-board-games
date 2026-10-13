@@ -36,7 +36,7 @@
 | Marrakech | [规则说明](../games/marrakech/README.md) |
 | Treasure Hunt | [规则说明](../games/treasure-hunt/README.md) |
 | Catan | [前端结构](../games/catan/frontend/README.md)、[响应式布局与验收](../games/catan/RESPONSIVE_UI.md)、[游戏规则数据](../games/catan/shared/rules.js) |
-| No Thanks | [游戏规则数据](../games/no-thanks/shared/rules.js)、[模块](../games/no-thanks/)；尚无独立 README |
+| No Thanks | [规则、动作协议与场景](../games/no-thanks/README.md)、[游戏规则数据](../games/no-thanks/shared/rules.js) |
 | High Society | [游戏规则数据](../games/high-society/shared/rules.js)、[模块](../games/high-society/)；尚无独立 README |
 
 已有游戏的旧规则说明不等于已做完整规则复审；发现与实现不一致时记录差异，不能通过改文档悄悄改变玩法。

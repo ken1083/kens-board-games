@@ -1,11 +1,28 @@
 import { describe, it, expect } from 'vitest';
 import battleLine from '@games/battle-line/backend/engine.js';
+import noThanks from '@games/no-thanks/backend/engine.js';
 import { replayScenario } from './engineRunner.js';
 
 const seats = [{ name: 'A' }, { name: 'B' }];
 const ids = ['p1', 'p2'];
 
 describe('replayScenario', () => {
+  it('resolves decision payloads from the current state for guarded No Thanks replays', () => {
+    const scenario = { id: 'guarded', seats: [...seats, { name: 'C' }], seed: { rngSeed: 7, replay: {
+      actions: [0, 1].map(() => ({ seat: 2, type: 'TAKE_CARD',
+        payload: state => ({ roundId: state.roundId, actionSeq: state.actionSeq }),
+      })),
+    } } };
+    const result = replayScenario(noThanks, scenario, { ids: ['p1', 'p2', 'p3'], viewerId: 'p3' });
+    expect(result.frames).toHaveLength(3);
+    expect(result.finalState.players[2].cards).toHaveLength(2);
+    expect(result.finalState.actionSeq).toBe(3);
+    const repeated = replayScenario(noThanks, scenario, { ids: ['p1', 'p2', 'p3'], viewerId: 'p3' });
+    const { roundId: firstRound, ...first } = result.finalState;
+    const { roundId: secondRound, ...second } = repeated.finalState;
+    expect(firstRound).not.toBe(secondRound);
+    expect(first).toEqual(second);
+  });
   it('replays initialize-only scenario deterministically for a fixed seed', () => {
     const scenario = { id: 'init', seats, seed: { rngSeed: 7, replay: { settings: { mode: 'TACTICS' }, actions: [] } } };
     const a = replayScenario(battleLine, scenario, { ids, viewerId: 'p1' });

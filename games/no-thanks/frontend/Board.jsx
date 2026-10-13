@@ -1,198 +1,28 @@
-import { useState, useRef, useEffect, useCallback } from 'react';
+import { useState, useRef, useEffect, useCallback, useContext } from 'react';
 import { useParams } from 'react-router';
-import { MessageSquare } from 'lucide-react';
-import { socket } from '@services/socket';
+import { Trophy, X } from 'lucide-react';
+import { socket, isPreviewMode, SOCKET_ACK_TIMEOUT_MS } from '@services/socket';
 import { CLIENT_EVENTS, SERVER_EVENTS } from '@shared/events';
 import { useIdentity } from '@hooks/useIdentity';
 import { useGameState } from '@hooks/useGameState';
 import { useTheme } from '@core/contexts/ThemeContext';
+import { GameNavigationContext } from '@core/contexts/GameNavigationContext';
+import { getPlayerColor } from '@shared/player-colors';
 import { GameTopNav } from '@/components/game/GameTopNav';
+import { RoomSettingsList } from '@/components/game/RoomSettingsList';
 import { GameHub } from '@/components/game/GameHub';
-import { GameErrorBanner } from '@/components/game/GameErrorBanner';
 import { NumberCard, CardBack, ChipIcon, PlayerHand } from './assets.jsx';
 import { FlyLayer } from './FlyLayer.jsx';
 import { ACTIONS, DISPLAY, GAME_PHASES } from '../shared/constants.js';
 import { NO_THANKS_VARIANTS } from '../shared/variants.js';
 import { rules } from '../shared/rules.js';
+import { getResponsiveLayout } from './responsiveLayout.js';
+import rulebookUrl from '../02455-GB-AmigoRule.pdf?url';
 
-// Ported from the user's nothanks-game.html demo. The dark board content (seats,
-// play area, run-hands) is shared; only the SHELL differs by width:
-//   • mobile (< lg): a from-scratch single column (chat/rules in a FAB drawer)
-//   • desktop (≥ lg): a custom Catan-style shell — GameTopNav spans intel+board,
-//     below it a [intel | board] grid on one continuous petrol surface (no stage
-//     card, no per-column header), with the reused GameHub as the right column.
-// Styling lives in one scoped <style> (.nt-* classes) so it can faithfully
-// reproduce the demo without fighting Tailwind.
-
-const STYLE = `
-/* Themeable palette. Dark (petrol/gold) is the default; [data-nt-theme="light"]
-   swaps in a warm parchment/cream set. Cards, chips and the gold-bubble taunts
-   stay literal (objects on the table, identical across themes). */
-.nt-root, .nt-shell{
-  --nt-bg: radial-gradient(140% 80% at 50% -5%, #102826 0%, #0c1a19 40%, #07100F 100%);
-  --nt-ink:#eef4f2; --nt-ink-base:#cdd8d6; --nt-muted:#8aa09c; --nt-faint:#7e918e; --nt-dim:#5a6b68;
-  --nt-cool:#8fb3ad; --nt-gold:#D9AE52; --nt-gold-soft:#e7cd8a; --nt-hint:#9a7b4a;
-  --nt-line:rgba(217,174,82,.2); --nt-line-strong:rgba(217,174,82,.4); --nt-active-border:rgba(217,174,82,.55);
-  --nt-surface:rgba(255,255,255,.03); --nt-surface-2:rgba(255,255,255,.05);
-  --nt-chip-bg:rgba(217,174,82,.14); --nt-active-bg:rgba(217,174,82,.05);
-  --nt-btn-bg:rgba(217,174,82,.10); --nt-btn-bg-hover:rgba(217,174,82,.2);
-  --nt-modal-bg:rgba(7,16,15,.97); --nt-bar-bg:#0a1614;
-  --nt-deck-sh1:#13302d; --nt-deck-sh2:#0e2624;
-  --nt-me-bg:#D9AE52; --nt-me-fg:#1a1207;
-  --nt-win-band:linear-gradient(90deg, rgba(245,236,214,0) 0%, rgba(245,236,214,.92) 35%, rgba(245,236,214,.92) 65%, rgba(245,236,214,0) 100%);
-}
-[data-nt-theme="light"]{
-  --nt-bg: radial-gradient(140% 80% at 50% -5%, #fbf7ec 0%, #f4ecd8 45%, #ead9b8 100%);
-  --nt-ink:#2c2a21; --nt-ink-base:#4a4236; --nt-muted:#8a7d62; --nt-faint:#a0957a; --nt-dim:#b6a98d;
-  --nt-cool:#5f817a; --nt-gold:#a8761a; --nt-gold-soft:#7d5f16; --nt-hint:#9a7b4a;
-  --nt-line:rgba(168,118,26,.30); --nt-line-strong:rgba(168,118,26,.5); --nt-active-border:rgba(168,118,26,.6);
-  --nt-surface:rgba(120,90,20,.06); --nt-surface-2:rgba(120,90,20,.10);
-  --nt-chip-bg:rgba(217,174,82,.26); --nt-active-bg:rgba(217,174,82,.16);
-  --nt-btn-bg:rgba(168,118,26,.12); --nt-btn-bg-hover:rgba(168,118,26,.22);
-  --nt-modal-bg:rgba(250,246,236,.98); --nt-bar-bg:#f3ead4;
-  --nt-deck-sh1:#13302d; --nt-deck-sh2:#0e2624;
-  --nt-me-bg:#2c2a21; --nt-me-fg:#fbf7ec;
-  --nt-win-band:linear-gradient(90deg, rgba(217,174,82,0) 0%, rgba(217,174,82,.92) 35%, rgba(217,174,82,.92) 65%, rgba(217,174,82,0) 100%);
-}
-.nt-root{ min-height:100dvh; display:flex; flex-direction:column;
-  background:var(--nt-bg) fixed;
-  color:var(--nt-ink-base); font-family:'Archivo',sans-serif; -webkit-font-smoothing:antialiased; }
-.nt-scroll{ flex:1; }
-.nt-col{ max-width:460px; margin:0 auto; padding:18px 16px 110px; }
-.nt-turn{ font-family:'Fraunces',serif; font-size:20px; color:var(--nt-ink); }
-.nt-turn b{ font-style:italic; color:var(--nt-gold); }
-.nt-turn b.other{ color:var(--nt-cool); }
-.nt-status{ min-height:18px; font-size:12.5px; color:var(--nt-faint); letter-spacing:.03em; margin:4px 0 14px; }
-.nt-grid{ max-width:240px; margin:8px auto 20px; display:grid; grid-template-columns:1fr 1fr; column-gap:16px; row-gap:9px; }
-.nt-cell{ display:flex; flex-direction:column; align-items:center; justify-content:center; }
-.nt-deck svg{ box-shadow:2px 3px 0 -1px var(--nt-deck-sh1), 4px 6px 0 -2px var(--nt-deck-sh2); }
-.nt-empty{ width:100%; aspect-ratio:5/7; border:1.5px dashed var(--nt-line); border-radius:11px; }
-.nt-label{ min-height:30px; display:flex; align-items:center; font-size:10px; letter-spacing:.07em;
-  text-transform:uppercase; color:var(--nt-muted); text-align:center; }
-.nt-pot{ display:flex; align-items:center; justify-content:center; gap:6px; min-height:30px; }
-.nt-pot .lbl{ font-size:13px; color:var(--nt-gold); font-weight:600; }
-.nt-pot.zero .lbl{ color:var(--nt-faint); font-weight:400; font-size:10px; letter-spacing:.07em; text-transform:uppercase; }
-/* Desktop chip pool — a faux-physics pile of coins; newest drops in. */
-.nt-pot.pool{ flex-direction:column; gap:3px; }
-.nt-pool{ position:relative; width:96px; height:58px; }
-.nt-poolchip{ position:absolute; transform:translate(-50%,-50%); filter:drop-shadow(0 2px 3px rgba(0,0,0,.5)); }
-.nt-poolchip.drop{ animation:nt-pooldrop .34s cubic-bezier(.34,1.56,.64,1); }
-@keyframes nt-pooldrop{
-  0%{ transform:translate(-50%, calc(-50% - 18px)); opacity:0; }
-  55%{ opacity:1; }
-  100%{ transform:translate(-50%,-50%); } }
-@media (prefers-reduced-motion: reduce){ .nt-poolchip.drop{ animation:none; } }
-.nt-controls{ display:flex; gap:12px; justify-content:center; margin-bottom:24px; flex-wrap:wrap; }
-.nt-btn{ font-family:'Archivo'; font-size:14px; letter-spacing:.03em; color:var(--nt-ink);
-  background:var(--nt-btn-bg); border:1px solid var(--nt-line-strong); padding:13px 22px;
-  border-radius:999px; cursor:pointer; transition:.16s;
-  display:inline-flex; align-items:center; gap:6px; }
-.nt-btn-chips{ display:inline-flex; align-items:center; gap:3px; }
-.nt-btn:hover:not(:disabled){ background:var(--nt-btn-bg-hover); border-color:var(--nt-gold); }
-.nt-btn:disabled{ opacity:.32; cursor:default; }
-.nt-btn.primary{ background:#D9AE52; color:#1a1207; border-color:#D9AE52; font-weight:600; }
-.nt-btn.primary:hover:not(:disabled){ filter:brightness(1.08); }
-.nt-hint{ width:100%; text-align:center; font-size:11.5px; color:var(--nt-hint); margin-top:2px; }
-.nt-seat{ position:relative; border:1px solid var(--nt-line); border-radius:14px; padding:14px 16px; margin-bottom:12px; transition:.2s; }
-.nt-seat.active{ border-color:var(--nt-active-border); background:var(--nt-active-bg); }
-.nt-seathead{ display:flex; align-items:center; gap:10px; font-size:13px; color:var(--nt-ink-base); margin-bottom:10px; flex-wrap:wrap; }
-.nt-who{ font-family:'Fraunces',serif; font-style:italic; font-size:17px; color:var(--nt-ink); }
-.nt-tag{ font-size:10px; letter-spacing:.04em; padding:2px 7px; border-radius:999px;
-  border:1px solid var(--nt-line-strong); color:var(--nt-gold); }
-/* "我" gets a solid high-contrast pill (own indicator), distinct from the
-   active-turn seat's border+bg so the two never read as the same effect. */
-.nt-tag.me{ background:var(--nt-me-bg); color:var(--nt-me-fg); border:none; font-weight:700; }
-.nt-chipline{ display:inline-flex; align-items:center; gap:5px; color:var(--nt-gold); font-size:13px; }
-.nt-stats{ margin-left:auto; display:inline-flex; gap:12px; align-items:center; }
-.nt-stat{ font-size:11px; letter-spacing:.05em; color:var(--nt-muted); }
-.nt-stat b{ color:var(--nt-ink); font-size:14px; font-variant-numeric:tabular-nums; }
-.nt-stat.dim b{ color:var(--nt-dim); }
-.nt-speak{ font-size:15px; line-height:1; padding:4px 9px; border-radius:999px;
-  border:1px solid var(--nt-line-strong); background:var(--nt-surface); cursor:pointer; transition:.16s; }
-.nt-speak:hover:not(:disabled){ border-color:var(--nt-gold); background:var(--nt-chip-bg); }
-.nt-speak:disabled{ opacity:.3; cursor:default; }
-.nt-handrow{ display:flex; align-items:flex-end; gap:10px; }
-.nt-handrow .nt-speak{ margin-left:auto; flex-shrink:0; }
-.nt-bubble{ position:absolute; left:20px; top:-2px; transform:translateY(-100%); z-index:6;
-  background:linear-gradient(180deg,#fbeec6,#e7cd8a); color:#2a1d07;
-  font-family:'Fraunces',serif; font-weight:500; font-size:15px; line-height:1;
-  padding:8px 14px; border-radius:14px 14px 14px 4px; white-space:nowrap; pointer-events:none;
-  box-shadow:0 8px 20px rgba(0,0,0,.45); animation:nt-bubble 1.4s ease forwards; }
-@keyframes nt-bubble{ 0%{opacity:0; transform:translateY(-90%) scale(.82);}
-  16%{opacity:1; transform:translateY(-112%) scale(1.04);}
-  72%{opacity:1; transform:translateY(-120%) scale(1);}
-  100%{opacity:0; transform:translateY(-150%) scale(.96);} }
-.nt-vchips{ display:flex; flex-wrap:wrap; gap:6px; margin-bottom:16px; }
-.nt-vchip{ font-size:10.5px; font-weight:700; letter-spacing:.04em; padding:3px 9px; border-radius:8px;
-  background:var(--nt-chip-bg); color:var(--nt-gold-soft); white-space:nowrap; font-variant-numeric:tabular-nums; }
-.nt-vchip.dim{ background:var(--nt-surface-2); color:var(--nt-faint); }
-.nt-fab{ position:fixed; bottom:24px; right:24px; width:54px; height:54px; border-radius:999px;
-  background:#D9AE52; color:#1a1207; border:3px solid #0c1a19; display:flex; align-items:center;
-  justify-content:center; box-shadow:0 8px 24px rgba(0,0,0,.5); cursor:pointer; z-index:40; transition:transform .14s; }
-.nt-fab:active{ transform:scale(.94); }
-.nt-modal{ position:fixed; inset:0; z-index:60; display:flex; flex-direction:column;
-  background:var(--nt-modal-bg); backdrop-filter:blur(8px); }
-.nt-modalbar{ height:60px; display:flex; align-items:center; justify-content:space-between;
-  padding:0 14px; border-bottom:1px solid var(--nt-line); background:var(--nt-bar-bg); flex-shrink:0; }
-.nt-tabs{ display:flex; gap:6px; background:var(--nt-surface-2); padding:4px; border-radius:12px; }
-.nt-tab{ display:flex; align-items:center; gap:6px; padding:6px 14px; border-radius:8px; border:none;
-  background:transparent; font-size:14px; font-weight:600; color:var(--nt-muted); cursor:pointer; }
-.nt-tab.on{ background:var(--nt-chip-bg); color:var(--nt-gold-soft); }
-.nt-tab.on.rules{ color:var(--nt-gold-soft); }
-.nt-modalbody{ flex:1; overflow:hidden; display:flex; flex-direction:column; }
-/* ── Desktop shell (custom, Catan-style): top nav spans intel+board; one
-   continuous surface (intel rail + board share the shell background,
-   no seam, no stage card). ── */
-.nt-shell{ min-height:100dvh; display:flex; color:var(--nt-ink-base);
-  font-family:'Archivo',sans-serif; -webkit-font-smoothing:antialiased;
-  background:var(--nt-bg) fixed; }
-.nt-shell-main{ flex:1; min-width:0; display:flex; flex-direction:column; }
-.nt-shell-grid{ flex:1; display:grid;
-  grid-template-columns:minmax(400px, 40%) 1fr; }
-.nt-rail{ padding:16px 18px 28px; background:transparent; }
-.nt-boardcol{ min-width:0;
-  display:flex; align-items:center; justify-content:center; padding:24px; }
-.nt-stage{ width:100%; max-width:600px; text-align:center; }
-.nt-stage .nt-turn{ font-size:26px; }
-.nt-stage .nt-winbanner{ font-size:27px; }
-.nt-stage .nt-grid{ max-width:280px; }
-/* Winner banner (all sizes) + inline final ranking (no modal). */
-/* Full-width (1fr) centered banner: a band that's solid behind the text and
-   fades to transparent toward both ends. Colour is theme-set via --nt-win-band
-   (gold in light, champagne in dark). */
-.nt-winbanner{ width:100%; box-sizing:border-box; text-align:center;
-  font-family:'Fraunces',serif; font-style:italic; font-weight:500; font-size:23px;
-  letter-spacing:.02em; color:#1a1207; padding:14px 16px; margin-bottom:2px;
-  background:var(--nt-win-band); }
-.nt-results{ display:flex; flex-direction:column; gap:8px; max-width:340px; margin:6px auto 24px; }
-.nt-gosub{ font-size:11px; color:var(--nt-faint); letter-spacing:.16em; text-transform:uppercase; margin:2px 0 8px; }
-.nt-gorow{ display:flex; justify-content:space-between; gap:24px; padding:10px 14px; border-radius:10px;
-  font-size:15px; color:var(--nt-ink-base); }
-.nt-gorow.win{ background:var(--nt-chip-bg); color:var(--nt-ink); border:1px solid var(--nt-line-strong); }
-.nt-gorow .pts{ font-variant-numeric:tabular-nums; color:var(--nt-ink); }
-`;
-
-// Taunt phrases (demo set + a few extras). Sent as an index in a `taunt-<i>` token.
-const TAUNTS = [
-    '拿吧拿吧', '这张血赚', '别怂', '信我', '就你了', '机不可失', '怕了？', '不敢拿？',
-    '稳的', '犹豫就输了', '这波不亏', '快拿快拿', '别想了', '2000 years later...', 'Hello?',
-];
+import './Board.css';
 
 const isNum = (v) => typeof v === 'number';
 const chipText = (c) => (c === DISPLAY.MASKED ? '?' : c);
-
-function useIsDesktop() {
-    const q = '(min-width: 1024px)';
-    const [desktop, setDesktop] = useState(() => typeof matchMedia === 'function' && matchMedia(q).matches);
-    useEffect(() => {
-        if (typeof matchMedia !== 'function') return undefined;
-        const mq = matchMedia(q);
-        const on = () => setDesktop(mq.matches);
-        mq.addEventListener('change', on);
-        return () => mq.removeEventListener('change', on);
-    }, []);
-    return desktop;
-}
 
 // ─── Chip pool (desktop): a faux-physics pile of coins for the pot ──────────
 // Positions are a pure function of the chip index (deterministic scatter), so
@@ -269,60 +99,52 @@ function PlayArea({ gameState, centerHidden, pool = false }) {
     );
 }
 
-// ─── A seat (self or opponent) — hands are always face-up (public table) ────
-function Seat({ player, seatIndex, isSelf, isCurrentTurn, bubble, canTaunt, tauntDisabled, onTaunt, handCardWidth = 40 }) {
+// Opponents' collected cards are always public.
+function PlayerHeader({ player, seatIndex, isSelf = false }) {
+    const session = useContext(GameNavigationContext);
+    const member = session?.members?.find(member => member.id === player.id);
+    return <div className="nt-playerhead">
+        <span className="nt-avatar" aria-hidden="true" style={{ '--nt-avatar-color': getPlayerColor('no-thanks', member?.color, seatIndex) }}>{Array.from(player.name || '?')[0]}</span>
+        <div className="nt-identity">
+            <span className="nt-who" title={player.name} tabIndex={0}>{player.name}</span>
+            {isSelf && <span className="nt-roles">YOU</span>}
+        </div>
+        <div className="nt-numbers">
+            <span className="nt-chipline" id={`nt-chips-${seatIndex}`}><ChipIcon size={18} /> ×{chipText(player.chips)}</span>
+            <span className="nt-stats">
+                <span className={`nt-stat${isNum(player.cardScore) ? '' : ' dim'}`}>牌 <b>{player.cardScore}</b></span>
+                <span className={`nt-stat${isNum(player.score) ? '' : ' dim'}`}>分 <b>{player.score}</b></span>
+            </span>
+        </div>
+    </div>;
+}
+
+function Seat({ player, seatIndex, isSelf = false, isCurrentTurn, handCardWidth = 40 }) {
     const klass = `nt-seat${isCurrentTurn ? ' active' : ''}`;
     return (
-        <div className={klass}>
-            {bubble && <div className="nt-bubble" key={bubble.token}>{bubble.text}</div>}
-            <div className="nt-seathead">
-                <span className="nt-who">{player.name}</span>
-                {isSelf && <span className="nt-tag me">我</span>}
-                <span className="nt-chipline" id={`nt-chips-${seatIndex}`}><ChipIcon size={18} /> ×{chipText(player.chips)}</span>
-                <span className="nt-stats">
-                    <span className={`nt-stat${isNum(player.cardScore) ? '' : ' dim'}`}>牌 <b>{player.cardScore}</b></span>
-                    <span className={`nt-stat${isNum(player.score) ? '' : ' dim'}`}>分 <b>{player.score}</b></span>
-                </span>
-            </div>
+        <div className={klass} aria-current={isCurrentTurn ? 'true' : undefined}>
+            <PlayerHeader player={player} seatIndex={seatIndex} isSelf={isSelf} />
             <div className="nt-handrow">
-                <div id={`nt-hand-${seatIndex}`}>
+                <div id={`nt-hand-${seatIndex}`} tabIndex={0} aria-label={isSelf ? '我的收集牌' : `${player.name}的收集牌`}>
                     <PlayerHand cards={player.cards} cardWidth={handCardWidth} />
                 </div>
-                {isSelf && (
-                    <button className="nt-speak" disabled={!canTaunt || tauntDisabled}
-                        onClick={onTaunt} title="起哄当前玩家" aria-label="起哄">📣</button>
-                )}
             </div>
         </div>
     );
 }
 
-// ─── Variants summary — read-only active house rules (desktop intel rail) ────
-// Catan-style: a horizontal strip of `label · value` chips (an OFF boolean is
-// dimmed so enabled rules stand out), mirroring catan's IntelRail settings chips.
-function VariantsSummary({ settings }) {
+function RoomSettings({ settings }) {
     if (!settings) return null;
-    return (
-        <div className="nt-vchips">
-            {NO_THANKS_VARIANTS.map((v) => {
-                const value = settings[v.key];
-                const isOffBool = v.type === 'boolean' && !value;
-                const shown = v.type === 'boolean'
-                    ? (value ? '开' : '关')
-                    : (v.options.find(o => o.value === value)?.label ?? String(value ?? '—'));
-                return (
-                    <span className={`nt-vchip${isOffBool ? ' dim' : ''}`} key={v.key}>
-                        {v.label} · {shown}
-                    </span>
-                );
-            })}
-        </div>
-    );
+    return <div className="nt-room-settings"><RoomSettingsList rows={NO_THANKS_VARIANTS.map(v => {
+        const value = settings[v.key];
+        const shown = v.type === 'boolean'
+            ? (value ? '开' : '关')
+            : (v.options.find(o => o.value === value)?.label ?? String(value ?? '—'));
+        return { key: v.key, label: v.label, value: shown, description: v.description };
+    })} /></div>;
 }
 
-// ─── Final results — inline ranking shown in the board area at game over ─────
-// No modal: the winner banner sits atop the stage and this list replaces the
-// action controls below the cards. Rematch is on the top nav (host).
+// Equal minimum scores share the win; list order is not a tiebreaker.
 function FinalResults({ finalScores, winnerIds }) {
     return (
         <div className="nt-results">
@@ -340,12 +162,64 @@ function FinalResults({ finalScores, winnerIds }) {
     );
 }
 
+function RankingModal({ finalScores, winnerIds, onClose }) {
+    const dialogRef = useRef(null);
+    useEffect(() => {
+        const dialog = dialogRef.current;
+        const previousFocus = document.activeElement;
+        dialog.showModal();
+        return () => {
+            dialog.close();
+            const target = [previousFocus, document.querySelector('.nt-results-trigger')]
+                .find(element => element?.isConnected && element.getClientRects().length
+                    && !element.matches(':disabled') && !element.closest('[inert]'));
+            target?.focus({ preventScroll: true });
+        };
+    }, []);
+    return (
+        <dialog ref={dialogRef} className="nt-ranking" aria-labelledby="nt-ranking-title"
+            onCancel={event => { event.preventDefault(); onClose(); }}
+            onKeyDown={event => {
+                if (event.key === 'Tab') {
+                    event.preventDefault();
+                    event.currentTarget.querySelector('button').focus();
+                }
+            }}
+            onClick={event => { if (event.target === event.currentTarget) onClose(); }}>
+            <header><h2 id="nt-ranking-title">本局排名</h2><button onClick={onClose} aria-label="关闭排名" autoFocus><X size={20} /></button></header>
+            <p>牌分 − 筹码 = 最终得分。最低分相同的玩家并列获胜。</p>
+            <FinalResults finalScores={finalScores} winnerIds={winnerIds} />
+        </dialog>
+    );
+}
+
+function layoutOptions(state, playerId, override) {
+    const players = state?.players || [];
+    const current = players[state?.currentPlayerIndex];
+    const winnerIds = state?.winnerIds || [];
+    const winnerNames = (state?.finalScores || []).filter(row => winnerIds.includes(row.playerId)).map(row => row.name).join('、');
+    return {
+        players, spectator: !players.some(player => player.id === playerId),
+        gameOver: state?.phase === GAME_PHASES.GAME_OVER, override,
+        turnName: current?.name, forceTake: current?.id === playerId && current?.chips === 0,
+        winnerText: `🏆 ${winnerNames} ${winnerIds.length > 1 ? '并列获胜' : '获胜'}`,
+    };
+}
+
 // ─── Main export ─────────────────────────────────────────────────────────────
 export default function NoThanksBoard({ gameDef, initialRoomData, initialGameState, onBackToLobby, onBackToRoom }) {
     const { roomId } = useParams();
     const playerId = useIdentity();
     const isHost = initialRoomData?.hostId === playerId;
-    const isDesktop = useIsDesktop();
+    const mainRef = useRef(null);
+    const previewLayout = import.meta.env.DEV && typeof window !== 'undefined' && isPreviewMode()
+        ? new URLSearchParams(window.location.search).get('ntLayout') : undefined;
+    const [layout, setLayout] = useState(() => {
+        if (typeof window === 'undefined') return getResponsiveLayout(390, 780, 390);
+        return getResponsiveLayout(window.innerWidth - (window.innerWidth >= 1280 ? 340 : 0),
+            window.innerHeight - (window.innerWidth >= 1280 ? 80 : 64), window.innerWidth,
+            layoutOptions(initialGameState, playerId, previewLayout));
+    });
     // Global theme (light/dark). In light mode we drop data-chrome="petrol" so the
     // reused chrome (nav/hub/chat/rules) reverts to its native light styling, and
     // flip the board's own nt-* palette via data-nt-theme.
@@ -353,13 +227,78 @@ export default function NoThanksBoard({ gameDef, initialRoomData, initialGameSta
     const isLight = theme === 'light';
     const chromeAttr = isLight ? 'default' : 'petrol';
     const ntTheme = isLight ? 'light' : 'dark';
-    const seatsRef = useRef(null);
     const [hubOpen, setHubOpen] = useState(false);
-    const [isHubCollapsed, setIsHubCollapsed] = useState(false);  // desktop hub (③)
+    const [isHubCollapsed, setIsHubCollapsed] = useState(false);
+    const [actionPending, setActionPending] = useState(false);
+    const pendingRef = useRef(false);
+    const actionTimerRef = useRef(null);
 
-    const { gameState, errorMsg, chatLog, chatContainerRef, sendChat } = useGameState({
+    const { gameState, errorMsg, setErrorMsg, chatLog, chatContainerRef, sendChat } = useGameState({
         roomId, gameId: gameDef.id, initialGameState, onBackToLobby, onBackToRoom,
     });
+    const hasGameState = Boolean(gameState);
+    const playerCount = gameState?.players?.length ?? 0;
+    const layoutRoundId = gameState?.roundId;
+    const spectatorView = hasGameState && !gameState.players.some(player => player.id === playerId);
+    const isGameOver = gameState?.phase === GAME_PHASES.GAME_OVER;
+    const layoutStateRef = useRef(gameState);
+    useEffect(() => { layoutStateRef.current = gameState; }, [gameState]);
+    useEffect(() => {
+        if (!mainRef.current) return undefined;
+        let measuredSize, measuredWidth, measuredHeight;
+        let mounted = true;
+        const measure = () => {
+            if (!mounted) return;
+            const width = mainRef.current.clientWidth;
+            const navHeight = mainRef.current.querySelector(':scope > .gl-bar')?.offsetHeight || (window.innerWidth >= 1280 ? 80 : 64);
+            const safeBottom = parseFloat(getComputedStyle(mainRef.current).getPropertyValue('--nt-safe-bottom')) || 0;
+            const height = window.innerHeight - navHeight - safeBottom;
+            const editing = document.activeElement?.matches('input, textarea, [contenteditable="true"]');
+            // Keep the pre-edit geometry through gradual keyboard-height changes, until blur.
+            if (editing && width === measuredWidth && height < measuredHeight) return;
+            const size = `${width}:${height}:${window.innerWidth}`;
+            // A new hand may grow the page, but must not move controls mid-action.
+            if (size === measuredSize) return;
+            measuredSize = size;
+            measuredWidth = width;
+            measuredHeight = height;
+            const next = getResponsiveLayout(width, height, window.innerWidth,
+                layoutOptions(layoutStateRef.current, playerId, previewLayout));
+            setLayout(next);
+        };
+        const afterFocusOut = () => queueMicrotask(measure);
+        measure();
+        const observer = new ResizeObserver(measure);
+        observer.observe(mainRef.current);
+        window.addEventListener('resize', measure);
+        document.addEventListener('focusout', afterFocusOut);
+        return () => {
+            mounted = false;
+            observer.disconnect();
+            window.removeEventListener('resize', measure);
+            document.removeEventListener('focusout', afterFocusOut);
+        };
+    }, [hasGameState, playerCount, layoutRoundId, spectatorView, isGameOver, previewLayout, playerId]);
+
+    const [rankingsOpen, setRankingsOpen] = useState(isGameOver);
+    useEffect(() => {
+        setRankingsOpen(isGameOver);
+        if (isGameOver) setHubOpen(false);
+    }, [isGameOver]);
+
+    useEffect(() => {
+        const releaseAction = () => {
+            pendingRef.current = false;
+            setActionPending(false);
+            clearTimeout(actionTimerRef.current);
+        };
+        const events = [SERVER_EVENTS.GAME_STATE_UPDATED, SERVER_EVENTS.GAME_STARTED, SERVER_EVENTS.GAME_ERROR, 'disconnect'];
+        events.forEach(event => socket.on(event, releaseAction));
+        return () => {
+            events.forEach(event => socket.off(event, releaseAction));
+            clearTimeout(actionTimerRef.current);
+        };
+    }, []);
 
     // ── Animations: react to the engine's authoritative lastAction (seq-based) ──
     const [flyers, setFlyers] = useState([]);
@@ -414,157 +353,107 @@ export default function NoThanksBoard({ gameDef, initialRoomData, initialGameSta
         }
     }, [gameState]);
 
-    // ── Taunts: ephemeral speech bubbles broadcast between real players ─────────
-    const [bubbles, setBubbles] = useState({});       // playerId -> { text, token }
-    const [tauntCd, setTauntCd] = useState(false);    // client-side cooldown
-    const bubbleTokenRef = useRef(0);
-
-    useEffect(() => {
-        const onReaction = ({ playerId: from, key } = {}) => {
-            const m = /^taunt-(\d+)$/.exec(key || '');
-            if (!m) return;
-            const text = TAUNTS[Number(m[1])];
-            if (!text) return;
-            const token = ++bubbleTokenRef.current;
-            setBubbles(b => ({ ...b, [from]: { text, token } }));
-            setTimeout(() => setBubbles(b => (b[from]?.token === token
-                ? Object.fromEntries(Object.entries(b).filter(([k]) => k !== from)) : b)), 1400);
-        };
-        socket.on(SERVER_EVENTS.PLAYER_REACTION, onReaction);
-        return () => socket.off(SERVER_EVENTS.PLAYER_REACTION, onReaction);
-    }, []);
-
     if (!gameState) return null;
 
-    const isGameOver = gameState.phase === GAME_PHASES.GAME_OVER;
     const players = gameState.players ?? [];
     const cur = players[gameState.currentPlayerIndex];
     const selfPlayer = players.find(p => p.id === playerId);
     const isMyTurn = !isGameOver && cur?.id === playerId;
     const canPass = isMyTurn && isNum(selfPlayer?.chips) && selfPlayer.chips > 0;
-    const canTaunt = !isGameOver && !isMyTurn && !!selfPlayer;
 
     const winnerIds = gameState.winnerIds ?? [];
     const winnerNames = (gameState.finalScores ?? [])
         .filter(r => winnerIds.includes(r.playerId)).map(r => r.name).join('、');
 
-    const sendAction = (type) => socket.emit(CLIENT_EVENTS.GAME_ACTION, { type });
-    const restart = () => socket.emit(CLIENT_EVENTS.RESTART_GAME);
-    const sendTaunt = () => {
-        if (!canTaunt || tauntCd) return;
-        const i = Math.floor(Math.random() * TAUNTS.length);
-        socket.emit(CLIENT_EVENTS.SEND_REACTION, { key: `taunt-${i}` });
-        setTauntCd(true);
-        setTimeout(() => setTauntCd(false), 1600);
+    const sendAction = (type) => {
+        if (!isMyTurn || pendingRef.current || isPreviewMode()) return;
+        if (!socket.connected) {
+            setErrorMsg('连接已断开，操作未发送；恢复连接后请重新选择');
+            return;
+        }
+        pendingRef.current = true;
+        setActionPending(true);
+        setErrorMsg('');
+        actionTimerRef.current = setTimeout(() => {
+            pendingRef.current = false;
+            setActionPending(false);
+            setErrorMsg('未能确认操作，请根据当前牌桌重试');
+        }, SOCKET_ACK_TIMEOUT_MS);
+        socket.volatile.emit(CLIENT_EVENTS.GAME_ACTION, {
+            type, payload: { roundId: gameState.roundId ?? null, actionSeq: gameState.actionSeq ?? 0 },
+        });
     };
-
+    const restart = () => socket.emit(CLIENT_EVENTS.RESTART_GAME);
     const seats = players.map((p, i) => (
         <Seat key={p.id} player={p} seatIndex={i} isSelf={p.id === playerId}
             isCurrentTurn={!isGameOver && i === gameState.currentPlayerIndex}
-            bubble={bubbles[p.id] || null} handCardWidth={isDesktop ? 70 : 40}
-            canTaunt={canTaunt} tauntDisabled={tauntCd} onTaunt={sendTaunt} />
+            handCardWidth={layout.handWidth} />
     ));
 
-    const stage = (
-        <>
-            {isGameOver ? (
-                <div className="nt-winbanner">🏆 {winnerNames} {winnerIds.length > 1 ? '并列获胜' : '获胜'}</div>
-            ) : (
-                <div className="nt-turn">轮到 <b className={isMyTurn ? '' : 'other'}>{cur?.name}</b></div>
-            )}
-            <div className="nt-status">{gameState.message}</div>
-            <PlayArea gameState={gameState} centerHidden={centerHidden} pool={isDesktop} />
-            {isGameOver && gameState.finalScores ? (
-                <FinalResults finalScores={gameState.finalScores} winnerIds={winnerIds} />
-            ) : (
-                <div className="nt-controls">
-                    {isMyTurn ? (
-                        <>
-                            <button className="nt-btn" onClick={() => sendAction(ACTIONS.PASS_CARD)} disabled={!canPass}>
-                                <span>🙅 不了谢谢 · 付 1</span><ChipIcon size={15} />
-                            </button>
-                            <button className="nt-btn primary" onClick={() => sendAction(ACTIONS.TAKE_CARD)}>
-                                <span>🫳 拿走 · {gameState.currentCard ?? ''}</span>
-                                {gameState.currentCardChips > 0 && (
-                                    <span className="nt-btn-chips">+{gameState.currentCardChips}<ChipIcon size={15} /></span>
-                                )}
-                            </button>
-                            {!canPass && <div className="nt-hint">没有筹码了 — 只能拿牌。</div>}
-                        </>
-                    ) : (
-                        <div className="nt-hint">轮到 {cur?.name} 决定…</div>
-                    )}
-                </div>
-            )}
-        </>
-    );
-
-    const overlays = <FlyLayer flyers={flyers} onDone={removeFlyer} />;
-
-    // ── Desktop (≥ lg): custom Catan-style shell. Top nav spans intel+board
-    //    (no per-column header), a single continuous petrol surface (no stage
-    //    card), wider intel rail. GameHub stays the reused right column. ──
-    // Keep the Hub at one React position across breakpoints so its draft,
-    // selected tab, read counts and scroll refs survive responsive shell changes.
     return (
         <>
-            <style>{STYLE}</style>
-            <div className={isDesktop ? 'nt-shell' : 'nt-root'} data-chrome={chromeAttr} data-nt-theme={ntTheme}>
-                {isDesktop ? <>
-                    <GameErrorBanner errorMsg={errorMsg} />
-                    <div className="nt-shell-main">
-                        <GameTopNav
-                            gameDef={gameDef}
-                            roomId={roomId}
-                            isHost={isHost}
-                            onEndGame={() => socket.emit(CLIENT_EVENTS.END_GAME)}
-                            onRestartGame={restart}
-                            onBackToLobby={onBackToLobby}
-                        />
-                        <div className="nt-shell-grid">
-                            <div className="nt-rail">
-                                <VariantsSummary settings={gameState.settings} />
-                                {seats}
-                            </div>
-                            <div className="nt-boardcol"><div className="nt-stage">{stage}</div></div>
+            <div className="nt-shell" data-chrome={chromeAttr} data-nt-theme={ntTheme} data-player-count={players.length}
+                data-nt-stack-height={layout.stackHeight} data-nt-stack-fits={layout.stackFits}
+                data-nt-players-and-dock-fits={layout.playersAndDockFits}
+                data-nt-layout={layout.mode} data-nt-density={layout.density}
+                data-nt-spacing={layout.spacing} data-nt-size={layout.tokens.size} data-nt-narrow={layout.tokens.narrow}
+                style={layout.css}>
+                <div className="nt-main" ref={mainRef}>
+                    <GameTopNav
+                        boardFirst gameDef={gameDef} roomId={roomId} isHost={isHost}
+                        onEndGame={() => socket.emit(CLIENT_EVENTS.END_GAME)}
+                        onRestartGame={restart} onBackToLobby={onBackToLobby}
+                        onOpenHub={() => setHubOpen(true)}
+                        roomSettings={gameState.settings ? <RoomSettings settings={gameState.settings} /> : null}
+                    />
+                    <main className="nt-layout">
+                        <section className="nt-rail" aria-label="玩家情报">
+                            <div className="nt-seats">{seats}</div>
+                        </section>
+                        <div className="nt-public">
+                        <section className="nt-stage" aria-label="公共牌桌">
+                            {isGameOver && (
+                                <div className="nt-winbanner">🏆 {winnerNames} {winnerIds.length > 1 ? '并列获胜' : '获胜'}</div>
+                            )}
+                            <div className="nt-status">{gameState.message}</div>
+                            <PlayArea gameState={gameState} centerHidden={centerHidden} pool={layout.mode === 'split' && layout.density !== 'compact'} />
+                            <p className="nt-table-note">连续牌只计最小值 · 筹码每枚减 1 分</p>
+                        </section>
+                        <div className="nt-personal">
+                            {isGameOver && <section className="nt-dock" aria-label={selfPlayer ? '本局结果' : '观战状态'}>
+                                {!selfPlayer && <div className="nt-spectator" role="status"><span>You are spectating</span></div>}
+                                {errorMsg && <div className="nt-error" role="alert">{errorMsg}</div>}
+                                <button className="nt-results-trigger" onClick={() => setRankingsOpen(true)}><Trophy size={18} />查看本局排名</button>
+                            </section>}
+                            {!isGameOver && <section className="nt-controls" aria-label={selfPlayer ? '本回合操作' : '观战状态'}>
+                                {selfPlayer ? <>
+                                <button className="nt-btn" onClick={() => sendAction(ACTIONS.PASS_CARD)} disabled={!canPass || actionPending || centerHidden}>
+                                    <span>不了谢谢 · 付 1</span><ChipIcon size={18} />
+                                </button>
+                                <button className="nt-btn primary" aria-label={`拿走 ${gameState.currentCard ?? ''} 和 ${gameState.currentCardChips} 枚筹码`} onClick={() => sendAction(ACTIONS.TAKE_CARD)} disabled={!isMyTurn || actionPending || centerHidden}>
+                                    <span>拿走 {gameState.currentCard}</span>
+                                    {gameState.currentCardChips > 0 && <span className="nt-btn-chips">+ {gameState.currentCardChips}<ChipIcon size={18} /></span>}
+                                </button>
+                                </> : <div className="nt-spectator" role="status"><span>You are spectating</span></div>}
+                                <div className={`nt-hint${selfPlayer ? '' : ' nt-spectator-turn'}`} role="status">
+                                    {cur?.name} 的回合{selfPlayer && (actionPending ? ' · 提交中…' : isMyTurn && !canPass ? ' · 没有筹码，只能拿牌' : '')}
+                                </div>
+                                {errorMsg && <div className="nt-error" role="alert">{errorMsg}</div>}
+                            </section>}
                         </div>
-                    </div>
-                </> : <>
-                <GameTopNav
-                    gameDef={gameDef}
-                    roomId={roomId}
-                    isHost={isHost}
-                    onEndGame={() => socket.emit(CLIENT_EVENTS.END_GAME)}
-                    onRestartGame={restart}
-                    onBackToLobby={onBackToLobby}
-                    onToggleIntel={() => seatsRef.current?.scrollIntoView({ behavior: 'smooth' })}
-                />
-
-                <div className="nt-scroll">
-                    <div className="nt-col">
-                        {stage}
-                        <div ref={seatsRef}>{seats}</div>
-                    </div>
+                        </div>
+                    </main>
                 </div>
-
-                {errorMsg && (
-                    <div style={{
-                        position: 'fixed', top: 70, left: '50%', transform: 'translateX(-50%)', zIndex: 65,
-                        background: '#7f1d1d', color: '#fee2e2', padding: '8px 16px', borderRadius: 10, fontSize: 13
-                    }}>
-                        {errorMsg}
-                    </div>
-                )}
-
-                <button className="nt-fab" data-game-hub-trigger="" onClick={() => setHubOpen(open => !open)} aria-label="打开聊天和规则" title="通讯 / 规则">
-                    <MessageSquare size={22} />
-                </button>
-                </>}
-                <div className={`flex-shrink-0 transition-[width] duration-300 ease-in-out w-0 ${isHubCollapsed ? 'lg:w-20' : 'lg:w-[370px]'}`}>
-                    <GameHub chatLog={chatLog} currentPlayerId={playerId} chatContainerRef={chatContainerRef} onSendChat={sendChat} rules={rules} isMobileModalOpen={hubOpen} setMobileModalOpen={setHubOpen} isCollapsed={isHubCollapsed} setIsCollapsed={setIsHubCollapsed} showMobileTrigger={false} />
+                <div className={`nt-hub ${isHubCollapsed ? 'collapsed' : ''}`}>
+                    <GameHub boardFirst
+                        chatLog={chatLog} currentPlayerId={playerId} chatContainerRef={chatContainerRef} onSendChat={sendChat}
+                        rules={{ ...rules, rulebook: { ...rules.rulebook, href: rulebookUrl } }}
+                        isMobileModalOpen={hubOpen} setMobileModalOpen={setHubOpen}
+                        isCollapsed={isHubCollapsed} setIsCollapsed={setIsHubCollapsed} showMobileTrigger={false} />
                 </div>
+                {rankingsOpen && gameState.finalScores && <RankingModal finalScores={gameState.finalScores} winnerIds={winnerIds} onClose={() => setRankingsOpen(false)} />}
             </div>
-            {overlays}
+            <FlyLayer flyers={flyers} onDone={removeFlyer} />
         </>
     );
 }

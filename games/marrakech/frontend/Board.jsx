@@ -147,7 +147,6 @@ export default function MarrakechBoard({ gameDef, initialRoomData, initialGameSt
                 <PlayerIntel 
                     gameState={gameState} 
                     playerId={playerId} 
-                    initialRoomData={initialRoomData} 
                 />
             }
             compactIntelSlot={
@@ -155,7 +154,6 @@ export default function MarrakechBoard({ gameDef, initialRoomData, initialGameSt
                     compact
                     gameState={gameState}
                     playerId={playerId}
-                    initialRoomData={initialRoomData}
                 />
             }
             theme="marrakech"

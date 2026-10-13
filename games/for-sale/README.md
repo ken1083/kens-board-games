@@ -37,13 +37,14 @@ resolved sales, public auction history and final results remain visible.
 
 Open **More → 快捷键** for the in-game guide, on desktop or mobile.
 The guide uses the shared `KeyBindingsList` / `KeyCaps`: action labels on the
-left, individual keycaps on the right, and conditions below the labels (across
-the whole row at widths ≤480px). Chords use `+`; alternative bindings use `/`.
+left with conditions below them, and individual keycaps in a consistent right
+column of 112–192px. Chords use `+`; alternative bindings use `/`.
 For example, Shift + Tab has two keycaps, whereas Space / Enter offers two
 choices. The For Sale paper palette is retained. See the [shared UI standard](../../docs/ui-ux.md#7-键盘与输入).
 
 | Context | Key | Behavior |
 | --- | --- | --- |
+| Ordinary game content | `O` | Open the shared RoomPanel on Members; typing, modifiers and visible overlays block it |
 | Buying, your turn | `=` / `+` | Increase the bid by $1,000 within the button limits; on US keyboards, `=` and Shift + `=` both work |
 | Buying, your turn | `-` / `_` | Decrease the bid by $1,000 within the button limits; on US keyboards, `-` and Shift + `-` (underscore) both work |
 | Buying, ordinary game content | `Enter` | Submit the current enabled Bid; never substitute Pass when Bid is disabled |
@@ -69,7 +70,11 @@ buttons instead of duplicating bid or phase rules. `Board.jsx` registers and
 removes one named keydown listener, reads busy refs before acting, and retains
 the existing action payloads (`amount: 3`, `property: 18`). Native property
 buttons own selection; focused interactive controls own Enter. `ForSaleDialog`
-uses native `showModal()` for background inertness, contains Tab navigation,
+continues to own rankings. The More shortcut guide now supplies `KeyBindingsContent`
+to the shared `RoomPanel` alongside Members and the shared player-count Settings.
+The common “快捷键何时暂停” section comes from `KeyBindingsNotes`, followed by
+For Sale's Shift exceptions, phase/busy limits and selection example. Both dialogs use
+native `showModal()` for background inertness, contain Tab navigation,
 protects IME Escape, and restores visible focus on close. Engine validation
 and hidden-state projection remain authoritative. Regression tests check
 legal engine actions, budget/turn limits, input and overlay guards, selection

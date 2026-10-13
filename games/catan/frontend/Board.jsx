@@ -25,7 +25,7 @@ import { GameHub } from '../../../platform/web/src/components/game/GameHub';
 import { GameErrorBanner } from '../../../platform/web/src/components/game/GameErrorBanner';
 
 import InteractiveBoard from './components/InteractiveBoard.jsx';
-import IntelRail, { BankCard, computeBank, SettingsSummary } from './components/hud/IntelRail.jsx';
+import IntelRail, { BankCard, computeBank, SettingsSummary, RoomSettingsContent } from './components/hud/IntelRail.jsx';
 import TurnBanner from './components/hud/TurnBanner.jsx';
 import BottomDock from './components/hud/BottomDock.jsx';
 import DiscardModal from './components/hud/DiscardModal.jsx';
@@ -33,7 +33,7 @@ import StealPicker from './components/hud/StealPicker.jsx';
 import TradeModal from './components/hud/TradeModal.jsx';
 import ResourcePickerModal from './components/hud/ResourcePickerModal.jsx';
 import EndGameStats from './components/hud/EndGameStats.jsx';
-import KeyBindingsModal from './components/hud/KeyBindingsModal.jsx';
+import KeyBindingsContent from './components/hud/KeyBindingsContent.jsx';
 import { recordPanelSubmission, panelSubmissionSettled } from './panelSubmission.js';
 import RobberDragLayer from './components/RobberDragLayer.jsx';
 import { FlyingCardsLayer, buildFlyingCardsFromProduction } from './components/FlyingCards.jsx';
@@ -201,7 +201,6 @@ export default function Board({ gameDef, initialRoomData, initialGameState, onBa
     const panelSubmissionRef = useRef(null);
     const [panelError, setPanelError] = useState(null);
     const [resourceError, setResourceError] = useState(null);
-    const [keyBindingsOpen, setKeyBindingsOpen] = useState(false);
     const sendPanelAction = (type, payload = {}) => {
         if (goldPending) return sendAction(type, payload);
         const previous = panelSubmissionRef.current;
@@ -631,17 +630,6 @@ export default function Board({ gameDef, initialRoomData, initialGameState, onBa
     };
     const handleMapTouchEnd = () => { mapDragRef.current = null; mapPinchRef.current = null; };
 
-    const settingsButton = (
-        <div className="catan-nav-settings">
-            <button type="button" popoverTarget="catan-settings-panel" aria-label="对局设置" title="对局设置"
-                className="min-h-11 min-w-11 p-2 flex items-center justify-center text-neutral-600 bg-neutral-100 hover:bg-neutral-200 rounded-xl">
-                <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round">
-                    <path d="M4 7h16M4 17h16" /><circle cx="9" cy="7" r="3" fill="currentColor" /><circle cx="15" cy="17" r="3" fill="currentColor" />
-                </svg>
-            </button>
-        </div>
-    );
-
     return (
         <div
             data-chrome="catan"
@@ -677,9 +665,9 @@ export default function Board({ gameDef, initialRoomData, initialGameState, onBa
                         onRestartGame={() => socket.emit(CLIENT_EVENTS.RESTART_GAME)}
                         onBackToLobby={onBackToLobby}
                         boardFirst
-                        onOpenKeyBindings={() => setKeyBindingsOpen(true)}
+                        keyBindings={<KeyBindingsContent />}
+                        roomSettings={<RoomSettingsContent gameState={gameState} />}
                         desktopActions={<>
-                            {settingsButton}
                             <button type="button" className="catan-portrait-hub min-h-11 min-w-11 p-2 items-center justify-center text-blue-600 bg-blue-50 hover:bg-blue-100 rounded-xl"
                                 data-game-hub-trigger="" aria-label="打开聊天和规则" onClick={() => setMobileModalOpen(open => !open)}>
                                 <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round">
@@ -701,14 +689,10 @@ export default function Board({ gameDef, initialRoomData, initialGameState, onBa
                                     <path d="M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75" />
                                 </svg>
                             </button>
-                            {settingsButton}
                             </>
                         }
                         onOpenHub={() => setMobileModalOpen(open => !open)}
                     />
-                    <div id="catan-settings-panel" popover="auto" aria-label="对局设置（只读）">
-                        <SettingsSummary gameState={gameState} expanded />
-                    </div>
                 </div>
 
                 {/* Game canvas — CSS grid: [intel | board] / [you | action] */}
@@ -743,7 +727,6 @@ export default function Board({ gameDef, initialRoomData, initialGameState, onBa
                             gameState={gameState}
                             currentPlayerId={currentPlayerId}
                             playerSlotRefs={playerSlotRefs}
-                            hostId={initialRoomData?.hostId}
                             hideBank
                         />
                     </div>
@@ -951,7 +934,6 @@ export default function Board({ gameDef, initialRoomData, initialGameState, onBa
                             onClose={() => setEndStatsDismissed(true)}
                         />
                     )}
-                    {keyBindingsOpen && <KeyBindingsModal onClose={() => setKeyBindingsOpen(false)} />}
                 </div>
             </div>{/* end flex-column (nav + canvas) */}
 
@@ -981,7 +963,7 @@ export default function Board({ gameDef, initialRoomData, initialGameState, onBa
                             >×</button>
                         </header>
                         <div className="catan-mobile-intel-content">
-                            <IntelRail gameState={gameState} currentPlayerId={currentPlayerId} hostId={initialRoomData?.hostId} />
+                            <IntelRail gameState={gameState} currentPlayerId={currentPlayerId} />
                         </div>
                     </aside>
                 </div>
