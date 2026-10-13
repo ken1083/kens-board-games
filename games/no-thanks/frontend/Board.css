@@ -31,11 +31,11 @@
   --nt-bg: radial-gradient(140% 80% at 50% -5%, #fbf7ec 0%, #f4ecd8 45%, #ead9b8 100%);
   --nt-ink: #2c2a21;
   --nt-ink-base: #4a4236;
-  --nt-muted: #8a7d62;
+  --nt-muted: #66583f;
   --nt-faint: #a0957a;
   --nt-dim: #b6a98d;
   --nt-cool: #5f817a;
-  --nt-gold: #a8761a;
+  --nt-gold: #77530f;
   --nt-gold-soft: #7d5f16;
   --nt-hint: #9a7b4a;
   --nt-line: rgba(168, 118, 26, .30);
@@ -66,6 +66,7 @@
 }
 
 .nt-main {
+  --nt-safe-bottom: env(safe-area-inset-bottom, 0px);
   flex: 1;
   min-width: 0;
   display: flex;
@@ -451,26 +452,15 @@
 }
 
 .nt-spectator {
+  grid-column: 1 / -1;
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 10px;
-  padding: 8px 0
-}
-
-.nt-spectator svg {
-  flex: none;
+  min-height: 48px;
+  font-size: 16px;
+  font-weight: 600;
+  text-align: center;
   color: var(--nt-gold)
-}
-
-.nt-spectator strong {
-  font-size: 16px
-}
-
-.nt-spectator p {
-  font-size: 11px;
-  color: var(--nt-muted);
-  margin-top: 4px
 }
 
 .nt-error {
@@ -751,7 +741,25 @@
   white-space: nowrap;
   overflow-x: auto;
   overflow-y: hidden;
-  scrollbar-width: thin
+  scrollbar-width: thin;
+  scrollbar-color: transparent transparent
+}
+
+.nt-playerhead .nt-who:is(:hover, :focus-visible) {
+  scrollbar-color: var(--nt-muted) transparent
+}
+
+.nt-playerhead .nt-who::-webkit-scrollbar {
+  height: 3px
+}
+
+.nt-playerhead .nt-who::-webkit-scrollbar-thumb {
+  background: transparent;
+  border-radius: 3px
+}
+
+.nt-playerhead .nt-who:is(:hover, :focus-visible)::-webkit-scrollbar-thumb {
+  background: var(--nt-muted)
 }
 
 .nt-roles {
@@ -817,206 +825,472 @@
   }
 }
 
-.nt-spectator .nt-spectator-turn {
+.nt-controls .nt-spectator-turn {
   font-size: 12px;
+  line-height: 18px;
   color: var(--nt-gold)
 }
 
-@media(max-width:599px) and (orientation:portrait) {
+.nt-layout {
+  flex: 1;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: auto auto auto minmax(0, 1fr);
+  align-content: start;
+  min-height: calc(100dvh - 64px);
+  width: 100%;
+  max-width: var(--nt-stack-max-width);
+  margin: 0 auto;
+  gap: var(--nt-layout-gap) 0;
+  padding: var(--nt-layout-top) var(--nt-outer-pad) 0
+}
+
+.nt-stage {
+  grid-column: 1;
+  grid-row: 1;
+  padding: var(--nt-stage-top) 0 var(--nt-stage-bottom);
+  justify-content: flex-start;
+  gap: var(--nt-stage-gap)
+}
+
+.nt-turn,
+.nt-winbanner {
+  font-size: 20px;
+  line-height: 26px
+}
+
+.nt-status,
+.nt-table-note {
+  display: none
+}
+
+.nt-grid {
+  width: calc(2 * var(--nt-public-card-width) + var(--nt-public-gap));
+  grid-template-columns: repeat(2, var(--nt-public-card-width));
+  gap: 8px var(--nt-public-gap)
+}
+
+.nt-label,
+.nt-pot.zero .lbl {
+  font-size: var(--nt-number-size)
+}
+
+.nt-pot {
+  min-height: 24px
+}
+
+.nt-pot svg {
+  width: 22px;
+  height: 22px
+}
+
+.nt-rail {
+  grid-column: 1;
+  grid-row: 2;
+  padding-bottom: 0
+}
+
+.nt-seats {
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--nt-seat-gap)
+}
+
+.nt-shell[data-player-count] .nt-seat {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding: var(--nt-seat-pad-y) var(--nt-seat-pad-x)
+}
+
+.nt-shell[data-player-count] .nt-seat .nt-playerhead {
+  flex: 0 1 var(--nt-header-width);
+  margin-bottom: 0;
+  grid-template-columns: var(--nt-avatar-size) minmax(40px, 1fr)
+}
+
+.nt-shell[data-player-count] .nt-seat .nt-identity {
+  min-height: var(--nt-identity-height)
+}
+
+.nt-seat .nt-handrow {
+  flex: 1 1 200px
+}
+
+.nt-seat .nt-handrow > div {
+  scroll-margin-bottom: 140px;
+  scroll-margin-top: 8px
+}
+
+.nt-shell[data-player-count] .nt-who {
+  font-size: var(--nt-name-size);
+  line-height: var(--nt-name-line)
+}
+
+.nt-shell[data-player-count] .nt-seat .nt-chipline {
+  font-size: var(--nt-number-size);
+  line-height: var(--nt-number-line)
+}
+
+.nt-shell .nt-stat {
+  font-size: var(--nt-number-size)
+}
+
+.nt-shell[data-player-count] .nt-handrow {
+  min-height: 56px
+}
+
+.nt-handrow > div > span {
+  color: var(--nt-muted) !important
+}
+
+.nt-handrow > div:has(> span) {
+  display: grid;
+  place-items: center;
+  min-height: 56px;
+  text-align: center
+}
+
+.nt-personal {
+  display: contents
+}
+
+.nt-dock {
+  grid-column: 1;
+  grid-row: 4;
+  position: sticky;
+  bottom: 0;
+  z-index: 10;
+  align-self: end;
+  padding: 12px 12px calc(12px + env(safe-area-inset-bottom));
+  border: 1px solid var(--nt-line);
+  border-radius: 12px;
+  background: var(--nt-bar-bg)
+}
+
+.nt-avatar {
+  width: var(--nt-avatar-size);
+  height: var(--nt-avatar-size);
+  font-size: var(--nt-avatar-font)
+}
+
+.nt-seat .nt-chipline svg {
+  width: var(--nt-chip-size);
+  height: var(--nt-chip-size)
+}
+
+.nt-controls {
+  grid-column: 1;
+  grid-row: 4;
+  position: sticky;
+  bottom: 0;
+  z-index: 10;
+  align-self: end;
+  padding: var(--nt-controls-pad) 0 calc(var(--nt-controls-pad) + env(safe-area-inset-bottom));
+  gap: 6px 8px;
+  background: var(--nt-bar-bg);
+  border-radius: 12px 12px 0 0;
+  box-shadow: 0 -8px 16px var(--nt-bar-bg);
+  width: 100%;
+  justify-self: center
+}
+
+.nt-btn {
+  min-height: var(--nt-button-height);
+  font-size: var(--nt-button-font);
+  gap: 4px;
+  padding: 2px 7px
+}
+
+.nt-spectator {
+  min-height: var(--nt-button-height)
+}
+
+.nt-hint {
+  font-size: var(--nt-hint-size);
+  line-height: var(--nt-hint-line)
+}
+
+.nt-error {
+  margin-top: 0
+}
+
+.nt-shell[data-nt-narrow="true"] .nt-seat .nt-playerhead,
+.nt-shell[data-nt-narrow="true"] .nt-seat .nt-handrow {
+  flex-basis: 100%
+}
+
+.nt-shell[data-nt-narrow="true"] .nt-seat .nt-playerhead {
+  grid-template-columns: var(--nt-avatar-size) minmax(40px, 1fr) auto
+}
+
+.nt-shell[data-nt-narrow="true"] .nt-numbers {
+  grid-column: 3;
+  grid-row: 1;
+  justify-self: end
+}
+
+@media(min-width:1280px) {
   .nt-layout {
-    grid-template-rows: auto auto auto minmax(0, 1fr);
-    align-content: start;
-    gap: 12px 0;
-    padding: 12px 12px 0
+    min-height: calc(100dvh - 80px)
+  }
+}
+
+.nt-public {
+  display: contents
+}
+
+.nt-shell[data-nt-layout="split"] .nt-layout {
+  flex: none;
+  height: calc(100dvh - 64px);
+  min-height: 0;
+  max-width: 1800px;
+  grid-template-columns: minmax(260px, 1fr) clamp(240px, 36%, 480px);
+  grid-template-rows: minmax(0, 1fr);
+  padding: 16px 24px calc(16px + env(safe-area-inset-bottom));
+  gap: 12px 24px
+}
+
+.nt-shell[data-nt-layout="split"] .nt-rail {
+  grid-column: 1;
+  grid-row: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  overflow-y: auto;
+  overscroll-behavior-y: contain;
+  container: nt-players / inline-size;
+  padding-bottom: 0;
+  scrollbar-width: thin
+}
+
+.nt-shell[data-nt-layout="split"] .nt-seats {
+  flex: none;
+  width: 100%;
+  gap: 8px;
+  margin-block: auto
+}
+
+.nt-shell[data-nt-layout="split"] .nt-public {
+  grid-column: 2;
+  grid-row: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  min-height: 0;
+  gap: 12px
+}
+
+.nt-shell[data-nt-layout="split"] .nt-stage {
+  flex: 0 1 auto;
+  min-height: 0;
+  overflow: auto;
+  justify-content: flex-start;
+  padding: 4px 0;
+  gap: 12px
+}
+
+.nt-shell[data-nt-layout="split"] .nt-grid {
+  width: calc(2 * var(--nt-public-card-width) + 32px);
+  grid-template-columns: repeat(2, var(--nt-public-card-width));
+  margin-block: auto;
+  gap: 8px 32px
+}
+
+.nt-shell[data-nt-layout="split"] .nt-controls,
+.nt-shell[data-nt-layout="split"] .nt-dock {
+  flex: 0 0 auto;
+  min-width: 0;
+  position: static;
+  max-height: calc(50dvh - 32px);
+  overflow-y: auto;
+  width: 100%;
+  padding: 0;
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none
+}
+
+.nt-shell[data-nt-layout="split"] .nt-dock {
+  padding: 0
+}
+
+.nt-shell[data-nt-layout="split"] .nt-seat {
+  padding: 12px;
+  gap: 8px
+}
+
+.nt-shell[data-nt-layout="split"] .nt-seat .nt-playerhead {
+  flex: 0 1 180px;
+  grid-template-columns: 32px minmax(40px, 1fr)
+}
+
+.nt-shell[data-nt-layout="split"] .nt-seat .nt-identity {
+  min-height: 40px
+}
+
+.nt-shell[data-nt-layout="split"] .nt-seat .nt-handrow {
+  flex: 1 1 200px;
+  min-height: 0
+}
+
+.nt-shell[data-nt-layout="split"] .nt-avatar {
+  width: 32px;
+  height: 32px;
+  font-size: 14px
+}
+
+.nt-shell[data-nt-layout="split"] .nt-who {
+  font-size: 16px;
+  line-height: 20px
+}
+
+.nt-shell[data-nt-layout="split"] .nt-seat .nt-chipline,
+.nt-shell[data-nt-layout="split"] .nt-stat,
+.nt-shell[data-nt-layout="split"] .nt-label {
+  font-size: 12px;
+  line-height: 20px
+}
+
+.nt-shell[data-nt-layout="split"] .nt-btn,
+.nt-shell[data-nt-layout="split"] .nt-spectator {
+  min-height: 48px;
+  font-size: 14px
+}
+
+.nt-shell[data-nt-layout="split"] .nt-hint {
+  font-size: 12px;
+  line-height: 18px
+}
+
+.nt-shell[data-nt-density="compact"] .nt-layout {
+  grid-template-columns: minmax(260px, 1.6fr) minmax(200px, 1fr);
+  padding: 8px 8px calc(8px + env(safe-area-inset-bottom));
+  gap: 8px 12px
+}
+
+.nt-shell[data-nt-density="compact"] .nt-seat {
+  padding: 6px;
+  gap: 6px
+}
+
+.nt-shell[data-nt-density="compact"] .nt-seat .nt-playerhead {
+  flex-basis: 140px;
+  grid-template-columns: 28px minmax(40px, 1fr)
+}
+
+.nt-shell[data-nt-density="compact"] .nt-seat .nt-identity {
+  min-height: 36px
+}
+
+.nt-shell[data-nt-density="compact"] .nt-avatar {
+  width: 28px;
+  height: 28px;
+  font-size: 12px
+}
+
+.nt-shell[data-nt-density="compact"] .nt-who {
+  font-size: 14px;
+  line-height: 18px
+}
+
+.nt-shell[data-nt-density="compact"] .nt-seat .nt-chipline {
+  line-height: 18px
+}
+
+.nt-shell[data-nt-density="compact"] .nt-grid {
+  width: calc(2 * var(--nt-public-card-width) + 24px);
+  column-gap: 24px
+}
+
+.nt-shell[data-nt-density="compact"] .nt-stage {
+  padding: 0;
+  gap: 6px
+}
+
+.nt-shell[data-nt-density="compact"] .nt-public {
+  gap: 8px
+}
+
+.nt-shell[data-nt-density="compact"] .nt-controls {
+  gap: 4px 8px
+}
+
+.nt-shell[data-nt-density="compact"] .nt-btn {
+  min-height: 44px;
+  font-size: 12px;
+  padding: 2px 7px
+}
+
+.nt-shell[data-nt-density="compact"] .nt-spectator {
+  min-height: 44px;
+  font-size: 14px;
+  line-height: 20px
+}
+
+.nt-shell[data-nt-density="large"] .nt-seat {
+  padding: 16px
+}
+
+.nt-shell[data-nt-density="large"] .nt-seat .nt-playerhead {
+  flex-basis: 220px;
+  grid-template-columns: 36px minmax(40px, 1fr)
+}
+
+.nt-shell[data-nt-density="large"] .nt-seat .nt-identity {
+  min-height: 48px
+}
+
+.nt-shell[data-nt-density="large"] .nt-avatar {
+  width: 36px;
+  height: 36px;
+  font-size: 16px
+}
+
+.nt-shell[data-nt-density="large"] .nt-who {
+  font-size: 18px;
+  line-height: 24px
+}
+
+.nt-shell[data-nt-density="large"] .nt-seat .nt-chipline,
+.nt-shell[data-nt-density="large"] .nt-stat,
+.nt-shell[data-nt-density="large"] .nt-label,
+.nt-shell[data-nt-density="large"] .nt-hint:not(.nt-spectator-turn) {
+  font-size: 14px;
+  line-height: 24px
+}
+
+.nt-shell[data-nt-density="large"] .nt-hint:not(.nt-spectator-turn) {
+  line-height: 20px
+}
+
+.nt-shell[data-nt-density="large"] .nt-btn,
+.nt-shell[data-nt-density="large"] .nt-spectator {
+  min-height: 52px;
+  font-size: 16px
+}
+
+@media(min-width:1280px) {
+  .nt-shell[data-nt-layout="split"] .nt-layout {
+    height: calc(100dvh - 80px)
   }
 
-  .nt-stage {
-    padding: 4px 0 8px;
-    justify-content: flex-start;
-    gap: 12px
+}
+
+@container nt-players (max-width:420px) {
+  .nt-shell[data-nt-layout="split"] .nt-seat .nt-playerhead {
+    flex-basis: 100%;
+    grid-template-columns: auto minmax(40px, 1fr) auto
   }
 
-  .nt-turn,
-  .nt-winbanner {
-    font-size: 20px;
-    line-height: 26px
+  .nt-shell[data-nt-layout="split"] .nt-numbers {
+    grid-column: 3;
+    grid-row: 1;
+    justify-self: end
   }
 
-  .nt-turn {
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis
-  }
-
-  .nt-status,
-  .nt-table-note {
-    display: none
-  }
-
-  .nt-grid {
-    width: 200px;
-    grid-template-columns: 88px 88px;
-    gap: 8px 24px
-  }
-
-  .nt-label,
-  .nt-pot.zero .lbl {
-    font-size: 12px
-  }
-
-  .nt-pot {
-    min-height: 24px
-  }
-
-  .nt-pot svg {
-    width: 22px;
-    height: 22px
-  }
-
-  .nt-rail {
-    padding-bottom: 0
-  }
-
-  .nt-section-label {
-    font-size: 11px;
-    margin-bottom: 8px
-  }
-
-  .nt-seats {
-    grid-template-columns: minmax(0, 1fr);
-    gap: 8px
-  }
-
-  .nt-shell[data-player-count] .nt-seat {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 8px;
-    padding: 10px 8px;
-  }
-
-  .nt-seat .nt-playerhead {
-    flex: 1 1 140px;
-    margin-bottom: 0;
-  }
-
-  .nt-seat .nt-handrow {
-    flex: 1 1 200px;
-  }
-
-  .nt-seat .nt-handrow > div {
-    scroll-margin-bottom: 140px;
-    scroll-margin-top: 8px;
-  }
-
-  .nt-shell[data-player-count] .nt-who {
-    font-size: 14px;
-    line-height: 20px
-  }
-
-  .nt-shell[data-player-count] .nt-seat .nt-chipline {
-    font-size: 12px;
-    line-height: 20px
-  }
-
-  .nt-shell .nt-stats {
-    gap: 8px;
-    margin: 0 0 7px;
-    line-height: 18px
-  }
-
-  .nt-stat {
-    font-size: 12px
-  }
-
-  .nt-shell[data-player-count] .nt-handrow {
-    min-height: 56px
-  }
-
-  .nt-handrow>div>span,
-  .nt-own-hand>span {
-    color: var(--nt-muted) !important
-  }
-
-  .nt-personal {
-    display: contents
-  }
-
-  .nt-dock {
-    grid-column: 1;
-    grid-row: 3;
-    position: relative;
-    padding: 12px;
-    border: 1px solid var(--nt-line);
-    border-radius: 12px;
-    background: var(--nt-surface)
-  }
-
-  .nt-dock-head {
-    gap: 8px;
-    margin-bottom: 10px
-  }
-
-  .nt-dock-head .nt-own-title {
-    flex-basis: auto
-  }
-
-  .nt-playerhead {
-    grid-template-columns: clamp(24px, 7vw, 28px) minmax(40px, 1fr)
-  }
-
-  .nt-avatar {
-    width: clamp(24px, 7vw, 28px);
-    height: clamp(24px, 7vw, 28px)
-  }
-
-  .nt-numbers {
-    min-width: 0
-  }
-
-  .nt-shell .nt-playerhead .nt-stats {
-    flex-wrap: wrap;
-    max-width: 100%;
-    gap: 0 6px
-  }
-
-  .nt-seat .nt-chipline svg {
-    width: clamp(14px, 4vw, 18px);
-    height: clamp(14px, 4vw, 18px)
-  }
-
-  .nt-own-hand {
-    margin-bottom: 0;
-    max-height: 160px
-  }
-
-  .nt-controls {
-    grid-column: 1;
-    grid-row: 4;
-    position: sticky;
-    bottom: 0;
-    z-index: 10;
-    align-self: end;
-    padding: 10px 0 calc(10px + env(safe-area-inset-bottom));
-    gap: 6px 8px;
-    background: var(--nt-bar-bg);
-    box-shadow: 0 -8px 16px var(--nt-bar-bg)
-  }
-
-  .nt-btn {
-    min-height: 48px;
-    font-size: 12px;
-    gap: 4px;
-    padding: 2px 7px
-  }
-
-  .nt-hint {
-    font-size: 12px;
-    line-height: 18px
-  }
-
-  .nt-error {
-    margin-top: 0
+  .nt-shell[data-nt-layout="split"] .nt-seat .nt-handrow {
+    flex-basis: 100%
   }
 }
 

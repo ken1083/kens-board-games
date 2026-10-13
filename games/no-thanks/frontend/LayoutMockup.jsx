@@ -19,9 +19,17 @@ import './LayoutMockup.css';
 const GAME_DEF = getEnabledGames().find(game => game.id === 'no-thanks');
 const DEVICES = {
     desktop: { label: '桌面 · 1440 × 900', width: 1440, height: 900 },
+    laptop: { label: '小桌面 · 1366 × 900', width: 1366, height: 900 },
     compact: { label: '小桌面 · 1024 × 768', width: 1024, height: 768 },
     tablet: { label: '平板 · 768 × 1024', width: 768, height: 1024 },
     phone: { label: '手机 · 390 × 844', width: 390, height: 844 },
+    narrowLandscape: { label: '窄横屏 · 480 × 320', width: 480, height: 320 },
+    phoneLandscape: { label: '矮横屏 · 568 × 320', width: 568, height: 320 },
+    widePhone: { label: '手机横屏 · 844 × 390', width: 844, height: 390 },
+    nearSquare: { label: '近方形 · 1024 × 960', width: 1024, height: 960 },
+    hubSquare: { label: 'Hub 后近方形 · 1280 × 1024', width: 1280, height: 1024 },
+    largeDesktop: { label: '大桌面 · 1920 × 1080', width: 1920, height: 1080 },
+    ultrawide: { label: '大屏 · 2560 × 1440', width: 2560, height: 1440 },
 };
 const PHASES = { turn: '我的回合', waiting: '等待其他玩家', 'no-chips': '零筹码', 'game-over': '共同获胜 · 终局' };
 const COLORS = ['#cfaa5e', '#77a6ad', '#b48dba', '#99b988', '#d69977', '#8a9eca', '#bf9b9b'];
@@ -154,7 +162,7 @@ export default function LayoutMockup() {
     const [reset, setReset] = useState(0);
     const count = Number(params.get('players'));
     const options = {
-        layout: params.get('layout') === 'B' ? 'B' : 'A',
+        layout: ['B', 'play'].includes(params.get('layout')) ? params.get('layout') : 'A',
         count: [3, 4, 5, 6, 7].includes(count) ? count : 5,
         phase: Object.hasOwn(PHASES, params.get('state')) ? params.get('state') : 'turn',
         spectator: params.get('role') === 'spectator',
@@ -170,26 +178,38 @@ export default function LayoutMockup() {
     if (canvas) return <PreviewCanvas options={options} />;
     const device = Object.hasOwn(DEVICES, params.get('device')) ? params.get('device') : 'desktop';
     const size = DEVICES[device];
+    const production = options.layout === 'play';
+    const desktopLayout = ['stack', 'split'].includes(params.get('ntLayout')) ? params.get('ntLayout') : 'auto';
+    const scenario = params.get('scenario') || 'layout';
+    const productionCount = scenario === 'layout' ? options.count : scenario === 'layout-7-long' ? 7 : 3;
+    const seat = Math.max(0, Math.min(productionCount - 1, Number(params.get('seat') ?? 2)));
+    const productionSrc = `/dev/no-thanks/${scenario === 'layout' ? `layout-${productionCount}` : scenario}?mode=view&seat=${options.spectator ? 'spectator' : seat}&ntLayout=${desktopLayout}`;
     const scale = Math.min(1, availableWidth / size.width);
     const childParams = new URLSearchParams(params);
     childParams.set('canvas', '1');
     const update = (key, value) => setParams(previous => { const next = new URLSearchParams(previous); next.set(key, value); return next; });
     return <div className="ntm-lab">
-        <header className="ntm-lab-header"><div><span className="ntm-lab-eyebrow">NO THANKS! / PLAY REDESIGN</span><h1>两种布局，同一张牌桌</h1></div><ThemeToggle className="min-h-11 min-w-11 rounded-xl" /></header>
+        <header className="ntm-lab-header"><div><span className="ntm-lab-eyebrow">NO THANKS! / PLAY REDESIGN</span><h1>布局与屏幕预览</h1></div><ThemeToggle className="min-h-11 min-w-11 rounded-xl" /></header>
         <div className="ntm-lab-controls">
-            <fieldset><legend>布局</legend><div className="ntm-choice">{['A', 'B'].map(layout => <button key={layout} aria-pressed={options.layout === layout} onClick={() => update('layout', layout)}>{layout === 'A' ? 'A · 左侧玩家' : 'B · 上方玩家'}</button>)}</div></fieldset>
-            <label>人数<select aria-label="人数" value={options.count} onChange={event => update('players', event.target.value)}>{[3, 4, 5, 6, 7].map(n => <option key={n} value={n}>{n} 人</option>)}</select></label>
+            <fieldset><legend>布局</legend><div className="ntm-choice">{['play', 'A', 'B'].map(layout => <button key={layout} aria-pressed={options.layout === layout} onClick={() => update('layout', layout)}>{layout === 'play' ? '正式页面' : layout === 'A' ? 'A · 左侧玩家' : 'B · 上方玩家'}</button>)}</div></fieldset>
+            <label>人数<select aria-label="人数" value={production ? productionCount : options.count} disabled={production && scenario !== 'layout'} onChange={event => update('players', event.target.value)}>{[3, 4, 5, 6, 7].map(n => <option key={n} value={n}>{n} 人</option>)}</select></label>
             <label>屏幕<select aria-label="屏幕" value={device} onChange={event => update('device', event.target.value)}>{Object.entries(DEVICES).map(([key, value]) => <option key={key} value={key}>{value.label}</option>)}</select></label>
-            <label>视角<select aria-label="视角" value={options.spectator ? 'spectator' : 'player'} onChange={event => update('role', event.target.value)}><option value="player">玩家 · Ken</option><option value="spectator">观战</option></select></label>
-            <label>状态<select aria-label="状态" value={options.phase} onChange={event => update('state', event.target.value)}>{Object.entries(PHASES).map(([key, label]) => <option key={key} value={key}>{label}</option>)}</select></label>
-            <label>信息<select aria-label="信息" value={options.publicInfo ? 'public' : 'hidden'} onChange={event => update('info', event.target.value)}><option value="hidden">默认隐藏</option><option value="public">全部公开</option></select></label>
-            <label className="ntm-checkbox"><input type="checkbox" checked={options.longNames} onChange={event => update('names', event.target.checked ? 'long' : 'short')} />长姓名</label>
+            <label>视角<select aria-label="视角" value={options.spectator ? 'spectator' : 'player'} onChange={event => update('role', event.target.value)}><option value="player">{production ? '玩家' : '玩家 · Ken'}</option><option value="spectator">观战</option></select></label>
+            {production ? <>
+                <label>布局策略<select aria-label="布局策略" value={desktopLayout} onChange={event => update('ntLayout', event.target.value)}><option value="auto">自动 · 优先上下</option><option value="stack">上下</option><option value="split">左右 · 玩家居中</option></select></label>
+                {!options.spectator && <label>座位<select aria-label="座位" value={seat} onChange={event => update('seat', event.target.value)}>{Array.from({ length: productionCount }, (_, i) => <option key={i} value={i}>P{i + 1}</option>)}</select></label>}
+                <label>局面<select aria-label="局面" value={scenario} onChange={event => update('scenario', event.target.value)}><option value="layout">多牌 · 3–7 人</option><option value="layout-7-long">七人长名字／公开数值</option><option value="layout-many-runs">11 组独立牌</option><option value="layout-long-hand">23 张长牌组</option><option value="no-chips">零筹码</option><option value="tied-game-over">并列终局</option></select></label>
+            </> : <>
+                <label>状态<select aria-label="状态" value={options.phase} onChange={event => update('state', event.target.value)}>{Object.entries(PHASES).map(([key, label]) => <option key={key} value={key}>{label}</option>)}</select></label>
+                <label>信息<select aria-label="信息" value={options.publicInfo ? 'public' : 'hidden'} onChange={event => update('info', event.target.value)}><option value="hidden">默认隐藏</option><option value="public">全部公开</option></select></label>
+                <label className="ntm-checkbox"><input type="checkbox" checked={options.longNames} onChange={event => update('names', event.target.checked ? 'long' : 'short')} />长姓名</label>
+            </>}
             <button className="ntm-reset" onClick={() => setReset(value => value + 1)}><RotateCcw size={16} />重置预览</button>
         </div>
-        <div className="ntm-preview-meta"><span>{options.layout === 'A' ? '左侧比较公开牌组，中央牌桌，下方本人操作区' : '上方浏览全桌牌组，中央牌桌，下方本人操作区'}</span><span>{size.width} × {size.height}{scale < 1 ? ` · ${Math.round(scale * 100)}% 显示` : ''}</span></div>
+        <div className="ntm-preview-meta"><span>{production ? '正式 Board · 根据游戏可用宽高切换布局' : options.layout === 'A' ? '左侧比较公开牌组，中央牌桌，下方本人操作区' : '上方浏览全桌牌组，中央牌桌，下方本人操作区'}</span><span>{size.width} × {size.height}{scale < 1 ? ` · ${Math.round(scale * 100)}% 显示` : ''}</span></div>
         <div ref={containerRef} className="ntm-preview-container"><div className="ntm-preview-frame" style={{ width: size.width * scale, height: size.height * scale }}>
-            <iframe key={`${theme}-${reset}-${childParams}`} title={`No Thanks 布局 ${options.layout}，${options.count} 人预览`} src={`/dev-ui/no-thanks/layouts?${childParams}`} width={size.width} height={size.height} style={{ transform: `scale(${scale})` }} />
+            <iframe key={`${theme}-${reset}-${childParams}`} title={`No Thanks 布局 ${options.layout}，${production ? productionCount : options.count} 人预览`} src={production ? productionSrc : `/dev-ui/no-thanks/layouts?${childParams}`} width={size.width} height={size.height} style={{ transform: `scale(${scale})` }} />
         </div></div>
-        <p className="ntm-lab-note"><MessageSquare size={16} />可打开 More、聊天与规则；拿牌／拒绝仅改变本地预览。切换选项或重置即可恢复对照牌局。</p>
+        <p className="ntm-lab-note"><MessageSquare size={16} />{production ? '正式页面使用冻结的 View 场景；可滚动玩家牌组、切换主题、打开 More／Hub。预览画布按所选 viewport 排版，再缩放显示。' : '可打开 More、聊天与规则；拿牌／拒绝仅改变本地预览。切换选项或重置即可恢复对照牌局。'}</p>
     </div>;
 }

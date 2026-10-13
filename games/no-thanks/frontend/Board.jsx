@@ -1,6 +1,6 @@
 import { useState, useRef, useEffect, useCallback, useContext } from 'react';
 import { useParams } from 'react-router';
-import { Eye, Trophy, X } from 'lucide-react';
+import { Trophy, X } from 'lucide-react';
 import { socket, isPreviewMode, SOCKET_ACK_TIMEOUT_MS } from '@services/socket';
 import { CLIENT_EVENTS, SERVER_EVENTS } from '@shared/events';
 import { useIdentity } from '@hooks/useIdentity';
@@ -16,24 +16,13 @@ import { FlyLayer } from './FlyLayer.jsx';
 import { ACTIONS, DISPLAY, GAME_PHASES } from '../shared/constants.js';
 import { NO_THANKS_VARIANTS } from '../shared/variants.js';
 import { rules } from '../shared/rules.js';
+import { getResponsiveLayout } from './responsiveLayout.js';
 import rulebookUrl from '../02455-GB-AmigoRule.pdf?url';
 
 import './Board.css';
 
 const isNum = (v) => typeof v === 'number';
 const chipText = (c) => (c === DISPLAY.MASKED ? '?' : c);
-
-function useMediaQuery(query) {
-    const [matches, setMatches] = useState(() => typeof matchMedia === 'function' && matchMedia(query).matches);
-    useEffect(() => {
-        if (typeof matchMedia !== 'function') return undefined;
-        const mq = matchMedia(query);
-        const on = () => setMatches(mq.matches);
-        mq.addEventListener('change', on);
-        return () => mq.removeEventListener('change', on);
-    }, [query]);
-    return matches;
-}
 
 // ─── Chip pool (desktop): a faux-physics pile of coins for the pot ──────────
 // Positions are a pure function of the chip index (deterministic scatter), so
@@ -204,13 +193,33 @@ function RankingModal({ finalScores, winnerIds, onClose }) {
     );
 }
 
+function layoutOptions(state, playerId, override) {
+    const players = state?.players || [];
+    const current = players[state?.currentPlayerIndex];
+    const winnerIds = state?.winnerIds || [];
+    const winnerNames = (state?.finalScores || []).filter(row => winnerIds.includes(row.playerId)).map(row => row.name).join('、');
+    return {
+        players, spectator: !players.some(player => player.id === playerId),
+        gameOver: state?.phase === GAME_PHASES.GAME_OVER, override,
+        turnName: current?.name, forceTake: current?.id === playerId && current?.chips === 0,
+        winnerText: `🏆 ${winnerNames} ${winnerIds.length > 1 ? '并列获胜' : '获胜'}`,
+    };
+}
+
 // ─── Main export ─────────────────────────────────────────────────────────────
 export default function NoThanksBoard({ gameDef, initialRoomData, initialGameState, onBackToLobby, onBackToRoom }) {
     const { roomId } = useParams();
     const playerId = useIdentity();
     const isHost = initialRoomData?.hostId === playerId;
-    const isDesktop = useMediaQuery('(min-width: 960px)');
-    const isPhonePortrait = useMediaQuery('(max-width: 599px) and (orientation: portrait)');
+    const mainRef = useRef(null);
+    const previewLayout = import.meta.env.DEV && typeof window !== 'undefined' && isPreviewMode()
+        ? new URLSearchParams(window.location.search).get('ntLayout') : undefined;
+    const [layout, setLayout] = useState(() => {
+        if (typeof window === 'undefined') return getResponsiveLayout(390, 780, 390);
+        return getResponsiveLayout(window.innerWidth - (window.innerWidth >= 1280 ? 340 : 0),
+            window.innerHeight - (window.innerWidth >= 1280 ? 80 : 64), window.innerWidth,
+            layoutOptions(initialGameState, playerId, previewLayout));
+    });
     // Global theme (light/dark). In light mode we drop data-chrome="petrol" so the
     // reused chrome (nav/hub/chat/rules) reverts to its native light styling, and
     // flip the board's own nt-* palette via data-nt-theme.
@@ -227,8 +236,50 @@ export default function NoThanksBoard({ gameDef, initialRoomData, initialGameSta
     const { gameState, errorMsg, setErrorMsg, chatLog, chatContainerRef, sendChat } = useGameState({
         roomId, gameId: gameDef.id, initialGameState, onBackToLobby, onBackToRoom,
     });
-
+    const hasGameState = Boolean(gameState);
+    const playerCount = gameState?.players?.length ?? 0;
+    const layoutRoundId = gameState?.roundId;
+    const spectatorView = hasGameState && !gameState.players.some(player => player.id === playerId);
     const isGameOver = gameState?.phase === GAME_PHASES.GAME_OVER;
+    const layoutStateRef = useRef(gameState);
+    useEffect(() => { layoutStateRef.current = gameState; }, [gameState]);
+    useEffect(() => {
+        if (!mainRef.current) return undefined;
+        let measuredSize, measuredWidth, measuredHeight;
+        let mounted = true;
+        const measure = () => {
+            if (!mounted) return;
+            const width = mainRef.current.clientWidth;
+            const navHeight = mainRef.current.querySelector(':scope > .gl-bar')?.offsetHeight || (window.innerWidth >= 1280 ? 80 : 64);
+            const safeBottom = parseFloat(getComputedStyle(mainRef.current).getPropertyValue('--nt-safe-bottom')) || 0;
+            const height = window.innerHeight - navHeight - safeBottom;
+            const editing = document.activeElement?.matches('input, textarea, [contenteditable="true"]');
+            // Keep the pre-edit geometry through gradual keyboard-height changes, until blur.
+            if (editing && width === measuredWidth && height < measuredHeight) return;
+            const size = `${width}:${height}:${window.innerWidth}`;
+            // A new hand may grow the page, but must not move controls mid-action.
+            if (size === measuredSize) return;
+            measuredSize = size;
+            measuredWidth = width;
+            measuredHeight = height;
+            const next = getResponsiveLayout(width, height, window.innerWidth,
+                layoutOptions(layoutStateRef.current, playerId, previewLayout));
+            setLayout(next);
+        };
+        const afterFocusOut = () => queueMicrotask(measure);
+        measure();
+        const observer = new ResizeObserver(measure);
+        observer.observe(mainRef.current);
+        window.addEventListener('resize', measure);
+        document.addEventListener('focusout', afterFocusOut);
+        return () => {
+            mounted = false;
+            observer.disconnect();
+            window.removeEventListener('resize', measure);
+            document.removeEventListener('focusout', afterFocusOut);
+        };
+    }, [hasGameState, playerCount, layoutRoundId, spectatorView, isGameOver, previewLayout, playerId]);
+
     const [rankingsOpen, setRankingsOpen] = useState(isGameOver);
     useEffect(() => {
         setRankingsOpen(isGameOver);
@@ -333,17 +384,21 @@ export default function NoThanksBoard({ gameDef, initialRoomData, initialGameSta
         });
     };
     const restart = () => socket.emit(CLIENT_EVENTS.RESTART_GAME);
-    const selfIndex = players.findIndex(p => p.id === playerId);
-    const seats = players.flatMap((p, i) => !isPhonePortrait && p.id === playerId ? [] : [
+    const seats = players.map((p, i) => (
         <Seat key={p.id} player={p} seatIndex={i} isSelf={p.id === playerId}
             isCurrentTurn={!isGameOver && i === gameState.currentPlayerIndex}
-            handCardWidth={!isPhonePortrait && players.length >= 6 ? 30 : 40} />
-    ]);
+            handCardWidth={layout.handWidth} />
+    ));
 
     return (
         <>
-            <div className="nt-shell" data-chrome={chromeAttr} data-nt-theme={ntTheme} data-player-count={players.length}>
-                <div className="nt-main">
+            <div className="nt-shell" data-chrome={chromeAttr} data-nt-theme={ntTheme} data-player-count={players.length}
+                data-nt-stack-height={layout.stackHeight} data-nt-stack-fits={layout.stackFits}
+                data-nt-players-and-dock-fits={layout.playersAndDockFits}
+                data-nt-layout={layout.mode} data-nt-density={layout.density}
+                data-nt-spacing={layout.spacing} data-nt-size={layout.tokens.size} data-nt-narrow={layout.tokens.narrow}
+                style={layout.css}>
+                <div className="nt-main" ref={mainRef}>
                     <GameTopNav
                         boardFirst gameDef={gameDef} roomId={roomId} isHost={isHost}
                         onEndGame={() => socket.emit(CLIENT_EVENTS.END_GAME)}
@@ -355,28 +410,23 @@ export default function NoThanksBoard({ gameDef, initialRoomData, initialGameSta
                         <section className="nt-rail" aria-label="玩家情报">
                             <div className="nt-seats">{seats}</div>
                         </section>
+                        <div className="nt-public">
                         <section className="nt-stage" aria-label="公共牌桌">
                             {isGameOver && (
                                 <div className="nt-winbanner">🏆 {winnerNames} {winnerIds.length > 1 ? '并列获胜' : '获胜'}</div>
                             )}
                             <div className="nt-status">{gameState.message}</div>
-                            <PlayArea gameState={gameState} centerHidden={centerHidden} pool={isDesktop} />
+                            <PlayArea gameState={gameState} centerHidden={centerHidden} pool={layout.mode === 'split' && layout.density !== 'compact'} />
                             <p className="nt-table-note">连续牌只计最小值 · 筹码每枚减 1 分</p>
                         </section>
                         <div className="nt-personal">
-                            {(!isPhonePortrait || !selfPlayer || isGameOver) && <section className={`nt-dock${isMyTurn ? ' active' : ''}`} aria-current={isMyTurn ? 'true' : undefined} aria-label={selfPlayer ? (isPhonePortrait ? '本局结果' : '我的收集牌') : '观战状态'}>
-                                {selfPlayer ? !isPhonePortrait && <>
-                                    <div className="nt-dock-head">
-                                        <PlayerHeader player={selfPlayer} seatIndex={selfIndex} isSelf />
-                                    </div>
-                                    <div className="nt-own-hand" id={`nt-hand-${selfIndex}`} tabIndex={0} aria-label="我的收集牌">
-                                        <PlayerHand cards={selfPlayer.cards} cardWidth={52} />
-                                    </div>
-                                </> : <div className="nt-spectator"><Eye size={22} /><div><strong>You are spectating</strong><p>观战中 · 可查看公开牌桌、聊天与规则</p>{!isGameOver && <p className="nt-spectator-turn" role="status">{cur?.name} 的回合</p>}</div></div>}
-                                {(!selfPlayer || isGameOver) && errorMsg && <div className="nt-error" role="alert">{errorMsg}</div>}
-                                {isGameOver && <button className="nt-results-trigger" onClick={() => setRankingsOpen(true)}><Trophy size={18} />查看本局排名</button>}
+                            {isGameOver && <section className="nt-dock" aria-label={selfPlayer ? '本局结果' : '观战状态'}>
+                                {!selfPlayer && <div className="nt-spectator" role="status"><span>You are spectating</span></div>}
+                                {errorMsg && <div className="nt-error" role="alert">{errorMsg}</div>}
+                                <button className="nt-results-trigger" onClick={() => setRankingsOpen(true)}><Trophy size={18} />查看本局排名</button>
                             </section>}
-                            {selfPlayer && !isGameOver && <section className="nt-controls" aria-label="本回合操作">
+                            {!isGameOver && <section className="nt-controls" aria-label={selfPlayer ? '本回合操作' : '观战状态'}>
+                                {selfPlayer ? <>
                                 <button className="nt-btn" onClick={() => sendAction(ACTIONS.PASS_CARD)} disabled={!canPass || actionPending || centerHidden}>
                                     <span>不了谢谢 · 付 1</span><ChipIcon size={18} />
                                 </button>
@@ -384,16 +434,19 @@ export default function NoThanksBoard({ gameDef, initialRoomData, initialGameSta
                                     <span>拿走 {gameState.currentCard}</span>
                                     {gameState.currentCardChips > 0 && <span className="nt-btn-chips">+ {gameState.currentCardChips}<ChipIcon size={18} /></span>}
                                 </button>
-                                <div className="nt-hint" role="status">
-                                    {cur?.name} 的回合{actionPending ? ' · 提交中…' : isMyTurn && !canPass ? ' · 没有筹码，只能拿牌' : ''}
+                                </> : <div className="nt-spectator" role="status"><span>You are spectating</span></div>}
+                                <div className={`nt-hint${selfPlayer ? '' : ' nt-spectator-turn'}`} role="status">
+                                    {cur?.name} 的回合{selfPlayer && (actionPending ? ' · 提交中…' : isMyTurn && !canPass ? ' · 没有筹码，只能拿牌' : '')}
                                 </div>
                                 {errorMsg && <div className="nt-error" role="alert">{errorMsg}</div>}
                             </section>}
                         </div>
+                        </div>
                     </main>
                 </div>
                 <div className={`nt-hub ${isHubCollapsed ? 'collapsed' : ''}`}>
-                    <GameHub boardFirst chatLog={chatLog} currentPlayerId={playerId} chatContainerRef={chatContainerRef} onSendChat={sendChat}
+                    <GameHub boardFirst
+                        chatLog={chatLog} currentPlayerId={playerId} chatContainerRef={chatContainerRef} onSendChat={sendChat}
                         rules={{ ...rules, rulebook: { ...rules.rulebook, href: rulebookUrl } }}
                         isMobileModalOpen={hubOpen} setMobileModalOpen={setHubOpen}
                         isCollapsed={isHubCollapsed} setIsCollapsed={setIsHubCollapsed} showMobileTrigger={false} />

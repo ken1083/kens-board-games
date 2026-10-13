@@ -51,6 +51,29 @@ export const scenarios = [
         bots: Object.fromEntries(Array.from({ length: 6 }, (_, i) => [i + 1, { onMyTurn: 'wait' }])),
     },
     {
+        id: 'layout-many-runs',
+        label: '桌面高度预算 · 11 组独立牌',
+        description: '完整人为局面：座位 0 有 11 组独立牌，拿 14 会合并 13／15。用于检查桌面换行预算、Hub 宽度和动作期间布局稳定。',
+        seats: testSeats,
+        seed: { state: ({ ids }) => {
+            const state = openingState(ids);
+            state.settings = { hiddenTokens: false, cardScoreVisibility: CARD_SCORE_VISIBILITY.PUBLIC };
+            state.players[0].cards = Array.from({ length: 11 }, (_, i) => 3 + i * 2);
+            state.players[1].cards = [4, 6, 8];
+            state.players[2].cards = [10, 12];
+            state.currentCard = 14;
+            state.currentCardChips = 0;
+            state.currentPlayerIndex = 0;
+            const used = new Set([14, ...state.players.flatMap(player => player.cards)]);
+            const remaining = Array.from({ length: 33 }, (_, i) => i + 3).filter(card => !used.has(card));
+            state.removedCards = remaining.slice(0, 9);
+            state.deck = remaining.slice(9);
+            state.message = '11 组独立牌 · 拿 14 合并 13／15';
+            return state;
+        } },
+        bots: quietBots,
+    },
+    {
         id: 'layout-long-hand',
         label: '手机竖屏 · 23 张连续牌',
         description: '完整人为边界局面：座位 0 收集 3–25，中央为最后一张 26。用于检查本人长牌组的横向滚动、操作条与终局。',

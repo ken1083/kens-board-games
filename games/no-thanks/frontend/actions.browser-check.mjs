@@ -29,7 +29,7 @@ async function observeSocket() {
 }
 
 try {
-    for (const [width, height] of [[390, 844], [1440, 900]]) {
+    for (const [width, height] of [[390, 844], [844, 390], [1440, 900]]) {
         await page.setViewportSize({ width, height });
         await open('decision-guard', 'live');
         await takeButton().waitFor();
