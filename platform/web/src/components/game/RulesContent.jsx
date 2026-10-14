@@ -68,6 +68,7 @@ export function RulesContent({ rules, showBrief = true, directoryOpen, onDirecto
                 <a className="rr-rulebook" href={rules.rulebook.href} target="_blank" rel="noopener noreferrer">
                     <span>规则原文 · PDF <span aria-hidden="true">↗</span></span>
                     <span className="rr-rulebook-label">{rules.rulebook.label}</span>
+                    <span className="rr-rulebook-label">如与规则书有出入，以网站规则为准。</span>
                 </a>
             )}
             {rules.sections?.length > 0 && (

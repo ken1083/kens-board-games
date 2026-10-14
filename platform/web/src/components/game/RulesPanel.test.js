@@ -18,6 +18,7 @@ it('renders a safe new-tab rulebook link when a URL is provided', () => {
     expect(html).toContain('target="_blank"');
     expect(html).toContain('rel="noopener noreferrer"');
     expect(html).toContain('IELLO 2020 English Rulebook (PDF)');
+    expect(html).toContain('如与规则书有出入，以网站规则为准。');
 });
 
 it('does not render a rulebook link without a URL', () => {
@@ -26,6 +27,7 @@ it('does not render a rulebook link without a URL', () => {
     }));
 
     expect(html).not.toContain('target="_blank"');
+    expect(html).not.toContain('如与规则书有出入，以网站规则为准。');
 });
 
 it('connects a chapter directory to unique semantic sections across readers', () => {
