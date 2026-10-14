@@ -15,7 +15,7 @@ const page = await browser.newPage();
 const results = [], errors = [];
 page.on('pageerror', error => errors.push(error.message));
 const scenarios = ['for-sale/opening-bid', 'no-thanks/fresh', 'catan/mid-game',
-    'battle_line/dense-battlefield', 'marrakech/opening', 'treasure_hunt/opening', 'high-society/opening'];
+    'battle-line/dense-battlefield', 'marrakech/opening', 'treasure-hunt/opening', 'high-society/opening'];
 
 async function openHub() {
     await page.locator('.gl-hub').waitFor({ state: 'attached' });
@@ -184,7 +184,7 @@ try {
             if (gameType === 'catan' && width === 390) {
                 await page.screenshot({ path: join(output, 'gamehub-members-catan-390.jpg'), type: 'jpeg' });
             }
-            await page.getByRole('button', { name: '关闭成员名单', exact: true }).click();
+            await page.getByRole('button', { name: '关闭房间面板', exact: true }).click();
             results.push({ scenario, width, height, status: 'PASS' });
             await writeFile(join(output, 'results.json'), JSON.stringify({ results, errors }, null, 2));
         }

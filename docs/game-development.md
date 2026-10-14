@@ -41,9 +41,11 @@ games/my-game/
   frontend/devScenarios.js
 ```
 
-按实际复杂度拆分组件与引擎，不预建空目录或抽象。新 ID 使用小写 kebab-case，且与目录名一致。`treasure_hunt`、`battle_line` 是既有例外，不得增加豁免。
+按实际复杂度拆分组件与引擎，不预建空目录或抽象。所有注册 ID 使用小写 kebab-case，且与目录名一致，例如 `treasure-hunt`、`battle-line`。历史名称 `treasure_hunt`、`battle_line` 仅在共享 `normalizeGameId` 中保留读取兼容：旧网页地址跳转到新地址，房间请求和本地快照转为规范 ID；新注册、房间状态和当前示例使用规范 ID。不要增加命名豁免。
 
 `gameSpec.json` 至少准确描述 ID、中英文名、图标、简介及 `gamePlay` 的人数、`gameModes`、`defaultMode`；模式名称必须与引擎及房间设置一致。可参考 [For Sale 元数据](../games/for-sale/gameSpec.json)。只有实际支持主题切换时才声明 `supportsTheme`。
+
+多模式游戏可在 `gamePlay.modeDescriptions` 中按模式 ID 提供说明，例如 Battle Line 的 `CLASSIC`／`TACTICS`。共享房间面板使用平台会话的当前模式选择文案；无专属说明时使用通用短说明。设置行统一可展开，说明长短不改变交互。这只是展示元数据，不改变服务端模式校验或游戏规则。
 
 在 [shared/game-registry.js](../shared/game-registry.js) 添加元数据与规则导入，并在数组中注册：
 
@@ -89,6 +91,8 @@ Alice 可以从菜单返回 AB01，不会因为切换而失去原座位。菜单
 逐项写法及实际展示见[规则面板格式与示例](rules-format-guide.md)。
 
 GameMenu 与局内 RulesPanel 共用 `RulesContent`，数据仍来自注册的 `shared/rules.js`。`sections` 保留 `emoji`、`label`、`title`、`body`、`list`；列表项可以是字符串或 `{ text, list, ordered }`。列表默认无序，只有流程、排名等有先后关系的章节／嵌套项设置 `ordered: true`。可选 `note` 接受注意事项字符串或 `{ body, list, ordered }`，对象的正文与列表均可省略其中一项；列表复用相同的嵌套格式，`ordered` 只控制该注意事项的列表，不继承章节设置。`examples` 仍是示例字符串数组。
+
+同一章节需要交错多组注意／示例时，使用 `callouts: [{ note: '说明一' }, { examples: ['例子一'] }, { note: '说明二' }, { examples: ['例子二'] }]`，按数组顺序渲染在正文／列表之后。每项沿用相同的 `note`／`examples` 格式；一项同时含两者时先注意后示例。有 `callouts` 时替代章节顶层 `note`／`examples`，不要混用；没有它的旧数据无需迁移。不能在同一对象中重复同名字段，JavaScript 会只保留最后一个值。
 
 规则正文支持 `**重点**` 和已有 `{{glyph}}`，两者可以组合，例如 `**1 {{wood}} + 1 {{brick}}**`。这是规则专用标记，不是 Markdown／HTML 渲染器；聊天的解析方式不变。只强调成本、胜负条件和容易误解的限制，避免整段加粗。`rulebook: { href, label }` 保留原文 PDF 入口，`source` 保留来源。说明必须符合当前引擎；待决定的玩法另外记录，不能借文案升级改变规则。
 
@@ -167,7 +171,7 @@ const sendAction = (type, payload = {}) => {
 
 优先组合 `GameLayout`、`GameTopNav`、`GameHub`、共享 dialog 与主题样式。自定义 shell 仍遵守同样的导航、滚动和权限契约。不要把历史三栏或 player ring 当成每款游戏必需的结构。
 
-房间号与模式的显示由共享导航统一管理：手机与桌面都有 More，游戏不传 `gameModeLabel`。`GameMount` 通过 `GameNavigationContext` 提供房间号（房间 `id` → 初始状态 `roomId`）与会话模式（初始状态 `mode` → 房间 `settings.mode` → 注册 `defaultMode`）；仅多模式游戏显示模式行。模式在进行中的房间内固定，变更须先回房间；开发 state factory 应在初始状态中写明非默认模式。
+房间号与模式的显示由共享导航统一管理：手机与桌面都有 More，房间号可在 More 和 RoomPanel 复制；模式仅在 RoomPanel 设置页显示，且仅用于多模式游戏。游戏不传 `gameModeLabel`。`GameMount` 通过 `GameNavigationContext` 提供房间号（房间 `id` → 初始状态 `roomId`）与会话模式（初始状态 `mode` → 房间 `settings.mode` → 注册 `defaultMode`）。模式在进行中的房间内固定，变更须先回房间；开发 state factory 应在初始状态中写明非默认模式。
 
 UI 具体要求见 [UI/UX 规范](ui-ux.md)。完整跨游戏快捷键仍待设计；不要复制全局 Enter 监听当作通用功能。
 

@@ -4,7 +4,7 @@ import { createElement } from 'react';
 import Game from './Game.jsx';
 
 const harness = vi.hoisted(() => ({
-    ids: ['battle_line'],
+    ids: ['battle-line'],
     location: { state: { gameState: { turn: 'alice' }, room: { id: 'AB01' } } },
     navigate: vi.fn(),
     memo: [],
@@ -18,11 +18,11 @@ vi.mock('react', async original => ({
     },
 }));
 vi.mock('react-router', () => ({
-    useParams: () => ({ gameId: 'battle_line', roomId: 'AB01' }),
+    useParams: () => ({ gameId: 'battle-line', roomId: 'AB01' }),
     useLocation: () => harness.location,
     useNavigate: () => harness.navigate,
 }));
-vi.mock('@shared/game-registry', () => ({ getEnabledGames: () => [{ id: 'battle_line' }] }));
+vi.mock('@shared/game-registry', () => ({ getEnabledGames: () => [{ id: 'battle-line' }] }));
 vi.mock('../core/contexts/RoomContext', () => ({ useRoom: () => ({ availableGameIds: harness.ids }) }));
 vi.mock('../core/services/socket', () => ({ setPreviewMode: vi.fn() }));
 vi.mock('../lib/lazyGameComponent', () => ({ getLazyGameComponent: () => 'test-board' }));
@@ -31,7 +31,7 @@ vi.mock('../components/GameMount', () => ({
 }));
 
 beforeEach(() => {
-    harness.ids = ['battle_line'];
+    harness.ids = ['battle-line'];
     harness.location = { state: { gameState: { turn: 'alice' }, room: { id: 'AB01' } } };
     harness.memo = [];
     vi.clearAllMocks();

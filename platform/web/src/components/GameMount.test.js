@@ -1,8 +1,9 @@
 import { beforeEach, expect, test, vi } from 'vitest';
 import { renderToStaticMarkup } from 'react-dom/server';
-import { createElement } from 'react';
+import { createElement, useContext } from 'react';
 import GameMount from './GameMount.jsx';
 import { GameTopNav } from './game/GameTopNav.jsx';
+import { GameNavigationContext } from '../core/contexts/GameNavigationContext';
 
 vi.mock('./game/OfflinePlayersBanner', () => ({ default: () => null }));
 vi.mock('@core/contexts/DialogContext', () => ({ useDialog: () => ({ confirm: vi.fn() }) }));
@@ -18,14 +19,18 @@ const gameDef = {
 function GameComponent({ gameDef }) {
     return createElement(GameTopNav, { gameDef });
 }
+function ModeProbe() {
+    const { mode } = useContext(GameNavigationContext);
+    return createElement('output', null, mode);
+}
 
 test.each([
     [{ initialGameState: { mode: 'TACTICS' }, initialRoomData: { settings: { mode: 'CLASSIC' } } }, 'TACTICS'],
     [{ initialRoomData: { settings: { mode: 'TACTICS' } } }, 'TACTICS'],
     [{}, 'CLASSIC'],
-])('platform mount supplies current mode without game-specific nav wiring: %j', (props, expected) => {
-    const html = renderToStaticMarkup(createElement(GameMount, { GameComponent, gameDef, ...props }));
-    expect(html).toMatch(new RegExp(`>模式</span><span[^>]*>${expected}</span>`));
+])('platform mount supplies current mode for shared room settings: %j', (props, expected) => {
+    const html = renderToStaticMarkup(createElement(GameMount, { GameComponent: ModeProbe, gameDef, ...props }));
+    expect(html).toBe(`<output>${expected}</output>`);
 });
 
 test('platform mount supplies room copying even without a room URL parameter or game wiring', () => {
@@ -38,7 +43,7 @@ test('platform mount supplies room copying even without a room URL parameter or 
 
 test('shared More counts all room members, including offline spectators and an unseated host', () => {
     const html = renderToStaticMarkup(createElement(GameMount, {
-        GameComponent, gameDef: { ...gameDef, id: 'battle_line' },
+        GameComponent, gameDef: { ...gameDef, id: 'battle-line' },
         initialGameState: { players: { a: { id: 'a' }, b: { id: 'b' } } },
         initialRoomData: { id: 'ABCD', hostId: 'viewer', players: [
             { playerId: 'a', name: 'A', seated: true, online: true },
@@ -52,11 +57,11 @@ test('shared More counts all room members, including offline spectators and an u
 });
 
 test('member count follows the live composite room rather than another game with the same code', () => {
-    const game = { ...gameDef, id: 'battle_line' };
+    const game = { ...gameDef, id: 'battle-line' };
     const initialRoomData = { id: 'abcd', players: [{ playerId: 'viewer' }] };
     presence.activeRooms = [
         { id: 'ABCD', gameType: 'catan', players: [{}, {}, {}, {}, {}] },
-        { id: 'ABCD', gameType: 'battle_line', players: [{ playerId: 'viewer' }, { playerId: 'a' }] },
+        { id: 'ABCD', gameType: 'battle-line', players: [{ playerId: 'viewer' }, { playerId: 'a' }] },
     ];
     const render = (previewMode = false) => renderToStaticMarkup(createElement(GameMount, {
         GameComponent, gameDef: game, initialRoomData, previewMode,

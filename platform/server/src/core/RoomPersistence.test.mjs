@@ -22,12 +22,12 @@ function capturePersistenceLogs() {
 
 const fakeManager = () => ({
     rooms: new Map(),
-    gameRegistry: [{ id: 'battle_line' }, { id: 'catan' }],
+    gameRegistry: [{ id: 'battle-line' }, { id: 'catan' }],
 });
 
 const makeRoom = (over = {}) => ({
     id: 'AAAA',
-    gameType: 'battle_line',
+    gameType: 'battle-line',
     hostId: 'p1',
     status: 'playing',
     settings: { maxPlayers: 2, mode: 'CLASSIC' },
@@ -51,9 +51,25 @@ afterEach(() => {
 });
 
 describe('RoomPersistence — save/load round-trip', () => {
+    it.each([
+        ['battle_line', 'battle-line'],
+        ['treasure_hunt', 'treasure-hunt'],
+    ])('loads a %s snapshot under %s without changing game state', (legacy, canonical) => {
+        const oldRoom = makeRoom({ gameType: legacy });
+        fs.writeFileSync(snapshotPath, JSON.stringify({ version: 1, rooms: [oldRoom] }), 'utf8');
+        const manager = { rooms: new Map(), gameRegistry: [{ id: canonical }] };
+        const persistence = new RoomPersistence({ filePath: snapshotPath });
+        persistence.attach(manager);
+        expect(persistence.load()).toBe(1);
+        const restored = manager.rooms.get(`${canonical}:AAAA`);
+        expect(restored.gameType).toBe(canonical);
+        expect(restored.gameState).toEqual(oldRoom.gameState);
+        expect(manager.rooms.has(`${legacy}:AAAA`)).toBe(false);
+    });
+
     it('restores rooms (incl. gameState) and marks every player offline', async () => {
         const m1 = fakeManager();
-        m1.rooms.set('battle_line:AAAA', makeRoom());
+        m1.rooms.set('battle-line:AAAA', makeRoom());
         const p1 = new RoomPersistence({ filePath: snapshotPath });
         p1.attach(m1);
         await p1.saveNow();
@@ -66,9 +82,9 @@ describe('RoomPersistence — save/load round-trip', () => {
         expect(restored).toBe(1);
         expect(persistenceLogs.records).toContainEqual(expect.objectContaining({
             event: 'persistence.loaded', result: 'restored', roomCount: 1,
-            roomsByGame: { battle_line: 1 }, invalidRooms: 0,
+            roomsByGame: { 'battle-line': 1 }, invalidRooms: 0,
         }));
-        const room = m2.rooms.get('battle_line:AAAA');
+        const room = m2.rooms.get('battle-line:AAAA');
         expect(room.status).toBe('playing');
         expect(room.gameState).toEqual({ phase: 'MAIN', secretDeck: ['A', 'B'], turn: 'p1' });
         // 旧进程的 socket 全部失效 → 全员离线、socketId 清空、offlineSince 计时开始
@@ -88,7 +104,7 @@ describe('RoomPersistence — save/load round-trip', () => {
                   offlineSince: null, firstJoinedAt: 1000, lastJoinedAt: 2000, seated: true, seatIndex: 0 },
             ],
         });
-        m1.rooms.set('battle_line:AAAA', room);
+        m1.rooms.set('battle-line:AAAA', room);
         const p1 = new RoomPersistence({ filePath: snapshotPath });
         p1.attach(m1);
         await p1.saveNow();
@@ -98,7 +114,7 @@ describe('RoomPersistence — save/load round-trip', () => {
         p2.attach(m2);
         p2.load();
 
-        const restored = m2.rooms.get('battle_line:AAAA');
+        const restored = m2.rooms.get('battle-line:AAAA');
         // createdAt / firstJoinedAt / lastJoinedAt 是历史事实，重启原样保留
         expect(restored.createdAt).toBe(1000);
         expect(restored.players[0].firstJoinedAt).toBe(1000);
@@ -120,7 +136,7 @@ describe('RoomPersistence — save/load round-trip', () => {
         const before = Date.now();
         expect(p.load()).toBe(1);
 
-        const room = m.rooms.get('battle_line:AAAA');
+        const room = m.rooms.get('battle-line:AAAA');
         expect(typeof room.createdAt).toBe('number');
         expect(room.createdAt).toBeGreaterThanOrEqual(before);
         for (const pl of room.players) {
@@ -131,20 +147,20 @@ describe('RoomPersistence — save/load round-trip', () => {
 
     it('a destroyed room disappears from the next snapshot (file mirrors memory)', async () => {
         const m = fakeManager();
-        m.rooms.set('battle_line:AAAA', makeRoom());
+        m.rooms.set('battle-line:AAAA', makeRoom());
         m.rooms.set('catan:BBBB', makeRoom({ id: 'BBBB', gameType: 'catan' }));
         const p = new RoomPersistence({ filePath: snapshotPath });
         p.attach(m);
         await p.saveNow();
 
-        m.rooms.delete('battle_line:AAAA');   // 房间销毁
+        m.rooms.delete('battle-line:AAAA');   // 房间销毁
         await p.saveNow();
 
         const m2 = fakeManager();
         const p2 = new RoomPersistence({ filePath: snapshotPath });
         p2.attach(m2);
         expect(p2.load()).toBe(1);
-        expect(m2.rooms.has('battle_line:AAAA')).toBe(false);
+        expect(m2.rooms.has('battle-line:AAAA')).toBe(false);
         expect(m2.rooms.has('catan:BBBB')).toBe(true);
     });
 });
@@ -207,7 +223,7 @@ describe('RoomPersistence — degraded loads never throw', () => {
 
     it('rooms with unknown gameType are skipped, known ones still restore', async () => {
         const m1 = fakeManager();
-        m1.rooms.set('battle_line:AAAA', makeRoom());
+        m1.rooms.set('battle-line:AAAA', makeRoom());
         m1.rooms.set('ghost_game:CCCC', makeRoom({ id: 'CCCC', gameType: 'ghost_game' }));
         m1.rooms.set('unsafe:room', makeRoom({ id: 'bad\nroom', gameType: 'bad\ngame' }));
         const p1 = new RoomPersistence({ filePath: snapshotPath });
@@ -242,10 +258,10 @@ describe('RoomPersistence — degraded loads never throw', () => {
 
         expect(persistence.load()).toBe(50);
         expect(manager.rooms).toHaveLength(50);
-        expect(manager.rooms.has('battle_line:0050')).toBe(false);
+        expect(manager.rooms.has('battle-line:0050')).toBe(false);
         expect(persistenceLogs.records).toContainEqual(expect.objectContaining({
             event: 'persistence.room_skipped', result: 'rejected',
-            gameType: 'battle_line', roomId: '0050', reason: 'room_capacity',
+            gameType: 'battle-line', roomId: '0050', reason: 'room_capacity',
             current: 50, limit: 50,
         }));
     });
@@ -254,7 +270,7 @@ describe('RoomPersistence — degraded loads never throw', () => {
         const manager = fakeManager();
         for (let i = 0; i < 50; i++) {
             const room = makeRoom({ id: String(i).padStart(4, '0') });
-            manager.rooms.set(`battle_line:${room.id}`, room);
+            manager.rooms.set(`battle-line:${room.id}`, room);
         }
         fs.writeFileSync(
             snapshotPath,
@@ -266,7 +282,7 @@ describe('RoomPersistence — degraded loads never throw', () => {
 
         expect(persistence.load()).toBe(0);
         expect(manager.rooms).toHaveLength(50);
-        expect(manager.rooms.has('battle_line:OVER')).toBe(false);
+        expect(manager.rooms.has('battle-line:OVER')).toBe(false);
     });
 
     it('skips a restored room instead of truncating its 21 members', () => {
@@ -291,10 +307,10 @@ describe('RoomPersistence — degraded loads never throw', () => {
         persistence.attach(manager);
 
         expect(persistence.load()).toBe(0);
-        expect(manager.rooms.has('battle_line:AAAA')).toBe(false);
+        expect(manager.rooms.has('battle-line:AAAA')).toBe(false);
         expect(persistenceLogs.records).toContainEqual(expect.objectContaining({
             event: 'persistence.room_skipped', result: 'rejected',
-            gameType: 'battle_line', roomId: 'AAAA', reason: 'member_capacity',
+            gameType: 'battle-line', roomId: 'AAAA', reason: 'member_capacity',
             current: 21, limit: 20,
         }));
     });
@@ -325,7 +341,7 @@ describe('RoomPersistence — degraded loads never throw', () => {
 describe('RoomPersistence — disabled mode & write semantics', () => {
     it('filePath=null disables everything (no file ever written)', async () => {
         const m = fakeManager();
-        m.rooms.set('battle_line:AAAA', makeRoom());
+        m.rooms.set('battle-line:AAAA', makeRoom());
         const p = new RoomPersistence({ filePath: null });
         p.attach(m);
         p.scheduleSave();
@@ -341,7 +357,7 @@ describe('RoomPersistence — disabled mode & write semantics', () => {
 
     it('scheduleSave debounces: many calls within the window → one write', async () => {
         const m = fakeManager();
-        m.rooms.set('battle_line:AAAA', makeRoom());
+        m.rooms.set('battle-line:AAAA', makeRoom());
         const p = new RoomPersistence({ filePath: snapshotPath, debounceMs: 30 });
         p.attach(m);
         for (let i = 0; i < 50; i++) p.scheduleSave();
@@ -355,7 +371,7 @@ describe('RoomPersistence — disabled mode & write semantics', () => {
 
     it('stop() flushes a pending debounced save', async () => {
         const m = fakeManager();
-        m.rooms.set('battle_line:AAAA', makeRoom());
+        m.rooms.set('battle-line:AAAA', makeRoom());
         const p = new RoomPersistence({ filePath: snapshotPath, debounceMs: 60_000 });
         p.attach(m);
         p.scheduleSave();                  // 一小时级防抖，正常等不到
@@ -369,7 +385,7 @@ describe('RoomPersistence — disabled mode & write semantics', () => {
         fs.writeFileSync(blockedDir, 'not a directory', 'utf8');
 
         const m = fakeManager();
-        m.rooms.set('battle_line:AAAA', makeRoom());
+        m.rooms.set('battle-line:AAAA', makeRoom());
         const onWriteFailure = vi.fn();
         const p = new RoomPersistence({ filePath: blockedSnapshot, onWriteFailure });
         p.attach(m);

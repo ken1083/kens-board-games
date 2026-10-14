@@ -2,15 +2,39 @@
 
 [Documentation index](README.md) · [UI/UX requirements](ui-ux.md) · [Game development](game-development.md)
 
-Status: the shared cross-game framework remains deferred. Shipped game-specific
-controls are listed below; the later candidate model is not an implemented promise.
+Status: the shared cross-game gameplay framework remains deferred. The shipped
+room-panel navigation shortcut and game-specific controls are listed below;
+the later candidate model is not an implemented promise.
 Decision: 2026-09-14. Treat this as a cross-game interaction project, not a
 collection of global keydown handlers. No shared keyboard framework is approved yet.
+
+## Shipped scope: shared room-panel O
+
+Since 2026-10-11, unmodified `O` opens RoomPanel on Members for every game using
+GameTopNav, including spectators. It reuses the existing panel/tab state. Input
+focus or targets, contenteditable, IME composition/keyCode 229, modifiers,
+repeat/handled events, an open room panel and other visible dialogs/popovers
+block the shortcut. Escape closes through the existing dialog behavior and
+restores a usable trigger; body/documentElement fall back to the visible More
+button. The Members entry exposes `aria-keyshortcuts="O"` and a tooltip;
+Battle Line, Catan, For Sale, Treasure Hunt and Marrakech include O in their guides.
+
+`P` was not available: For Sale already maps it to Pass in Buying. That binding
+and handler are preserved. The shared navigation listener does not reserve P.
+All five guides reuse `KeyBindingsNotes` for a “快捷键何时暂停” section: shared
+input/IME/overlay/modifier/repeat explanations followed by game-specific limits.
+Native panel controls retain their own behavior. Bullet lists use justify and
+a left-aligned last line, with one separator above the section. Catan keeps its
+close rules as a plain list with single row dividers and moves map gestures to
+their own section; the former boxed footer is removed.
 
 ## Shipped scope: Battle Line Enter conflict fix
 
 On ordinary game content, an unmodified Enter clicks the current main action
-button only when enabled. Focused controls retain their own native Enter behavior.
+button only when enabled. Since 2026-10-14, Enter also confirms from hand, flag,
+deck, discard and tactic-target choices; it suppresses their native activation
+even when the main action is disabled. Space activates those choices. Navigation
+controls retain their own native Enter behavior.
 Editable content, visible dialogs/popovers, handled events, IME composition,
 modified Enter and repeated keydown events do not trigger the background shortcut.
 Example: Enter on the overview toggle toggles the overview, not card placement.
@@ -22,11 +46,39 @@ ref in `Board.jsx`. It uses the existing click handler and disabled state; no ne
 socket event, rule, or authoritative client state. Shared confirmation dialogs
 have dialog semantics so background shortcuts can recognize them.
 
+Since 2026-10-10, Battle Line's More → Keyboard opens the shared RoomPanel guide.
+Its guide lives in `frontend/KeyBindingsContent.jsx` in the game.
+
+Since 2026-10-12, Battle Line also exposes native hand, flag, deck, discard and
+tactic-target selection buttons. Tab/Shift+Tab crosses collections and controls;
+one available choice per collection enters the Tab order. Arrows move focus
+without choosing or wrapping. Field-target left/right moves between battlefields,
+up/down within a stack, skipping unavailable choices. Space activates the focused
+choice; Enter confirms the main action without moving focus to it. Scout Space
+increments the deck's draw count like a click; Enter submits the chosen count.
+Escape
+clears local, unsubmitted choices, including a pending Scout draw combination;
+it never reverses confirmed draws or tactical steps. Example: after confirming
+Redeploy's source, Escape can clear the destination but cannot undo the source.
+
+`frontend/keyboard-controls.js` owns local navigation, contained scrolling and
+keyboard guards; Board wires it to the existing handlers and disabled state.
+Step changes restore an owned game focus without stealing chat/dialog focus.
+Inputs, IME/keyCode 229, modifiers, repeats and visible overlays pause game keys;
+waiting participants, spectators and finished games have no active game controls.
+O and panel navigation remain available. No engine rule, socket event or shared
+cross-game framework is added. Phase fixtures and the browser runner live in
+the game; verification scope is recorded in `DEV_SCENARIOS.md`.
+
 ## Shipped scope: Catan panels and For Sale actions
 
 Catan's current bindings and modal behavior live in
 [Catan responsive UI](../games/catan/RESPONSIVE_UI.md); its More menu includes
-the in-game shortcut guide.
+the in-game shortcut guide. Since 2026-10-09, Members, Settings and the guide
+share `RoomPanel` tabs; only supplied content appears. For Sale supplies Members,
+Settings and its guide; No Thanks supplies Members and Settings. Arrow keys / Home / End
+switch tabs; native Tab navigation, Escape and focus restoration stay contained.
+This shared help shell does not introduce common gameplay bindings.
 
 For Sale (2026-10-05) implements `+`/`-` bid changes, Enter submission, explicit
 `P` passing, arrow-key hand focus and Esc cancellation before submission.
@@ -37,6 +89,38 @@ player guide, developer ownership and limits are in
 For example, pressing Enter when you cannot afford a raise does nothing;
 `P` still passes explicitly. A shared framework is not required for these
 approved, isolated game implementations.
+
+## Shipped scope: Treasure Hunt grid controls
+
+Treasure Hunt uses native focusable cells. Tab enters/leaves the grid; arrows
+move focus along the grid axis, skipping disabled cells without selecting or
+wrapping. Enter/Space selects a focused cell. Enter on the selected cell or
+page background clicks the enabled confirmation button. Escape cancels only
+an unconfirmed selection. For example, focus A, press Enter to preview, then
+Enter again to confirm. Confirmed setup points cannot be undone.
+
+Setup cancellation sends `CANCEL_SETUP_SELECTION` through the existing
+`GAME_ACTION`; the engine clears only the sender's temporary preview. Play
+previews remain local. The handler pauses for inputs, IME, modifiers, repeated
+events and visible dialogs/popovers, and is absent for spectators, finished
+games and waiting participants. The existing O shortcut remains available.
+The guide uses shared `KeyBindingsList` / `KeyBindingsNotes` in RoomPanel.
+
+## Shipped scope: Marrakech phase controls
+
+Tab enters native direction buttons and selectable rug cells. Arrows move focus
+within direction options or along a grid axis, skipping disabled cells without
+wrapping or selecting. Enter/Space selects a direction or toggles a rug cell.
+Enter on a selected direction, a complete rug selection, the page background or
+the current action button confirms, rolls or pays through the existing button.
+For example, Space selects two rug halves, then Enter confirms placement.
+Escape clears only local unsubmitted direction/rug selections.
+
+The handler pauses during dice animation and visible overlays, and for inputs,
+IME, modifiers and repeats. It is absent while waiting, bankrupt, spectating or
+finished. O and native panel navigation remain available. The guide is supplied
+through the existing GameLayout / RoomPanel slot; there is no new socket action
+or cross-game keyboard framework.
 
 ## Required discovery before further implementation
 
@@ -49,7 +133,7 @@ The list below is an audit agenda, not a completed per-game specification.
 | Battle Line | Hand/flag selection, claiming, deck choice, Scout returns, source/destination tactics |
 | For Sale | Bids, passing, sale-card selection and submission |
 | Marrakech | Direction, movement/dice, rug placement and orientation, payments |
-| Treasure Hunt | Phase decisions, continue/return choices, resolution timing |
+| Treasure Hunt | Setup treasure/start selection, obstacle and movement focus/confirmation; current controls documented above |
 | No Thanks | Take/pass actions, chip constraints, irreversible choices |
 | High Society | Bid editing, passing, different auction types and resolution |
 | Catan | Map focus, building, dice, robber, trades, discards, multi-step choices |

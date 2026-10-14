@@ -13,7 +13,11 @@ and landscape. Themes, game rules and socket behavior are unchanged.
 ## Implementation
 
 - GameLayout: min-height viewport, no fixed-height main column/stage scroller.
-- GameHub: bounded viewport-height chat/rules rail, in normal document flow.
+- GameHub: shared `sticky top-0` rail with `100dvh` height. Both expanded and
+  collapsed rails stay at the viewport's top during document scrolling; chat
+  and rules scroll inside. No Thanks and For Sale no longer duplicate this rule.
+  Catan's shell uses natural height and horizontal `clip`, which does not create
+  an ancestor scroll container that would trap sticky positioning.
 - Battle Line: battlefield no longer owns vertical scrolling. Sidebar stretches
   to the battlefield row, with minimum height max(216px, 100dvh - 84px).
   Dock fills this row; the hand uses remaining space and retains independent
@@ -25,6 +29,13 @@ and landscape. Themes, game rules and socket behavior are unchanged.
 - High Society: remove duplicated 100%-minimum-height board/action roots.
 
 ## Verification at rollout
+
+2026-10-14 follow-up: `node platform/web/src/components/game/hub-viewport.browser-check.mjs`
+checks all seven existing scenarios at 1440×900, 1440×700 and 1920×1080, both
+rail states, document scroll offsets 0/150/400, and bounded rule content.
+The fixture's existing shell is deliberately grown to exercise overflow even
+when its opening board fits. Phone 390×844 and short landscape 568×320 retain
+the hidden desktop rail. This does not claim a full seven-game gameplay review.
 
 - All seven games' sampled view scenarios checked at 844×390 and 1920×1080.
 - All seven also checked at 390×844: pages that fit do not scroll; overflowing

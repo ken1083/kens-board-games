@@ -62,5 +62,9 @@ export function useDraggable() {
 
     const handleStyle = { cursor: 'move', touchAction: 'none', userSelect: 'none' };
 
-    return { boxRef, transform: `translate(${drag.x}px, ${drag.y}px)`, handleProps, handleStyle };
+    const resetDrag = () => {
+        start.current = null;
+        setDrag({ x: 0, y: 0 });
+    };
+    return { boxRef, transform: `translate(${drag.x}px, ${drag.y}px)`, handleProps, handleStyle, resetDrag };
 }

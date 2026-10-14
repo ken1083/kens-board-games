@@ -21,7 +21,7 @@ vi.mock('./GameErrorBanner', () => ({ GameErrorBanner: () => null }));
 vi.mock('../../core/contexts/ThemeContext', () => ({ useTheme: () => ({ theme: 'light', setTheme: vi.fn() }) }));
 vi.mock('lucide-react', () => {
     const icon = () => createElement('svg');
-    return Object.fromEntries(['X', 'Users', 'ArrowLeftRight', 'Search', 'Swords', 'Trash', 'Layers', 'Trophy', 'MessageSquare', 'WifiOff'].map(name => [name, icon]));
+    return Object.fromEntries(['X', 'Eye', 'Users', 'ArrowLeftRight', 'Search', 'Swords', 'Trash', 'Layers', 'Trophy', 'MessageSquare', 'WifiOff'].map(name => [name, icon]));
 });
 
 const render = (Board, def) => renderToStaticMarkup(createElement(Board, {
@@ -33,7 +33,7 @@ it.each(GAME_REGISTRY.filter(game => game.enabled))('$id renders real spectator 
     const enginePath = new URL(def.backend.enginePath, new URL('../../../../../shared/game-registry.js', import.meta.url));
     const { default: engine } = await import(enginePath.href);
     const { default: Board } = await def.frontend.componentPath();
-    const { scenarios } = await import(new URL('../../../../../games/' + (def.id === 'battle_line' || def.id === 'treasure_hunt' ? def.id.replace('_', '-') : def.id) + '/frontend/devScenarios.js', import.meta.url).href);
+    const { scenarios } = await import(new URL('../../../../../games/' + (def.id === 'battle-line' || def.id === 'treasure-hunt' ? def.id.replace('_', '-') : def.id) + '/frontend/devScenarios.js', import.meta.url).href);
     // All existing scenarios cover setup, active turns, simultaneous actions,
     // resolution, and results with the engines' actual spectator projection.
     for (const scenario of scenarios) {
@@ -47,13 +47,21 @@ it.each(GAME_REGISTRY.filter(game => game.enabled))('$id renders real spectator 
             if (def.id === 'for-sale') {
                 expect(markup, scenario.id).not.toMatch(/Your hand|>Bid<|>Pass<|>Play Card</);
             }
-            if (def.id === 'battle_line') {
+            if (def.id === 'battle-line') {
                 expect(/class="[^"]*\bhand-slot-inner\b/.test(markup), scenario.id).toBe(false);
                 for (const player of Object.values(frame.players)) expect(markup, scenario.id).toContain(player.name);
             }
             if (def.id === 'catan') {
                 expect(markup, scenario.id).not.toContain('data-dock-region="resources"');
                 expect(markup, scenario.id).not.toContain('data-dock-region="owned-dev"');
+            }
+            if (def.id === 'no-thanks') {
+                expect(markup, scenario.id).toContain('You are spectating');
+                expect(/class="[^"]*\b(?:nt-own-hand|nt-btn|nt-speak)\b/.test(markup), scenario.id).toBe(false);
+                for (const player of frame.players) {
+                    const nameMarkup = renderToStaticMarkup(createElement('span', null, player.name)).slice(6, -7);
+                    expect(markup, scenario.id).toContain(nameMarkup);
+                }
             }
         }
     }

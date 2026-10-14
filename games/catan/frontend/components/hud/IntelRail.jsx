@@ -13,7 +13,8 @@ import { ResourceCardBack, ResourceCardFace } from '../ResourceCard.jsx';
 import { DevCardBack } from '../DevCard.jsx';
 import { Road, Robber, Settlement, City } from '../Pieces.jsx';
 import { DEV_CARDS, PHASES } from '../../../shared/constants.js';
-import { describeVariants } from '../../../shared/variants.js';
+import { CATAN_VARIANTS, describeVariants } from '../../../shared/variants.js';
+import { RoomSettingsList } from '@/components/game/RoomSettingsList';
 import {
     getPlayerByColor, totalResources, calcVP,
 } from './playerHelpers.js';
@@ -57,7 +58,7 @@ function waitingPlayerIds(gameState) {
 }
 
 /** Render player/bank information and the shared clock on the players currently waiting. */
-export default function IntelRail({ gameState, currentPlayerId, hostId, playerSlotRefs, hideBank = false }) {
+export default function IntelRail({ gameState, currentPlayerId, playerSlotRefs, hideBank = false }) {
     const bank = computeBank(gameState);
     const players = gameState?.players || [];
     const currentIdx = gameState?.currentPlayerIndex ?? 0;
@@ -95,7 +96,6 @@ export default function IntelRail({ gameState, currentPlayerId, hostId, playerSl
                         <PlayerIntelCard
                             gameState={gameState} player={p}
                             isCurrent={p.id === current?.id} you={p.id === currentPlayerId}
-                            isHost={p.id === hostId}
                             countdown={waiting.has(p.id) ? countdown : null}
                             seatNumber={index + 1}
                         />
@@ -116,6 +116,13 @@ export default function IntelRail({ gameState, currentPlayerId, hostId, playerSl
             </div>
         </div>
     );
+}
+
+export function RoomSettingsContent({ gameState }) {
+    const settings = describeVariants(gameState.settings, gameState.players?.length || 0);
+    return <RoomSettingsList rows={settings.map(setting => ({ ...setting,
+        description: CATAN_VARIANTS.find(variant => variant.key === setting.key).description,
+    }))} />;
 }
 
 export function SettingsSummary({ gameState, expanded = false }) {
@@ -247,7 +254,7 @@ function playerStatus(gameState, playerId, currentPlayerId) {
 }
 
 /** Render one player's public information, role and optional synchronized countdown. */
-function PlayerIntelCard({ gameState, player, isCurrent, you = false, isHost = false, countdown = null, seatNumber = 1 }) {
+function PlayerIntelCard({ gameState, player, isCurrent, you = false, countdown = null, seatNumber = 1 }) {
     const p = PLAYER_COLORS[player.color] || PLAYER_COLORS.red;
     const vp = calcVP(gameState, player.color);
     const cards = totalResources(player);
@@ -333,12 +340,12 @@ function PlayerIntelCard({ gameState, player, isCurrent, you = false, isHost = f
                             }}>⏱ {countdown.secondsLeft == null ? '同步中' : `${countdown.status === 'paused' ? '暂停 ' : countdown.isSynced ? '' : '约 '}${fmtCountdown(countdown.secondsLeft)}`}</span>
                         )}
                     </div>
-                    {(you || isHost) && <div className="catan-player-role" style={{
+                    {you && <div className="catan-player-role" style={{
                         fontSize: 9, color: HUD_PALETTE.inkSoft,
                         minHeight: '1.5em', lineHeight: 1.5,
                         letterSpacing: 0.4, textTransform: 'uppercase',
                     }}>
-                        {[you && 'YOU', isHost && 'HOST'].filter(Boolean).join(' · ')}
+                        YOU
                     </div>}
                 </div>
                 <div className="catan-player-score" style={{ display: 'flex', alignItems: 'baseline', gap: 3 }}>

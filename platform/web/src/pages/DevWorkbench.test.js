@@ -11,7 +11,7 @@ vi.mock('lucide-react', () => Object.fromEntries(
 vi.mock('../components/ThemeToggle', () => ({ default: () => null }));
 vi.mock('@shared/game-registry', () => ({
     GAME_REGISTRY: [
-        { id: 'treasure_hunt', name_en: 'Treasure Hunt', name_ch: '寻宝游戏', icon: '🗺️', enabled: true },
+        { id: 'treasure-hunt', name_en: 'Treasure Hunt', name_ch: '寻宝游戏', icon: '🗺️', enabled: true },
         { id: 'marrakech', name_en: 'Marrakech', name_ch: '马拉喀什', icon: '🧞', enabled: true },
         { id: 'catan', name_en: 'Catan', name_ch: '卡坦岛', icon: '🏜️', enabled: true },
     ],

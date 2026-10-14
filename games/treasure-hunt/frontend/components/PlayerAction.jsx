@@ -52,6 +52,7 @@ export function PlayerAction({ gameState, playerId, isSetupPhase, isMyTurn, curr
                 {isSetupPhase && ((gameState.playerConfigCount && gameState.playerConfigCount[playerId]) ?? 0) < 2 && setupSelection && (
                     <button
                         type="button"
+                        data-treasure-confirm=""
                         onClick={() => {
                             socket.emit(CLIENT_EVENTS.GAME_ACTION, { type: 'CONFIRM_SETUP_SELECTION', payload: {} });
                         }}
@@ -67,6 +68,7 @@ export function PlayerAction({ gameState, playerId, isSetupPhase, isMyTurn, curr
                     <>
                         <button
                             type="button"
+                            data-treasure-confirm=""
                             onClick={onConfirmInGameAction}
                             className="whitespace-nowrap rounded-xl border-2 border-emerald-400 bg-emerald-500 hover:bg-emerald-600 px-6 py-2 text-md font-black text-white shadow-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-700 focus-visible:ring-offset-2 motion-safe:active:scale-[0.98]"
                         >

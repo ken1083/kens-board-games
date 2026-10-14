@@ -44,7 +44,246 @@ when bot policies are configured.
 
 ## How it works
 
-### Shared room-member checks
+### Shared room panel checks
+
+Notes/O follow-up (2026-10-11): all three shortcut guides use bullet lists for
+closing notes, retaining 12px text, justify/last-line-left and one separator.
+Unmodified O opens RoomPanel on Members for all seven games; P remains For
+Sale's Pass. The formal checker covers O from ordinary content, Escape/focus
+return, an already open room panel, More-popover blocking and visible chat
+inputs. Ten new unit cases cover modifiers, repeat, handled events, IME/keyCode
+229, editable targets/focus, visible/hidden overlays, missing content and exact
+listener removal. The positive O checks failed before implementation; the
+bullet-size check caught inherited 13px before restoring the original 12px.
+Fresh 1,810 tests / 120 files, zero-warning web/three-guide lint, build, formal
+seven-game More and seven-game / six-viewport mockup checks passed. Phone and
+desktop note screenshots were inspected. The approved More follow-up keeps its
+copyable room code and removes its mode row; the existing all-game browser check
+asserts that modes are absent from More and verifies Battle Line CLASSIC/TACTICS
+in RoomPanel Settings. This follow-up passed fresh 1,810 tests / 120 files,
+zero-warning web lint, build and the formal seven-game browser check; the mockup
+matrix was not rerun because it does not render More. Physical devices and Safari were not
+checked; build retains its large-chunk warning.
+
+Shared pause-help follow-up (2026-10-11): Battle Line, Catan and For Sale reuse
+`KeyBindingsNotes` for a plain “快捷键何时暂停” section with common notes and
+game-specific bullets. Native panel navigation remains available. Catan's
+close-rule list has one divider between rows and no tinted box; map gestures
+have their own section. The existing More checker verifies section title,
+transparent background, single dividers, 12px bullets and text alignment. Catan
+game-page roles show YOU only; host identity remains in RoomPanel. The updated
+`games/catan/frontend/intel.browser-check.mjs` verifies 168 player-count/host/
+viewport combinations. Fresh 1,811 tests / 120 files, zero-warning web and
+three-guide lint, build, formal seven-game checks and the seven-game /
+six-viewport mockup matrix passed. Physical devices and Safari were not checked.
+
+Catan help-row follow-up: all four close-rule rows now reuse `KeyBindingsList`,
+each with its own Esc key; the section heading has no keycap. Map gestures are
+three native list items with the same disc, 12px and justify/last-line-left
+styling. The existing More checker verifies row bindings, single dividers and
+map bullets. Fresh 1,811 tests / 120 files, zero-warning web/Catan-guide lint,
+build and the formal seven-game browser check passed; phone screenshots were
+inspected. The mockup matrix was not rerun for this follow-up.
+
+Uniform-setting follow-up (2026-10-10): every Settings row now has a closed
+native disclosure, including participant count and mode; titles/values stay
+visible. The display-only `collapsible` field is removed from all callers.
+Twenty-one formal seven-game / three-viewport cases and the seven-game /
+six-viewport mockup matrix passed, including retained independent open state.
+Full tests: 1,800 / 120 files; zero-warning web/No Thanks lint and build passed.
+Catan IntelRail's two extra lint errors were confirmed already present at HEAD.
+Phone Catan and For Sale screenshots were inspected. The user's CSS exercise
+was accepted on 2026-10-11: fresh seven-game formal More checks passed, including
+computed justify/last-line-left assertions for all three shortcut guides at
+phone, landscape and desktop sizes. Full tests passed again (1,800 / 120 files),
+with zero-warning web lint. Battle Line 320px/desktop screenshots confirmed two
+existing separators at the group boundary: the preceding shortcut row's bottom
+border and the following section's top border. Current layout (revised later on
+2026-10-11) keeps title/description in the left column and keys in the right:
+`minmax(0, 1fr) clamp(112px, 40%, 192px)`, with a 12px gap. Rows have consistent
+column widths; long key groups wrap inside the right column without splitting
+chords or orphaning `/`. Each list's final row drops its bottom border; group
+sections retain their top divider. A section's first following paragraph gets
+its own top divider for closing notes; Catan retains its bordered footer.
+The formal More checker now verifies matching title/description columns,
+consistent bounded key widths, intact key groups/separators, no duplicate
+final-row divider, and a closing-note divider for all three guides. The new
+column check failed on the previous full-width-description layout before the
+fix. Fresh 1,800 tests / 120 files, zero-warning web lint, build, seven-game
+formal More and seven-game / six-viewport mockup checks passed. Battle Line
+320px/desktop/closing-note, Catan phone and For Sale screenshots were inspected.
+Current shortened Battle Line mode descriptions were preserved; three stale
+example-copy assertions now check the registered description for the actual
+mode. Build retains its large-chunk warning. Physical devices and Safari were
+not checked.
+
+Battle Line exhausted-card endings (2026-10-14):
+
+Empty hand-tray follow-up: `node games/battle-line/frontend/hand-tray.browser-check.mjs`
+compares the existing `endgame-draw` fixture with an injected one-card view at
+20 sizes spanning phone, wide phone, tablet and large portrait, short landscape,
+bottom dock and desktop. Phone portrait zero/one/seven/nine-card trays fill the same
+allocated column, including 450–750×750 and the square viewport. Empty trays
+retain one card row in Grid and phone Flex layouts; the existing Scout-nine
+replay checks that local arrow-key scrolling reveals the ninth card. No phantom
+card or keyboard stop is added.
+
+Mud claim fixtures (2026-10-14):
+
+- `/dev/battle-line/mud-claim-blocked?mode=live&seat=0`: select flag 1 and confirm.
+  Green 2/5/7/9 is flush 23; Black 1 can be completed with unseen Black 6/8/10
+  into flush 25. The claim fails, the flag remains unclaimed, chances go 3→2.
+- `/dev/battle-line/mud-claim-valid?mode=live&seat=0`: the same proof pool with
+  Green 2/5/9/10, flush 26. The claim succeeds and chances remain 3.
+
+Both support View and Live, conserve seventy unique cards and have exactly one
+Mud flag. They are static fixtures, not full-match replays. Bots pause; refresh
+resets the fixture. Run `node games/battle-line/frontend/mud-claim.browser-check.mjs`
+for real-server keyboard checks at 300, 600 and 1440px.
+
+`/dev/battle-line/morale-claim-proof?mode=live&seat=0` checks the resolved morale
+name in the proof message. Select flag 1 with Space and confirm with Enter, then
+open chat. Alexander is already deployed; the real Black 5 is publicly discarded.
+The opposing possible wedge is Black 2/3/4 plus `Black 5（ALEXANDER）`, so the
+host's flush-23 claim fails. Parentheses contain only the printed morale name.
+Refresh resets the conserved seventy-card static fixture; the bot pauses.
+The same browser checker covers this third Live fixture at all three widths,
+checks its actual chat message, and explicitly removes its own test rooms.
+
+Battle Line confirmation follow-up (2026-10-14): `keyboard.browser-check.mjs`
+keeps focus on hand/flag/deck/discard/tactic-target choices when pressing Enter,
+captures exactly one expected action and validates it with the real engine.
+Space selects; Enter confirms the available main action without moving focus.
+Disabled confirmation does not select or cancel the focused choice. The runner
+also retains input/IME/modifier/overlay/inactive checks and verifies native
+Enter on the overview navigation button. Mud Live checks confirm directly from
+the selected flag.
+
+Shared desktop rail: `node platform/web/src/components/game/hub-viewport.browser-check.mjs`
+checks all seven games, three desktop sizes and both rail states during document
+scrolling, plus hidden mobile rails. See [shared page scrolling](docs/game-page-scroll.md).
+
+- `/dev/battle-line/empty-hand-claim?mode=live&seat=0`: click End Turn;
+  the bot plays one troop and ends its turn, then the empty host receives a
+  private system notification and enters claiming. Open the game center to
+  inspect the private chat record. The user action starts the bot deterministically
+  instead of depending on whether its listener catches the initial seed push.
+- `/dev/battle-line/exhaustion-win-a?mode=live&seat=0`, `exhaustion-win-b`
+  and `exhaustion-draw`: select the single hand card, select the discard pile,
+  then confirm. Inspect the public exhaustion notice, flag result and final
+  winner/draw message. Refresh resets each conserved static fixture.
+- `/dev/battle-line/endgame-draw?mode=view&seat=0`: frozen draw banner;
+  `seat=1` and `seat=spectator` check the other perspectives. A regression test
+  confirms this fixture matches the real engine's final state.
+
+Run `node games/battle-line/frontend/exhaustion.browser-check.mjs` from the
+root. It verifies actual Socket recipient filtering and reconnect histories for
+both players and a spectator, all three public endings, and private chat / draw
+banners / keyboard Live actions at 300px and 1440px. It cleans up its own rooms.
+All modes share the engine's exhaustion check; Classic boundary states are
+covered by unit tests, without claiming those states are normally reachable.
+
+Battle Line tactics lab (2026-10-13):
+`/dev/battle-line/tactics-lab?mode=live&seat=0` is one Live midgame fixture
+with Alexander, Fog, Mud, Scout, Redeploy, Deserter and Traitor in the host's
+seven-card hand. Both sides own one flag; public troops provide tactic targets
+and two lanes remain empty. The opponent pauses. Refresh creates a new room
+and restores this fixture, so each card can be tested independently. It is a
+conserved-card static seed, not a match replay. `npm run dev` enables the needed
+development bot sessions; manual server startup requires
+`--enable-development-sessions`. Run
+`node games/battle-line/frontend/tactics-lab.browser-check.mjs` to verify
+all seven card effects, normal draw/end-turn and refresh reset through real
+Socket.IO. `BATTLE_LINE_DEV_URL` overrides the default port 5191.
+2026-10-13 verification: all seven Live card flows and refresh resets passed;
+1,966 tests / 129 files, zero-warning web/scenario lint and production build
+passed. The existing large-chunk advisory remains. Physical devices and Safari
+were not checked.
+
+Battle Line keyboard controls (implemented, 2026-10-12): run
+`node games/battle-line/frontend/keyboard.browser-check.mjs` from the root,
+using `BATTLE_LINE_DEV_URL` to override the default `http://127.0.0.1:5191`.
+Existing dev URLs accept `?mode=view&seat=0`, `seat=1` or `seat=spectator`.
+New conserved-card static fixtures: `keyboard-tactics`, `keyboard-classic`,
+`keyboard-claiming`, `keyboard-discard`, `keyboard-redeploy`,
+`keyboard-deserter`, `keyboard-traitor`, `keyboard-scout-drawing`. They are
+individual phase fixtures, not full-match replays; scenario tests check card
+uniqueness/counts and engine acceptance. Existing Scout return/short-deck and
+endgame fixtures are also used.
+
+The runner covers 51 cases at 300×650, 568×320 and 1440×900: keyboard-only
+Classic/Tactics turns, morale/Fog/Mud deployment, deck choice, discard,
+claim/end-turn, Scout draw/return, Redeploy move/discard, Deserter and Traitor,
+including keyboard hand activation of each Guile card before resolution.
+It captures real frontend action payloads and applies them to the real engine,
+then injects only `getStateForPlayer` projections. Navigation/selection do not
+submit; Escape clears previews without reversing committed guile steps.
+It also checks native modifier/repeat/IME guards, chat and panel priority,
+waiting/spectator/finished controls, panel guide reachability and focus styling;
+an injected phase change preserves chat focus. Full suite: 1,954 / 128 files;
+web/changed-game lint had zero warnings and the production build passed with
+the existing >500 kB chunk advisory. After final guide/display-prop cleanup,
+the 41 focused frontend tests and production build passed again.
+Phone/desktop screenshots were inspected. Frozen previews with engine injection
+do not verify real Socket.IO delivery; physical devices and Safari remain separate.
+
+Battle Line follow-up (implemented, 2026-10-10): `dense-battlefield` (TACTICS)
+and `endgame-winner` (CLASSIC) at 320×568 / 568×320 / 1440×900 verify the
+light parchment palette and expanded current-mode descriptions without resizing
+the shell. The user's Board slot exercise is integrated: both players and
+spectators have Members / Settings / Keyboard, with only the existing controls
+documented. Eighteen mode / viewport / role cases passed, as did the formal
+seven-game More matrix. Updated copy names the selected action and gives placement
+and claiming/end-turn examples. Full tests: 1,800 / 120 files; zero-warning web
+and guide-component lint and production build passed. Formal phone screenshots
+were inspected. Additional whole-Board lint found 2 errors / 12 warnings already
+present at HEAD (Hook dependencies/manual memoization and an unused handler).
+Physical devices and Safari were not checked.
+
+Marrakech host identity (2026-10-10): `opening?mode=view` at 320×568, 568×320
+and 1440×900 with seats 0 / 1 / spectator. Confirm no HOST badge on the game
+page, retained YOU, host-only More actions, and the host tag in Members.
+The formal Marrakech RoomPanel uses its sand / wood / terracotta palette
+(`#fff8e7` surface); Treasure Hunt uses its board's parchment / wood palette
+(`#f4ebd8` surface). Both match the game-palette mockup. The shared
+`more-menu.browser-check.mjs` checks all five computed theme tokens on both tabs.
+2026-10-10 palette correction: the seven-game phone / landscape / desktop More
+matrix passed, and both games' formal backgrounds and five tokens matched their
+game-palette mockups at 320×568 / 1440×900. Both formal phone and desktop
+screenshots were inspected. Full tests: 1,795 / 119 files; zero-warning web lint
+and production build passed. Physical devices and Safari were not checked.
+
+Treasure Hunt host identity (2026-10-10): `opening` / `playing` at 320×568,
+568×320 and 1440×900, with seats 0 / 1 / spectator. The game page has no HOST
+badge; existing YOU markers remain. More retains host-only management entries,
+and Members identifies the real host. Run
+`node games/treasure-hunt/frontend/host-identity.browser-check.mjs`
+(`TREASURE_HUNT_DEV_URL` defaults to localhost:5174). These preview checks
+verify UI permissions; they do not simulate management actions on a live server.
+
+2026-10-10: the approved fixed-size design now ships in shared `RoomPanel`.
+All seven games have Members / Settings; Catan, For Sale and Battle Line also have Keyboard.
+More entries select the matching tab. Settings show actual participant count,
+including offline players and excluding spectators, and the current mode for
+multi-mode games. Catan / No Thanks supply projected variants via `roomSettings`;
+read-only rows share `RoomSettingsList`. No server contracts or bindings change.
+
+`platform/web/src/components/game/more-menu.browser-check.mjs` checks all seven
+games at 300×650, 568×320 and 1440×900: real titles / codes / counts, fixed shell,
+available tabs, arrow / Home / End switching, retained variant disclosures,
+Escape and More focus restoration. Catan help is keyboard-scrollable at
+320×568 / 568×320 / 1280×900. For Sale's 20-member fixture has six participants
+and fourteen observers: Settings shows six. Other checks cover list scrolling,
+focus wrapping, X/backdrop close, dragging and No Thanks light/dark themes.
+Preview checks exercise clipboard success/failure and per-tab reading state.
+
+Verification (2026-10-10): 119 files / 1,794 tests passed; web lint had zero
+warnings and production build passed (existing large-chunk warning remains).
+The formal seven-game panel matrix, No Thanks 3–7 player/spectator layouts and
+six-viewport shared preview checks passed. Formal No Thanks 390px and Catan
+320px screenshots were visually inspected. Safari was not checked.
+
+Physical touch devices and multiple real-browser clients were not checked in this round.
 
 2026-10-07: open `/dev/for-sale/members?mode=view&seat=spectator` for four players, the unseated host Ken and offline observer Amy; More → `成员 · 6` appears above keyboard help. `/dev/for-sale/members-many?mode=view&seat=spectator` provides the room limit of 20 members and a 15-character name. Check filled avatar rings, player/observer groups, self/host/offline labels, list-only scrolling at 320×568 and 568×320, Tab/Shift+Tab cycling, Escape/backdrop/X close and return focus. These virtual presence fixtures do not simulate network delivery.
 
@@ -236,7 +475,7 @@ Shared More contents/positioning and the redesigned Catan help can also be check
 node platform/web/src/components/game/more-menu.browser-check.mjs
 ```
 
-This covers all seven games at 300×650, 568×320 and 1440×900: room copying in More, metadata absent from the nav identity, modes shown only for Battle Line (both CLASSIC and TACTICS), window resizing, Catan Hub collapse/expansion, right-edge alignment and three help viewports. Frozen scenarios use the platform-provided `DEV` room label; real rooms show their actual code.
+This covers all seven games at 300×650, 568×320 and 1440×900: room copying in More, metadata absent from the nav identity, no mode row in More, Battle Line CLASSIC and TACTICS in RoomPanel Settings, window resizing, Catan Hub collapse/expansion, right-edge alignment and three help viewports. Frozen scenarios use the platform-provided `DEV` room label; real rooms show their actual code.
 
 The shipped bindings and per-condition results are in [KEYBOARD_TEST_REPORT.md](games/catan/KEYBOARD_TEST_REPORT.md).
 Run the existing dev frontend/server first, then set `CATAN_DEV_URL` to its origin:
@@ -419,6 +658,12 @@ export const scenarios = [
 - `seed.replay.actions[].seat` and `bots` keys are seat **indices** — never raw player ids.
   The platform maps index → real id per mode (view/animate: viewer id + `dev-seat-N`; live:
   host id + bot player ids).
+- `seed.replay.actions[].payload` may be a literal object or a synchronous factory
+  receiving the current authoritative state. Factories must only read state and return
+  the action payload; this lets guarded actions use the current decision version.
+  No Thanks uses `state => ({ roundId: state.roundId, actionSeq: state.actionSeq })`.
+  Its shuffled cards and turns remain seed-deterministic; `roundId` is a fresh public
+  identity on every initialization so prior-round requests cannot apply to a new round.
 - A scenario has **either** `replay` **or** `state` (the registry validates this).
 - `state` is a factory receiving `{ ids, seats }` (real ids, index-aligned) — use `ids[0]`,
   `ids[1]`, … wherever a player id appears, so literal states never hard-code placeholders.
@@ -441,7 +686,7 @@ Catan timer 专属入口：`/dev/catan/timer-main?mode=live` 为 30 秒主阶段
 | `seed` | scenario `rngSeed` | RNG seed override |
 | `speed` | `900` (animate) / `700` (live) | ms between frames / bot actions; `0` = instant |
 
-`gameId` is the **registry id** (e.g. `battle_line`, `catan`). The page recomputes from the
+`gameId` is the **registry id** (e.g. `battle-line`, `catan`). The page recomputes from the
 URL, so refresh just re-runs it — no reliance on `location.state`.
 
 ### Spectator verification (2026-10-05)
@@ -516,7 +761,144 @@ Other engines get this seam only when they gain scenarios that need it.
 
 ## File map
 
-Local screenshots, mockups and verification copies stay in `.browser-check/`; Git ignores this directory and Vitest excludes it from test discovery. Keep maintained browser checks in the owning game's frontend directory, not inside local verification copies.
+Local screenshots, throwaway mockups and verification copies stay in `.browser-check/`; Git ignores this directory and Vitest excludes it from test discovery. Keep maintained dev-only previews and browser checks in the owning game's frontend directory, not inside local verification copies.
+
+### No Thanks production A layout
+
+2026-10-09: the permanent player-count/settings strip is removed. More → 房间设置 opens the shared room panel directly on Settings; No Thanks offers Members and Settings only. Read-only values come from the player-projected settings; the icon matches Catan's two sliders. `GameTopNav.roomSettings` / `keyBindings` supply content; only available tabs and matching menu entries render. The layout browser check verifies hidden/public values, no editing controls and the 960/1280 boundaries. Outside phone-portrait, the earlier width-only layout still needs a short-landscape improvement: at 844×390 the 249px sticky dock obscures the public card area. This is a recorded design limitation, not a completed landscape acceptance.
+
+The production Board uses the approved A direction: opponents in the intel rail, the public card at center, and the viewer's own collected cards/chips/actions in the bottom dock. Use `/dev/no-thanks/layout-7?mode=view&seat=0` or `seat=spectator`; `layout-3` through `layout-7` cover every player count with complete artificial card/chip supplies and scenario-owned identities. Live seat 0 can act while other seats wait. `layout-7-long` adds long names, public counts and a waiting turn. `no-chips`, `bridge-runs` and `tied-game-over` cover action and result boundaries. `layout-long-hand` supplies a complete 3-player last-card fixture with 23 consecutive collected cards for checking horizontal scrolling without shrinking the 52px own cards.
+
+2026-10-10 phone-portrait iteration: at widths ≤599px with portrait orientation, the normal table is about 170px high (72px deck / 88px current card). The top turn and intel headings are removed. Avatar rings reuse public room colors; identity/role and right-aligned chip/card/score columns share one PlayerHeader, including the own dock. Current-player borders and the bottom “X 的回合” label replace the top prompt, including spectator views. The take button uses a 30×42px NumberCard with a complete accessible name. At 300px, keep at least 40px for names, wrap numeric groups when necessary, and reveal long names on focus. layout-3…layout-7 each has a seven-card, three-run seat 1; also check seat=1 for a dense own hand. First verify 390×844, then 300×650, 320×568 and 430×932. The 599/600px portrait boundary and other viewport geometry remain as before. Request item 9 (remove the two leading button emoji) was submitted and accepted on 2026-10-11: the 390×844 layout-7 seats 0/1 and no-chips checks retain labels, SVGs, 48px targets and correct enabled states.
+
+Run `node games/no-thanks/frontend/layout.browser-check.mjs` with optional `NO_THANKS_DEV_URL`. It checks 3–7 players on phone/desktop in player and spectator views, 300px and responsive boundaries around 960/1280px, reachable final players above the mobile dock, waiting controls and absent taunt buttons, light/dark theme icon centering, Hub rules/collapse, and closing/reopening a tied ranking. It injects a real engine's terminal spectator projection while Hub is open to verify that ranking replaces the mobile Hub and retains Tab/Escape/focus behavior. The existing replay-motion frames verify chip flights and a take flight into the own dock. The shared Hub remains at one React position as layouts resize. Also run `actions.browser-check.mjs` for Live submission/timeout/disconnect and reduced-motion replay regression; View alone does not prove network behavior. Screenshots belong in ignored `.browser-check/`. Physical-device and multi-browser checks remain separate.
+
+### Shared room-panel mockup (candidate design, 2026-10-09)
+
+2026-10-10: preview reuses production `RoomPanel` and `RoomSettingsList`.
+`/dev-ui/shared/room-panel` previews the shared panel for all seven enabled games.
+It is dev-only and does not join a room or send game actions. Select a game,
+generic light/dark or candidate game colors, phone/small-phone/landscape/tablet/
+desktop viewport, roster state (full seats, 20 total members, loading, empty),
+and participant/observer identity. The iframe uses actual viewport dimensions.
+For example, `/dev-ui/shared/room-panel?game=catan&device=phone` shows three tabs;
+All games show members/settings; Catan, For Sale and Battle Line additionally show keys.
+Settings use a fixture player count (spectators excluded), supported game
+mode when multiple modes exist, and actual variant definitions. Each setting
+places its title on the left and read-only value on the right, with descriptions
+below the whole title/value row in browsers supporting subgrid and
+`::details-content`. Older browsers retain the previous left-column help layout.
+The list starts directly with player count, without a read-only notice banner.
+All setting descriptions use native, initially closed `details` / `summary` with
+the setting title and a chevron as the entry (candidate B), including players
+and game mode. The right-hand value is outside the disclosure.
+Display rows no longer need `collapsible`; every row has the same interaction,
+regardless of setting key or description length. Descriptions justify both edges, with
+the last line start-aligned. Value chips stay at the right edge of their column,
+with centered text on every line; option wording remains unchanged. The header
+uses 玩家 / 观众 for the viewer's role, rather than implying a lifecycle phase.
+Rows open
+independently; settings stay mounted in a hidden container when inactive,
+preserving expansion across tab switches. Closing the panel or recreating the
+preview resets the disclosures. Summary supports native Enter/Space and at least
+a 44px target; hidden summaries are excluded from modal focus traversal. The
+right-hand value column and fixed shell dimensions remain unchanged.
+Key guides reuse shipped
+Catan/For Sale content and shared keycaps. Twenty members means actual maximum
+player seats plus spectators (No Thanks: 7 + 13), not twenty players. One short
+name is replaced by exactly fifteen capital Ws to check wrapping.
+
+The shared shell is `min(560px, viewport width - 32px)` by
+`min(640px, viewport height - 32px)`, further inset by device safe areas.
+At 390×844 it is 358×640; at 568×320 it is 536×288. The header uses the Chinese
+game name, includes a separate copyable room code, then the English game name
+and presence/role context. For example: 不了，谢谢！ / No Thanks!.
+The 玩家/观众 labels describe participant/observer identity, without implying
+waiting, game-over or disconnected lifecycle states.
+Header and tabs stay fixed; only the body scrolls, preserving each tab's reading
+position. Copy success/failure occupies an overlay without changing shell size.
+Tab switching preserves position, including after dragging. Only viewport
+resize recenters the panel. Preview and production share layout and interaction;
+palette controls and artificial roster data remain dev-only.
+
+`canvas=1` opens the probe directly for verification. Run
+`node platform/web/src/pages/room-panel-mockup.browser-check.mjs`; set
+`ROOM_PANEL_DEV_URL` for a different origin (default localhost:5174).
+Checks cover all seven games at 300×650, 320×568, 390×844, 568×320, 768×1024,
+1440×900, fixed geometry between tabs, body scrolling and reading position,
+copy success/failure, focus containment, Escape/backdrop, reopening and toolbar
+interaction. Disclosure checks additionally cover Catan and No Thanks at
+320×568, 390×844, 568×320 and 1440×900: default closed state, independent
+expansion, preserved state across tabs, keyboard toggles, hidden focus exclusion,
+unchanged value-column placement and shell size. This is design verification,
+not live multiplayer or physical-device
+testing. Candidate colors for games without existing overrides are illustrative.
+
+### Shared player palette (2026-10-11)
+
+The approved nine-color palette now lives in `shared/constants.js`: red, blue,
+purple, green, orange, brown, teal, pink and cyan, in that order. The temporary
+player-color mockup, its route and dedicated checks were removed after approval.
+Its earlier eight-background / four-viewport comparison is historical design
+evidence, not a maintained scenario. The palette is not validated for color vision.
+
+Use `/dev/no-thanks/layout-7?mode=view&seat=0` to verify seven distinct board
+and member avatar rings (the seventh is teal), including light/dark themes.
+Run `node platform/web/src/components/game/chat.browser-check.mjs` with
+`GAMEHUB_DEV_URL` set to `http://localhost:5174` for the maintained cross-game
+chat/member-color check. Existing engine colors are preserved;
+new games and restarts use the configured palette. Catan and Marrakech keep
+their independent palettes.
+
+Application verification on 2026-10-11: 1,812 tests / 120 files, zero-warning
+frontend lint and production build passed. The maintained seven-game chat check
+passed, including member/chat color matching and Catan piece colors. A focused
+No Thanks seven-seat check passed at 320×568, 568×320 and 1440×900 in both
+themes; phone board/member screenshots were inspected. Physical devices and
+color vision were not checked; the build retains its existing large-chunk warning.
+
+### No Thanks layout mockups
+
+2026-10-11 production follow-up: portrait deck and current card widths both
+measure 88px. Names center beside avatars and scroll horizontally;
+focus no longer expands them into wrapped lines. Self uses name/YOU identity rows;
+HOST is absent from player headers. The user's deck rotation removal exercise
+is accepted; isolation retains the translated stack edges. The take button now
+uses a text card value and preserves its pot-chip visual and accessible name.
+Production layout checks cover equal card
+widths, straight/equal-sized visible cards, avatar/name centering, absent HOST
+and scrollable long names, plus self's name/YOU rows and text-only card values.
+The approved portrait follow-up is implemented: widths ≤599px in portrait
+use one column in fixed engine seat order, including self. P3 stays at P3 for
+every player/spectator view. Each entry has identity/numbers left and cards
+right, wrapping below when space is insufficient; the 390px fixtures use
+86px entries and 300px fixtures use 150px. Chips/card score/total score share
+one row below the avatar/name. Names are horizontally left-aligned
+with vertical centering; self retains name/YOU rows. Portrait's own dock is
+removed during play; only actions/turn feedback remain sticky (about 92px).
+No Thanks taunt state, sender/listener, button and bubbles are removed.
+Desktop 6–7-player spacing is compacted to accommodate the metric row.
+Other viewports retain the previous own dock. Layout checks include
+self at seats 0/1/2/6, target uniqueness, long runs, last-seat reachability,
+spectator errors, rankings and the 599/600px boundary. Portrait Animate pass,
+take and deal were checked; take lands in the fixed self seat. Full tests
+passed 120 files / 1811 tests; zero-warning lint/build and layout/Live checks
+passed. Physical devices remain untested.
+
+Metric-row/taunt follow-up verification: 121 files / 1814 tests,
+zero-warning lint, build and phone/desktop Live checks passed. 390px
+three-digit metrics and 300px wrapping screenshots were inspected; the last
+7-player desktop spectator entry ends at 890px in a 900px viewport.
+The full layout script passed its initial 3–7-player matrix, then reached
+the old taunt-enabled assertion reserved for the user's exercise. Final
+layout integration is pending that assertion update; the previous paragraph's
+full-layout verdict predates this metric-row change.
+
+`/dev-ui/no-thanks/layouts` is a maintained **dev-only design preview**, separate from the production Board and the view/animate/live scenario system. It compares A (left player rail) and B (top player grid), reusing the actual card assets, GameTopNav, More/member list, and GameHub. Select 3–7 players, four screen sizes, player/spectator, active/waiting/zero-chip/tied-game-over, hidden/public information and long names. Both layouts use the same complete artificial fixture and real engine projection; the game-over fixture has two equal winners for every supported player count.
+
+Examples: `/dev-ui/no-thanks/layouts?layout=A&players=7` and `/dev-ui/no-thanks/layouts?layout=B&players=3&device=phone`. The toolbar scales an iframe with the selected **actual viewport size**, so shared media queries and fixed dialogs respond to the preview screen rather than the outer browser. `canvas=1` opens the selected layout directly, without the toolbar, for browser verification. Changing toolbar options or resetting recreates the local fixture. Chat and take/pass actions only update this preview; no live room is joined and no game actions are sent.
+
+Run `node games/no-thanks/frontend/layout-mockup.browser-check.mjs`; use `NO_THANKS_DEV_URL` if the dev server uses a different origin. Fixture tests check card/chip conservation, spectator privacy and equal winners. The browser check covers both layouts and all counts on phone/desktop, then long names, zero chips, waiting and close/reopen ranking at tablet and compact desktop widths, shared member/rule entries and toolbar interactions. It is design/browser verification, not live Socket or physical touch-device verification.
 
 | File | Role |
 |---|---|
@@ -567,6 +949,25 @@ action dock, no game-action buttons or selectable cells, and the original
 ranking trigger inside the finished dock. Use 320×568, 568×320 and 1440×900;
 compare seat 0 to ensure participant controls remain available. The server
 projection strips every player's `rugInventory`; public counts remain visible.
+
+Treasure Hunt rules/keyboard checks use
+`node games/treasure-hunt/frontend/copy-keyboard.browser-check.mjs`, with optional
+`TREASURE_HUNT_DEV_URL` (default `http://127.0.0.1:5191`). The existing `opening`,
+`partial-setup`, `playing`, `moving` and `game-over` View scenarios cover 300×650,
+568×320 and 1440×900 in participant/spectator views. It checks RoomPanel settings,
+the eight-row keyboard guide, Rules chapters/notes/examples and GameMenu rules.
+Both submitted preparation examples must appear as separate boxes in the
+in-game reader and the visible GameMenu reader at all three viewport sizes;
+the mobile GameMenu first switches from Join/Create to its Rules tab.
+Keyboard interaction checks distinguish focus, preview, confirmation and Escape,
+including O/dialog guards. Captured client payloads are applied to the real
+engine initialized/replayed from the same fixture, then its filtered state is
+injected through the existing dev channel. This verifies engine acceptance and
+UI updates. A separate injected public terminal view checks the leaderboard's
+15-step path around a wall against the engine and places the 8-step player
+ahead; this isolates display calculation rather than replaying an endgame.
+Frozen View scenes do not verify real Socket delivery. Screenshots
+are saved in the OS temp directory. Physical devices remain separate acceptance.
 
 Treasure Hunt spectator checks use `opening`, `playing`, `moving` and
 `game-over` with `mode=view&seat=spectator`. The new play/results scenarios
@@ -651,6 +1052,29 @@ gameplay shortcuts. See [the player/developer guide](games/for-sale/README.md#ke
 
 2026-10-09 Catan copy follow-up: the 14 cards now lead with victory and turn flow, separate trade acceptance from confirmation, explain when trading resumes after a 7, and group current maps and timers under room settings. The Catan `mid-game` menu/game passed at four viewports, together with two No Thanks dark-theme regression cases (10 formal cases), four mockup cases and two format-guide cases. The mockup check selects Longest Road and Largest Army independently using their distinct titles. All 1,690 tests in 117 files, zero-warning frontend lint and the production build passed. This verification covers the rendered copy and existing reader interactions; no engine or Socket.IO behavior changed, and physical-device/production verification remains outstanding.
 
+## Marrakech copy and keyboard checks (2026-10-11)
+
+Run `node games/marrakech/frontend/copy-keyboard.browser-check.mjs` against the
+existing dev server (default 5191; override with `MARRAKECH_DEV_URL`). It uses
+`opening`, `ready-to-roll`, `payment-phase`, `mid-game-bankrupt` and `game-over`
+at 300×650, 568×320 and 1440×900, as a participant and spectator. Check the five
+rule chapters, notes/examples, settings' 2–4-player description, eight keyboard
+rows and the local PDF in both GameMenu and the in-game reader.
+
+The script separates focus from selection, confirms directions and complete
+rugs, rolls/pays, cancels local previews, preserves selection after a panel
+closes, and blocks modified Enter, animation and other-player actions. Captured
+frontend payloads are accepted by the real engine using a deterministic roll.
+Frozen previews do not verify actual multiplayer Socket delivery or physical
+mobile keyboards.
+
+Shared callout follow-up: the payment chapter uses `callouts` for two notes and
+two examples, in note/example/note/example order. Its maintained check asserts
+all four blocks in both readers and confirms the unimplemented variant notice
+is absent from the player rules. `/dev-ui/rules/formats` now demonstrates 14
+formats, including repeated/interleaved notes and examples; the existing format
+and shared seven-game reader checks cover old-data compatibility.
+
 ## Existing scenarios (inventory reviewed 2026-09-24)
 
 The `/dev` workbench and each game's `devScenarios.js` are the live inventory;
@@ -660,7 +1084,7 @@ the table below is a navigation aid, not a browser-verification status table.
 |---|---|
 | Battle Line | `fresh-tactics` · `endgame-winner` · `scout-two-cards-left` · `scout-nine-cards` · `scout-eight-cards` · `dense-battlefield` · `redeploy-long-status` |
 | Catan | `mid-game` · `discard` · `waiting-discard` · `panel-workbench` · `resource-shortage` · `resource-last-card` · `resource-last-card-half-hidden` · `resource-last-card-hidden` · `resource-workbench-public` · `resource-workbench-half-hidden` · `resource-workbench-hidden` · `plenty-shortage-{public,half-hidden,hidden}` · `plenty-last-card-{public,half-hidden,hidden}` · `city-upgrade` · `end-game` · `asset-gallery` · `road-building-low-stock` · `roll-production` · `malaysia-map` · `pond-map` |
-| No Thanks | `fresh` · `mid-runs` · `mid-runs-public` · `big-pot` · `game-over` · `replay-motion` |
+| No Thanks | `fresh` · `mid-runs` · `mid-runs-public` · `big-pot` · `game-over` · `replay-motion` · `decision-guard` · `no-chips` · `bridge-runs` · `tie-last-card` · `tied-game-over` · `layout-3` … `layout-7` · `layout-7-long` |
 | High Society | `opening` · `normal-win` · `faux-pas-pending` |
 | For Sale | `opening-bid` · `full-hand` · `six-player-selling` · `4-player-buying` · `5-player-buying` · `6-player-buying` · `manual-pass` · `resolution-motion` · `buying-turn` · `selling-partial` · `game-over` |
 | Marrakech | `opening` · `game-over` · `player-intel-2p-bankrupt` · `player-intel-3p-bankrupt` · `player-intel-4p-bankrupt` · `dice-roll-animation` · `game-over-winner-bankrupt` · `mid-game-bankrupt` · `payment-phase` |

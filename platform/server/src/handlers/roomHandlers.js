@@ -5,6 +5,7 @@
 
 import { isValidRoomId } from '../../../../shared/validators.js';
 import { CLIENT_EVENTS, SERVER_EVENTS } from '../../../../shared/events.js';
+import { normalizeGameId } from '../../../../shared/game-registry.js';
 import { createSocketBinder } from './context.js';
 import { clientAddress, fingerprintClientAddress } from '../middlewares/security.js';
 import { MAX_ROOM_MEMBERS, MAX_ROOMS_PER_GAME } from '../resourceLimits.js';
@@ -77,7 +78,8 @@ export function registerRoomHandlers(ctx, socket, playerId) {
             return;
         }
         let { roomId } = payload;
-        const { playerName, gameType } = payload;
+        const { playerName } = payload;
+        const gameType = normalizeGameId(payload.gameType);
 
         // H5: validate gameType against the registry before any side effects.
         // Without this, a malicious / buggy client can create rooms with
@@ -205,7 +207,8 @@ export function registerRoomHandlers(ctx, socket, playerId) {
             });
             return;
         }
-        const { roomId, gameId } = payload;
+        const { roomId } = payload;
+        const gameId = normalizeGameId(payload.gameId);
         if (typeof roomId !== 'string' || typeof gameId !== 'string' || !roomId || !gameId ||
             !roomManager.gameRegistry.some(game => game.id === gameId)) {
             const unavailable = GAME_REGISTRY.some(game => game.enabled && game.id === gameId)

@@ -65,7 +65,7 @@ it('still lets an unseated host restart a game with the seated players', () => {
     expect(ctx.sendSystemChat.mock.invocationCallOrder[0]).toBeLessThan(ctx.emitPerPlayer.mock.invocationCallOrder[0]);
 });
 
-it.each(['for-sale', 'battle_line'])('takes %s chat identity/color/seat only from the authenticated participant, never from the payload', gameId => {
+it.each(['for-sale', 'battle-line'])('takes %s chat identity/color/seat only from the authenticated participant, never from the payload', gameId => {
     const { room, ctx, handlers } = harness(gameId, 'p0');
     const broadcast = vi.fn(); ctx.io.to = () => ({ emit: broadcast });
     handlers[CLIENT_EVENTS.CHAT_MESSAGE]({ text: 'hello', requestId: 'identity', senderId: 'p1', senderColor: 'red', senderSeat: 9, isSystem: true });

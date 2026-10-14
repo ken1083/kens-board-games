@@ -4,6 +4,7 @@ import {
     compareFormations,
     getBestPossibleFormation,
     getAllCards,
+    formatCard,
 } from './validators.js';
 import { FORMATIONS, TACTICS_CARDS } from './constants.js';
 
@@ -100,6 +101,15 @@ describe('evaluateFormation — wildcards (MORALE)', () => {
 });
 
 describe('evaluateFormation — FOG environment', () => {
+    it.each([['ALEXANDER', 10, '10（ALEXANDER）'], ['DARIUS', 10, '10（DARIUS）'], ['COMPANION_CAVALRY', 8, '8（COMPANION）'], ['SHIELD_BEARERS', 3, '3（SHIELD）']])('shows the resolved Fog value for %s', (id, value, label) => {
+        const cards = [troop('Black', 1), troop('Orange', 4), morale(id)];
+        const before = structuredClone(cards);
+        const result = evaluateFormation(cards, 'FOG');
+        expect(result.sum).toBe(5 + value);
+        expect(formatCard(result.cards.find(card => card.id === id))).toBe(label);
+        expect(cards).toEqual(before);
+    });
+
     it('FOG ignores formation type and only sums values', () => {
         const cards = [troop('Black', 3), troop('Black', 4), troop('Black', 5)];
         const result = evaluateFormation(cards, 'FOG');
@@ -239,4 +249,108 @@ describe('getAllCards', () => {
         const ids = new Set(deck.map(c => c.id));
         expect(ids.size).toBe(60); // all unique
     });
+});
+
+describe('Mud proof search keeps deployed cards', () => {
+    const pool = [troop('Black', 4), troop('Black', 6), troop('Black', 8), troop('Black', 10),
+        troop('Orange', 1), troop('Orange', 4), troop('Orange', 9)];
+    const unavailable = available => getAllCards().filter(card => !available.some(candidate => candidate.id === card.id));
+
+    function exhaustiveBest(current, available, env) {
+        const needed = (env === 'MUD' ? 4 : 3) - current.length;
+        let best = null;
+        const search = (chosen, start) => {
+            if (chosen.length === needed) {
+                const result = evaluateFormation([...current, ...chosen], env);
+                if (!best || compareFormations(result, best, []) > 0) best = result;
+                return;
+            }
+            for (let index = start; index < available.length; index++) search([...chosen, available[index]], index + 1);
+        };
+        search([], 0);
+        return best;
+    }
+
+    it.each([
+        [troop('Black', 1), 25],
+        [troop('Black', 2), 26],
+        [morale('ALEXANDER'), 34],
+        [morale('DARIUS'), 34],
+        [morale('COMPANION_CAVALRY'), 32],
+        [morale('SHIELD_BEARERS'), 27],
+    ].map(([deployed, sum]) => ({ deployed, sum })))('keeps $deployed.id in the strongest flush with sum $sum', ({ deployed, sum }) => {
+        const current = [deployed];
+        const visible = unavailable(pool);
+        const before = structuredClone({ current, visible });
+        const result = getBestPossibleFormation(current, visible, 'MUD');
+        expect(result.type).toBe(FORMATIONS.BATTALION);
+        expect(result.sum).toBe(sum);
+        expect(result.cards).toHaveLength(4);
+        expect(result.cards.some(card => card.id === deployed.id)).toBe(true);
+        const oracle = exhaustiveBest(current, pool, 'MUD');
+        expect([result.type.id, result.sum]).toEqual([oracle.type.id, oracle.sum]);
+        expect({ current, visible }).toEqual(before);
+    });
+
+    it.each([
+        ['ALEXANDER', [['Black', 2], ['Black', 3], ['Black', 4]], 'WEDGE', 14, 5],
+        ['DARIUS', [['Black', 2], ['Black', 3], ['Black', 4]], 'WEDGE', 14, 5],
+        ['COMPANION_CAVALRY', [['Black', 5], ['Black', 6], ['Black', 7]], 'WEDGE', 26, 8],
+        ['SHIELD_BEARERS', [['Black', 4], ['Black', 5], ['Black', 6]], 'WEDGE', 18, 3],
+        ['ALEXANDER', [['Black', 7], ['Black', 8], ['Black', 9], ['Black', 10]], 'WEDGE', 34, [7, 8, 9, 10]],
+        ['SHIELD_BEARERS', [['Black', 1], ['Black', 2], ['Black', 3], ['Black', 4]], 'WEDGE', 10, [1, 2, 3]],
+        ['ALEXANDER', [['Black', 2], ['Green', 3], ['Pink', 4]], 'SKIRMISH', 14, 5],
+        ['SHIELD_BEARERS', [['Black', 4], ['Green', 5], ['Pink', 6]], 'SKIRMISH', 18, 3],
+    ])('retains %s identity in a consecutive proof (%j)', (id, choices, type, sum, value) => {
+        const current = [morale(id)];
+        const available = choices.map(([suit, number]) => troop(suit, number));
+        const before = structuredClone(current);
+        const result = getBestPossibleFormation(current, unavailable(available), 'MUD');
+        expect(result.type.id).toBe(type);
+        expect(result.sum).toBe(sum);
+        const assigned = result.cards.find(card => card.id === id);
+        expect(assigned).toMatchObject({ type: 'MORALE' });
+        expect(Array.isArray(value) ? value : [value]).toContain(assigned.value);
+        const additions = result.cards.filter(card => card.type !== 'MORALE');
+        expect(additions).toHaveLength(3);
+        expect(additions.every(card => available.some(option => option.suit === card.suit && option.value === card.value))).toBe(true);
+        expect(current).toEqual(before);
+    });
+
+    it.each([
+        ['ALEXANDER', 25, 10],
+        ['DARIUS', 25, 10],
+        ['COMPANION_CAVALRY', 23, 8],
+        ['SHIELD_BEARERS', 18, 3],
+    ])('resolves deployed %s when the strongest Mud completion is rubble', (id, sum, value) => {
+        const current = [morale(id)];
+        const available = [troop('Black', 1), troop('Orange', 4), troop('Pink', 10)];
+        const visible = unavailable(available);
+        const before = structuredClone({ current, visible });
+        const result = getBestPossibleFormation(current, visible, 'MUD');
+        expect(result.type).toBe(FORMATIONS.RUBBLE);
+        expect(result.sum).toBe(sum);
+        expect(result.cards).toHaveLength(4);
+        expect(result.cards.find(card => card.id === id).value).toBe(value);
+        const oracle = exhaustiveBest(current, available, 'MUD');
+        expect([result.type.id, result.sum]).toEqual([oracle.type.id, oracle.sum]);
+        expect({ current, visible }).toEqual(before);
+    });
+
+    it.each([
+        [[], [troop('Black', 2), troop('Black', 5), troop('Black', 7), troop('Black', 9)], 'NONE'],
+        [[], pool, 'MUD'],
+        [[troop('Black', 1)], [troop('Green', 1), troop('Orange', 1), troop('Pink', 1), ...pool.slice(1)], 'MUD'],
+    ])('matches exhaustive search while retaining stronger formation priority (%j)', (current, available, env) => {
+        const result = getBestPossibleFormation(current, unavailable(available), env);
+        const oracle = exhaustiveBest(current, available, env);
+        expect([result.type.id, result.sum]).toEqual([oracle.type.id, oracle.sum]);
+    });
+});
+
+it('formats resolved morale as a troop value followed by only its name in parentheses', () => {
+    expect(formatCard({ ...morale('ALEXANDER'), suit: 'Black', value: 5 })).toBe('Black 5（ALEXANDER）');
+    expect(formatCard(morale('ALEXANDER'))).toBe('ALEXANDER');
+    expect(formatCard(TACTICS_CARDS.MUD)).toBe('MUD');
+    expect(formatCard(troop('Black', 5))).toBe('Black 5');
 });

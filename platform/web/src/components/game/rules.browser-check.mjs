@@ -11,7 +11,7 @@ const browser = await chromium.launch({ channel: 'msedge', headless: true });
 let page;
 const errors = [], results = [];
 const scenarios = ['for-sale/opening-bid', 'no-thanks/fresh', 'catan/mid-game',
-    'battle_line/dense-battlefield', 'marrakech/opening', 'treasure_hunt/opening', 'high-society/opening'];
+    'battle-line/dense-battlefield', 'marrakech/opening', 'treasure-hunt/opening', 'high-society/opening'];
 
 async function switchHub(tab) {
     const desktop = page.getByRole('button', { name: `切换到${tab}`, exact: true });
@@ -98,6 +98,12 @@ async function checkCancellation(reader, inGame) {
     }
 }
 async function checkReader(reader, inGame) {
+    if (/\/battle[_-]line(?:\/|\?|$)/.test(page.url())) {
+        assert.equal(await reader.locator('.rr-rulebook').count(), 1, 'Battle Line exposes its local PDF in both readers');
+    }
+    const rulebook = reader.locator('.rr-rulebook');
+    assert.equal(await reader.getByText('如与规则书有出入，以网站规则为准。', { exact: true }).count(),
+        await rulebook.count(), 'every rulebook entry carries the website-rules declaration');
     assert.ok(await reader.evaluate(node => node.scrollWidth <= node.clientWidth + 1), 'reader has no horizontal overflow');
     assert.equal(await reader.locator('.rules-content').evaluate(node => getComputedStyle(node).fontSize), '15px');
     assert.doesNotMatch(await reader.innerText(), /\{\{|\*\*/, 'authored tokens render as glyphs and emphasis');

@@ -44,7 +44,6 @@ try {
                     bankDisplay: style('.catan-bank-slot').display,
                     dockRow: style('.catan-dock-slot').gridRowStart,
                     dockColumn: style('.catan-dock-slot').gridColumnStart,
-                    navSettings: style('.catan-nav-settings').display,
                     spacious: matchMedia('(min-width: 900px) and (min-height: 900px)').matches,
                     twoRowDock: matchMedia('(min-width: 1000px) and (min-height: 1280px)').matches,
                     twoRowIntel: matchMedia('(orientation: landscape) and (min-height: 700px)').matches,
@@ -54,7 +53,7 @@ try {
             const expected = !result.below1280 ? (result.portrait ? 'TP' : 'D') : result.short ? 'S' : result.below768 ? 'P' : result.portrait ? 'TP' : 'TL';
             const actual = result.short && !result.portrait && result.below1280
                 && result.bankDisplay !== 'none' && result.dockRow === '3' ? 'S' : result.bankDisplay === 'none'
-                ? (result.short ? 'S' : result.navSettings !== 'none' ? (result.below768 ? 'P' : 'TP') : 'P')
+                ? (result.short ? 'S' : result.below768 ? 'P' : 'TP')
                 : (result.dockRow === '3' && result.dockColumn === '1' ? (result.below768 ? 'P' : result.below1280 ? 'TL' : 'D') : 'legacy');
             console.log(JSON.stringify({ width, height, zoom, expected, actual, ...result }));
             if (actual !== expected) failures.push(`${width}×${height} zoom ${zoom}: expected ${expected}, got ${actual}`);
@@ -103,7 +102,7 @@ try {
                             });
                     })), `${width}×${height}: four faces/counts above three built pieces without clipping`);
                 }
-                assert.ok(await frame.getByRole('button', { name: '对局设置', exact: true }).isVisible(), 'every landscape exposes settings in topnav');
+                assert.ok(await frame.getByRole('button', { name: '更多操作', exact: true }).filter({ visible: true }).isVisible(), 'every landscape exposes settings entry via More');
                 assert.equal(await frame.locator('.catan-board-header').isVisible(), false, 'no duplicate banner/settings over the island');
                 assert.ok(await frame.locator('.catan-player-status').isVisible(), 'turn status belongs below its player card');
                 assert.ok(await frame.locator('.catan-player-list').evaluate((list, twoRowIntel) => {
@@ -142,8 +141,9 @@ try {
                     }
                 }), 'two-digit stat counts fit their columns and card bodies');
                 if (zoom === 1) {
-                    await frame.getByRole('button', { name: '对局设置', exact: true }).click();
-                    assert.ok(await frame.locator('#catan-settings-panel').isVisible());
+                    await frame.getByRole('button', { name: '更多操作', exact: true }).filter({ visible: true }).click();
+                    await frame.getByRole('button', { name: '房间设置', exact: true }).click();
+                    assert.ok(await frame.locator('.game-members-dialog').isVisible());
                     await page.keyboard.press('Escape');
                     await frame.evaluate(() => window.scrollTo(0, document.querySelector('.catan-canvas').getBoundingClientRect().top + scrollY));
                     await frame.locator(result.below1280 ? '.catan-canvas' : '[data-chrome="catan"]')

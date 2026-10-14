@@ -3,7 +3,7 @@ import { FLAG_STATUS } from '@games/battle-line/shared/constants';
 import flagBannerSvg from '../assets/Flag_Banner.svg?raw';
 import { PLAYER_COLORS } from '@shared/constants';
 
-export function Flag({ index, status, claimedBy, playerId, player1Id, onClick, isSelected }) {
+export function Flag({ index, status, claimedBy, player1Id, onClick, isSelected, disabled = false, tabIndex, 'data-bl-group': group }) {
     const isUnclaimed = status === FLAG_STATUS.UNCLAIMED;
 
     const processedSvg = useMemo(() => {
@@ -21,13 +21,19 @@ export function Flag({ index, status, claimedBy, playerId, player1Id, onClick, i
         }
 
         return svg;
-    }, [index, status, claimedBy, player1Id, isUnclaimed]);
+    }, [index, claimedBy, player1Id, isUnclaimed]);
 
     return (
-        <div
+        <button
+            data-bl-group={group}
+            tabIndex={tabIndex}
+            type="button"
+            disabled={disabled}
+            aria-label={`旗帜 ${index + 1}`}
+            aria-pressed={Boolean(isSelected)}
             onClick={onClick}
             className={`
-                relative w-12 h-18 flex flex-col items-center cursor-pointer transition-all duration-500
+                bl-key-control relative w-12 h-18 flex flex-col items-center cursor-pointer transition-all duration-500
                 ${isSelected ? 'scale-110 -translate-y-3 z-30' : 'hover:scale-110 z-10'}
             `}
         >
@@ -52,6 +58,6 @@ export function Flag({ index, status, claimedBy, playerId, player1Id, onClick, i
             {isSelected && (
                 <div className="absolute inset-0 bg-[#e0b97a]/40 blur-xl rounded-full scale-150 animate-pulse -z-10 shadow-[0_0_40px_rgba(224,185,122,0.8)]" />
             )}
-        </div>
+        </button>
     );
 }

@@ -2,7 +2,7 @@
 
 当前实现；GameMenu 和局内规则共用 `RulesContent`，正文由 `RulesText` 处理。数据来自各游戏的 `shared/rules.js`。
 
-打开开发预览 [/dev-ui/rules/formats](http://localhost:5185/dev-ui/rules/formats)，可逐项查看下面 13 种格式的代码和**实际渲染效果**。也可从规则原型的「格式示例」进入。端口以当前开发服务器为准；此页不进入生产构建。
+打开开发预览 [/dev-ui/rules/formats](http://localhost:5185/dev-ui/rules/formats)，可逐项查看下面 14 种格式的代码和**实际渲染效果**。也可从规则原型的「格式示例」进入。端口以当前开发服务器为准；此页不进入生产构建。
 
 默认：连续规则卡片、顶部折叠目录、15px 正文、舒适间距、局部加粗。目录显示「规则目录 N」，N = `rules.sections.length`，即正文规则卡片数；简介、PDF 和来源不计入 N。N 的字号与视觉权重低于目录名称。
 
@@ -124,7 +124,7 @@ Catan 的五种资源直接复用 `ResGlyph`，道路／村庄／城市／强盗
 
 显示为带「注意」标签及主题背景的独立块：本回合刚购买的行动卡，**不能立即使用**。
 
-对应 `<aside className="rr-note">`。每张规则卡片支持一个 `note`；原有字符串写法保留，无需手写「注意：」前缀。需要分条时可改为对象：
+对应 `<aside className="rr-note">`。章节顶层可写一个 `note`；需要多个独立注意块并交错示例时使用第 14 节的 `callouts`。原有字符串写法保留，无需手写「注意：」前缀。需要分条时可改为对象：
 
 ```js
 {
@@ -163,7 +163,7 @@ Catan 的五种资源直接复用 `ResGlyph`，道路／村庄／城市／强盗
 rulebook: { href: rulebookUrl, label: 'For Sale · IELLO 2020 英文规则书' }
 ```
 
-显示为「规则原文 · PDF ↗」链接和规则书名称。预览中使用仓库已有 For Sale PDF，可实际打开。
+显示为「规则原文 · PDF ↗」链接、规则书名称及声明「如与规则书有出入，以网站规则为准。」。菜单与局内面板共用此声明；没有规则书链接时不显示。预览中使用仓库已有 For Sale PDF，可实际打开。
 
 对应 `.rr-rulebook`；`href` 是 URL，使用 `target="_blank"` 和 `rel="noopener noreferrer"`。例如前端可用 `import rulebookUrl from '@games/for-sale/For-Sale_Rulebook_EN_IELLO_2020.pdf?url'` 获取 URL。For Sale 共享数据中的 `rulebook.file` 由现有菜单接入转换为 `href`；渲染器本身不解析文件名。
 
@@ -174,6 +174,29 @@ source: '展示用来源文本：Catan，由 Klaus Teuber 设计。'
 ```
 
 显示为底部「游戏来源」和来源文字，对应 `.rr-source`。此字段按普通文字显示，不解析加粗和图标。
+
+## 14. 交错注意与示例：callouts
+
+```js
+{
+  title: '支付税金',
+  callouts: [
+    { note: '只有不足额支付才破产。' },
+    { examples: ['应付 5，正好有 5 时仍继续游戏。'] },
+    { note: { list: ['两种颜色分别计算区域。'] } },
+    { examples: ['新蓝毯不连接其他蓝毯，算 2 格。'] }
+  ]
+}
+```
+
+显示顺序为「注意 → 示例 → 注意 → 示例」，位于章节正文与列表之后。
+每项仍使用原来的 `note`（字符串或对象）和 `examples`（字符串数组）；
+每个示例独立显示。一项同时包含两者时，先注意、后该项所有示例。
+
+有 `callouts` 时，以它替代章节顶层 `note`／`examples`，不要混用。
+原有章节没有 `callouts` 时，继续先注意、后示例，无需修改其他游戏。
+注意：同一 JavaScript 对象不能靠重复 `note` 字段表达多个块；后值会覆盖前值。
+数组的每一项是独立对象，因此能重复使用 `note` 并保留顺序。
 
 ## 完整组合示例
 

@@ -24,7 +24,7 @@
 | [Render 部署](../DEPLOY_RENDER.md) | 当前仓库部署配置与操作入口 |
 | [游戏页面滚动](game-page-scroll.md) | 已实施的共享行为及当时的验证记录 |
 | [规则面板格式与示例](rules-format-guide.md) | 当前支持的数据字段、逐项例子与可运行的渲染预览 |
-| [键盘控制路线图](keyboard-controls-roadmap.md) | 共享体系延后；记录 Battle Line、Catan 和 For Sale 已交付的独立操作 |
+| [键盘控制路线图](keyboard-controls-roadmap.md) | 共享体系延后；记录 Treasure Hunt、Marrakech、Battle Line、Catan 和 For Sale 已交付的独立操作 |
 | [问题与后续工作](../PROBLEMS.md) | 按优先级和类别统一管理安全、可靠性、容量、规则与 UI/UX 待办 |
 
 ## 游戏资料
@@ -36,7 +36,7 @@
 | Marrakech | [规则说明](../games/marrakech/README.md) |
 | Treasure Hunt | [规则说明](../games/treasure-hunt/README.md) |
 | Catan | [前端结构](../games/catan/frontend/README.md)、[响应式布局与验收](../games/catan/RESPONSIVE_UI.md)、[游戏规则数据](../games/catan/shared/rules.js) |
-| No Thanks | [游戏规则数据](../games/no-thanks/shared/rules.js)、[模块](../games/no-thanks/)；尚无独立 README |
+| No Thanks | [规则、动作协议与场景](../games/no-thanks/README.md)、[游戏规则数据](../games/no-thanks/shared/rules.js) |
 | High Society | [游戏规则数据](../games/high-society/shared/rules.js)、[模块](../games/high-society/)；尚无独立 README |
 
 已有游戏的旧规则说明不等于已做完整规则复审；发现与实现不一致时记录差异，不能通过改文档悄悄改变玩法。

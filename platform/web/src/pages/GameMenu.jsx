@@ -26,6 +26,16 @@ import { RulesContent } from '../components/game/RulesContent';
 import { handleRuleEscape } from '../components/game/rulesSelection';
 import { RulesText } from '../components/game/RulesText';
 import forSaleRulebookUrl from '@games/for-sale/For-Sale_Rulebook_EN_IELLO_2020.pdf?url';
+import noThanksRulebookUrl from '@games/no-thanks/02455-GB-AmigoRule.pdf?url';
+import marrakechRulebookUrl from '@games/marrakech/GIGAMIC_MARRAKESH_RULES_EN.pdf?url';
+import battleLineRulebookUrl from '@games/battle-line/BattleLineRules.pdf?url';
+
+const rulebookUrls = {
+    'for-sale': forSaleRulebookUrl,
+    'no-thanks': noThanksRulebookUrl,
+    'marrakech': marrakechRulebookUrl,
+    'battle-line': battleLineRulebookUrl,
+};
 
 export default function GameMenu() {
     const { gameId } = useParams();
@@ -118,10 +128,10 @@ export default function GameMenu() {
         );
     };
 
-    const rules = gameDef.id === 'for-sale' && gameDef.rules?.rulebook
+    const rules = rulebookUrls[gameDef.id] && gameDef.rules?.rulebook
         ? {
             ...gameDef.rules,
-            rulebook: { ...gameDef.rules.rulebook, href: forSaleRulebookUrl },
+            rulebook: { ...gameDef.rules.rulebook, href: rulebookUrls[gameDef.id] },
         }
         : gameDef.rules;
 

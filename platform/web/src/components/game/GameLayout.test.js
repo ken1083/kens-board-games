@@ -144,6 +144,13 @@ test('board-first games without intel reserve desktop columns for only the board
     expect(classes).not.toContain('xl:grid-cols-[clamp(260px,22vw,320px)_minmax(0,1fr)_80px]');
 });
 
+test('forwards available room content to shared navigation', () => {
+    const tree = GameLayout({ ...baseProps, roomSettings: '设置', keyBindings: '帮助' });
+    const [topNav] = findAll(tree, node => node.type === GameTopNav);
+    expect(topNav.props.roomSettings).toBe('设置');
+    expect(topNav.props.keyBindings).toBe('帮助');
+});
+
 test('does not provide a board-first Hub callback when the Hub is hidden', () => {
     const tree = GameLayout({
         ...baseProps,

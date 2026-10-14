@@ -18,6 +18,7 @@ it('renders a safe new-tab rulebook link when a URL is provided', () => {
     expect(html).toContain('target="_blank"');
     expect(html).toContain('rel="noopener noreferrer"');
     expect(html).toContain('IELLO 2020 English Rulebook (PDF)');
+    expect(html).toContain('如与规则书有出入，以网站规则为准。');
 });
 
 it('does not render a rulebook link without a URL', () => {
@@ -26,6 +27,7 @@ it('does not render a rulebook link without a URL', () => {
     }));
 
     expect(html).not.toContain('target="_blank"');
+    expect(html).not.toContain('如与规则书有出入，以网站规则为准。');
 });
 
 it('connects a chapter directory to unique semantic sections across readers', () => {
@@ -52,6 +54,28 @@ it('keeps ranked rules ordered and renders labelled exceptions separately', () =
     expect(html).toContain('<ol');
     expect(html).toContain('注意');
     expect(html).toContain('相同级别再比总和。');
+});
+
+it('renders repeated notes and examples in their authored callout order', () => {
+    const html = renderToStaticMarkup(createElement(RulesPanel, {
+        rules: { sections: [{
+            title: '支付税金',
+            callouts: [
+                { note: '只有**不足额支付**才破产。' },
+                { examples: ['应付 5，只有 3 时出局。', '正好有 5 时继续游戏。'] },
+                { note: { list: ['红蓝分别计费。', { text: '区域', ordered: true, list: ['同色', '相邻'] }] } },
+                { examples: ['新蓝毯不与其他蓝毯相连，算 2 格。<script>不执行</script>'] },
+            ],
+        }] },
+    }));
+    const callouts = [...html.matchAll(/<aside class="(rr-note|rr-example)">([\s\S]*?)<\/aside>/g)];
+    expect(callouts.map(match => match[1])).toEqual(['rr-note', 'rr-example', 'rr-example', 'rr-note', 'rr-example']);
+    expect(callouts[0][2]).toContain('<strong>不足额支付</strong>');
+    expect(callouts[1][2]).toContain('应付 5');
+    expect(callouts[2][2]).toContain('正好有 5');
+    expect(callouts[3][2]).toContain('<ul class="rr-list">');
+    expect(callouts[3][2]).toContain('<ol class="rr-list">');
+    expect(callouts[4][2]).toContain('&lt;script&gt;不执行&lt;/script&gt;');
 });
 
 it('renders note body and unordered bullets with safe emphasis and glyphs', () => {

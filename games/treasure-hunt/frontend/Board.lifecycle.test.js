@@ -121,3 +121,37 @@ test('does not wire an obsolete cancel callback into the play action', () => {
 
     expect(tree.props.actionSlot.props).not.toHaveProperty('onCancelInGameAction');
 });
+
+test.each([
+    { phase: 'SETUP_POSITIONS', playerConfigCount: { A: 2 } },
+    { phase: 'PLACE_X', turnIndex: 1 },
+    { phase: 'MOVE', players: [{ id: 'B' }, { id: 'C' }] },
+    { phase: 'MOVE', winner: 'Atlas' },
+])('does not register game shortcuts while waiting, spectating or finished: %j', state => {
+    const document = { addEventListener: vi.fn(), removeEventListener: vi.fn() };
+    vi.stubGlobal('document', document);
+    try {
+        harness.gameState = { ...harness.gameState, ...state };
+        renderBoard();
+        flushEffects();
+        expect(document.addEventListener).not.toHaveBeenCalled();
+    } finally {
+        vi.unstubAllGlobals();
+    }
+});
+
+test.each(['SETUP_POSITIONS', 'PLACE_X', 'MOVE'])('removes the same keyboard callback registered for %s', phase => {
+    const document = { addEventListener: vi.fn(), removeEventListener: vi.fn() };
+    vi.stubGlobal('document', document);
+    try {
+        harness.gameState.phase = phase;
+        renderBoard();
+        const cleanups = harness.pendingEffects.map(effect => effect()).filter(value => typeof value === 'function');
+        expect(document.addEventListener).toHaveBeenCalledOnce();
+        const callback = document.addEventListener.mock.calls[0][1];
+        cleanups.forEach(cleanup => cleanup());
+        expect(document.removeEventListener).toHaveBeenCalledWith('keydown', callback);
+    } finally {
+        vi.unstubAllGlobals();
+    }
+});

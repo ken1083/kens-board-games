@@ -160,7 +160,6 @@ test('Marrakech compact CSS uses Treasure Hunt badge colors and fixed 3P/4P reso
     const css = readFileSync(new URL('../../../platform/web/src/components/game/chromeTheme.css', import.meta.url), 'utf8');
 
     expect(css).toMatch(/\.marrakech-badge-you\s*\{[^}]*border-color: #bfdbfe;[^}]*color: #2563eb;[^}]*background: #dbeafe;/s);
-    expect(css).toMatch(/\.marrakech-badge-host\s*\{[^}]*border-color: #fde68a;[^}]*color: #b45309;[^}]*background: #fef3c7;/s);
     expect(css).toMatch(/\[data-player-count="3"\][^}]*\.marrakech-rug-resource,[\s\S]*\[data-player-count="4"\][^}]*\.marrakech-rug-resource\s*\{[^}]*width: 4rem;/s);
     expect(css).toMatch(/\.marrakech-rug-surface\s*\{[^}]*margin-left: -0\.35rem;/s);
     expect(css).toMatch(/\.marrakech-rug-icon\s*\{[^}]*justify-self: end;/s);
@@ -264,7 +263,7 @@ test('compact Intel reuses desktop resource icons, paired rug SVGs, and the NEXT
     const next = findAll(current, node => node.props?.['data-rug-next'] === true)[0];
 
     expect(text).toContain('YOU');
-    expect(text).toContain('HOST');
+    expect(text).not.toContain('HOST');
     expect(text).toContain('CURRENT TURN');
     expect(text).toContain('BANKRUPT');
     expect(text).not.toContain('Dirhams:');

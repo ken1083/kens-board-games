@@ -12,7 +12,7 @@
 import path from 'path';
 import { fileURLToPath, pathToFileURL } from 'url';
 import logger from '../utils/logger.js';
-import { GAME_REGISTRY } from '../../../../shared/game-registry.js';
+import { GAME_REGISTRY, normalizeGameId } from '../../../../shared/game-registry.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
@@ -57,11 +57,11 @@ export class GameDispatcher {
     // ═══════════════════════════════════════════════════════════════════════════════════
     // 【方法1】getGameEngine(gameType) - 获取游戏引擎
     // 目的：根据游戏类型获取对应的引擎实例
-    // 参数：gameType - 游戏类型(如'treasure_hunt')
+    // 参数：gameType - 游戏类型(如'treasure-hunt')
     // 返回值：引擎实例 或 null(如果游戏类型不存在)
     // ═══════════════════════════════════════════════════════════════════════════════════
     getGameEngine(gameType) {
-        return this.engines[gameType] || null;
+        return this.engines[normalizeGameId(gameType)] || null;
     }
 
     // ═══════════════════════════════════════════════════════════════════════════════════
