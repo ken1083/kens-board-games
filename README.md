@@ -36,9 +36,9 @@ npm run dev
 
 | 游戏 | 注册 ID | 配置人数 | 模块 |
 | --- | --- | --- | --- |
-| 寻宝之战 · Treasure Hunt | `treasure_hunt` | 2–3 | [treasure-hunt](games/treasure-hunt/) |
+| 寻宝之战 · Treasure Hunt | `treasure-hunt` | 2–3 | [treasure-hunt](games/treasure-hunt/) |
 | 地毯商人 · Marrakech | `marrakech` | 2–4 | [marrakech](games/marrakech/) |
-| 战线 · Battle Line | `battle_line` | 2 | [battle-line](games/battle-line/) |
+| 战线 · Battle Line | `battle-line` | 2 | [battle-line](games/battle-line/) |
 | 卡坦岛 · Catan | `catan` | 2–4 | [catan](games/catan/) |
 | 不了，谢谢！ · No Thanks! | `no-thanks` | 3–7 | [no-thanks](games/no-thanks/) |
 | 上流社会 · High Society | `high-society` | 3–5 | [high-society](games/high-society/) |

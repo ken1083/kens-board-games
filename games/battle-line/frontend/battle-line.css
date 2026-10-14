@@ -2,6 +2,27 @@
     position: relative;
 }
 
+button.bl-key-control {
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    text-align: inherit;
+}
+
+[data-chrome="battle-line"] button.bl-key-control:focus-visible {
+    transition-property: transform, filter, box-shadow;
+    outline: 3px solid #1d4ed8;
+    outline-offset: 3px;
+    border-radius: 6px;
+    z-index: 40;
+}
+
+.bl-key-control:disabled {
+    cursor: default;
+}
+
 .bl-overview-flag[data-environment] {
     color: #24190f;
 }
@@ -64,6 +85,12 @@
 
 [data-chrome="battle-line"] .hand-slot-scroll {
     display: contents;
+    /* An empty hand still reserves one card-height grid row. */
+    grid-template-rows: var(--card-h);
+}
+
+[data-chrome="battle-line"] .hand-slot-scroll > div {
+    display: flex;
 }
 
 [data-chrome="battle-line"] .bl-dock-side-toggle,
@@ -919,6 +946,7 @@
 
     [data-chrome="battle-line"][data-layout="board-first"] .hand-slot-scroll {
         display: flex;
+        min-height: calc(var(--card-h) + 24px + 2 * var(--dock-hand-padding, 4px));
         margin-inline: auto;
     }
 
@@ -1008,10 +1036,10 @@
     }
 }
 
-/* Hug the actual hand while retaining a bounded inner scroller. */
+/* Phone trays fill their hand column; the inner row handles overflow. */
 @media (min-width: 450px) and (max-width: 767.98px) and (orientation: portrait) {
     [data-chrome="battle-line"][data-layout="board-first"] .hand-slot-inner {
-        width: max-content !important;
+        width: 100% !important;
         justify-self: center;
     }
 }
@@ -1077,6 +1105,12 @@
         position: relative;
         min-height: max(216px, calc(100dvh - 84px));
         align-self: stretch;
+    }
+
+    [data-chrome="battle-line"] .bl-spectator-dock {
+        grid-template-columns: minmax(0, 1fr);
+        align-content: center;
+        justify-items: center;
     }
 
     [data-chrome="battle-line"] .action-slot-container {

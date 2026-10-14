@@ -17,7 +17,7 @@ async function check(scope, condition, action) {
     catch (e) { results.push({ scope, condition, status: 'FAIL', message: e.message }); throw e; }
 }
 const settle = () => page.evaluate(() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))));
-const modal = page.locator('dialog.catan-modal-overlay[open]').last();
+const modal = page.locator('dialog.catan-modal-overlay[open], dialog.game-members-dialog[open]').last();
 const actions = () => page.evaluate(() => window.fixtureActions);
 async function activate(button, key = 'Enter') { await button.focus(); await page.keyboard.press(key); await settle(); }
 async function fixture(kind, busy = false) {
@@ -44,12 +44,12 @@ async function cycle(scope) {
             assert.equal(await page.evaluate(() => document.activeElement.dataset.keyboardOrder), id);
         }
     });
-    await check(scope, 'background inert; title Enter/Space and R/E do nothing', async () => {
+    await check(scope, 'background inert; title Enter/Space and game shortcuts do nothing', async () => {
         await modal.locator('[data-dialog-title]').focus();
         await page.evaluate(() => document.querySelector('[data-action="trade"]').focus());
         assert.ok(await modal.evaluate(d => d.contains(document.activeElement)));
         const before = await actions();
-        for (const key of ['Enter', 'Space', 'r', 'e']) await page.keyboard.press(key);
+        for (const key of ['Enter', 'Space', 'r', 'e', '1', '2', '3', 'd', 't']) await page.keyboard.press(key);
         assert.deepEqual(await actions(), before);
         assert.deepEqual(await page.evaluate(() => window.boardActions), []);
     });
@@ -63,8 +63,9 @@ try {
     await page.evaluate(async ({ front, shared, end }) => {
         const { default: React } = await import('/node_modules/.vite/deps/react.js');
         const { default: DOM } = await import('/node_modules/.vite/deps/react-dom_client.js');
-        const mods = await Promise.all(['TradeModal','DiscardModal','StealPicker','ResourcePickerModal','EndGameStats','KeyBindingsModal']
+        const mods = await Promise.all(['TradeModal','DiscardModal','StealPicker','ResourcePickerModal','EndGameStats','KeyBindingsContent']
             .map(n => import(front + 'components/hud/' + n + '.jsx')));
+        const { RoomPanel } = await import('/src/components/game/RoomPanel.jsx');
         const { socket } = await import('/src/core/services/socket.js');
         const { CLIENT_EVENTS, SERVER_EVENTS } = await import(shared + 'events.js');
         const emit = socket.emit.bind(socket);
@@ -110,13 +111,13 @@ try {
                     onPick:picks=>sendAction(gold?'PICK_GOLD_RESOURCE':'PLAY_DEV_CARD',
                         gold?{resource:picks[0]}:mono?{cardType:'MONOPOLY',resource:picks[0]}:{cardType:'YEAR_OF_PLENTY',resources:picks}) };
             } else if (kind==='end-game') { Component=mods[4].default; props={gameState:end,onClose}; }
-            else if (kind==='help') { Component=mods[5].default; props={onClose}; }
+            else if (kind==='help') { Component=RoomPanel; props={onClose, initialTab:'keys', keyBindings:React.createElement(mods[5].default)}; }
             root.render(React.createElement(Component,{...props,key:kind}));
         };
         window.clearKeyboardFixture=()=>root.render(null);
         const nestedHost = document.createElement('div'); document.body.append(nestedHost);
         const nested = DOM.createRoot(nestedHost);
-        window.openNestedKeyboardHelp = () => nested.render(React.createElement(mods[5].default, { onClose: () => nested.render(null) }));
+        window.openNestedKeyboardHelp = () => nested.render(React.createElement(RoomPanel, { initialTab:'keys', keyBindings:React.createElement(mods[5].default), onClose: () => nested.render(null) }));
     }, {front,shared,end});
     // The developer toolbar is not game UI and can cover the first phone action.
     await page.locator('summary[aria-label^="展开或收起开发场景控制"]').evaluate(el => { el.parentElement.style.display = 'none'; });
@@ -287,9 +288,9 @@ try {
             }));
             const before = await snapshot();
             await modal.evaluate(d => {
-                const focus = d.querySelector('.catan-keybindings-content, .catan-trade-selected-card, .catan-trade-player-name, .catan-steal-target, [data-dialog-title]');
+                const focus = d.querySelector('.game-members-body, .catan-trade-selected-card, .catan-trade-player-name, .catan-steal-target, [data-dialog-title]');
                 focus.focus(); window.reflowFocus = focus;
-                const scroller = d.querySelector('.catan-keybindings-content') || d.firstElementChild;
+                const scroller = d.querySelector('.game-members-body') || d.firstElementChild;
                 scroller.scrollTop = Math.min(100, scroller.scrollHeight - scroller.clientHeight);
             });
             for (const [label, width, height, scale, textScale] of [
@@ -301,7 +302,7 @@ try {
             ]) {
                 await check(variant, label + ': selections, focus, bounds and reachable controls', async () => {
                     const oldScroll = await modal.evaluate(d => {
-                        const e = d.querySelector('.catan-keybindings-content') || d.firstElementChild;
+                        const e = d.querySelector('.game-members-body') || d.firstElementChild;
                         return e.scrollTop;
                     });
                     await page.setViewportSize({ width, height });
@@ -315,12 +316,12 @@ try {
                     assert.deepEqual(await page.evaluate(() => [innerWidth, innerHeight, devicePixelRatio]), [width, height, scale]);
                     assert.deepEqual(await snapshot(), before, 'local selections/tab/busy state survive reflow');
                     assert.ok(await modal.evaluate(d => d.contains(document.activeElement) && document.activeElement === window.reflowFocus), 'focus stays on the same control');
-                    assert.ok(await modal.locator(':scope > div').evaluate(el => {
+                    assert.ok(await modal.locator(':scope > :first-child').evaluate(el => {
                         const r = el.getBoundingClientRect();
                         return r.left >= 7 && r.right <= innerWidth - 7 && r.top >= 7 && r.bottom <= innerHeight - 7 && el.scrollWidth <= el.clientWidth + 1;
                     }), 'panel fits without horizontal overflow');
                     if (oldScroll > 0) assert.ok(await modal.evaluate(d => {
-                        const e = d.querySelector('.catan-keybindings-content') || d.firstElementChild;
+                        const e = d.querySelector('.game-members-body') || d.firstElementChild;
                         return e.scrollHeight <= e.clientHeight + 1 || e.scrollTop > 0;
                     }), 'scroll does not jump to the top while content still overflows');
                     assert.deepEqual(await actions(), []);
@@ -389,7 +390,7 @@ try {
             await check(scope,'native modal, initial title focus, viewport bounds',async()=>{
                 assert.ok(await modal.evaluate(d=>d instanceof HTMLDialogElement&&d.getAttribute('aria-modal')==='true'));
                 if (kind!=='trade-bank') assert.ok(await modal.evaluate(d=>d.querySelector('[data-dialog-title]')===document.activeElement));
-                const b=await modal.locator(':scope > div').boundingBox();
+                const b=await modal.locator(':scope > :first-child').boundingBox();
                 assert.ok(b.x>=7&&b.y>=7&&b.x+b.width<=width-7&&b.y+b.height<=height-7);
             });
             await cycle(scope);
@@ -593,28 +594,28 @@ try {
     for(const [who,id] of [['self',ids[0]],['other',ids[1]]]) {
         await boardState({pendingGoldChoices:{[id]:2}});
         if(who==='self') await page.keyboard.press('Escape');
-        for(const key of ['r','e']) await check('gold '+who,key+' cannot bypass pending gold',async()=>{
+        for(const key of ['r','e','1','2','3','d','t']) await check('gold '+who,key+' cannot bypass pending gold',async()=>{
             await page.keyboard.press(key); assert.deepEqual(await page.evaluate(()=>window.boardActions),[]);
         });
         if(who==='other') assert.ok(await page.locator('.catan-end-turn').isDisabled());
     }
     for (const phase of ['MAIN_PHASE', 'TURN_START']) {
     await boardState({ phase });
-    await check('input guards ' + phase,'input/textarea/select/editable descendant ignore R/E',async()=>{
+    await check('input guards ' + phase,'input/textarea/select/editable descendant ignore game shortcuts',async()=>{
         for(const html of ['<input>','<textarea></textarea>','<select><option>r</option></select>','<div contenteditable="true"><span tabindex="0">text</span></div>']) {
             await page.evaluate(html=>{
                 const h=document.createElement('div'); h.id='keyboard-input'; h.innerHTML=html; document.body.append(h);
                 h.querySelector('input,textarea,select,span').focus();
             },html);
-            for(const key of ['r','e']) await page.keyboard.press(key);
+            for(const key of ['r','e','1','2','3','d','t']) await page.keyboard.press(key);
             assert.deepEqual(await page.evaluate(()=>window.boardActions),[]);
             await page.evaluate(()=>document.getElementById('keyboard-input').remove());
         }
     });
-    await check('input guards ' + phase,'modifiers/repeat/IME/229/handled events ignore R/E',async()=>{
+    await check('input guards ' + phase,'modifiers/repeat/IME/229/handled events ignore game shortcuts',async()=>{
         await page.evaluate(()=>{
             document.activeElement.blur();
-            for(const key of ['r','e']) for(const flags of [{ctrlKey:true},{altKey:true},{metaKey:true},{repeat:true},{isComposing:true},{keyCode:229}])
+            for(const key of ['r','e','1','2','3','d','t']) for(const flags of [{ctrlKey:true},{altKey:true},{metaKey:true},{repeat:true},{isComposing:true},{keyCode:229}])
                 document.dispatchEvent(new KeyboardEvent('keydown',{key,bubbles:true,...flags}));
             const e=new KeyboardEvent('keydown',{key:'e',bubbles:true,cancelable:true}); e.preventDefault(); document.dispatchEvent(e);
         }); assert.deepEqual(await page.evaluate(()=>window.boardActions),[]);
@@ -627,10 +628,11 @@ try {
             assert.equal(await more.count(),1); await activate(more);
             const menu=page.locator('#game-more-menu'); await menu.waitFor({state:'visible'});
             for(const name of ['快捷键','回到大厅']) assert.equal(await menu.getByRole('button',{name,exact:true}).count(),1);
-            for(const name of ['重开一局','终止游戏']) assert.equal(await menu.getByRole('button',{name,exact:true}).count(),0,'view scenario is not the host');
-            await page.keyboard.press('e'); assert.deepEqual(await page.evaluate(()=>window.boardActions),[]);
+            for(const name of ['重开一局','终止游戏']) assert.equal(await menu.getByRole('button',{name,exact:true}).count(),1,'seat 0 is the virtual room host');
+            for (const key of ['r', 'e', '1', '2', '3', 'd', 't']) await page.keyboard.press(key);
+            assert.deepEqual(await page.evaluate(()=>window.boardActions),[]);
             await activate(menu.getByRole('button',{name:'快捷键',exact:true}));
-            await page.locator('.catan-keybindings-modal').waitFor();
+            await page.locator('.game-members-panel').waitFor();
             await page.screenshot({path:join(tmpdir(),'catan-more-help-'+width+'.png')});
             await page.keyboard.press('Escape');
             await page.waitForFunction(()=>document.activeElement?.matches('button[popovertarget="game-more-menu"]'));

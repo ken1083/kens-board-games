@@ -23,6 +23,7 @@ class NoThanksEngine {
         const chipsPerPlayer = CHIP_COUNTS_BY_PLAYER_COUNT[players.length];
 
         const gameState = {
+            roundId: Array.from(crypto.getRandomValues(new Uint32Array(4)), value => value.toString(16)).join('-'),
             phase: GAME_PHASES.PLAYING,
             settings,
             players: players.map((player, index) => ({
@@ -70,6 +71,14 @@ class NoThanksEngine {
 
         if (gameState.currentCard == null) {
             return { error: ERRORS.NO_CURRENT_CARD };
+        }
+
+        const payload = action.payload;
+        if (!payload || typeof payload !== 'object' || Array.isArray(payload)
+            || !Number.isSafeInteger(payload.actionSeq)
+            || payload.actionSeq !== (gameState.actionSeq ?? 0)
+            || payload.roundId !== (gameState.roundId ?? null)) {
+            return { error: ERRORS.STALE_ACTION };
         }
 
         switch (action.type) {

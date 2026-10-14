@@ -10,6 +10,7 @@
 | [UI/UX 规范](ui-ux.md) | 移动优先、导航与 More、布局、滚动、交互及视口验收 |
 | [AGENTS.md](../AGENTS.md) | 代理必须遵守的规则；CLAUDE.md 引用同一入口 |
 | [Codex 开发流程与配置](agent-workflow.md) | skills 分工、MCP 选择、配置归属、维护与审计记录 |
+| [Learning partnership](learn/README.md) | 边开发边学习、练习约定、学习笔记与进度 |
 | [前端工作区](../platform/web/README.md) | 前端目录、共享组件与开发环境注意事项 |
 | [Dev Scenarios](../DEV_SCENARIOS.md) | 可复现局面、view/animate/live、浏览器验证 |
 
@@ -19,9 +20,11 @@
 
 | 文档 | 类型 / 状态 |
 | --- | --- |
+| [通用游戏 Timer](game-timer.md) | 共享计时与加时、服务器同步、引擎接入、各游戏规则文档要求；首个接入为 [Catan](../games/catan/TIMER.md) |
 | [Render 部署](../DEPLOY_RENDER.md) | 当前仓库部署配置与操作入口 |
 | [游戏页面滚动](game-page-scroll.md) | 已实施的共享行为及当时的验证记录 |
-| [键盘控制路线图](keyboard-controls-roadmap.md) | 延后工程；仅其中标注的 Battle Line Enter 修复已交付 |
+| [规则面板格式与示例](rules-format-guide.md) | 当前支持的数据字段、逐项例子与可运行的渲染预览 |
+| [键盘控制路线图](keyboard-controls-roadmap.md) | 共享体系延后；记录 Treasure Hunt、Marrakech、Battle Line、Catan 和 For Sale 已交付的独立操作 |
 | [问题与后续工作](../PROBLEMS.md) | 按优先级和类别统一管理安全、可靠性、容量、规则与 UI/UX 待办 |
 
 ## 游戏资料
@@ -29,11 +32,11 @@
 | 游戏 | 文档 / 代码入口 |
 | --- | --- |
 | Battle Line | [规则与操作](../games/battle-line/README.md)、[响应式布局基线](../games/battle-line/RESPONSIVE_UI.md) |
-| For Sale | [规则与实现范围](../games/for-sale/README.md) |
+| For Sale | [规则与实现范围](../games/for-sale/README.md)、[当前布局差异与验证](../games/for-sale/RESPONSIVE_UI.md) |
 | Marrakech | [规则说明](../games/marrakech/README.md) |
 | Treasure Hunt | [规则说明](../games/treasure-hunt/README.md) |
 | Catan | [前端结构](../games/catan/frontend/README.md)、[响应式布局与验收](../games/catan/RESPONSIVE_UI.md)、[游戏规则数据](../games/catan/shared/rules.js) |
-| No Thanks | [游戏规则数据](../games/no-thanks/shared/rules.js)、[模块](../games/no-thanks/)；尚无独立 README |
+| No Thanks | [规则、动作协议与场景](../games/no-thanks/README.md)、[游戏规则数据](../games/no-thanks/shared/rules.js) |
 | High Society | [规则、设置、engine 合同与场景](../games/high-society/README.md) · [前端设计提案](../games/high-society/UI_DESIGN.md) |
 
 已有游戏的旧规则说明不等于已做完整规则复审；发现与实现不一致时记录差异，不能通过改文档悄悄改变玩法。
@@ -53,4 +56,4 @@
 - 写清“当前实现 / 交付要求 / 待做 / 历史”，不要把候选方案写成已上线功能。
 - 命令以 `package.json`、部署以 `render.yaml`、接口以实际代码为准；变更时同步所属文档与相对链接。
 - 历史验证结果保留日期和范围；不要改一个测试数字来暗示所有旧结论已重新验证。
-- 不提交临时截图和 mockup；生产素材、规则原件及用户创作草稿不是清理目标。
+- 不提交临时截图和一次性 mockup；用户明确要求保留的开发原型按代码管理。生产素材、规则原件及用户创作草稿不是清理目标。

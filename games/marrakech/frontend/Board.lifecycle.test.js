@@ -109,6 +109,41 @@ test('opts the board-first shell into Marrakech theme and compact Intel', () => 
     expect(tree.props.actionSlot).toMatchObject({ type: 'player-action' });
 });
 
+test.each([
+    { turnIndex: 1 }, { players: [{ id: 'B' }, { id: 'C' }] },
+    { winner: 'Atlas' }, { phase: 'GAME_OVER' },
+    { players: [{ id: 'A', isBankrupt: true }, { id: 'B' }] },
+])('does not register gameplay keys for waiting, spectators, bankrupt or finished states: %j', state => {
+    const document = { addEventListener: vi.fn(), removeEventListener: vi.fn() };
+    vi.stubGlobal('document', document);
+    harness.gameState = { ...harness.gameState, ...state };
+    renderBoard();
+    flushEffects();
+    expect(document.addEventListener).not.toHaveBeenCalled();
+});
+
+test('cleans up the same gameplay callback and Escape clears only local previews', () => {
+    const document = {
+        body: {}, documentElement: {}, activeElement: null, querySelectorAll: () => [],
+        addEventListener: vi.fn(), removeEventListener: vi.fn(),
+    };
+    const board = { ownerDocument: document };
+    const actions = { contains: () => false, querySelector: () => null };
+    document.querySelector = selector => selector.includes('data-board') ? board : actions;
+    vi.stubGlobal('document', document);
+    const tree = renderBoard();
+    tree.props.actionSlot.props.setTempAssamDir(1);
+    tree.props.actionSlot.props.setInGameSelection([{ r: 2, c: 3 }]);
+    const cleanups = harness.pendingEffects.map(effect => effect()).filter(value => typeof value === 'function');
+    expect(document.addEventListener).toHaveBeenCalledOnce();
+    const callback = document.addEventListener.mock.calls[0][1];
+    callback({ key: 'Escape', target: document.body, preventDefault: vi.fn() });
+    expect(harness.states.slice(0, 2)).toEqual([null, null]);
+    expect(harness.socket.emit).not.toHaveBeenCalled();
+    cleanups.forEach(cleanup => cleanup());
+    expect(document.removeEventListener).toHaveBeenCalledWith('keydown', callback);
+});
+
 test('clears rug selection when the authoritative phase changes', () => {
     let tree = renderBoard();
     flushEffects();

@@ -2,10 +2,14 @@ import { useEffect, useState } from 'react';
 import { useParams } from 'react-router';
 import { socket } from '@services/socket';
 import { CLIENT_EVENTS } from '@shared/events';
+import { getGameViewer } from '@shared/game-viewer.js';
 import { useIdentity } from '../../../platform/web/src/hooks/useIdentity';
 import { rules } from '../shared/rules';
+import rulebookUrl from '../GIGAMIC_MARRAKESH_RULES_EN.pdf?url';
 import { GAME_PHASES } from '../shared/constants';
 import { THEME } from './theme';
+import { handleMarrakechKeyDown } from './keyboard-controls';
+import { KeyBindingsContent } from './KeyBindingsContent';
 
 import { useGameState } from '../../../platform/web/src/hooks/useGameState';
 import { GameLayout } from '../../../platform/web/src/components/game/GameLayout';
@@ -55,6 +59,20 @@ export default function MarrakechBoard({ gameDef, initialRoomData, initialGameSt
     useEffect(() => {
         setRankingsOpen(isGameOver);
     }, [isGameOver]);
+
+    useEffect(() => {
+        if (typeof document === 'undefined' || !gameState || isGameOver || gameState.winner ||
+            getGameViewer(gameState, playerId).role !== 'participant' ||
+            gameState.players[gameState.turnIndex]?.id !== playerId ||
+            gameState.players[gameState.turnIndex]?.isBankrupt) return;
+        const handleKeyDown = event => handleMarrakechKeyDown(event, {
+            board: document.querySelector('[data-board="marrakech"]'),
+            actions: document.querySelector('[data-action-dock="marrakech"]'),
+            cancel: () => { setTempAssamDir(null); setInGameSelection(null); },
+        });
+        document.addEventListener('keydown', handleKeyDown);
+        return () => document.removeEventListener('keydown', handleKeyDown);
+    }, [gameState, isGameOver, playerId]);
 
     useEffect(() => {
         if (!rankingsOpen || typeof window === 'undefined') return undefined;
@@ -136,9 +154,11 @@ export default function MarrakechBoard({ gameDef, initialRoomData, initialGameSt
             onBackToLobby={onBackToLobby}
             errorMsg={errorMsg}
             chatLog={chatLog}
+            currentPlayerId={playerId}
             chatContainerRef={chatContainerRef}
             onSendChat={sendChat}
-            rules={rules}
+            rules={{ ...rules, rulebook: { ...rules.rulebook, href: rulebookUrl } }}
+            keyBindings={<KeyBindingsContent />}
             themeThemeBg={THEME.bg}
             
             // Player Intel Block
@@ -146,7 +166,6 @@ export default function MarrakechBoard({ gameDef, initialRoomData, initialGameSt
                 <PlayerIntel 
                     gameState={gameState} 
                     playerId={playerId} 
-                    initialRoomData={initialRoomData} 
                 />
             }
             compactIntelSlot={
@@ -154,7 +173,6 @@ export default function MarrakechBoard({ gameDef, initialRoomData, initialGameSt
                     compact
                     gameState={gameState}
                     playerId={playerId}
-                    initialRoomData={initialRoomData}
                 />
             }
             theme="marrakech"

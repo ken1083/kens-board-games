@@ -1,6 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import engine from './engine.js';
 import { ACTIONS, CARD_SCORE_VISIBILITY, GAME_PHASES, SETUP } from '../shared/constants.js';
+import { createRng } from '../../../shared/rng.js';
+
+const actionFor = (state, type) => ({ type, payload: { roundId: state.roundId, actionSeq: state.actionSeq } });
 
 const players = (count) => Array.from({ length: count }, (_, index) => ({
     playerId: `p${index}`,
@@ -8,6 +11,127 @@ const players = (count) => Array.from({ length: count }, (_, index) => ({
 }));
 
 describe('No Thanks engine', () => {
+    it('rejects a duplicate take without taking the next card, then accepts a fresh decision', () => {
+        const state = engine.initializeGame(players(3), {}, { rng: () => 0 });
+        const actor = state.players[state.currentPlayerIndex];
+        const request = actionFor(state, ACTIONS.TAKE_CARD);
+        expect(engine.processAction(state, actor.id, request).success).toBe(true);
+        const afterFirstTake = structuredClone(state);
+        expect(engine.processAction(state, actor.id, request).error).toBeTruthy();
+        expect(state).toEqual(afterFirstTake);
+        expect(engine.processAction(state, actor.id, actionFor(state, ACTIONS.TAKE_CARD)).success).toBe(true);
+        expect(actor.cards).toHaveLength(2);
+    });
+
+    it('rejects an old pass after the same card returns to its sender', () => {
+        const state = engine.initializeGame(players(3), {}, { rng: () => 0 });
+        const actor = state.players[state.currentPlayerIndex];
+        const request = actionFor(state, ACTIONS.PASS_CARD);
+        for (let i = 0; i < 3; i++) {
+            expect(engine.processAction(state, state.players[state.currentPlayerIndex].id,
+                actionFor(state, ACTIONS.PASS_CARD)).success).toBe(true);
+        }
+        const before = structuredClone(state);
+        expect(engine.processAction(state, actor.id, request).error).toBeTruthy();
+        expect(state).toEqual(before);
+    });
+
+    it('rejects an old request after restart even with the same player, card and sequence', () => {
+        const previous = engine.initializeGame(players(3), {}, { rng: () => 0 });
+        const restarted = engine.initializeGame(players(3), {}, { rng: () => 0 });
+        expect(restarted.roundId).not.toBe(previous.roundId);
+        const before = structuredClone(restarted);
+        expect(engine.processAction(restarted, restarted.players[0].id,
+            actionFor(previous, ACTIONS.TAKE_CARD)).error).toBeTruthy();
+        expect(restarted).toEqual(before);
+    });
+
+    it('continues a legacy snapshot without roundId or actionSeq and still rejects a duplicate', () => {
+        const state = engine.initializeGame(players(3), {}, { rng: () => 0 });
+        delete state.roundId;
+        delete state.actionSeq;
+        const request = { type: ACTIONS.TAKE_CARD, payload: { roundId: null, actionSeq: 0 } };
+        expect(engine.processAction(state, 'p0', request).success).toBe(true);
+        const before = structuredClone(state);
+        expect(engine.processAction(state, 'p0', request).error).toBeTruthy();
+        expect(state).toEqual(before);
+    });
+
+    it.each([undefined, null, [], {}, { roundId: 'wrong', actionSeq: 1 },
+        { roundId: 1, actionSeq: 1 }, { actionSeq: '1' }, { actionSeq: 1.5 }])(
+        'rejects missing or malformed decision payload %j without mutating state', payload => {
+            const state = engine.initializeGame(players(3), {}, { rng: () => 0 });
+            const before = structuredClone(state);
+            expect(engine.processAction(state, state.players[0].id, { type: ACTIONS.TAKE_CARD, payload }).error).toBeTruthy();
+            expect(state).toEqual(before);
+        });
+
+    it('bridges two number chains and reduces their score', () => {
+        const state = engine.initializeGame(players(3), {}, { rng: () => 0 });
+        const actor = state.players[0];
+        actor.cards = [13, 15, 16];
+        actor.chips = 5;
+        state.currentCard = 14;
+        state.currentCardChips = 2;
+        expect(engine.processAction(state, actor.id, actionFor(state, ACTIONS.TAKE_CARD)).success).toBe(true);
+        const view = engine.getStateForPlayer({ ...state, settings: { hiddenTokens: false, cardScoreVisibility: 'public' } }, actor.id);
+        expect(view.players[0]).toMatchObject({ cardScore: 13, chips: 7, score: 6 });
+    });
+
+    it('awards all tied lowest scores without a card-score or chip tiebreak', () => {
+        const state = engine.initializeGame(players(3), {}, { rng: () => 0 });
+        state.players[0].cards = [];
+        state.players[0].chips = 3;
+        state.players[1].cards = [10];
+        state.players[1].chips = 5;
+        state.players[2].cards = [9];
+        state.players[2].chips = 0;
+        state.currentCard = 8;
+        state.deck = [];
+        expect(engine.processAction(state, 'p0', actionFor(state, ACTIONS.TAKE_CARD)).success).toBe(true);
+        expect(state.winnerIds).toEqual(['p0', 'p1']);
+        expect(state.finalScores.map(row => row.score)).toEqual([5, 5, 9]);
+        const spectator = engine.getStateForPlayer(state, 'spectator');
+        expect(spectator.players.map(player => player.chips)).toEqual([3, 5, 0]);
+        expect(spectator.finalScores).toEqual(state.finalScores);
+        const before = structuredClone(state);
+        expect(engine.processAction(state, 'p0', actionFor(state, ACTIONS.TAKE_CARD)).error).toBeTruthy();
+        expect(state).toEqual(before);
+    });
+
+    it.each([3, 4, 5, 6, 7])('conserves cards and chips through complete %i-player games', count => {
+        for (let seed = 1; seed <= 5; seed++) {
+            const rng = createRng(seed);
+            const state = engine.initializeGame(players(count), {}, { rng });
+            const chips = state.players.reduce((sum, player) => sum + player.chips, 0);
+            let steps = 0;
+            while (state.phase !== GAME_PHASES.GAME_OVER && steps++ < 1000) {
+                const actor = state.players[state.currentPlayerIndex];
+                const type = actor.chips > 0 && rng() < 0.65 ? ACTIONS.PASS_CARD : ACTIONS.TAKE_CARD;
+                expect(engine.processAction(state, actor.id, actionFor(state, type)).success).toBe(true);
+                expect(state.players.reduce((sum, player) => sum + player.chips, state.currentCardChips)).toBe(chips);
+                const cards = [...state.deck, ...state.removedCards, ...state.players.flatMap(player => player.cards),
+                    ...(state.currentCard == null ? [] : [state.currentCard])];
+                expect(cards.sort((a, b) => a - b)).toEqual(Array.from({ length: 33 }, (_, i) => i + 3));
+                const before = structuredClone(state);
+                const view = engine.getStateForPlayer(state, 'spectator');
+                expect(view.deck).toBeUndefined();
+                expect(view.removedCards).toBeUndefined();
+                if (state.phase !== GAME_PHASES.GAME_OVER) expect(view.players.every(p => p.chips === '?' && p.score === '-')).toBe(true);
+                expect(state).toEqual(before);
+            }
+            expect(state.phase).toBe(GAME_PHASES.GAME_OVER);
+            expect(state.players.flatMap(player => player.cards)).toHaveLength(24);
+        }
+    });
+
+    it('rejects the wrong player and unknown actions without mutating state', () => {
+        const state = engine.initializeGame(players(3), {}, { rng: () => 0 });
+        const before = structuredClone(state);
+        expect(engine.processAction(state, 'p1', actionFor(state, ACTIONS.TAKE_CARD)).error).toBeTruthy();
+        expect(engine.processAction(state, 'p0', actionFor(state, 'UNKNOWN')).error).toBeTruthy();
+        expect(state).toEqual(before);
+    });
     it('initializes the deck, hidden removed cards, players, and starting card', () => {
         const state = engine.initializeGame(players(3), {}, { rng: () => 0 });
 
@@ -33,7 +157,7 @@ describe('No Thanks engine', () => {
         const current = state.players[state.currentPlayerIndex];
         const nextIndex = (state.currentPlayerIndex + 1) % state.players.length;
 
-        const result = engine.processAction(state, current.id, { type: ACTIONS.PASS_CARD });
+        const result = engine.processAction(state, current.id, actionFor(state, ACTIONS.PASS_CARD));
 
         expect(result.success).toBe(true);
         expect(result.chatMessages).toHaveLength(1);
@@ -48,7 +172,7 @@ describe('No Thanks engine', () => {
         const current = state.players[state.currentPlayerIndex];
         current.chips = 0;
 
-        const result = engine.processAction(state, current.id, { type: ACTIONS.PASS_CARD });
+        const result = engine.processAction(state, current.id, actionFor(state, ACTIONS.PASS_CARD));
 
         expect(result.error).toContain('没有筹码');
         expect(state.currentCardChips).toBe(0);
@@ -62,7 +186,7 @@ describe('No Thanks engine', () => {
         state.currentCardChips = 3;
         state.deck = [20];
 
-        const result = engine.processAction(state, current.id, { type: ACTIONS.TAKE_CARD });
+        const result = engine.processAction(state, current.id, actionFor(state, ACTIONS.TAKE_CARD));
 
         expect(result.success).toBe(true);
         expect(result.chatMessages).toHaveLength(2);
@@ -89,7 +213,7 @@ describe('No Thanks engine', () => {
         state.currentCardChips = 2;
         state.deck = [];
 
-        const result = engine.processAction(state, current.id, { type: ACTIONS.TAKE_CARD });
+        const result = engine.processAction(state, current.id, actionFor(state, ACTIONS.TAKE_CARD));
 
         expect(result.success).toBe(true);
         expect(result.chatMessages).toHaveLength(2);
@@ -166,7 +290,7 @@ describe('No Thanks engine', () => {
         state.currentCard = 8;
         state.deck = [];
 
-        engine.processAction(state, current.id, { type: ACTIONS.TAKE_CARD });
+        engine.processAction(state, current.id, actionFor(state, ACTIONS.TAKE_CARD));
         const publicState = engine.getStateForPlayer(state, state.players[1].id);
 
         expect(publicState.phase).toBe(GAME_PHASES.GAME_OVER);
@@ -186,7 +310,7 @@ describe('No Thanks lastAction (animation record)', () => {
         const state = engine.initializeGame(players(3), {}, { rng: () => 0 });
         const actor = state.players[state.currentPlayerIndex];
         const card = state.currentCard;
-        engine.processAction(state, actor.id, { type: ACTIONS.PASS_CARD });
+        engine.processAction(state, actor.id, actionFor(state, ACTIONS.PASS_CARD));
         expect(state.lastAction).toMatchObject({ seq: 2, kind: 'pass', actor: actor.id, card });
     });
 
@@ -194,7 +318,7 @@ describe('No Thanks lastAction (animation record)', () => {
         const state = engine.initializeGame(players(3), {}, { rng: () => 0 });
         const actor = state.players[state.currentPlayerIndex];
         const taken = state.currentCard;
-        engine.processAction(state, actor.id, { type: ACTIONS.TAKE_CARD });
+        engine.processAction(state, actor.id, actionFor(state, ACTIONS.TAKE_CARD));
         expect(state.lastAction).toMatchObject({
             seq: 2, kind: 'take', actor: actor.id, card: taken, nextCard: state.currentCard,
         });

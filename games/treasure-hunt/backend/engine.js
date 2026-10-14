@@ -353,11 +353,15 @@ class TreasureHunt {
     // 作用：玩家点击格子进行预选（仅更新setupTempSelection，不保存）
     // ═══════════════════════════════════════════════════════════════════════════════════
     handleSetupPhase(gameState, socketId, action) {
-        const { r, c } = action.payload;
-
         // 找出执行者在玩家列表中的索引
         const executorIdx = gameState.players.findIndex(p => p.id === socketId);
         if (executorIdx === -1) return { error: "你不在游戏中！" };
+
+        if (action.type === 'CANCEL_SETUP_SELECTION') {
+            gameState.setupTempSelection[socketId] = null;
+            return { success: true };
+        }
+        const { r, c } = action.payload;
 
         // 计算下一个玩家的索引(被配置者)
         const targetIdx = (executorIdx + 1) % gameState.players.length;
@@ -652,6 +656,8 @@ class TreasureHunt {
      * `(isMyNext || gameState.winner) ? targetName : '???'` UX.
      *
      * Spectators (not in players[]) see no targets and an empty preview map.
+     * During setup, starts are visible only to their configurer; all starts
+     * become public when everyone finishes setup.
      */
     getStateForPlayer(state, viewerPlayerId) {
         if (!state || !Array.isArray(state.players)) return state;
@@ -662,23 +668,22 @@ class TreasureHunt {
         const N = state.players.length;
         const viewerIdx = state.players.findIndex(p => p.id === viewerPlayerId);
 
-        // Spectator (not in the game): no targets, no preview leak.
-        if (viewerIdx === -1) {
-            const players = state.players.map(p => ({ ...p, targetPos: null, targetName: '?' }));
-            return { ...state, players, setupTempSelection: {} };
-        }
-
         // The viewer is the configurer of player at (viewerIdx + 1) % N.
-        const configuredByMeIdx = (viewerIdx + 1) % N;
+        const configuredByMeIdx = viewerIdx === -1 ? -1 : (viewerIdx + 1) % N;
 
         const players = state.players.map((p, i) => {
             if (i === configuredByMeIdx) return p; // viewer set this player's target → visible
-            return { ...p, targetPos: null, targetName: '?' };
+            return {
+                ...p, targetPos: null, targetName: '?',
+                ...(state.phase === 'SETUP_POSITIONS'
+                    ? { startPos: null, startName: '?', currentPos: null }
+                    : {}),
+            };
         });
 
         // Keep only the viewer's own pending preview (drop null entries cleanly).
         const setupTempSelection = {};
-        if (state.setupTempSelection && state.setupTempSelection[viewerPlayerId]) {
+        if (viewerIdx !== -1 && state.setupTempSelection?.[viewerPlayerId]) {
             setupTempSelection[viewerPlayerId] = state.setupTempSelection[viewerPlayerId];
         }
 

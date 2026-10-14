@@ -1,6 +1,6 @@
 // ─── Fog Island helpers + gold resource picker ──────────────────────────
 // Fog reveal on road placement, pending gold-pick bookkeeping, and the
-// PICK_GOLD_RESOURCE handler (incl. the bank-empty forfeit safeguard).
+// PICK_GOLD_RESOURCE handler and bank-shortage settlement.
 
 import { PHASES, RESOURCES, TERRAINS, ERRORS } from '../shared/constants.js';
 import { hexesAtVertex, verticesOfEdge } from '../shared/hexGeometry.js';
@@ -110,23 +110,27 @@ export function handlePickGoldResource(gameState, player, payload) {
     return { success: true, chatMessages: messages };
 }
 
-/**
- * Safeguard: a gold pick the bank can never pay (ALL five resources at 0)
- * would otherwise wait forever — the picker can submit nothing and the auto-
- * resolver finds no stock. Forfeit any such outstanding picks. Runs after every
- * successful action / timeout, so it catches both the producing roll emptying
- * the bank and a pick draining the last card. No-op unless the bank is fully
- * empty (practically unreachable in a normal game). Returns chat messages.
- */
-export function forfeitUnfulfillableGold(gameState) {
+/** Project rule: cap a sole recipient; cancel everyone when multiple recipients cannot all be paid. */
+export function settleGoldShortage(gameState) {
     if (!hasPendingGold(gameState)) return [];
-    const bankEmpty = Object.keys(RESOURCES).every(r => (gameState.bank[r] || 0) <= 0);
-    if (!bankEmpty) return [];
+    const pending = Object.entries(gameState.pendingGoldChoices).filter(([, count]) => count > 0);
+    const stock = Object.keys(RESOURCES).reduce((sum, r) => sum + (gameState.bank[r] || 0), 0);
+    const needed = pending.reduce((sum, [, count]) => sum + count, 0);
+    if (stock >= needed) return [];
+
+    if (pending.length === 1 && stock > 0) {
+        const [pid] = pending[0];
+        gameState.pendingGoldChoices[pid] = stock;
+        const player = gameState.players.find(p => p.id === pid);
+        return player ? [`{{robber}} 银行库存不足，${player.name} 的金矿收益缩减为剩余 ${stock} 张资源`] : [];
+    }
 
     const messages = [];
-    for (const pid of Object.keys(gameState.pendingGoldChoices)) {
+    for (const [pid] of pending) {
         const p = gameState.players.find(x => x.id === pid);
-        if (p) messages.push(`{{robber}} 银行已空，${p.name} 放弃剩余金矿选择`);
+        if (p) messages.push(stock === 0
+            ? `{{robber}} 银行已空，${p.name} 放弃剩余金矿选择`
+            : `{{robber}} 银行总库存不足，取消 ${p.name} 本次金矿领取`);
     }
     delete gameState.pendingGoldChoices;
 

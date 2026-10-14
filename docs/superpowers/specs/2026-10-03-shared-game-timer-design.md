@@ -1,6 +1,6 @@
 # 通用游戏 Timer 设计
 
-日期：2026-10-03（Asia/Kuala_Lumpur）。状态：**待用户 review，尚未实现**。
+日期：2026-10-03（Asia/Kuala_Lumpur）。状态：**用户已批准；代码已实现，待用户代码 review**。实际变更与验收见 [实现与 review 记录](../reviews/2026-10-03-shared-game-timer-review.md)。
 
 [实施计划](../plans/2026-10-03-shared-game-timer.md) · [开发契约](../../game-development.md) · [文档导航](../../README.md)
 
@@ -8,7 +8,7 @@
 
 提供任意游戏可以使用、定制的服务器权威倒计时能力，Catan 为第一个接入者。支持启动、暂停、继续、重置、取消、增加时间和到期通知；修正 Catan 的时间同步与阶段预算管理。实现后交付代码 diff、验证证据和 review 记录，供用户审查代码。
 
-这是设计提案，不是现有行为说明。用户已确认通用计时与游戏超时操作分工，并明确要求增加时间；下文的 Catan 中断预算策略是本次提出的具体规则，需随文档 review 确认。
+本文件保留批准时的设计与诊断背景；当前已实现契约见 [通用 Timer](../../game-timer.md)，Catan 实际玩法见 [TIMER.md](../../../games/catan/TIMER.md)。用户已确认通用计时与游戏超时操作分工、增加时间和下文的阶段预算设计。
 
 使用现有 React/Vite/Tailwind、Express、Socket.IO 和 Vitest，不新增依赖。不改地图、资源、胜负、动作权限或主题。不把通用 timer 绑定到 Catan phase 名称。
 

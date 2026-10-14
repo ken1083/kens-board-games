@@ -8,7 +8,7 @@ import { createSocketBinder } from './context.js';
 export function registerDevHandlers(ctx, socket, playerId) {
     const {
         roomManager, gameDispatcher, emitPerPlayer, armTurnTimer, playerSessions,
-        clearTurnTimer, notifyRoomsMutated, viewRoomForPlayer, io,
+        clearTurnTimer, notifyRoomsMutated, viewRoomsForPlayer, io,
     } = ctx;
     const { safeOn, onWithSession } = createSocketBinder(ctx, socket, playerId);
 
@@ -72,9 +72,7 @@ export function registerDevHandlers(ctx, socket, playerId) {
             gameType, roomId,
         });
         const playerRooms = roomManager.findRoomsByPlayerId(playerId);
-        socket.emit(SERVER_EVENTS.ACTIVE_ROOMS_INFO, playerRooms.map(roomValue => (
-            viewRoomForPlayer(roomValue, playerId)
-        )));
+        socket.emit(SERVER_EVENTS.ACTIVE_ROOMS_INFO, viewRoomsForPlayer(playerRooms, playerId));
         if (callback) callback({ success: true });
     });
 }

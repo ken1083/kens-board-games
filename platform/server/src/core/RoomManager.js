@@ -2,7 +2,7 @@
 // 服务端 hardening：客户端可能被绕过，所以服务器必须自行清洗、校验、去重。
 
 import { MAX_ROOM_MEMBERS, MAX_ROOMS_PER_GAME } from '../resourceLimits.js';
-import { GAME_REGISTRY } from '../../../../shared/game-registry.js';
+import { GAME_REGISTRY, normalizeGameId } from '../../../../shared/game-registry.js';
 
 const MAX_NAME_LEN = 15;
 
@@ -72,6 +72,7 @@ class RoomManager {
     // ─── 创建 / 加入 / 重连 / 离开 ────────────────────────────────────────────
 
     createRoom(hostPlayerId, hostSocketId, hostName, gameType, forcedRoomId = null) {
+        gameType = normalizeGameId(gameType);
         let roomsForGame = 0;
         for (const room of this.rooms.values()) {
             if (room.gameType === gameType) roomsForGame++;
@@ -111,14 +112,14 @@ class RoomManager {
                     seatIndex: null
                 }
             ],
-            gameState: { counter: 0 }
+            gameState: null
         };
         this.rooms.set(roomKey, room);
         return room;
     }
 
     getRoom(gameType, roomId) {
-        return this.rooms.get(`${gameType}:${roomId}`);
+        return this.rooms.get(`${normalizeGameId(gameType)}:${roomId}`);
     }
 
     findRoomsByPlayerId(playerId) {
@@ -132,6 +133,7 @@ class RoomManager {
     }
 
     joinRoom(roomId, playerId, socketId, playerName, gameType) {
+        gameType = normalizeGameId(gameType);
         const roomKey = `${gameType}:${roomId}`;
         let room = this.rooms.get(roomKey);
 
@@ -155,8 +157,7 @@ class RoomManager {
         }
 
         if (room.status !== 'lobby') {
-            // 游戏进行中允许后来者进入观战，但不能入座
-            // 简单处理：拒绝加入正在游戏中的房间
+            // 当前规则拒绝新身份中途加入；已有成员的重连在上方处理。
             return { error: '❌ 这个房间的游戏早就开始了，不可硬闯！', code: 'game_in_progress' };
         }
 
@@ -181,6 +182,7 @@ class RoomManager {
     }
 
     rejoinRoom(gameType, roomId, playerId, socketId) {
+        gameType = normalizeGameId(gameType);
         const room = this.rooms.get(`${gameType}:${roomId}`);
         if (!room) return null;
 

@@ -160,7 +160,6 @@ test('Marrakech compact CSS uses Treasure Hunt badge colors and fixed 3P/4P reso
     const css = readFileSync(new URL('../../../platform/web/src/components/game/chromeTheme.css', import.meta.url), 'utf8');
 
     expect(css).toMatch(/\.marrakech-badge-you\s*\{[^}]*border-color: #bfdbfe;[^}]*color: #2563eb;[^}]*background: #dbeafe;/s);
-    expect(css).toMatch(/\.marrakech-badge-host\s*\{[^}]*border-color: #fde68a;[^}]*color: #b45309;[^}]*background: #fef3c7;/s);
     expect(css).toMatch(/\[data-player-count="3"\][^}]*\.marrakech-rug-resource,[\s\S]*\[data-player-count="4"\][^}]*\.marrakech-rug-resource\s*\{[^}]*width: 4rem;/s);
     expect(css).toMatch(/\.marrakech-rug-surface\s*\{[^}]*margin-left: -0\.35rem;/s);
     expect(css).toMatch(/\.marrakech-rug-icon\s*\{[^}]*justify-self: end;/s);
@@ -264,7 +263,7 @@ test('compact Intel reuses desktop resource icons, paired rug SVGs, and the NEXT
     const next = findAll(current, node => node.props?.['data-rug-next'] === true)[0];
 
     expect(text).toContain('YOU');
-    expect(text).toContain('HOST');
+    expect(text).not.toContain('HOST');
     expect(text).toContain('CURRENT TURN');
     expect(text).toContain('BANKRUPT');
     expect(text).not.toContain('Dirhams:');
@@ -577,6 +576,7 @@ function actionTree(overrides = {}) {
             message: 'Server message',
             phase: 'MOVE_ASSAM_TURN',
             turnIndex: 0,
+            players,
         },
         playerId: '1',
         isMyTurn: true,
@@ -616,7 +616,7 @@ test('Marrakech action dock keeps the turn, phase, die, and action regions visib
     expect(findAll(actionRegion, node => node.type === 'button')).toHaveLength(4);
 });
 
-test('Marrakech action dock keeps the current player and disabled phase action visible to spectators', () => {
+test('Marrakech action dock keeps the current player and disabled phase action visible to waiting participants', () => {
     const { tree } = actionTree({
         gameState: { phase: 'PAY_TAX', latestDiceRoll: 4, message: 'Player 2 must pay 4 Dirhams' },
         currentPlayer: players[1],
@@ -629,6 +629,29 @@ test('Marrakech action dock keeps the current player and disabled phase action v
     expect(textContent(tree)).toContain('最近点数');
     expect(buttons).toHaveLength(1);
     expect(buttons[0].props.disabled).toBe(true);
+});
+
+test.each(['MOVE_ASSAM_TURN', 'MOVE_ASSAM_ROLL', 'PAY_TAX', 'PLACE_RUG'])('Marrakech spectators get only a status in the %s action dock', phase => {
+    const { tree } = actionTree({ playerId: 'spectator', isMyTurn: false, gameState: { phase } });
+    expect(textContent(tree)).toBe('You are spectating');
+    expect(findAll(tree, node => node.props?.role === 'status')).toHaveLength(1);
+    expect(findAll(tree, node => node.type === 'button')).toHaveLength(0);
+    expect(findAll(tree, node => node.props?.['data-dock-row'] === 'turn')).toHaveLength(0);
+});
+
+test('Marrakech spectators keep the ranking trigger inside the finished action dock', () => {
+    const onOpenRankings = vi.fn();
+    const { tree } = actionTree({
+        playerId: 'spectator', isMyTurn: false, onOpenRankings,
+        gameState: { phase: 'GAME_OVER' },
+    });
+    expect(textContent(tree)).toContain('You are spectating');
+    const buttons = findAll(tree, node => node.type === 'button');
+    expect(buttons).toHaveLength(1);
+    expect(buttons[0].props.id).toBe('marrakech-ranking-trigger');
+    buttons[0].props.onClick();
+    expect(onOpenRankings).toHaveBeenCalledOnce();
+    expect(socketHarness.emit).not.toHaveBeenCalled();
 });
 
 test('Marrakech action panel keeps directions selectable and confirms the selected direction payload', () => {

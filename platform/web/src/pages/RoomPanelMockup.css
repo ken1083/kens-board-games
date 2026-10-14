@@ -1,0 +1,139 @@
+.rpm-workbench {
+    min-height: 100dvh;
+    padding: 24px clamp(16px, 4vw, 48px);
+    background: #eef1f4;
+    color: #26333e;
+    font-family: system-ui, sans-serif;
+}
+
+.rpm-workbench>header h1 {
+    margin: 6px 0;
+    font-size: 28px;
+    font-weight: 750;
+}
+
+.rpm-workbench>header p {
+    color: #596875;
+    font-size: 14px;
+}
+
+.rpm-controls {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin: 24px 0 16px;
+}
+
+.rpm-controls label {
+    display: grid;
+    gap: 6px;
+    font-size: 12px;
+    font-weight: 650;
+}
+
+.rpm-controls select {
+    min-height: 44px;
+    max-width: 100%;
+    padding: 8px 12px;
+    border: 1px solid #bac6d0;
+    border-radius: 8px;
+    background: white;
+    font-size: 14px;
+}
+
+.rpm-controls select:focus-visible {
+    outline: 2px solid #356e94;
+    outline-offset: 2px;
+}
+
+.rpm-preview-label {
+    margin-bottom: 12px;
+    font-size: 13px;
+    color: #596875;
+}
+
+.rpm-preview {
+    width: 100%;
+    display: flex;
+    justify-content: center;
+}
+
+.rpm-preview>div {
+    flex: none;
+    overflow: hidden;
+    border-radius: 16px;
+    box-shadow: 0 8px 32px #18283820;
+}
+
+.rpm-preview iframe {
+    display: block;
+    border: 0;
+}
+
+.rpm-notes {
+    max-width: 760px;
+    margin: 20px auto 0;
+    font-size: 13px;
+    line-height: 1.8;
+    color: #596875;
+}
+
+.rpm-canvas {
+    min-height: 100dvh;
+    font-family: system-ui, sans-serif;
+    background: color-mix(in srgb, var(--members-bg) 80%, var(--members-focus));
+    color: var(--members-ink);
+}
+
+.rpm-canvas nav {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 8px 16px;
+    border-bottom: 1px solid var(--members-line);
+    background: var(--members-bg);
+    font-size: 13px;
+}
+
+.rpm-canvas nav button {
+    min-height: 44px;
+    padding: 8px;
+}
+
+.rpm-canvas nav button:focus-visible {
+    outline: 2px solid var(--members-focus);
+}
+
+.rpm-table {
+    text-align: center;
+    padding: 80px 20px;
+}
+
+.rpm-table>span {
+    font-size: 56px;
+}
+
+.rpm-table h1 {
+    font-size: 26px;
+    margin: 16px 0;
+}
+
+.rpm-table p,
+.rpm-canvas>footer {
+    font-size: 12px;
+    color: var(--members-muted);
+}
+
+.rpm-canvas>footer {
+    padding: 16px;
+    text-align: center;
+}
+
+.rpm-theme .game-members-dialog {
+    --members-bg: inherit;
+    --members-ink: inherit;
+    --members-muted: inherit;
+    --members-line: inherit;
+    --members-focus: inherit;
+}

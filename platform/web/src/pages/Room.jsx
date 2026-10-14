@@ -70,6 +70,8 @@ export default function Room() {
                     setRejoinError('连接服务器超时，请检查网络后重试');
                 } else if (response?.success) {
                     setLastRoomContext({ roomId: normalizedRoomId, gameId });
+                } else {
+                    setRejoinError(response?.error || '房间暂时无法恢复，请返回游戏菜单重试');
                 }
             },
         );
@@ -128,6 +130,7 @@ export default function Room() {
     // ═══════════════════════════════════════════════════════════════════════════
 
     const isMeHost = room?.hostId === myPlayerId;
+    const canEditSettings = isMeHost && room?.status === 'lobby';
     const maxSeats = room?.settings?.maxPlayers || 2;
 
     const myPlayer = useMemo(
@@ -218,7 +221,11 @@ export default function Room() {
     };
 
     const changeSetting = (key, value) => {
-        if (isMeHost) socket.emit(CLIENT_EVENTS.CHANGE_SETTINGS, { [key]: value });
+        if (!canEditSettings) {
+            showToast(isMeHost ? '游戏进行中不能修改房间设定' : '只有房主能修改房间设定', 'error');
+            return;
+        }
+        socket.emit(CLIENT_EVENTS.CHANGE_SETTINGS, { [key]: value });
     };
 
     const handleLeaveToLobby = () => navigate('/');
@@ -518,16 +525,22 @@ export default function Room() {
                         </span>
                     </div>
 
+                    {!canEditSettings && (
+                        <p className="px-4 pt-3 text-xs text-neutral-500 dark:text-neutral-400">
+                            {room.status === 'lobby' ? '可查看选项，仅房主可修改' : '游戏进行中不可修改'}
+                        </p>
+                    )}
+
                     {/* 设置行 */}
                     <div className="divide-y divide-neutral-100 dark:divide-neutral-800">
                         {/* 玩家人数 */}
                         <SettingRow
                             label="玩家人数"
                             hint="Players"
-                            value={`${maxSeats} 人`}
-                            canEdit={isMeHost && room.status === 'lobby'}
                             editor={
                                 <select
+                                    aria-label="玩家人数"
+                                    aria-readonly={!canEditSettings}
                                     value={maxSeats}
                                     onChange={(e) => changeSetting('maxPlayers', parseInt(e.target.value))}
                                     className="bg-neutral-50 dark:bg-neutral-800 text-sm font-semibold text-neutral-900 dark:text-neutral-100 px-2.5 py-1.5 rounded-lg border border-neutral-200 dark:border-neutral-700 focus:outline-none focus:ring-2 focus:ring-blue-500/30"
@@ -547,10 +560,10 @@ export default function Room() {
                             <SettingRow
                                 label="游戏模式"
                                 hint="Mode"
-                                value={formatModeLabel(room.settings?.mode)}
-                                canEdit={isMeHost && room.status === 'lobby'}
                                 editor={
                                     <select
+                                        aria-label="游戏模式"
+                                        aria-readonly={!canEditSettings}
                                         value={room.settings?.mode || gameDef?.gamePlay?.defaultMode || 'CLASSIC'}
                                         onChange={(e) => changeSetting('mode', e.target.value)}
                                         className="bg-neutral-50 dark:bg-neutral-800 text-sm font-semibold text-neutral-900 dark:text-neutral-100 px-2.5 py-1.5 rounded-lg border border-neutral-200 dark:border-neutral-700 focus:outline-none focus:ring-2 focus:ring-blue-500/30"
@@ -569,7 +582,7 @@ export default function Room() {
                                 variant={v}
                                 current={room.settings?.[gameId]?.[v.key] ?? v.default}
                                 playerCount={room.settings?.maxPlayers ?? gameDef?.gamePlay?.maxPlayers ?? 4}
-                                canEdit={isMeHost && room.status === 'lobby'}
+                                canEdit={canEditSettings}
                                 onChange={(value) => changeSetting(gameId, { [v.key]: value })}
                             />
                         ))}
@@ -638,12 +651,14 @@ const VARIANT_SELECT_CLASS = "bg-neutral-50 dark:bg-neutral-800 text-sm font-sem
 // ═══════════════════════════════════════════════════════════════════════════
 // Toggle - 左右滑动开关 (用于 boolean 变体设置)
 // ═══════════════════════════════════════════════════════════════════════════
-function Toggle({ checked, onChange }) {
+function Toggle({ checked, onChange, readOnly, label }) {
     return (
         <button
             type="button"
             role="switch"
             aria-checked={checked}
+            aria-label={label}
+            aria-readonly={readOnly}
             onClick={() => onChange(!checked)}
             className={cn(
                 "relative inline-flex h-6 w-11 shrink-0 items-center rounded-full transition-colors focus:outline-none focus:ring-2 focus:ring-blue-500/40",
@@ -662,18 +677,18 @@ function Toggle({ checked, onChange }) {
 
 // ═══════════════════════════════════════════════════════════════════════════
 // VariantRow - 渲染单个游戏变体设置 (由 registry 的 variants schema 驱动)
-//   enum    → <select> 选项；boolean → 开启/关闭 下拉
+//   enum    → <select> 选项；boolean → 开关
 //   每行带一个 "?" 帮助图标，点击展开 description 说明
 // ═══════════════════════════════════════════════════════════════════════════
 function VariantRow({ variant, current, playerCount, canEdit, onChange }) {
     let editor;
-    let readonlyValue;
     if (variant.type === 'enum') {
-        readonlyValue = variant.options.find(o => o.value === current)?.label ?? String(current);
         editor = variant.slider
-            ? <EnumSlider options={variant.options} value={current} onChange={onChange} />
+            ? <EnumSlider options={variant.options} value={current} onChange={onChange} readOnly={!canEdit} label={variant.label} />
             : (
                 <select
+                    aria-label={variant.label}
+                    aria-readonly={!canEdit}
                     value={current}
                     onChange={(e) => onChange(e.target.value)}
                     className={VARIANT_SELECT_CLASS}
@@ -693,11 +708,12 @@ function VariantRow({ variant, current, playerCount, canEdit, onChange }) {
             : variant.default;
         const displayValue = current != null ? current : resolvedDefault;
         const atDefault = current === defaultTarget;
-        readonlyValue = `${displayValue}${atDefault ? ' (默认)' : ''}`;
         editor = (
             <div className="flex items-center gap-2">
                 <button
                     type="button"
+                    aria-label={`${variant.label}恢复默认`}
+                    aria-disabled={!canEdit}
                     onClick={() => onChange(defaultTarget)}
                     className={cn(
                         "px-2 py-0.5 rounded-md text-[11px] font-bold border transition-colors",
@@ -714,13 +730,14 @@ function VariantRow({ variant, current, playerCount, canEdit, onChange }) {
                     max={variant.max}
                     step={variant.step ?? 1}
                     onChange={onChange}
+                    readOnly={!canEdit}
+                    label={variant.label}
                 />
             </div>
         );
     } else {
         // boolean → sliding toggle
-        readonlyValue = current ? '开启' : '关闭';
-        editor = <Toggle checked={!!current} onChange={onChange} />;
+        editor = <Toggle checked={!!current} onChange={onChange} readOnly={!canEdit} label={variant.label} />;
     }
     const warnMsg = variant.warn ? variant.warn(current) : null;
     return (
@@ -729,8 +746,6 @@ function VariantRow({ variant, current, playerCount, canEdit, onChange }) {
                 label={variant.label}
                 hint={variant.hint}
                 help={variant.description}
-                value={readonlyValue}
-                canEdit={canEdit}
                 editor={editor}
             />
             {warnMsg && (
@@ -746,7 +761,7 @@ function VariantRow({ variant, current, playerCount, canEdit, onChange }) {
 // EnumSlider - 离散档位拖动条 (用于 slider:true 的 enum 变体，如回合时限)
 //   在预设选项间吸附滑动，显示当前档位标签
 // ═══════════════════════════════════════════════════════════════════════════
-function EnumSlider({ options, value, onChange }) {
+function EnumSlider({ options, value, onChange, readOnly, label }) {
     const idxFromValue = Math.max(0, options.findIndex(o => o.value === value));
     // Local state so the thumb tracks the user instantly instead of fighting the
     // async server round-trip; re-sync when the confirmed value changes.
@@ -756,19 +771,21 @@ function EnumSlider({ options, value, onChange }) {
         <div className="flex items-center gap-2">
             <input
                 type="range"
+                aria-label={label}
+                aria-readonly={readOnly}
                 min={0}
                 max={options.length - 1}
                 step={1}
-                value={idx}
+                value={readOnly ? idxFromValue : idx}
                 onChange={(e) => {
                     const i = Number(e.target.value);
-                    setIdx(i);
+                    if (!readOnly) setIdx(i);
                     onChange(options[i].value);
                 }}
                 className="w-24 accent-blue-600 cursor-pointer"
             />
             <span className="min-w-[3.5rem] text-right text-sm font-black tabular-nums text-blue-600 dark:text-blue-400 whitespace-nowrap">
-                {options[idx].label}
+                {options[readOnly ? idxFromValue : idx].label}
             </span>
         </div>
     );
@@ -778,7 +795,7 @@ function EnumSlider({ options, value, onChange }) {
 // NumberSlider - 数字轴拖动条 (用于 number 变体设置)
 //   [min] ──○────── [max]  value
 // ═══════════════════════════════════════════════════════════════════════════
-function NumberSlider({ value, min, max, step = 1, onChange }) {
+function NumberSlider({ value, min, max, step = 1, onChange, readOnly, label }) {
     // Local state for an instantly-responsive thumb; re-sync on confirmed value.
     const [v, setV] = useState(value);
     useEffect(() => { setV(value); }, [value]);
@@ -787,19 +804,21 @@ function NumberSlider({ value, min, max, step = 1, onChange }) {
             <span className="text-[10px] font-semibold text-neutral-400 dark:text-neutral-500 tabular-nums">{min}</span>
             <input
                 type="range"
+                aria-label={label}
+                aria-readonly={readOnly}
                 min={min}
                 max={max}
                 step={step}
-                value={v}
+                value={readOnly ? value : v}
                 onChange={(e) => {
                     const n = Number(e.target.value);
-                    setV(n);
+                    if (!readOnly) setV(n);
                     onChange(n);
                 }}
                 className="w-24 accent-blue-600 cursor-pointer"
             />
             <span className="text-[10px] font-semibold text-neutral-400 dark:text-neutral-500 tabular-nums">{max}</span>
-            <span className="min-w-[2.5ch] text-center text-sm font-black tabular-nums text-blue-600 dark:text-blue-400">{v}</span>
+            <span className="min-w-[2.5ch] text-center text-sm font-black tabular-nums text-blue-600 dark:text-blue-400">{readOnly ? value : v}</span>
         </div>
     );
 }
@@ -838,12 +857,10 @@ function HelpHint({ text }) {
 //   props:
 //     label   - 中文显示
 //     hint    - 英文/小字提示
-//     value   - 非房主时显示的只读值
-//     canEdit - 是否可编辑 (一般为 isMeHost && room.status === 'lobby')
-//     editor  - 可编辑状态下渲染的元素 (一般是 <select> / <input> / <Toggle>)
+//     editor  - 所有人共用的控件，修改权限由 changeSetting 与滑杆保护
 //     help    - (可选) 帮助说明文字，存在时在 label 旁渲染 "?" 图标
 // ═══════════════════════════════════════════════════════════════════════════
-function SettingRow({ label, hint, value, canEdit, editor, help }) {
+function SettingRow({ label, hint, editor, help }) {
     return (
         <div className="flex items-center justify-between gap-3 px-4 py-3">
             <div className="min-w-0">
@@ -854,9 +871,7 @@ function SettingRow({ label, hint, value, canEdit, editor, help }) {
                 <div className="text-[11px] font-medium text-neutral-400 dark:text-neutral-500 uppercase tracking-wider">{hint}</div>
             </div>
             <div className="shrink-0">
-                {canEdit ? editor : (
-                    <span className="text-sm font-bold text-neutral-700 dark:text-neutral-300">{value}</span>
-                )}
+                {editor}
             </div>
         </div>
     );

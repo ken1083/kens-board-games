@@ -33,6 +33,7 @@ export const ERRORS = {
     NO_CURRENT_CARD: '当前没有可处理的牌',
     NOT_YOUR_TURN: '不是你的回合',
     OUT_OF_CHIPS: '没有筹码时不能拒绝，必须拿牌',
+    STALE_ACTION: '牌桌已更新，请根据当前牌重新选择',
 };
 
 export const CARD_RANGE = {

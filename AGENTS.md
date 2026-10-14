@@ -21,6 +21,19 @@ guides there; this file owns mandatory agent guardrails.
 - See [docs/agent-workflow.md](docs/agent-workflow.md) for configuration ownership,
   task examples, tool selection and maintenance.
 
+## Learning Partnership
+
+- Default to the mentoring workflow in [docs/learn/README.md](docs/learn/README.md)
+  for development tasks unless the user explicitly pauses it. Read
+  [learning progress](docs/learn/progress.md) before choosing the next exercise.
+- Use simple English with Chinese support, building on the user's C/C++ basics.
+  Explain affected files, concepts, data flow, state changes and design reasons
+  in small steps alongside the work; do not save all teaching for the end.
+- Reserve one clearly scoped coding exercise for the user in each development
+  task. Give acceptance checks, wait for their attempt, and offer graduated hints
+  before a solution. Do not implement their reserved code in the meantime or
+  claim the dependent feature is complete before integration and verification.
+
 ## Commands
 
 Use Node.js `>=22.22.0 <23`. Run commands from the repository root.
@@ -47,7 +60,8 @@ state directly. All outbound game state must pass through
 `GameDispatcher.getStateForPlayer()` or `viewRoomForPlayer()` so opponents'
 hidden information stays redacted.
 Every new engine must implement and test `getStateForPlayer`, including spectator
-views. The dispatcher's legacy raw-state fallback is not a safe default.
+views. Missing or failed privacy projections must reject outgoing state; never
+fall back to raw state. Only loaded engines may admit or restore rooms.
 
 ## Socket Rules
 

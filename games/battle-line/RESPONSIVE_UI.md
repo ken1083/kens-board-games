@@ -86,8 +86,12 @@ fixed-nav/internal-field-scroll measurements as current document-scroll dimensio
   Compact landscape flank minima144px and gap4px. Phone<700 uses96px / flexible
   guidance / clamp(96px,24vw,144px) below the hand;700–767 uses104px / hand /128px.
 - Tablet portrait uses max(144px, two deck widths +8px) / hand /144px, gap8px.
-- Hand tray hugs content within available width; actual seven-card rows center on
-  wider phones. Do not force a full-width background simply because space exists.
+- Phone portrait hand trays fill their available hand column regardless of card
+  count; at 700–767px this is the middle column between decks and actions.
+  The inner row retains centering and horizontal scrolling. Other layouts keep
+  their existing sizing. Empty trays retain one card-height row; no placeholder
+  cards or focus stops are added. The hand-tray browser checker covers every
+  structural layout group and 450–750×750, including square portrait matching.
 - Selected cards retain -16px lift and1.1 scale. Transparent24px headroom protects
   the lift without enlarging the resting tray. Rounded edges clip scrolling cards.
 - Bottom tray has16px horizontal gutters and4px inner scroll padding. Sidebar has
@@ -122,7 +126,7 @@ fixed-nav/internal-field-scroll measurements as current document-scroll dimensio
 | frontend/mainActionEnter.js | Existing Enter shortcut guard, not a general binding framework |
 | frontend/devScenarios.js | Repeatable layout and real-engine replay fixtures |
 
-Use `/dev/battle_line/<id>?mode=view` on the existing development server:
+Use `/dev/battle-line/<id>?mode=view` on the existing development server:
 
 | Scenario | Coverage |
 | --- | --- |
@@ -137,6 +141,30 @@ Keep dev scenarios; they are verification tools, not disposable mockup screens.
 Synthetic fixtures are not evidence of a legally played complete match.
 
 ## Acceptance and remaining limits
+
+Spectators retain the public battlefield orientation and winner banner. The
+action-slot location uses the existing wood background, border and shadow;
+read-only deck backs and public counts sit on the left, with `You are spectating`
+on the right in bottom docks. It has no hand or game controls. In landscape at
+H<=600px, the existing left/right side dock stacks the decks above the text,
+with both centered as one group. Deck sizes and text scale with the dock width.
+Spectator content has its own class so the
+participant's three-region dock grid does not reposition spectator content.
+Check `dense-battlefield`, `scout-nine-cards`, `scout-eight-cards` and
+`endgame-winner` with `mode=view&seat=spectator`.
+
+2026-10-06 side-dock correction: `dense-battlefield` at 568×320, 844×390
+(left and right) and 900×600 stacks decks above text. At 900×601, 320×568
+and 1440×900, the bottom dock retains decks left/text right. No page/dock
+horizontal overflow or spectator game controls; Battle Line's 87 tests,
+the full 1,593-test suite and zero-warning frontend lint passed.
+
+2026-10-06: these four spectator scenarios were checked at 320×568, 568×320
+and 1440×900; no hand or game buttons, centered status, deck counts and winner
+banner retained, no whole-page horizontal overflow. Seat 0 Scout still shows
+nine cards and enables return confirmation after selection. All 1582 tests,
+zero-warning lint and production build passed. Static previews do not verify
+live multiplayer round trips.
 
 The user accepted current layout direction, overflow arrows and Fog/Mud indicators;
 iPhone14Pro Safari portrait and clipboard were user-checked. Ultra-short landscape

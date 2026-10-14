@@ -21,6 +21,9 @@ export function handleBuildRoad(gameState, current, payload) {
     }
     if (current.piecesLeft.ROAD <= 0) return { error: ERRORS.OUT_OF_PIECES };
     const isFree = gameState.phase === PHASES.ROAD_BUILDING;
+    // A delayed free-placement click must never become a paid main-phase road.
+    // The intent only restricts the action; the server phase grants free roads.
+    if (payload.free === true && !isFree) return { error: ERRORS.WRONG_PHASE };
     if (!isFree && !canAfford(current, BUILD_COSTS.ROAD)) {
         return { error: ERRORS.INSUFFICIENT_RESOURCES };
     }

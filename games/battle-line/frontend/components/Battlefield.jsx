@@ -3,9 +3,8 @@ import { Card, CardSlot } from './Card';
 import { Flag } from './Flag';
 import { FLAG_STATUS, GAME_CONFIG } from '@games/battle-line/shared/constants';
 import { Swords, Trash } from 'lucide-react';
-import cardBack from '../assets/CardBack.svg';
 
-function FlagMiniMap({ flags, player1Id, playerId, opponentId, onJump, showOverview, discardCount }) {
+function FlagMiniMap({ flags, player1Id, playerId, opponentId, onJump, showOverview, discardCount, playerName = '我方', opponentName = '对方' }) {
     return (
         <div id="bl-flag-overview" hidden={!showOverview} className="bl-flag-minimap md:hidden w-full px-2 mb-2 z-30">
             <div className="flex items-stretch justify-between gap-1 px-2 py-2 rounded-xl bg-black/15 border border-[#7b5c3d]/40 shadow-inner">
@@ -17,7 +16,7 @@ function FlagMiniMap({ flags, player1Id, playerId, opponentId, onJump, showOverv
                         ? (flag.claimedBy === player1Id ? '#b13a3a' : '#3a5ab1')
                         : '#6b645c';
                     const environment = flag.environment === 'FOG' ? '迷雾 Fog' : flag.environment === 'MUD' ? '泥泞 Mud' : '';
-                    const label = `旗帜 ${idx + 1}，对方 ${oppCount} 张，我方 ${myCount} 张，${isUnclaimed ? '未占领' : flag.claimedBy === playerId ? '我方已占领' : '对方已占领'}${environment ? `，${environment}` : ''}`;
+                    const label = `旗帜 ${idx + 1}，${opponentName} ${oppCount} 张，${playerName} ${myCount} 张，${isUnclaimed ? '未占领' : `${flag.claimedBy === playerId ? playerName : opponentName}已占领`}${environment ? `，${environment}` : ''}`;
                     return (
                         <button
                             key={idx}
@@ -159,6 +158,7 @@ export function Battlefield({
     gameState,
     isTacticsMode,
     playerId,
+    viewerId = playerId,
     opponentId,
     onSelectForPlacement,
     onSelectForClaim,
@@ -175,7 +175,10 @@ export function Battlefield({
 }) {
     const me = gameState.players[playerId];
     const opponent = gameState.players[opponentId];
-    const isMyTurn = gameState.turn === playerId;
+    const isMyTurn = gameState.turn === viewerId && viewerId === playerId;
+    const canAct = isMyTurn && gameState.phase === 'PLAYING';
+    const choosingDestination = guileAction?.step === 'SELECT_DESTINATION';
+    const canChooseFlag = canAct && (gameState.subPhase === 'PLAYING' || gameState.subPhase === 'CLAIMING' || choosingDestination);
     const discardPile = gameState.discardPile || [];
     const player1Id = Object.keys(gameState.players)[0];
     const lanesRef = useRef(null);
@@ -216,6 +219,8 @@ export function Battlefield({
                 flags={gameState.flags}
                 player1Id={player1Id}
                 playerId={playerId}
+                playerName={viewerId === playerId ? '我方' : me.name}
+                opponentName={viewerId === playerId ? '对方' : opponent.name}
                 opponentId={opponentId}
                 onJump={handleJumpToLane}
             />
@@ -223,6 +228,7 @@ export function Battlefield({
             {/* 9 Individual Battlefields (Lanes) + Discard Pile */}
             <div
                 ref={lanesRef}
+                data-bl-scroll
                 className="w-full flex md:grid md:grid-cols-10 gap-1 px-2 relative z-10 overflow-x-auto md:overflow-visible snap-x snap-mandatory md:snap-none scroll-smooth scrollbar-thin"
             >
                 {gameState.flags.map((flag, idx) => {
@@ -257,7 +263,7 @@ export function Battlefield({
                                         </div>
                                     ) : (
                                         opponentCards.slice().map((card, slotIdx) => {
-                                            const isSelectableTarget = isMyTurn &&
+                                            const isSelectableTarget = canAct &&
                                                 ((guileAction?.type === 'DESERTER' &&
                                                     guileAction?.step === 'SELECT_TARGET') ||
                                                     (guileAction?.type === 'TRAITOR' &&
@@ -269,10 +275,18 @@ export function Battlefield({
                                                 deserterPendingTarget?.cardIndex === slotIdx) ||
                                                 (traitorPendingSource?.flagIndex === idx &&
                                                     traitorPendingSource?.cardIndex === slotIdx);
+                                            const Target = isSelectableTarget ? 'button' : 'div';
 
                                             return (
-                                                <div
+                                                <Target
                                                     key={slotIdx}
+                                                    type={isSelectableTarget ? 'button' : undefined}
+                                                    data-bl-group={isSelectableTarget ? 'targets' : undefined}
+                                                    data-bl-lane={idx}
+                                                    data-bl-row={slotIdx}
+                                                    tabIndex={isSelectableTarget ? -1 : undefined}
+                                                    aria-label={isSelectableTarget ? `对方战场 ${idx + 1}：${card.name || `${card.suit} ${card.value}`}` : undefined}
+                                                    aria-pressed={isSelectableTarget ? Boolean(isSelectedTarget) : undefined}
                                                     onClick={(e) => {
                                                         if (isSelectableTarget) {
                                                             e.stopPropagation();
@@ -280,7 +294,7 @@ export function Battlefield({
                                                         }
                                                     }}
                                                     className={`
-                                                         relative z-10
+                                                         ${isSelectableTarget ? 'bl-key-control' : ''} relative z-10
                                                          bl-stack-slot bl-stack-opp hover:z-[25]
                                                          ${isSelectableTarget ? 'is-active cursor-pointer filter drop-shadow-[0_0_8px_rgba(251,191,36,0.6)]' : ''}
                                                          ${isSelectedTarget ? '!z-30' : ''}
@@ -288,11 +302,10 @@ export function Battlefield({
                                                 >
                                                     <Card
                                                         card={card}
-                                                        isSmall
                                                         isSelected={isSelectedTarget}
                                                         className={isSelectableTarget ? 'animate-pulse brightness-110' : ''}
                                                     />
-                                                </div>
+                                                </Target>
                                             );
                                         })
                                     )}
@@ -340,9 +353,13 @@ export function Battlefield({
                                     index={idx}
                                     status={flag.status}
                                     claimedBy={flag.claimedBy}
-                                    playerId={playerId}
                                     player1Id={Object.keys(gameState.players)[0]}
-                                    onClick={() => onSelectForClaim(idx)}
+                                    data-bl-group="flags"
+                                    tabIndex={idx === 0 ? 0 : -1}
+                                    disabled={!canChooseFlag || flag.status !== FLAG_STATUS.UNCLAIMED ||
+                                        (choosingDestination && (myCards.length >= (flag.environment === 'MUD' ? GAME_CONFIG.CARDS_PER_FLAG_MUD : GAME_CONFIG.CARDS_PER_FLAG) ||
+                                            (guileAction.type === 'REDEPLOY' && guileAction.source.flagIndex === idx)))}
+                                    onClick={() => gameState.subPhase === 'CLAIMING' ? onSelectForClaim(idx) : onSelectForPlacement(idx)}
                                     isSelected={selectedClaimIdx === idx || selectedPlacementIdx === idx}
                                 />
                             </div>
@@ -370,7 +387,7 @@ export function Battlefield({
                                         </div>
                                     ) : (
                                         myCards.map((card, slotIdx) => {
-                                            const isSelectableSource = isMyTurn &&
+                                            const isSelectableSource = canAct &&
                                                 guileAction?.type === 'REDEPLOY' &&
                                                 guileAction?.step === 'SELECT_SOURCE' &&
                                                 flag.status === FLAG_STATUS.UNCLAIMED;
@@ -387,10 +404,18 @@ export function Battlefield({
                                                 guileAction.source.cardIndex === slotIdx) ||
                                                 (redeployPendingSource?.flagIndex === idx &&
                                                     redeployPendingSource?.cardIndex === slotIdx);
+                                            const Source = isSelectableSource ? 'button' : 'div';
 
                                             return (
-                                                <div
+                                                <Source
                                                     key={slotIdx}
+                                                    type={isSelectableSource ? 'button' : undefined}
+                                                    data-bl-group={isSelectableSource ? 'targets' : undefined}
+                                                    data-bl-lane={idx}
+                                                    data-bl-row={slotIdx}
+                                                    tabIndex={isSelectableSource ? -1 : undefined}
+                                                    aria-label={isSelectableSource ? `己方战场 ${idx + 1}：${card.name || `${card.suit} ${card.value}`}` : undefined}
+                                                    aria-pressed={isSelectableSource ? Boolean(isSelectedSource) : undefined}
                                                     onClick={(e) => {
                                                         if (isSelectableSource) {
                                                             e.stopPropagation();
@@ -398,7 +423,7 @@ export function Battlefield({
                                                         }
                                                     }}
                                                     className={`
-                                                        relative z-10
+                                                        ${isSelectableSource ? 'bl-key-control' : ''} relative z-10
                                                         bl-stack-slot bl-stack-my hover:z-[25]
                                                         ${isSelectableSource ? 'is-active cursor-pointer filter drop-shadow-[0_0_8px_rgba(251,191,36,0.6)]' : ''}
                                                         ${isSelectedSource && guileAction?.step === 'SELECT_SOURCE' ? '!z-30' : ''}
@@ -406,11 +431,10 @@ export function Battlefield({
                                                 >
                                                     <Card
                                                         card={card}
-                                                        isSmall
                                                         isSelected={isSelectedSource}
                                                         className={isSelectableSource ? 'animate-pulse brightness-110' : ''}
                                                     />
-                                                </div>
+                                                </Source>
                                             );
                                         })
                                     )}
@@ -436,7 +460,10 @@ export function Battlefield({
                     `}
                     onClick={() => onSelectForDiscard()}
                 >
-                    <div className="relative group z-20 flex flex-col items-center gap-1">
+                    <button type="button" className="bl-key-control relative group z-20 flex flex-col items-center gap-1"
+                        data-bl-group="discard" tabIndex={0} aria-label="选择弃牌堆" aria-pressed={Boolean(isDiscardSelected)}
+                        disabled={!canAct || !(gameState.subPhase === 'PLAYING' || (guileAction?.type === 'REDEPLOY' && choosingDestination))}
+                        onClick={event => { event.stopPropagation(); onSelectForDiscard(); }}>
                         <div className={`
                             w-10 h-10 rounded-full border-2 flex items-center justify-center transition-all duration-300
                             ${isDiscardSelected ? 'border-stone-600 scale-110 shadow-[0_0_15px_rgba(148,163,184,0.3)]' : 'border-[#7b5c3d]'}
@@ -445,7 +472,7 @@ export function Battlefield({
                             <Trash size={20} className={isDiscardSelected ? 'text-stone-600' : 'text-[#7b5c3d]'} />
                         </div>
                         <span className="text-[13px] font-bold uppercase tracking-widest title-font text-[#7b5c3d] my-1 opacity-80">弃牌堆</span>
-                    </div>
+                    </button>
 
                     <div className="bl-discard-scroll flex flex-col items-center bl-zone justify-start overflow-visible" tabIndex={0} role="region" aria-label="弃牌堆卡牌">
                         {discardPile.map((card, slotIdx) => (
@@ -453,7 +480,7 @@ export function Battlefield({
                                 key={slotIdx}
                                 className="relative bl-stack-slot bl-stack-my hover:z-[25]"
                             >
-                                <Card card={card} isSmall />
+                                <Card card={card} />
                             </div>
                         ))}
                     </div>
@@ -464,7 +491,7 @@ export function Battlefield({
             <div className="z-20 w-full px-4 mt-2">
                 <PlayerBadge
                     player={me}
-                    isCurrentTurn={isMyTurn}
+                    isCurrentTurn={gameState.turn === playerId}
                     isTacticsMode={isTacticsMode}
                 />
             </div>

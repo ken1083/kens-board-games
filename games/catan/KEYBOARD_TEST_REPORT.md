@@ -1,5 +1,13 @@
 # Catan panel keyboard verification
 
+## 2026-10-03 action shortcut update
+
+- Added `1` Road / `2` Settlement / `3` City, `D` Buy Dev Card and `T` Trade. Number keys toggle local placement; actual builds still require a map click. Button and shortcut legality share phase, resource, stock and deck checks; an incoming offer also permits `T` outside your turn.
+- The existing `keyboard.browser-check.mjs` matrix passed **404 conditions**, extending dialog, input, modifier, repeat, IME, menu and Gold guards to the new keys. The expanded help remains scrollable in its existing dialog.
+- `action-shortcuts.browser-check.mjs` passed at **1440×900 and 320×568** in Edge. It reuses a `mid-game` live room, seeds the existing `asset-gallery` board with six of each resource and two Knights, and verifies real server purchase/build costs, number-key select/cancel, `D` / `Shift+D` / held D / empty-deck blocking, `T` / `Shift+T`, and typing/modal guards. This is browser viewport emulation, not physical-device acceptance.
+- Unit regression: 29 shortcut cases passed, including incoming-offer reopening, unavailable resources/pieces/deck, special phases and input guards. Historical checks below retain their original scope and results.
+- Final full suite: **1420 tests passed**; workspace lint and direct lint of the changed Catan components/tests passed with zero warnings; production build passed.
+
 Verified: 2026-10-02 · Node 22.22.0 · headless Microsoft Edge · local dev frontend 5175 / server 3002.
 
 ## Results and limits

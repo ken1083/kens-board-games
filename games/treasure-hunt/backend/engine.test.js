@@ -14,6 +14,31 @@ const mockPlayers3P = () => [
     { playerId: 'C', name: 'Charlie' },
 ];
 
+it('cancels only the sender setup preview and preserves confirmed configuration', () => {
+    const state = engine.initializeGame(mockPlayers2P());
+    engine.processAction(state, 'A', { payload: { r: 1, c: 1 } });
+    engine.processAction(state, 'A', { type: 'CONFIRM_SETUP_SELECTION', payload: {} });
+    engine.processAction(state, 'A', { payload: { r: 1, c: 5 } });
+    engine.processAction(state, 'B', { payload: { r: 9, c: 9 } });
+    const result = engine.processAction(state, 'A', { type: 'CANCEL_SETUP_SELECTION', payload: {} });
+    expect(result).toEqual({ success: true });
+    expect(state.setupTempSelection.A).toBeNull();
+    expect(state.setupTempSelection.B).toEqual({ r: 9, c: 9 });
+    expect(state.playerConfigCount.A).toBe(1);
+    expect(state.players[1].targetPos).toEqual({ r: 1, c: 1 });
+    expect(engine.processAction(state, 'A', { type: 'CONFIRM_SETUP_SELECTION', payload: {} })).toHaveProperty('error');
+});
+
+it('rejects spectator setup cancellation without changing player previews', () => {
+    const state = engine.initializeGame(mockPlayers2P());
+    engine.processAction(state, 'A', { payload: { r: 1, c: 1 } });
+    const before = JSON.stringify(state);
+    expect(engine.processAction(state, 'spectator', {
+        type: 'CANCEL_SETUP_SELECTION', payload: {},
+    })).toHaveProperty('error');
+    expect(JSON.stringify(state)).toBe(before);
+});
+
 it('returns a safe rejection without logging submitted player identifiers', () => {
     const state = engine.initializeGame(mockPlayers2P());
     const error = vi.spyOn(console, 'error').mockImplementation(() => {});
@@ -34,6 +59,39 @@ it('accepts the legacy untyped setup-selection object', () => {
         payload: { r: 1, c: 1 },
     })).toEqual({ success: true });
     expect(state.setupTempSelection.A).toEqual({ r: 1, c: 1 });
+});
+
+it('publishes starts only after all setup is complete, preserving the configurer feedback and hiding previews', () => {
+    const state = engine.initializeGame(mockPlayers2P());
+    const configure = (id, target, start) => {
+        for (const action of [
+            { type: 'SETUP_TARGET', payload: target },
+            { type: 'CONFIRM_SETUP_SELECTION' },
+            { type: 'SETUP_START', payload: start },
+            { type: 'CONFIRM_SETUP_SELECTION' },
+        ]) expect(engine.processAction(state, id, action).success).toBe(true);
+    };
+    configure('A', { r: 9, c: 9 }, { r: 9, c: 5 });
+    expect(state.phase).toBe('SETUP_POSITIONS');
+    const snapshot = structuredClone(state);
+    expect(engine.getStateForPlayer(state, 'A').players[1]).toMatchObject({
+        startName: 'G', startPos: { r: 9, c: 5 }, currentPos: { r: 9, c: 5 },
+    });
+    for (const viewer of ['B', 'spectator', null]) {
+        const view = engine.getStateForPlayer(state, viewer);
+        expect(view.players[1]).toMatchObject({ startName: '?', startPos: null, currentPos: null });
+        expect(view.setupTempSelection).toEqual({});
+    }
+    expect(state).toEqual(snapshot);
+    configure('B', { r: 1, c: 1 }, { r: 1, c: 5 });
+    expect(state.phase).toBe('PLACE_X');
+    for (const viewer of ['A', 'B', 'spectator', null]) {
+        expect(engine.getStateForPlayer(state, viewer).players[1]).toMatchObject({
+            startName: 'G', startPos: { r: 9, c: 5 }, currentPos: { r: 9, c: 5 },
+        });
+    }
+    const spectator = engine.getStateForPlayer(state, 'spectator');
+    expect(spectator.players.every(player => player.targetPos === null && player.targetName === '?')).toBe(true);
 });
 
 // ─────────────────────────────────────────────────────────────────────────

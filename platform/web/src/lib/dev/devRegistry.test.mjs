@@ -26,6 +26,10 @@ describe('validateScenario', () => {
 });
 
 describe('assignIds', () => {
+  it('keeps a spectator identity outside every game seat', () => {
+    expect(assignIds(3, { mode: 'view', seat: 'spectator', myId: 'ME' }))
+      .toEqual(['dev-seat-0', 'dev-seat-1', 'dev-seat-2']);
+  });
   it('view/animate: viewer seat gets myId, others get dev-seat-N', () => {
     expect(assignIds(3, { mode: 'view', seat: 1, myId: 'ME' })).toEqual(['dev-seat-0', 'ME', 'dev-seat-2']);
   });
@@ -60,6 +64,10 @@ describe('normalizeScenarioOptions', () => {
     expect(normalizeScenarioOptions(scenario, {
       mode: 'animate', seat: '2', seed: '42', speed: '0',
     })).toEqual({ mode: 'animate', seat: 2, seed: 42, speed: 0 });
+  });
+
+  it.each(['view', 'animate'])('supports an explicit spectator perspective in %s', mode => {
+    expect(normalizeScenarioOptions(scenario, { mode, seat: 'spectator' }).seat).toBe('spectator');
   });
 
   it('keeps the live host on seat zero', () => {
@@ -114,11 +122,11 @@ describe('filterScenarios', () => {
 });
 
 describe('findCanonicalGame', () => {
-  const games = [{ id: 'for-sale' }, { id: 'battle_line' }];
+  const games = [{ id: 'for-sale' }, { id: 'battle-line' }];
 
   it('accepts equivalent hyphen and underscore game ids', () => {
     expect(findCanonicalGame(games, 'for_sale')).toEqual({ id: 'for-sale' });
-    expect(findCanonicalGame(games, 'battle-line')).toEqual({ id: 'battle_line' });
+    expect(findCanonicalGame(games, 'battle-line')).toEqual({ id: 'battle-line' });
     expect(findCanonicalGame(games, 'missing')).toBeNull();
   });
 });

@@ -5,6 +5,7 @@ import { socket } from '@services/socket';
 import { CLIENT_EVENTS, SERVER_EVENTS } from '@shared/events';
 import { useIdentity } from '../../../platform/web/src/hooks/useIdentity';
 import { useGameState } from '../../../platform/web/src/hooks/useGameState';
+import { getGameViewer } from '../../../shared/game-viewer.js';
 import { GameTopNav } from '../../../platform/web/src/components/game/GameTopNav';
 import { GameHub } from '../../../platform/web/src/components/game/GameHub';
 import { GameErrorBanner } from '../../../platform/web/src/components/game/GameErrorBanner';
@@ -19,9 +20,12 @@ import {
     shouldPresentResolution,
 } from './resolution-motion.js';
 import { ResolutionFlyLayer } from './ResolutionFlyLayer.jsx';
-import lowPropertyArt from './assets/property-low.png';
-import midPropertyArt from './assets/property-mid.png';
-import highPropertyArt from './assets/property-high.png';
+import { ForSaleDialog } from './ForSaleDialog.jsx';
+import { KeyBindingsContent } from './KeyBindingsContent.jsx';
+import { handleForSaleKeyDown } from './keyboard-controls.js';
+import lowPropertyArt from './assets/property-low-512.webp';
+import midPropertyArt from './assets/property-mid-512.webp';
+import highPropertyArt from './assets/property-high-512.webp';
 import propertyBackArt from './assets/property-back.webp';
 import checkFaceArt from './assets/check-face.webp';
 import rulebookUrl from '../For-Sale_Rulebook_EN_IELLO_2020.pdf?url';
@@ -106,9 +110,9 @@ function playerStatus(player, gameState, submitted) {
     if (gameState.phase === PHASES.BUYING) {
         if (gameState.passedSeatIndexes?.includes(player.seatIndex)) return 'Passed';
         if (gameState.currentPlayerIndex === player.seatIndex) {
-            return player.bid > 0 ? `Bidding · Bid ${player.bid}` : 'Bidding';
+            return player.bid > 0 ? `Bidding · Bid ${formatMoney(player.bid)}` : 'Bidding';
         }
-        if (player.bid > 0) return `Bid ${player.bid}`;
+        if (player.bid > 0) return `Bid ${formatMoney(player.bid)}`;
         return 'Waiting';
     }
     if (gameState.phase === PHASES.SELLING) {
@@ -137,7 +141,6 @@ function PlayerStrip({ players, meId, gameState }) {
                         <div className="fs-player-ring-wrap">
                             <span className="fs-player-ring" id={`fs-player-${player.id}`} aria-hidden="true">{initial}</span>
                             {isSelf && <span className="fs-player-you">YOU</span>}
-                            {submitted && <span className="fs-player-submitted" aria-hidden="true">✓</span>}
                         </div>
                         <strong className="fs-player-name">{player.name}</strong>
                         <p className="fs-player-counts">
@@ -165,7 +168,7 @@ export function OfferArea({
     const remaining = isBuying ? gameState.propertyDeckRemaining : gameState.checkDeckRemaining;
     const highestBid = gameState.highestBid ?? 0;
     const highestBidder = gameState.players.find(player => player.bid === highestBid);
-    const bidAmountLabel = `${highestBid} ${highestBid === 1 ? 'bill' : 'bills'}`;
+    const bidAmountLabel = formatMoney(highestBid);
     const bidStatusLabel = highestBid === 0
         ? 'No bids yet'
         : `Highest bid ${bidAmountLabel} by ${highestBidder?.name ?? 'Unknown'}`;
@@ -254,15 +257,17 @@ export function BidStepper({ value, min, max, disabled, onChange }) {
         <div className="fs-stepper" aria-label="Bid amount">
             <button
                 type="button"
+                data-fs-action="decrease"
                 aria-label="Decrease bid"
                 disabled={disabled || value <= min}
                 onClick={() => onChange(value - 1)}
             >
                 -
             </button>
-            <output aria-live="polite">{value}</output>
+            <output aria-live="polite">{formatMoney(value)}</output>
             <button
                 type="button"
+                data-fs-action="increase"
                 aria-label="Increase bid"
                 disabled={disabled || value >= max}
                 onClick={() => onChange(value + 1)}
@@ -281,7 +286,7 @@ function BuyingControls({ bidAmount, limits, disabled, pending, waitingFor, onCh
             <p className="fs-play-status" aria-live="polite">
                 {pending ? 'Waiting for server...' : waitingFor ? `Waiting for ${waitingFor}...` : limits.max < limits.min
                     ? 'You cannot raise this bid. Pass to take the lowest property.'
-                    : `Valid bid: ${limits.min} to ${limits.max}`}
+                    : `Valid bid: ${formatMoney(limits.min)} to ${formatMoney(limits.max)}`}
             </p>
             <div className="fs-action-content">
                 <BidStepper
@@ -292,10 +297,10 @@ function BuyingControls({ bidAmount, limits, disabled, pending, waitingFor, onCh
                     onChange={onChange}
                 />
                 <div className="fs-action-buttons">
-                    <button type="button" className="fs-action fs-action-primary" disabled={!canBid} onClick={onBid}>
+                    <button type="button" data-fs-action="bid" className="fs-action fs-action-primary" disabled={!canBid} onClick={onBid}>
                         Bid
                     </button>
-                    <button type="button" className="fs-action fs-action-secondary" disabled={disabled} onClick={onPass}>
+                    <button type="button" data-fs-action="pass" className="fs-action fs-action-secondary" disabled={disabled} onClick={onPass}>
                         Pass
                     </button>
                 </div>
@@ -316,6 +321,7 @@ function SellingControls({ selectedProperty, disabled, pending, submitted, onPla
             <div className="fs-action-content fs-selling-action">
                 <button
                     type="button"
+                    data-fs-action="play"
                     className="fs-action fs-action-primary"
                     disabled={disabled || submitted !== null || selectedProperty === null}
                     onClick={onPlay}
@@ -330,23 +336,18 @@ function SellingControls({ selectedProperty, disabled, pending, submitted, onPla
 function RankingModal({ finalScores, winnerIds, onClose }) {
     const winners = new Set(winnerIds ?? []);
     return (
-        <div className="fs-modal-backdrop">
-            <section
-                className="fs-ranking"
-                role="dialog"
-                aria-modal="true"
-                aria-labelledby="fs-ranking-title"
-            >
+        <ForSaleDialog titleId="fs-ranking-title" onClose={onClose} returnFocusSelector=".fs-rankings-button">
+            <section className="fs-ranking">
                 <header>
                     <div>
                         <span>Game over</span>
-                        <h2 id="fs-ranking-title" className='fs-ranking-title'>Final Rankings</h2>
+                        <h2 id="fs-ranking-title" className='fs-ranking-title' data-dialog-title tabIndex={-1}>Final Rankings</h2>
                     </div>
                     <button type="button" autoFocus onClick={onClose} aria-label="Close rankings">
                         <X size={20} aria-hidden="true" />
                     </button>
                 </header>
-                <div className="fs-ranking-scroll">
+                <div className="fs-ranking-scroll" tabIndex={0} role="region" aria-label="Final rankings table">
                     <table>
                         <thead>
                             <tr>
@@ -374,7 +375,7 @@ function RankingModal({ finalScores, winnerIds, onClose }) {
                     </table>
                 </div>
             </section>
-        </div>
+        </ForSaleDialog>
     );
 }
 
@@ -386,7 +387,8 @@ export default function ForSaleBoard({
     onBackToRoom,
     previewMode = false,
 }) {
-    const { roomId } = useParams();
+    const { roomId: routeRoomId } = useParams();
+    const roomId = routeRoomId ?? initialRoomData?.id;
     const meId = useIdentity();
     const isHost = initialRoomData?.hostId === meId;
     const [isHubCollapsed, setIsHubCollapsed] = useState(false);
@@ -394,6 +396,7 @@ export default function ForSaleBoard({
     const [pending, setPending] = useState(false);
     const pendingRef = useRef(false);
     const [selectedProperty, setSelectedProperty] = useState(null);
+    const boardRef = useRef(null);
     const reopenRankingsRef = useRef(null);
     const [flyer, setFlyer] = useState(null);
     const [salePlayback, setSalePlayback] = useState(null);
@@ -421,7 +424,7 @@ export default function ForSaleBoard({
     const [presentationActive, setPresentationActive] = useState(false);
     const displayGameState = presentedGameState ?? gameState;
 
-    const me = displayGameState?.players?.find(player => player.id === meId) ?? null;
+    const { role: viewerRole, player: me } = getGameViewer(displayGameState, meId);
     const bidLimits = getBidLimits(displayGameState, me);
     const [bidAmount, setBidAmount] = useState(bidLimits.min);
     const isGameOver = displayGameState?.phase === PHASES.GAME_OVER;
@@ -618,18 +621,19 @@ export default function ForSaleBoard({
     }, [releaseResolutionPresentation]);
 
     useEffect(() => {
-        if (!rankingsOpen) return undefined;
-        const closeOnEscape = event => {
-            if (event.key === 'Escape') {
-                setRankingsOpen(false);
-                requestAnimationFrame(() => reopenRankingsRef.current?.focus());
-            }
+        const handleKeyDown = event => {
+            handleForSaleKeyDown(event, {
+                root: boardRef.current,
+                phase: displayGameState?.phase,
+                locked: viewerRole !== 'participant' || pendingRef.current || presentationActiveRef.current,
+                clearSelection: () => setSelectedProperty(null),
+            });
         };
-        window.addEventListener('keydown', closeOnEscape);
-        return () => window.removeEventListener('keydown', closeOnEscape);
-    }, [rankingsOpen]);
+        document.addEventListener('keydown', handleKeyDown);
+        return () => document.removeEventListener('keydown', handleKeyDown);
+    }, [displayGameState?.phase, viewerRole]);
 
-    if (!displayGameState || !me) {
+    if (!displayGameState || viewerRole === 'pending') {
         return (
             <div className="fs-loading" aria-live="polite">
                 <div className="fs-loading-card" />
@@ -640,34 +644,36 @@ export default function ForSaleBoard({
 
     const currentPlayer = displayGameState.players[displayGameState.currentPlayerIndex];
     const isMyTurn = displayGameState.phase === PHASES.BUYING && currentPlayer?.id === meId;
-    const submittedProperty = me.playedProperty ?? null;
-    const checkTotal = (me.checks ?? []).reduce((sum, value) => sum + value, 0);
+    const submittedProperty = me?.playedProperty ?? null;
+    const checkTotal = (me?.checks ?? []).reduce((sum, value) => sum + value, 0);
     const offerHeading = displayGameState.phase === PHASES.BUYING
         ? isMyTurn ? 'Your turn to bid' : `${currentPlayer?.name ?? 'Player'} is bidding`
-        : 'Choose a property in secret';
+        : me ? 'Choose a property in secret' : 'Players are choosing properties in secret';
 
     const sendAction = (type, payload = {}) => {
-        if (pendingRef.current || presentationActiveRef.current) return;
+        if (viewerRole !== 'participant' || pendingRef.current || presentationActiveRef.current) return;
         if (!previewMode) setActionPending(true);
         socket.emit(CLIENT_EVENTS.GAME_ACTION, { type, payload });
     };
 
     const closeRankings = () => {
         setRankingsOpen(false);
-        requestAnimationFrame(() => reopenRankingsRef.current?.focus());
     };
 
     return (
-        <div className="fs-shell" data-chrome="light">
+        <div ref={boardRef} className="fs-shell" data-chrome="light">
             <GameErrorBanner errorMsg={errorMsg} />
             <div className="fs-main">
                 <GameTopNav
+                    boardFirst
                     gameDef={gameDef}
                     roomId={roomId}
                     isHost={isHost}
                     onEndGame={() => socket.emit(CLIENT_EVENTS.END_GAME)}
                     onRestartGame={() => socket.emit(CLIENT_EVENTS.RESTART_GAME)}
                     onBackToLobby={onBackToLobby}
+                    onOpenHub={() => setMobileModalOpen(open => !open)}
+                    keyBindings={<KeyBindingsContent />}
                 />
 
                 <main className="fs-table">
@@ -696,11 +702,12 @@ export default function ForSaleBoard({
                             />
                         )}
 
-                        <section className="fs-dock" aria-label="Your properties and actions">
+                        <section className="fs-dock" aria-label={me ? 'Your properties and actions' : 'Spectating'}>
+                            {me ? <>
                             <div className="fs-hand-heading">
                                 <span className="fs-hand-label">Your hand</span>
                                 <div className="fs-hand-meta">
-                                    <strong className="fs-hand-value fs-hand-bills">{me.bills}</strong>
+                                    <strong className="fs-hand-value fs-hand-bills">{formatMoney(me.bills)}</strong>
                                     <span className="fs-hand-bills">{me.bills === 1 ? 'bill' : 'bills'}</span>
                                     <span className="fs-hand-separator" aria-hidden="true">·</span>
                                     <strong className="fs-hand-value fs-hand-checks">{formatMoney(checkTotal)}</strong>
@@ -730,8 +737,9 @@ export default function ForSaleBoard({
                                 )}
                             </div>
 
-                            <div className="fs-controls">
-                                <div className="fs-play-heading">Your play</div>
+                            </> : <p className={`fs-spectator-message${isGameOver ? ' is-game-over' : ''}`} role="status">You are spectating</p>}
+                            {(me || isGameOver) && <div className="fs-controls">
+                                {me && <div className="fs-play-heading">Your play</div>}
                                 {displayGameState.phase === PHASES.BUYING && (
                                     <BuyingControls
                                         bidAmount={bidAmount}
@@ -763,7 +771,7 @@ export default function ForSaleBoard({
                                         View Rankings
                                     </button>
                                 )}
-                            </div>
+                            </div>}
                         </section>
                     </div>
                 </main>
@@ -771,7 +779,10 @@ export default function ForSaleBoard({
 
             <div className={`fs-hub-wrap${isHubCollapsed ? ' is-collapsed' : ''}`}>
                 <GameHub
+                    boardFirst
+                    showMobileTrigger={false}
                     chatLog={chatLog}
+                    currentPlayerId={meId}
                     chatContainerRef={chatContainerRef}
                     onSendChat={sendChat}
                     rules={{

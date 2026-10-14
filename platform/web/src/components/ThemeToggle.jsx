@@ -19,7 +19,7 @@ export default function ThemeToggle({ className }) {
             title={isDark ? '切换到亮色模式' : '切换到暗色模式'}
             aria-label="Toggle theme"
             className={cn(
-                "p-2.5 rounded-xl border transition-all active:scale-95",
+                "inline-flex items-center justify-center shrink-0 p-2.5 rounded-xl border transition-all active:scale-95",
                 "bg-white hover:bg-neutral-50 text-neutral-600 border-neutral-200 hover:shadow-sm",
                 "dark:bg-neutral-900 dark:hover:bg-neutral-800 dark:text-neutral-300 dark:border-neutral-800",
                 className

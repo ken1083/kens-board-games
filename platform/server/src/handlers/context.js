@@ -14,10 +14,13 @@
 // ─────────────────────────────────────────────────────────────────────────
 
 import logger from '../utils/logger.js';
-import { SERVER_EVENTS } from '../../../../shared/events.js';
+import { CLIENT_EVENTS, SERVER_EVENTS } from '../../../../shared/events.js';
 import { createFixedWindowLimiter } from '../middlewares/security.js';
 import { MAX_LIVE_SOCKETS } from '../resourceLimits.js';
+import { expireTimer, cancelTimer } from '../../../../shared/gameTimer.js';
+import { appendChatMessage, getChatHistory, recordStateMessage } from '../core/ChatHistory.js';
 
+/** Own authenticated sessions, per-player broadcasts and authoritative timer scheduling. */
 export function createHandlerContext({ io, roomManager, gameDispatcher, counters, onRoomsMutated = null }) {
     // playerSessions: Map { playerId → { gameType, roomId, socketId } }
     // Keyed by stable playerId (not ephemeral socket.id) so refresh /
@@ -62,16 +65,23 @@ export function createHandlerContext({ io, roomManager, gameDispatcher, counters
 
     /**
      * Return a copy of `room` whose gameState has been redacted for
-     * `viewerPlayerId`. No-op for rooms without a running game.
+     * `viewerPlayerId`. Lobby rooms omit any stale game state.
      */
     function viewRoomForPlayer(room, viewerPlayerId) {
-        if (!room || !room.gameState || room.status !== 'playing') return room;
+        if (!room || !room.gameState) return room;
         return {
             ...room,
-            gameState: gameDispatcher.getStateForPlayer(
+            gameState: room.status === 'playing' ? gameDispatcher.getStateForPlayer(
                 room.gameType, room.gameState, viewerPlayerId
-            )
+            ) : null,
         };
+    }
+
+    function viewRoomsForPlayer(rooms, viewerPlayerId) {
+        return rooms.flatMap(room => {
+            try { return [viewRoomForPlayer(room, viewerPlayerId)]; }
+            catch { return []; }
+        });
     }
 
     /**
@@ -81,10 +91,17 @@ export function createHandlerContext({ io, roomManager, gameDispatcher, counters
      */
     function emitPerPlayer(room, eventName, buildPayload, excludeSocketId = null) {
         if (!room || !Array.isArray(room.players)) return;
+        captureStateChat(room);
         for (const player of room.players) {
             if (!player.socketId) continue;
             if (excludeSocketId && player.socketId === excludeSocketId) continue;
-            const view = viewRoomForPlayer(room, player.playerId);
+            let view;
+            try {
+                view = viewRoomForPlayer(room, player.playerId);
+            } catch {
+                io.to(player.socketId).emit(SERVER_EVENTS.GAME_ERROR, '游戏状态暂时无法同步，请稍后重试');
+                continue;
+            }
             io.to(player.socketId).emit(eventName, buildPayload(view));
         }
         // 持久化钩子：每个状态变更最终都经过这里广播 —— 这是触发房间快照
@@ -99,12 +116,42 @@ export function createHandlerContext({ io, roomManager, gameDispatcher, counters
 
     /** Broadcast a system chat line to everyone in a composite room. */
     function sendSystemChat(compositeRoomId, text, extra = {}) {
-        io.to(compositeRoomId).emit(SERVER_EVENTS.NEW_CHAT_MESSAGE, {
+        const [gameType, roomId] = compositeRoomId.split(':');
+        const room = roomManager.getRoom(gameType, roomId);
+        if (!room) return;
+        sendChatMessage(room, {
             sender: '系统',
             text,
             time: Date.now(),
             ...extra,
+            isSystem: true,
         });
+    }
+
+    function sendChatMessage(room, payload, recipientIds = null) {
+        const message = appendChatMessage(room, payload, recipientIds);
+        if (!message) return;
+        if (message.isPrivate) {
+            for (const player of room.players) {
+                if (player.socketId && recipientIds.includes(player.playerId)) {
+                    io.to(player.socketId).emit(SERVER_EVENTS.NEW_CHAT_MESSAGE, message);
+                }
+            }
+        } else io.to(`${room.gameType}:${room.id}`).emit(SERVER_EVENTS.NEW_CHAT_MESSAGE, message);
+        notifyRoomsMutated();
+    }
+
+    function captureStateChat(room) {
+        const message = recordStateMessage(room);
+        if (message) {
+            io.to(`${room.gameType}:${room.id}`).emit(SERVER_EVENTS.NEW_CHAT_MESSAGE, message);
+            notifyRoomsMutated();
+        }
+    }
+
+    function sendChatHistory(room, playerId, socket) {
+        captureStateChat(room);
+        socket.emit(SERVER_EVENTS.CHAT_HISTORY, getChatHistory(room, playerId));
     }
 
     // ── Turn timer (server-authoritative) ────────────────────────────────
@@ -115,49 +162,97 @@ export function createHandlerContext({ io, roomManager, gameDispatcher, counters
     // The timer keeps running through disconnects so an AFK player never
     // stalls play.
 
+    /** Cancel the scheduled wake-up without changing the game's saved budget. */
     function clearTurnTimer(roomKey) {
         const h = roomTimers.get(roomKey);
         if (h) { clearTimeout(h); roomTimers.delete(roomKey); }
     }
 
+    /** Schedule one guarded wake-up; long deadlines are checked in safe chunks. */
     function armTurnTimer(room) {
         if (!room) return;
         const roomKey = `${room.gameType}:${room.id}`;
         clearTurnTimer(roomKey);
         if (room.status !== 'playing') return;
-        const deadline = room.gameState?.turnDeadline;
-        if (typeof deadline !== 'number') return;
-        const delay = Math.max(0, deadline - Date.now());
-        roomTimers.set(roomKey, setTimeout(() => handleTurnTimeout(room), delay));
+        const state = room.gameState;
+        const timer = state?.turnTimer;
+        if (timer && timer.status !== 'running') return;
+        const deadline = timer ? timer.deadlineAt : state?.turnDeadline;
+        if (!Number.isSafeInteger(deadline) || deadline < 0) return;
+        const revision = timer?.revision;
+        const delay = Math.min(2147483647, Math.max(0, deadline - Date.now()));
+        /** Ignore callbacks from replaced rooms, states, budgets or scheduler handles. */
+        const wake = () => {
+            if (roomTimers.get(roomKey) !== handle) return;
+            roomTimers.delete(roomKey);
+            if (room.gameState !== state || state.turnTimer !== timer || timer?.revision !== revision) return;
+            if (typeof roomManager.getRoom === 'function' && roomManager.getRoom(room.gameType, room.id) !== room) return;
+            if (!settleExpiredTimer(room)) armTurnTimer(room);
+        };
+        const handle = setTimeout(wake, delay);
+        roomTimers.set(roomKey, handle);
     }
 
-    function handleTurnTimeout(room) {
+    /** Record private game notifications through the chat pipeline and deliver only to named members. */
+    function sendPrivateSystemMessages(room, messages) {
+        if (!Array.isArray(messages)) return;
+        for (const message of messages) {
+            const targets = new Set(message.playerIds || []);
+            if (targets.size === 0 || !message.text) continue;
+            sendChatMessage(room, {
+                sender: '系统', text: message.text, time: Date.now(),
+                isSystem: true, isPrivate: true,
+            }, [...targets]);
+        }
+    }
+
+    /** Consume expiry before calling a game's optional hook, including late action checks. */
+    function settleExpiredTimer(room, nowMs = Date.now()) {
+        if (!room || room.status !== 'playing' || !room.gameState) return false;
+        if (typeof roomManager.getRoom === 'function' && roomManager.getRoom(room.gameType, room.id) !== room) return false;
         const roomKey = `${room.gameType}:${room.id}`;
-        roomTimers.delete(roomKey);
-        if (!room || room.status !== 'playing' || !room.gameState) return;
+        const timer = room.gameState.turnTimer;
+        if (timer) {
+            if (!expireTimer(timer, nowMs)) return false;
+        } else if (!Number.isSafeInteger(room.gameState.turnDeadline) || nowMs < room.gameState.turnDeadline) {
+            return false;
+        }
+        clearTurnTimer(roomKey);
+        room.gameState.turnDeadline = null;
         const startedAt = performance.now();
         const hadWinner = Boolean(room.gameState.winner);
         let res;
         try {
-            res = gameDispatcher.processTimeout(room.gameType, room.gameState, { rng: Math.random });
+            res = gameDispatcher.processTimeout?.(room.gameType, room.gameState, { rng: Math.random, nowMs });
+            if (res?.error) throw new Error('Game timeout action failed');
         } catch (err) {
+            if (room.gameState.turnTimer) cancelTimer(room.gameState.turnTimer);
+            room.gameState.turnDeadline = null;
             logger.error({
                 event: 'game.timeout', result: 'failed',
                 gameType: room.gameType, roomId: room.id,
                 reason: 'engine_exception', durationMs: Math.round(performance.now() - startedAt), err,
             });
-            return;
+            /** Broadcast only the safe, projected state following an engine failure. */
+            emitPerPlayer(room, SERVER_EVENTS.GAME_STATE_UPDATED, view => ({ ...view.gameState, roomId: room.id }));
+            /** Give players a public failure message without engine/private details. */
+            emitPerPlayer(room, SERVER_EVENTS.GAME_ERROR, () => '计时器自动操作失败，请联系房主');
+            return true;
         }
         if (res && Array.isArray(res.chatMessages)) {
             for (const text of res.chatMessages) {
                 sendSystemChat(roomKey, text, { isSystem: true });
             }
         }
+        sendPrivateSystemMessages(room, res?.privateMessages);
+        /** Publish the new timer and game state through the existing privacy projection. */
         emitPerPlayer(room, SERVER_EVENTS.GAME_STATE_UPDATED, view => ({
             ...view.gameState,
             roomId: room.id,
         }));
-        armTurnTimer(room);   // re-arm from the fresh turnDeadline (or stop if null)
+        // A hook that keeps a spent legacy deadline must not cause a 0ms loop.
+        if (!room.gameState.turnTimer && room.gameState.turnDeadline <= nowMs) room.gameState.turnDeadline = null;
+        armTurnTimer(room);
         logger.info({
             event: 'game.timeout', result: 'success',
             gameType: room.gameType, roomId: room.id,
@@ -170,6 +265,7 @@ export function createHandlerContext({ io, roomManager, gameDispatcher, counters
                 reason: 'winner_declared', completionSource: 'timeout',
             });
         }
+        return true;
     }
 
     return {
@@ -185,11 +281,16 @@ export function createHandlerContext({ io, roomManager, gameDispatcher, counters
         chatSessionLimiter,
         notifyTakeover,
         viewRoomForPlayer,
+        viewRoomsForPlayer,
         emitPerPlayer,
         notifyRoomsMutated,
         sendSystemChat,
+        sendPrivateSystemMessages,
+        sendChatMessage,
+        sendChatHistory,
         clearTurnTimer,
         armTurnTimer,
+        settleExpiredTimer,
     };
 }
 
@@ -250,4 +351,13 @@ export function createSocketBinder(ctx, socket, playerId) {
     };
 
     return { safeOn, onWithSession };
+}
+
+/** Register a read-only time query before room membership, using the safe socket binder. */
+export function registerTimeHandlers(ctx, socket, playerId) {
+    const { safeOn } = createSocketBinder(ctx, socket, playerId);
+    /** Answer only a valid ACK callback; no client-supplied time enters game state. */
+    safeOn(CLIENT_EVENTS.SYNC_TIME, (_payload, callback) => {
+        if (typeof callback === 'function') callback({ serverNow: Date.now() });
+    });
 }

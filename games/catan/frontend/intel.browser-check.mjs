@@ -41,9 +41,9 @@ try {
         await page.setViewportSize({ width, height });
         for (const count of [2, 3, 4]) for (const sameHost of [false, true]) {
             await page.evaluate(([n, same]) => window.renderIntelCombination(n, same), [count, sameHost]);
-            await page.waitForFunction(([n, same]) => {
+            await page.waitForFunction(([n]) => {
                 const list = document.querySelector('.catan-intel-slot .catan-player-list');
-                return list?.children.length === n && list.querySelector('.catan-player-role')?.textContent === (same ? 'YOU · HOST' : 'YOU');
+                return list?.children.length === n && list.querySelector('.catan-player-role')?.textContent.trim() === 'YOU';
             }, [count, sameHost]);
             const result = await page.locator('.catan-intel-slot').evaluate(el => {
                 const cards = [...el.querySelectorAll('.catan-player-card')];
@@ -69,7 +69,7 @@ try {
                     stageHeight: document.querySelector('.catan-canvas').getBoundingClientRect().height };
             });
             assert.equal(result.rows.length, count);
-            assert.deepEqual(result.rows.map(r => r.role), sameHost ? ['YOU · HOST', ...Array(count - 1).fill('')] : ['YOU', 'HOST', ...Array(count - 2).fill('')]);
+            assert.deepEqual(result.rows.map(r => r.role.trim()), ['YOU', ...Array(count - 1).fill('')]);
             assert.ok(result.rows.every(r => r.x >= 0 && r.right <= width && (height < width || Math.abs(r.y - result.rows[0].y) < 1)
                 && (width >= 768 || height < width || r.headHeight <= 28) && !r.overlap && r.roleReachable && r.statsFit));
             assert.ok(result.nameReachable);

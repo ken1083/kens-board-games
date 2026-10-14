@@ -2,12 +2,15 @@ import { expect, test, vi } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { HUD_PALETTE } from './components/theme.js';
 
+/** Hold authoritative UI fixtures and local panel-open state between renders. */
 const harness = vi.hoisted(() => ({
     mobileIntelOpen: false,
     buildMode: null,
+    openActionPanels: false,
     useStateCall: 0,
     gameState: {
         bank: { WOOD: 19, BRICK: 19, SHEEP: 19, WHEAT: 19, ORE: 19 },
+        settings: {},
         cities: [],
         currentPlayerIndex: 0,
         devDeckRemaining: 20,
@@ -27,22 +30,29 @@ const harness = vi.hoisted(() => ({
     },
 }));
 
+/** Replace React scheduling for static Board output checks. */
 vi.mock('react', () => ({
     default: { createRef: () => ({ current: null }) },
     useEffect: vi.fn(),
     useMemo: factory => factory(),
     useRef: initial => ({ current: initial }),
+    /** Model stale open action panels without changing production components. */
     useState: initial => {
         const call = harness.useStateCall++;
+        if (harness.openActionPanels && [5, 13, 14, 15].includes(call)) return [true, vi.fn()];
+        if (harness.openActionPanels && call === 6) return [{ cardType: 'YEAR_OF_PLENTY' }, vi.fn()];
         const value = call === 2 && harness.mobileIntelOpen
             ? true
             : call === 4 ? harness.buildMode
                 : (typeof initial === 'function' ? initial() : initial);
-        return [value, vi.fn()];
+        return [value, call === 4 ? next => { harness.buildMode = next; } : vi.fn()];
     },
 }));
 vi.mock('react-router', () => ({ useParams: () => ({ roomId: 'ABCD' }) }));
-vi.mock('@services/socket', () => ({ socket: { emit: vi.fn() } }));
+vi.mock('@services/socket', /** Supply the live-mode contract used by the shared countdown. */ () => ({
+    socket: { emit: vi.fn() },
+    isPreviewMode: /** Keep static HUD assertions outside dev-preview mode. */ () => false,
+}));
 vi.mock('@hooks/useIdentity', () => ({ useIdentity: () => 'player-1' }));
 vi.mock('@hooks/useGameState', () => ({
     useGameState: () => ({
@@ -87,6 +97,9 @@ vi.mock('./components/FlyingCards.jsx', () => ({
 }));
 
 import Board from './Board.jsx';
+import { socket } from '@services/socket';
+import engine from '../backend/engine.js';
+import { scenarios } from './devScenarios.js';
 import { ActualBottomDock } from './components/hud/BottomDock.jsx';
 import { ActualTurnBanner } from './components/hud/TurnBanner.jsx';
 import { SettingsSummary, PlayerIntelCard, ActualIntelRail, ActualBankCard } from './components/hud/IntelRail.jsx';
@@ -125,6 +138,76 @@ function renderBoard() {
     });
 }
 
+/** Terminal state must suppress stale action dialogs while keeping the victory overlay. */
+test.each(['MAIN_PHASE', 'END_GAME'])('renders actionable panels only before victory, phase=%s', phase => {
+    const previousState = harness.gameState;
+    harness.openActionPanels = true;
+    harness.gameState = { ...previousState, phase, pendingGoldChoices: { 'player-1': 1 } };
+    try {
+        const tree = renderBoard();
+        const actions = findAll(tree, /** Inspect actual Board output, not source text. */
+            node => ['trade-modal', 'discard-modal', 'steal-picker', 'resource-picker-modal'].includes(node.type));
+        expect(actions).toHaveLength(phase === 'END_GAME' ? 0 : 5);
+        expect(findAll(tree, /** Victory stats remain available after suppressing actions. */ node => node.type === 'end-game-stats'))
+            .toHaveLength(phase === 'END_GAME' ? 1 : 0);
+    } finally {
+        harness.openActionPanels = false;
+        harness.gameState = previousState;
+    }
+});
+
+test('a stale free-road map callback cannot spend resources in the main phase', () => {
+    const previousState = harness.gameState;
+    const state = scenarios.find(s => s.id === 'asset-gallery').seed.state({
+        ids: ['player-1', 'player-2', 'player-3', 'player-4'],
+    });
+    harness.gameState = { ...state, phase: 'ROAD_BUILDING', pendingRoadBuilding: { roadsLeft: 1, roadsTotal: 2 } };
+    const before = structuredClone(state);
+    let result;
+    socket.emit.mockImplementation((_event, action) => {
+        result = engine.processAction(state, 'player-1', action);
+    });
+    try {
+        const board = findAll(renderBoard(), node => node.type === 'interactive-board')[0];
+        board.props.onPlaceRoad({ q: 1, r: -2, edge: 2 });
+        expect(result.error).toBe('WRONG_PHASE');
+        expect(state).toEqual(before);
+    } finally {
+        socket.emit.mockReset();
+        harness.gameState = previousState;
+    }
+});
+
+test('playing Road Building clears a previously selected paid road mode after the free roads finish', () => {
+    const previousState = harness.gameState;
+    const state = scenarios.find(s => s.id === 'asset-gallery').seed.state({
+        ids: ['player-1', 'player-2', 'player-3', 'player-4'],
+    });
+    harness.gameState = state;
+    harness.buildMode = 'road';
+    socket.emit.mockImplementation((_event, action) => {
+        expect(engine.processAction(state, 'player-1', action).success).toBe(true);
+    });
+    try {
+        const dock = findAll(renderBoard(), node => node.type === 'bottom-dock')[0];
+        dock.props.onPlayDevCard({ type: 'ROAD_BUILDING', boughtThisTurn: false }, 3);
+        const resources = { ...state.players[0].resources };
+        const freeBoard = findAll(renderBoard(), node => node.type === 'interactive-board')[0];
+        expect(freeBoard.props.buildMode).toBe('road-free');
+        freeBoard.props.onPlaceRoad({ q: 1, r: -2, edge: 2 });
+        freeBoard.props.onPlaceRoad({ q: 1, r: -2, edge: 1 });
+        expect(state.phase).toBe('MAIN_PHASE');
+        expect(state.players[0].resources).toEqual(resources);
+        expect(state.players[0].devCards.filter(c => c.type === 'ROAD_BUILDING')).toHaveLength(2);
+        const board = findAll(renderBoard(), node => node.type === 'interactive-board')[0];
+        expect(board.props.buildMode).toBeNull();
+    } finally {
+        socket.emit.mockReset();
+        harness.buildMode = null;
+        harness.gameState = previousState;
+    }
+});
+
 test.each(['road', 'settlement', 'city', 'road-free'])('keeps %s placement active without text covering the map', mode => {
     const previousState = harness.gameState;
     harness.buildMode = mode === 'road-free' ? null : mode;
@@ -161,8 +244,6 @@ test('Catan opts its custom shell into board-first shared chrome', () => {
     const hub = findAll(tree, node => node.type === GameHub)[0];
     const hubSlot = findAll(tree, node => node.props?.className?.includes('catan-hub-slot'))[0];
     const intelAction = findAll(topNav.props.actionsBeforeHub, node => node.props?.['aria-label'] === 'Open player and bank information')[0];
-    const settingsAction = findAll(topNav.props.actionsBeforeHub, node => node.props?.['aria-label'] === '对局设置')[0];
-    const settingsPanel = findAll(tree, node => node.props?.id === 'catan-settings-panel')[0];
 
     expect(tree.props).toMatchObject({ 'data-chrome': 'catan' });
     expect(tree.props.style).toMatchObject({ minHeight: '100dvh', display: 'flex' });
@@ -172,11 +253,9 @@ test('Catan opts its custom shell into board-first shared chrome', () => {
     expect(intelAction).toBeDefined();
     expect(intelAction.props['aria-label']).toBe('Open player and bank information');
     expect(typeof intelAction.props.onClick).toBe('function');
-    expect(settingsAction.props.popoverTarget).toBe(settingsPanel.props.id);
-    expect(settingsPanel.props.popover).toBe('auto');
-    const desktopSettings = findAll(topNav.props.desktopActions, node => node.props?.['aria-label'] === '对局设置')[0];
-    expect(desktopSettings.props.popoverTarget).toBe(settingsPanel.props.id);
-    expect(findAll(tree, node => node.props?.id === 'catan-settings-panel')).toHaveLength(1);
+    expect(topNav.props.roomSettings.type.name).toBe('RoomSettingsContent');
+    expect(topNav.props.keyBindings.type.name).toBe('KeyBindingsContent');
+    expect(findAll(tree, node => node.props?.id === 'catan-settings-panel')).toHaveLength(0);
     expect(topNav.props.showBoardFirstIntel).toBeUndefined();
     expect(topNav.props.onToggleIntel).toBeUndefined();
     expect(typeof topNav.props.onOpenHub).toBe('function');
@@ -221,6 +300,7 @@ test('player intel exposes current turn through state instead of a turn label', 
     expect(textContent(tree).toLowerCase()).not.toContain('turn');
 });
 
+/** Keep all rules accessible and expose the current map label in the compact summary. */
 test('intel settings disclose every rule while keeping only map, goal, and timer in the summary', () => {
     const tree = SettingsSummary({
         gameState: {
@@ -248,8 +328,8 @@ test('intel settings disclose every rule while keeping only map, goal, and timer
     expect(summaryFacts.map(node => node.props['data-setting-summary']))
         .toEqual(['map', 'goalVp', 'turnLimitSec']);
     expect(summaryFacts[0].props).toMatchObject({
-        title: '池塘 (24 格)',
-        'aria-label': '地图: 池塘 (24 格)',
+        title: '池塘',
+        'aria-label': '地图: 池塘',
     });
     expect(settingRows).toHaveLength(8);
     expect(settingRows.map(node => node.props['data-setting-key']))
@@ -275,10 +355,10 @@ test('turn banner shows player and phase without redundant color text', () => {
     expect(textContent(robber)).toContain('拖动强盗到新的位置');
 });
 
-test('player role indicators distinguish viewer and host from current turn', () => {
+test('player intel labels only the viewer; host identity stays in RoomPanel', () => {
     for (const [you, isHost, expected] of [
-        [true, false, 'YOU'], [false, true, 'HOST'],
-        [true, true, 'YOU · HOST'], [false, false, ''],
+        [true, false, 'YOU'], [false, true, ''],
+        [true, true, 'YOU'], [false, false, ''],
     ]) {
         const card = PlayerIntelCard({
             gameState: harness.gameState, player: harness.gameState.players[0],
@@ -289,19 +369,19 @@ test('player role indicators distinguish viewer and host from current turn', () 
         const meta = findAll(card, node => node.props?.className === 'catan-player-meta')[0];
         expect(findAll(meta, node => node.props?.className === 'catan-player-role')).toEqual(expected ? [role] : []);
         expect(textContent(card).match(/YOU/g) || []).toHaveLength(you ? 1 : 0);
-        expect(textContent(card).match(/HOST/g) || []).toHaveLength(isHost ? 1 : 0);
+        expect(textContent(card).match(/HOST/g) || []).toHaveLength(0);
         const name = findAll(card, node => node.props?.className === 'catan-player-name')[0];
         expect(name.props.title).toBe(harness.gameState.players[0].name);
         expect(name.props.tabIndex).toBe(0);
     }
 });
 
-test('each viewer sees their own YOU role without changing the host role', () => {
+test('each viewer sees their own YOU role without exposing a game-page host badge', () => {
     const players = ['p0', 'p1', 'p2'].map(id => ({ ...harness.gameState.players[0], id }));
     for (const [viewer, expected] of [
-        ['p0', ['YOU', 'HOST', '']],
-        ['p1', ['', 'YOU · HOST', '']],
-        [null, ['', 'HOST', '']],
+        ['p0', ['YOU', '', '']],
+        ['p1', ['', 'YOU', '']],
+        [null, ['', '', '']],
     ]) {
         const rail = ActualIntelRail({ gameState: { ...harness.gameState, players }, currentPlayerId: viewer, hostId: 'p1' });
         const roles = findAll(rail, node => node.type === PlayerIntelCard).map(node => {
@@ -499,7 +579,6 @@ test('desktop and tablet landscape pin bank above a full-width dock', () => {
     expect(desktopRules).toMatch(/\.catan-board-slot \{\s*grid-area: 1 \/ 2 \/ 3 \/ 3;/);
     expect(desktopRules).toMatch(/\.catan-bank-slot \{\s*grid-area: 2 \/ 1;/);
     expect(desktopRules).toMatch(/\.catan-dock-slot \{\s*grid-area: 3 \/ 1 \/ 4 \/ 3;/);
-    expect(desktopRules).toMatch(/\.catan-shell \{[^}]*height: 100dvh;[^}]*overflow: hidden;/);
     expect(desktopRules).toMatch(/\.catan-stage-shell,[\s\S]*?\.catan-canvas \{[^}]*min-height: 0;/);
     expect(desktopRules).toMatch(/\.catan-intel-spacer \{\s*display: none;/);
     expect(desktopRules).toMatch(/\.catan-player-list \{[^}]*flex: 1 1 auto !important;/);

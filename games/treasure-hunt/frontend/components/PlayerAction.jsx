@@ -1,8 +1,15 @@
 import { socket } from '@services/socket';
 import { CLIENT_EVENTS } from '@shared/events';
+import { getGameViewer } from '@shared/game-viewer.js';
 
 export function PlayerAction({ gameState, playerId, isSetupPhase, isMyTurn, currentPlayer, inGameSelection, onConfirmInGameAction }) {
-    if (gameState.winner) return null;
+    const { role } = getGameViewer(gameState, playerId);
+    if (role === 'spectator') return (
+        <p className="w-full max-w-[550px] shrink-0 text-center text-base font-bold text-neutral-700 bg-white/80 px-6 py-3 rounded-xl shadow-sm border border-neutral-200/50 backdrop-blur-md" role="status">
+            You are spectating
+        </p>
+    );
+    if (gameState.winner || role === 'pending') return null;
 
     const setupSelection = gameState.setupTempSelection?.[playerId];
     const selectedSetupLetter = setupSelection ? gameState.board?.[setupSelection.r]?.[setupSelection.c] : '';
@@ -27,7 +34,7 @@ export function PlayerAction({ gameState, playerId, isSetupPhase, isMyTurn, curr
                                     👉 请点击字母格预选 <span style={{ color: targetPlayer?.color }} className="px-1 text-base">{targetName}</span> 的<span className="font-black"> 出发点</span>
                                 </span>
                             );
-                            return "等待其他玩家完成配置...";
+                            return `已为 ${targetName} 确认出发点 ${targetPlayer?.startName}。等待其他玩家完成配置...`;
                         })()}
                     </div>
                 ) : isMyTurn ? (
@@ -45,6 +52,7 @@ export function PlayerAction({ gameState, playerId, isSetupPhase, isMyTurn, curr
                 {isSetupPhase && ((gameState.playerConfigCount && gameState.playerConfigCount[playerId]) ?? 0) < 2 && setupSelection && (
                     <button
                         type="button"
+                        data-treasure-confirm=""
                         onClick={() => {
                             socket.emit(CLIENT_EVENTS.GAME_ACTION, { type: 'CONFIRM_SETUP_SELECTION', payload: {} });
                         }}
@@ -60,6 +68,7 @@ export function PlayerAction({ gameState, playerId, isSetupPhase, isMyTurn, curr
                     <>
                         <button
                             type="button"
+                            data-treasure-confirm=""
                             onClick={onConfirmInGameAction}
                             className="whitespace-nowrap rounded-xl border-2 border-emerald-400 bg-emerald-500 hover:bg-emerald-600 px-6 py-2 text-md font-black text-white shadow-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-700 focus-visible:ring-offset-2 motion-safe:active:scale-[0.98]"
                         >

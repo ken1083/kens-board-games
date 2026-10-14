@@ -6,6 +6,8 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { io } from 'socket.io-client';
 import { CLIENT_EVENTS, SERVER_EVENTS } from '../../../shared/events.js';
+import { ACTIONS, PHASES, TERRAINS } from '../shared/constants.js';
+import engine from '../backend/engine.js';
 import { scenarios } from './devScenarios.js';
 
 const baseUrl = process.env.CATAN_DEV_URL || 'http://localhost:5173';
@@ -80,27 +82,35 @@ async function competingGold() {
             host.emit(CLIENT_EVENTS.GAME_ACTION, { type: 'END_TURN', payload: {} });
             assert.equal((await resumed).currentPlayerIndex, 1);
 
-            // Both clients send an intent based on the same one-card bank.
+            // Replay production: two gold recipients cannot share the one-card bank.
             const last = scenarios.find(s => s.id === 'resource-last-card').seed.state({ ids: clients.map(c => c.playerId) });
             last.settings = { ...last.settings, hiddenBank: seed.settings.hiddenBank };
-            last.pendingGoldChoices = { [clients[0].playerId]: 6, [clients[1].playerId]: 1 };
-            last.message = `Gold contention seed ${mode}`;
+            delete last.pendingGoldChoices;
+            delete last.diceBalance;
+            last.phase = PHASES.TURN_START;
+            last.map = [{ q: 0, r: 0, terrain: TERRAINS.GOLD, number: 6 }];
+            last.robberHex = null;
+            last.cities = [{ q: 0, r: 0, vertex: 0, color: last.players[0].color }];
+            last.settlements = [{ q: 0, r: 0, vertex: 2, color: last.players[1].color }];
+            assert.ok(engine.processAction(last, clients[0].playerId, { type: ACTIONS.ROLL_DICE }, { rng: () => 2 / 6 }).success);
+            assert.equal(last.pendingGoldChoices, undefined);
+            last.message = `Gold shortage replay ${mode}`;
             const lastSeeded = clients.slice(0, 2).map(c => nextState(c.sock, view => view.message === last.message));
             host.emit(CLIENT_EVENTS.DEV_SEED_STATE, { roomId, gameType: 'catan', gameState: last });
-            await Promise.all(lastSeeded);
-            const finalViews = clients.slice(0, 2).map(c => nextState(c.sock, view => !view.pendingGoldChoices));
-            const action = { type: 'PICK_GOLD_RESOURCE', payload: { resource: 'WOOD' } };
+            const views = await Promise.all(lastSeeded);
+            const errors = clients.slice(0, 2).map(c => new Promise(resolve => c.sock.once(SERVER_EVENTS.GAME_ERROR, resolve)));
+            const action = { type: ACTIONS.PICK_GOLD_RESOURCE, payload: { resource: 'WOOD' } };
             host.emit(CLIENT_EVENTS.GAME_ACTION, action);
             clients[1].sock.emit(CLIENT_EVENTS.GAME_ACTION, action);
-            const views = await Promise.all(finalViews);
-            assert.equal(views.reduce((n, view, i) => n + view.players[i].resources.WOOD - last.players[i].resources.WOOD, 0), 1, 'two clients receive only one card in total');
+            assert.deepEqual(await Promise.all(errors), ['NO_PENDING_GOLD', 'NO_PENDING_GOLD']);
+            assert.equal(views.reduce((n, view, i) => n + view.players[i].resources.WOOD - last.players[i].resources.WOOD, 0), 0);
             for (const view of views) {
-                assert.equal(mode === 'half-hidden' ? view.bank.WOOD.available : view.bank.WOOD, mode === 'half-hidden' ? false : 0);
+                assert.equal(mode === 'half-hidden' ? view.bank.WOOD.available : view.bank.WOOD, mode === 'half-hidden' ? true : mode === 'hidden' ? null : 1);
                 assert.equal(view.pendingGoldChoices, undefined);
                 assert.equal(view.resourceChoiceLimits, undefined);
             }
         }
-        console.log('Real multi-client gold broadcasts, stale-pick retry, and last-card contention passed in all three modes.');
+        console.log('Real multi-client gold broadcasts, stale-pick retry, and shortage replay rejection passed in all three modes.');
     } finally {
         if (roomId && clients[0]) clients[0].sock.emit(CLIENT_EVENTS.DEV_DESTROY_ROOM, { roomId, gameType: 'catan' });
         clients.forEach(c => c.sock.disconnect());
@@ -161,9 +171,12 @@ try {
     await modal.getByText('待领取 2 张 · 每次点击领取 1 张', { exact: true }).waitFor();
     await modal.getByRole('button', { name: '木材', exact: true }).click();
     await modal.waitFor({ state: 'hidden' });
-    await page.getByText(/银行已空，.*放弃剩余金矿选择/).first().waitFor({ state: 'attached' });
-    assert.equal(await page.getByRole('button', { name: /^金矿/ }).count(), 0, 'unpayable remaining gold does not reopen the picker');
     await page.locator('.catan-resource-notice').getByText('银行已空，剩余 1 张金矿资源无法领取。', { exact: true }).waitFor();
+    await page.getByRole('button', { name: '关闭资源提示', exact: true }).click();
+    await page.getByRole('button', { name: '打开聊天和规则', exact: true }).click();
+    await page.getByText(/银行已空，.*放弃剩余金矿选择/).first().waitFor({ state: 'attached' });
+    await page.keyboard.press('Escape');
+    assert.equal(await page.getByRole('button', { name: /^金矿/ }).count(), 0, 'unpayable remaining gold does not reopen the picker');
     await plenty.evaluate(button => button.click());
     await modal.getByText('银行已空', { exact: true }).waitFor();
     assert.ok(await modal.locator('button[aria-description]').evaluateAll(buttons => buttons.length === 5 && buttons.every(button => button.disabled)), 'empty bank disables all five choices');

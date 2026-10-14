@@ -1,6 +1,9 @@
 import { TROOP_SUITS, TROOP_VALUES, FORMATIONS, ACTION_TYPES, GAME_CONFIG, FLAG_STATUS, PLAYER_COLORS, GAME_MODES, TACTICS_CARDS, FLAG_ENVIRONMENT, TACTICS_TYPES } from '../shared/constants.js';
 import { evaluateFormation, compareFormations, getBestPossibleFormation, getAllCards, formatCards } from '../shared/validators.js';
 
+const isPayloadObject = value => value !== null && typeof value === 'object' && !Array.isArray(value);
+const isValidIndex = (index, cards) => Number.isInteger(index) && index >= 0 && index < cards.length;
+
 class BattleLineEngine {
     /**
      * Initialize the game state
@@ -67,6 +70,10 @@ class BattleLineEngine {
      * Process player actions
      */
     processAction(gameState, playerId, action) {
+        if (!isPayloadObject(action) || typeof action.type !== 'string' ||
+            (action.payload !== undefined && !isPayloadObject(action.payload))) {
+            return { error: '无效操作参数' };
+        }
         if (gameState.phase !== 'PLAYING') return { error: '游戏已结束' };
 
         // Strict turn check as requested: "if isMyTurn ... else wait"
@@ -74,38 +81,69 @@ class BattleLineEngine {
             return { error: '不是你的回合' };
         }
 
+        const previousTurn = gameState.turn;
+        const previousSubPhase = gameState.subPhase;
+        let result;
         switch (action.type) {
             case ACTION_TYPES.PLAY_CARD:
                 if (gameState.subPhase !== 'PLAYING') return { error: '本回合已出牌' };
-                return this.handlePlayCard(gameState, playerId, action.payload);
+                result = this.handlePlayCard(gameState, playerId, action.payload);
+                break;
             case ACTION_TYPES.DISCARD_CARD:
                 if (gameState.subPhase !== 'PLAYING') return { error: '本回合已出牌' };
-                return this.handleDiscardCard(gameState, playerId, action.payload);
+                result = this.handleDiscardCard(gameState, playerId, action.payload);
+                break;
             case ACTION_TYPES.DRAW_CARD:
                 if (gameState.subPhase !== 'DRAWING') return { error: '现不可补牌' };
-                return this.handleDrawCard(gameState, playerId, action.payload);
+                result = this.handleDrawCard(gameState, playerId, action.payload);
+                break;
             case ACTION_TYPES.CLAIM_FLAG:
                 if (gameState.subPhase !== 'CLAIMING') return { error: '请先出牌后再申领旗帜' };
-                return this.handleClaimFlag(gameState, playerId, action.payload);
+                result = this.handleClaimFlag(gameState, playerId, action.payload);
+                break;
             case ACTION_TYPES.PLAY_GUILE:
                 if (gameState.subPhase !== 'PLAYING') return { error: '本回合已出牌' };
-                return this.handlePlayGuile(gameState, playerId, action.payload);
+                result = this.handlePlayGuile(gameState, playerId, action.payload);
+                break;
             case ACTION_TYPES.RESOLVE_GUILE:
-                return this.handleResolveGuile(gameState, playerId, action.payload);
+                result = this.handleResolveGuile(gameState, playerId, action.payload);
+                break;
             case ACTION_TYPES.END_TURN:
                 if (gameState.subPhase !== 'CLAIMING') return { error: '请先出牌后再结束回合' };
-                return this.handleEndTurn(gameState, playerId);
+                result = this.handleEndTurn(gameState, playerId);
+                break;
             default:
                 return { error: '未知操作' };
         }
+        if (!result.success || gameState.phase === 'FINISHED') return result;
+
+        const chatMessages = this.settleExhaustion(gameState);
+        if (chatMessages) return { ...result, chatMessages: [...(result.chatMessages || []), ...chatMessages] };
+
+        const currentPlayer = gameState.players[gameState.turn];
+        if (gameState.troopDeck.length === 0 && gameState.tacticsDeck.length === 0 && currentPlayer.hand.length === 0) {
+            if (gameState.subPhase === 'PLAYING') gameState.subPhase = 'CLAIMING';
+            if (gameState.subPhase === 'CLAIMING' &&
+                (previousSubPhase !== 'CLAIMING' || previousTurn !== gameState.turn)) {
+                return { ...result, privateMessages: [...(result.privateMessages || []), {
+                    playerIds: [gameState.turn],
+                    text: `${currentPlayer.name} 手牌已空且牌库也已空，因此进入申领阶段。`,
+                }] };
+            }
+        }
+        return result;
     }
 
     /**
      * Handle playing a card
      * payload: { cardIndex, flagIndex }
      */
-    handlePlayCard(gameState, playerId, { cardIndex, flagIndex }) {
+    handlePlayCard(gameState, playerId, payload) {
+        if (!isPayloadObject(payload)) return { error: '无效操作参数' };
+        const { cardIndex, flagIndex } = payload;
         const player = gameState.players[playerId];
+        if (!isValidIndex(cardIndex, player.hand)) return { error: '无效卡牌' };
+        if (!isValidIndex(flagIndex, gameState.flags)) return { error: '无效旗帜' };
         const playedCard = player.hand[cardIndex];
         const flag = gameState.flags[flagIndex];
 
@@ -185,7 +223,9 @@ class BattleLineEngine {
         return { success: true };
     }
 
-    handleDrawCard(gameState, playerId, { deckType }) {
+    handleDrawCard(gameState, playerId, payload) {
+        if (!isPayloadObject(payload)) return { error: '无效操作参数' };
+        const { deckType } = payload;
         const player = gameState.players[playerId];
         let drawnCard = null;
 
@@ -329,6 +369,7 @@ class BattleLineEngine {
      * Handle playing a guile tactic card
      */
     finalizeTurnPhase(gameState, playerId, prefixMsg, alreadyClaimed = false) {
+        if (gameState.phase === 'FINISHED') return;
         const player = gameState.players[playerId];
         const troopCount = gameState.troopDeck?.length || 0;
         const tacticsCount = gameState.tacticsDeck?.length || 0;
@@ -365,8 +406,11 @@ class BattleLineEngine {
         }
     }
 
-    handlePlayGuile(gameState, playerId, { cardIndex }) {
+    handlePlayGuile(gameState, playerId, payload) {
+        if (!isPayloadObject(payload)) return { error: '无效操作参数' };
+        const { cardIndex } = payload;
         const player = gameState.players[playerId];
+        if (!isValidIndex(cardIndex, player.hand)) return { error: '无效卡牌' };
         const playedCard = player.hand[cardIndex];
 
         // 1. Generic Validations
@@ -426,7 +470,8 @@ class BattleLineEngine {
                 type: 'SCOUT',
                 step: 'DRAWING'
             };
-            gameState.message = `${deployMsg} 请从任意牌库中抽取共 3 张牌。`;
+            const drawCount = Math.min(3, gameState.troopDeck.length + gameState.tacticsDeck.length);
+            gameState.message = `${deployMsg} 请从任意牌库中抽取共 ${drawCount} 张牌。`;
         } else if (playedCard.id === 'REDEPLOY') {
             gameState.guileAction = {
                 type: 'REDEPLOY',
@@ -454,6 +499,7 @@ class BattleLineEngine {
      * Handle resolution steps for guile cards (e.g. Scout drawing/returning)
      */
     handleResolveGuile(gameState, playerId, payload) {
+        if (!isPayloadObject(payload)) return { error: '无效操作参数' };
         if (gameState.subPhase !== 'RESOLVING_GUILE') return { error: '当前不在结算诡计卡过程中' };
         if (gameState.turn !== playerId) return { error: '不是你的回合' };
 
@@ -480,15 +526,18 @@ class BattleLineEngine {
     }
 
     handleDeserterResolution(gameState, playerId, payload) {
+        if (!isPayloadObject(payload)) return { error: '无效操作参数' };
         const player = gameState.players[playerId];
         const opponentId = Object.keys(gameState.players).find(id => id !== playerId);
         const { flagIndex, cardIndex } = payload;
 
+        if (!isValidIndex(flagIndex, gameState.flags)) return { error: '无效旗帜' };
         const flag = gameState.flags[flagIndex];
         if (!flag || flag.status !== FLAG_STATUS.UNCLAIMED) {
             return { error: '请选择对手场上未完成旗帜上的卡牌。' };
         }
 
+        if (!isValidIndex(cardIndex, flag.cards[opponentId])) return { error: '无效的卡牌选择。' };
         const card = flag.cards[opponentId][cardIndex];
         if (!card) return { error: '无效的卡牌选择。' };
 
@@ -507,18 +556,21 @@ class BattleLineEngine {
     }
 
     handleTraitorResolution(gameState, playerId, payload) {
+        if (!isPayloadObject(payload)) return { error: '无效操作参数' };
         const player = gameState.players[playerId];
         const opponentId = Object.keys(gameState.players).find(id => id !== playerId);
         const action = gameState.guileAction;
 
         if (action.step === 'SELECT_SOURCE') {
             const { flagIndex, cardIndex } = payload;
+            if (!isValidIndex(flagIndex, gameState.flags)) return { error: '无效旗帜' };
             const flag = gameState.flags[flagIndex];
 
             if (!flag || flag.status !== FLAG_STATUS.UNCLAIMED) {
                 return { error: '请选择对手场上未完成旗帜上的部队牌。' };
             }
 
+            if (!isValidIndex(cardIndex, flag.cards[opponentId])) return { error: '无效的卡牌选择。' };
             const card = flag.cards[opponentId][cardIndex];
             if (!card) return { error: '无效的卡牌选择。' };
             if (card.type !== undefined) return { error: '只能策反部队牌。' };
@@ -531,6 +583,7 @@ class BattleLineEngine {
 
         if (action.step === 'SELECT_DESTINATION') {
             const { destinationFlagIndex } = payload;
+            if (!isValidIndex(destinationFlagIndex, gameState.flags)) return { error: '无效旗帜' };
             const { flagIndex: sourceFlagIndex, cardIndex: sourceCardIndex, card } = action.source;
             const cardName = card.suit ? card.suit + ' ' + card.value : card.name;
 
@@ -570,17 +623,23 @@ class BattleLineEngine {
     }
 
     handleRedeployResolution(gameState, playerId, payload) {
+        if (!isPayloadObject(payload) ||
+            (payload.isDiscard !== undefined && typeof payload.isDiscard !== 'boolean')) {
+            return { error: '无效操作参数' };
+        }
         const player = gameState.players[playerId];
         const action = gameState.guileAction;
 
         if (action.step === 'SELECT_SOURCE') {
             const { flagIndex, cardIndex } = payload;
+            if (!isValidIndex(flagIndex, gameState.flags)) return { error: '无效旗帜' };
             const flag = gameState.flags[flagIndex];
 
             if (!flag || flag.status !== FLAG_STATUS.UNCLAIMED) {
                 return { error: '请选择未完成旗帜上的卡牌。' };
             }
 
+            if (!isValidIndex(cardIndex, flag.cards[playerId])) return { error: '无效的卡牌选择。' };
             const card = flag.cards[playerId][cardIndex];
             if (!card) return { error: '无效的卡牌选择。' };
 
@@ -592,6 +651,7 @@ class BattleLineEngine {
 
         if (action.step === 'SELECT_DESTINATION') {
             const { destinationFlagIndex, isDiscard } = payload;
+            if (!isDiscard && !isValidIndex(destinationFlagIndex, gameState.flags)) return { error: '无效旗帜' };
             const { flagIndex: sourceFlagIndex, cardIndex: sourceCardIndex, card } = action.source;
             const cardName = card.suit ? card.suit + ' ' + card.value : card.name;
 
@@ -649,10 +709,12 @@ class BattleLineEngine {
     }
 
     handleScoutResolution(gameState, playerId, payload) {
+        if (!isPayloadObject(payload)) return { error: '无效操作参数' };
         const player = gameState.players[playerId];
         const action = gameState.guileAction;
 
         if (action.step === 'DRAWING') {
+            if (!isPayloadObject(payload.drawSet)) return { error: '抽牌方案无效' };
             const { troop: troopCount, tactics: tacticsCount } = payload?.drawSet || {};
             const troopAvailable = gameState.troopDeck?.length || 0;
             const tacticsAvailable = gameState.tacticsDeck?.length || 0;
@@ -693,6 +755,7 @@ class BattleLineEngine {
 
         if (action.step === 'RETURNING_FIRST' || action.step === 'RETURNING_SECOND') {
             const { handIndex } = payload;
+            if (!isValidIndex(handIndex, player.hand)) return { error: '无效的卡牌选择' };
             const card = player.hand[handIndex];
             if (!card) return { error: '无效的卡牌选择' };
 
@@ -739,10 +802,13 @@ class BattleLineEngine {
      * Handle discarding a card (only allowed if no legal moves)
      * payload: { cardIndex }
      */
-    handleDiscardCard(gameState, playerId, { cardIndex }) {
+    handleDiscardCard(gameState, playerId, payload) {
+        if (!isPayloadObject(payload)) return { error: '无效操作参数' };
+        const { cardIndex } = payload;
         const player = gameState.players[playerId];
 
         // 1. Validation
+        if (!player || !isValidIndex(cardIndex, player.hand)) return { error: '无效卡牌' };
         if (!player || !player.hand[cardIndex]) return { error: '无效卡牌' };
 
         // Only allowed if NO legal moves available on flags
@@ -796,14 +862,57 @@ class BattleLineEngine {
         return { success: true };
     }
 
+    settleExhaustion(gameState) {
+        if (gameState.subPhase === 'RESOLVING_GUILE' || gameState.troopDeck.length || gameState.tacticsDeck.length ||
+            Object.values(gameState.players).some(player => player.hand.length)) return null;
+
+        const [A, B] = Object.keys(gameState.players);
+        const messages = ['双方手牌与牌库均已耗尽，开始自动结算未决旗帜。'];
+        for (let index = 0; index < gameState.flags.length; index++) {
+            const flag = gameState.flags[index];
+            if (flag.status !== FLAG_STATUS.UNCLAIMED) continue;
+            const size = this.getEffectiveEnv(flag) === FLAG_ENVIRONMENT.MUD ? 4 : 3;
+            const aFull = flag.cards[A].length === size;
+            const bFull = flag.cards[B].length === size;
+            if (aFull && bFull) {
+                if (this.tryAutoClaim(gameState, index)) {
+                    messages.push(`旗帜 ${index + 1}：双方均满员，按阵型、总和与完成顺序判定，由 ${gameState.players[flag.claimedBy].name} 自动夺旗。`);
+                } else {
+                    messages.push(`旗帜 ${index + 1}：双方阵型仍无法分出胜负，旗帜保持未决。`);
+                }
+            } else if (aFull || bFull) {
+                const winnerId = aFull ? A : B;
+                const loserId = aFull ? B : A;
+                const text = `旗帜 ${index + 1}：${gameState.players[winnerId].name} 已满员（${size} 张），${gameState.players[loserId].name} 未满员（${flag.cards[loserId].length} 张）且无法再补牌，由 ${gameState.players[winnerId].name} 自动夺旗。`;
+                messages.push(text);
+                this.applyClaim(gameState, index, winnerId, text);
+            } else {
+                messages.push(`旗帜 ${index + 1}：双方均未满员且无法再补牌，旗帜保持未决。`);
+            }
+            // Preserve the usual immediate victory once a player reaches the goal.
+            if (gameState.phase === 'FINISHED') break;
+        }
+        this.checkWinCondition(gameState);
+        if (gameState.phase !== 'FINISHED') {
+            gameState.phase = 'FINISHED';
+            gameState.winner = null;
+            gameState.isDraw = true;
+            gameState.message = '游戏结束：无人达到五面旗帜或连续三面旗帜的胜利条件，本局为和局。';
+        }
+        return messages;
+    }
+
     /**
      * Handle claiming a flag
      * payload: { flagIndex }
      */
-    handleClaimFlag(gameState, playerId, { flagIndex }) {
+    handleClaimFlag(gameState, playerId, payload) {
+        if (!isPayloadObject(payload)) return { error: '无效操作参数' };
+        const { flagIndex } = payload;
         const player = gameState.players[playerId];
         if (!player || player.claimChances <= 0) return { error: '你的申领机会已用完' };
 
+        if (!isValidIndex(flagIndex, gameState.flags)) return { error: '无效旗帜' };
         const flag = gameState.flags[flagIndex];
         if (!flag || flag.status !== FLAG_STATUS.UNCLAIMED) return { error: '旗帜已申领' };
 

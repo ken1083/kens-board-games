@@ -125,8 +125,15 @@ export const GAME_REGISTRY = [
     },
 ];
 
+// Read compatibility for the two IDs published before the naming convention.
+export function normalizeGameId(gameId) {
+    if (gameId === 'treasure_hunt') return 'treasure-hunt';
+    if (gameId === 'battle_line') return 'battle-line';
+    return gameId;
+}
+
 export function getGameRegistry(gameId) {
-    return GAME_REGISTRY.find(g => g.id === gameId);
+    return GAME_REGISTRY.find(g => g.id === normalizeGameId(gameId));
 }
 
 export function getEnabledGames() {

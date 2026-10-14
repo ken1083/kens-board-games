@@ -1,11 +1,15 @@
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useRef, useCallback, useSyncExternalStore } from 'react';
 import { MessageSquare, ScrollText, X, Menu } from 'lucide-react';
 import { cn } from '@utils/utils';
 import { ChatPanel } from './ChatPanel';
 import { RulesPanel } from './RulesPanel';
+import { handleRuleEscape } from './rulesSelection';
+import { CHAT_MAX_CHARACTERS } from '@shared/constants';
+import { chatHistoryId, latestChatCursor, unreadChatCount } from '../../lib/chat-history';
 
 export function GameHub({
     chatLog,
+    currentPlayerId,
     chatContainerRef,
     onSendChat,
     rules,
@@ -18,33 +22,78 @@ export function GameHub({
     showMobileTrigger = true
 }) {
     const [activeTab, setActiveTab] = useState('chat');
-    const [lastSeenCount, setLastSeenCount] = useState(chatLog.length);
+    const messageCount = latestChatCursor(chatLog);
+    const historyId = chatHistoryId(chatLog);
+    const [lastSeenCount, setLastSeenCount] = useState(() => ({ historyId, value: messageCount }));
+    const [chatDraft, setChatDraft] = useState('');
+    const [chatSendState, setChatSendState] = useState({ status: 'idle', error: '' });
+    const [chatDisplayPreferences, setChatDisplayPreferences] = useState({ filter: 'all', folded: false, expanded: [] });
+    const chatSendRef = useRef(null);
     const mobileHubRef = useRef(null);
+    const hubRootRef = useRef(null);
+    const openerRef = useRef(null);
+    const chatScrollStateRef = useRef({ top: 0, following: true });
+    const chatDisplayStateRef = useRef({ preferences: { filter: 'all', folded: false, expanded: [] }, scroll: {} });
+    const ruleScrollStateRef = useRef(0);
+    const [ruleDirectoryOpen, setRuleDirectoryOpen] = useState(false);
+    const [selectedRuleChapter, setSelectedRuleChapter] = useState(null);
+    const isDesktop = useSyncExternalStore(useCallback(notify => {
+        const query = window.matchMedia(desktopMediaQuery);
+        query.addEventListener('change', notify);
+        return () => query.removeEventListener('change', notify);
+    }, [desktopMediaQuery]), () => typeof window !== 'undefined' && Boolean(window.matchMedia?.(desktopMediaQuery).matches), () => false);
+    const handleRead = useCallback(value => setLastSeenCount(previous =>
+        previous.value === value && previous.historyId === historyId ? previous : { historyId, value }), [historyId]);
+    const unreadCount = unreadChatCount(chatLog, lastSeenCount);
     const desktopVisibility = boardFirst ? 'hidden xl:flex' : 'hidden lg:flex';
     const mobileVisibility = boardFirst ? 'xl:hidden' : 'lg:hidden';
     const mobileModalLayout = boardFirst
-        ? 'fixed left-4 top-16 w-[calc(100%-2rem)] max-w-[24rem] h-[70dvh] rounded-2xl overflow-hidden'
-        : 'fixed inset-0';
+        ? 'absolute left-4 top-2 w-[calc(100%-2rem)] max-w-[24rem] h-[75dvh] rounded-2xl overflow-hidden'
+        : 'absolute inset-x-0 top-0 bottom-24';
 
-    // 未读追踪：hasUnread 完全可由（是否聚焦聊天、消息数、已读数）推导，
-    // 不需要独立 state。唯一要存的是 lastSeenCount —— 聚焦聊天期间随消息
-    // 数同步（rAF 延迟一帧，避免 effect 内同步 setState 触发级联渲染）。
-    const isFocusingChat = isMobileModalOpen || (!isCollapsed && activeTab === 'chat');
+    // Nav invokers live in different game shells and share the Hub's read state.
     useEffect(() => {
-        if (!isFocusingChat) return;
-        const id = requestAnimationFrame(() => setLastSeenCount(chatLog.length));
-        return () => cancelAnimationFrame(id);
-    }, [isFocusingChat, chatLog.length]);
+        const shell = hubRootRef.current?.closest('[data-chrome]');
+        for (const trigger of shell?.querySelectorAll('[data-game-hub-trigger]') || []) {
+            trigger.setAttribute('aria-expanded', String(isMobileModalOpen));
+            if (unreadCount) trigger.setAttribute('data-hub-unread', String(unreadCount));
+            else trigger.removeAttribute('data-hub-unread');
+        }
+    }, [chatContainerRef, isMobileModalOpen, unreadCount, isDesktop]);
+
+    useEffect(() => {
+        const shell = hubRootRef.current?.closest('[data-chrome]');
+        const rememberOpener = event => {
+            const invoker = event.target.closest?.('[data-game-hub-trigger]');
+            if (invoker) openerRef.current = invoker;
+        };
+        shell?.addEventListener('click', rememberOpener, true);
+        return () => shell?.removeEventListener('click', rememberOpener, true);
+    }, []);
 
     useEffect(() => {
         if (!isMobileModalOpen) return;
-        const trigger = document.activeElement;
         const dialog = mobileHubRef.current;
-        const focusableSelector = 'button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
+        const shell = dialog?.closest?.('[data-chrome]');
+        const active = document.activeElement;
+        // Touch browsers need not focus a tapped button. Remember its invoker
+        // for focus restoration without duplicating or repositioning it.
+        const trigger = openerRef.current?.isConnected ? openerRef.current : active?.matches?.('[data-game-hub-trigger]') ? active
+            : [...(shell?.querySelectorAll?.('[data-game-hub-trigger]') || [])].find(element => element.getClientRects?.().length > 0) || active;
+        const focusableSelector = 'button:not([disabled]), summary, [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
         const getFocusable = () => [...(dialog?.querySelectorAll?.(focusableSelector) || [])]
             .filter(element => !element.getClientRects || element.getClientRects().length > 0);
         const inerted = [];
-        const shell = dialog?.closest?.('[data-chrome]');
+        const browserWindow = typeof window === 'undefined' ? {} : window;
+        const viewport = browserWindow.visualViewport;
+        const positionOverlay = () => {
+            const height = viewport?.height || browserWindow.innerHeight || 800;
+            const offsetTop = viewport?.offsetTop || 0;
+            if (dialog?.style) {
+                dialog.style.top = `${offsetTop}px`;
+                dialog.style.height = `${height}px`;
+            }
+        };
         const desktopQuery = typeof window !== 'undefined' && window.matchMedia
             ? window.matchMedia(desktopMediaQuery)
             : null;
@@ -63,7 +112,10 @@ export function GameHub({
             branch = parent;
         }
         const handleKeyDown = event => {
-            if (event.key === 'Escape') {
+            if (event.key === 'Escape' && !event.isComposing) {
+                if (handleRuleEscape(event, dialog, setSelectedRuleChapter)) return;
+                event.preventDefault?.();
+                event.stopPropagation?.();
                 setMobileModalOpen(false);
                 return;
             }
@@ -86,41 +138,83 @@ export function GameHub({
             }
         };
 
-        (getFocusable()[0] || dialog)?.focus();
+        positionOverlay();
+        (dialog?.querySelector?.('[aria-label="关闭聊天和规则"]') || getFocusable()[0] || dialog)?.focus();
         desktopQuery?.addEventListener('change', closeOnDesktop);
-        document.addEventListener('keydown', handleKeyDown);
+        viewport?.addEventListener('resize', positionOverlay);
+        viewport?.addEventListener('scroll', positionOverlay);
+        browserWindow.addEventListener?.('resize', positionOverlay);
+        document.addEventListener('keydown', handleKeyDown, true);
         return () => {
             desktopQuery?.removeEventListener('change', closeOnDesktop);
-            document.removeEventListener('keydown', handleKeyDown);
+            viewport?.removeEventListener('resize', positionOverlay);
+            viewport?.removeEventListener('scroll', positionOverlay);
+            browserWindow.removeEventListener?.('resize', positionOverlay);
+            document.removeEventListener('keydown', handleKeyDown, true);
             for (const element of inerted) element.inert = false;
-            if (trigger?.isConnected) trigger.focus();
+            if (trigger?.isConnected) trigger.focus({ preventScroll: true });
         };
     }, [desktopMediaQuery, isMobileModalOpen, setMobileModalOpen]);
-    const hasUnread = !isFocusingChat && chatLog.length > lastSeenCount;
+    const hasUnread = unreadCount > 0;
+
+    const changeDraft = text => {
+        if (chatSendRef.current?.sending) return;
+        setChatDraft(text);
+        if (text !== chatSendRef.current?.text) {
+            chatSendRef.current = null;
+            setChatSendState({ status: 'idle', error: '' });
+        }
+    };
+    const sendChat = async text => {
+        if (chatSendRef.current?.sending || !text.trim() || Array.from(text).length > CHAT_MAX_CHARACTERS) return { success: false };
+        const attempt = chatSendRef.current?.text === text ? chatSendRef.current
+            : { text, requestId: `${Date.now()}-${Math.random().toString(36).slice(2)}` };
+        chatSendRef.current = attempt;
+        attempt.sending = true;
+        setChatSendState({ status: 'sending', error: '' });
+        let result;
+        try {
+            result = await onSendChat(text, attempt.requestId);
+        } catch {
+            result = { success: false, error: '发送失败，请重试' };
+        }
+        attempt.sending = false;
+        if (result?.success) {
+            setChatDraft('');
+            chatSendRef.current = null;
+            chatScrollStateRef.current.following = true;
+            setChatSendState({ status: 'idle', error: '' });
+        } else {
+            setChatSendState({ status: 'error', error: result?.error || '发送失败，请重试' });
+        }
+        return result;
+    };
 
     const renderContent = () => {
         if (activeTab === 'chat') {
-            return <ChatPanel chatLog={chatLog} chatContainerRef={chatContainerRef} onSendChat={onSendChat} />;
+            return <ChatPanel chatLog={chatLog} currentPlayerId={currentPlayerId} chatContainerRef={chatContainerRef} onSendChat={sendChat} sendState={chatSendState} draft={chatDraft} onDraftChange={changeDraft} scrollStateRef={chatScrollStateRef} displayStateRef={chatDisplayStateRef} displayPreferences={chatDisplayPreferences} onDisplayChange={setChatDisplayPreferences} readCount={lastSeenCount} onRead={handleRead} />;
         }
-        return <RulesPanel rules={rules} />;
+        return <RulesPanel rules={rules} scrollStateRef={ruleScrollStateRef}
+            directoryOpen={ruleDirectoryOpen} onDirectoryToggle={setRuleDirectoryOpen}
+            selectedChapter={selectedRuleChapter} onChapterSelect={setSelectedRuleChapter} />;
     };
 
     return (
         <>
             {/* Desktop HUB */}
-            <div className={cn(
-                "gl-hub flex-col h-[100dvh] self-start overflow-hidden min-h-0 bg-white/50 backdrop-blur-md border-l border-[#e3d7c1]/50 z-10 shadow-[-4px_0_24px_rgba(0,0,0,0.03)] transition-all duration-300 ease-in-out",
+            <div ref={hubRootRef} onKeyDown={event => handleRuleEscape(event, event.currentTarget, setSelectedRuleChapter)} className={cn(
+                "gl-hub sticky top-0 flex-col h-[100dvh] self-start overflow-hidden min-h-0 bg-white/50 backdrop-blur-md border-l border-[#e3d7c1]/50 z-10 shadow-[-4px_0_24px_rgba(0,0,0,0.03)] transition-all duration-300 ease-in-out",
                 desktopVisibility,
                 isCollapsed ? "w-20" : "w-full"
             )}>
                 {/* Header / Toggle */}
                 <div className={cn(
-                    "gl-bar h-20 flex items-center shrink-0 border-b border-[#e3d7c1]/50 bg-white/30 gap-3 px-6 transition-all duration-300",
-                    isCollapsed ? "justify-center" : "justify-start"
+                    "gl-bar h-20 flex items-center shrink-0 border-b border-[#e3d7c1]/50 bg-white/30 gap-3 transition-all duration-300",
+                    isCollapsed ? "justify-center px-4" : "justify-start px-6"
                 )}>
                     <button
                         onClick={() => setIsCollapsed(!isCollapsed)}
-                        className="hover:bg-neutral-200/50 rounded-lg text-neutral-500 hover:text-neutral-700 transition-colors shrink-0"
+                        className="h-11 w-11 inline-flex items-center justify-center hover:bg-neutral-200/50 rounded-lg text-neutral-500 hover:text-neutral-700 transition-colors shrink-0"
                         aria-label={isCollapsed ? '展开游戏中心' : '收起游戏中心'}
                     >
                         <Menu size={22} />
@@ -135,14 +229,14 @@ export function GameHub({
                             <div className="flex bg-neutral-200/50 p-1 rounded-xl border border-neutral-200/50 ml-1">
                                 <button
                                     onClick={() => setActiveTab('chat')}
-                                    className={cn("p-1.5 px-2 rounded-lg transition-all", activeTab === 'chat' ? "bg-white shadow-sm text-blue-600" : "text-neutral-500 hover:text-neutral-700")}
+                                    className={cn("h-11 w-11 inline-flex items-center justify-center shrink-0 rounded-lg transition-all", activeTab === 'chat' ? "bg-white shadow-sm text-blue-600" : "text-neutral-500 hover:text-neutral-700")}
                                     aria-label="切换到聊天"
                                 >
                                     <MessageSquare size={16} />
                                 </button>
                                 <button
                                     onClick={() => setActiveTab('rules')}
-                                    className={cn("p-1.5 px-2 rounded-lg transition-all", activeTab === 'rules' ? "bg-white shadow-sm text-[#a89574]" : "text-neutral-500 hover:text-neutral-700")}
+                                    className={cn("h-11 w-11 inline-flex items-center justify-center shrink-0 rounded-lg transition-all", activeTab === 'rules' ? "bg-white shadow-sm text-[#a89574]" : "text-neutral-500 hover:text-neutral-700")}
                                     aria-label="切换到规则"
                                 >
                                     <ScrollText size={16} />
@@ -184,7 +278,7 @@ export function GameHub({
                     </div>
                 ) : (
                     <div className="flex-1 overflow-hidden flex flex-col relative w-full h-full animate-in fade-in duration-500">
-                        {renderContent()}
+                        {isDesktop && renderContent()}
                     </div>
                 )}
             </div>
@@ -196,15 +290,11 @@ export function GameHub({
                         "fixed bottom-6 right-6 w-14 h-14 bg-blue-600 border-[3px] border-white text-white rounded-full flex items-center justify-center shadow-[0_8px_24px_rgba(37,99,235,0.4)] z-40 hover:bg-blue-700 active:scale-95 transition-transform",
                         mobileVisibility
                     )}
-                    onClick={() => setMobileModalOpen(true)}
+                    data-game-hub-trigger=""
+                    onClick={() => setMobileModalOpen(!isMobileModalOpen)}
                     aria-label="打开聊天和规则"
                 >
-                    <div className="relative">
-                        <MessageSquare size={24} />
-                        {hasUnread && (
-                            <div className="absolute -top-1 -right-1 w-4 h-4 bg-red-500 border-2 border-white rounded-full animate-in zoom-in duration-300" />
-                        )}
-                    </div>
+                    <MessageSquare size={24} />
                 </button>
             )}
 
@@ -216,17 +306,20 @@ export function GameHub({
                     aria-modal="true"
                     aria-label="聊天和规则"
                     tabIndex={-1}
-                    className={`${mobileVisibility} ${mobileModalLayout} z-50 flex flex-col bg-neutral-100/95 backdrop-blur-xl transition-all animate-in fade-in zoom-in-95 duration-200`}
+                    className={`${mobileVisibility} gamehub-modal fixed inset-0 z-50`}
                 >
-                    <div className="h-16 flex items-center justify-between px-4 py-10 border-b border-neutral-200 shrink-0 bg-white shadow-sm">
-                        <div className="flex gap-2 bg-neutral-100 p-1 rounded-xl border border-neutral-200">
-                            <button onClick={() => setActiveTab('chat')} className={cn("min-h-11 min-w-11 px-4 py-1.5 rounded-lg font-bold text-sm flex gap-1.5 items-center transition-colors", activeTab === 'chat' ? "bg-white text-blue-600 shadow-sm border border-neutral-200/50" : "text-neutral-500")}><MessageSquare size={14} />通讯</button>
-                            <button onClick={() => setActiveTab('rules')} className={cn("min-h-11 min-w-11 px-4 py-1.5 rounded-lg font-bold text-sm flex gap-1.5 items-center transition-colors", activeTab === 'rules' ? "bg-white text-[#a89574] shadow-sm border border-[#e3d7c1]/50" : "text-neutral-500")}><ScrollText size={14} />规则</button>
+                    <div data-gamehub-backdrop="" className="absolute inset-0 bg-black/30" aria-hidden="true" onClick={event => { event.preventDefault(); event.stopPropagation(); setMobileModalOpen(false); }} />
+                    <div data-gamehub-panel={boardFirst ? 'board-first' : 'full'} className={`${mobileModalLayout} gamehub-sheet flex flex-col bg-neutral-100/95 backdrop-blur-xl animate-in fade-in zoom-in-95 duration-200`}>
+                        <div className="h-16 flex items-center justify-between px-4 py-2 border-b border-neutral-200 shrink-0 bg-white shadow-sm">
+                            <div className="flex gap-2 bg-neutral-100 p-1 rounded-xl border border-neutral-200">
+                                <button onClick={() => setActiveTab('chat')} className={cn("min-h-11 min-w-11 px-4 py-1.5 rounded-lg font-bold text-sm flex gap-1.5 items-center transition-colors", activeTab === 'chat' ? "bg-white text-blue-600 shadow-sm border border-neutral-200/50" : "text-neutral-500")}><MessageSquare size={14} />通讯{hasUnread && <span className="text-xs text-red-600">{unreadCount}</span>}</button>
+                                <button onClick={() => setActiveTab('rules')} className={cn("min-h-11 min-w-11 px-4 py-1.5 rounded-lg font-bold text-sm flex gap-1.5 items-center transition-colors", activeTab === 'rules' ? "bg-white text-[#a89574] shadow-sm border border-[#e3d7c1]/50" : "text-neutral-500")}><ScrollText size={14} />规则</button>
+                            </div>
+                            <button onClick={() => setMobileModalOpen(false)} className="min-h-11 min-w-11 p-2 inline-flex items-center justify-center bg-neutral-100 text-neutral-600 hover:text-neutral-900 rounded-full active:scale-95 transition-transform" aria-label="关闭聊天和规则"><X size={20} /></button>
                         </div>
-                        <button onClick={() => setMobileModalOpen(false)} className="min-h-11 min-w-11 p-2 inline-flex items-center justify-center bg-neutral-100 text-neutral-600 hover:text-neutral-900 rounded-full active:scale-95 transition-transform" aria-label="关闭聊天和规则"><X size={20} /></button>
-                    </div>
-                    <div className="flex-1 overflow-hidden flex flex-col relative w-full h-full bg-neutral-50">
-                        {renderContent()}
+                        <div className="flex-1 min-h-0 overflow-hidden flex flex-col relative w-full h-full bg-neutral-50">
+                            {renderContent()}
+                        </div>
                     </div>
                 </div>
             )}

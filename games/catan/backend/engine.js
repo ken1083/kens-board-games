@@ -34,8 +34,22 @@ import {
     handleTradeWithBank, handleProposeTrade, handleRespondTrade,
     handleConfirmTrade, handleCancelTrade, computeBankRatesFor,
 } from './trading.js';
-import { handlePickGoldResource, forfeitUnfulfillableGold, hasPendingGold } from './fogGold.js';
+import { handlePickGoldResource, settleGoldShortage, hasPendingGold } from './fogGold.js';
 import { setTurnDeadline, resolveTimeout } from './turnTimer.js';
+
+/** Settle an expired shared main budget: complete free roads, yield to gold, then end the turn. */
+function refreshWaitingTimer(gameState, opts) {
+    setTurnDeadline(gameState, opts);
+    const messages = [];
+    while ((gameState.phase === PHASES.ROAD_BUILDING || gameState.phase === PHASES.MAIN_PHASE)
+        && !hasPendingGold(gameState) && gameState.turnTimer?.status === 'expired') {
+        const continuation = resolveTimeout(gameState, opts.rng ?? Math.random);
+        if (continuation?.error) throw new Error(continuation.error);
+        messages.push(...(continuation?.chatMessages || []), ...settleGoldShortage(gameState));
+        setTurnDeadline(gameState, opts);
+    }
+    return messages;
+}
 
 // Map an exact bank/dev-deck count to its broadcast representation under the
 // chosen hide mode. Used by getStateForPlayer; see that comment for shapes.
@@ -121,6 +135,8 @@ class CatanEngine {
             currentPlayerIndex: startPlayerIndex,
             pendingSetupRoad: null,
             turnDeadline: null,            // set just below from the turn-limit setting
+            turnTimer: null,               // authoritative shared countdown state
+            turnTimerStack: [],            // paused Catan phase ancestry, never broadcast
             turnTimerContext: null,        // which waiting context the deadline belongs to
             message: '游戏即将开始 — 第 1 轮摆放',
         };
@@ -129,23 +145,25 @@ class CatanEngine {
     }
 
     /** Recompute gameState.turnDeadline for the current phase (platform hook). */
-    refreshTurnDeadline(gameState) {
-        setTurnDeadline(gameState);
+    refreshTurnDeadline(gameState, opts = {}) {
+        setTurnDeadline(gameState, opts);
     }
 
     /**
-     * Timeout hook: perform ONE legal auto-action for the current phase, then
-     * re-arm the deadline. Returns { chatMessages } or null when nothing to do.
+     * Timeout hook: resolve the waiting phase and finish an exhausted shared main budget,
+     * yielding to any pending gold choice. Returns public/private notifications,
+     * or null when nothing remains to resolve.
      */
-    processTimeout(gameState, { rng = Math.random } = {}) {
+    processTimeout(gameState, { rng = Math.random, nowMs = Date.now() } = {}) {
         const result = resolveTimeout(gameState, rng);
         if (result && result.chatMessages) {
-            result.chatMessages.push(...forfeitUnfulfillableGold(gameState));
+            result.chatMessages.push(...settleGoldShortage(gameState));
         }
         if (result && result.success) {
             gameState.message = '';
         }
-        setTurnDeadline(gameState);
+        const continuation = refreshWaitingTimer(gameState, { nowMs, rng });
+        if (result && continuation.length) result.chatMessages = [...(result.chatMessages || []), ...continuation];
         return result;
     }
 
@@ -163,6 +181,11 @@ class CatanEngine {
     getStateForPlayer(gameState, viewerId) {
         if (!gameState) return gameState;
         const out = { ...gameState };
+        // Only the active clock is public; phase ancestry remains engine bookkeeping.
+        if (gameState.turnTimer) out.turnTimer = { ...gameState.turnTimer };
+        delete out.turnTimerStack;
+        delete out.turnTimerContext;
+        delete out.turnTimerPaused;
         // Discard the obsolete picker limits, including from restored snapshots.
         delete out.resourceChoiceLimits;
 
@@ -236,23 +259,26 @@ class CatanEngine {
         return out;
     }
 
+    /** Apply a legal action and refresh budgets for server and dev-replay callers alike. */
     processAction(gameState, playerId, action, opts = {}) {
+        opts = { ...opts, nowMs: opts.nowMs ?? Date.now() };
         const result = this._dispatchAction(gameState, playerId, action, opts);
-        // Safeguard: forfeit gold picks the bank can never pay (else they wait
-        // forever). No-op unless the bank is fully empty + a pick is owed.
+        // Check the remaining bank only after the action has paid ordinary resources.
         if (result && result.success) {
-            const forfeit = forfeitUnfulfillableGold(gameState);
-            if (forfeit.length) {
-                result.chatMessages = [...(result.chatMessages || []), ...forfeit];
+            const shortage = settleGoldShortage(gameState);
+            if (shortage.length) {
+                result.chatMessages = [...(result.chatMessages || []), ...shortage];
             }
             // Clear the initial setup message so useGameState.appendStateMessage
             // doesn't re-append it to chat after every action (Catan uses the
             // chatMessages array for action log entries; message stays stale otherwise).
             gameState.message = '';
+            result.chatMessages = [...(result.chatMessages || []), ...refreshWaitingTimer(gameState, opts)];
         }
         return result;
     }
 
+    /** Validate phase, ownership and payload before dispatching the normal game handler. */
     _dispatchAction(gameState, playerId, action, { rng = Math.random } = {}) {
         // ── pre-gate ─────────────────────────────────────────────────
         if (!action || typeof action !== 'object' || typeof action.type !== 'string') {
@@ -263,7 +289,7 @@ class CatanEngine {
             return { error: ERRORS.WRONG_PHASE };
         }
         // Gold is an interrupt for everyone; resume the underlying phase only
-        // after all owed picks resolve (or the empty-bank safeguard clears them).
+        // after all owed picks resolve (or shortage settlement clears them).
         if (hasPendingGold(gameState) && action.type !== ACTIONS.PICK_GOLD_RESOURCE) {
             return { error: ERRORS.GOLD_PICK_PENDING };
         }

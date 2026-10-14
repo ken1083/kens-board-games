@@ -14,11 +14,11 @@ export function GameLayout({
     onBackToLobby,
     errorMsg,
     chatLog,
+    currentPlayerId,
     chatContainerRef,
     onSendChat,
     rules,
     themeThemeBg, // e.g. "bg-[#fdfaf6] text-[#5D4037]"
-    gameModeLabel, // New prop to display the mode
     
     // Configurable slots
     intelSlot,
@@ -26,6 +26,8 @@ export function GameLayout({
     boardSlot,
     actionSlot,
     topNavActions,
+    roomSettings,
+    keyBindings,
     actionDockSide,
 
     // Layout configuration
@@ -85,10 +87,11 @@ export function GameLayout({
                     onBackToLobby={onBackToLobby}
                     onToggleIntel={() => setIsMobileIntelOpen(true)}
                     boardFirst={boardFirst}
-                    onOpenHub={hideHub ? undefined : () => setMobileModalOpen(true)}
+                    onOpenHub={hideHub || !boardFirst ? undefined : () => setMobileModalOpen(open => !open)}
                     isIntelOpen={isMobileIntelOpen}
-                    gameModeLabel={gameModeLabel}
                     actionsBeforeHub={topNavActions}
+                    roomSettings={roomSettings}
+                    keyBindings={keyBindings}
                 />
 
                 {boardFirst ? (
@@ -111,6 +114,7 @@ export function GameLayout({
             {!hideHub && (
                 <GameHub 
                     chatLog={chatLog}
+                    currentPlayerId={currentPlayerId}
                     chatContainerRef={chatContainerRef}
                     onSendChat={onSendChat}
                     rules={rules}

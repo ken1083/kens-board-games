@@ -1,7 +1,39 @@
+const seats = [{ name: 'You' }, { name: 'Mira' }];
+const configure = (seat, target, start) => [
+    { seat, type: 'SETUP_TARGET', payload: target },
+    { seat, type: 'CONFIRM_SETUP_SELECTION' },
+    { seat, type: 'SETUP_START', payload: start },
+    { seat, type: 'CONFIRM_SETUP_SELECTION' },
+];
+const setup = [
+    ...configure(0, { r: 9, c: 9 }, { r: 9, c: 5 }),
+    ...configure(1, { r: 1, c: 1 }, { r: 1, c: 5 }),
+];
+const turns = [
+    [0, { r: 5, c: 5 }, { r: 2, c: 4 }],
+    [1, { r: 5, c: 4 }, { r: 8, c: 5 }],
+    [0, { r: 5, c: 6 }, { r: 1, c: 3 }],
+    [1, { r: 4, c: 5 }, { r: 7, c: 5 }],
+    [0, { r: 4, c: 4 }, { r: 1, c: 2 }],
+    [1, { r: 4, c: 6 }, { r: 6, c: 5 }],
+    [0, { r: 6, c: 4 }, { r: 1, c: 1 }],
+].flatMap(([seat, block, move]) => [
+    { seat, type: 'PLACE_X', payload: block },
+    { seat, type: 'MOVE', payload: move },
+]);
+
 export const scenarios = [{
     id: 'opening',
     label: 'Opening setup',
     description: 'A two-player setup for checking the board, player status, and setup instructions.',
-    seats: [{ name: 'You' }, { name: 'Mira' }],
+    seats,
     seed: { replay: { settings: {}, actions: [] } },
-}];
+}, ...[
+    ['partial-setup', 'One player has finished setup', setup.slice(0, 4)],
+    ['playing', 'Place an obstacle', setup],
+    ['moving', 'Move after placing an obstacle', [...setup, turns[0]]],
+    ['game-over', 'Public treasure reveal and rankings', [...setup, ...turns]],
+].map(([id, label, actions]) => ({
+    id, label, seats,
+    seed: { replay: { settings: {}, actions } },
+}))];

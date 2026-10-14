@@ -281,6 +281,38 @@ describe('getStateForPlayer · stats redaction', () => {
 });
 
 describe('getStateForPlayer · spectator view', () => {
+    it.each([null, 'spectator'])('redacts private inventory for spectator %s throughout the game', viewerId => {
+        const s = makeState();
+        s.pendingTrade = { proposerId: 'p0', targetIds: ['p1'], give: { WOOD: 1 }, want: { ORE: 1 } };
+        for (const phase of ['SETUP_ROUND_1', 'WAIT_DISCARD', 'MOVE_ROBBER', 'MAIN_PHASE', 'END_GAME']) {
+            s.phase = phase;
+            const view = engine.getStateForPlayer(s, viewerId);
+            expect(view.devDeck).toBeUndefined();
+            expect(view.stats).toBeUndefined();
+            expect(view.pendingTrade).toBeUndefined();
+            for (let i = 0; i < view.players.length; i++) {
+                expect(view.players[i].resources).toEqual({ WOOD: 0, BRICK: 0, SHEEP: 0, WHEAT: 0, ORE: 0 });
+                expect(view.players[i].devCards).toEqual([]);
+                expect(view.players[i].cardCount).toBe(Object.values(s.players[i].resources).reduce((a, b) => a + b, 0));
+                expect(view.players[i].devCardCount).toBe(s.players[i].devCards.length);
+            }
+        }
+    });
+
+    it.each(['off', 'half-hidden', 'fully-hidden'])('spectators get the same public bank and fog limits in %s mode', hiddenBank => {
+        const s = makeState();
+        s.settings.hiddenBank = hiddenBank;
+        s.map.push({ terrain: 'FOG', hiddenTerrain: 'GOLD', hiddenNumber: 8 });
+        s.pendingTrade = { proposerId: 'p0', targetIds: null, give: { WOOD: 1 }, want: { ORE: 1 } };
+        const view = engine.getStateForPlayer(s, 'spectator');
+        const playerView = engine.getStateForPlayer(s, 'p1');
+        expect(view.bank).toEqual(playerView.bank);
+        expect(view.devDeckRemaining).toEqual(playerView.devDeckRemaining);
+        expect(view.map.at(-1)).toEqual({ terrain: 'FOG' });
+        expect(view.pendingTrade).toEqual(s.pendingTrade);
+        expect(s.map.at(-1).hiddenTerrain).toBe('GOLD');
+    });
+
     it('null viewerId redacts every player', () => {
         const s = makeState();
         const view = engine.getStateForPlayer(s, null);

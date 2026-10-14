@@ -1,4 +1,5 @@
 import { expect, test, vi } from 'vitest';
+import { CLIENT_EVENTS } from '@shared/events';
 
 const harness = vi.hoisted(() => {
     const realEmit = vi.fn();
@@ -33,6 +34,20 @@ test('maintenance emits bypass preview mode without unblocking game actions', as
 vi.mock('socket.io-client', () => ({
     io: harness.io,
 }));
+
+test('preview emits consume transport modifiers so the next live acknowledgement stays normal', async () => {
+    const { setPreviewMode, socket } = await import('./socket.js');
+    harness.realEmit.mockClear();
+    setPreviewMode(true);
+    // Equivalent to timeout(8000).volatile.emit(...) from a game subscription.
+    socket.flags = { timeout: 8_000, volatile: true };
+    socket.emit(CLIENT_EVENTS.REJOIN_ROOM, { roomId: 'DEV' }, vi.fn());
+    expect(harness.realEmit).not.toHaveBeenCalled();
+    expect(socket.flags).toEqual({});
+    setPreviewMode(false);
+    socket.emit(CLIENT_EVENTS.JOIN_OR_CREATE_ROOM, {}, vi.fn());
+    expect(harness.realEmit).toHaveBeenCalledOnce();
+});
 
 test('keeps Socket.IO default transports and disables only auto-connect', async () => {
     const { SOCKET_ACK_TIMEOUT_MS } = await import('./socket.js');

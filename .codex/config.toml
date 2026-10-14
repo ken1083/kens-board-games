@@ -1,0 +1,6 @@
+# This trusted repository uses the MCP package pinned by package-lock.json.
+# npm install / npm ci must run first. Never fetch a new version at startup.
+[mcp_servers.playwright]
+command = "cmd"
+args = ["/c", "npx", "--no-install", "@playwright/mcp"]
+startup_timeout_sec = 60

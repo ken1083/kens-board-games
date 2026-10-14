@@ -49,7 +49,7 @@ describe('persistence wiring: rooms survive a stop/start cycle', () => {
         });
 
         const created = await emitAck(client, 'JOIN_OR_CREATE_ROOM', {
-            roomId: null, playerName: 'Persist Alice', gameType: 'battle_line',
+            roomId: null, playerName: 'Persist Alice', gameType: 'battle-line',
         });
         expect(created.success).toBe(true);
         const roomId = created.room.id;
@@ -62,7 +62,7 @@ describe('persistence wiring: rooms survive a stop/start cycle', () => {
         roomManager.rooms.clear();          // 模拟新进程的空内存
         await start(0);                     // 重启 → load() 恢复
         try {
-            const room = roomManager.getRoom('battle_line', roomId);
+            const room = roomManager.getRoom('battle-line', roomId);
             expect(room).toBeDefined();
             expect(room.players).toHaveLength(1);
             expect(room.players[0].name).toBe('Persist Alice');

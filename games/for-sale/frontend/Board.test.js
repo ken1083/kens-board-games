@@ -4,9 +4,9 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { beforeEach, expect, it, vi } from 'vitest';
 import { PHASES } from '../shared/constants.js';
 
-const harness = vi.hoisted(() => ({ gameState: null }));
+const harness = vi.hoisted(() => ({ gameState: null, viewerId: 'p1' }));
 
-vi.mock('../../../platform/web/src/hooks/useIdentity', () => ({ useIdentity: () => 'p1' }));
+vi.mock('../../../platform/web/src/hooks/useIdentity', () => ({ useIdentity: () => harness.viewerId }));
 vi.mock('../../../platform/web/src/hooks/useGameState', () => ({
     useGameState: () => ({
         gameState: harness.gameState,
@@ -43,6 +43,7 @@ const props = {
 };
 
 beforeEach(() => {
+    harness.viewerId = 'p1';
     harness.gameState = {
         phase: PHASES.BUYING,
         players: [
@@ -62,6 +63,32 @@ beforeEach(() => {
     };
 });
 
+it.each([PHASES.BUYING, PHASES.SELLING, PHASES.GAME_OVER])('renders the public %s table for an unseated viewer', phase => {
+    harness.viewerId = 'spectator';
+    harness.gameState.phase = phase;
+    delete harness.gameState.players[0].bills;
+    delete harness.gameState.players[0].properties;
+    delete harness.gameState.players[0].checks;
+    harness.gameState.checksInPlay = [3, 9, 15];
+    const html = renderToStaticMarkup(createElement(Board, props));
+    expect(html).not.toContain('Setting the table');
+    expect(html).toContain('Ken');
+    const spectatorDock = html.match(/<section class="fs-dock"[^>]*>([\s\S]*?)<\/section>/)?.[1];
+    expect(spectatorDock).toContain('role="status">You are spectating</p>');
+    if (phase !== PHASES.GAME_OVER) {
+        expect(spectatorDock).toBe('<p class="fs-spectator-message" role="status">You are spectating</p>');
+    }
+    expect(html).not.toContain('fs-spectator-status');
+    expect(html).not.toContain('Your hand');
+    expect(html).not.toMatch(/>Bid<|>Pass<|>Play Card</);
+    if (phase === PHASES.SELLING) expect(html).toContain('fs-played-slot');
+    if (phase === PHASES.GAME_OVER) {
+        expect(spectatorDock).toMatch(/class="fs-controls"[\s\S]*>View Rankings<\/button>/);
+        expect(spectatorDock).toContain('fs-spectator-message is-game-over');
+        expect(html.match(/>View Rankings<\/button>/g)).toHaveLength(1);
+    }
+});
+
 it('renders property art and value in separate printed-deed rows', () => {
     const html = renderToStaticMarkup(createElement(Board, props));
 
@@ -77,9 +104,9 @@ it('renders property art and value in separate printed-deed rows', () => {
 it('uses semantic tier artwork names instead of example property numbers', () => {
     const html = renderToStaticMarkup(createElement(Board, props));
 
-    expect(html).toContain('property-low.png');
-    expect(html).toContain('property-mid.png');
-    expect(html).toContain('property-high.png');
+    expect(html).toContain('property-low-512.webp');
+    expect(html).toContain('property-mid-512.webp');
+    expect(html).toContain('property-high-512.webp');
 });
 
 it('keeps property artwork contained and the value footer readable at hand size', () => {
@@ -135,8 +162,8 @@ it('uses parchment board chrome and stacks the current bid metadata', () => {
     expect(propertyCardStyles).toMatch(/\.fs-current-bid-amount,\s*\.fs-current-bidder\s*\{/);
     expect(propertyCardStyles).toContain('font-size: 1rem;');
     expect(propertyCardStyles).toContain('padding: 12px 12px 2px;');
-    expect(propertyCardStyles).toContain('justify-content: space-around;');
-    expect(propertyCardStyles).toContain('justify-content: flex-start;');
+    expect(propertyCardStyles).not.toContain('justify-content: space-around;');
+    expect(propertyCardStyles).toContain('justify-content: space-evenly;');
 });
 
 it('uses the approved sage player-intel palette and heavier counts', () => {
@@ -187,6 +214,28 @@ it('renders the selected watercolor artwork on hidden Property cards', () => {
     expect(hidden).toContain('class="fs-property-back-art"');
 });
 
+it('shows Passed without disclosing the reason, including older resolution metadata', () => {
+    harness.gameState.passedSeatIndexes = [1];
+    harness.gameState.lastResolution = {
+        id: 1,
+        kind: 'PROPERTY_AWARDS',
+        awards: [{ playerId: 'p2', property: 3, automatic: true }],
+    };
+    const html = renderToStaticMarkup(createElement(Board, props));
+    const mira = playerArticle(html, 'Mira');
+    expect(mira).toContain('>Passed<');
+    expect(mira).not.toContain('Cannot raise');
+    expect(mira).not.toContain('bills');
+});
+
+it('lets a penniless current player choose Pass while disabling Bid', () => {
+    harness.gameState.players[0].bills = 0;
+    const html = renderToStaticMarkup(createElement(Board, props));
+    expect(html).toContain('You cannot raise this bid. Pass to take the lowest property.');
+    expect(html).toMatch(/<button[^>]*disabled=""[^>]*>Bid<\/button>/);
+    expect(html).toMatch(/<button(?=[^>]*fs-action-secondary)(?![^>]*disabled)[^>]*>Pass<\/button>/);
+});
+
 it('renders Bid and Pass only during Buying', () => {
     const html = renderToStaticMarkup(createElement(Board, props));
     expect(html).toContain('>Bid<');
@@ -194,7 +243,7 @@ it('renders Bid and Pass only during Buying', () => {
     expect(html).not.toContain('Play Card');
 });
 
-it('shows Bills count and Check total in Hand meta', () => {
+it('shows remaining Bills and Check total in dollar units', () => {
     harness.gameState.players[0] = {
         ...harness.gameState.players[0],
         bills: 21,
@@ -208,7 +257,7 @@ it('shows Bills count and Check total in Hand meta', () => {
         html.indexOf('<div class="fs-hand">'),
     );
 
-    expect(handHeading).toContain('class="fs-hand-value fs-hand-bills">21</strong><span class="fs-hand-bills">bills</span>');
+    expect(handHeading).toContain('class="fs-hand-value fs-hand-bills">$21,000</strong><span class="fs-hand-bills">bills</span>');
     expect(handHeading).toContain('class="fs-hand-value fs-hand-checks">$10,000</strong><span class="fs-hand-checks">checks</span>');
     expect(handHeading).not.toContain('property');
 });
@@ -281,13 +330,13 @@ it('shows the current bid below the Buying offer and omits it during Selling', (
     harness.gameState.highestBid = 1;
     html = renderToStaticMarkup(createElement(Board, props));
     expect(html).toContain('class="fs-current-bid-label">Highest bid</span>');
-    expect(html).toContain('class="fs-current-bid-amount">1 bill</strong>');
+    expect(html).toContain('class="fs-current-bid-amount">$1,000</strong>');
     expect(html).toContain('class="fs-current-bidder">by Mira</span>');
 
     harness.gameState.players[1].bid = 5;
     harness.gameState.highestBid = 5;
     html = renderToStaticMarkup(createElement(Board, props));
-    expect(html).toContain('class="fs-current-bid-amount">5 bills</strong>');
+    expect(html).toContain('class="fs-current-bid-amount">$5,000</strong>');
 
     harness.gameState = {
         ...harness.gameState,
@@ -303,7 +352,7 @@ it('renders buying player rings with every active bid and passed precedence', ()
     harness.gameState = {
         ...harness.gameState,
         players: [
-            { id: 'p1', name: 'Alexandria Montgomery', seatIndex: 0, bid: 3, properties: [3], checks: [] },
+            { id: 'p1', name: 'Alexandria Montgomery', seatIndex: 0, bills: 21, bid: 3, properties: [3], checks: [] },
             { id: 'p2', name: 'Mira', seatIndex: 1, bid: 5, propertyCount: 2, checkCount: 1 },
             { id: 'p3', name: 'Jon', seatIndex: 2, bid: 7, propertyCount: 1, checkCount: 2 },
         ],
@@ -320,24 +369,24 @@ it('renders buying player rings with every active bid and passed precedence', ()
     expect(alexandria).toContain('aria-hidden="true">A</span>');
     expect(alexandria).toContain('class="fs-player-you">YOU</span>');
     expect(alexandria).toContain('Alexandria Montgomery');
-    expect(alexandria).toContain('>Bidding · Bid 3<');
-    expect(mira).toContain('>Bid 5<');
-    expect(jon).toContain('>Bid 7<');
+    expect(alexandria).toContain('>Bidding · Bid $3,000<');
+    expect(mira).toContain('>Bid $5,000<');
+    expect(jon).toContain('>Bid $7,000<');
 
     harness.gameState.passedSeatIndexes = [1];
     html = renderToStaticMarkup(createElement(Board, props));
     const passedMira = playerArticle(html, 'Mira');
     expect(passedMira).toContain('>Passed<');
-    expect(passedMira).not.toContain('>Bid 5<');
+    expect(passedMira).not.toContain('>Bid $5,000<');
 });
 
-it('renders selling submission badges independently from local identity', () => {
+it('keeps selling player identity without submission checkmarks', () => {
     harness.gameState = {
         ...harness.gameState,
         phase: PHASES.SELLING,
         currentPlayerIndex: null,
         players: [
-            { id: 'p1', name: 'Ken', seatIndex: 0, properties: [3], checks: [], playedProperty: 18 },
+            { id: 'p1', name: 'Ken', seatIndex: 0, bills: 21, properties: [3], checks: [], playedProperty: 18 },
             { id: 'p2', name: 'Mira', seatIndex: 1, propertyCount: 2, checkCount: 1, hasPlayedProperty: true },
             { id: 'p3', name: 'Jon', seatIndex: 2, propertyCount: 1, checkCount: 2, hasPlayedProperty: false },
         ],
@@ -350,7 +399,9 @@ it('renders selling submission badges independently from local identity', () => 
 
     expect(ken).toContain('class="fs-player is-self is-submitted"');
     expect(ken).toContain('class="fs-player-you">YOU</span>');
-    expect(ken).toContain('class="fs-player-submitted" aria-hidden="true">✓</span>');
+    expect(ken).toContain('class="fs-player-ring"');
+    expect(html).not.toContain('fs-player-submitted');
+    expect(html).not.toContain('✓');
     expect(ken).toContain('>Submitted<');
     expect(mira).toContain('class="fs-player is-submitted"');
     expect(mira).toContain('>Submitted<');
@@ -365,7 +416,7 @@ it('renders the selling played strip with redaction-safe labels and stable ids',
         currentPlayerIndex: null,
         checksInPlay: [2, 8, 15],
         players: [
-            { id: 'p1', name: 'Ken', seatIndex: 0, properties: [3], checks: [], playedProperty: 18 },
+            { id: 'p1', name: 'Ken', seatIndex: 0, bills: 21, properties: [3], checks: [], playedProperty: 18 },
             { id: 'p2', name: 'Mira', seatIndex: 1, propertyCount: 2, checkCount: 1, hasPlayedProperty: true },
             { id: 'p3', name: 'Jon', seatIndex: 2, propertyCount: 1, checkCount: 2, hasPlayedProperty: false },
         ],
@@ -465,6 +516,7 @@ it('steps the bid down and up without MIN or MAX controls', () => {
     });
     const buttons = stepper.props.children.filter(child => child.type === 'button');
 
+    expect(stepper.props.children.find(child => child.type === 'output').props.children).toBe('$6,000');
     expect(buttons.map(button => button.props['aria-label']))
         .toEqual(['Decrease bid', 'Increase bid']);
     buttons[0].props.onClick();

@@ -6,12 +6,14 @@ vi.mock('@services/socket', () => ({ socket: harness.socket }));
 vi.mock('@utils/utils', () => ({ cn: (...classes) => classes.filter(Boolean).join(' ') }));
 
 import { PlayerIntel } from './components/PlayerIntel.jsx';
+import { GridBoard } from './components/GridBoard.jsx';
 import Cell, { isCellSelectable } from './Cell.jsx';
 import { PlayerAction } from './components/PlayerAction.jsx';
 import { THEME } from './theme';
 import { socket } from '@services/socket';
 import { CLIENT_EVENTS } from '@shared/events';
 import { rankPlayers, stepsToTreasure } from './components/WinnerLeaderboard.jsx';
+import engine from '../backend/engine.js';
 
 function findAll(element, predicate, found = []) {
     if (element == null || typeof element !== 'object') return found;
@@ -44,6 +46,62 @@ function directText(element) {
 }
 
 beforeEach(() => vi.clearAllMocks());
+
+test.each(['A', 'B', 'spectator'])('setup phase stays separate from cell permissions for %s', playerId => {
+    const tree = GridBoard({
+        gameState: {
+            phase: 'SETUP_POSITIONS', board: [['A']],
+            players: [{ id: 'A' }, { id: 'B' }], playerConfigCount: { A: 2, B: 0 },
+        },
+        playerId, isSetupPhase: true, isMyTurn: false,
+    });
+    const cells = tree.props.children.props.children.flat();
+    expect(cells).toHaveLength(1);
+    expect(cells[0].props.isSetupPhase).toBe(true);
+    expect(cells[0].props.canSelect).toBe(playerId === 'B');
+});
+
+test('read-only setup letter cells cannot be selected', () => {
+    const tree = Cell({
+        r: 1, c: 1, value: 'A', gameState: { players: [] },
+        isSetupPhase: true, canSelect: false,
+    });
+    expect(tree.props.disabled).toBe(true);
+    expect(tree.props.onClick).toBeUndefined();
+});
+
+test('completed setup keeps the confirmed next-player start visible in the waiting instruction', () => {
+    const tree = PlayerAction({
+        gameState: {
+            phase: 'SETUP_POSITIONS',
+            players: [{ id: 'A', name: 'Atlas' }, { id: 'B', name: 'Rook', startName: 'G' }],
+            playerConfigCount: { A: 2, B: 0 },
+        },
+        playerId: 'A',
+        isSetupPhase: true,
+        isMyTurn: false,
+    });
+    expect(textContent(tree)).toContain('已为 Rook 确认出发点 G');
+    expect(textContent(tree)).toContain('等待其他玩家完成配置');
+    expect(findAll(tree, node => node.type === 'button')).toHaveLength(0);
+});
+
+test.each(['SETUP_POSITIONS', 'PLACE_X', 'MOVE', 'GAME_OVER'])('spectators get only an explicit status in the %s action area', phase => {
+    const tree = PlayerAction({
+        gameState: {
+            phase,
+            players: [{ id: 'A', name: 'Atlas' }, { id: 'B', name: 'Rook' }],
+            winner: phase === 'GAME_OVER' ? 'Atlas' : null,
+        },
+        playerId: 'spectator',
+        isSetupPhase: phase === 'SETUP_POSITIONS',
+        isMyTurn: false,
+        currentPlayer: { id: 'A', name: 'Atlas' },
+    });
+    expect(textContent(tree)).toBe('You are spectating');
+    expect(findAll(tree, node => node.props?.role === 'status')).toHaveLength(1);
+    expect(findAll(tree, node => node.type === 'button')).toHaveLength(0);
+});
 
 test('compact setup intel shows every player progress without repeating the board instruction', () => {
     const tree = PlayerIntel({
@@ -139,7 +197,7 @@ test('compact Intel uses a clean parent and a 2x2 setup details grid', () => {
     expect(textContent(details)).toContain('配置：1/2');
 });
 
-test('compact Intel places YOU and HOST badges on the ring corners', () => {
+test('compact Intel keeps YOU on the ring and leaves host identity to the room panel', () => {
     const tree = PlayerIntel({
         gameState: { players: [{ id: 'A', name: 'Atlas', color: '#2563eb' }], playerConfigCount: { A: 0 } },
         playerId: 'A',
@@ -150,14 +208,11 @@ test('compact Intel places YOU and HOST badges on the ring corners', () => {
 
     const ring = findAll(tree, node => node.props?.className?.includes('th-player-ring'))[0];
     const you = findAll(ring, node => node.props?.className?.includes('th-ring-badge-you'))[0];
-    const host = findAll(ring, node => node.props?.className?.includes('th-ring-badge-host'))[0];
     expect(you.props.className).toContain('-top-1');
     expect(you.props.className).toContain('-left-3.5');
     expect(you.props.className).not.toContain('-bottom-1');
-    expect(host.props.className).toContain('-top-1');
-    expect(host.props.className).toContain('left-5');
     expect(textContent(ring)).toContain('YOU');
-    expect(textContent(ring)).toContain('HOST');
+    expect(textContent(ring)).not.toContain('HOST');
 });
 
 test('compact game Intel uses a split destination row and full-width current row', () => {
@@ -599,6 +654,21 @@ test('winner state removes actions and allows compact intel to reveal existing t
 
     expect(textContent(tree)).toContain('H');
     expect(textContent(tree)).toContain('A');
+});
+
+test('leaderboard paths stay inside the playable grid and match engine ranking', () => {
+    const { board } = engine.initializeGame([
+        { playerId: 'A', name: 'Atlas' }, { playerId: 'B', name: 'Rook' },
+    ]);
+    for (let r = 2; r <= 7; r++) board[r][4] = 'x';
+    const players = [
+        { id: 'A', name: 'Atlas', currentPos: { r: 1, c: 1 }, targetPos: { r: 1, c: 9 } },
+        { id: 'B', name: 'Rook', currentPos: { r: 1, c: 9 }, targetPos: { r: 9, c: 9 } },
+    ];
+    expect(engine.getShortestPathLength(board, players[0].currentPos, players[0].targetPos)).toBe(15);
+    expect(stepsToTreasure(board, players[0].currentPos, players[0].targetPos)).toBe(15);
+    expect(rankPlayers(players, board).map(player => [player.name, player.rankSteps]))
+        .toEqual([['Rook', 8], ['Atlas', 15]]);
 });
 
 test('winner leaderboard ranks players by shortest available path to treasure', () => {

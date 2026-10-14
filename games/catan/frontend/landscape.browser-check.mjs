@@ -176,8 +176,9 @@ try {
             await bank.locator('summary').tap();
             assert.equal(await bank.locator('.catan-bank-card').isVisible(), false);
         }
-        await page.getByRole('button', { name: '对局设置', exact: true }).click();
-        assert.equal(await page.locator('#catan-settings-panel').isVisible(), true);
+        await page.getByRole('button', { name: '更多操作', exact: true }).filter({ visible: true }).click();
+        await page.getByRole('button', { name: '房间设置', exact: true }).click();
+        assert.equal(await page.locator('.game-members-dialog').isVisible(), true);
         await page.keyboard.press('Escape');
         await page.getByRole('button', { name: '打开聊天和规则' }).click();
         const dialog = page.getByRole('dialog');

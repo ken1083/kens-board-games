@@ -156,10 +156,10 @@ describe('PLACE_ROAD — round 1 advance', () => {
         const s = engine.initializeGame(FOUR_PLAYERS, {}, { rng: () => 0 });
         // Walk 4 players through round 1. Use widely-separated vertices to dodge distance rule.
         const placements = [
-            { player: 'p0', q: -2, r:  0, vertex: 0, edge: 0 },
-            { player: 'p1', q:  2, r: -2, vertex: 0, edge: 0 },
-            { player: 'p2', q:  0, r:  2, vertex: 0, edge: 0 },
-            { player: 'p3', q: -2, r:  2, vertex: 3, edge: 3 },
+            { player: 'p0', q: -2, r: 0, vertex: 0, edge: 0 },
+            { player: 'p1', q: 2, r: -2, vertex: 0, edge: 0 },
+            { player: 'p2', q: 0, r: 2, vertex: 0, edge: 0 },
+            { player: 'p3', q: -2, r: 2, vertex: 3, edge: 3 },
         ];
         for (const p of placements) {
             const r1 = engine.processAction(s, p.player, {
@@ -187,9 +187,9 @@ describe('Round-2 resource bootstrap', () => {
         // Replace map with a known fixture so the test is deterministic.
         // Vertex (0,0,0) is shared with hexes (0,-1) and (1,-1).
         s.map = [
-            { q:  0, r:  0, terrain: 'FOREST',    number: 6 },    // → WOOD
-            { q:  0, r: -1, terrain: 'FIELDS',    number: 8 },    // → WHEAT
-            { q:  1, r: -1, terrain: 'DESERT',    number: null }, // skipped
+            { q: 0, r: 0, terrain: 'FOREST', number: 6 },    // → WOOD
+            { q: 0, r: -1, terrain: 'FIELDS', number: 8 },    // → WHEAT
+            { q: 1, r: -1, terrain: 'DESERT', number: null }, // skipped
         ];
         return s;
     }
@@ -230,9 +230,9 @@ describe('Round-2 resource bootstrap', () => {
     it('emits a no-resource message if all incident hexes are desert', () => {
         const s = setupRound2State();
         s.map = [
-            { q:  0, r:  0, terrain: 'DESERT', number: null },
-            { q:  0, r: -1, terrain: 'DESERT', number: null },
-            { q:  1, r: -1, terrain: 'DESERT', number: null },
+            { q: 0, r: 0, terrain: 'DESERT', number: null },
+            { q: 0, r: -1, terrain: 'DESERT', number: null },
+            { q: 1, r: -1, terrain: 'DESERT', number: null },
         ];
         const res = engine.processAction(s, 'p0', {
             type: ACTIONS.PLACE_SETTLEMENT,
@@ -264,10 +264,10 @@ function turnStartState() {
     s.currentPlayerIndex = 0;
     s.pendingSetupRoad = null;
     s.map = [
-        { q:  0, r:  0, terrain: 'FOREST',    number: 6 },     // → WOOD
-        { q:  0, r: -1, terrain: 'FIELDS',    number: 8 },     // → WHEAT
-        { q:  1, r: -1, terrain: 'MOUNTAINS', number: 5 },     // → ORE
-        { q: -1, r:  0, terrain: 'DESERT',    number: null },
+        { q: 0, r: 0, terrain: 'FOREST', number: 6 },     // → WOOD
+        { q: 0, r: -1, terrain: 'FIELDS', number: 8 },     // → WHEAT
+        { q: 1, r: -1, terrain: 'MOUNTAINS', number: 5 },     // → ORE
+        { q: -1, r: 0, terrain: 'DESERT', number: null },
     ];
     s.robberHex = { q: -1, r: 0 };
     return s;
@@ -292,6 +292,26 @@ describe('Phase 4 · ROLL_DICE', () => {
             { type: ACTIONS.ROLL_DICE }, { rng: seqRng([0.34, 0.34]) });
         expect(s.diceRoll.total).toBe(6);
         expect(s.players[0].resources.WOOD).toBe(1);
+    });
+
+    it('gives the last wood to a sole city recipient', () => {
+        const s = turnStartState();
+        // city on a forest hex
+        s.cities.push({ q: 0, r: 0, vertex: 0, color: 'red' });
+        // bank has only 1 wood
+        s.bank.WOOD = 1;
+        // roll the forest hex's number
+        const res = engine.processAction(s, 'p0',
+            { type: ACTIONS.ROLL_DICE }, { rng: seqRng([0.34, 0.34]) }
+        )
+        // expect the action to succeed
+        expect(res.success).toBe(true);
+        // expect the dice roll a 6
+        expect(s.diceRoll.total).toBe(6);
+        // expect the player to get 1 wood instead of 2 or 0.
+        expect(s.players[0].resources.WOOD).toBe(1);
+        // expect the bank to have 0 wood left.
+        expect(s.bank.WOOD).toBe(0);
     });
 
     it('city at hex vertex earns 2 cards', () => {
@@ -991,6 +1011,40 @@ describe('Phase 7 · KNIGHT', () => {
 });
 
 describe('Phase 7 · ROAD_BUILDING', () => {
+    it('rejects a late free-road placement after both free roads are built without charging resources', () => {
+        const s = mainPhaseState();
+        s.players[0].resources.WOOD = 3;
+        s.players[0].resources.BRICK = 3;
+        s.settlements.push({ q: 0, r: 0, vertex: 0, color: 'red' });
+        s.players[0].devCards = [{ type: DEV_CARDS.ROAD_BUILDING, boughtThisTurn: false }];
+        expect(engine.processAction(s, 'p0', {
+            type: ACTIONS.PLAY_DEV_CARD, payload: { cardType: DEV_CARDS.ROAD_BUILDING },
+        }).success).toBe(true);
+        const resources = { ...s.players[0].resources };
+        const bank = { ...s.bank };
+        for (const edge of [0, 5]) {
+            expect(engine.processAction(s, 'p0', {
+                type: ACTIONS.BUILD_ROAD, payload: { q: 0, r: 0, edge, free: true },
+            }).success).toBe(true);
+        }
+        expect(s.players[0].resources).toEqual(resources);
+        expect(s.bank).toEqual(bank);
+        expect(s.players[0].devCards).toEqual([]);
+        expect(s.players[0].playedDevCards).toContain(DEV_CARDS.ROAD_BUILDING);
+        expect(s.phase).toBe(PHASES.MAIN_PHASE);
+        const before = structuredClone(s);
+        expect(engine.processAction(s, 'p0', {
+            type: ACTIONS.BUILD_ROAD, payload: { q: 0, r: 0, edge: 1, free: true },
+        }).error).toBe(ERRORS.WRONG_PHASE);
+        expect(s).toEqual(before);
+        // An explicitly chosen normal road still has its normal cost.
+        expect(engine.processAction(s, 'p0', {
+            type: ACTIONS.BUILD_ROAD, payload: { q: 0, r: 0, edge: 1 },
+        }).success).toBe(true);
+        expect(s.players[0].resources.WOOD).toBe(resources.WOOD - 1);
+        expect(s.players[0].resources.BRICK).toBe(resources.BRICK - 1);
+    });
+
     it('enters ROAD_BUILDING with roadsLeft=2', () => {
         const s = mainPhaseState();
         s.players[0].devCards = [{ type: DEV_CARDS.ROAD_BUILDING, boughtThisTurn: false }];
@@ -1233,7 +1287,7 @@ describe('Gold · sequential picks and competing players', () => {
 
     it('rejects a stale pick after another player takes the last wood, then allows retry', () => {
         const s = mainPhaseState();
-        s.pendingGoldChoices = { p0: 6, p1: 1 };
+        s.pendingGoldChoices = { p0: 2, p1: 1 };
         s.bank = { WOOD: 1, BRICK: 2, SHEEP: 0, WHEAT: 0, ORE: 0 };
         expect(engine.processAction(s, 'p1', {
             type: ACTIONS.PICK_GOLD_RESOURCE, payload: { resource: 'WOOD' },
@@ -1246,7 +1300,7 @@ describe('Gold · sequential picks and competing players', () => {
         expect(engine.processAction(s, 'p0', {
             type: ACTIONS.PICK_GOLD_RESOURCE, payload: { resource: 'BRICK' },
         }).success).toBe(true);
-        expect(s.pendingGoldChoices.p0).toBe(5);
+        expect(s.pendingGoldChoices.p0).toBe(1);
         expect(engine.processAction(s, 'p0', {
             type: ACTIONS.PICK_GOLD_RESOURCE, payload: { resource: 'BRICK' },
         }).success).toBe(true);
@@ -1774,10 +1828,10 @@ describe('Full setup trace (2 players, startPlayerIndex=1)', () => {
 
         // Force a tiny known map so bootstrap doesn't depend on randomness.
         s.map = [
-            { q:  0, r:  0, terrain: 'FOREST', number: 6 },
-            { q:  2, r:  0, terrain: 'FIELDS', number: 8 },
-            { q: -2, r:  0, terrain: 'PASTURE', number: 5 },
-            { q:  0, r:  2, terrain: 'HILLS', number: 4 },
+            { q: 0, r: 0, terrain: 'FOREST', number: 6 },
+            { q: 2, r: 0, terrain: 'FIELDS', number: 8 },
+            { q: -2, r: 0, terrain: 'PASTURE', number: 5 },
+            { q: 0, r: 2, terrain: 'HILLS', number: 4 },
         ];
 
         const order = [];
@@ -1787,11 +1841,11 @@ describe('Full setup trace (2 players, startPlayerIndex=1)', () => {
 
         const turns = [
             // Round 1: Bob → Alice
-            { player: 'p1', q:  2, r:  0, vertex: 4, edge: 4 },
-            { player: 'p0', q: -2, r:  0, vertex: 1, edge: 1 },
+            { player: 'p1', q: 2, r: 0, vertex: 4, edge: 4 },
+            { player: 'p0', q: -2, r: 0, vertex: 1, edge: 1 },
             // Round 2 (reverse): Alice → Bob
-            { player: 'p0', q:  0, r:  2, vertex: 0, edge: 0 },
-            { player: 'p1', q:  0, r:  0, vertex: 3, edge: 3 },
+            { player: 'p0', q: 0, r: 2, vertex: 0, edge: 0 },
+            { player: 'p1', q: 0, r: 0, vertex: 3, edge: 3 },
         ];
 
         for (const t of turns) {
@@ -1817,22 +1871,22 @@ describe('Full setup trace (2 players, startPlayerIndex=1)', () => {
 });
 
 describe('rng seam (determinism)', () => {
-  const players = [
-    { playerId: 'p1', name: 'A' }, { playerId: 'p2', name: 'B' },
-    { playerId: 'p3', name: 'C' }, { playerId: 'p4', name: 'D' },
-  ];
-  it('same seed → identical board + dev deck + start player', () => {
-    const s1 = engine.initializeGame(players, {}, { rng: createRng(123) });
-    const s2 = engine.initializeGame(players, {}, { rng: createRng(123) });
-    expect(s1.map).toEqual(s2.map);
-    expect(s1.devDeck).toEqual(s2.devDeck);
-    expect(s1.currentPlayerIndex).toEqual(s2.currentPlayerIndex);
-  });
-  it('different seeds → different board', () => {
-    const s1 = engine.initializeGame(players, {}, { rng: createRng(1) });
-    const s2 = engine.initializeGame(players, {}, { rng: createRng(2) });
-    expect(s1.map).not.toEqual(s2.map);
-  });
+    const players = [
+        { playerId: 'p1', name: 'A' }, { playerId: 'p2', name: 'B' },
+        { playerId: 'p3', name: 'C' }, { playerId: 'p4', name: 'D' },
+    ];
+    it('same seed → identical board + dev deck + start player', () => {
+        const s1 = engine.initializeGame(players, {}, { rng: createRng(123) });
+        const s2 = engine.initializeGame(players, {}, { rng: createRng(123) });
+        expect(s1.map).toEqual(s2.map);
+        expect(s1.devDeck).toEqual(s2.devDeck);
+        expect(s1.currentPlayerIndex).toEqual(s2.currentPlayerIndex);
+    });
+    it('different seeds → different board', () => {
+        const s1 = engine.initializeGame(players, {}, { rng: createRng(1) });
+        const s2 = engine.initializeGame(players, {}, { rng: createRng(2) });
+        expect(s1.map).not.toEqual(s2.map);
+    });
 });
 
 describe('gameState.message cleared after processAction', () => {

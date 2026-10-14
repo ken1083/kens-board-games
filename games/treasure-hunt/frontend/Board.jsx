@@ -2,9 +2,12 @@ import { useEffect, useState } from 'react';
 import { useParams } from 'react-router';
 import { socket } from '@services/socket';
 import { CLIENT_EVENTS } from '@shared/events';
+import { getGameViewer } from '@shared/game-viewer.js';
 import { useIdentity } from '../../../platform/web/src/hooks/useIdentity';
 import { rules } from '../shared/rules';
 import { THEME } from './theme';
+import { handleTreasureHuntKeyDown } from './keyboard-controls';
+import { KeyBindingsContent } from './KeyBindingsContent';
 
 import { useGameState } from '../../../platform/web/src/hooks/useGameState';
 import { GameLayout } from '../../../platform/web/src/components/game/GameLayout';
@@ -44,6 +47,24 @@ export default function TreasureHuntBoard({ gameDef, initialRoomData, initialGam
         if (gameState?.winner) setWinnerLeaderboardOpen(true);
     }, [gameState?.winner]);
 
+    useEffect(() => {
+        if (typeof document === 'undefined' || !gameState || gameState.winner ||
+            getGameViewer(gameState, playerId).role !== 'participant') return;
+        const setup = gameState.phase === 'SETUP_POSITIONS';
+        if (setup ? (gameState.playerConfigCount?.[playerId] ?? 0) >= 2
+            : gameState.players[gameState.turnIndex]?.id !== playerId) return;
+        const handleKeyDown = event => handleTreasureHuntKeyDown(event, {
+            board: document.querySelector('[data-chrome="treasure-hunt"] .th-board'),
+            button: document.querySelector('[data-treasure-confirm]'),
+            cancel: () => {
+                if (setup) socket.emit(CLIENT_EVENTS.GAME_ACTION, { type: 'CANCEL_SETUP_SELECTION', payload: {} });
+                else setInGameSelection(null);
+            },
+        });
+        document.addEventListener('keydown', handleKeyDown);
+        return () => document.removeEventListener('keydown', handleKeyDown);
+    }, [gameState, playerId]);
+
     // 加载状态/错误状态
     if (!gameState) {
         return (
@@ -78,7 +99,7 @@ export default function TreasureHuntBoard({ gameDef, initialRoomData, initialGam
 
     // 操作处理
     const handleCellClick = (r, c) => {
-        if (gameState.winner) return;
+        if (gameState.winner || getGameViewer(gameState, playerId).role !== 'participant') return;
 
         if (isSetupPhase) {
             socket.emit(CLIENT_EVENTS.GAME_ACTION, { payload: { r, c } });
@@ -95,13 +116,25 @@ export default function TreasureHuntBoard({ gameDef, initialRoomData, initialGam
     };
 
     const handleConfirmInGameAction = () => {
-        if (!inGameSelection) return;
+        if (!inGameSelection || !isMyTurn) return;
         socket.emit(CLIENT_EVENTS.GAME_ACTION, {
             type: gameState.phase,
             payload: inGameSelection
         });
         setInGameSelection(null);
     };
+
+    const playerAction = (
+        <PlayerAction
+            gameState={gameState}
+            playerId={playerId}
+            isSetupPhase={isSetupPhase}
+            isMyTurn={isMyTurn}
+            currentPlayer={currentPlayer}
+            inGameSelection={inGameSelection}
+            onConfirmInGameAction={handleConfirmInGameAction}
+        />
+    );
 
     return (
         <GameLayout
@@ -113,9 +146,11 @@ export default function TreasureHuntBoard({ gameDef, initialRoomData, initialGam
             onBackToLobby={onBackToLobby}
             errorMsg={errorMsg}
             chatLog={chatLog}
+            currentPlayerId={playerId}
             chatContainerRef={chatContainerRef}
             onSendChat={sendChat}
             rules={rules}
+            keyBindings={<KeyBindingsContent />}
             themeThemeBg={THEME.bg}
             theme="treasure-hunt"
             
@@ -125,7 +160,6 @@ export default function TreasureHuntBoard({ gameDef, initialRoomData, initialGam
                     gameState={gameState} 
                     playerId={playerId} 
                     isSetupPhase={isSetupPhase} 
-                    initialRoomData={initialRoomData} 
                 />
             }
             compactIntelSlot={
@@ -133,7 +167,6 @@ export default function TreasureHuntBoard({ gameDef, initialRoomData, initialGam
                     gameState={gameState}
                     playerId={playerId}
                     isSetupPhase={isSetupPhase}
-                    initialRoomData={initialRoomData}
                     compact
                 />
             }
@@ -159,7 +192,8 @@ export default function TreasureHuntBoard({ gameDef, initialRoomData, initialGam
             }
 
             actionSlot={
-                gameState.winner ? (
+                gameState.winner ? <div className="w-full max-w-[550px] flex flex-col items-center gap-3">
+                    {getGameViewer(gameState, playerId).role === 'spectator' && playerAction}
                     <WinnerLeaderboard
                         gameState={gameState}
                         open={winnerLeaderboardOpen}
@@ -167,15 +201,7 @@ export default function TreasureHuntBoard({ gameDef, initialRoomData, initialGam
                         onClose={() => setWinnerLeaderboardOpen(false)}
                         onOpen={() => setWinnerLeaderboardOpen(true)}
                     />
-                ) : <PlayerAction
-                    gameState={gameState}
-                    playerId={playerId}
-                    isSetupPhase={isSetupPhase}
-                    isMyTurn={isMyTurn}
-                    currentPlayer={currentPlayer}
-                    inGameSelection={inGameSelection}
-                    onConfirmInGameAction={handleConfirmInGameAction}
-                />
+                </div> : playerAction
             }
         />
     );

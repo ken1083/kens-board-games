@@ -599,10 +599,10 @@ export default function HighSocietyBoard({ gameDef, initialRoomData, initialGame
             onBackToLobby={onBackToLobby}
             errorMsg={errorMsg}
             chatLog={chatLog}
+            currentPlayerId={meId}
             chatContainerRef={chatContainerRef}
             onSendChat={sendChat}
             rules={gameDef.rules}
-            gameModeLabel={`Classic · ${variantLabel}`}
             intelTitle="Action Log"
             intelSlot={intelSlot}
             boardSlot={boardSlot}

@@ -1,5 +1,9 @@
 import { Suspense } from 'react';
 import OfflinePlayersBanner from './game/OfflinePlayersBanner';
+import { GameNavigationContext } from '../core/contexts/GameNavigationContext';
+import { useRoom } from '@core/contexts/RoomContext';
+import { useIdentity } from '@hooks/useIdentity';
+import { selectRoomMembers } from '../lib/presence';
 
 const LoadingScreen = () => (
     <div className="min-h-screen flex items-center justify-center bg-neutral-100">
@@ -31,13 +35,26 @@ const ErrorScreen = ({ onBackToLobby }) => (
  * is a prop — not created during render — so dynamic game mounting is lint-safe.
  */
 export default function GameMount({ GameComponent, gameDef, onBackToLobby, ...props }) {
+    const { activeRooms } = useRoom();
+    const viewerId = useIdentity();
     if (!GameComponent) return <ErrorScreen onBackToLobby={onBackToLobby} />;
+    // Mode is fixed while the room is playing. State factories can supply a mode
+    // without replay settings, so the actual initial state takes precedence.
+    const mode = props.initialGameState?.mode
+        ?? props.initialRoomData?.settings?.mode
+        ?? gameDef?.gamePlay?.defaultMode;
+    const roomId = (props.initialRoomData?.id ?? props.initialGameState?.roomId)?.trim().toUpperCase();
+    const room = (!props.previewMode && activeRooms.find(candidate =>
+        candidate.id === roomId && candidate.gameType === gameDef?.id)) || props.initialRoomData;
+    const members = selectRoomMembers(room, room?.gameState?.players ? room.gameState : props.initialGameState, gameDef?.id);
     return (
-        <Suspense fallback={<LoadingScreen />}>
-            {/* Platform-level: surfaces offline seated players above any game's
-                layout. Game-agnostic — no per-game wiring. */}
-            <OfflinePlayersBanner />
-            <GameComponent gameDef={gameDef} onBackToLobby={onBackToLobby} {...props} />
-        </Suspense>
+        <GameNavigationContext value={{ mode, roomId, members, viewerId }}>
+            <Suspense fallback={<LoadingScreen />}>
+                {/* Platform-level: surfaces offline seated players above any game's
+                    layout. Game-agnostic — no per-game wiring. */}
+                <OfflinePlayersBanner />
+                <GameComponent gameDef={gameDef} onBackToLobby={onBackToLobby} {...props} />
+            </Suspense>
+        </GameNavigationContext>
     );
 }

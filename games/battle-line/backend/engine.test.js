@@ -2,6 +2,8 @@ import { describe, it, expect, beforeEach } from 'vitest';
 import engine from './engine.js';
 import { TACTICS_CARDS, FLAG_STATUS, FLAG_ENVIRONMENT, GAME_CONFIG } from '../shared/constants.js';
 import { createRng } from '../../../shared/rng.js';
+import { getAllCards } from '../shared/validators.js';
+import { GameDispatcher } from '../../../platform/server/src/core/GameDispatcher.js';
 
 // ─────────────────────────────────────────────────────────────────────────
 // Helpers to build deterministic gameStates.
@@ -47,9 +49,39 @@ describe('getStateForPlayer (C1: hidden-info redaction)', () => {
     let state;
     beforeEach(() => { state = makeState(); });
 
+    it.each(['spectator', null])('masks both hands and both decks for %s, including after game over', viewer => {
+        state.tacticsDeck = [morale('SCOUT')];
+        for (const phase of ['PLAYING', 'FINISHED']) {
+            state.phase = phase;
+            const view = engine.getStateForPlayer(state, viewer);
+            for (const player of Object.values(view.players)) {
+                expect(player.hand).toEqual(Array(player.hand.length).fill({ hidden: true }));
+            }
+            expect(view.troopDeck).toEqual(Array(3).fill({ hidden: true }));
+            expect(view.tacticsDeck).toEqual([{ hidden: true }]);
+        }
+    });
+
     it('shows the viewer their own hand cards intact', () => {
         const view = engine.getStateForPlayer(state, 'A');
         expect(view.players.A.hand).toEqual(state.players.A.hand);
+    });
+
+    it('Scout draws and returns keep card identities out of spectator state and public messages', () => {
+        state.mode = 'TACTICS';
+        state.subPhase = 'RESOLVING_GUILE';
+        state.guileAction = { type: 'SCOUT', step: 'DRAWING' };
+        const secretIds = [...state.troopDeck, ...Object.values(state.players).flatMap(player => player.hand)].map(card => card.id);
+        expect(engine.handleScoutResolution(state, 'A', { drawSet: { troop: 3, tactics: 0 } })).toEqual({ success: true });
+        for (const step of ['RETURNING_FIRST', 'RETURNING_SECOND', null]) {
+            const view = engine.getStateForPlayer(state, 'spectator');
+            expect(view.guileAction?.step ?? null).toBe(step);
+            const wire = JSON.stringify(view);
+            for (const id of secretIds) expect(wire.includes(id)).toBe(false);
+            expect(view.players.A.hand).toHaveLength(state.players.A.hand.length);
+            expect(view.troopDeck).toHaveLength(state.troopDeck.length);
+            if (step) expect(engine.handleScoutResolution(state, 'A', { handIndex: 3 })).toEqual({ success: true });
+        }
     });
 
     it("masks opponents' hand contents but preserves length", () => {
@@ -211,6 +243,20 @@ describe('canPlayerPlay', () => {
 // tryAutoClaim
 // ─────────────────────────────────────────────────────────────────────────
 describe('handleScoutResolution', () => {
+    it.each([[1, 0, 1], [1, 1, 2], [0, 1, 1], [2, 2, 3]])('Scout instruction matches its legal draw with %i troop and %i tactics remaining', (troops, tactics, required) => {
+        const state = makeState({
+            mode: 'TACTICS',
+            troopDeck: getAllCards().slice(0, troops),
+            tacticsDeck: [morale('REDEPLOY'), morale('DESERTER')].slice(0, tactics),
+        });
+        state.players.A.hand = [morale('SCOUT'), troop('Purple', 9)];
+        expect(engine.processAction(state, 'A', { type: 'PLAY_GUILE', payload: { cardIndex: 0 } }).success).toBe(true);
+        expect(state.message).toContain(`共 ${required} 张牌`);
+        const drawnTroops = Math.min(troops, required);
+        expect(engine.processAction(state, 'A', { type: 'RESOLVE_GUILE', payload: { drawSet: { troop: drawnTroops, tactics: required - drawnTroops } } }).success).toBe(true);
+        expect(state.players.A.hand).toHaveLength(1 + required);
+    });
+
     it('finishes Scout after the first return when no second card exists', () => {
         const state = makeState({
             troopDeck: [troop('Black', 1)],
@@ -284,6 +330,45 @@ describe('handleScoutResolution', () => {
 });
 
 describe('tryAutoClaim', () => {
+    it.each([
+        ['CLASSIC', [], 'A'],
+        ['TACTICS', [morale('SCOUT')], 'A'],
+        ['TACTICS', [], 'A'],
+        ['CLASSIC', [], 'B'],
+    ])('stops refill after terminal deployment (%s, %j, winner %s)', (mode, tacticsDeck, winner) => {
+        const state = makeState({ mode, tacticsDeck });
+        for (const index of [0, 2, 4, 6]) {
+            state.flags[index].claimedBy = winner;
+            state.flags[index].status = winner === 'A' ? FLAG_STATUS.P1_CLAIMED : FLAG_STATUS.P2_CLAIMED;
+        }
+        state.players[winner].claimedCount = 4;
+        state.flags[8].cards = {
+            A: [troop('Black', 3), troop('Black', 4)],
+            B: winner === 'A' ? [troop('Green', 1), troop('Orange', 2), troop('Pink', 3)]
+                : [troop('Green', 6), troop('Green', 7), troop('Green', 8)],
+        };
+        state.flags[8].completedOrder = ['B'];
+        state.players.A.hand = [troop(winner === 'A' ? 'Black' : 'Pink', 5), troop('Purple', 9)];
+        const decksBefore = structuredClone({ troop: state.troopDeck, tactics: state.tacticsDeck });
+        expect(engine.processAction(state, 'A', { type: 'PLAY_CARD', payload: { cardIndex: 0, flagIndex: 8 } }).success).toBe(true);
+        expect(state.phase).toBe('FINISHED');
+        expect(state.winner).toBe(winner);
+        expect(state.players.A.hand).toEqual([troop('Purple', 9)]);
+        expect({ troop: state.troopDeck, tactics: state.tacticsDeck }).toEqual(decksBefore);
+        expect(state.subPhase).not.toBe('DRAWING');
+    });
+
+    it('includes the resolved morale value in a Fog auto-claim message', () => {
+        const state = makeState();
+        state.flags[0] = makeFlag({
+            environment: 'FOG', completedOrder: ['A', 'B'],
+            cards: { A: [troop('Black', 1), troop('Orange', 4), morale('ALEXANDER')], B: [troop('Pink', 2), troop('Purple', 3), troop('Teal', 4)] },
+        });
+        expect(engine.tryAutoClaim(state, 0)).toBe(true);
+        expect(state.message).toContain('10（ALEXANDER）');
+        expect(state.flags[0].claimedBy).toBe('A');
+    });
+
     it('claims for the winner when both sides full', () => {
         const state = makeState();
         // A: WEDGE 3-4-5 (sum 12), B: SKIRMISH 5-6-7 (sum 18)
@@ -476,6 +561,45 @@ describe('initializeGame', () => {
 // proofs must be conservative so the opponent gets credit for any unseen card.
 // ─────────────────────────────────────────────────────────────────────────
 describe('handleClaimFlag — proof-logic conservatism', () => {
+    it('awards rubble 27 against Shield Bearers whose best possible Mud rubble is 26', () => {
+        const state = makeState({ mode: 'TACTICS', subPhase: 'CLAIMING', troopDeck: [], tacticsDeck: [] });
+        const pool = [troop('Teal', 4), troop('Pink', 4), troop('Green', 1), troop('Green', 6), troop('Teal', 7), troop('Purple', 10)];
+        const own = [troop('Black', 3), troop('Black', 7), troop('Orange', 8), troop('Purple', 9)];
+        state.flags[0].environment = FLAG_ENVIRONMENT.MUD;
+        state.flags[0].cards = { A: own, B: [TACTICS_CARDS.SHIELD_BEARERS] };
+        state.flags[0].completedOrder = ['A'];
+        state.players.A.hand = pool;
+        state.players.B.hand = [];
+        const privateOrDeployed = [...pool, ...own];
+        state.discardPile = [...getAllCards().filter(card => !privateOrDeployed.some(other => other.id === card.id)),
+            ...Object.values(TACTICS_CARDS).filter(card => card.id !== 'SHIELD_BEARERS')];
+        const result = engine.processAction(state, 'A', { type: 'CLAIM_FLAG', payload: { flagIndex: 0 } });
+        expect(result.success).toBe(true);
+        expect(state.flags[0].claimedBy).toBe('A');
+        expect(state.players.A.claimChances).toBe(3);
+    });
+
+    it.each([
+        [[2, 5, 7, 9], false],
+        [[2, 5, 9, 10], true],
+    ])('compares a Mud flush %j against the possible opposing flush of 25', (values, wins) => {
+        const state = makeState({ mode: 'TACTICS', subPhase: 'CLAIMING', troopDeck: [], tacticsDeck: [] });
+        const pool = [troop('Black', 4), troop('Black', 6), troop('Black', 8), troop('Black', 10),
+            troop('Orange', 1), troop('Orange', 4), troop('Orange', 9)];
+        state.flags[0].environment = FLAG_ENVIRONMENT.MUD;
+        state.flags[0].cards.A = values.map(value => troop('Green', value));
+        state.flags[0].cards.B = [troop('Black', 1)];
+        state.flags[0].completedOrder = ['A'];
+        state.players.A.hand = [pool[6]];
+        state.players.B.hand = pool.slice(0, 6);
+        const privateOrDeployed = [...pool, ...state.flags[0].cards.A, ...state.flags[0].cards.B];
+        state.discardPile = getAllCards().filter(card => !privateOrDeployed.some(other => other.id === card.id));
+        const result = engine.processAction(state, 'A', { type: 'CLAIM_FLAG', payload: { flagIndex: 0 } });
+        expect(result.success).toBe(true);
+        expect(state.flags[0].claimedBy).toBe(wins ? 'A' : null);
+        expect(state.players.A.claimChances).toBe(wins ? 3 : 2);
+    });
+
     it('claim fails when an incomplete opponent could form a winning formation from the deck', () => {
         // A holds RUBBLE 1-2-9 mixed (strength 1, sum 12).
         // B has Black-4, Black-5 — opponent can complete WEDGE 4-5-6 or 3-4-5
@@ -564,4 +688,110 @@ describe('rng seam (determinism)', () => {
     const s = engine.initializeGame(players, { settings: { mode: 'CLASSIC' } });
     expect(s.players.p1.hand.length).toBe(7);
   });
+});
+
+describe('action payload validation — reject without mutation', () => {
+    const invalidIndices = ['length', 'constructor', '__proto__', '0', -1, 0.5, NaN, Infinity, null, undefined, true, [], {}, 999];
+    const cases = [
+        { method: 'handlePlayCard', payload: { cardIndex: 0, flagIndex: 0 }, keys: ['cardIndex', 'flagIndex'] },
+        { method: 'handlePlayGuile', payload: { cardIndex: 0 }, keys: ['cardIndex'], guile: 'SCOUT' },
+        { method: 'handleDiscardCard', payload: { cardIndex: 0 }, keys: ['cardIndex'], discard: true },
+        { method: 'handleClaimFlag', payload: { flagIndex: 0 }, keys: ['flagIndex'] },
+        { method: 'handleDeserterResolution', payload: { flagIndex: 0, cardIndex: 0 }, keys: ['flagIndex', 'cardIndex'], guile: 'DESERTER' },
+        { method: 'handleTraitorResolution', payload: { flagIndex: 0, cardIndex: 0 }, keys: ['flagIndex', 'cardIndex'], guile: 'TRAITOR', step: 'SELECT_SOURCE' },
+        { method: 'handleRedeployResolution', payload: { flagIndex: 0, cardIndex: 0 }, keys: ['flagIndex', 'cardIndex'], guile: 'REDEPLOY', step: 'SELECT_SOURCE' },
+        { method: 'handleTraitorResolution', payload: { destinationFlagIndex: 1 }, keys: ['destinationFlagIndex'], guile: 'TRAITOR', step: 'SELECT_DESTINATION' },
+        { method: 'handleRedeployResolution', payload: { destinationFlagIndex: 1 }, keys: ['destinationFlagIndex'], guile: 'REDEPLOY', step: 'SELECT_DESTINATION' },
+        { method: 'handleScoutResolution', payload: { handIndex: 0 }, keys: ['handIndex'], guile: 'SCOUT', step: 'RETURNING_FIRST' },
+    ];
+
+    function validationState(testCase) {
+        const state = makeState({ mode: 'TACTICS' });
+        state.flags[0].cards.A = [troop('Black', 2)];
+        state.flags[0].cards.B = [troop('Green', 2)];
+        if (testCase.method === 'handleClaimFlag') {
+            state.flags[0].cards.A = [troop('Black', 3), troop('Black', 4), troop('Black', 5)];
+        }
+        if (testCase.guile) {
+            state.players.A.hand = [morale(testCase.guile), troop('Teal', 8)];
+            state.guileAction = { type: testCase.guile, step: testCase.step || 'SELECT_TARGET' };
+            if (testCase.step === 'SELECT_DESTINATION') {
+                const owner = testCase.guile === 'TRAITOR' ? 'B' : 'A';
+                state.guileAction.source = { flagIndex: 0, cardIndex: 0, card: state.flags[0].cards[owner][0] };
+            }
+        }
+        if (testCase.discard) {
+            state.flags.forEach(flag => { flag.status = FLAG_STATUS.P1_CLAIMED; });
+        }
+        return state;
+    }
+
+    for (const testCase of cases) {
+        it(`${testCase.method} accepts the corresponding integer payload (${testCase.step || 'initial'})`, () => {
+            const state = validationState(testCase);
+            expect(engine[testCase.method](state, 'A', testCase.payload)).toEqual({ success: true });
+        });
+        for (const key of testCase.keys) {
+            it(`${testCase.method} rejects malformed ${key} before changing state`, () => {
+                for (const index of invalidIndices) {
+                    const state = validationState(testCase);
+                    const before = structuredClone(state);
+                    const result = engine[testCase.method](state, 'A', { ...testCase.payload, [key]: index });
+                    expect(result.error, `${key}=${String(index)}`).toBeTruthy();
+                    expect(state).toEqual(before);
+                }
+            });
+        }
+    }
+
+    it('rejects property-name indices through GameDispatcher while preserving the real cards', () => {
+        const dispatcher = new GameDispatcher();
+        dispatcher.engines['battle-line'] = engine;
+        for (const cardIndex of ['length', 'constructor']) {
+            const state = engine.initializeGame([{ playerId: 'A', name: 'Alice' }, { playerId: 'B', name: 'Bob' }],
+                { settings: { mode: 'CLASSIC' } }, { rng: createRng(1) });
+            const before = structuredClone(state);
+            expect(dispatcher.processGameAction('battle-line', state, state.turn,
+                { type: 'PLAY_CARD', payload: { cardIndex, flagIndex: 0 } }).error).toBeTruthy();
+            expect(state).toEqual(before);
+        }
+    });
+
+    it('rejects malformed action envelopes without throwing or changing state', () => {
+        const state = makeState();
+        const before = structuredClone(state);
+        for (const action of [null, undefined, [], 'PLAY_CARD', 1, {}, { type: 1 }, { type: ['END_TURN'] }]) {
+            expect(engine.processAction(state, 'A', action).error).toBeTruthy();
+            expect(state).toEqual(before);
+        }
+    });
+
+    it('rejects non-object payloads at every payload-consuming handler', () => {
+        for (const method of new Set([...cases.map(testCase => testCase.method), 'handleDrawCard', 'handleResolveGuile'])) {
+            for (const payload of [undefined, null, [], 0, true, 'bad']) {
+                const state = makeState({ subPhase: 'RESOLVING_GUILE', guileAction: { type: 'SCOUT', step: 'DRAWING' } });
+                const before = structuredClone(state);
+                expect(engine[method](state, 'A', payload).error).toBeTruthy();
+                expect(state).toEqual(before);
+            }
+        }
+    });
+
+    it('rejects a coerced Redeploy discard flag without discarding or moving', () => {
+        const testCase = cases.find(candidate => candidate.guile === 'REDEPLOY' && candidate.step === 'SELECT_DESTINATION');
+        for (const isDiscard of ['false', 'true', 0, 1, null, [], {}]) {
+            const state = validationState(testCase);
+            const before = structuredClone(state);
+            expect(engine.handleRedeployResolution(state, 'A', { destinationFlagIndex: 1, isDiscard }).error).toBeTruthy();
+            expect(state).toEqual(before);
+        }
+    });
+
+    it('rejects array Scout draw sets, including arrays with named counts', () => {
+        const state = makeState({ guileAction: { type: 'SCOUT', step: 'DRAWING' } });
+        const before = structuredClone(state);
+        const drawSet = Object.assign([], { troop: 3, tactics: 0 });
+        expect(engine.handleScoutResolution(state, 'A', { drawSet }).error).toBeTruthy();
+        expect(state).toEqual(before);
+    });
 });

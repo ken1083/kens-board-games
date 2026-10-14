@@ -1,8 +1,11 @@
-import { useEffect, useState } from 'react';
+import { useContext, useEffect, useState } from 'react';
 import { Check, Copy, XCircle, Home, Keyboard, MessageSquare, MoreVertical, RotateCcw, Users } from 'lucide-react';
 import { useDialog } from '@core/contexts/DialogContext';
 import ThemeToggle from '../ThemeToggle';
 import { copyText } from '../../lib/copyText';
+import { GameNavigationContext } from '../../core/contexts/GameNavigationContext';
+import { RoomPanel, RoomSettingsIcon } from './RoomPanel';
+import { RoomSettingsList } from './RoomSettingsList';
 // Per-game chrome theming (data-chrome="<name>"). Co-located with GameTopNav —
 // the one chrome component always present whether a game uses GameLayout or
 // builds its own shell (e.g. No Thanks) — so the [data-chrome] overrides for
@@ -45,10 +48,44 @@ function positionMore(event) {
     menu.style.setProperty('--more-right', `${window.innerWidth - rect.right}px`);
 }
 
-export function GameTopNav({ gameDef, roomId, isHost, onEndGame, onRestartGame, onBackToLobby, onToggleIntel, gameModeLabel, boardFirst, onOpenHub, actionsBeforeHub, desktopActions, onOpenKeyBindings }) {
+export function GameTopNav({ gameDef, roomId: suppliedRoomId, isHost, onEndGame, onRestartGame, onBackToLobby, onToggleIntel, boardFirst, onOpenHub, actionsBeforeHub, desktopActions, roomSettings: suppliedRoomSettings, keyBindings }) {
     const { confirm } = useDialog();
+    const session = useContext(GameNavigationContext);
+    const [roomTab, setRoomTab] = useState(null);
+    const members = session?.members;
+    const isRoomHost = members ? members.some(member => member.isHost && member.id === session.viewerId) : isHost;
+    const roomId = session?.roomId ?? suppliedRoomId;
+    const modes = gameDef?.gamePlay?.gameModes || [];
+    const gameModeLabel = modes.length > 1 && modes.includes(session?.mode) ? session.mode : null;
+    const modeDescription = gameDef?.gamePlay?.modeDescriptions?.[gameModeLabel];
+    const play = gameDef?.gamePlay;
+    const roomSettings = play ? <>
+        <RoomSettingsList rows={[
+            { key: 'players', label: '玩家人数', value: members ? `${members.filter(member => member.role === 'participant').length} 人` : '—',
+                description: `${play.minPlayers === play.maxPlayers ? `固定 ${play.maxPlayers}` : `支持 ${play.minPlayers}–${play.maxPlayers}`} 位玩家。观众不计入玩家人数。` },
+            ...(gameModeLabel ? [{ key: 'mode', label: '游戏模式', value: gameModeLabel, description: modeDescription || '当前对局使用的规则模式。' }] : []),
+        ]} />
+        {suppliedRoomSettings}
+    </> : suppliedRoomSettings;
     const mobileVisibility = boardFirst ? 'xl:hidden' : 'lg:hidden';
     const desktopVisibility = boardFirst ? 'hidden xl:flex' : 'hidden lg:flex';
+    const hasRoomPanel = members !== undefined || Boolean(roomSettings || keyBindings);
+
+    useEffect(() => {
+        if (!hasRoomPanel || roomTab) return;
+        const editable = 'input, textarea, select, [contenteditable]:not([contenteditable="false"])';
+        const openRoomPanel = event => {
+            if (event.key.toLowerCase() !== 'o' || event.defaultPrevented || event.repeat || event.isComposing
+                || event.keyCode === 229 || event.ctrlKey || event.altKey || event.metaKey || event.shiftKey) return;
+            if (event.target?.closest?.(editable) || document.activeElement?.closest?.(editable)) return;
+            const overlays = document.querySelectorAll('dialog[open], [role="dialog"], [role="alertdialog"], [aria-modal="true"], [popover]:popover-open');
+            if ([...overlays].some(element => element.getClientRects().length)) return;
+            event.preventDefault();
+            setRoomTab('members');
+        };
+        document.addEventListener('keydown', openRoomPanel);
+        return () => document.removeEventListener('keydown', openRoomPanel);
+    }, [hasRoomPanel, roomTab]);
 
     const handleEndGame = async () => {
         if (await confirm("确定要终止游戏吗？")) {
@@ -72,7 +109,7 @@ export function GameTopNav({ gameDef, roomId, isHost, onEndGame, onRestartGame, 
         <>
             {/* Mobile Top Nav */}
             <div className={`gl-bar ${mobileVisibility} h-16 flex justify-between items-center px-4 shrink-0 border-b border-[#e3d7c1]/50 bg-white/50 backdrop-blur-md z-30 w-full mb-1`}>
-                <div className={boardFirst ? "gl-nav-identity min-w-0 flex flex-1 items-center gap-2 overflow-hidden" : "flex items-center gap-2 overflow-hidden"}>
+                <div className="gl-nav-identity min-w-0 flex flex-1 items-center gap-2 overflow-hidden">
                     <span className="text-2xl drop-shadow-sm shrink-0">{gameDef?.icon || '🎮'}</span>
                     <div className="min-w-0 flex flex-col truncate">
                         <h1 className="gl-bar-title text-sm font-black text-[#5D4037] leading-tight truncate">
@@ -80,55 +117,45 @@ export function GameTopNav({ gameDef, roomId, isHost, onEndGame, onRestartGame, 
                         </h1>
                         <div className="gl-bar-sub font-black text-[#8d7c67]/60 tracking-widest uppercase text-[8px] flex items-center gap-1.5 truncate">
                             <span className="min-w-0 truncate">{gameDef?.name_en || ''}</span>
-                            {gameModeLabel && <span className="gl-nav-meta shrink-0 text-amber-600/80"> // {gameModeLabel}</span>}
-                            <span className="gl-nav-meta shrink-0 opacity-40">// Room {roomId}</span>
                         </div>
                     </div>
                 </div>
-                <div className={boardFirst ? "flex shrink-0 gap-2" : "flex gap-2"}>
-                    {gameDef?.supportsTheme && <ThemeToggle className={boardFirst ? "min-h-11 min-w-11 p-2 rounded-xl" : "p-2 rounded-xl"} />}
-                    {boardFirst ? (
-                        <>
-                            {actionsBeforeHub}
-                            {onOpenHub && (
-                                <button
-                                    onClick={onOpenHub}
-                                    className="min-h-11 min-w-11 p-2 flex items-center justify-center text-blue-600 bg-blue-50 hover:bg-blue-100 rounded-xl transition-all active:scale-95"
-                                    aria-label="打开聊天和规则"
-                                >
-                                    <MessageSquare size={18} />
-                                </button>
-                            )}
-                            <button
-                                type="button"
-                                onClick={positionMore}
-                                popoverTarget="game-more-menu"
-                                aria-controls="game-more-menu"
-                                aria-haspopup="menu"
-                                className="min-h-11 min-w-11 list-none p-2 text-neutral-600 bg-neutral-100 hover:bg-neutral-200 rounded-xl transition-colors cursor-pointer flex items-center justify-center"
-                                aria-label="更多操作"
-                            >
-                                <MoreVertical size={18} />
-                            </button>
-                        </>
-                    ) : (
-                        <>
-                            <button
-                                onClick={onToggleIntel}
-                                className="p-2 text-blue-600 bg-blue-50 hover:bg-blue-100 rounded-xl transition-all active:scale-95"
-                                title="玩家信息"
-                            >
-                                <Users size={18} />
-                            </button>
-                            {isHost && (
-                                <>
-                                    <button onClick={handleRestartGame} className="p-2 text-emerald-600 bg-emerald-50 hover:bg-emerald-100 rounded-xl transition-colors" title="重开一局"><RotateCcw size={18} /></button>
-                                    <button onClick={handleEndGame} className="p-2 text-red-500 bg-red-50 hover:bg-red-100 rounded-xl transition-colors" title="终止游戏"><XCircle size={18} /></button>
-                                </>
-                            )}
-                            <button onClick={handleHome} className="p-2 text-[#a89574] bg-[#f4ebd8] hover:bg-[#eadecc] rounded-xl transition-colors"><Home size={18} /></button>
-                        </>
+                <div className="flex shrink-0 gap-2">
+                    {gameDef?.supportsTheme && <ThemeToggle className="min-h-11 min-w-11 p-2 rounded-xl" />}
+                    {!boardFirst && onToggleIntel && (
+                        <button
+                            type="button"
+                            onClick={onToggleIntel}
+                            className="min-h-11 min-w-11 p-2 flex items-center justify-center text-blue-600 bg-blue-50 hover:bg-blue-100 rounded-xl transition-all active:scale-95"
+                            title="玩家信息"
+                            aria-label="玩家信息"
+                        >
+                            <Users size={18} />
+                        </button>
                     )}
+                    {actionsBeforeHub}
+                    {onOpenHub && (
+                        <button
+                            type="button"
+                            onClick={onOpenHub}
+                            data-game-hub-trigger=""
+                            className="min-h-11 min-w-11 p-2 flex items-center justify-center text-blue-600 bg-blue-50 hover:bg-blue-100 rounded-xl transition-all active:scale-95"
+                            aria-label="打开聊天和规则"
+                        >
+                            <MessageSquare size={18} />
+                        </button>
+                    )}
+                    <button
+                        type="button"
+                        onClick={positionMore}
+                        popoverTarget="game-more-menu"
+                        aria-controls="game-more-menu"
+                        aria-haspopup="menu"
+                        className="min-h-11 min-w-11 list-none p-2 text-neutral-600 bg-neutral-100 hover:bg-neutral-200 rounded-xl transition-colors cursor-pointer flex items-center justify-center"
+                        aria-label="更多操作"
+                    >
+                        <MoreVertical size={18} />
+                    </button>
                 </div>
             </div>
 
@@ -144,10 +171,6 @@ export function GameTopNav({ gameDef, roomId, isHost, onEndGame, onRestartGame, 
                             <div className="text-[10px] text-[#8d7c67] font-black uppercase tracking-widest">{gameDef?.name_en || ''}</div>
                         </div>
                     </div>
-                    <div className="gl-bar-sub font-black text-[#8d7c67]/75 tracking-[0.1em] uppercase text-xs -mt-0.5 pl-2 flex items-center">
-                        {gameModeLabel && <span className="text-amber-700/80 mr-2 flex items-center bg-[#f4ebd8] px-2 py-0.5 rounded shadow-sm border border-[#e8c070]/50">{gameModeLabel}</span>}
-                        Room // {roomId}
-                    </div>
                 </div>
                 <div className="flex items-center gap-3">
                     {desktopActions}
@@ -159,16 +182,18 @@ export function GameTopNav({ gameDef, roomId, isHost, onEndGame, onRestartGame, 
                 </div>
             </div>
             <div id="game-more-menu" popover="auto" aria-label="更多操作" className="game-more-menu fixed z-[100] m-0 w-[10rem] max-w-[calc(100vw-2rem)] overflow-y-auto rounded-xl bg-white p-1 shadow-lg border border-neutral-200">
-                    {gameModeLabel && <div className="flex items-center gap-2 px-3 py-2 text-left text-xs text-neutral-600"><span className="w-8 shrink-0">模式</span><span className="min-w-0 font-bold break-words">{gameModeLabel}</span></div>}
-                    {roomId && <RoomCodeButton roomId={roomId} />}
-                    {(gameModeLabel || roomId) && <hr className="my-1 border-neutral-200" />}
-                    {onOpenKeyBindings && <button type="button" popoverTarget="game-more-menu" popoverTargetAction="hide" onClick={onOpenKeyBindings} className="min-h-11 min-w-11 w-full grid grid-cols-[1rem_1fr] items-center gap-2 px-3 py-2 text-left text-sm text-neutral-700 hover:bg-neutral-100 rounded-lg"><Keyboard size={16} /><span className="justify-self-center text-center">快捷键</span></button>}
-                    {isHost && <>
-                        <button type="button" popoverTarget="game-more-menu" popoverTargetAction="hide" onClick={handleRestartGame} className="min-h-11 min-w-11 w-full grid grid-cols-[1rem_1fr] items-center gap-2 px-3 py-2 text-left text-sm text-emerald-600 hover:bg-emerald-50 rounded-lg"><RotateCcw size={16} /><span className="justify-self-center text-center">重开一局</span></button>
-                        <button type="button" popoverTarget="game-more-menu" popoverTargetAction="hide" onClick={handleEndGame} className="min-h-11 min-w-11 w-full grid grid-cols-[1rem_1fr] items-center gap-2 px-3 py-2 text-left text-sm text-red-500 hover:bg-red-50 rounded-lg"><XCircle size={16} /><span className="justify-self-center text-center">终止游戏</span></button>
-                    </>}
-                    <button type="button" popoverTarget="game-more-menu" popoverTargetAction="hide" onClick={handleHome} className="min-h-11 min-w-11 w-full grid grid-cols-[1rem_1fr] items-center gap-2 px-3 py-2 text-left text-sm text-[#8d7c67] hover:bg-[#f4ebd8] rounded-lg"><Home size={16} /><span className="justify-self-center text-center">回到大厅</span></button>
+                {roomId && <RoomCodeButton roomId={roomId} />}
+                {roomId && <hr className="my-1 border-neutral-200" />}
+                {members !== undefined && <button type="button" popoverTarget="game-more-menu" popoverTargetAction="hide" aria-haspopup="dialog" aria-keyshortcuts="O" title="打开房间面板（O）" onClick={() => setRoomTab('members')} className="min-h-11 min-w-11 w-full grid grid-cols-[1rem_1fr] items-center gap-2 px-3 py-2 text-left text-sm text-neutral-700 hover:bg-neutral-100 rounded-lg"><Users size={16} aria-hidden="true" /><span className="justify-self-center text-center">{members ? `成员 · ${members.length}` : '成员'}</span></button>}
+                {roomSettings && <button type="button" popoverTarget="game-more-menu" popoverTargetAction="hide" aria-haspopup="dialog" onClick={() => setRoomTab('settings')} className="min-h-11 min-w-11 w-full grid grid-cols-[1rem_1fr] items-center gap-2 px-3 py-2 text-left text-sm text-neutral-700 hover:bg-neutral-100 rounded-lg"><RoomSettingsIcon /><span className="justify-self-center text-center">房间设置</span></button>}
+                {keyBindings && <button type="button" popoverTarget="game-more-menu" popoverTargetAction="hide" aria-haspopup="dialog" onClick={() => setRoomTab('keys')} className="min-h-11 min-w-11 w-full grid grid-cols-[1rem_1fr] items-center gap-2 px-3 py-2 text-left text-sm text-neutral-700 hover:bg-neutral-100 rounded-lg"><Keyboard size={16} aria-hidden="true" /><span className="justify-self-center text-center">快捷键</span></button>}
+                {isRoomHost && <>
+                    <button type="button" popoverTarget="game-more-menu" popoverTargetAction="hide" onClick={handleRestartGame} className="min-h-11 min-w-11 w-full grid grid-cols-[1rem_1fr] items-center gap-2 px-3 py-2 text-left text-sm text-emerald-600 hover:bg-emerald-50 rounded-lg"><RotateCcw size={16} /><span className="justify-self-center text-center">重开一局</span></button>
+                    <button type="button" popoverTarget="game-more-menu" popoverTargetAction="hide" onClick={handleEndGame} className="min-h-11 min-w-11 w-full grid grid-cols-[1rem_1fr] items-center gap-2 px-3 py-2 text-left text-sm text-red-500 hover:bg-red-50 rounded-lg"><XCircle size={16} /><span className="justify-self-center text-center">终止游戏</span></button>
+                </>}
+                <button type="button" popoverTarget="game-more-menu" popoverTargetAction="hide" onClick={handleHome} className="min-h-11 min-w-11 w-full grid grid-cols-[1rem_1fr] items-center gap-2 px-3 py-2 text-left text-sm text-[#8d7c67] hover:bg-[#f4ebd8] rounded-lg"><Home size={16} /><span className="justify-self-center text-center">回到大厅</span></button>
             </div>
+            {roomTab && <RoomPanel members={members} viewerId={session?.viewerId} roomSettings={roomSettings} keyBindings={keyBindings} initialTab={roomTab} onClose={() => setRoomTab(null)} gameDef={gameDef} roomId={roomId} />}
         </>
     );
 }

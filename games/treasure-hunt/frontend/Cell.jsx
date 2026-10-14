@@ -63,6 +63,7 @@ export default function Cell({
     isSetupPhase,
     isMyTurn,
     isGameOver,
+    canSelect = true,
 
     // 预选坐标（本玩家的选中格子）
     myTempSelection,
@@ -105,7 +106,7 @@ export default function Cell({
         );
     }
 
-    const interactive = isCellSelectable({ r, c, value, gameState, isSetupPhase, isMyTurn, isGameOver });
+    const interactive = canSelect && isCellSelectable({ r, c, value, gameState, isSetupPhase, isMyTurn, isGameOver });
 
     /**
      * 条件判断：根据value确定格子样式
@@ -182,6 +183,9 @@ export default function Cell({
     return (
         <button
             type="button"
+            data-treasure-cell=""
+            data-r={r}
+            data-c={c}
             disabled={!interactive}
             onClick={interactive ? () => onClick(r, c) : undefined}
             aria-label={accessibleName}

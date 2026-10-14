@@ -14,7 +14,8 @@ import { RoomPersistence, resolveSnapshotPath } from './core/RoomPersistence.js'
 import logger from './utils/logger.js';
 import { createOperationalCounters, createOperationalMetrics } from './utils/operationalMetrics.js';
 import { SERVER_EVENTS } from '../../../shared/events.js';
-import { createHandlerContext } from './handlers/context.js';
+import { GAME_REGISTRY } from '../../../shared/game-registry.js';
+import { createHandlerContext, registerTimeHandlers } from './handlers/context.js';
 import { registerRoomHandlers } from './handlers/roomHandlers.js';
 import { registerGameHandlers } from './handlers/gameHandlers.js';
 import { registerDevHandlers } from './handlers/devHandlers.js';
@@ -131,6 +132,7 @@ const operationalMetrics = createOperationalMetrics({
     io, roomManager, ctx, persistence, counters, logger,
 });
 
+/** Bind one authenticated transport to the shared room, game and clock handlers. */
 io.on('connection', (socket) => {
     const { playerId } = socket.data;
     socket.data.log = logger.child({ playerId, socketId: socket.id });
@@ -150,9 +152,11 @@ io.on('connection', (socket) => {
         event: 'socket.connected', result: 'success',
         activeRoomCount: playerRooms.length, liveSockets: io.engine.clientsCount,
     });
-    socket.emit(SERVER_EVENTS.ACTIVE_ROOMS_INFO, playerRooms.map(r => ctx.viewRoomForPlayer(r, playerId)));
+    socket.emit(SERVER_EVENTS.GAMES_AVAILABLE, Object.keys(gameDispatcher.engines));
+    socket.emit(SERVER_EVENTS.ACTIVE_ROOMS_INFO, ctx.viewRoomsForPlayer(playerRooms, playerId));
 
     registerRoomHandlers(ctx, socket, playerId);
+    registerTimeHandlers(ctx, socket, playerId);
     registerGameHandlers(ctx, socket, playerId);
     registerDevHandlers(ctx, socket, playerId);
 });
@@ -166,12 +170,14 @@ io.on('connection', (socket) => {
 let sweepIntervalHandle = null;
 let shutdownPromise = null;
 
+/** Start the server and recover game-owned timers before arming restored rooms. */
 async function start(port = process.env.PORT || 3000) {
     shutdownPromise = null;
     const startedAt = performance.now();
     validateProductionConfig(process.env);
     await roomManager.initialize();
     await gameDispatcher.initialize();
+    roomManager.gameRegistry = GAME_REGISTRY.filter(game => game.enabled && gameDispatcher.getGameEngine(game.id));
 
     // 恢复上次进程的房间快照（无快照 / 损坏 / 版本不符 → 空启动）。
     // 恢复出的 playing 房间需要重新武装回合计时器：旧 deadline 多半已过期，
@@ -179,7 +185,11 @@ async function start(port = process.env.PORT || 3000) {
     const restored = persistence.load();
     if (restored > 0) {
         for (const room of roomManager.rooms.values()) {
-            if (room.status === 'playing') ctx.armTurnTimer(room);
+            if (room.status === 'playing') {
+                // Migrate saved budgets before expiry consumes the legacy deadline.
+                gameDispatcher.refreshTurnDeadline(room.gameType, room.gameState);
+                ctx.armTurnTimer(room);
+            }
         }
     }
 

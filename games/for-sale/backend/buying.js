@@ -2,6 +2,8 @@ import { ERRORS, PHASES, RESOLUTION_KINDS } from '../shared/constants.js';
 import { recordResolution } from './resolution.js';
 import { startSelling } from './selling.js';
 
+const formatBillAmount = bills => `$${(bills * 1000).toLocaleString('en-US')}`;
+
 export function revealProperties(gameState) {
     gameState.propertiesInPlay = gameState.propertyDeck
         .splice(0, gameState.players.length)
@@ -28,7 +30,7 @@ export function handleBid(gameState, player, amount) {
     player.bid = amount;
     gameState.highestBid = amount;
     gameState.currentPlayerIndex = nextActiveIndex(gameState, player.seatIndex);
-    const bidLabel = `${amount} Bill${amount === 1 ? '' : 's'}`;
+    const bidLabel = formatBillAmount(amount);
     gameState.log.push(`${player.name} bid ${bidLabel}.`);
     return { success: true };
 }
@@ -42,9 +44,9 @@ export function handlePass(gameState, player) {
 
     const refund = Math.floor(player.bid / 2);
     player.bills += refund;
-    const refundLabel = `${refund} Bill${refund === 1 ? '' : 's'}`;
+    const refundLabel = formatBillAmount(refund);
     const paid = player.bid - refund;
-    const paidLabel = `${paid} Bill${paid === 1 ? '' : 's'}`;
+    const paidLabel = formatBillAmount(paid);
     gameState.log.push(`${player.name} passed and took House ${property}. Refunded ${refundLabel} and paid ${paidLabel} to the bank.`);
     player.bid = 0;
     gameState.passedSeatIndexes.push(player.seatIndex);
@@ -65,7 +67,7 @@ export function handlePass(gameState, player) {
     winner.properties.push(winningProperty);
     winner.properties.sort((a, b) => a - b);
     awards.push({ playerId: winner.id, property: winningProperty });
-    const winningBidLabel = `${winner.bid} Bill${winner.bid === 1 ? '' : 's'}`;
+    const winningBidLabel = formatBillAmount(winner.bid);
     gameState.log.push(`${winner.name} won House ${winningProperty} and paid ${winningBidLabel} to the bank.`);
     winner.bid = 0;
     recordResolution(gameState, RESOLUTION_KINDS.PROPERTY_AWARDS, awards);
