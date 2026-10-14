@@ -80,6 +80,10 @@ Settings and its guide; No Thanks supplies Members and Settings. Arrow keys / Ho
 switch tabs; native Tab navigation, Escape and focus restoration stay contained.
 This shared help shell does not introduce common gameplay bindings.
 
+No Thanks gameplay shortcuts were discussed on 2026-10-14 and deferred by
+the maintainer. T/P and Enter/P are proposals, not shipped bindings. Native
+button navigation/activation and the shared room-panel O remain available.
+
 For Sale (2026-10-05) implements `+`/`-` bid changes, Enter submission, explicit
 `P` passing, arrow-key hand focus and Esc cancellation before submission.
 Focused property buttons retain native selection. Rankings and the More-menu

@@ -1092,14 +1092,6 @@
     }
 }
 
-.fs-hub-wrap .gl-bar button {
-    min-width: 44px;
-    min-height: 44px;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-}
-
 .fs-hub-wrap .cp-input {
     min-height: 44px;
 }

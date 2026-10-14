@@ -41,12 +41,20 @@ it('tied-game-over exposes both winners and full results to spectators', () => {
         .toEqual([['A', 3, 9, -6], ['B', 11, 17, -6], ['C', 19, 7, 12]]);
 });
 
-it.each(['decision-guard', 'no-chips', 'bridge-runs', 'tie-last-card', 'tied-game-over', 'layout-long-hand'])('%s has a complete card set and conserves all 33 chips', id => {
+it.each(['decision-guard', 'no-chips', 'bridge-runs', 'tie-last-card', 'tied-game-over', 'layout-long-hand', 'layout-many-runs'])('%s has a complete card set and conserves all 33 chips', id => {
     const state = load(id);
     const cards = [...state.deck, ...state.removedCards, ...state.players.flatMap(p => p.cards),
         ...(state.currentCard == null ? [] : [state.currentCard])];
     expect(cards.sort((a, b) => a - b)).toEqual(Array.from({ length: 33 }, (_, i) => i + 3));
     expect(state.players.reduce((sum, p) => sum + p.chips, state.currentCardChips)).toBe(33);
+});
+
+it('layout-many-runs supplies eleven independent groups and a legal bridge decision', () => {
+    const state = load('layout-many-runs');
+    expect(state.players[0].cards).toEqual(Array.from({ length: 11 }, (_, i) => 3 + i * 2));
+    expect(state.currentCard).toBe(14);
+    expect(engine.processAction(state, 'A', take(state)).success).toBe(true);
+    expect(engine.getStateForPlayer(state, 'A').players[0].cards).toContain(14);
 });
 
 it('layout-long-hand has a 23-card run for checking horizontal hand scrolling', () => {

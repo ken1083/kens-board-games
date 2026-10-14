@@ -147,8 +147,8 @@ test('renders the No Thanks rulebook in both responsive rules sections', () => {
     findAll(tree, node => node.type === 'button' && node.props?.children === '游戏规则')[0].props.onClick();
     tree = renderMenu();
     const html = renderToStaticMarkup(tree);
-    const links = [...html.matchAll(/<a\b[^>]*>/g)]
-        .map(match => match[0]).filter(link => link.includes('02455-GB-AmigoRule.pdf'));
+    const links = [...html.matchAll(/<a\b[^>]*href="[^"]*02455-GB-AmigoRule.pdf[^"]*"[^>]*>/g)]
+        .map(match => match[0]);
 
     expect(links).toHaveLength(2);
     expect(links.every(link => link.includes('target="_blank"'))).toBe(true);

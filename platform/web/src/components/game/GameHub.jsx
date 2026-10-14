@@ -209,12 +209,12 @@ export function GameHub({
             )}>
                 {/* Header / Toggle */}
                 <div className={cn(
-                    "gl-bar h-20 flex items-center shrink-0 border-b border-[#e3d7c1]/50 bg-white/30 gap-3 px-6 transition-all duration-300",
-                    isCollapsed ? "justify-center" : "justify-start"
+                    "gl-bar h-20 flex items-center shrink-0 border-b border-[#e3d7c1]/50 bg-white/30 gap-3 transition-all duration-300",
+                    isCollapsed ? "justify-center px-4" : "justify-start px-6"
                 )}>
                     <button
                         onClick={() => setIsCollapsed(!isCollapsed)}
-                        className="hover:bg-neutral-200/50 rounded-lg text-neutral-500 hover:text-neutral-700 transition-colors shrink-0"
+                        className="h-11 w-11 inline-flex items-center justify-center hover:bg-neutral-200/50 rounded-lg text-neutral-500 hover:text-neutral-700 transition-colors shrink-0"
                         aria-label={isCollapsed ? '展开游戏中心' : '收起游戏中心'}
                     >
                         <Menu size={22} />
@@ -229,14 +229,14 @@ export function GameHub({
                             <div className="flex bg-neutral-200/50 p-1 rounded-xl border border-neutral-200/50 ml-1">
                                 <button
                                     onClick={() => setActiveTab('chat')}
-                                    className={cn("p-1.5 px-2 rounded-lg transition-all", activeTab === 'chat' ? "bg-white shadow-sm text-blue-600" : "text-neutral-500 hover:text-neutral-700")}
+                                    className={cn("h-11 w-11 inline-flex items-center justify-center shrink-0 rounded-lg transition-all", activeTab === 'chat' ? "bg-white shadow-sm text-blue-600" : "text-neutral-500 hover:text-neutral-700")}
                                     aria-label="切换到聊天"
                                 >
                                     <MessageSquare size={16} />
                                 </button>
                                 <button
                                     onClick={() => setActiveTab('rules')}
-                                    className={cn("p-1.5 px-2 rounded-lg transition-all", activeTab === 'rules' ? "bg-white shadow-sm text-[#a89574]" : "text-neutral-500 hover:text-neutral-700")}
+                                    className={cn("h-11 w-11 inline-flex items-center justify-center shrink-0 rounded-lg transition-all", activeTab === 'rules' ? "bg-white shadow-sm text-[#a89574]" : "text-neutral-500 hover:text-neutral-700")}
                                     aria-label="切换到规则"
                                 >
                                     <ScrollText size={16} />
