@@ -181,7 +181,7 @@ Lobby ─ <DevPanel/> ─ compact link to /dev
 
 - **view** = inject the final frame once.
 - **animate** = inject frames on a timer (and/or drive them by hand via `window.__dev`).
-- **live** = the real socket path; bots react to `GAME_STATE_UPDATED` with deterministic presets.
+- **live** = the real socket path; bots react to `GAME_STATE_UPDATED` with deterministic presets. Replay settings are also passed through the real room's settings validation before start, so registered variants and modes remain consistent on restart. Use the game's namespaced settings bag for variants.
 
 The `/dev` workbench searches both English and Chinese game names. Its game filter uses
 English names and includes every registered game, even before that game has a scenario.
@@ -351,7 +351,7 @@ the table below is a navigation aid, not a browser-verification status table.
 | Battle Line | `fresh-tactics` · `endgame-winner` · `scout-two-cards-left` · `scout-nine-cards` · `scout-eight-cards` · `dense-battlefield` · `redeploy-long-status` |
 | Catan | `mid-game` · `discard` · `waiting-discard` · `panel-workbench` · `resource-shortage` · `resource-last-card` · `resource-last-card-half-hidden` · `resource-last-card-hidden` · `resource-workbench-public` · `resource-workbench-half-hidden` · `resource-workbench-hidden` · `plenty-shortage-{public,half-hidden,hidden}` · `plenty-last-card-{public,half-hidden,hidden}` · `city-upgrade` · `end-game` · `asset-gallery` · `road-building-low-stock` · `roll-production` · `malaysia-map` · `pond-map` |
 | No Thanks | `fresh` · `mid-runs` · `mid-runs-public` · `big-pot` · `game-over` · `replay-motion` |
-| High Society | `opening` · `normal-win` · `faux-pas-pending` |
+| High Society | 19 个：正常/逆向出价、失礼两种变体、五人局、空钱包、三绿及四类终局；[完整列表](games/high-society/README.md#开发场景)。`opening`、`faux-pas-choose` 支持 Live。 |
 | For Sale | `resolution-motion` · `buying-turn` · `selling-partial` · `game-over` |
 | Marrakech | `opening` · `game-over` · `player-intel-2p-bankrupt` · `player-intel-3p-bankrupt` · `player-intel-4p-bankrupt` · `dice-roll-animation` · `game-over-winner-bankrupt` · `mid-game-bankrupt` · `payment-phase` |
 | Treasure Hunt | `opening` |

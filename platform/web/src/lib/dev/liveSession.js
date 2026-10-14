@@ -92,7 +92,9 @@ export async function startLiveSession(scenario, { hostPlayerId, seed, speed = 7
     checkAborted();
 
     const settled = waitFor(socket, SERVER_EVENTS.ROOM_UPDATED);
-    socket.emit(CLIENT_EVENTS.CHANGE_SETTINGS, { maxPlayers: seatCount });
+    // Keep the real room's variants/mode consistent with the replay seed, so
+    // a restart of a live scenario uses the same rules as its displayed state.
+    socket.emit(CLIENT_EVENTS.CHANGE_SETTINGS, { ...scenario.seed?.replay?.settings, maxPlayers: seatCount });
     await checked(settled);
 
     const baseUrl = window.location.origin;

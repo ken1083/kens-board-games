@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { useParams } from 'react-router';
 import { socket } from '@services/socket';
 import { CLIENT_EVENTS } from '@shared/events';
+import { ACTIONS, PHASES, FAUX_PAS_DISCARD } from '../shared/constants.js';
 import { useIdentity } from '../../../platform/web/src/hooks/useIdentity';
 import { useGameState } from '../../../platform/web/src/hooks/useGameState';
 import { GameLayout } from '../../../platform/web/src/components/game/GameLayout';
@@ -29,7 +30,7 @@ function cardIsDisgrace(card) {
  * Returns { name, effect, tag } descriptors for a status card.
  * Mirrors the demo's cardInfo() helper.
  */
-function cardInfo(card) {
+function cardInfo(card, fauxPasDiscard = FAUX_PAS_DISCARD.LOWEST) {
     if (!card) return { name: '—', effect: '', tag: '' };
     if (card.type === 'LUXURY') {
         return {
@@ -49,7 +50,9 @@ function cardInfo(card) {
         const map = {
             FAUX_PAS: {
                 name: 'Faux Pas',
-                effect: 'Discard your lowest luxury card immediately (or void the next one you gain).',
+                effect: fauxPasDiscard === FAUX_PAS_DISCARD.CHOOSE
+                    ? 'Choose one of your luxury cards to discard (or void the next one you gain).'
+                    : 'Discard your lowest luxury card immediately (or void the next one you gain).',
             },
             PASSE: {
                 name: 'Passé −5',
@@ -246,19 +249,21 @@ function PlayerRow({ player, isActive, isPassed, meSeat }) {
 }
 
 /** A single money chip. `committed` chips are locked-in bids. */
-function Bill({ value, selected, committed, onClick }) {
+function Bill({ value, selected, committed, onClick, disabled }) {
     const cls = [
         'bill',
         selected ? 'selected' : '',
         committed ? 'committed' : '',
     ].join(' ').trim();
     return (
-        <div className={cls} onClick={!committed ? onClick : undefined}>
+        <button type="button" className={cls} onClick={!committed ? onClick : undefined}
+            disabled={committed || disabled} aria-label={`钱牌 ${value}${committed ? '，已提交' : ''}`}
+            aria-pressed={committed ? undefined : Boolean(selected)}>
             <span className="chip-face">
                 <span className="cv">{value}</span>
                 <span className="cu">k</span>
             </span>
-        </div>
+        </button>
     );
 }
 
@@ -362,7 +367,9 @@ export default function HighSocietyBoard({ gameDef, initialRoomData, initialGame
         );
     }
 
-    const sendAction = (type, payload = {}) => socket.emit(CLIENT_EVENTS.GAME_ACTION, { type, payload });
+    const sendAction = (type, payload = {}) => socket.emit(CLIENT_EVENTS.GAME_ACTION, {
+        type, payload: { ...payload, actionSeq: gameState.actionSeq },
+    });
 
     const { players, phase, mode, greenCount, deckRemaining, current, highBid, highBidder, passed, active, log } = gameState;
 
@@ -371,6 +378,10 @@ export default function HighSocietyBoard({ gameDef, initialRoomData, initialGame
     const isMyTurn = mePlayer && players[active] && players[active].id === meId;
 
     const modeClass = mode === 'REVERSE' ? 'mode-reverse' : 'mode-normal';
+    const isAuction = phase === PHASES.AUCTION;
+    const isDiscard = phase === PHASES.DISCARD_LUXURY;
+    const fauxPasDiscard = gameState.settings?.fauxPasDiscard ?? FAUX_PAS_DISCARD.LOWEST;
+    const variantLabel = fauxPasDiscard === FAUX_PAS_DISCARD.CHOOSE ? '失礼：玩家选择' : '失礼：自动弃最低';
 
     // ── selection helpers ──
     function toggleBill(idx) {
@@ -382,15 +393,15 @@ export default function HighSocietyBoard({ gameDef, initialRoomData, initialGame
     }
 
     function doBid() {
-        if (!mePlayer || !isMyTurn) return;
+        if (!mePlayer || !isMyTurn || !isAuction) return;
         const cards = selectedIdx.map(i => mePlayer.money[i]);
-        sendAction('BID', { cards });
+        sendAction(ACTIONS.BID, { cards });
         setSelectedIdx([]);
     }
 
     function doPass() {
-        if (!isMyTurn) return;
-        sendAction('PASS');
+        if (!isMyTurn || !isAuction) return;
+        sendAction(ACTIONS.PASS);
         setSelectedIdx([]);
     }
 
@@ -441,6 +452,7 @@ export default function HighSocietyBoard({ gameDef, initialRoomData, initialGame
 
                 <div className="topbar">
                     <PipsTracker greenCount={greenCount} />
+                    <span className="hs-variant">{variantLabel}</span>
                 </div>
 
                 <main className="hs-main">
@@ -450,7 +462,8 @@ export default function HighSocietyBoard({ gameDef, initialRoomData, initialGame
                         <>
                             {/* Auction zone */}
                             <div className={`auction-zone ${modeClass}`}>
-                                <ModeBanner mode={mode} />
+                                {isDiscard ? <div className="mode-banner">失礼结算<span className="big">选择弃掉一张奢侈品</span></div>
+                                    : <ModeBanner mode={mode} />}
                                 <div className="auction-grid">
                                     <div className="ag-cell">
                                         <CardBack />
@@ -464,7 +477,7 @@ export default function HighSocietyBoard({ gameDef, initialRoomData, initialGame
                                     </div>
                                     <div className="ag-cell ag-text">
                                         {current && (() => {
-                                            const info = cardInfo(current);
+                                            const info = cardInfo(current, fauxPasDiscard);
                                             return (
                                                 <>
                                                     <div className="ag-eyebrow">This card</div>
@@ -476,12 +489,12 @@ export default function HighSocietyBoard({ gameDef, initialRoomData, initialGame
                                         })()}
                                     </div>
                                 </div>
-                                <HighBidReadout
+                                {isAuction && <HighBidReadout
                                     highBid={highBid}
                                     highBidder={highBidder}
                                     players={players}
                                     mode={mode}
-                                />
+                                />}
                             </div>
 
                             {/* Opponents/all-players strip */}
@@ -526,7 +539,8 @@ export default function HighSocietyBoard({ gameDef, initialRoomData, initialGame
                             value={v}
                             selected={selectedIdx.includes(i)}
                             committed={false}
-                            onClick={() => isMyTurn && toggleBill(i)}
+                            disabled={!isMyTurn || !isAuction}
+                            onClick={() => isMyTurn && isAuction && toggleBill(i)}
                         />
                     ))}
                 </div>
@@ -545,7 +559,19 @@ export default function HighSocietyBoard({ gameDef, initialRoomData, initialGame
                     </div>
                 )}
 
-                {isMyTurn ? (
+                {isDiscard && isMyTurn ? (
+                    <div className="hs-discard-choice">
+                        <p>选择弃掉一张奢侈品。完成后才会翻开下一张身份牌。</p>
+                        <div className="hs-discard-options">
+                            {mePlayer.tableau.filter(card => card.type === 'LUXURY').map(card => (
+                                <button key={card.id} type="button" className="act ghost"
+                                    onClick={() => sendAction(ACTIONS.DISCARD_LUXURY, { cardId: card.id })}>
+                                    弃掉奢侈品 {card.value}
+                                </button>
+                            ))}
+                        </div>
+                    </div>
+                ) : isMyTurn ? (
                     <>
                         <div className={`sel-info${selWarn ? ' warn' : ''}`}>{selInfo}</div>
                         <div className={`actions ${modeClass}`}>
@@ -556,7 +582,7 @@ export default function HighSocietyBoard({ gameDef, initialRoomData, initialGame
                     </>
                 ) : (
                     <div className="waiting-notice">
-                        Waiting for {players[active] ? players[active].name : '…'}…
+                        {isDiscard ? '等待选择弃牌：' : 'Waiting for '}{players[active] ? players[active].name : '…'}…
                     </div>
                 )}
             </div>
@@ -576,6 +602,7 @@ export default function HighSocietyBoard({ gameDef, initialRoomData, initialGame
             chatContainerRef={chatContainerRef}
             onSendChat={sendChat}
             rules={gameDef.rules}
+            gameModeLabel={`Classic · ${variantLabel}`}
             intelTitle="Action Log"
             intelSlot={intelSlot}
             boardSlot={boardSlot}

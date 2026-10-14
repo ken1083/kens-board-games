@@ -2,7 +2,7 @@ import { PHASES } from '../shared/constants.js';
 
 export function getPublicState(gameState, viewerPlayerId) {
     if (!gameState) return gameState;
-    const { deck, players, ...rest } = gameState;
+    const { deck, players, discard, ...rest } = gameState;
     const isEnded = gameState.phase === PHASES.ENDED;
 
     const viewPlayers = Array.isArray(players)
@@ -11,6 +11,13 @@ export function getPublicState(gameState, viewerPlayerId) {
 
     return {
         ...rest,
+        actionSeq: gameState.actionSeq ?? 0,
+        currentPlayerIndex: gameState.active,
+        // Spent money remains face-down. Never publish an owner/denomination
+        // ledger that reconstructs an opponent's hand for a new spectator.
+        discard: Array.isArray(discard)
+            ? discard.filter(card => typeof card.status === 'string').map(card => ({ status: card.status }))
+            : [],
         players: viewPlayers,
         deckRemaining: Array.isArray(deck) ? deck.length : 0,
     };
