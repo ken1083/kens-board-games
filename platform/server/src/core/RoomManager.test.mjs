@@ -49,6 +49,10 @@ beforeEach(() => {
 // createRoom
 // ═══════════════════════════════════════════════════════════════════════════
 describe('RoomManager — createRoom', () => {
+    it('has no game state until an engine initializes the game', () => {
+        const room = roomManager.createRoom('p1', 's1', 'Alice', 'battle_line');
+        expect(room.gameState).toBeNull();
+    });
     it('generates a 4-char uppercase alphanumeric room ID by default', () => {
         const room = roomManager.createRoom('p1', 's1', 'Alice', 'battle_line');
         expect(room.id).toMatch(/^[A-Z0-9]{4}$/);

@@ -70,6 +70,8 @@ export default function Room() {
                     setRejoinError('连接服务器超时，请检查网络后重试');
                 } else if (response?.success) {
                     setLastRoomContext({ roomId: normalizedRoomId, gameId });
+                } else {
+                    setRejoinError(response?.error || '房间暂时无法恢复，请返回游戏菜单重试');
                 }
             },
         );

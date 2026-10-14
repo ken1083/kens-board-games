@@ -4,6 +4,7 @@ import { registerDevHandlers } from './devHandlers.js';
 import { createOperationalCounters } from '../utils/operationalMetrics.js';
 import logger from '../utils/logger.js';
 import { CLIENT_EVENTS, SERVER_EVENTS } from '../../../../shared/events.js';
+import { GameDispatcher } from '../core/GameDispatcher.js';
 
 function fakeSocket(id, records) {
     const handlers = {};
@@ -18,6 +19,31 @@ function fakeSocket(id, records) {
         handlers,
     };
 }
+
+it('omits stale game state outside playing status', () => {
+    const dispatcher = new GameDispatcher();
+    dispatcher.registerGameEngine('safe', { getStateForPlayer: state => ({ count: state.count }) });
+    const room = { id: 'TEST', gameType: 'safe', status: 'lobby', gameState: { secret: 'PRIVATE', count: 3 } };
+    const ctx = createHandlerContext({ io: {}, roomManager: {}, gameDispatcher: dispatcher });
+    expect(ctx.viewRoomForPlayer(room, 'alice').gameState).toBeNull();
+    expect(room.gameState.secret).toBe('PRIVATE');
+});
+
+it('answers a failed broadcast projection without sending state or throwing from a timer', () => {
+    const emit = vi.fn();
+    const dispatcher = new GameDispatcher();
+    dispatcher.registerGameEngine('safe', { getStateForPlayer() { throw new Error('PRIVATE'); } });
+    const room = { id: 'TEST', gameType: 'safe', status: 'playing',
+        players: [{ playerId: 'alice', socketId: 'socket' }], gameState: { secret: 'PRIVATE' } };
+    const ctx = createHandlerContext({ io: { to: () => ({ emit }) }, roomManager: {}, gameDispatcher: dispatcher });
+    const error = vi.spyOn(logger, 'error').mockImplementation(() => {});
+    try {
+        expect(() => ctx.emitPerPlayer(room, SERVER_EVENTS.GAME_STATE_UPDATED, view => view.gameState)).not.toThrow();
+        expect(emit).toHaveBeenCalledWith(SERVER_EVENTS.GAME_ERROR, '游戏状态暂时无法同步，请稍后重试');
+        expect(emit.mock.calls.some(([event]) => event === SERVER_EVENTS.GAME_STATE_UPDATED)).toBe(false);
+        expect(JSON.stringify(emit.mock.calls)).not.toContain('PRIVATE');
+    } finally { error.mockRestore(); }
+});
 
 it('marks every shared system broadcast as system, including rejoin and restart notices', () => {
     const emit = vi.fn();
@@ -83,7 +109,7 @@ describe('development handler boundary', () => {
                 findRoomsByPlayerId: vi.fn(() => []),
             },
             gameDispatcher: {}, emitPerPlayer: vi.fn(), armTurnTimer: vi.fn(),
-            viewRoomForPlayer: roomValue => roomValue,
+            viewRoomsForPlayer: rooms => rooms,
             playerSessions: new Map([
                 ['host', { gameType: 'catan', roomId: 'AAAA', socketId: 'host-socket' }],
                 ['bot', { gameType: 'catan', roomId: 'AAAA', socketId: 'bot-socket' }],
@@ -130,7 +156,7 @@ describe('development handler boundary', () => {
                 destroyRoom,
                 findRoomsByPlayerId: vi.fn(() => [{ id: 'NEW1' }]),
             },
-            viewRoomForPlayer: room => room,
+            viewRoomsForPlayer: rooms => rooms,
             clearTurnTimer: vi.fn(), notifyRoomsMutated: vi.fn(),
             io: { in: vi.fn(() => ({ socketsLeave: vi.fn() })) },
         };

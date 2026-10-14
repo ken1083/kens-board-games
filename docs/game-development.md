@@ -61,7 +61,14 @@ import { rules as myGameRules } from '../games/my-game/shared/rules.js';
 }
 ```
 
-前端通过 `React.lazy` 按需加载；后端 `GameDispatcher.initialize()` 在启动时加载所有启用引擎。房间选项优先使用既有声明式 `variants` 契约，参考 [No Thanks variants](../games/no-thanks/shared/variants.js)，不要为普通选项新增平台分支。
+前端通过 `React.lazy` 按需加载；后端 `GameDispatcher.initialize()` 在启动时逐个加载启用引擎。导入失败或缺少 `getStateForPlayer` 的引擎会记录 `game_engine.rejected` 并跳过，其他游戏继续运行；全部拒绝才使启动失败。注册入口同样要求投影方法。房间选项优先使用既有声明式 `variants` 契约，参考 [No Thanks variants](../games/no-thanks/shared/variants.js)，不要为普通选项新增平台分支。
+
+成功加载的引擎决定服务器的可用游戏清单、房间准入和快照恢复。每次 Socket 连接通过 `SERVER_EVENTS.GAMES_AVAILABLE` 发送游戏 ID 数组；大厅保留不可用游戏的卡片并禁用入口，GameMenu 禁止提交，刷新／重连后重新接收清单。静态 `enabled` 元数据不保证服务器当前可用。新建房间没有游戏状态（`gameState: null`）；大厅视图清除残留游戏状态，进行中的房间必须经过投影。运行时缺少投影、投影抛错或返回无效结构时拒绝发送状态，广播仅给受影响客户端通用错误，不回退到完整状态。方法存在不证明隐私规则正确，各引擎仍须验证本人、对手和观战视角。
+
+`Game` 对局路由也检查服务器可用清单：已有路由初始状态不能绕过引擎拒绝；
+服务恢复后清单排除当前游戏时，卸载棋盘并持续显示返回大厅的错误提示。
+开发静态预览保留离线查看能力。该路由订阅房间上下文，传给游戏的导航回调需保持稳定，
+避免状态推送触发 `useGameState` 重复订阅／重连。
 
 ### 规则阅读数据
 
@@ -104,7 +111,7 @@ GameMenu 与局内 RulesPanel 共用 `RulesContent`，数据仍来自注册的 `
 
 - 所有房间/游戏出站状态经过 `getStateForPlayer` 或 `viewRoomForPlayer`，包括开始、重启、重连、观战与开发场景。
 - 返回投影不能修改权威状态。手牌数量可公开，不等于牌面可公开；牌库顺序、秘密出价、目标等按规则过滤。
-- 当前 dispatcher 在缺少投影方法时仍返回原始状态，这是[已记录的安全后续工作](../PROBLEMS.md#sec-01--隐藏状态投影默认拒绝)，不是新增游戏可以依赖的行为。
+- 缺少投影方法的引擎拒绝加载；运行时缺少、失败或返回无效投影时拒绝发送，绝不回退原始状态。房间列表忽略无法安全投影的房间，不阻止健康房间的创建与加入。
 - Socket 应用事件使用 [shared/events.js](../shared/events.js) 的常量。游戏动作类型放在游戏自己的共享常量中；不要把两者混为一谈。
 - 平台处理器通过 `safeOn` / `onWithSession` 注册。身份从已认证会话取，不从动作 payload 的 `playerId` 取。
 - `socketId` 只是当前连接。新增会话删除路径必须检查 `session.socketId === socket.id`，防止旧连接清掉新会话。

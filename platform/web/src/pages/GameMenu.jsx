@@ -34,7 +34,8 @@ export default function GameMenu() {
 
     // ⚠️ Rules of Hooks: ALL hooks must be called unconditionally on every render.
     // Don't early-return before hooks. Use useEffect for side-effects like navigate().
-    const { getActiveRoomsByGame, updateActiveRoom } = useRoom();
+    const { getActiveRoomsByGame, updateActiveRoom, availableGameIds } = useRoom();
+    const isAvailable = !!availableGameIds?.includes(gameId);
     const { showToast } = useDialog();
     // 本游戏里玩家所在的全部房间（最近加入在最前）。一游一房对进行中的房间
     // 不生效，所以可能不止一个 —— 列全部，避免跳进被遗弃的房间。
@@ -73,6 +74,7 @@ export default function GameMenu() {
     const handleJoin = (e) => {
         e.preventDefault();
         setError('');
+        if (!isAvailable) return;
 
         if (roomCode.trim().length > 0 && !isValidRoomId(roomCode.trim())) {
             setError('房间号必须是4个字符，仅能包含字母和数字 (A-Z, 0-9)');
@@ -130,6 +132,11 @@ export default function GameMenu() {
 
     const FormSection = (
         <form onSubmit={handleJoin} className="space-y-5">
+            {!isAvailable && (
+                <p role="status" className="text-sm font-semibold text-amber-700 dark:text-amber-400">
+                    {availableGameIds === null ? '正在获取游戏可用状态…' : '该游戏暂不可用，请返回大厅选择其他游戏'}
+                </p>
+            )}
             {/* 玩家昵称 */}
             <div className="space-y-2">
                 <label className="text-sm font-semibold text-neutral-700 dark:text-neutral-300 ml-1 block">您的名称 (Nickname)</label>
@@ -230,7 +237,7 @@ export default function GameMenu() {
 
             <button
                 type="submit"
-                disabled={isLoading || (roomCode.length > 0 && !isValidRoomId(roomCode))}
+                disabled={!isAvailable || isLoading || (roomCode.length > 0 && !isValidRoomId(roomCode))}
                 className="w-full bg-neutral-900 hover:bg-black text-white dark:bg-neutral-100 dark:hover:bg-white dark:text-neutral-900 font-bold py-3.5 rounded-xl transition-all shadow-lg shadow-black/10 dark:shadow-black/40 flex items-center justify-center gap-2 mt-2 disabled:opacity-50 disabled:cursor-not-allowed"
             >
                 {roomCode.length > 0 ? '进入房间' : '创建房间'}

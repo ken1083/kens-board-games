@@ -24,22 +24,33 @@ export class GameDispatcher {
     
     async initialize() {
         const startedAt = performance.now();
+        this.engines = {};
         const gameTypes = [];
+        const rejectedGameTypes = [];
         for (const game of GAME_REGISTRY) {
             if (!game.enabled) continue;
-            if (!game.backend?.enginePath) {
-                throw new Error(`Missing engine path for enabled game: ${game.id}`);
+            try {
+                if (!game.backend?.enginePath) throw new Error('Missing engine path');
+                const sharedDir = path.resolve(__dirname, '../../../../shared');
+                const fullPath = path.resolve(sharedDir, game.backend.enginePath);
+                const engineModule = await import(pathToFileURL(fullPath).href);
+                this.registerGameEngine(game.id, engineModule.default || engineModule);
+                gameTypes.push(game.id);
+            } catch (err) {
+                rejectedGameTypes.push(game.id);
+                // Registration already records missing projections; import errors may contain private details.
+                if (err?.code !== 'MISSING_STATE_PROJECTION') {
+                    logger.error({
+                        event: 'game_engine.rejected', result: 'rejected',
+                        gameType: game.id, reason: 'engine_load_failed',
+                    });
+                }
             }
-            const sharedDir = path.resolve(__dirname, '../../../../shared');
-            const fullPath = path.resolve(sharedDir, game.backend.enginePath);
-            const engineModule = await import(pathToFileURL(fullPath).href);
-            const engine = engineModule.default || engineModule;
-            this.engines[game.id] = engine;
-            gameTypes.push(game.id);
         }
+        if (!gameTypes.length) throw new Error('No available game engines');
         logger.info({
             event: 'game_engines.loaded', result: 'success', count: gameTypes.length,
-            gameTypes, durationMs: Math.round(performance.now() - startedAt),
+            gameTypes, rejectedGameTypes, durationMs: Math.round(performance.now() - startedAt),
         });
     }
 
@@ -93,7 +104,7 @@ export class GameDispatcher {
     // ═══════════════════════════════════════════════════════════════════════════════════
     // 【方法4】getStateForPlayer(gameType, gameState, viewerPlayerId) - 按玩家视角的状态视图
     // 目的：C1-C6 修复 — 防止把对手隐藏信息(手牌/牌库/目标/库存)广播给所有玩家
-    // 行为：若引擎实现了 getStateForPlayer，则委派；否则原样返回 (向后兼容已有引擎)
+    // 行为：必须经过引擎投影；缺失或失败时拒绝返回状态。
     // 参数：
     //   - gameType: 游戏类型
     //   - gameState: 原始（"完整"）游戏状态
@@ -101,12 +112,26 @@ export class GameDispatcher {
     // 返回值：可能 redacted 过的 state（结构与原状态兼容）
     // ═══════════════════════════════════════════════════════════════════════════════════
     getStateForPlayer(gameType, gameState, viewerPlayerId) {
-        if (!gameState) return gameState;
+        if (gameState == null) return gameState;
         const engine = this.getGameEngine(gameType);
-        if (engine && typeof engine.getStateForPlayer === 'function') {
-            return engine.getStateForPlayer(gameState, viewerPlayerId);
+        if (!engine || typeof engine.getStateForPlayer !== 'function') {
+            logger.error({
+                event: 'game_state.rejected', result: 'rejected', gameType,
+                reason: engine ? 'missing_state_projection' : 'unknown_game_engine',
+            });
+            throw new Error(`State projection unavailable for ${gameType}`);
         }
-        return gameState;
+        try {
+            const view = engine.getStateForPlayer(gameState, viewerPlayerId);
+            if (!view || typeof view !== 'object' || Array.isArray(view)) throw new Error('Invalid projection');
+            return view;
+        } catch {
+            logger.error({
+                event: 'game_state.rejected', result: 'rejected', gameType,
+                reason: 'state_projection_failed',
+            });
+            throw new Error(`State projection failed for ${gameType}`);
+        }
     }
 
     // ── Turn-timer hooks (optional per engine) ─────────────────────────────
@@ -140,6 +165,15 @@ export class GameDispatcher {
     // 用途：未来添加新游戏时，可以在运行时注册而不需要修改此文件
     // ═══════════════════════════════════════════════════════════════════════════════════
     registerGameEngine(gameType, engine) {
+        if (typeof engine?.getStateForPlayer !== 'function') {
+            logger.error({
+                event: 'game_engine.rejected', result: 'rejected', gameType,
+                reason: 'missing_state_projection', missingMethod: 'getStateForPlayer',
+            });
+            throw Object.assign(new Error(`Missing getStateForPlayer for ${gameType}`), {
+                code: 'MISSING_STATE_PROJECTION',
+            });
+        }
         this.engines[gameType] = engine;
     }
 }

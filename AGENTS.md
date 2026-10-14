@@ -60,7 +60,8 @@ state directly. All outbound game state must pass through
 `GameDispatcher.getStateForPlayer()` or `viewRoomForPlayer()` so opponents'
 hidden information stays redacted.
 Every new engine must implement and test `getStateForPlayer`, including spectator
-views. The dispatcher's legacy raw-state fallback is not a safe default.
+views. Missing or failed privacy projections must reject outgoing state; never
+fall back to raw state. Only loaded engines may admit or restore rooms.
 
 ## Socket Rules
 

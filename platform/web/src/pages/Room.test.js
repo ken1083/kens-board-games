@@ -202,6 +202,17 @@ test('persists Room context only after a successful rejoin acknowledgement', () 
     });
 });
 
+test('shows a server refusal instead of leaving the old room link loading forever', () => {
+    renderRoom();
+    const error = '该游戏暂不可用，请返回大厅选择其他游戏';
+    harness.emitCallback(null, { success: false, error });
+    harness.runEffects = false;
+    const tree = renderRoom();
+    expect(findAll(tree, node => node.props?.role === 'alert')).toHaveLength(1);
+    expect(findAll(tree, node => node.type === 'p' && node.props.children === error)).toHaveLength(1);
+    expect(harness.setLastRoomContext).not.toHaveBeenCalled();
+});
+
 test('shows Room timeout recovery controls that retry or go back', () => {
     renderRoom();
     harness.emitCallback(new Error('operation has timed out'));

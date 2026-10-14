@@ -14,6 +14,7 @@ import { RoomPersistence, resolveSnapshotPath } from './core/RoomPersistence.js'
 import logger from './utils/logger.js';
 import { createOperationalCounters, createOperationalMetrics } from './utils/operationalMetrics.js';
 import { SERVER_EVENTS } from '../../../shared/events.js';
+import { GAME_REGISTRY } from '../../../shared/game-registry.js';
 import { createHandlerContext, registerTimeHandlers } from './handlers/context.js';
 import { registerRoomHandlers } from './handlers/roomHandlers.js';
 import { registerGameHandlers } from './handlers/gameHandlers.js';
@@ -151,7 +152,8 @@ io.on('connection', (socket) => {
         event: 'socket.connected', result: 'success',
         activeRoomCount: playerRooms.length, liveSockets: io.engine.clientsCount,
     });
-    socket.emit(SERVER_EVENTS.ACTIVE_ROOMS_INFO, playerRooms.map(r => ctx.viewRoomForPlayer(r, playerId)));
+    socket.emit(SERVER_EVENTS.GAMES_AVAILABLE, Object.keys(gameDispatcher.engines));
+    socket.emit(SERVER_EVENTS.ACTIVE_ROOMS_INFO, ctx.viewRoomsForPlayer(playerRooms, playerId));
 
     registerRoomHandlers(ctx, socket, playerId);
     registerTimeHandlers(ctx, socket, playerId);
@@ -175,6 +177,7 @@ async function start(port = process.env.PORT || 3000) {
     validateProductionConfig(process.env);
     await roomManager.initialize();
     await gameDispatcher.initialize();
+    roomManager.gameRegistry = GAME_REGISTRY.filter(game => game.enabled && gameDispatcher.getGameEngine(game.id));
 
     // 恢复上次进程的房间快照（无快照 / 损坏 / 版本不符 → 空启动）。
     // 恢复出的 playing 房间需要重新武装回合计时器：旧 deadline 多半已过期，

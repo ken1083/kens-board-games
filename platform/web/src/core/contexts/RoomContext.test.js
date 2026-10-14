@@ -82,6 +82,7 @@ test('subscribes to initial room events before connecting', () => {
     expect(harness.order).toEqual([
         `on:${SERVER_EVENTS.ACTIVE_ROOMS_INFO}`,
         `on:${SERVER_EVENTS.ROOM_UPDATED}`,
+        `on:${SERVER_EVENTS.GAMES_AVAILABLE}`,
         'on:connect_error',
         'on:connect',
         'connect',
@@ -103,6 +104,20 @@ test('subscribes to initial room events before connecting', () => {
         'connect',
         harness.listeners.get('connect'),
     );
+});
+
+test('keeps availability pending until the server reports it and clears stale IDs on reconnect', () => {
+    let tree = renderProvider();
+    const provider = () => findAll(tree, element => element.type === 'room-provider')[0];
+    expect(provider().props.value.availableGameIds).toBeNull();
+    harness.listeners.get(SERVER_EVENTS.GAMES_AVAILABLE)(['catan']);
+    tree = renderProvider();
+    expect(provider().props.value.availableGameIds).toEqual(['catan']);
+    harness.listeners.get('connect')();
+    tree = renderProvider();
+    expect(provider().props.value.availableGameIds).toBeNull();
+    harness.cleanup();
+    expect(harness.socket.off).toHaveBeenCalledWith(SERVER_EVENTS.GAMES_AVAILABLE, expect.any(Function));
 });
 
 test('shows socket capacity and clears it after connecting', () => {

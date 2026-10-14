@@ -65,16 +65,23 @@ export function createHandlerContext({ io, roomManager, gameDispatcher, counters
 
     /**
      * Return a copy of `room` whose gameState has been redacted for
-     * `viewerPlayerId`. No-op for rooms without a running game.
+     * `viewerPlayerId`. Lobby rooms omit any stale game state.
      */
     function viewRoomForPlayer(room, viewerPlayerId) {
-        if (!room || !room.gameState || room.status !== 'playing') return room;
+        if (!room || !room.gameState) return room;
         return {
             ...room,
-            gameState: gameDispatcher.getStateForPlayer(
+            gameState: room.status === 'playing' ? gameDispatcher.getStateForPlayer(
                 room.gameType, room.gameState, viewerPlayerId
-            )
+            ) : null,
         };
+    }
+
+    function viewRoomsForPlayer(rooms, viewerPlayerId) {
+        return rooms.flatMap(room => {
+            try { return [viewRoomForPlayer(room, viewerPlayerId)]; }
+            catch { return []; }
+        });
     }
 
     /**
@@ -88,7 +95,13 @@ export function createHandlerContext({ io, roomManager, gameDispatcher, counters
         for (const player of room.players) {
             if (!player.socketId) continue;
             if (excludeSocketId && player.socketId === excludeSocketId) continue;
-            const view = viewRoomForPlayer(room, player.playerId);
+            let view;
+            try {
+                view = viewRoomForPlayer(room, player.playerId);
+            } catch {
+                io.to(player.socketId).emit(SERVER_EVENTS.GAME_ERROR, '游戏状态暂时无法同步，请稍后重试');
+                continue;
+            }
             io.to(player.socketId).emit(eventName, buildPayload(view));
         }
         // 持久化钩子：每个状态变更最终都经过这里广播 —— 这是触发房间快照
@@ -268,6 +281,7 @@ export function createHandlerContext({ io, roomManager, gameDispatcher, counters
         chatSessionLimiter,
         notifyTakeover,
         viewRoomForPlayer,
+        viewRoomsForPlayer,
         emitPerPlayer,
         notifyRoomsMutated,
         sendSystemChat,

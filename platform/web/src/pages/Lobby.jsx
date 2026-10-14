@@ -8,15 +8,16 @@
  */
 
 import { cn } from '@utils/utils';
-import { getEnabledGames, GAME_REGISTRY } from '@shared/game-registry';
+import { GAME_REGISTRY } from '@shared/game-registry';
 import { Gamepad2, ArrowRight, Lock } from 'lucide-react';
 import { useNavigate } from 'react-router';
 import ThemeToggle from '../components/ThemeToggle';
 import { DevPanel } from '../components/DevPanel';
+import { useRoom } from '../core/contexts/RoomContext';
 
 export default function Lobby() {
     const navigate = useNavigate();
-    const enabledGames = getEnabledGames();
+    const { availableGameIds } = useRoom();
     const allGames = GAME_REGISTRY;
 
     return (
@@ -39,7 +40,7 @@ export default function Lobby() {
                 {/* 游戏卡片网格：手机1列，平板+ 2列 */}
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
                     {allGames.map((game) => {
-                        const isEnabled = enabledGames.some(g => g.id === game.id);
+                        const isEnabled = game.enabled && !!availableGameIds?.includes(game.id);
 
                         return (
                             <button
@@ -62,7 +63,7 @@ export default function Lobby() {
                                             {!isEnabled && (
                                                 <span className="flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-md bg-neutral-200 text-neutral-500 dark:bg-neutral-800 dark:text-neutral-500">
                                                     <Lock size={10} />
-                                                    待开放
+                                                    {!game.enabled ? '待开放' : availableGameIds === null ? '正在连接' : '暂不可用'}
                                                 </span>
                                             )}
                                         </div>

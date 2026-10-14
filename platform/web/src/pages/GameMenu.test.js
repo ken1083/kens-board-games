@@ -4,6 +4,7 @@ import { CLIENT_EVENTS } from '@shared/events';
 import { renderToStaticMarkup } from 'react-dom/server';
 
 const harness = vi.hoisted(() => ({
+    availableGameIds: ['for-sale'],
     callback: null,
     hookIndex: 0,
     states: [],
@@ -57,7 +58,7 @@ vi.mock('@shared/game-registry', () => ({
     }],
 }));
 vi.mock('../core/contexts/RoomContext', () => ({
-    useRoom: () => ({ getActiveRoomsByGame: () => [], updateActiveRoom: vi.fn() }),
+    useRoom: () => ({ getActiveRoomsByGame: () => [], updateActiveRoom: vi.fn(), availableGameIds: harness.availableGameIds }),
 }));
 vi.mock('../core/contexts/DialogContext', () => ({ useDialog: () => ({ showToast: vi.fn() }) }));
 vi.mock('../components/ThemeToggle', () => ({ default: () => null }));
@@ -86,6 +87,7 @@ function findAll(element, predicate, found = []) {
 }
 
 beforeEach(() => {
+    harness.availableGameIds = ['for-sale'];
     harness.callback = null;
     harness.hookIndex = 0;
     harness.states = [];
@@ -94,6 +96,18 @@ beforeEach(() => {
     vi.clearAllMocks();
 });
 afterEach(() => vi.unstubAllGlobals());
+
+test.each([[null], [[]]])('does not submit an unavailable or pending game: %s', ids => {
+    harness.availableGameIds = ids;
+    const tree = renderMenu();
+    const form = findAll(tree, element => element.type === 'form')[0];
+    const submit = findAll(tree, element => element.type === 'button' && element.props.type === 'submit')[0];
+    expect(submit.props.disabled).toBe(true);
+    form.props.onSubmit({ preventDefault: vi.fn() });
+    expect(harness.socket.emit).not.toHaveBeenCalled();
+    const markup = renderToStaticMarkup(tree);
+    expect(markup).toContain(ids === null ? '正在获取游戏可用状态' : '该游戏暂不可用');
+});
 
 test('restores the last rules offset after switching through join/create', () => {
     let tree = renderMenu();

@@ -111,7 +111,7 @@ class RoomManager {
                     seatIndex: null
                 }
             ],
-            gameState: { counter: 0 }
+            gameState: null
         };
         this.rooms.set(roomKey, room);
         return room;

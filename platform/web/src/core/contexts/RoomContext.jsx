@@ -34,6 +34,7 @@ export const useRoom = () => {
 export const RoomProvider = ({ children }) => {
     const [activeRooms, setActiveRooms] = useState([]);
     const [connectionError, setConnectionError] = useState('');
+    const [availableGameIds, setAvailableGameIds] = useState(null);
     const playerId = useIdentity();
 
     useEffect(() => {
@@ -60,10 +61,15 @@ export const RoomProvider = ({ children }) => {
             if (isSocketCapacityError(error)) setConnectionError(CAPACITY_ERROR_MESSAGE);
         };
 
-        const handleConnect = () => setConnectionError('');
+        const handleGamesAvailable = ids => setAvailableGameIds(ids);
+        const handleConnect = () => {
+            setConnectionError('');
+            setAvailableGameIds(null);
+        };
 
         socket.on(SERVER_EVENTS.ACTIVE_ROOMS_INFO, handleActiveRoomsInfo);
         socket.on(SERVER_EVENTS.ROOM_UPDATED, handleRoomUpdated);
+        socket.on(SERVER_EVENTS.GAMES_AVAILABLE, handleGamesAvailable);
         socket.on('connect_error', handleConnectError);
         socket.on('connect', handleConnect);
         if (!socket.connected) socket.connect();
@@ -72,6 +78,7 @@ export const RoomProvider = ({ children }) => {
             // 只移除自己注册的监听器，不影响其他组件
             socket.off(SERVER_EVENTS.ACTIVE_ROOMS_INFO, handleActiveRoomsInfo);
             socket.off(SERVER_EVENTS.ROOM_UPDATED, handleRoomUpdated);
+            socket.off(SERVER_EVENTS.GAMES_AVAILABLE, handleGamesAvailable);
             socket.off('connect_error', handleConnectError);
             socket.off('connect', handleConnect);
         };
@@ -106,6 +113,7 @@ export const RoomProvider = ({ children }) => {
     }, []);
 
     const value = {
+        availableGameIds,
         activeRooms,
         setActiveRooms,
         getActiveRoomsByGame,

@@ -27,6 +27,13 @@ empty: rooms are lost when the service sleeps, restarts, or deploys.
 - Default: `LOG_LEVEL=info`; temporarily set `debug`, redeploy, then restore
   `info`.
 - No application log files exist.
+- `game_engine.rejected` identifies a skipped engine by `gameType` and safe
+  `reason`; `missing_state_projection` also names `getStateForPlayer`.
+  `game_engines.loaded` lists both loaded and rejected game IDs. Other games
+  continue running; no available engines causes the existing fatal startup log.
+- `game_state.rejected` means a runtime privacy projection was unavailable or
+  failed. No authoritative state is sent as a fallback; the failure log omits
+  the original projection exception and game state.
 - Start investigation with `level:error` or `level:fatal`.
 - Narrow by release and `instanceId`, then `playerId`/`gameType`/`roomId`.
 - Compare the nearest `ops.snapshot` for sockets, rooms, memory, event-loop
