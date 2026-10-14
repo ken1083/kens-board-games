@@ -84,9 +84,7 @@ export const RoomProvider = ({ children }) => {
         };
     }, []);
 
-    // 本游戏里玩家所在的全部房间，按"最近加入"降序（最近的在最前）。
-    // 一游一房约束对 lobby 生效、对进行中的房间不生效，所以这里可能不止一个
-    // （见 Problems.md Medium #4）；列全部 + 排序避免"继续游戏"跳进被遗弃的死局。
+    // Memberships survive room switches; list all rooms with the most recent first.
     const getActiveRoomsByGame = useCallback((gameId) => {
         return activeRooms
             .filter(r => r.gameType === gameId)

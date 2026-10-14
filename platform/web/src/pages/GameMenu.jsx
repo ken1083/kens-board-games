@@ -37,8 +37,7 @@ export default function GameMenu() {
     const { getActiveRoomsByGame, updateActiveRoom, availableGameIds } = useRoom();
     const isAvailable = !!availableGameIds?.includes(gameId);
     const { showToast } = useDialog();
-    // 本游戏里玩家所在的全部房间（最近加入在最前）。一游一房对进行中的房间
-    // 不生效，所以可能不止一个 —— 列全部，避免跳进被遗弃的房间。
+    // Include retained lobbies and games so the player can switch back to either.
     const activeRoomsForGame = gameDef ? getActiveRoomsByGame(gameId) : [];
 
     const [name, setName] = useState('');
@@ -191,7 +190,7 @@ export default function GameMenu() {
                             <span className="flex items-center gap-2 min-w-0">
                                 <Info className="shrink-0" size={14} />
                                 <span className="truncate">
-                                    你在本游戏有 {activeRoomsForGame.length} 个进行中的房间
+                                    你在本游戏有 {activeRoomsForGame.length} 个已加入的房间
                                 </span>
                             </span>
                             {roomsExpanded

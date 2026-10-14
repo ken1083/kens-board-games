@@ -18,41 +18,24 @@ function leaveOtherSocketRooms(socket, destinationRoomId) {
     }
 }
 
-// 强制"一游一房"：把玩家从所有与 targetRoomId 不同的同类型房间里踢出。
-// targetRoomId 可以是 null（新建房间时还没有目标 ID）。
-function evictFromSameTypeRooms(targetRoomId, gameType, playerId, socket, ctx) {
-    const { roomManager, emitPerPlayer, notifyRoomsMutated, viewRoomsForPlayer } = ctx;
-    const sameTypeRooms = roomManager
+// Retain memberships, but only the current room may address this transport.
+function deactivateOtherRooms(targetRoomId, gameType, playerId, socket, ctx) {
+    const { roomManager, emitPerPlayer, viewRoomsForPlayer } = ctx;
+    const otherRooms = roomManager
         .findRoomsByPlayerId(playerId)
-        .filter(r => r.gameType === gameType && r.id !== targetRoomId);
-    for (const staleRoom of sameTypeRooms) {
-        const leaveResult = roomManager.leaveRoom(staleRoom.gameType, staleRoom.id, playerId);
-        if (leaveResult && !leaveResult.destroyed) {
-            socket.data.log.info({
-                event: 'room.left', result: 'success',
-                gameType: staleRoom.gameType, roomId: staleRoom.id,
-                leaveType: 'joined_other_room',
-                ...(leaveResult.markedOffline
-                    ? { roomStatus: leaveResult.room.status }
-                    : { memberCount: leaveResult.room.players.length }),
-            });
-            if (leaveResult.hostTransfer) {
-                socket.data.log.info({
-                    event: 'room.host_transferred', result: 'success',
-                    gameType: staleRoom.gameType, roomId: staleRoom.id,
-                    ...leaveResult.hostTransfer, reason: 'host_left',
-                });
-            }
-            emitPerPlayer(leaveResult.room, SERVER_EVENTS.ROOM_UPDATED, v => v);
-        } else if (leaveResult && leaveResult.destroyed) {
-            socket.data.log.info({
-                event: 'room.destroyed', result: 'success',
-                gameType: staleRoom.gameType, roomId: staleRoom.id, reason: 'empty',
-            });
-            notifyRoomsMutated();
-        }
+        .filter(r => r.gameType !== gameType || r.id !== targetRoomId);
+    for (const room of otherRooms) {
+        const player = room.players.find(member => member.playerId === playerId);
+        if (!player.online && !player.socketId) continue;
+        if (player.online) roomManager.markPlayerOffline(room.gameType, room.id, playerId);
+        player.socketId = null;
+        socket.data.log.info({
+            event: 'room.player_offline', result: 'success',
+            gameType: room.gameType, roomId: room.id, reason: 'room_switch',
+        });
+        emitPerPlayer(room, SERVER_EVENTS.ROOM_UPDATED, view => view);
     }
-    if (sameTypeRooms.length > 0) {
+    if (otherRooms.length > 0) {
         const remaining = roomManager.findRoomsByPlayerId(playerId);
         socket.emit(SERVER_EVENTS.ACTIVE_ROOMS_INFO, viewRoomsForPlayer(remaining, playerId));
     }
@@ -139,9 +122,7 @@ export function registerRoomHandlers(ctx, socket, playerId) {
             const compositeRoomId = `${gameType}:${room.id}`;
             socket.join(compositeRoomId);
             leaveOtherSocketRooms(socket, compositeRoomId);
-            // 一游一房：建房成功后才清除其它同类型房间。早于此处会在一次
-            // 失败的加入里白白把玩家踢出原房间（bug #2）。
-            evictFromSameTypeRooms(room.id, gameType, playerId, socket, ctx);
+            deactivateOtherRooms(room.id, gameType, playerId, socket, ctx);
             notifyTakeover(playerId, socket);
             playerSessions.set(playerId, { gameType, roomId: room.id, socketId: socket.id });
             notifyRoomsMutated();   // 建房只走回调、无广播 → 手动触发快照
@@ -189,8 +170,7 @@ export function registerRoomHandlers(ctx, socket, playerId) {
         const compositeRoomId = `${gameType}:${result.room.id}`;
         socket.join(compositeRoomId);
         leaveOtherSocketRooms(socket, compositeRoomId);
-        // 一游一房：加入成功后才清除其它同类型房间（同 bug #2，失败时绝不清）
-        evictFromSameTypeRooms(result.room.id, gameType, playerId, socket, ctx);
+        deactivateOtherRooms(result.room.id, gameType, playerId, socket, ctx);
         notifyTakeover(playerId, socket);
         playerSessions.set(playerId, { gameType, roomId: result.room.id, socketId: socket.id });
 
@@ -261,10 +241,7 @@ export function registerRoomHandlers(ctx, socket, playerId) {
         if (room) {
             socket.join(compositeRoomId);
             leaveOtherSocketRooms(socket, compositeRoomId);
-            // 一游一房：rejoin 成功后才清除其它同类型房间。早于此处会在 rejoin
-            // 失败（房间已销毁）时白白踢掉玩家所在的其它房间（bug #3）——而
-            // REJOIN 在每次自动重连时都会触发，一次网络抖动就可能误伤。
-            evictFromSameTypeRooms(normalizedRoomId, gameId, playerId, socket, ctx);
+            deactivateOtherRooms(normalizedRoomId, gameId, playerId, socket, ctx);
             notifyTakeover(playerId, socket);
             playerSessions.set(playerId, { gameType: gameId, roomId: room.id, socketId: socket.id });
 

@@ -393,7 +393,7 @@ it('logs successful room lifecycle outcomes without display names', async () => 
     }
 });
 
-it('logs active-room same-game eviction as joined_other_room', async () => {
+it('logs a room switch as offline without removing the player', async () => {
     const capture = captureLogs();
     try {
         const client = await connect('active-room-eviction');
@@ -408,9 +408,12 @@ it('logs active-room same-game eviction as joined_other_room', async () => {
         });
 
         expect(capture.records).toContainEqual(expect.objectContaining({
-            event: 'room.left', result: 'success', roomId: created.room.id,
-            leaveType: 'joined_other_room',
+            event: 'room.player_offline', result: 'success', roomId: created.room.id,
+            reason: 'room_switch',
         }));
+        expect(roomManager.getRoom('battle_line', created.room.id).players[0]).toMatchObject({
+            playerId: 'active-room-eviction', seated: true, online: false, socketId: null,
+        });
     } finally {
         capture.restore();
     }
@@ -1335,10 +1338,10 @@ describe('H5: JOIN_OR_CREATE_ROOM rejects unknown gameType', () => {
 });
 
 // ═════════════════════════════════════════════════════════════════════════
-// C2 + C3 regression — "one game per room" enforcement reaches occupants
+// Switching rooms preserves membership and notifies the previous occupants.
 // ═════════════════════════════════════════════════════════════════════════
-describe('C2 + C3: switching rooms tears down the previous room AND notifies its occupants', () => {
-    it('when A leaves room1 to join room2, B (in room1) receives ROOM_UPDATED', async () => {
+describe('room switching presence', () => {
+    it('keeps A in room1 offline when A switches to room2', async () => {
         const [a, b] = await Promise.all([connect('pA'), connect('pB')]);
 
         // A creates AAAA, B joins
@@ -1349,27 +1352,24 @@ describe('C2 + C3: switching rooms tears down the previous room AND notifies its
         await joinRoom(b, { roomId: room1Id, playerName: 'Bob', gameType: 'battle_line' });
         await aGotJoin;
 
-        // B must receive ROOM_UPDATED for room1 reflecting A's departure (C3 fix:
-        // emit must go to the composite room key / per-player socket, not bare ID)
+        // Bob sees Alice go offline, while her host identity stays in room1.
         const bSeesAleave = waitFor(b, 'ROOM_UPDATED', 2000);
 
-        // A creates a NEW room of the same gameType — this triggers the "one game per
-        // room" enforcement that calls leaveRoom internally (C2 fix: correct 3-arg call)
         const create2 = await joinRoom(a, { roomId: null, playerName: 'Alice', gameType: 'battle_line' });
         expect(create2.success).toBe(true);
         expect(create2.room.id).not.toBe(room1Id);
 
         const updatedRoom1 = await bSeesAleave;
         expect(updatedRoom1.id).toBe(room1Id);
-        // A is gone; only B remains; B is now host
-        expect(updatedRoom1.players).toHaveLength(1);
-        expect(updatedRoom1.players[0].playerId).toBe('pB');
-        expect(updatedRoom1.hostId).toBe('pB');
+        expect(updatedRoom1.players).toHaveLength(2);
+        expect(updatedRoom1.players.find(player => player.playerId === 'pA')).toMatchObject({
+            online: false, socketId: null, offlineSince: expect.any(Number),
+        });
+        expect(updatedRoom1.hostId).toBe('pA');
 
-        // Server-side state agrees: room1 still exists with only B
         const room1OnServer = roomManager.getRoom('battle_line', room1Id);
         expect(room1OnServer).toBeDefined();
-        expect(room1OnServer.players.map(p => p.playerId)).toEqual(['pB']);
+        expect(room1OnServer.players.map(p => p.playerId)).toEqual(['pA', 'pB']);
     });
 });
 
@@ -1737,7 +1737,7 @@ describe('Catan: 3-player setup happy path', () => {
         const roomId = create.room.id;
         await setMaxPlayers(a, 3);
 
-        await joinRoom(b, { roomId, playerName: 'Bob',   gameType: 'catan' });
+        await joinRoom(b, { roomId, playerName: 'Bob', gameType: 'catan' });
         await joinRoom(c, { roomId, playerName: 'Carol', gameType: 'catan' });
 
         // 2. All seat in; host starts the game.
@@ -1811,36 +1811,82 @@ describe('Catan: 3-player setup happy path', () => {
 });
 
 // ═════════════════════════════════════════════════════════════════════════
-// 一游一房 — player cannot occupy more than one room per game type
+// Membership may span rooms; actions use only the current room session.
 // ═════════════════════════════════════════════════════════════════════════
-describe('一游一房: one room per game type enforcement', () => {
-    it('JOIN_OR_CREATE_ROOM evicts player from ALL same-type rooms, not just one', async () => {
-        const a = await connect('pA');
+describe('retained room membership', () => {
+    it('switches across games with the same room ID without losing the old seat or presence timestamp', async () => {
+        const a = await connect('cross-game-alice');
+        const first = await joinRoom(a, { playerName: 'Alice', gameType: 'battle_line' });
+        await emitAck(a, 'TAKE_SEAT', { seatIndex: 0 });
+        const old = roomManager.getRoom('battle_line', first.room.id);
+        const next = roomManager.createRoom('cross-game-charlie', null, 'Charlie', 'catan', first.room.id);
 
-        // Create two battle_line rooms manually by injecting directly into roomManager
-        // so we can bypass the normal handler (simulating stale state).
-        const r1 = roomManager.createRoom('pA', null, 'Alice', 'battle_line');
-        const r2 = roomManager.createRoom('pA', null, 'Alice', 'battle_line');
-        // Manually add pA to r2 as well (createRoom already puts pA in r1,
-        // joinRoom would put them in r2; simulate multi-room stale state by
-        // directly pushing into r2's player list).
-        r2.players.push({ playerId: 'pA', socketId: null, name: 'Alice', isHost: false,
-            online: false, offlineSince: null, seated: false, seatIndex: null });
-        // Verify both rooms are visible to pA
-        expect(roomManager.findRoomsByPlayerId('pA').filter(r => r.gameType === 'battle_line')).toHaveLength(2);
+        const joined = await joinRoom(a, { roomId: next.id, playerName: 'Alice', gameType: 'catan' });
+        expect(joined.success).toBe(true);
+        expect(old.hostId).toBe('cross-game-alice');
+        expect(old.players[0]).toMatchObject({
+            online: false, seated: true, seatIndex: 0, socketId: null,
+        });
+        expect(next.players.find(player => player.playerId === 'cross-game-alice').online).toBe(true);
 
-        // Now pA joins / creates a THIRD room — the handler must clean up both stale rooms
+        old.players[0].offlineSince = 123;
+        await joinRoom(a, { playerName: 'Alice', gameType: 'catan' });
+        expect(old.players[0].offlineSince).toBe(123);
+    });
+
+    it('does not deliver old-room state or errors to the player after switching away', async () => {
+        const [a, b] = await Promise.all([connect('inactive-alice'), connect('inactive-bob')]);
+        const first = await joinRoom(a, { playerName: 'Alice', gameType: 'battle_line' });
+        await joinRoom(b, { roomId: first.room.id, playerName: 'Bob', gameType: 'battle_line' });
+        const next = await joinRoom(a, { playerName: 'Alice', gameType: 'battle_line' });
+        const received = [];
+        const onUpdate = value => received.push(value);
+        const onError = value => received.push(value);
+        a.on('ROOM_UPDATED', onUpdate);
+        a.on('GAME_ERROR', onError);
+        try {
+            const bobUpdate = waitFor(b, 'ROOM_UPDATED');
+            await emitAck(b, 'TAKE_SEAT', { seatIndex: 0 });
+            await bobUpdate;
+            await new Promise(resolve => setTimeout(resolve, 50));
+            expect(received).toEqual([]);
+            const rejoined = await emitAck(a, 'REJOIN_ROOM', {
+                roomId: first.room.id, gameId: 'battle_line',
+            });
+            expect(rejoined.success).toBe(true);
+            expect(roomManager.getRoom('battle_line', next.room.id).players[0].online).toBe(false);
+            expect(roomManager.getRoom('battle_line', first.room.id).players[0]).toMatchObject({
+                playerId: 'inactive-alice', online: true, socketId: a.id,
+            });
+        } finally {
+            a.off('ROOM_UPDATED', onUpdate);
+            a.off('GAME_ERROR', onError);
+        }
+    });
+
+    it('JOIN_OR_CREATE_ROOM retains all same-type rooms and routes actions to the current room', async () => {
+        const a = await connect('multi-lobby-alice');
+
+        const r1 = (await joinRoom(a, { playerName: 'Alice', gameType: 'battle_line' })).room;
+        const r2 = (await joinRoom(a, { playerName: 'Alice', gameType: 'battle_line' })).room;
+
         const resp = await joinRoom(a, { roomId: null, playerName: 'Alice', gameType: 'battle_line' });
         expect(resp.success).toBe(true);
         const newRoomId = resp.room.id;
 
-        // Only the new room should remain
-        const remaining = roomManager.findRoomsByPlayerId('pA').filter(r => r.gameType === 'battle_line');
-        expect(remaining).toHaveLength(1);
-        expect(remaining[0].id).toBe(newRoomId);
+        const remaining = roomManager.findRoomsByPlayerId('multi-lobby-alice').filter(r => r.gameType === 'battle_line');
+        expect(remaining.map(room => room.id).sort()).toEqual([r1.id, r2.id, newRoomId].sort());
+        const seated = await emitAck(a, 'TAKE_SEAT', { seatIndex: 0 });
+        expect(seated.success).toBe(true);
+        for (const old of [r1, r2]) {
+            expect(roomManager.getRoom('battle_line', old.id).players[0]).toMatchObject({
+                seated: false, online: false, socketId: null,
+            });
+        }
+        expect(roomManager.getRoom('battle_line', newRoomId).players[0].seated).toBe(true);
     });
 
-    it('REJOIN_ROOM evicts player from all other same-type rooms', async () => {
+    it('REJOIN_ROOM retains membership in both same-type rooms', async () => {
         const a = await connect('pB');
 
         // Create the real room pB will rejoin
@@ -1850,8 +1896,10 @@ describe('一游一房: one room per game type enforcement', () => {
 
         // Inject a second stale battle_line room with pB already in it
         const stale = roomManager.createRoom('pOther', null, 'Other', 'battle_line');
-        stale.players.push({ playerId: 'pB', socketId: null, name: 'Bob', isHost: false,
-            online: false, offlineSince: null, seated: false, seatIndex: null });
+        stale.players.push({
+            playerId: 'pB', socketId: null, name: 'Bob', isHost: false,
+            online: false, offlineSince: null, seated: false, seatIndex: null
+        });
         expect(roomManager.findRoomsByPlayerId('pB').filter(r => r.gameType === 'battle_line')).toHaveLength(2);
 
         // Simulate refresh: disconnect, reconnect, rejoin
@@ -1863,16 +1911,14 @@ describe('一游一房: one room per game type enforcement', () => {
         b.emit('REJOIN_ROOM', { roomId: targetRoomId, gameId: 'battle_line' });
         await waitFor(b, 'ROOM_UPDATED');
 
-        // After rejoin pB must only be in the target room
+        // User exercise: update only these final assertions for retained membership.
         const remaining = roomManager.findRoomsByPlayerId('pB').filter(r => r.gameType === 'battle_line');
-        expect(remaining).toHaveLength(1);
-        expect(remaining[0].id).toBe(targetRoomId);
+        expect(remaining).toHaveLength(2);
+        expect(remaining).toContainEqual(expect.objectContaining({ id: targetRoomId }));
+        expect(remaining).toContainEqual(expect.objectContaining({ id: stale.id }));
     });
 
-    // ── eviction must run only AFTER the join/rejoin succeeds ──────────────
-    // Bug #2/#3: eviction used to fire before the join was known to succeed,
-    // so a failed join/rejoin would kick the player out of the room they were
-    // legitimately in, leaving them orphaned in zero rooms.
+    // A failed join/rejoin must preserve the current room and subscription.
 
     it('failed JOIN keeps the socket subscribed to its current room', async () => {
         const [a, b] = await Promise.all([
