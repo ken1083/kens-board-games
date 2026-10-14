@@ -122,11 +122,11 @@ describe('filterScenarios', () => {
 });
 
 describe('findCanonicalGame', () => {
-  const games = [{ id: 'for-sale' }, { id: 'battle_line' }];
+  const games = [{ id: 'for-sale' }, { id: 'battle-line' }];
 
   it('accepts equivalent hyphen and underscore game ids', () => {
     expect(findCanonicalGame(games, 'for_sale')).toEqual({ id: 'for-sale' });
-    expect(findCanonicalGame(games, 'battle-line')).toEqual({ id: 'battle_line' });
+    expect(findCanonicalGame(games, 'battle-line')).toEqual({ id: 'battle-line' });
     expect(findCanonicalGame(games, 'missing')).toBeNull();
   });
 });

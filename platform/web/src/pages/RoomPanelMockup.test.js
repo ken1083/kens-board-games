@@ -12,7 +12,7 @@ const render = query => renderToStaticMarkup(createElement(MemoryRouter, {
 test('all games have settings, actual capacity, Chinese titles and the long W fixture', () => {
     for (const game of getEnabledGames()) {
         const html = render(`game=${game.id}&density=full&observer=1`);
-        const count = 2 + Number(['catan', 'for-sale', 'battle_line'].includes(game.id));
+        const count = 2 + Number(['catan', 'for-sale', 'battle-line'].includes(game.id));
         expect(html.match(/role="tab"/g)).toHaveLength(count);
         expect(html.match(/class="game-member-row/g)).toHaveLength(20);
         expect(html).toContain(`玩家<span>${game.gamePlay.maxPlayers}</span>`);
@@ -25,12 +25,12 @@ test('all games have settings, actual capacity, Chinese titles and the long W fi
 });
 
 test('observer is present in a normal roster and loading remains distinct from empty', () => {
-    const normal = render('game=battle_line&density=normal&observer=1');
+    const normal = render('game=battle-line&density=normal&observer=1');
     expect(normal.match(/class="game-member-row/g)).toHaveLength(3);
     expect(normal).toContain('观众<span>1</span>');
     expect(normal.match(/>你<\/span>/g)).toHaveLength(1);
     expect(normal).toContain('Battle Line · 观众');
-    expect(render('game=battle_line')).toContain('Battle Line · 玩家');
+    expect(render('game=battle-line')).toContain('Battle Line · 玩家');
     expect(render('density=loading')).toContain('正在获取房间成员');
     expect(render('density=empty')).toContain('暂无玩家');
     expect(render('density=loading')).not.toContain('暂无玩家');
@@ -50,7 +50,7 @@ test('inactive settings remain mounted but hidden so native disclosure state can
 });
 
 test('all shortcut guides share pause notes without Catan-only boxed sections', () => {
-    for (const game of ['battle_line', 'catan', 'for-sale']) {
+    for (const game of ['battle-line', 'catan', 'for-sale']) {
         const html = render(`game=${game}`);
         expect(html.match(/<h3>快捷键何时暂停<\/h3>/g)).toHaveLength(1);
         expect(html).toContain('面板内的导航与按钮按键仍按面板规则工作');
@@ -63,7 +63,7 @@ test('every setting description starts closed, including players and game mode',
     for (const game of getEnabledGames()) {
         const html = render(`game=${game.id}`);
         const disclosures = html.match(/<details\b[^>]*>/g) || [];
-        expect(disclosures).toHaveLength(1 + (game.variants?.length || 0) + Number(game.id === 'battle_line'));
+        expect(disclosures).toHaveLength(1 + (game.variants?.length || 0) + Number(game.id === 'battle-line'));
         expect(disclosures.every(tag => !/\bopen\b/.test(tag))).toBe(true);
         for (const variant of game.variants || []) {
             const row = html.match(new RegExp(`data-setting="${variant.key}">([\\s\\S]*?)</div>`))[1];
@@ -75,7 +75,7 @@ test('every setting description starts closed, including players and game mode',
         const players = html.match(/data-setting="players">([\s\S]*?)<\/div>/)[1];
         expect(players).toContain('观众不计入玩家人数');
         expect(players).toContain('<details');
-        if (game.id === 'battle_line') {
+        if (game.id === 'battle-line') {
             const mode = html.match(/data-setting="mode">([\s\S]*?)<\/div>/)[1];
             expect(mode).toContain(game.gamePlay.modeDescriptions[game.gamePlay.defaultMode]);
             expect(mode).toContain('<details');

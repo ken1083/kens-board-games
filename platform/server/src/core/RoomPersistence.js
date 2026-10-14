@@ -26,6 +26,7 @@ import { fileURLToPath } from 'url';
 import logger from '../utils/logger.js';
 import { MAX_ROOM_MEMBERS, MAX_ROOMS_PER_GAME } from '../resourceLimits.js';
 import { isValidRoomId } from '../../../../shared/validators.js';
+import { normalizeGameId } from '../../../../shared/game-registry.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
@@ -129,6 +130,7 @@ export class RoomPersistence {
                 invalidRooms++;
                 continue;
             }
+            room.gameType = normalizeGameId(room.gameType);
             // 注册表里已不存在的游戏（被禁用/删除）→ 跳过，避免后续引擎查找崩溃。
             if (!this.roomManager.gameRegistry.find(g => g.id === room.gameType)) {
                 logger.warn({

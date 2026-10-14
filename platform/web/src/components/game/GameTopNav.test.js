@@ -145,7 +145,7 @@ test('registered session modes appear in settings and not More, never from a gam
 test.each(['CLASSIC', 'TACTICS'])('Battle Line %s settings explain the actual mode in a disclosure', mode => {
     harness.mode = mode;
     harness.roomTab = 'settings';
-    const gameDef = getEnabledGames().find(game => game.id === 'battle_line');
+    const gameDef = getEnabledGames().find(game => game.id === 'battle-line');
     const tree = GameTopNav({ gameDef });
     const panel = findAll(tree, node => node.type?.name === 'RoomPanel')[0];
     const rows = findAll(panel.props.roomSettings, node => node.type?.name === 'RoomSettingsList')[0].props.rows;
@@ -202,7 +202,7 @@ test('every game offers settings with actual participants, excluding observers a
 test('settings show the current registered mode and unknown roster count stays unknown', () => {
     harness.roomTab = 'settings';
     harness.mode = 'TACTICS';
-    const gameDef = getEnabledGames().find(game => game.id === 'battle_line');
+    const gameDef = getEnabledGames().find(game => game.id === 'battle-line');
     const panel = findAll(GameTopNav({ gameDef }), node => node.type?.name === 'RoomPanel')[0];
     const settings = findAll(panel.props.roomSettings, node => node.type?.name === 'RoomSettingsList')[0];
     expect(settings.props.rows[0].value).toBe('—');

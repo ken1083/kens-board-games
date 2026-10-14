@@ -43,7 +43,7 @@ test('platform mount supplies room copying even without a room URL parameter or 
 
 test('shared More counts all room members, including offline spectators and an unseated host', () => {
     const html = renderToStaticMarkup(createElement(GameMount, {
-        GameComponent, gameDef: { ...gameDef, id: 'battle_line' },
+        GameComponent, gameDef: { ...gameDef, id: 'battle-line' },
         initialGameState: { players: { a: { id: 'a' }, b: { id: 'b' } } },
         initialRoomData: { id: 'ABCD', hostId: 'viewer', players: [
             { playerId: 'a', name: 'A', seated: true, online: true },
@@ -57,11 +57,11 @@ test('shared More counts all room members, including offline spectators and an u
 });
 
 test('member count follows the live composite room rather than another game with the same code', () => {
-    const game = { ...gameDef, id: 'battle_line' };
+    const game = { ...gameDef, id: 'battle-line' };
     const initialRoomData = { id: 'abcd', players: [{ playerId: 'viewer' }] };
     presence.activeRooms = [
         { id: 'ABCD', gameType: 'catan', players: [{}, {}, {}, {}, {}] },
-        { id: 'ABCD', gameType: 'battle_line', players: [{ playerId: 'viewer' }, { playerId: 'a' }] },
+        { id: 'ABCD', gameType: 'battle-line', players: [{ playerId: 'viewer' }, { playerId: 'a' }] },
     ];
     const render = (previewMode = false) => renderToStaticMarkup(createElement(GameMount, {
         GameComponent, gameDef: game, initialRoomData, previewMode,

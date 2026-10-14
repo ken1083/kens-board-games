@@ -16,7 +16,7 @@ const confirm = page.locator('[data-treasure-confirm]');
 const panel = page.locator('.game-members-dialog');
 
 async function load(scenario, seat = '0') {
-    await page.goto(`${base}/dev/treasure_hunt/${scenario}?mode=view&seat=${seat}`);
+    await page.goto(`${base}/dev/treasure-hunt/${scenario}?mode=view&seat=${seat}`);
     await page.locator('.th-board').waitFor();
 }
 async function openRules() {
@@ -159,7 +159,7 @@ try {
     }
     for (const [width, height] of [[300, 650], [568, 320], [1440, 900]]) {
         await page.setViewportSize({ width, height });
-        await page.goto(`${base}/treasure_hunt`);
+        await page.goto(`${base}/treasure-hunt`);
         const rulesTab = page.getByRole('button', { name: '游戏规则', exact: true });
         if (await rulesTab.isVisible()) await rulesTab.click();
         const reader = page.locator('.gm-rules:visible');

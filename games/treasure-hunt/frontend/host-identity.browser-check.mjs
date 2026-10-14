@@ -13,7 +13,7 @@ try {
         for (const [width, height] of [[320, 568], [568, 320], [1440, 900]]) {
             for (const seat of ['0', '1', 'spectator']) {
                 await page.setViewportSize({ width, height });
-                await page.goto(`${base}/dev/treasure_hunt/${scenario}?mode=view&seat=${seat}`);
+                await page.goto(`${base}/dev/treasure-hunt/${scenario}?mode=view&seat=${seat}`);
                 const more = page.locator('button[aria-label="更多操作"]:visible');
                 await more.waitFor();
                 assert.equal(await page.getByText('HOST', { exact: true }).count(), 0, 'host badges leave the game page');

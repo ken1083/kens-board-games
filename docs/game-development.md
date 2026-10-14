@@ -41,7 +41,7 @@ games/my-game/
   frontend/devScenarios.js
 ```
 
-按实际复杂度拆分组件与引擎，不预建空目录或抽象。新 ID 使用小写 kebab-case，且与目录名一致。`treasure_hunt`、`battle_line` 是既有例外，不得增加豁免。
+按实际复杂度拆分组件与引擎，不预建空目录或抽象。所有注册 ID 使用小写 kebab-case，且与目录名一致，例如 `treasure-hunt`、`battle-line`。历史名称 `treasure_hunt`、`battle_line` 仅在共享 `normalizeGameId` 中保留读取兼容：旧网页地址跳转到新地址，房间请求和本地快照转为规范 ID；新注册、房间状态和当前示例使用规范 ID。不要增加命名豁免。
 
 `gameSpec.json` 至少准确描述 ID、中英文名、图标、简介及 `gamePlay` 的人数、`gameModes`、`defaultMode`；模式名称必须与引擎及房间设置一致。可参考 [For Sale 元数据](../games/for-sale/gameSpec.json)。只有实际支持主题切换时才声明 `supportsTheme`。
 

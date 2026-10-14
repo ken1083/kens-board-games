@@ -18,7 +18,7 @@ async function aligned() {
     assert.ok(box.x >= 8 && box.y + box.height <= page.viewportSize().height - 7, 'menu stays within viewport');
 }
 try {
-    for (const [game, scenario] of [['catan','mid-game'],['battle_line','dense-battlefield'],['marrakech','opening'],['treasure_hunt','opening'],['no-thanks','fresh'],['for-sale','buying-turn'],['high-society','opening']]) {
+    for (const [game, scenario] of [['catan','mid-game'],['battle-line','dense-battlefield'],['marrakech','opening'],['treasure-hunt','opening'],['no-thanks','fresh'],['for-sale','buying-turn'],['high-society','opening']]) {
         for (const [width,height] of [[300,650],[568,320],[1440,900]]) {
             await page.setViewportSize({width,height});
             await page.goto(base + '/dev/' + game + '/' + scenario + '?mode=view&seat=0');
@@ -32,12 +32,12 @@ try {
             assert.equal(await menu.getByRole('button',{name:'复制房间号 DEV',exact:true}).count(),1);
             assert.equal(await menu.getByRole('button',{name:'回到大厅',exact:true}).count(),1);
             assert.equal(await menu.getByText('模式',{exact:true}).count(),0);
-            if (game === 'battle_line') assert.equal(await menu.getByText('TACTICS',{exact:true}).count(),0);
+            if (game === 'battle-line') assert.equal(await menu.getByText('TACTICS',{exact:true}).count(),0);
             assert.ok(await more.evaluate(button => {
                 const nav = button.closest('.gl-bar');
                 return !nav.textContent.includes('// Room') && !nav.textContent.includes('TACTICS');
             }), 'room and mode are absent from nav identity');
-            const labels = ['成员', '房间设置', ...(['catan', 'for-sale', 'battle_line', 'treasure_hunt', 'marrakech'].includes(game) ? ['快捷键'] : [])];
+            const labels = ['成员', '房间设置', ...(['catan', 'for-sale', 'battle-line', 'treasure-hunt', 'marrakech'].includes(game) ? ['快捷键'] : [])];
             const tabLabels = labels.map(label => label === '房间设置' ? '设置' : label);
             let playerCount;
             for (const label of labels) {
@@ -47,8 +47,8 @@ try {
                 const panel = page.locator('.game-members-panel');
                 await panel.waitFor();
                 const roomTheme = {
-                    battle_line: ['#f5e6d0', '#3d0f0f', '#5d4a3a', '#c6ab87', '#8a6238'],
-                    treasure_hunt: ['#f4ebd8', '#5d4037', '#6e5d4b', '#e3d7c1', '#8f6b43'],
+                    'battle-line': ['#f5e6d0', '#3d0f0f', '#5d4a3a', '#c6ab87', '#8a6238'],
+                    'treasure-hunt': ['#f4ebd8', '#5d4037', '#6e5d4b', '#e3d7c1', '#8f6b43'],
                     marrakech: ['#fff8e7', '#4f3021', '#765d48', '#d6ae7b', '#a84a32'],
                 }[game];
                 if (roomTheme) {
@@ -81,7 +81,7 @@ try {
                     assert.equal(await rows.locator('details[open]').count(), 0, 'setting descriptions start closed');
                     for (const value of await rows.locator('dd').all()) assert.ok(await value.isVisible(), 'values remain visible');
                     assert.equal(await panel.locator('[data-setting="players"] dd').textContent(), `${playerCount} 人`);
-                    if (game === 'battle_line') assert.equal(await panel.locator('[data-setting="mode"] dd').textContent(), 'TACTICS');
+                    if (game === 'battle-line') assert.equal(await panel.locator('[data-setting="mode"] dd').textContent(), 'TACTICS');
                     assert.ok(await panel.locator('.game-room-settings dd').count());
                     assert.equal(await panel.locator('input, select').count(), 0);
                     const disclosure = panel.locator('.game-room-settings details').first();
@@ -215,7 +215,7 @@ try {
         }
         console.log(game + ': shared phone, landscape and desktop More passed');
     }
-    await page.goto(base + '/dev/battle_line/endgame-winner?mode=view&seat=0');
+    await page.goto(base + '/dev/battle-line/endgame-winner?mode=view&seat=0');
     await more.click(); await menu.waitFor();
     assert.equal(await menu.getByText('CLASSIC',{exact:true}).count(),0);
     await menu.getByRole('button', { name: '房间设置', exact: true }).click();

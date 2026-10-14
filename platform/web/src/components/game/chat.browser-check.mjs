@@ -15,7 +15,7 @@ const page = await browser.newPage();
 const results = [], errors = [];
 page.on('pageerror', error => errors.push(error.message));
 const scenarios = ['for-sale/opening-bid', 'no-thanks/fresh', 'catan/mid-game',
-    'battle_line/dense-battlefield', 'marrakech/opening', 'treasure_hunt/opening', 'high-society/opening'];
+    'battle-line/dense-battlefield', 'marrakech/opening', 'treasure-hunt/opening', 'high-society/opening'];
 
 async function openHub() {
     await page.locator('.gl-hub').waitFor({ state: 'attached' });

@@ -22,9 +22,9 @@ const PALETTES = {
     'no-thanks': ['#fffaf0', '#3b3328', '#746a5a', '#e9dfce', '#92622f'],
     catan: ['#f6f1e6', '#5d4037', '#6e5d4b', '#ded3bf', '#92622f'],
     'for-sale': ['#faf5e9', '#314940', '#67726a', '#ded8c9', '#477a6b'],
-    battle_line: ['#f5e6d0', '#3d0f0f', '#5d4a3a', '#c6ab87', '#8a6238'],
+    'battle-line': ['#f5e6d0', '#3d0f0f', '#5d4a3a', '#c6ab87', '#8a6238'],
     marrakech: ['#fff8e7', '#4f3021', '#765d48', '#d6ae7b', '#a84a32'],
-    treasure_hunt: ['#f4ebd8', '#5d4037', '#6e5d4b', '#e3d7c1', '#8f6b43'],
+    'treasure-hunt': ['#f4ebd8', '#5d4037', '#6e5d4b', '#e3d7c1', '#8f6b43'],
     'high-society': ['#fcf7ed', '#433829', '#77694f', '#e5dccb', '#93703d'],
     petrol: ['#102826', '#eef4f2', '#a1b4ae', '#43534a', '#d9ae52'],
 };
@@ -70,7 +70,7 @@ function Canvas({ game, palette, density, observer }) {
         <footer>设计预览 · 虚构房间 K7M4 · 不连接游戏会话</footer>
         {open && <div className="rpm-theme" style={panelStyle}><RoomPanel gameDef={game} roomId="K7M4" members={members}
             viewerId={`member-${observer ? game.gamePlay.maxPlayers : 0}`} roomSettings={<Settings game={game} />}
-            keyBindings={game.id === 'catan' ? <CatanKeys /> : game.id === 'for-sale' ? <ForSaleKeys /> : game.id === 'battle_line' ? <BattleLineKeys /> : null}
+            keyBindings={game.id === 'catan' ? <CatanKeys /> : game.id === 'for-sale' ? <ForSaleKeys /> : game.id === 'battle-line' ? <BattleLineKeys /> : null}
             onClose={() => setOpen(false)} /></div>}
     </main>;
 }

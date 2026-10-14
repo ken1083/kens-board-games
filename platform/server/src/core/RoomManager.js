@@ -2,7 +2,7 @@
 // 服务端 hardening：客户端可能被绕过，所以服务器必须自行清洗、校验、去重。
 
 import { MAX_ROOM_MEMBERS, MAX_ROOMS_PER_GAME } from '../resourceLimits.js';
-import { GAME_REGISTRY } from '../../../../shared/game-registry.js';
+import { GAME_REGISTRY, normalizeGameId } from '../../../../shared/game-registry.js';
 
 const MAX_NAME_LEN = 15;
 
@@ -72,6 +72,7 @@ class RoomManager {
     // ─── 创建 / 加入 / 重连 / 离开 ────────────────────────────────────────────
 
     createRoom(hostPlayerId, hostSocketId, hostName, gameType, forcedRoomId = null) {
+        gameType = normalizeGameId(gameType);
         let roomsForGame = 0;
         for (const room of this.rooms.values()) {
             if (room.gameType === gameType) roomsForGame++;
@@ -118,7 +119,7 @@ class RoomManager {
     }
 
     getRoom(gameType, roomId) {
-        return this.rooms.get(`${gameType}:${roomId}`);
+        return this.rooms.get(`${normalizeGameId(gameType)}:${roomId}`);
     }
 
     findRoomsByPlayerId(playerId) {
@@ -132,6 +133,7 @@ class RoomManager {
     }
 
     joinRoom(roomId, playerId, socketId, playerName, gameType) {
+        gameType = normalizeGameId(gameType);
         const roomKey = `${gameType}:${roomId}`;
         let room = this.rooms.get(roomKey);
 
@@ -180,6 +182,7 @@ class RoomManager {
     }
 
     rejoinRoom(gameType, roomId, playerId, socketId) {
+        gameType = normalizeGameId(gameType);
         const room = this.rooms.get(`${gameType}:${roomId}`);
         if (!room) return null;
 

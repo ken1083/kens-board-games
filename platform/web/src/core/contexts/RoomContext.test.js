@@ -19,7 +19,7 @@ const harness = vi.hoisted(() => ({
         connect: vi.fn(() => {
             harness.order.push('connect');
             harness.listeners.get(SERVER_EVENTS.ACTIVE_ROOMS_INFO)?.([
-                { id: 'ABCD', gameType: 'battle_line' },
+                { id: 'ABCD', gameType: 'battle-line' },
             ]);
         }),
     },
@@ -87,7 +87,7 @@ test('subscribes to initial room events before connecting', () => {
         'connect',
     ]);
     expect(harness.setActiveRooms).toHaveBeenCalledWith([
-        { id: 'ABCD', gameType: 'battle_line' },
+        { id: 'ABCD', gameType: 'battle-line' },
     ]);
 
     harness.cleanup();

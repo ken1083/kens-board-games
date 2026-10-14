@@ -142,7 +142,7 @@ test('non-hosts see host controls and choices but changes never alter local valu
     findAll(tree, node => node.props?.role === 'switch' || node.props?.children === '默认')
         .forEach(node => node.props.onClick());
     expect(harness.states).toEqual(statesBefore);
-    const modes = settingsTree({ gameId: 'battle_line' });
+    const modes = settingsTree({ gameId: 'battle-line' });
     const modeLabels = findAll(modes, node => node.type === 'option').map(node => node.props.children);
     expect(modeLabels).toEqual(expect.arrayContaining(['Classic', 'Tactics']));
     findAll(modes, node => node.type === 'select')[1].props.onChange({ target: { value: 'TACTICS' } });
@@ -157,7 +157,7 @@ test('hosts still edit lobby settings using the existing socket payloads', () =>
     const selects = findAll(tree, node => node.type === 'select');
     selects[0].props.onChange({ target: { value: '4' } });
     selects[1].props.onChange({ target: { value: 'MALAYSIA' } });
-    const modes = settingsTree({ hostId: 'player-1', gameId: 'battle_line' });
+    const modes = settingsTree({ hostId: 'player-1', gameId: 'battle-line' });
     findAll(modes, node => node.type === 'select')[1].props.onChange({ target: { value: 'TACTICS' } });
     expect(harness.socket.emit.mock.calls).toEqual([
         [CLIENT_EVENTS.CHANGE_SETTINGS, { maxPlayers: 4 }],

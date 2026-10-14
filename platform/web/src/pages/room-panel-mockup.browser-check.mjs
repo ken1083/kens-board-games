@@ -22,8 +22,8 @@ async function geometry() {
     });
 }
 try {
-    for (const game of ['no-thanks', 'catan', 'for-sale', 'battle_line', 'marrakech', 'treasure_hunt', 'high-society']) {
-        const labels = ['成员', '设置', ...(['catan', 'for-sale', 'battle_line'].includes(game) ? ['快捷键'] : [])];
+    for (const game of ['no-thanks', 'catan', 'for-sale', 'battle-line', 'marrakech', 'treasure-hunt', 'high-society']) {
+        const labels = ['成员', '设置', ...(['catan', 'for-sale', 'battle-line'].includes(game) ? ['快捷键'] : [])];
         for (const [width, height] of [[300, 650], [320, 568], [390, 844], [568, 320], [768, 1024], [1440, 900]]) {
             await page.setViewportSize({ width, height }); await open(game);
             assert.deepEqual(await panel.getByRole('tab').allTextContents(), labels);
@@ -51,7 +51,7 @@ try {
                     const title = await row.locator('dt strong').boundingBox(), value = await row.locator('dd').boundingBox();
                     assert.ok(value.x >= title.x + title.width, 'setting value stays to the right of title/description');
                     assert.equal(await panel.locator('.game-room-settings input, .game-room-settings select').count(), 0, 'in-game settings stay read-only');
-                    if (!['catan', 'no-thanks'].includes(game)) assert.equal(await panel.locator('.game-room-settings > div').count(), game === 'battle_line' ? 2 : 1, 'no unrelated game variants');
+                    if (!['catan', 'no-thanks'].includes(game)) assert.equal(await panel.locator('.game-room-settings > div').count(), game === 'battle-line' ? 2 : 1, 'no unrelated game variants');
                 }
             }
             const tab = panel.getByRole('tab', { name: labels[0], exact: true });
@@ -117,7 +117,7 @@ try {
         }
     }
     await page.setViewportSize({ width: 390, height: 844 });
-    for (const [game, palette, tab] of [['no-thanks', 'game', '成员'], ['no-thanks', 'game', '设置'], ['catan', 'game', '设置'], ['catan', 'game', '快捷键'], ['for-sale', 'dark', '快捷键'], ['battle_line', 'game', '成员'], ['no-thanks', 'petrol', '设置']]) {
+    for (const [game, palette, tab] of [['no-thanks', 'game', '成员'], ['no-thanks', 'game', '设置'], ['catan', 'game', '设置'], ['catan', 'game', '快捷键'], ['for-sale', 'dark', '快捷键'], ['battle-line', 'game', '成员'], ['no-thanks', 'petrol', '设置']]) {
         await open(game, palette); await panel.getByRole('tab', { name: tab, exact: true }).click();
         const screenshot = join(tmpdir(), `room-panel-mockup-${game}-${palette}-${tab === '设置' ? 'settings' : tab === '快捷键' ? 'keys' : 'members'}.png`);
         await page.screenshot({ path: screenshot }); console.log(`SCREENSHOT ${screenshot}`);

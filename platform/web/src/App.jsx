@@ -7,7 +7,8 @@
  */
 
 import { lazy, Suspense } from 'react';
-import { Routes, Route } from 'react-router';
+import { Routes, Route, Navigate, useLocation } from 'react-router';
+import { normalizeGameId } from '@shared/game-registry';
 import { ThemeProvider } from './core/contexts/ThemeContext';
 import { DialogProvider } from './core/contexts/DialogContext';
 import { RoomProvider } from './core/contexts/RoomContext';
@@ -37,6 +38,13 @@ const RoomPanelMockup = import.meta.env.DEV
 
 function App() {
   const isTabActive = useTabActive();
+  const location = useLocation();
+  const requestedId = location.pathname.split('/')[1];
+  const canonicalId = normalizeGameId(requestedId);
+  if (canonicalId !== requestedId) {
+    const pathname = location.pathname.replace(`/${requestedId}`, `/${canonicalId}`);
+    return <Navigate to={{ pathname, search: location.search, hash: location.hash }} state={location.state} replace />;
+  }
 
   return (
     <ThemeProvider>
