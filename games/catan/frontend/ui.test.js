@@ -579,7 +579,6 @@ test('desktop and tablet landscape pin bank above a full-width dock', () => {
     expect(desktopRules).toMatch(/\.catan-board-slot \{\s*grid-area: 1 \/ 2 \/ 3 \/ 3;/);
     expect(desktopRules).toMatch(/\.catan-bank-slot \{\s*grid-area: 2 \/ 1;/);
     expect(desktopRules).toMatch(/\.catan-dock-slot \{\s*grid-area: 3 \/ 1 \/ 4 \/ 3;/);
-    expect(desktopRules).toMatch(/\.catan-shell \{[^}]*height: 100dvh;[^}]*overflow: hidden;/);
     expect(desktopRules).toMatch(/\.catan-stage-shell,[\s\S]*?\.catan-canvas \{[^}]*min-height: 0;/);
     expect(desktopRules).toMatch(/\.catan-intel-spacer \{\s*display: none;/);
     expect(desktopRules).toMatch(/\.catan-player-list \{[^}]*flex: 1 1 auto !important;/);

@@ -1092,13 +1092,6 @@
     }
 }
 
-/* Keep chat/rules inside the viewport, including when the game needs page scroll. */
-.fs-hub-wrap>.gl-hub {
-    position: sticky;
-    top: 0;
-    height: 100dvh;
-}
-
 .fs-hub-wrap .gl-bar button {
     min-width: 44px;
     min-height: 44px;

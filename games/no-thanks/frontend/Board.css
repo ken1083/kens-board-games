@@ -495,13 +495,6 @@
   transition: width .3s
 }
 
-.nt-hub .gl-hub {
-  height: 100dvh;
-  min-height: 100dvh;
-  position: sticky;
-  top: 0
-}
-
 .nt-ranking {
   color: var(--nt-ink);
   background: var(--nt-bar-bg);

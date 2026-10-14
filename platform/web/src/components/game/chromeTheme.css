@@ -780,8 +780,8 @@ html:has(.gamehub-modal), body:has(.gamehub-modal) { overflow: hidden; }
         --catan-dock-card-height: calc(var(--catan-dock-face-height) + 20px);
         --catan-bank-face-width: clamp(24px, 3.75dvh, 30px);
         --catan-card-padding: clamp(3px, calc(1.875dvh - 9px), 6px);
-        height: 100dvh;
-        overflow: hidden;
+        height: auto;
+        overflow-x: clip;
     }
 
     [data-chrome="catan"] .catan-intel-slot .catan-intel-summary {
