@@ -149,7 +149,7 @@ GameMenu 与局内面板共享规则正文：15px 正文、18px 章节标题、�
 - **阶段与隐私。** 覆盖配置、部分提交、等待、主要阶段、终局和刷新重连；观战布局使用真实服务端过滤视图，消息与网络载荷同样不能泄漏私人信息。例如 Treasure Hunt 的出发棋子在所有人配置完成前不向观众公开；终局允许公开哪些信息由规则决定，不能默认把全部手牌翻开。
 - **验收。** Dev Scenarios 提供 `seat=spectator` 的主要阶段及边界场景，对照普通玩家、普通观众和未入座房主；核对最大人数、长姓名、公开计数、游戏快捷键不触发动作、管理入口和结果面板重开。分别记录浏览器预览、Socket 自动化及多人／真机验证，不能互相替代。
 
-No Thanks 已随 A 布局 redesign 实施独立观战 dock、公开玩家情报及可重开排名，具体范围与验收限制见 [No Thanks README](../games/no-thanks/README.md)。High Society 的专属观战页面仍随其 redesign 设计和验收，待办见 [PROBLEMS.md](../PROBLEMS.md)。七款游戏已共用 More 成员名单；这不代表 High Society 的专属页面 redesign 已完成，也不开放新身份中途加入。
+No Thanks 已随 redesign 实施玩家／观众共用的固定座位布局；操作区以观战文字替代游戏按钮，保留公开玩家信息、回合提示和可重开排名，具体范围与验收限制见 [No Thanks README](../games/no-thanks/README.md)。High Society 的专属观战页面仍随其 redesign 设计和验收，待办见 [PROBLEMS.md](../PROBLEMS.md)。七款游戏已共用 More 成员名单；这不代表 High Society 的专属页面 redesign 已完成，也不开放新身份中途加入。
 
 ## 7. 键盘与输入
 

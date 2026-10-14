@@ -5,10 +5,11 @@
 Status: implemented. Verification numbers below describe the dated rollout,
 not a new cross-game browser check on every subsequent documentation edit.
 
-All seven registered games use document scrolling for the main page. Navigation,
-board and action dock move together; no new navigation visibility breakpoint.
-Pages fill at least the viewport, then grow with content. This applies in portrait
-and landscape. Themes, game rules and socket behavior are unchanged.
+All seven registered games use document scrolling for the main page. Pages fill
+at least the viewport, then grow with content; navigation remains in document
+flow without a new visibility breakpoint. Individual games can retain local
+scrollers and sticky action controls, as described below. This applies in
+portrait and landscape. Themes, game rules and socket behavior are unchanged.
 
 ## Implementation
 
@@ -23,7 +24,11 @@ and landscape. Themes, game rules and socket behavior are unchanged.
   Dock fills this row; the hand uses remaining space and retains independent
   scrolling and 12px vertical tray gutters for overflow hints. It is not sticky or viewport-fixed.
 - For Sale: shell/table grow naturally; hand lists retain their scrolling.
-- No Thanks: mobile content and desktop board/rail join document flow.
+- No Thanks: stacked layouts use document scrolling with a sticky action strip;
+  the public cards can scroll out of view. Split layouts place all seats in an
+  independently scrolling left rail, with public cards and actions on the right.
+  This structure is chosen from available space, not the desktop breakpoint;
+  see [No Thanks's current layout](../games/no-thanks/README.md).
 - Catan: page grows; canvas has a 600px minimum height so its measured map and
   action grid do not collapse. Map drag/pinch/wheel zoom remains independent.
 - High Society: remove duplicated 100%-minimum-height board/action roots.
