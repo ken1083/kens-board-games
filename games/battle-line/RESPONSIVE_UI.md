@@ -86,8 +86,12 @@ fixed-nav/internal-field-scroll measurements as current document-scroll dimensio
   Compact landscape flank minima144px and gap4px. Phone<700 uses96px / flexible
   guidance / clamp(96px,24vw,144px) below the hand;700–767 uses104px / hand /128px.
 - Tablet portrait uses max(144px, two deck widths +8px) / hand /144px, gap8px.
-- Hand tray hugs content within available width; actual seven-card rows center on
-  wider phones. Do not force a full-width background simply because space exists.
+- Phone portrait hand trays fill their available hand column regardless of card
+  count; at 700–767px this is the middle column between decks and actions.
+  The inner row retains centering and horizontal scrolling. Other layouts keep
+  their existing sizing. Empty trays retain one card-height row; no placeholder
+  cards or focus stops are added. The hand-tray browser checker covers every
+  structural layout group and 450–750×750, including square portrait matching.
 - Selected cards retain -16px lift and1.1 scale. Transparent24px headroom protects
   the lift without enlarging the resting tray. Rounded edges clip scrolling cards.
 - Bottom tray has16px horizontal gutters and4px inner scroll padding. Sidebar has
@@ -122,7 +126,7 @@ fixed-nav/internal-field-scroll measurements as current document-scroll dimensio
 | frontend/mainActionEnter.js | Existing Enter shortcut guard, not a general binding framework |
 | frontend/devScenarios.js | Repeatable layout and real-engine replay fixtures |
 
-Use `/dev/battle_line/<id>?mode=view` on the existing development server:
+Use `/dev/battle-line/<id>?mode=view` on the existing development server:
 
 | Scenario | Coverage |
 | --- | --- |

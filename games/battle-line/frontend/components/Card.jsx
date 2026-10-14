@@ -28,14 +28,14 @@ const SVG_ASSETS = {
     tactics: tacticsTemplateSvg
 };
 
-export function Card({ card, isSelected, isSmall, onClick, className = "" }) {
-    if (!card) return null;
+export function Card({ card, isSelected, onClick, disabled = false, className = "", tabIndex, 'data-bl-group': group }) {
 
-    const isTactics = !!card.type && !card.suit;
-    const rawSvg = isTactics ? SVG_ASSETS.tactics : (SVG_ASSETS.troops[card.suit] || SVG_ASSETS.troops.Black);
+    const isTactics = !!card?.type && !card?.suit;
+    const rawSvg = isTactics ? SVG_ASSETS.tactics : (SVG_ASSETS.troops[card?.suit] || SVG_ASSETS.troops.Black);
 
     // Dynamically replace placeholders
     const processedSvg = useMemo(() => {
+        if (!card) return '';
         let result = rawSvg;
 
         if (isTactics) {
@@ -61,12 +61,20 @@ export function Card({ card, isSelected, isSmall, onClick, className = "" }) {
             .replace(/class="t-border"/g, isSelected ? 'class="t-border selected"' : 'class="t-border"');
     }, [rawSvg, card, isSelected, isTactics]);
 
+    if (!card) return null;
+    const Root = onClick ? 'button' : 'div';
     return (
-        <div
+        <Root
+            data-bl-group={group}
+            tabIndex={tabIndex}
+            type={onClick ? 'button' : undefined}
+            disabled={onClick ? disabled : undefined}
+            aria-label={onClick ? (isTactics ? card.name : `${card.suit} ${card.value}`) : undefined}
+            aria-pressed={onClick ? Boolean(isSelected) : undefined}
             onClick={onClick}
             style={{ width: 'var(--card-w)', height: 'var(--card-h)' }}
             className={`
-                relative cursor-pointer transition-all duration-300 transform-gpu
+                ${onClick ? 'bl-key-control' : ''} relative cursor-pointer transition-all duration-300 transform-gpu
                 ${isSelected
                     ? 'outline outline-0 outline-[#e0b97a] shadow-[0_0_15px_rgba(224,185,122,0.6)] -translate-y-4 scale-110 z-10'
                     : 'hover:-translate-y-2 hover:shadow-[0_10px_20px_rgba(0,0,0,0.4)]'}

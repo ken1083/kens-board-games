@@ -249,8 +249,7 @@ function findBestFromPool(currentCards, available, size, env) {
     // 5. RUBBLE — pick highest value cards
     const sorted = [...available].sort((a, b) => b.value - a.value);
     const picked = sorted.slice(0, needed);
-    const all = [...currentCards, ...picked];
-    return { type: FORMATIONS.RUBBLE, sum: sumValues(all.map(c => c.value)), cards: all };
+    return evaluateFormation([...currentCards, ...picked], env);
 }
 
 /**
@@ -389,43 +388,31 @@ function findBestTypedFormation(type, existingTroops, wildcards, needed, availBy
             // Existing troops of wrong suit can't be overridden
             if (existingTroops.some(c => c.suit !== suit)) continue;
 
-            // Collect all values we can use in this suit: existing + available
-            const existValsInSuit = existingTroops.filter(c => c.suit === suit).map(c => c.value);
-            const availValsInSuit = [...availBySuit[suit]];
-
-            // Total cards of this suit we can place = existing troops + available picks + wildcards
-            const totalAvailValues = [...new Set([...existValsInSuit, ...availValsInSuit])];
-            totalAvailValues.sort((a, b) => b - a); // descending
-
-            // Wildcards fill remaining slots with their max possible values
-            const wildMaxVals = wildcards.map(w => {
-                const vals = getWildValidValues(w);
-                return vals[vals.length - 1]; // max value this wild can take
-            }).sort((a, b) => b - a);
-
-            if (totalAvailValues.length + wildMaxVals.length < size) continue;
-            const topVals = totalAvailValues.slice(0, size);
-            // Fill remaining with actual wildcard max values
-            let wildIdx = 0;
-            while (topVals.length < size && wildIdx < wildMaxVals.length) {
-                topVals.push(wildMaxVals[wildIdx++]);
-            }
-            if (topVals.length < size) continue;
-            topVals.sort((a, b) => b - a);
-
-            // Verify: picks from available ≤ needed
-            const picksUsed = topVals.filter(v => !existValsInSuit.includes(v) && availValsInSuit.includes(v)).length;
-            if (picksUsed > needed) continue;
-
-            const sum = topVals.reduce((a, b) => a + b, 0);
+            // Deployed troops and morale are mandatory; only fill the vacant slots.
+            const picked = [...availBySuit[suit]].sort((a, b) => b - a).slice(0, needed);
+            if (picked.length < needed) continue;
+            const cards = [
+                ...existingTroops,
+                ...picked.map(value => ({ id: `${suit}_${value}`, suit, value })),
+                ...wildcards.map(wild => ({ ...wild, suit, value: getWildValidValues(wild).at(-1) })),
+            ];
+            const sum = sumValues(cards.map(card => card.value));
             if (sum > bestSum) {
                 bestSum = sum;
-                bestCards = topVals.map(v => ({ suit, value: v }));
+                bestCards = cards;
             }
         }
     }
 
     if (bestCards) {
+        // Smart search has at most one deployed morale: it fills at least three vacancies.
+        if (needConsecutive && wildcards.length) {
+            const wild = wildcards[0];
+            const values = getWildValidValues(wild);
+            const slot = bestCards.find(card => values.includes(card.value) && !availBySuit[card.suit].has(card.value))
+                || bestCards.find(card => values.includes(card.value));
+            bestCards = bestCards.map(card => card === slot ? { ...wild, suit: card.suit, value: card.value } : card);
+        }
         const formationType = type === 'WEDGE' ? FORMATIONS.WEDGE
             : type === 'BATTALION' ? FORMATIONS.BATTALION
                 : FORMATIONS.SKIRMISH;
@@ -512,7 +499,10 @@ export function getAllCards() {
  */
 export function formatCard(card) {
     if (!card) return "NULL";
-    // Tactics cards have .name but no .suit/.value
+    if (card.type === 'MORALE' && Number.isFinite(card.value)) {
+        const resolved = card.suit ? `${card.suit} ${card.value}` : `${card.value}`;
+        return `${resolved}（${card.name || card.id}）`;
+    }
     if (card.type) return card.name || card.id;
     return `${card.suit} ${card.value}`;
 }

@@ -28,7 +28,7 @@ export function HandScroll({ children }) {
     }, [children]);
 
     return <>
-        <div className="hand-slot-scroll" ref={scrollRef}>{children}</div>
+        <div className="hand-slot-scroll" data-bl-scroll ref={scrollRef}>{children}</div>
         <span className="bl-hand-edges" ref={hintRef} aria-hidden="true">
             <span className="bl-hand-edge-left" /><span className="bl-hand-edge-right" />
             <span className="bl-hand-edge-top" /><span className="bl-hand-edge-bottom" />

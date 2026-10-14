@@ -1,0 +1,49 @@
+import { expect, test } from 'vitest';
+import engine from '../backend/engine.js';
+import { scenarios, presets } from './devScenarios.js';
+import { getScenarioModes } from '../../../platform/web/src/lib/dev/devRegistry.js';
+
+test.each(['empty-hand-claim', 'exhaustion-win-a', 'exhaustion-win-b', 'exhaustion-draw'])('%s supports Live and conserves all seventy cards', id => {
+    const scenario = scenarios.find(item => item.id === id);
+    const state = scenario.seed.state({ ids: ['A', 'B'] });
+    expect(getScenarioModes(scenario)).toContain('live');
+    const cards = [...state.troopDeck, ...state.tacticsDeck, ...state.discardPile,
+        ...Object.values(state.players).flatMap(player => player.hand),
+        ...state.flags.flatMap(flag => Object.values(flag.cards).flat())];
+    expect(cards).toHaveLength(70);
+    expect(new Set(cards.map(card => card.id)).size).toBe(70);
+});
+
+test.each([['exhaustion-win-a', 'A'], ['exhaustion-win-b', 'B'], ['exhaustion-draw', null]])('%s reaches the stated result with a legal discard', (id, winner) => {
+    const state = scenarios.find(item => item.id === id).seed.state({ ids: ['A', 'B'] });
+    expect(engine.canPlayerPlay(state, 'A')).toBe(false);
+    const result = engine.processAction(state, 'A', { type: 'DISCARD_CARD', payload: { cardIndex: 0 } });
+    expect(result.success).toBe(true);
+    expect(result.chatMessages[0]).toContain('双方手牌与牌库均已耗尽');
+    expect(state.phase).toBe('FINISHED');
+    expect(state.winner).toBe(winner);
+    expect(Boolean(state.isDraw)).toBe(winner === null);
+});
+
+test('the private-notification bot responds to a user action, then leaves the empty player able to end their turn', () => {
+    const state = scenarios.find(item => item.id === 'empty-hand-claim').seed.state({ ids: ['A', 'B'] });
+    expect(engine.processAction(state, 'A', { type: 'END_TURN' }).success).toBe(true);
+    expect(engine.processAction(state, 'B', presets.turn['empty-turn-demo'](state, 'B')).success).toBe(true);
+    const result = engine.processAction(state, 'B', presets.turn['empty-turn-demo'](state, 'B'));
+    expect(result.privateMessages[0].playerIds).toEqual(['A']);
+    expect(state.subPhase).toBe('CLAIMING');
+    expect(state.turn).toBe('A');
+    expect(engine.processAction(state, 'A', { type: 'END_TURN' }).success).toBe(true);
+    expect(state.subPhase).toBe('PLAYING');
+    expect(state.turn).toBe('B');
+    expect(presets.turn['empty-turn-demo'](state, 'B')).toBeNull();
+});
+
+test('the frozen draw fixture matches the real engine result', () => {
+    const state = scenarios.find(item => item.id === 'endgame-draw').seed.state({ ids: ['A', 'B'] });
+    const replayed = scenarios.find(item => item.id === 'exhaustion-draw').seed.state({ ids: ['A', 'B'] });
+    engine.processAction(replayed, 'A', { type: 'DISCARD_CARD', payload: { cardIndex: 0 } });
+    expect(state).toEqual(replayed);
+    expect(state).toMatchObject({ phase: 'FINISHED', winner: null, isDraw: true });
+    expect(state.message).toContain('本局为和局');
+});

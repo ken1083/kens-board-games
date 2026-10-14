@@ -31,7 +31,10 @@ their own section; the former boxed footer is removed.
 ## Shipped scope: Battle Line Enter conflict fix
 
 On ordinary game content, an unmodified Enter clicks the current main action
-button only when enabled. Focused controls retain their own native Enter behavior.
+button only when enabled. Since 2026-10-14, Enter also confirms from hand, flag,
+deck, discard and tactic-target choices; it suppresses their native activation
+even when the main action is disabled. Space activates those choices. Navigation
+controls retain their own native Enter behavior.
 Editable content, visible dialogs/popovers, handled events, IME composition,
 modified Enter and repeated keydown events do not trigger the background shortcut.
 Example: Enter on the overview toggle toggles the overview, not card placement.
@@ -44,11 +47,28 @@ socket event, rule, or authoritative client state. Shared confirmation dialogs
 have dialog semantics so background shortcuts can recognize them.
 
 Since 2026-10-10, Battle Line's More → Keyboard opens the shared RoomPanel guide.
-It describes this existing Enter action, native button/focus navigation and panel
-tabs; placement and claiming/end-turn examples name the visible action. It adds
-no gameplay shortcuts: hand, flag, deck and tactic-target selection still require
-a pointer or touch. Guide copy belongs to `frontend/KeyBindingsContent.jsx` in
-the game; both modes and participant/spectator access were browser-checked.
+Its guide lives in `frontend/KeyBindingsContent.jsx` in the game.
+
+Since 2026-10-12, Battle Line also exposes native hand, flag, deck, discard and
+tactic-target selection buttons. Tab/Shift+Tab crosses collections and controls;
+one available choice per collection enters the Tab order. Arrows move focus
+without choosing or wrapping. Field-target left/right moves between battlefields,
+up/down within a stack, skipping unavailable choices. Space activates the focused
+choice; Enter confirms the main action without moving focus to it. Scout Space
+increments the deck's draw count like a click; Enter submits the chosen count.
+Escape
+clears local, unsubmitted choices, including a pending Scout draw combination;
+it never reverses confirmed draws or tactical steps. Example: after confirming
+Redeploy's source, Escape can clear the destination but cannot undo the source.
+
+`frontend/keyboard-controls.js` owns local navigation, contained scrolling and
+keyboard guards; Board wires it to the existing handlers and disabled state.
+Step changes restore an owned game focus without stealing chat/dialog focus.
+Inputs, IME/keyCode 229, modifiers, repeats and visible overlays pause game keys;
+waiting participants, spectators and finished games have no active game controls.
+O and panel navigation remain available. No engine rule, socket event or shared
+cross-game framework is added. Phase fixtures and the browser runner live in
+the game; verification scope is recorded in `DEV_SCENARIOS.md`.
 
 ## Shipped scope: Catan panels and For Sale actions
 
