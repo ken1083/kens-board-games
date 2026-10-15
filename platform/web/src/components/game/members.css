@@ -204,16 +204,17 @@ body:has(.game-members-dialog[open]) {
     color: var(--members-muted);
 }
 
-.game-room-settings dt strong {
+.game-room-settings summary strong {
     color: var(--members-ink);
     font-size: 14px;
     font-weight: 650;
 }
 
-.game-room-settings dt p {
+.game-room-settings dt .variant-description {
     margin: 6px 0 0;
     text-align: justify;
     text-align-last: start;
+    white-space: pre-line;
 }
 
 .game-room-settings summary {
@@ -253,7 +254,7 @@ body:has(.game-members-dialog[open]) {
     border-radius: 4px;
 }
 
-.game-room-settings details p {
+.game-room-settings details .variant-description {
     padding: 8px 10px;
     border-left: 2px solid var(--members-line);
 }

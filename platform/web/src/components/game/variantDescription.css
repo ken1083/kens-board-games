@@ -1,0 +1,26 @@
+.variant-description {
+    white-space: pre-line;
+    overflow-wrap: anywhere;
+}
+
+.variant-description > p {
+    margin: 0;
+}
+
+.variant-description > ul + p {
+    margin-top: 0.5em;
+}
+
+.variant-description > ul.variant-description-list {
+    list-style: disc;
+    margin: 0.5em 0 0;
+    padding: 0 0 0 1.25em;
+}
+
+.variant-description > ul:first-child {
+    margin-top: 0;
+}
+
+.variant-description-list > li + li {
+    margin-top: 0.25em;
+}

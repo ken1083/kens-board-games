@@ -66,17 +66,17 @@ test('every setting description starts closed, including players and game mode',
         expect(disclosures).toHaveLength(1 + (game.variants?.length || 0) + Number(game.id === 'battle-line'));
         expect(disclosures.every(tag => !/\bopen\b/.test(tag))).toBe(true);
         for (const variant of game.variants || []) {
-            const row = html.match(new RegExp(`data-setting="${variant.key}">([\\s\\S]*?)</div>`))[1];
+            const row = html.match(new RegExp(`data-setting="${variant.key}">([\\s\\S]*?)</dd></div>`))[1];
             expect(row).toMatch(/<summary><strong>/);
             expect(row).toContain(`${variant.label}</strong>`);
             expect(row).not.toContain('>说明</summary>');
             expect(row).toMatch(/<\/details><\/dt><dd>/);
         }
-        const players = html.match(/data-setting="players">([\s\S]*?)<\/div>/)[1];
+        const players = html.match(/data-setting="players">([\s\S]*?)<\/dd><\/div>/)[1];
         expect(players).toContain('观众不计入玩家人数');
         expect(players).toContain('<details');
         if (game.id === 'battle-line') {
-            const mode = html.match(/data-setting="mode">([\s\S]*?)<\/div>/)[1];
+            const mode = html.match(/data-setting="mode">([\s\S]*?)<\/dd><\/div>/)[1];
             expect(mode).toContain(game.gamePlay.modeDescriptions[game.gamePlay.defaultMode]);
             expect(mode).toContain('<details');
         }

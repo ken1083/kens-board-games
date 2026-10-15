@@ -31,6 +31,7 @@ import { useDialog } from '../core/contexts/DialogContext';
 import { useIdentity } from '@hooks/useIdentity';
 import { useRoom } from '../core/contexts/RoomContext';
 import ThemeToggle from '../components/ThemeToggle';
+import { VariantDescription } from '../components/game/VariantDescription.jsx';
 
 export default function Room() {
     const { gameId, roomId } = useParams();
@@ -856,7 +857,7 @@ function HelpHint({ text }) {
                     {/* click-away catcher */}
                     <div className="fixed inset-0 z-20" onClick={() => setOpen(false)} />
                     <div ref={popoverRef} className="absolute left-5 top-0 z-30 w-56 break-words rounded-xl bg-neutral-900 dark:bg-neutral-700 text-neutral-50 text-[11px] leading-relaxed font-medium px-3 py-2 shadow-xl">
-                        {text}
+                        <VariantDescription description={text} />
                     </div>
                 </>
             )}

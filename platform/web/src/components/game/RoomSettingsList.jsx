@@ -1,4 +1,5 @@
 import { ChevronRight } from 'lucide-react';
+import { VariantDescription } from './VariantDescription.jsx';
 
 export function RoomSettingsList({ rows }) {
     return <dl className="game-room-settings">{rows.map(row =>
@@ -6,7 +7,7 @@ export function RoomSettingsList({ rows }) {
             <dt>
                 <details>
                     <summary><strong>{row.label}</strong><ChevronRight size={16} aria-hidden="true" /></summary>
-                    <p>{row.description}</p>
+                    <VariantDescription description={row.description} />
                 </details>
             </dt>
             <dd><span>{row.value}</span></dd>
