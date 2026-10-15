@@ -513,7 +513,7 @@ export default function Room() {
                 )}
 
                 {/* 房间设置面板：所有设置统一显示 (面板内 row-per-setting，方便扩展) */}
-                <div className="bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-zinc-500 rounded-2xl mb-4 overflow-hidden">
+                <div className="bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-zinc-500 rounded-2xl mb-4">
                     {/* 面板头部 */}
                     <div className="px-4 py-3 border-b border-neutral-100 dark:border-neutral-800 flex items-center justify-between">
                         <div className="flex items-center gap-1.5">
@@ -828,6 +828,18 @@ function NumberSlider({ value, min, max, step = 1, onChange, readOnly, label }) 
 // ═══════════════════════════════════════════════════════════════════════════
 function HelpHint({ text }) {
     const [open, setOpen] = useState(false);
+    const popoverRef = useRef(null);
+    useEffect(() => {
+        if (!open) return;
+        const updateMaxWidth = () => {
+            const popover = popoverRef.current;
+            const available = document.documentElement.clientWidth - popover.getBoundingClientRect().left - 12;
+            popover.style.maxWidth = `${Math.max(0, available)}px`;
+        };
+        updateMaxWidth();
+        window.addEventListener('resize', updateMaxWidth);
+        return () => window.removeEventListener('resize', updateMaxWidth);
+    }, [open]);
     return (
         <span className="relative inline-flex">
             <button
@@ -843,7 +855,7 @@ function HelpHint({ text }) {
                 <>
                     {/* click-away catcher */}
                     <div className="fixed inset-0 z-20" onClick={() => setOpen(false)} />
-                    <div className="absolute left-5 top-0 z-30 w-56 rounded-xl bg-neutral-900 dark:bg-neutral-700 text-neutral-50 text-[11px] leading-relaxed font-medium px-3 py-2 shadow-xl">
+                    <div ref={popoverRef} className="absolute left-5 top-0 z-30 w-56 break-words rounded-xl bg-neutral-900 dark:bg-neutral-700 text-neutral-50 text-[11px] leading-relaxed font-medium px-3 py-2 shadow-xl">
                         {text}
                     </div>
                 </>
