@@ -3,6 +3,7 @@ import { createHandlerContext } from './context.js';
 import { createTimer, addTimerTime, cancelTimer, resetTimer } from '../../../../shared/gameTimer.js';
 import { CLIENT_EVENTS, SERVER_EVENTS } from '../../../../shared/events.js';
 import { registerGameHandlers } from './gameHandlers.js';
+import logger from '../utils/logger.js';
 
 /** Restore real clocks and spies after every isolated scheduler check. */
 afterEach(() => { vi.useRealTimers(); vi.restoreAllMocks(); });
@@ -24,6 +25,25 @@ function fixture(processTimeout = vi.fn()) {
     });
     return { room, rooms, ctx, saved, processTimeout };
 }
+
+it.each([
+    [{ phase: 'END_GAME', winnerId: 'catan-player' }, 'winner_declared'],
+    [{ phase: 'ENDED', winnerIds: [] }, 'game_finished'],
+])('logs a timeout completion for terminal state %j', (ending, reason) => {
+    const info = vi.spyOn(logger, 'info').mockImplementation(() => {});
+    const { ctx, room } = fixture((_game, state) => {
+        Object.assign(state, ending);
+        return { success: true };
+    });
+    expect(ctx.settleExpiredTimer(room, 2000)).toBe(true);
+    const completions = () => info.mock.calls.map(([record]) => record)
+        .filter(record => record.event === 'game.completed');
+    expect(completions()).toEqual([expect.objectContaining({
+        gameType: 'test-game', roomId: 'TIME', reason, completionSource: 'timeout',
+    })]);
+    expect(ctx.settleExpiredTimer(room, 2000)).toBe(false);
+    expect(completions()).toHaveLength(1);
+});
 
 /** Normal actions and timeout actions deliver each private line only to its recipient. */
 it.each([false, true])('delivers private notifications without public leakage, timeout=%s', timeout => {

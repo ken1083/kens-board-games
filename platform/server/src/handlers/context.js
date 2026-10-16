@@ -14,6 +14,7 @@
 // ─────────────────────────────────────────────────────────────────────────
 
 import logger from '../utils/logger.js';
+import { getGameCompletionReason } from '../core/gameCompletion.js';
 import { CLIENT_EVENTS, SERVER_EVENTS } from '../../../../shared/events.js';
 import { createFixedWindowLimiter } from '../middlewares/security.js';
 import { MAX_LIVE_SOCKETS } from '../resourceLimits.js';
@@ -220,7 +221,7 @@ export function createHandlerContext({ io, roomManager, gameDispatcher, counters
         clearTurnTimer(roomKey);
         room.gameState.turnDeadline = null;
         const startedAt = performance.now();
-        const hadWinner = Boolean(room.gameState.winner);
+        const wasComplete = Boolean(getGameCompletionReason(room.gameState));
         let res;
         try {
             res = gameDispatcher.processTimeout?.(room.gameType, room.gameState, { rng: Math.random, nowMs });
@@ -258,11 +259,12 @@ export function createHandlerContext({ io, roomManager, gameDispatcher, counters
             gameType: room.gameType, roomId: room.id,
             durationMs: Math.round(performance.now() - startedAt),
         });
-        if (!hadWinner && room.gameState.winner) {
+        const completionReason = getGameCompletionReason(room.gameState);
+        if (!wasComplete && completionReason) {
             logger.info({
                 event: 'game.completed', result: 'success',
                 gameType: room.gameType, roomId: room.id,
-                reason: 'winner_declared', completionSource: 'timeout',
+                reason: completionReason, completionSource: 'timeout',
             });
         }
         return true;

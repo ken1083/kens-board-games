@@ -1176,6 +1176,76 @@ describe('spectator lifecycle', () => {
     });
 });
 
+it.each([false, true])('No Thanks logs completion once per round through real sockets, initial pass=%s', async initialPass => {
+    const capture = captureLogs();
+    try {
+        const host = await connect('nt-completion-host');
+        const created = await joinRoom(host, { playerName: 'Observer host', gameType: 'no-thanks' });
+        const roomId = created.room.id;
+        await setMaxPlayers(host, 3);
+        const clients = [];
+        for (let i = 0; i < 3; i++) {
+            const client = await connect(`nt-completion-${i}`);
+            await joinRoom(client, { roomId, playerName: `Player ${i}`, gameType: 'no-thanks' });
+            clients.push(client);
+        }
+        await seatAll(clients);
+        const completedLogs = () => capture.records.filter(record =>
+            record.event === 'game.completed' && record.gameType === 'no-thanks' && record.roomId === roomId);
+
+        for (let round = 0; round < 2; round++) {
+            const started = waitFor(host, SERVER_EVENTS.GAME_STARTED);
+            if (round === 0) {
+                expect(await emitAck(host, CLIENT_EVENTS.START_GAME, {})).toEqual({ success: true });
+            } else {
+                host.emit(CLIENT_EVENTS.RESTART_GAME);
+            }
+            let view = (await started).gameState;
+            const startingSeat = view.currentPlayerIndex;
+            const expectedWinners = initialPass
+                ? [view.players[(startingSeat + 2) % 3].id]
+                : view.players.filter((_, index) => index !== startingSeat).map(player => player.id);
+            let takes = 0;
+            const play = async type => {
+                const updated = waitFor(host, SERVER_EVENTS.GAME_STATE_UPDATED);
+                clients[view.currentPlayerIndex].emit(CLIENT_EVENTS.GAME_ACTION, {
+                    type, payload: { roundId: view.roundId, actionSeq: view.actionSeq },
+                });
+                view = await updated;
+            };
+            expect(completedLogs()).toHaveLength(round);
+            if (initialPass) await play('PASS_CARD');
+            while (view.phase !== 'GAME_OVER' && takes < 24) {
+                expect(completedLogs()).toHaveLength(round);
+                await play('TAKE_CARD');
+                takes++;
+            }
+
+            expect(takes).toBe(24);
+            expect(view.phase).toBe('GAME_OVER');
+            expect([...view.winnerIds].sort()).toEqual([...expectedWinners].sort());
+            expect(view.deck).toBeUndefined();
+            expect(view.removedCards).toBeUndefined();
+            expect(completedLogs()).toHaveLength(round + 1);
+            const completion = completedLogs()[round];
+            expect(completion).toMatchObject({
+                result: 'success', reason: 'winner_declared', completionSource: 'game_action',
+            });
+            for (const field of ['gameState', 'players', 'winner', 'winnerIds', 'deck', 'removedCards']) {
+                expect(completion).not.toHaveProperty(field);
+            }
+            const rejected = waitFor(clients[view.currentPlayerIndex], SERVER_EVENTS.GAME_ERROR);
+            clients[view.currentPlayerIndex].emit(CLIENT_EVENTS.GAME_ACTION, {
+                type: 'TAKE_CARD', payload: { roundId: view.roundId, actionSeq: view.actionSeq },
+            });
+            await rejected;
+            expect(completedLogs()).toHaveLength(round + 1);
+        }
+    } finally {
+        capture.restore();
+    }
+});
+
 it('No Thanks rejects duplicate takes and old-round requests through real sockets', async () => {
     const host = await connect('nt-observer-host');
     const created = await joinRoom(host, { roomId: null, playerName: 'Observer host', gameType: 'no-thanks' });

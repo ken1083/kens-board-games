@@ -7,6 +7,7 @@ import { getGameViewer } from '../../../../shared/game-viewer.js';
 import { CHAT_MAX_CHARACTERS } from '../../../../shared/constants.js';
 import { getPlayerColor } from '../../../../shared/player-colors.js';
 import { createSocketBinder } from './context.js';
+import { getGameCompletionReason } from '../core/gameCompletion.js';
 
 const REACTION_KEY_MAX = 24;         // short token only — not a chat bypass
 const ACTION_TYPE_MAX = 64;
@@ -167,7 +168,7 @@ export function registerGameHandlers(ctx, socket, playerId) {
             socket.emit(SERVER_EVENTS.GAME_ERROR, '操作计时已结束，请重试');
             return;
         }
-        const hadWinner = Boolean(room.gameState?.winner);
+        const wasComplete = Boolean(getGameCompletionReason(room.gameState));
 
         // H4: trap engine exceptions so a malformed payload (or an engine
         // bug) returns a GAME_ERROR to the offending client instead of
@@ -221,11 +222,12 @@ export function registerGameHandlers(ctx, socket, playerId) {
                 gameType: session.gameType, roomId: session.roomId, actionType,
                 durationMs: Math.round(performance.now() - startedAt),
             });
-            if (!hadWinner && room.gameState?.winner) {
+            const completionReason = getGameCompletionReason(room.gameState);
+            if (!wasComplete && completionReason) {
                 socket.data.log.info({
                     event: 'game.completed', result: 'success',
                     gameType: session.gameType, roomId: session.roomId,
-                    reason: 'winner_declared', completionSource: 'game_action',
+                    reason: completionReason, completionSource: 'game_action',
                 });
             }
         } catch (err) {

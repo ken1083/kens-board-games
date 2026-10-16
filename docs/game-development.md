@@ -107,6 +107,8 @@ GameMenu 与局内 RulesPanel 共用 `RulesContent`，数据仍来自注册的 `
 | `getStateForPlayer(gameState, viewerPlayerId)` | 完整状态 → 可发送的玩家视图 | 新游戏必须实现；未知身份/观战者不能看到私有信息 |
 | `refreshTurnDeadline(gameState)` / `processTimeout(gameState, opts)` | 可选回合时限钩子 | 仅在规则需要超时时实现，复用平台计时器 |
 
+共享服务端在普通动作和超时动作完成后比较终局状态，只在未结束转为已结束时记录一次 `game.completed`。当前兼容 `winner`、`winnerId`、非空 `winnerIds` 及 `GAME_OVER`／`END_GAME`／`ENDED`／`FINISHED` 阶段；有赢家时原因为 `winner_declared`，仅终局阶段时为 `game_finished`。例如 No Thanks 共同获胜和 Battle Line 无赢家和局都能记录，不把赢家对象、牌库或完整状态写入日志。重开后可以再次记录；新引擎若使用其他终局契约，须同步共享识别与测试，不只修改某个 Socket 处理器。
+
 使用 timer 时遵循[通用 Timer 设计与接入](game-timer.md)，公开 `gameState.turnTimer`，游戏自行定义预算和超时操作。每款接入游戏必须提供并链接自己的 `TIMER.md` 或等价规则文档，写明阶段时限、中断/恢复、多人等待、超时、加时权限和验证入口；参考 [Catan Timer](../games/catan/TIMER.md)。
 
 实际签名见 [GameDispatcher](../platform/server/src/core/GameDispatcher.js)。可复现场景需要随机性时，沿用引擎的可选 `{ rng = Math.random }` 参数与 [shared/rng.js](../shared/rng.js)，不要把随机源散落到其他路径。
