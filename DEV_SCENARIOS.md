@@ -1260,16 +1260,24 @@ seeded state and `animate` replays the auction. Check desktop and mobile.
 This scenario is covered by the existing For Sale anti-drift registration.
 
 For Sale keyboard verification: in `opening-bid?mode=live&seat=0`, use `+`/`-`
-to edit the amount and Enter from ordinary game content to submit; verify the
-authoritative balance and chat. In `manual-pass`, Enter must not substitute
-Pass, while `P` explicitly passes. In `full-hand?mode=live&seat=0`, arrows move
-hand focus without selection, Space/Enter on a card selects, Esc clears only
-the unsubmitted selection, and Enter on Play Card submits exactly once.
+to edit the amount and Enter from game content, +/- or Pass to submit Bid;
+verify the authoritative balance and chat. In `manual-pass`, Enter while
+focused on Pass must do nothing because Bid is disabled; Space on Pass and
+`P` explicitly pass. In `full-hand?mode=live&seat=0`, arrows move hand focus
+without selection, Space on a card selects, Esc clears only the unsubmitted
+selection, and Enter submits exactly once. Select one card, focus another,
+then confirm Enter submits the selected card, not the focused card.
 Submitted hands remain disabled. More → 快捷键 opens the shipped guide on
 desktop/mobile; verify Tab/Shift+Tab containment, Esc return focus and local
 scrolling at 320×568, 390×844, 844×390 and 1440×900. Apply the same focus checks
-to `game-over` rankings. Typing in chat or opening a menu/dialog must suspend
-gameplay shortcuts. See [the player/developer guide](games/for-sale/README.md#keyboard-controls-implemented).
+to `game-over` rankings. For both `seat=0` and `seat=spectator`, close rankings,
+blur the button, then press Enter to reopen directly. Focused View Rankings
+must also work with Enter and Space. Test at 300×650, 844×390 and 1440×900;
+Enter in chat or on More must retain its own behavior. Typing in chat or opening a menu/dialog must suspend
+gameplay shortcuts. Run `node games/for-sale/frontend/keyboard.browser-check.mjs`
+against the dev server (optionally set `FOR_SALE_DEV_URL`) for real socket
+checks at 390×844, 844×390 and 1440×900, plus a 300px guide/spectator/rankings
+check. See [the player/developer guide](games/for-sale/README.md#keyboard-controls-implemented).
 
 1. Reuse an existing `npm run dev` server, or run it from the repository root.
    This supplies `/api/session` for all modes and development sessions for **live**.

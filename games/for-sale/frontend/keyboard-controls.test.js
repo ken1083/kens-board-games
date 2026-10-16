@@ -18,7 +18,10 @@ function setup(phase = PHASES.BUYING) {
     };
     const buyingDisabled = () => locked || game.phase !== PHASES.BUYING || game.currentPlayerIndex !== 0;
     const sellingDisabled = () => locked || game.phase !== PHASES.SELLING || player.playedProperty !== null;
-    const button = (disabled, click) => ({ get disabled() { return disabled(); }, click });
+    const button = (disabled, click) => ({
+        get disabled() { return disabled(); }, click,
+        closest(selector) { return selector.startsWith('button') || selector.startsWith('.fs-controls') ? this : null; },
+    });
     const buttons = {
         increase: button(() => buyingDisabled() || amount >= getBidLimits(game, player).max, () => amount++),
         decrease: button(() => buyingDisabled() || amount <= getBidLimits(game, player).min, () => amount--),
@@ -28,13 +31,19 @@ function setup(phase = PHASES.BUYING) {
         play: button(() => sellingDisabled() || selected === null,
             () => commit({ type: ACTIONS.PLAY_PROPERTY, payload: { property: selected } })),
     };
+    const rankings = {
+        click: vi.fn(),
+        closest(selector) {
+            return selector.startsWith('button') || selector === '.fs-controls button, .fs-property-button' ? this : null;
+        },
+    };
     const document = { activeElement: null, querySelectorAll: () => [] };
     const cards = [3, 18, 27].map(property => ({
         get disabled() { return sellingDisabled(); },
         get selected() { return selected === property; },
         focus() { document.activeElement = this; },
         scrollIntoView: vi.fn(),
-        closest: () => null,
+        closest(selector) { return selector.startsWith('button') || selector.startsWith('.fs-controls') ? this : null; },
     }));
     const hand = {
         contains: target => cards.includes(target),
@@ -44,20 +53,54 @@ function setup(phase = PHASES.BUYING) {
     const root = {
         ownerDocument: document,
         contains: target => target?.outside !== true,
-        querySelector: selector => selector === '.fs-hand' ? hand : buttons[selector.match(/"(.*?)"/)[1]],
+        querySelector: selector => selector === '.fs-hand' ? hand
+            : selector === '.fs-rankings-button' ? rankings : buttons[selector.match(/"(.*?)"/)[1]],
     };
     const press = (key, extra = {}) => {
         const event = { key, target: document.activeElement, preventDefault: vi.fn(), ...extra };
         handleForSaleKeyDown(event, { root, phase: game.phase, locked, clearSelection: () => { selected = null; } });
         return event;
     };
-    return { game, player, actions, buttons, cards, document, press,
+    return { game, player, actions, buttons, cards, document, rankings, press,
         get amount() { return amount; }, get selected() { return selected; },
         select: value => { selected = value; }, lock: () => { locked = true; },
     };
 }
 
 describe('For Sale keyboard actions', () => {
+    it.each([false, true])('Enter from terminal game content opens rankings with spectator lock=%s', spectator => {
+        const ui = setup(PHASES.GAME_OVER);
+        if (spectator) ui.lock();
+        const event = ui.press('Enter');
+        expect(ui.rankings.click).toHaveBeenCalledOnce();
+        expect(event.preventDefault).toHaveBeenCalledOnce();
+        expect(ui.actions).toEqual([]);
+    });
+
+    it.each(['Enter', ' '])('spectator rankings retain native focused %j activation', key => {
+        const ui = setup(PHASES.GAME_OVER);
+        ui.lock();
+        ui.document.activeElement = ui.rankings;
+        expect(ui.press(key).preventDefault).not.toHaveBeenCalled();
+        expect(ui.actions).toEqual([]);
+    });
+
+    it.each(['overlay', 'input', 'navigation', 'repeat', 'ime', 'ctrl', 'shift', 'outside'])('terminal Enter respects %s', guard => {
+        const ui = setup(PHASES.GAME_OVER);
+        const extra = {};
+        if (guard === 'overlay') ui.document.querySelectorAll = () => [{ getClientRects: () => [1] }];
+        if (guard === 'input') extra.target = { closest: selector => selector.startsWith('input') ? {} : null };
+        if (guard === 'navigation') extra.target = { closest: selector => selector.startsWith('button') ? {} : null };
+        if (guard === 'repeat') extra.repeat = true;
+        if (guard === 'ime') extra.isComposing = true;
+        if (guard === 'ctrl') extra.ctrlKey = true;
+        if (guard === 'shift') extra.shiftKey = true;
+        if (guard === 'outside') extra.target = { outside: true };
+        ui.press('Enter', extra);
+        expect(ui.rankings.click).not.toHaveBeenCalled();
+        expect(ui.actions).toEqual([]);
+    });
+
     it('changes the bid in whole Bills within the same limits as the buttons', () => {
         const ui = setup();
         ui.press('-'); expect(ui.amount).toBe(1);
@@ -136,12 +179,75 @@ describe('For Sale keyboard actions', () => {
         expect(ui.player.playedProperty).toBe(27);
     });
 
-    it('keeps focused Enter native instead of submitting the game action', () => {
+    it('keeps navigation Enter native instead of submitting the game action', () => {
         const ui = setup(PHASES.SELLING);
         ui.select(18);
-        const event = ui.press('Enter', { target: { closest: () => ({}) } });
+        const event = ui.press('Enter', { target: { closest: selector => selector.startsWith('button') ? {} : null } });
         expect(ui.actions).toEqual([]);
         expect(event.preventDefault).not.toHaveBeenCalled();
+    });
+
+    it.each(['increase', 'decrease', 'pass', 'bid'])('Enter on %s confirms Bid without activating the focused control', control => {
+        const ui = setup();
+        ui.press('+');
+        ui.document.activeElement = ui.buttons[control];
+        const event = ui.press('Enter');
+        expect(ui.actions).toEqual([{ type: ACTIONS.BID, payload: { amount: 2 } }]);
+        expect(ui.amount).toBe(2);
+        expect(event.preventDefault).toHaveBeenCalledOnce();
+    });
+
+    it('Enter on a different property submits the selection and never selects the focused property', () => {
+        const ui = setup(PHASES.SELLING);
+        ui.select(18);
+        ui.document.activeElement = ui.cards[2];
+        const event = ui.press('Enter');
+        expect(ui.actions).toEqual([{ type: ACTIONS.PLAY_PROPERTY, payload: { property: 18 } }]);
+        expect(ui.selected).toBe(18);
+        expect(event.preventDefault).toHaveBeenCalledOnce();
+    });
+
+    it('Enter without a selection prevents native property selection', () => {
+        const ui = setup(PHASES.SELLING);
+        ui.document.activeElement = ui.cards[1];
+        const event = ui.press('Enter');
+        expect(ui.selected).toBeNull();
+        expect(ui.actions).toEqual([]);
+        expect(event.preventDefault).toHaveBeenCalledOnce();
+    });
+
+    it('Enter on Pass cannot fall back to Pass when Bid is unaffordable', () => {
+        const ui = setup();
+        ui.player.bills = 0;
+        ui.document.activeElement = ui.buttons.pass;
+        const event = ui.press('Enter');
+        expect(ui.actions).toEqual([]);
+        expect(event.preventDefault).toHaveBeenCalledOnce();
+    });
+
+    it.each(['locked', 'submitted', 'overlay', 'repeat', 'ime', 'ctrl', 'shift'])('Enter cannot activate a property while %s', guard => {
+        const ui = setup(PHASES.SELLING);
+        ui.select(18);
+        ui.document.activeElement = ui.cards[2];
+        const extra = {};
+        if (guard === 'locked') ui.lock();
+        if (guard === 'submitted') ui.player.playedProperty = 18;
+        if (guard === 'overlay') ui.document.querySelectorAll = () => [{ getClientRects: () => [1] }];
+        if (guard === 'repeat') extra.repeat = true;
+        if (guard === 'ime') extra.isComposing = true;
+        if (guard === 'ctrl') extra.ctrlKey = true;
+        if (guard === 'shift') extra.shiftKey = true;
+        const event = ui.press('Enter', extra);
+        expect(ui.actions).toEqual([]);
+        expect(ui.selected).toBe(18);
+        expect(event.preventDefault).toHaveBeenCalledOnce();
+    });
+
+    it('Space on a game control retains native activation', () => {
+        const ui = setup(PHASES.SELLING);
+        ui.document.activeElement = ui.cards[1];
+        expect(ui.press(' ').preventDefault).not.toHaveBeenCalled();
+        expect(ui.actions).toEqual([]);
     });
 
     it('leaves arrow navigation on other focused controls alone', () => {

@@ -47,17 +47,19 @@ choices. The For Sale paper palette is retained. See the [shared UI standard](..
 | Ordinary game content | `O` | Open the shared RoomPanel on Members; typing, modifiers and visible overlays block it |
 | Buying, your turn | `=` / `+` | Increase the bid by $1,000 within the button limits; on US keyboards, `=` and Shift + `=` both work |
 | Buying, your turn | `-` / `_` | Decrease the bid by $1,000 within the button limits; on US keyboards, `-` and Shift + `-` (underscore) both work |
-| Buying, ordinary game content | `Enter` | Submit the current enabled Bid; never substitute Pass when Bid is disabled |
+| Buying, game content or action controls | `Enter` | Submit the current enabled Bid, including with focus on +/- or Pass; never substitute Pass when Bid is disabled |
 | Buying, your turn | `P` | Explicitly Pass using the existing action |
 | Selling, hand or ordinary game content | `←` / `→` | Move focus along the hand, revealing the target card without selecting it |
-| Focused property button | `Space` / `Enter` | Select the property using native button activation |
-| Selling, ordinary game content | `Enter` | Submit the selected property when Play Card is enabled |
+| Focused property button | `Space` | Select the property without submitting it |
+| Selling, game content or action controls | `Enter` | Submit the selected property when Play Card is enabled, even with focus on a different property |
 | Selling, before submission | `Esc` | Clear the local property selection |
-| Controls | `Tab` / `Shift+Tab` | Move focus; focused buttons retain native Enter/Space behavior |
+| Game over, ordinary game content | `Enter` | Open rankings directly for players and spectators; focusing View Rankings first is unnecessary |
+| Controls | `Tab` / `Shift+Tab` | Move focus; Space activates gameplay controls, while navigation and dialogs retain native Enter/Space |
 | Rankings / shortcut guide | `Esc` | Close the current dialog and restore focus; Tab stays inside the dialog |
 
 For example, focus Property 18 with the arrow keys, press Space to select it,
-then Tab to Play Card and press Enter to submit. Arrow navigation follows hand
+then press Enter to submit directly. Moving focus to Property 20 before Enter
+still submits Property 18. Arrow navigation follows hand
 order even when cards wrap into several visual rows. Game shortcuts pause while
 typing, composing with an IME, opening a menu/dialog, holding Ctrl/Alt/Meta,
 waiting for the server, or presenting resolution animations. Modified Shift
@@ -68,8 +70,13 @@ keyboards still needs device testing.
 Implementation: `frontend/keyboard-controls.js` activates the enabled DOM
 buttons instead of duplicating bid or phase rules. `Board.jsx` registers and
 removes one named keydown listener, reads busy refs before acting, and retains
-the existing action payloads (`amount: 3`, `property: 18`). Native property
-buttons own selection; focused interactive controls own Enter. `ForSaleDialog`
+the existing action payloads (`amount: 3`, `property: 18`). Native Space
+activation owns selection; Enter prevents native gameplay-button activation
+even when the main action is disabled, so it cannot accidentally select a card
+or Pass. At game over, Enter from ordinary game content opens rankings before
+the spectator gameplay lock is checked. View Rankings is a navigation control,
+so its focused Enter/Space remains native. Inputs, other navigation controls
+and visible dialogs still block the background shortcut. `ForSaleDialog`
 continues to own rankings. The More shortcut guide now supplies `KeyBindingsContent`
 to the shared `RoomPanel` alongside Members and the shared player-count Settings.
 The common “快捷键何时暂停” section comes from `KeyBindingsNotes`, followed by
@@ -80,6 +87,9 @@ and hidden-state projection remain authoritative. Regression tests check
 legal engine actions, budget/turn limits, input and overlay guards, selection
 versus submission, and busy/submitted states. Browser checks use `opening-bid`,
 `manual-pass`, `full-hand` and `game-over`; see [verification](RESPONSIVE_UI.md).
+Run `node games/for-sale/frontend/keyboard.browser-check.mjs` against the dev
+server (optionally set `FOR_SALE_DEV_URL`). It checks real socket actions,
+selection versus focus, disabled Bid, native navigation, dialogs and inputs.
 
 ## Property artwork (implemented)
 

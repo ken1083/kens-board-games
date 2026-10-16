@@ -90,9 +90,14 @@ preview states do not trigger game shortcuts. The guide uses shared RoomPanel;
 the shared O remains available. See [No Thanks keyboard controls](../games/no-thanks/README.md#快捷键)
 for files, examples and browser checks; no shared gameplay framework was added.
 
-For Sale (2026-10-05) implements `+`/`-` bid changes, Enter submission, explicit
-`P` passing, arrow-key hand focus and Esc cancellation before submission.
-Focused property buttons retain native selection. Rankings and the More-menu
+For Sale (updated 2026-10-17) implements `+`/`-` bid changes, Enter submission,
+explicit `P` passing, arrow-key hand focus and Esc cancellation before submission.
+Space selects a focused property. Enter confirms Bid or Play Card throughout
+the game area, including focused property, +/- and Pass controls; a disabled
+main action never falls back to native selection or Pass. Navigation controls
+retain native Enter/Space. At game over, Enter from ordinary game content
+opens rankings directly for players and spectators; focused View Rankings
+also retains native Enter/Space. Rankings and the More-menu
 shortcut guide use native modal dialogs with contained focus. The complete
 player guide, developer ownership and limits are in
 [For Sale keyboard controls](../games/for-sale/README.md#keyboard-controls-implemented).
