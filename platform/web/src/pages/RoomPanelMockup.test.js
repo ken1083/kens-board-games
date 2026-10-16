@@ -12,7 +12,7 @@ const render = query => renderToStaticMarkup(createElement(MemoryRouter, {
 test('all games have settings, actual capacity, Chinese titles and the long W fixture', () => {
     for (const game of getEnabledGames()) {
         const html = render(`game=${game.id}&density=full&observer=1`);
-        const count = 2 + Number(['catan', 'for-sale', 'battle-line'].includes(game.id));
+        const count = 2 + Number(['catan', 'for-sale', 'battle-line', 'no-thanks'].includes(game.id));
         expect(html.match(/role="tab"/g)).toHaveLength(count);
         expect(html.match(/class="game-member-row/g)).toHaveLength(20);
         expect(html).toContain(`玩家<span>${game.gamePlay.maxPlayers}</span>`);
@@ -50,7 +50,7 @@ test('inactive settings remain mounted but hidden so native disclosure state can
 });
 
 test('all shortcut guides share pause notes without Catan-only boxed sections', () => {
-    for (const game of ['battle-line', 'catan', 'for-sale']) {
+    for (const game of ['battle-line', 'catan', 'for-sale', 'no-thanks']) {
         const html = render(`game=${game}`);
         expect(html.match(/<h3>快捷键何时暂停<\/h3>/g)).toHaveLength(1);
         expect(html).toContain('面板内的导航与按钮按键仍按面板规则工作');

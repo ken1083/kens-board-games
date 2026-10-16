@@ -262,7 +262,7 @@ and Members identifies the real host. Run
 verify UI permissions; they do not simulate management actions on a live server.
 
 2026-10-10: the approved fixed-size design now ships in shared `RoomPanel`.
-All seven games have Members / Settings; Catan, For Sale and Battle Line also have Keyboard.
+All seven games have Members / Settings; Catan, For Sale, Battle Line and No Thanks also have Keyboard.
 More entries select the matching tab. Settings show actual participant count,
 including offline players and excluding spectators, and the current mode for
 multi-mode games. Catan / No Thanks supply projected variants via `roomSettings`;
@@ -890,6 +890,19 @@ spacing; seven at 1920×1080 use stack. At 1280×1600 with expanded
 Hub, game width is 940px and player/action width is 852px. The dated records
 below describe superseded iterations. Latest verification is in the game
 README; hardware/Safari/safe-area/soft-keyboard/actual zoom remain unchecked.
+
+2026-10-15 keyboard follow-up: No Thanks adds N (refuse/pay one chip) and T
+(take the card/pot), with native focused Enter/Space and a shared-panel guide.
+Run `node games/no-thanks/frontend/keyboard.browser-check.mjs` with optional
+`NO_THANKS_DEV_URL`. The full flow runs at 390×844: Live tests pending/animation
+locks, held T/Enter across unlock, native Enter/Space on Refuse, zero chips,
+waiting after refusing, modifiers/IME, O/dialog/nav guards; View checks seat 1,
+spectators and `tied-game-over`. Live always controls seat 0. Live N/T and guide
+smoke checks also run at 844×390 and 1440×900, with real desktop-chat typing;
+the guide is checked at 300×650. The runner limits repeated Live creation to
+respect existing join rate limits. All 2,224 tests / 138 files, zero-warning
+lint and build passed; screenshots were inspected at 300px. Hardware/Safari
+and the full unrelated viewport matrix were not repeated.
 
 2026-10-14 main-sync verification: 1,878 tests / 124 files, zero-warning
 lint, build and a zero-vulnerability production dependency audit passed.

@@ -64,15 +64,14 @@ function Flyer({ f, onDone }) {
         let anims = [];
         try { anims = runFly(el, innerRef.current, f); } catch { finish(); return undefined; }
         if (!anims.length) { finish(); return undefined; }
-        // Only the genuine finish removes the flyer. A rejected `finished` means the
-        // animation was cancelled — by our own cleanup on unmount or by React
-        // StrictMode's mount→cleanup→mount double-invoke — and must NOT remove it,
-        // or the flyer would vanish a frame after appearing in dev.
+        // StrictMode cancellation must not remove a restarted flight; the timeout
+        // releases controls if an animation is cancelled without unmounting.
         let cancelled = false;
+        const fallback = setTimeout(() => { if (!cancelled) finish(); }, 1300);
         Promise.all(anims.map(a => a.finished))
-            .then(() => { if (!cancelled) finish(); })
-            .catch(() => { /* cancelled — re-run (StrictMode) or unmount will handle it */ });
-        return () => { cancelled = true; anims.forEach(a => { try { a.cancel(); } catch { /* already gone */ } }); };
+            .then(() => { clearTimeout(fallback); if (!cancelled) finish(); })
+            .catch(() => { /* StrictMode cleanup or the timeout handles cancellation. */ });
+        return () => { cancelled = true; clearTimeout(fallback); anims.forEach(a => { try { a.cancel(); } catch { /* already gone */ } }); };
     }, [f, onDone]);
 
     const w = f.kind === 'chip' ? f.size : f.width;

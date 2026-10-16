@@ -37,7 +37,7 @@ try {
                 const nav = button.closest('.gl-bar');
                 return !nav.textContent.includes('// Room') && !nav.textContent.includes('TACTICS');
             }), 'room and mode are absent from nav identity');
-            const labels = ['成员', '房间设置', ...(['catan', 'for-sale', 'battle-line', 'treasure-hunt', 'marrakech'].includes(game) ? ['快捷键'] : [])];
+            const labels = ['成员', '房间设置', ...(['catan', 'for-sale', 'battle-line', 'treasure-hunt', 'marrakech', 'no-thanks'].includes(game) ? ['快捷键'] : [])];
             const tabLabels = labels.map(label => label === '房间设置' ? '设置' : label);
             let playerCount;
             for (const label of labels) {

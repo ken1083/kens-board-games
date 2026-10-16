@@ -166,7 +166,7 @@ try {
     assert.equal(await page.locator('.nt-room-settings input, .nt-room-settings select').count(), 0, 'in-game settings are read-only');
     await page.getByRole('tab', { name: '成员', exact: true }).click();
     assert.ok(await page.locator('.game-member-row').count() >= 3, 'members and settings share one panel');
-    assert.equal(await page.getByRole('tab', { name: '快捷键', exact: true }).count(), 0, 'no empty keyboard tab');
+    assert.equal(await page.getByRole('tab', { name: '快捷键', exact: true }).count(), 1, 'keyboard guide shares the room panel');
     await page.keyboard.press('Escape');
     await checkThemeCenter();
     await checkPhoneLayout(390, 844);

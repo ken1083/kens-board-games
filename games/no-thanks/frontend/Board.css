@@ -563,6 +563,12 @@
   outline-offset: 3px
 }
 
+.nt-shell .nt-btn:focus-visible,
+.nt-shell .nt-results-trigger:focus-visible {
+  outline-color: currentColor;
+  outline-offset: -3px
+}
+
 @media(min-width:1280px) {
   .nt-layout {
     min-height: calc(100dvh - 80px)

@@ -55,7 +55,7 @@
 - 保留图标、中英文游戏名；拥挤时允许合理截断，但不要直接删除英文名称。
 - 所有游戏在桌面与手机均使用共享 More；房间号在 More 和房间面板内显示与复制，导航身份区域只保留图标与中英文游戏名。该行为由平台控制，不由游戏或 `boardFirst` 决定。
 - More 集中低频操作，桌面与触屏复用同一套权限、确认和反馈逻辑，避免按设备复制菜单。More 保留可复制房间号，不显示模式行；当前模式集中在 RoomPanel 的设置页，只有注册元数据声明多个 `gameModes` 的游戏显示。例如 Battle Line 在设置页显示 CLASSIC／TACTICS，For Sale 不显示唯一的 CLASSIC。平台 `GameMount` 从初始游戏状态、房间设置、注册默认值依次读取模式，共享导航据此提供设置，游戏不传模式文案。房主操作与回大厅统一在 More，游戏专属帮助按需接入。菜单随实际触发按钮定位，Hub 展开后仍不能漂移、裁切或被游戏内容遮挡。
-  - More 的「成员／房间设置／快捷键」打开同一个共享 `RoomPanel`，直接选中对应 tab。成员来自平台会话；七款游戏均有成员／设置，Catan、For Sale、Battle Line、Treasure Hunt 和 Marrakech 另有快捷键。共享设置显示真实参赛人数（包含离线参赛者，排除观众）与多模式游戏的当前模式；`gamePlay.modeDescriptions` 提供详细模式说明，有此内容时可展开。游戏变体和帮助通过 `GameTopNav.roomSettings`／`keyBindings` 插槽提供，`GameLayout` 同样转发；省略没有内容的插槽。设置沿用 Catan 双滑杆图标，游戏中只读；列表复用 `RoomSettingsList`。
+  - More 的「成员／房间设置／快捷键」打开同一个共享 `RoomPanel`，直接选中对应 tab。成员来自平台会话；七款游戏均有成员／设置，Catan、For Sale、Battle Line、Treasure Hunt、Marrakech 和 No Thanks 另有快捷键。共享设置显示真实参赛人数（包含离线参赛者，排除观众）与多模式游戏的当前模式；`gamePlay.modeDescriptions` 提供详细模式说明，有此内容时可展开。游戏变体和帮助通过 `GameTopNav.roomSettings`／`keyBindings` 插槽提供，`GameLayout` 同样转发；省略没有内容的插槽。设置沿用 Catan 双滑杆图标，游戏中只读；列表复用 `RoomSettingsList`。
 - More 始终提供「成员 · N」，位于快捷键说明上方；没有快捷键时仍保留。N 是房间成员总数，包含玩家、观众与保留的离线成员，不计空座位。共享名单按引擎参赛身份分组，标记本人、当前房主与离线状态，标题显示在线／总人数，离线成员逐项标记；头像使用公开玩家颜色的边框及浅色填充。例：4 位玩家、Ken 与 Amy 两位观众时为「成员 · 6」，Amy 断线后仍为 6，名单标记 Amy 离线。短屏只滚动名单，标题和关闭按钮保持可见；关闭恢复 More 焦点。房间状态缺失时显示获取提示，不伪造人数。
 - 房间面板复用共享 `useDraggable`，通过标题文字区域拖动；复制、关闭按钮和名单不作为拖拽手柄，名单保留触屏滚动。移动范围限制在遮罩内并留 8px 边距，屏幕尺寸变化时重新居中；切换 tab 保持拖动位置。标题、tab 与关闭按钮保持可见，仅正文滚动。tab 支持左右方向键循环、Home／End 首尾切换；Tab／Shift+Tab 仅停留在当前 tab 与面板控件中，Escape、背景或关闭按钮关闭，焦点回到 More。离线玩家保留其颜色，头像透明度为 55%，配合文字「离线」提示，不替换成灰色身份。
 - 复制沿用共享能力，保留成功/失败反馈；检查 Safari、LAN HTTP 和弹出菜单内的复制行为。
@@ -159,8 +159,8 @@ No Thanks 已随 redesign 实施玩家／观众共用的固定座位布局；操
 - 自定义快捷键按游戏阶段设计，并与点击操作、权限及禁用状态一致。
 - 保护文本输入、IME、修饰键、按键重复、聊天和弹层，避免一次按键触发两个动作。
 - **快捷键说明统一为动作在左、键帽在右。** 使用共享 `KeyBindingsList`／`KeyCaps`（`platform/web/src/components/game/`）；每个键使用独立 `<kbd>`，组合键以 `+` 连接、备选键以 `/` 连接，连接符在键帽外。数据显式区分组合与备选，不按动作名称推断。例如 `Shift` + `Tab` 表示同时按键，`Space` / `Enter` 表示二选一。
-- 动作名称突出，条件使用较小字号；标题和条件始终在左栏，右侧按键栏使用 `clamp(112px, 40%, 192px)`。备选键组可换行，同一组合保持在一起。各游戏通过 `--keybindings-*` 配色变量保留主题，外壳统一由 `RoomPanel` 管理，帮助分区和具体绑定仍归游戏所有。当前 For Sale、Catan、Battle Line、Treasure Hunt 与 Marrakech 已采用，未来新增说明页复用此规范。
-- 共用导航的 `O` 已实现：打开 RoomPanel，默认成员页，适用于玩家和观众。输入控件／contenteditable、输入法组字或 keyCode 229、修饰键、重复或已处理事件、已打开面板及其他可见弹窗／popover 内均不触发；关闭恢复原可聚焦控件，页面 body 不作为恢复目标。成员入口提供 `aria-keyshortcuts="O"` 与提示；五个游戏说明页列出 O。For Sale 的 `P = Pass` 保留。
+- 动作名称突出，条件使用较小字号；标题和条件始终在左栏，右侧按键栏使用 `clamp(112px, 40%, 192px)`。备选键组可换行，同一组合保持在一起。各游戏通过 `--keybindings-*` 配色变量保留主题，外壳统一由 `RoomPanel` 管理，帮助分区和具体绑定仍归游戏所有。当前 For Sale、Catan、Battle Line、Treasure Hunt、Marrakech 与 No Thanks 已采用，未来新增说明页复用此规范。
+- 共用导航的 `O` 已实现：打开 RoomPanel，默认成员页，适用于玩家和观众。输入控件／contenteditable、输入法组字或 keyCode 229、修饰键、重复或已处理事件、已打开面板及其他可见弹窗／popover 内均不触发；关闭恢复原可聚焦控件，页面 body 不作为恢复目标。成员入口提供 `aria-keyshortcuts="O"` 与提示；六个游戏说明页列出 O。For Sale 的 `P = Pass` 保留。
 - 跨游戏玩法快捷键体系与完整手册仍是待设计工程，见[键盘路线图](keyboard-controls-roadmap.md)。已实现的共用导航 O 不代表各游戏已支持完整键盘操作。
 
 ## 8. 设计与验收流程

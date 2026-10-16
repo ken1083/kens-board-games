@@ -7,6 +7,7 @@ import { RoomSettingsList } from '../components/game/RoomSettingsList.jsx';
 import CatanKeys from '@games/catan/frontend/components/hud/KeyBindingsContent.jsx';
 import { KeyBindingsContent as ForSaleKeys } from '@games/for-sale/frontend/KeyBindingsContent.jsx';
 import { KeyBindingsContent as BattleLineKeys } from '@games/battle-line/frontend/KeyBindingsContent.jsx';
+import { KeyBindingsContent as NoThanksKeys } from '@games/no-thanks/frontend/KeyBindingsContent.jsx';
 import { describeVariants } from '@games/catan/shared/variants.js';
 import './RoomPanelMockup.css';
 
@@ -70,7 +71,7 @@ function Canvas({ game, palette, density, observer }) {
         <footer>设计预览 · 虚构房间 K7M4 · 不连接游戏会话</footer>
         {open && <div className="rpm-theme" style={panelStyle}><RoomPanel gameDef={game} roomId="K7M4" members={members}
             viewerId={`member-${observer ? game.gamePlay.maxPlayers : 0}`} roomSettings={<Settings game={game} />}
-            keyBindings={game.id === 'catan' ? <CatanKeys /> : game.id === 'for-sale' ? <ForSaleKeys /> : game.id === 'battle-line' ? <BattleLineKeys /> : null}
+            keyBindings={game.id === 'catan' ? <CatanKeys /> : game.id === 'for-sale' ? <ForSaleKeys /> : game.id === 'battle-line' ? <BattleLineKeys /> : game.id === 'no-thanks' ? <NoThanksKeys /> : null}
             onClose={() => setOpen(false)} /></div>}
     </main>;
 }

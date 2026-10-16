@@ -17,11 +17,11 @@ repeat/handled events, an open room panel and other visible dialogs/popovers
 block the shortcut. Escape closes through the existing dialog behavior and
 restores a usable trigger; body/documentElement fall back to the visible More
 button. The Members entry exposes `aria-keyshortcuts="O"` and a tooltip;
-Battle Line, Catan, For Sale, Treasure Hunt and Marrakech include O in their guides.
+Battle Line, Catan, For Sale, Treasure Hunt, Marrakech and No Thanks include O in their guides.
 
 `P` was not available: For Sale already maps it to Pass in Buying. That binding
 and handler are preserved. The shared navigation listener does not reserve P.
-All five guides reuse `KeyBindingsNotes` for a “快捷键何时暂停” section: shared
+All six guides reuse `KeyBindingsNotes` for a “快捷键何时暂停” section: shared
 input/IME/overlay/modifier/repeat explanations followed by game-specific limits.
 Native panel controls retain their own behavior. Bullet lists use justify and
 a left-aligned last line, with one separator above the section. Catan keeps its
@@ -76,13 +76,19 @@ Catan's current bindings and modal behavior live in
 [Catan responsive UI](../games/catan/RESPONSIVE_UI.md); its More menu includes
 the in-game shortcut guide. Since 2026-10-09, Members, Settings and the guide
 share `RoomPanel` tabs; only supplied content appears. For Sale supplies Members,
-Settings and its guide; No Thanks supplies Members and Settings. Arrow keys / Home / End
+Settings and its guide; No Thanks now also supplies its own guide. Arrow keys / Home / End
 switch tabs; native Tab navigation, Escape and focus restoration stay contained.
 This shared help shell does not introduce common gameplay bindings.
 
-No Thanks gameplay shortcuts were discussed on 2026-10-14 and deferred by
-the maintainer. T/P and Enter/P are proposals, not shipped bindings. Native
-button navigation/activation and the shared room-panel O remain available.
+No Thanks now implements N (No Thanks: refuse/pay one chip) and T (Take it: take
+the card/pot), approved on 2026-10-15. The earlier T/P and Enter/P proposals were
+not adopted. Enter/Space retain native focused-button activation, with repeated
+keydown blocked on action buttons; Enter on the page background does nothing.
+N/T reuse existing controls and their turn/chip/busy limits. Editing, navigation,
+visible overlays, IME, modifiers, repeats, waiting, spectator, terminal and
+preview states do not trigger game shortcuts. The guide uses shared RoomPanel;
+the shared O remains available. See [No Thanks keyboard controls](../games/no-thanks/README.md#快捷键)
+for files, examples and browser checks; no shared gameplay framework was added.
 
 For Sale (2026-10-05) implements `+`/`-` bid changes, Enter submission, explicit
 `P` passing, arrow-key hand focus and Esc cancellation before submission.

@@ -17,6 +17,8 @@ import { ACTIONS, DISPLAY, GAME_PHASES } from '../shared/constants.js';
 import { NO_THANKS_VARIANTS } from '../shared/variants.js';
 import { rules } from '../shared/rules.js';
 import { getResponsiveLayout } from './responsiveLayout.js';
+import { handleNoThanksKeyDown } from './keyboard-controls.js';
+import { KeyBindingsContent } from './KeyBindingsContent.jsx';
 import rulebookUrl from '../02455-GB-AmigoRule.pdf?url';
 
 import './Board.css';
@@ -353,6 +355,16 @@ export default function NoThanksBoard({ gameDef, initialRoomData, initialGameSta
         }
     }, [gameState]);
 
+    const actionsBusy = actionPending || centerHidden || flyers.length > 0;
+    useEffect(() => {
+        const handleKeyDown = event => handleNoThanksKeyDown(event, {
+            root: mainRef.current,
+            locked: !hasGameState || spectatorView || isGameOver || actionsBusy || isPreviewMode(),
+        });
+        document.addEventListener('keydown', handleKeyDown);
+        return () => document.removeEventListener('keydown', handleKeyDown);
+    }, [hasGameState, spectatorView, isGameOver, actionsBusy]);
+
     if (!gameState) return null;
 
     const players = gameState.players ?? [];
@@ -405,6 +417,7 @@ export default function NoThanksBoard({ gameDef, initialRoomData, initialGameSta
                         onRestartGame={restart} onBackToLobby={onBackToLobby}
                         onOpenHub={() => setHubOpen(true)}
                         roomSettings={gameState.settings ? <RoomSettings settings={gameState.settings} /> : null}
+                        keyBindings={<KeyBindingsContent />}
                     />
                     <main className="nt-layout">
                         <section className="nt-rail" aria-label="玩家情报">
@@ -427,10 +440,10 @@ export default function NoThanksBoard({ gameDef, initialRoomData, initialGameSta
                             </section>}
                             {!isGameOver && <section className="nt-controls" aria-label={selfPlayer ? '本回合操作' : '观战状态'}>
                                 {selfPlayer ? <>
-                                <button className="nt-btn" onClick={() => sendAction(ACTIONS.PASS_CARD)} disabled={!canPass || actionPending || centerHidden}>
+                                <button data-nt-action="pass" aria-keyshortcuts="N" className="nt-btn" onClick={() => sendAction(ACTIONS.PASS_CARD)} disabled={!canPass || actionsBusy}>
                                     <span>不了谢谢 · 付 1</span><ChipIcon size={18} />
                                 </button>
-                                <button className="nt-btn primary" aria-label={`拿走 ${gameState.currentCard ?? ''} 和 ${gameState.currentCardChips} 枚筹码`} onClick={() => sendAction(ACTIONS.TAKE_CARD)} disabled={!isMyTurn || actionPending || centerHidden}>
+                                <button data-nt-action="take" aria-keyshortcuts="T" className="nt-btn primary" aria-label={`拿走 ${gameState.currentCard ?? ''} 和 ${gameState.currentCardChips} 枚筹码`} onClick={() => sendAction(ACTIONS.TAKE_CARD)} disabled={!isMyTurn || actionsBusy}>
                                     <span>拿走 {gameState.currentCard}</span>
                                     {gameState.currentCardChips > 0 && <span className="nt-btn-chips">+ {gameState.currentCardChips}<ChipIcon size={18} /></span>}
                                 </button>
