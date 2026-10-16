@@ -50,6 +50,21 @@ try {
         assert.deepEqual(await page.evaluate(() => window.ntCheck.updates[1].players[0].cards), [13, 14]);
         await page.waitForFunction(() => !document.querySelector('.nt-btn.primary').disabled);
 
+        if (width === 390) {
+            const showError = text => page.evaluate(message => {
+                window.ntCheck.socket.emitEvent([window.ntCheck.SERVER_EVENTS.GAME_ERROR, message]);
+            }, text);
+            await showError('计时错误 A');
+            await page.waitForFunction(() => document.querySelector('.nt-error')?.textContent === '计时错误 A');
+            await page.waitForTimeout(3000);
+            await showError('计时错误 B');
+            await page.waitForFunction(() => document.querySelector('.nt-error')?.textContent === '计时错误 B');
+            await page.waitForTimeout(1200);
+            assert.equal(await page.locator('.nt-error').innerText(), '计时错误 B', 'the old timer must not dismiss the newer error');
+            await page.waitForFunction(() => !document.querySelector('.nt-error'), null, { timeout: 3500 });
+            console.log('new server errors restart the four-second dismissal window');
+        }
+
         // An error and a lost response must each release the controls for a new decision.
         await page.evaluate(() => { window.ntCheck.socket.emit = () => window.ntCheck.socket; });
         await takeButton().click();

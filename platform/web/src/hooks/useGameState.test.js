@@ -106,6 +106,56 @@ test('receiving chat leaves scroll position to the visible chat panel', () => {
     } finally { vi.useRealTimers(); }
 });
 
+test.each([
+    ['different errors', '牌桌已更新', '不是你的回合'],
+    ['the same error twice', '牌桌已更新', '牌桌已更新'],
+])('%s restarts the four-second error window', (_name, first, second) => {
+    vi.useFakeTimers();
+    try {
+        useGameState({ roomId: 'ABCD', gameId: 'no-thanks', initialGameState: {} });
+        const error = harness.listeners.get(SERVER_EVENTS.GAME_ERROR);
+        error(first);
+        vi.advanceTimersByTime(3000);
+        error(second);
+        harness.setErrorMsg.mockClear();
+        vi.advanceTimersByTime(3999);
+        expect(harness.setErrorMsg).not.toHaveBeenCalled();
+        vi.advanceTimersByTime(1);
+        expect(harness.setErrorMsg).toHaveBeenCalledExactlyOnceWith('');
+    } finally { harness.cleanup?.(); vi.useRealTimers(); }
+});
+
+test('leaving a game cancels its error dismissal', () => {
+    vi.useFakeTimers();
+    try {
+        useGameState({ roomId: 'ABCD', gameId: 'no-thanks', initialGameState: {} });
+        harness.listeners.get(SERVER_EVENTS.GAME_ERROR)('牌桌已更新');
+        harness.cleanup();
+        harness.setErrorMsg.mockClear();
+        vi.advanceTimersByTime(4000);
+        expect(harness.setErrorMsg).not.toHaveBeenCalled();
+    } finally { vi.useRealTimers(); }
+});
+
+test.each([SERVER_EVENTS.GAME_STATE_UPDATED, SERVER_EVENTS.GAME_STARTED])(
+    '%s clears the toast and cancels its old dismissal', event => {
+        vi.useFakeTimers();
+        try {
+            const { setErrorMsg } = useGameState({ roomId: 'ABCD', gameId: 'no-thanks', initialGameState: {} });
+            harness.listeners.get(SERVER_EVENTS.GAME_ERROR)('牌桌已更新');
+            vi.advanceTimersByTime(1000);
+            harness.setErrorMsg.mockClear();
+            harness.listeners.get(event)(event === SERVER_EVENTS.GAME_STARTED
+                ? { roomId: 'ABCD', gameState: {} } : { roomId: 'ABCD' });
+            expect(harness.setErrorMsg).toHaveBeenCalledExactlyOnceWith('');
+            setErrorMsg('新的连接提示');
+            harness.setErrorMsg.mockClear();
+            vi.advanceTimersByTime(4000);
+            expect(harness.setErrorMsg).not.toHaveBeenCalled();
+        } finally { harness.cleanup?.(); vi.useRealTimers(); }
+    },
+);
+
 test('initial history is quiet, reconnect recovery adds unseen chat once and state replay adds no duplicate', () => {
     useGameState({ roomId: 'ABCD', gameId: 'for-sale', initialGameState: { message: 'start' } });
     const entry = seq => ({ id: `epoch:${seq}`, seq, text: 'same', roomId: 'ABCD', gameId: 'for-sale' });

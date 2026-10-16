@@ -40,6 +40,7 @@ export function useGameState({
 
     useEffect(() => {
         let active = true;
+        let errorTimer;
         const roomKey = `${gameId}:${normalizedRoomId}`;
         if (historyLoaded.current.roomKey !== roomKey) {
             if (historyLoaded.current.roomKey !== null) setChatLog([]);
@@ -60,13 +61,15 @@ export function useGameState({
             if (state.roomId && state.roomId !== normalizedRoomId) return;
             setGameState(state);
             appendStateMessage(state?.message);
+            clearTimeout(errorTimer);
             setErrorMsg('');
         };
 
         const handleError = (msg) => {
             notifyGameError(msg);
+            clearTimeout(errorTimer);
             setErrorMsg(msg);
-            setTimeout(() => setErrorMsg(''), 4000);
+            errorTimer = setTimeout(() => setErrorMsg(''), 4000);
         };
 
         const handleChat = (msgObj) => {
@@ -86,6 +89,7 @@ export function useGameState({
             if (incomingRoomId && incomingRoomId !== normalizedRoomId) return;
             setGameState(newState);
             appendStateMessage(newState?.message);
+            clearTimeout(errorTimer);
             setErrorMsg('');
         };
 
@@ -121,6 +125,7 @@ export function useGameState({
 
         return () => {
             active = false;
+            clearTimeout(errorTimer);
             socket.off(SERVER_EVENTS.GAME_STATE_UPDATED, handleUpdate);
             socket.off(SERVER_EVENTS.GAME_STARTED, handleGameRestart);
             socket.off(SERVER_EVENTS.GAME_ERROR, handleError);
