@@ -35,6 +35,12 @@ const NoThanksLayoutMockup = import.meta.env.DEV
 const RoomPanelMockup = import.meta.env.DEV
   ? lazy(() => import('./pages/RoomPanelMockup.jsx'))
   : null;
+const HighSocietyPageMockup = import.meta.env.DEV
+  ? lazy(() => import('@games/high-society/frontend/PageMockup.jsx'))
+  : null;
+const HighSocietyAssetGallery = import.meta.env.DEV
+  ? lazy(() => import('@games/high-society/frontend/AssetGallery.jsx'))
+  : null;
 
 function App() {
   const isTabActive = useTabActive();
@@ -52,6 +58,16 @@ function App() {
         <RoomProvider>
           {!isTabActive && <InactiveTabOverlay />}
           <Routes>
+            {import.meta.env.DEV && HighSocietyAssetGallery && (
+              <Route path="/dev-ui/high-society/assets" element={(
+                <Suspense fallback={<div>加载牌面提案…</div>}><HighSocietyAssetGallery /></Suspense>
+              )} />
+            )}
+            {import.meta.env.DEV && HighSocietyPageMockup && (
+              <Route path="/dev-ui/high-society/page" element={(
+                <Suspense fallback={<div>加载游戏页预览…</div>}><HighSocietyPageMockup /></Suspense>
+              )} />
+            )}
             {import.meta.env.DEV && RoomPanelMockup && (
               <Route path="/dev-ui/shared/room-panel" element={(
                 <Suspense fallback={<div>Loading…</div>}><RoomPanelMockup /></Suspense>

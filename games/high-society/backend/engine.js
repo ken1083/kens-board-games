@@ -1,6 +1,6 @@
-import { PHASES, ACTIONS, ERRORS, PLAYER_LIMITS, FAUX_PAS_DISCARD } from '../shared/constants.js';
+import { PHASES, ACTIONS, ERRORS, PLAYER_LIMITS } from '../shared/constants.js';
 import { buildStatusDeck, shuffle, makePlayer } from './deck.js';
-import { revealNext, handleBid, handlePass, handleDiscardLuxury } from './auction.js';
+import { revealNext, handleBid, handlePass } from './auction.js';
 import { getPublicState } from './visibility.js';
 
 class HighSocietyEngine {
@@ -8,16 +8,9 @@ class HighSocietyEngine {
         if (!Array.isArray(players) || players.length < PLAYER_LIMITS.MIN || players.length > PLAYER_LIMITS.MAX) {
             throw new Error(ERRORS.INVALID_PLAYER_COUNT);
         }
-        const configured = roomData?.settings?.['high-society']?.fauxPasDiscard;
-        const fauxPasDiscard = configured === undefined ? FAUX_PAS_DISCARD.LOWEST : configured;
-        if (!Object.values(FAUX_PAS_DISCARD).includes(fauxPasDiscard)) {
-            throw new Error(ERRORS.INVALID_SETTINGS);
-        }
         const gameState = {
             phase: PHASES.AUCTION,
-            settings: { fauxPasDiscard },
             actionSeq: 0,
-            pendingDiscard: null,
             players: players.map((p, i) => makePlayer(p.playerId, p.name, i)),
             deck: shuffle(buildStatusDeck(), rng),
             discard: [],
@@ -40,7 +33,7 @@ class HighSocietyEngine {
     processAction(gameState, playerId, action) {
         if (gameState.phase === PHASES.ENDED) return { error: ERRORS.GAME_OVER };
         if (!action || typeof action.type !== 'string') return { error: ERRORS.INVALID_ACTION };
-        if (gameState.phase !== PHASES.AUCTION && gameState.phase !== PHASES.DISCARD_LUXURY) {
+        if (gameState.phase !== PHASES.AUCTION) {
             return { error: ERRORS.WRONG_PHASE };
         }
 
@@ -54,9 +47,7 @@ class HighSocietyEngine {
         if (!Number.isInteger(payload.actionSeq) || payload.actionSeq !== actionSeq) {
             return { error: ERRORS.STALE_ACTION };
         }
-        if ((gameState.phase === PHASES.DISCARD_LUXURY) !== (action.type === ACTIONS.DISCARD_LUXURY)) {
-            return { error: ERRORS.WRONG_PHASE };
-        }
+        const logStart = gameState.log.length;
         let result;
         switch (action.type) {
             case ACTIONS.BID:
@@ -65,13 +56,13 @@ class HighSocietyEngine {
             case ACTIONS.PASS:
                 result = handlePass(gameState, player);
                 break;
-            case ACTIONS.DISCARD_LUXURY:
-                result = handleDiscardLuxury(gameState, player, payload.cardId);
-                break;
             default:
                 return { error: ERRORS.INVALID_ACTION };
         }
-        if (result.success) gameState.actionSeq = actionSeq + 1;
+        if (result.success) {
+            gameState.actionSeq = actionSeq + 1;
+            return { ...result, chatMessages: gameState.log.slice(logStart) };
+        }
         return result;
     }
 

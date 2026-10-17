@@ -13,8 +13,8 @@ export function getPublicState(gameState, viewerPlayerId) {
         ...rest,
         actionSeq: gameState.actionSeq ?? 0,
         currentPlayerIndex: gameState.active,
-        // Spent money remains face-down. Never publish an owner/denomination
-        // ledger that reconstructs an opponent's hand for a new spectator.
+        // Spent card faces stay private. Public history records payment totals,
+        // but never publishes the raw owner/denomination discard ledger.
         discard: Array.isArray(discard)
             ? discard.filter(card => typeof card.status === 'string').map(card => ({ status: card.status }))
             : [],

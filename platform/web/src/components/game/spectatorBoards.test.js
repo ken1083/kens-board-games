@@ -12,6 +12,7 @@ vi.mock('../../hooks/useGameState', () => ({ useGameState: () => ({
 }) }));
 vi.mock('@services/socket', /** Provide the countdown's mode contract for static spectator frames. */ () => ({
     socket: { emit: vi.fn(), on: vi.fn(), off: vi.fn() },
+    SOCKET_ACK_TIMEOUT_MS: 8_000,
     isPreviewMode: /** Keep the fixture in the normal client mode. */ () => false,
 }));
 vi.mock('react-router', () => ({ useParams: () => ({ roomId: 'DEV' }), useNavigate: () => vi.fn() }));
@@ -21,7 +22,7 @@ vi.mock('./GameErrorBanner', () => ({ GameErrorBanner: () => null }));
 vi.mock('../../core/contexts/ThemeContext', () => ({ useTheme: () => ({ theme: 'light', setTheme: vi.fn() }) }));
 vi.mock('lucide-react', () => {
     const icon = () => createElement('svg');
-    return Object.fromEntries(['X', 'Eye', 'Users', 'ArrowLeftRight', 'Search', 'Swords', 'Trash', 'Layers', 'Trophy', 'MessageSquare', 'WifiOff'].map(name => [name, icon]));
+    return Object.fromEntries(['X', 'Eye', 'Users', 'ArrowLeftRight', 'Search', 'Swords', 'Trash', 'Layers', 'Trophy', 'MessageSquare', 'WifiOff', 'Diamond', 'Crown', 'Check', 'ArrowUpRight'].map(name => [name, icon]));
 });
 
 const render = (Board, def) => renderToStaticMarkup(createElement(Board, {
@@ -62,6 +63,11 @@ it.each(GAME_REGISTRY.filter(game => game.enabled))('$id renders real spectator 
                     const nameMarkup = renderToStaticMarkup(createElement('span', null, player.name)).slice(6, -7);
                     expect(markup, scenario.id).toContain(nameMarkup);
                 }
+            }
+            if (def.id === 'high-society') {
+                expect(markup, scenario.id).toContain('观战中');
+                expect(markup, scenario.id).not.toContain('aria-label="自己的筹码"');
+                expect(markup, scenario.id).not.toContain('hsm-button-pass');
             }
         }
     }

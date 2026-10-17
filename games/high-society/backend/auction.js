@@ -1,5 +1,6 @@
-import { PHASES, MODES, CARD_TYPES, DISGRACES, ERRORS, FAUX_PAS_DISCARD } from '../shared/constants.js';
+import { PHASES, MODES, CARD_TYPES, DISGRACES, ERRORS } from '../shared/constants.js';
 import { endGame } from './scoring.js';
+import { formatAmount } from '../shared/money.js';
 
 export function bidTotal(p) {
     return p.bid.reduce((a, b) => a + b, 0);
@@ -42,7 +43,6 @@ export function revealNext(s) {
         }
     }
     s.current = card;
-    s.pendingDiscard = null;
     s.mode = (card.type === CARD_TYPES.DISGRACE) ? MODES.REVERSE : MODES.NORMAL;
     s.highBid = 0; s.highBidder = null; s.passed = []; s.active = s.starter; s.phase = PHASES.AUCTION;
     s.players.forEach(p => { p.bid = []; });
@@ -54,12 +54,6 @@ export function awardCard(s, player, card) {
     if (card.type === CARD_TYPES.DISGRACE && card.disgrace === DISGRACES.FAUX_PAS) {
         const hasLux = player.tableau.some(c => c.type === CARD_TYPES.LUXURY);
         if (hasLux) {
-            if (s.settings?.fauxPasDiscard === FAUX_PAS_DISCARD.CHOOSE) {
-                s.phase = PHASES.DISCARD_LUXURY;
-                s.pendingDiscard = { playerId: player.id };
-                s.log.push(`${player.name} 拿到失礼，请选择弃掉一张奢侈品。`);
-                return;
-            }
             let lowIdx = -1, low = Infinity;
             player.tableau.forEach((c, i) => { if (c.type === CARD_TYPES.LUXURY && c.value < low) { low = c.value; lowIdx = i; } });
             const removed = player.tableau.splice(lowIdx, 1)[0];
@@ -85,6 +79,7 @@ export function awardCard(s, player, card) {
 
 function resolveNormalWin(s, winnerId) {
     const w = s.players[winnerId];
+    s.log.push(`${w.name} 支付 $${formatAmount(bidTotal(w))}。`);
     s.discard.push(...w.bid.map(v => ({ owner: winnerId, v })));
     w.bid = [];
     awardCard(s, w, s.current);
@@ -97,35 +92,14 @@ function resolveReverseTake(s, takerId) {
     t.money.push(...t.bid); t.bid = [];
     s.players.forEach(p => {
         if (p.seatIndex !== takerId && p.bid.length) {
+            s.log.push(`${p.name} 支付 $${formatAmount(bidTotal(p))}。`);
             s.discard.push(...p.bid.map(v => ({ owner: p.seatIndex, v })));
             p.bid = [];
         }
     });
     awardCard(s, t, s.current);
-    if (s.phase === PHASES.DISCARD_LUXURY) {
-        s.starter = takerId;
-        s.active = takerId;
-        s.highBid = 0;
-        s.highBidder = null;
-        return s;
-    }
     s.starter = takerId; s.current = null; s.mode = null;
     return revealNext(s);
-}
-
-export function handleDiscardLuxury(s, player, cardId) {
-    const index = player.tableau.findIndex(card => card.id === cardId && card.type === CARD_TYPES.LUXURY);
-    if (s.pendingDiscard?.playerId !== player.id || typeof cardId !== 'string' || index < 0) {
-        return { error: ERRORS.INVALID_LUXURY };
-    }
-    const [removed] = player.tableau.splice(index, 1);
-    s.discard.push({ status: removed.id }, { status: s.current.id });
-    s.log.push(`${player.name} 因失礼弃掉奢侈品 ${removed.value}。`);
-    s.pendingDiscard = null;
-    s.current = null;
-    s.mode = null;
-    revealNext(s);
-    return { success: true };
 }
 
 // 出价：把 cards 从手牌移到 bid，要求总额严格高于 highBid。
@@ -142,12 +116,14 @@ export function handleBid(s, player, cards) {
     player.money = hand;
     player.bid.push(...adding);
     s.highBid = newTotal; s.highBidder = player.seatIndex;
+    s.log.push(`${player.name} 出价至 $${formatAmount(newTotal)}。`);
     s.active = (s.mode === MODES.NORMAL) ? nextActiveIndex(s, s.active) : (s.active + 1) % s.players.length;
     return { success: true };
 }
 
 // 鞠躬退场 / 拿坏牌。
 export function handlePass(s, player) {
+    s.log.push(`${player.name} 退场，拿回 $${formatAmount(bidTotal(player))}。`);
     if (s.mode === MODES.NORMAL) {
         player.money.push(...player.bid); player.bid = [];
         s.passed.push(player.seatIndex);

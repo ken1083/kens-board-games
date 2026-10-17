@@ -57,12 +57,12 @@ describe('processAction BID/PASS flow with auto-reveal', () => {
         const a0 = s.players[s.active].id;
         expect(engine.processAction(s, a0, { type: 'BID', payload: {
             cards: [s.players[s.active].money[0]], actionSeq: s.actionSeq,
-        } })).toEqual({ success: true });
+        } })).toMatchObject({ success: true });
         let guard = 0;
         while (s.current && s.current.id === firstCardId && guard++ < 10) {
             const act = s.players[s.active].id;
             expect(engine.processAction(s, act, { type: 'PASS', payload: { actionSeq: s.actionSeq } }))
-                .toEqual({ success: true });
+                .toMatchObject({ success: true });
         }
         expect(s.current === null || s.current.id !== firstCardId || s.phase === 'ENDED').toBe(true);
     });

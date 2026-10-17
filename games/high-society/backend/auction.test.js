@@ -84,6 +84,39 @@ describe('handlePass (NORMAL)', () => {
     });
 });
 
+describe('public auction history', () => {
+    it('records total bids, refunds and the actual normal payment across rounds', () => {
+        const s = baseState([lux(5), lux(9)]); revealNext(s);
+        handleBid(s, s.players[0], [2, 8]);
+        handleBid(s, s.players[1], [12]);
+        handlePass(s, s.players[2]);
+        handleBid(s, s.players[0], [4]);
+        const beforeRejectedBid = s.log.slice();
+        expect(handleBid(s, s.players[1], [1])).toHaveProperty('error');
+        expect(s.log).toEqual(beforeRejectedBid);
+        handlePass(s, s.players[1]);
+        expect(s.log).toEqual([
+            'A 出价至 $10,000。', 'B 出价至 $12,000。', 'C 退场，拿回 $0。',
+            'A 出价至 $14,000。', 'B 退场，拿回 $12,000。', 'A 支付 $14,000。', 'A 获得奢侈品 5。',
+        ]);
+        expect(s.current.id).toBe('lux9');
+    });
+
+    it('records a reverse refund and each other bidder payment without denominations', () => {
+        const s = baseState([{ id: 'passe', type: 'DISGRACE', disgrace: 'PASSE', green: false }, lux(9)]);
+        revealNext(s);
+        handleBid(s, s.players[0], [2, 8]);
+        handleBid(s, s.players[1], [12]);
+        handleBid(s, s.players[2], [15]);
+        handlePass(s, s.players[0]);
+        expect(s.log).toEqual([
+            'A 出价至 $10,000。', 'B 出价至 $12,000。', 'C 出价至 $15,000。',
+            'A 退场，拿回 $10,000。', 'B 支付 $12,000。', 'C 支付 $15,000。', 'A 获得过气。',
+        ]);
+        expect(s.players[0].money.reduce((a, b) => a + b, 0)).toBe(106);
+    });
+});
+
 describe('REVERSE mode (disgrace cards)', () => {
     const passe = () => ({ id: 'passe', type: 'DISGRACE', disgrace: 'PASSE', green: false });
     const lux = (v) => ({ id: `lux${v}`, type: 'LUXURY', value: v, green: false });

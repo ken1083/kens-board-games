@@ -3,24 +3,23 @@ import rm from './RoomManager.js';
 import engine from '../../../../games/high-society/backend/engine.js';
 import { GAME_REGISTRY } from '../../../../shared/game-registry.js';
 
-describe('High Society room variants reach the engine', () => {
+describe('High Society has no configurable discard variant', () => {
     beforeEach(() => {
         rm.rooms.clear();
         rm.createRoom('host', 'socket', 'Host', 'high-society', 'ROOM');
     });
 
-    it('registers LOWEST as the default and accepts both choices', () => {
-        const variant = GAME_REGISTRY.find(game => game.id === 'high-society').variants[0];
-        expect(variant.default).toBe('LOWEST');
+    it('does not register or accept the removed discard setting', () => {
+        expect(GAME_REGISTRY.find(game => game.id === 'high-society').variants).toBeUndefined();
         const room = rm.getRoom('high-society', 'ROOM');
         const players = ['host', 'B', 'C'].map(playerId => ({ playerId, name: playerId }));
-        expect(engine.initializeGame(players, room).settings.fauxPasDiscard).toBe('LOWEST');
+        expect(engine.initializeGame(players, room)).not.toHaveProperty('settings');
         for (const fauxPasDiscard of ['CHOOSE', 'LOWEST']) {
             expect(rm.updateSettings('high-society', 'ROOM', 'host', {
                 'high-society': { fauxPasDiscard },
-            })).toBe(true);
-            expect(engine.initializeGame(players, room).settings.fauxPasDiscard).toBe(fauxPasDiscard);
+            })).toBe(false);
         }
+        expect(room.settings['high-society']).toBeUndefined();
     });
 
     it('rejects invalid options, non-host changes and changes during play atomically', () => {
@@ -28,7 +27,7 @@ describe('High Society room variants reach the engine', () => {
         for (const fauxPasDiscard of ['UNKNOWN', null, false, 1]) {
             const before = structuredClone(room.settings);
             expect(rm.updateSettings('high-society', 'ROOM', 'host', {
-                maxPlayers: 3, 'high-society': { fauxPasDiscard },
+                'high-society': { fauxPasDiscard },
             })).toBe(false);
             expect(room.settings).toEqual(before);
         }

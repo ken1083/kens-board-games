@@ -1,0 +1,56 @@
+/* Approved layout; the dev mockup can still display the legacy reference. */
+.hsm-current-layout .hsm-stage { padding: 6px clamp(8px, 2vw, 28px); }
+.hsm-current-layout .hsm-table-layout { grid-template-rows: auto auto; align-content: start; gap: 12px; }
+.hsm-current-layout .hsm-public { grid-template-rows: auto auto; align-content: start; gap: 12px; }
+.hsm-current-layout .hsm-auction { border: none; border-radius: 0; background: transparent; padding: 0; }
+.hsm-current-layout .hsm-lot { --hsm-lot-card-height: clamp(112px, min(18dvh, calc(100px + 8vw)), 180px); flex: none; width: max-content; max-width: 100%; padding: 6px 0 0; gap: clamp(10px, 2vw, 18px); grid-template-columns: auto minmax(0, 1fr); }
+.hsm-current-layout .hsm-lot > .hsm-status { height: var(--hsm-lot-card-height); justify-self: start; }
+.hsm-current-layout .hsm-lot-info { width: max-content; max-width: clamp(168px, 35vw, 340px); overflow-wrap: anywhere; }
+.hsm-current-layout .hsm-lot-info h3 { font-size: clamp(15px, calc(1dvh + 8px), 18px); }
+.hsm-current-layout .hsm-leading { display: block; margin-top: 8px; }
+.hsm-current-layout .hsm-price-line { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 6px; }
+.hsm-current-layout .hsm-price-line > :is(span, strong) { white-space: nowrap; }
+.hsm-current-layout .hsm-price-line > strong { font-size: clamp(22px, 3vw, 30px); }
+.hsm-current-layout .hsm-leading > span:last-child { display: block; max-width: 100%; margin-top: 4px; }
+.hsm-current-layout .hsm-table-turn { margin-top: 8px; font-size: clamp(12px, calc(.33dvh + 9.7px), 13px); }
+.hsm-current-layout .hsm-roster { display: grid; }
+.hsm-current-layout .hsm-player { grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); grid-template-rows: auto auto; gap: clamp(2px, min(.625vw, .6dvh), 4px) 12px; min-height: 0; padding: clamp(3px, min(.9375vw, 1dvh), 8px) clamp(8px, 2vw, 16px); border: none; border-bottom: 1px solid var(--hsm-line); border-left: 3px solid transparent; }
+.hsm-current-layout .hsm-player.is-active { border-left-color: var(--hsm-gold); background: transparent; }
+.hsm-current-layout .hsm-player-head { grid-column: 1 / -1; display: flex; align-items: center; justify-content: space-between; gap: 12px; min-width: 0; }
+.hsm-current-layout .hsm-player-identity { min-width: 0; grid-template-columns: 28px minmax(0, 1fr); }
+.hsm-current-layout .hsm-avatar { width: 28px; height: 28px; border: 2px solid var(--seat-color); background: color-mix(in srgb, var(--seat-color) 16%, var(--hsm-bg)); color: var(--hsm-ink); font-size: 12px; font-weight: 600; }
+.hsm-current-layout .hsm-player.is-active .hsm-avatar { box-shadow: 0 0 0 3px color-mix(in srgb, var(--seat-color) 16%, transparent); }
+.hsm-current-layout .hsm-player-identity > div { flex-flow: row wrap; align-items: baseline; gap: 0 clamp(4px, 1.5vw, 8px); min-width: 0; }
+.hsm-current-layout .hsm-player-identity > div > span { flex-shrink: 0; font-size: 11px; line-height: clamp(12px, 3.75vw, 16px); }
+.hsm-current-layout .hsm-player-identity strong { display: block; min-width: 0; max-width: clamp(88px, 28vw, 160px); line-height: clamp(16px, 5vw, 20px); }
+.hsm-current-layout :is(.hsm-player-identity strong, .hsm-ranking-name) { overflow-x: auto; overflow-y: hidden; text-overflow: clip; scrollbar-width: thin; scrollbar-color: color-mix(in srgb, var(--hsm-muted) 65%, transparent) transparent; }
+.hsm-current-layout :is(.hsm-player-identity strong, .hsm-ranking-name)::-webkit-scrollbar { height: 3px; }
+.hsm-current-layout :is(.hsm-player-identity strong, .hsm-ranking-name)::-webkit-scrollbar-track { background: transparent; }
+.hsm-current-layout :is(.hsm-player-identity strong, .hsm-ranking-name)::-webkit-scrollbar-thumb { background: var(--hsm-muted); border-radius: 3px; }
+.hsm-current-layout :is(.hsm-player-identity strong, .hsm-ranking-name)::-webkit-scrollbar-button { display: none; width: 0; height: 0; }
+@supports selector(::-webkit-scrollbar) {
+    .hsm-current-layout :is(.hsm-player-identity strong, .hsm-ranking-name) { scrollbar-width: auto; scrollbar-color: auto; }
+}
+.hsm-current-layout .hsm-player-bid { flex-shrink: 0; flex-direction: row; align-items: baseline; gap: clamp(4px, 1.25vw, 6px); }
+.hsm-current-layout .hsm-player-bid strong { font-size: clamp(15px, 1.40625vw, 18px); }
+.hsm-current-layout .hsm-collection { grid-column: 1; grid-row: 2; min-height: 34px; align-content: center; }
+.hsm-current-layout .hsm-bid-cards { grid-column: 2; grid-row: 2; justify-content: end; align-content: center; }
+.hsm-current-layout .hsm-empty { font-size: 11px; }
+.hsm-current-layout .hsm-money { min-height: 44px; grid-template-columns: repeat(auto-fit, 44px); justify-content: center; gap: 4px; }
+.hsm-current-layout .hsm-money-empty { grid-column: 1 / -1; align-self: center; text-align: center; font-size: 12px; color: var(--hsm-muted); }
+.hsm-current-layout .hsm-money .hsa-chip { width: 35px; height: 35px; }
+.hsm-current-layout .hsm-money .hsa-chip-core > strong { font-size: 19px; }
+.hsm-current-layout .hsm-private { container: hsm-dock / inline-size; display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 6px clamp(8px, 1.25vw, 16px); padding: clamp(8px, 2vw, 14px); }
+.hsm-current-layout .hsm-wallet { flex: 1 1 524px; }
+.hsm-current-layout .hsm-play { flex: 1 1 320px; max-width: 520px; border: none; padding: 0; }
+.hsm-current-layout .hsm-wallet-help-space { display: none; }
+/* Match the 524px wallet, 320px actions and their gap. */
+@container hsm-dock (width >= calc(844px + clamp(8px, 1.25vw, 16px))) {
+    .hsm-current-layout .hsm-play { border-left: 1px solid var(--hsm-line); padding-left: clamp(8px, 1vw, 12px); }
+    .hsm-current-layout .hsm-wallet-help-space { display: block; height: 1.5em; }
+}
+.hsm-current-layout :is(.hsm-results, .hsm-error, .hsm-spectating) { flex-basis: 100%; }
+.hsm-current-layout :is(.hsm-wallet-head, .hsm-bid-summary) { margin-bottom: 6px; }
+.hsm-current-layout .hsm-table-layout { width: min(100%, 1120px); margin-inline: auto; }
+.hsm-current-layout .hsm-status-small.hsa-compact { --hsm-small-card-width: clamp(24px, 2.7vw, 38px); flex-basis: var(--hsm-small-card-width); min-width: var(--hsm-small-card-width); width: var(--hsm-small-card-width); padding: clamp(1px, .14vw, 2px); }
+.hsm-current-layout .hsm-status-small .hsa-compact-value { font-size: clamp(13px, 1.28vw, 18px); }

@@ -3,14 +3,12 @@ export const MONEY_DECK = [1, 2, 3, 4, 6, 8, 10, 12, 15, 20, 25];
 
 export const PLAYER_LIMITS = { MIN: 3, MAX: 5 };
 
-export const PHASES = { AUCTION: 'AUCTION', DISCARD_LUXURY: 'DISCARD_LUXURY', ENDED: 'ENDED' };
+export const PHASES = { AUCTION: 'AUCTION', ENDED: 'ENDED' };
 
 // 拍卖模式：奢侈/声望是 NORMAL（出价赢牌），耻辱牌是 REVERSE（出价避牌）。
 export const MODES = { NORMAL: 'NORMAL', REVERSE: 'REVERSE' };
 
-export const ACTIONS = { BID: 'BID', PASS: 'PASS', DISCARD_LUXURY: 'DISCARD_LUXURY' };
-
-export const FAUX_PAS_DISCARD = { LOWEST: 'LOWEST', CHOOSE: 'CHOOSE' };
+export const ACTIONS = { BID: 'BID', PASS: 'PASS' };
 
 export const CARD_TYPES = { LUXURY: 'LUXURY', PRESTIGE: 'PRESTIGE', DISGRACE: 'DISGRACE' };
 
@@ -25,6 +23,4 @@ export const ERRORS = {
     CARD_NOT_IN_HAND: '你手中没有这张钱牌',
     BID_NOT_HIGHER: '新出价必须高于当前最高出价',
     STALE_ACTION: '局面已更新，请根据当前局面重新操作',
-    INVALID_LUXURY: '请选择自己拥有的奢侈品',
-    INVALID_SETTINGS: '无效的失礼弃牌方式',
 };

@@ -17,7 +17,6 @@ import { NO_THANKS_VARIANTS } from '../games/no-thanks/shared/variants.js';
 
 import highSocietySpec from '../games/high-society/gameSpec.json' with { type: 'json' };
 import { rules as highSocietyRules } from '../games/high-society/shared/rules.js';
-import { HIGH_SOCIETY_VARIANTS } from '../games/high-society/shared/variants.js';
 
 import forSaleSpec from '../games/for-sale/gameSpec.json' with { type: 'json' };
 import { rules as forSaleRules } from '../games/for-sale/shared/rules.js';
@@ -110,7 +109,6 @@ export const GAME_REGISTRY = [
             componentPath: () => import('../games/high-society/frontend/index.js')
         },
         rules: highSocietyRules,
-        variants: HIGH_SOCIETY_VARIANTS,
     },
     {
         ...forSaleSpec,
