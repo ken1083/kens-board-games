@@ -10,12 +10,12 @@
 // New blocks (income/expense/trade/robber/dev) default to {} so older
 // snapshots without them still render the 总览 tab cleanly.
 
-import React, { useLayoutEffect, useRef, useState } from 'react';
+import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { HUD_PALETTE, PLAYER_COLORS } from '../theme.js';
 import { RES_LIST, RES_COLORS, ResGlyph, RES_LABEL_CH } from '../resources.jsx';
 import { PHASES, DEV_CARDS } from '../../../shared/constants.js';
-import { modalBox } from './modalStyles.js';
-import CatanModal from './CatanModal.jsx';
+import { modalBox, overlay } from './modalStyles.js';
+import { RankingDialog } from '@/components/game/RankingDialog.jsx';
 import { useDraggable } from './useDraggable.js';
 import { InlineGlyph } from '@/components/game/InlineGlyph.jsx';
 import { DevCardFace, DevCardBack, KnightGlyph } from '../DevCard.jsx';
@@ -28,6 +28,26 @@ const TABS = [
 const PLAYER_COLUMN_WIDTH = 120;
 const PLAYER_NAME_WIDTH = 84;
 const MAX_CONTENT_WIDTH = PLAYER_COLUMN_WIDTH + 8 * 48;
+
+export function EndGamePlayerName({ name, label, style }) {
+    const timer = useRef(null);
+    useEffect(() => () => clearTimeout(timer.current), []);
+
+    const handleScroll = (event) => {
+        const node = event.currentTarget;
+        node.dataset.scrolling = 'true';
+        clearTimeout(timer.current);
+        timer.current = setTimeout(() => delete node.dataset.scrolling, 800);
+    };
+
+    return (
+        <span className="catan-endgame-player-name" title={name} aria-label={label} tabIndex={0}
+            onScroll={handleScroll}
+            style={{ minWidth: 0, overflowX: 'auto', overflowY: 'hidden', whiteSpace: 'nowrap', ...style }}>
+            {name}
+        </span>
+    );
+}
 
 function TableScroller({ title, children }) {
     const frameRef = useRef(null);
@@ -78,12 +98,15 @@ export default function EndGameStats({ gameState, onClose }) {
     const wColor = winner ? PLAYER_COLORS[winner.color] : PLAYER_COLORS.red;
 
     return (
-        <CatanModal title="游戏结束 · 战绩" onClose={onClose} returnFocusSelector=".catan-end-turn">
+        <RankingDialog titleId="catan-endgame-title" onClose={onClose} returnFocusSelector=".catan-end-turn"
+            className="catan-modal-overlay"
+            style={{ ...overlay, margin: 0, border: 0, width: '100%', height: '100%', maxWidth: 'none', maxHeight: 'none' }}>
             <div ref={boxRef} className="catan-endgame-modal" style={{
                 ...modalBox(winner?.color),
                 '--endgame-padding': 'clamp(12px, calc(8px + 1vw), 20px)',
                 width: 'calc(100vw - 16px)', minWidth: 0,
                 maxWidth: `calc(${MAX_CONTENT_WIDTH}px + 2 * var(--endgame-padding) + 4px)`,
+                height: 'min(800px, calc(100dvh - 16px))',
                 maxHeight: 'calc(100dvh - 16px)',
                 display: 'flex', flexDirection: 'column',
                 padding: 'var(--endgame-padding)',
@@ -112,7 +135,7 @@ export default function EndGameStats({ gameState, onClose }) {
                     {tab === 'conflict' && <ConflictTab gameState={gameState} stats={stats} />}
                 </div>
             </div>
-        </CatanModal>
+        </RankingDialog>
     );
 }
 
@@ -134,16 +157,14 @@ function WinnerHeader({ winner, wColor, onClose, handleProps, handleStyle }) {
                 ...handleStyle,
             }}>{[...(winner?.name || '?')][0]}</div>
             <div style={{ minWidth: 0, flex: 1 }}>
-                <div {...handleProps} data-dialog-title tabIndex={-1} title="拖拽移动" style={{
+                <div {...handleProps} id="catan-endgame-title" data-dialog-title tabIndex={-1} title="拖拽移动" style={{
                     fontSize: 11, letterSpacing: 0.8, textTransform: 'uppercase',
                     color: HUD_PALETTE.inkSoft, fontWeight: 700,
                     ...handleStyle,
                 }}>游戏结束</div>
                 <div style={{ display: 'flex', alignItems: 'baseline', gap: 6, minWidth: 0, fontSize: 20, fontWeight: 800, color: wColor.fill }}>
-                    <span className="catan-endgame-player-name" title={winner?.name} aria-label={`获胜者：${winner?.name}`} tabIndex={0}
-                        style={{ minWidth: 0, maxWidth: 'min(180px, 40vw)', flex: '0 1 auto', overflowX: 'auto', overflowY: 'hidden', whiteSpace: 'nowrap' }}>
-                        {winner?.name}
-                    </span>
+                    <EndGamePlayerName name={winner?.name} label={`获胜者：${winner?.name}`}
+                        style={{ maxWidth: 'min(180px, 40vw)', flex: '0 1 auto' }} />
                     <span {...handleProps} title="拖拽移动" style={{ flexShrink: 0, ...handleStyle }}>获胜</span>
                 </div>
             </div>
@@ -440,10 +461,8 @@ function PlayerPill({ player }) {
                 width: 14, height: 14, flexShrink: 0, boxSizing: 'border-box', borderRadius: '50%',
                 background: p.fill, border: `1.5px solid ${p.ink}`,
             }} />
-            <span className="catan-endgame-player-name" title={player.name} aria-label={`玩家名称：${player.name}，可横向滚动`} tabIndex={0}
-                style={{ minWidth: 0, maxWidth: PLAYER_NAME_WIDTH, flex: '1 1 auto', overflowX: 'auto', overflowY: 'hidden', whiteSpace: 'nowrap', fontWeight: 700, color: HUD_PALETTE.ink }}>
-                {player.name}
-            </span>
+            <EndGamePlayerName name={player.name} label={`玩家名称：${player.name}，可横向滚动`}
+                style={{ maxWidth: PLAYER_NAME_WIDTH, flex: '1 1 auto', fontWeight: 700, color: HUD_PALETTE.ink }} />
         </div>
     );
 }
@@ -612,8 +631,3 @@ const tdStyle = { padding: '6px 8px', borderBottom: `1px solid ${HUD_PALETTE.pap
 const numTd = { ...tdStyle, textAlign: 'center', fontVariantNumeric: 'tabular-nums' };
 const blockedCountStyle = { display: 'inline-block', width: 'calc(var(--data-column-width) - 16px)', textAlign: 'center' };
 const winnerRowStyle = { background: '#f8edcf', '--endgame-cell-background': '#f8edcf' };
-const chipStyle = {
-    display: 'inline-block', marginLeft: 6, padding: '1px 6px', borderRadius: 5,
-    background: HUD_PALETTE.cream, border: `1px solid ${HUD_PALETTE.rule}`,
-    fontSize: 10, fontWeight: 700,
-};

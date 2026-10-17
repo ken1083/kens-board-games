@@ -20,7 +20,7 @@ import {
     shouldPresentResolution,
 } from './resolution-motion.js';
 import { ResolutionFlyLayer } from './ResolutionFlyLayer.jsx';
-import { ForSaleDialog } from './ForSaleDialog.jsx';
+import { RankingDialog } from '../../../platform/web/src/components/game/RankingDialog.jsx';
 import { KeyBindingsContent } from './KeyBindingsContent.jsx';
 import { handleForSaleKeyDown } from './keyboard-controls.js';
 import lowPropertyArt from './assets/property-low-512.webp';
@@ -336,7 +336,7 @@ function SellingControls({ selectedProperty, disabled, pending, submitted, onPla
 function RankingModal({ finalScores, winnerIds, onClose }) {
     const winners = new Set(winnerIds ?? []);
     return (
-        <ForSaleDialog titleId="fs-ranking-title" onClose={onClose} returnFocusSelector=".fs-rankings-button">
+        <RankingDialog className="fs-modal-backdrop" titleId="fs-ranking-title" onClose={onClose} returnFocusSelector=".fs-rankings-button">
             <section className="fs-ranking">
                 <header>
                     <div>
@@ -375,7 +375,7 @@ function RankingModal({ finalScores, winnerIds, onClose }) {
                     </table>
                 </div>
             </section>
-        </ForSaleDialog>
+        </RankingDialog>
     );
 }
 

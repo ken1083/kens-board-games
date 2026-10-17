@@ -665,8 +665,23 @@ html:has(.gamehub-modal), body:has(.gamehub-modal) { overflow: hidden; }
 }
 
 .catan-endgame-player-name {
+    --name-scroll-thumb: transparent;
+    --name-scroll-track: transparent;
     scrollbar-width: thin;
-    scrollbar-color: #8b7658 #eee2ce;
+    scrollbar-color: var(--name-scroll-thumb) var(--name-scroll-track);
+}
+
+.catan-endgame-player-name:focus-visible,
+.catan-endgame-player-name[data-scrolling="true"] {
+    --name-scroll-thumb: #8b7658;
+    --name-scroll-track: #eee2ce;
+}
+
+@media (hover: hover) and (pointer: fine) {
+    .catan-endgame-player-name:hover {
+        --name-scroll-thumb: #8b7658;
+        --name-scroll-track: #eee2ce;
+    }
 }
 
 .catan-endgame-content::-webkit-scrollbar,
@@ -698,11 +713,11 @@ html:has(.gamehub-modal), body:has(.gamehub-modal) { overflow: hidden; }
 }
 
 .catan-endgame-player-name::-webkit-scrollbar-track {
-    background: #eee2ce;
+    background: var(--name-scroll-track);
 }
 
 .catan-endgame-player-name::-webkit-scrollbar-thumb {
-    background: #8b7658;
+    background: var(--name-scroll-thumb);
     border-radius: 4px;
 }
 

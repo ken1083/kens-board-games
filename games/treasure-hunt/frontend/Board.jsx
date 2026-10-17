@@ -8,6 +8,7 @@ import { rules } from '../shared/rules';
 import { THEME } from './theme';
 import { handleTreasureHuntKeyDown } from './keyboard-controls';
 import { KeyBindingsContent } from './KeyBindingsContent';
+import { useRankingShortcut } from '../../../platform/web/src/hooks/useRankingShortcut.js';
 
 import { useGameState } from '../../../platform/web/src/hooks/useGameState';
 import { GameLayout } from '../../../platform/web/src/components/game/GameLayout';
@@ -38,6 +39,7 @@ export default function TreasureHuntBoard({ gameDef, initialRoomData, initialGam
 
     const [inGameSelection, setInGameSelection] = useState(null);
     const [winnerLeaderboardOpen, setWinnerLeaderboardOpen] = useState(false);
+    useRankingShortcut(Boolean(gameState?.winner), '[data-treasure-rankings]');
 
     useEffect(() => {
         setInGameSelection(null);

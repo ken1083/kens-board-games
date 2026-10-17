@@ -127,14 +127,14 @@ test.each([
     { phase: 'PLACE_X', turnIndex: 1 },
     { phase: 'MOVE', players: [{ id: 'B' }, { id: 'C' }] },
     { phase: 'MOVE', winner: 'Atlas' },
-])('does not register game shortcuts while waiting, spectating or finished: %j', state => {
+])('keeps gameplay keys off, with only ranking navigation after a winner: %j', state => {
     const document = { addEventListener: vi.fn(), removeEventListener: vi.fn() };
     vi.stubGlobal('document', document);
     try {
         harness.gameState = { ...harness.gameState, ...state };
         renderBoard();
         flushEffects();
-        expect(document.addEventListener).not.toHaveBeenCalled();
+        expect(document.addEventListener).toHaveBeenCalledTimes(state.winner ? 1 : 0);
     } finally {
         vi.unstubAllGlobals();
     }

@@ -23,6 +23,7 @@ import { useGameState } from '@hooks/useGameState';
 import { GameTopNav } from '../../../platform/web/src/components/game/GameTopNav';
 import { GameHub } from '../../../platform/web/src/components/game/GameHub';
 import { GameErrorBanner } from '../../../platform/web/src/components/game/GameErrorBanner';
+import { useRankingShortcut } from '../../../platform/web/src/hooks/useRankingShortcut.js';
 
 import InteractiveBoard from './components/InteractiveBoard.jsx';
 import IntelRail, { BankCard, computeBank, SettingsSummary, RoomSettingsContent } from './components/hud/IntelRail.jsx';
@@ -395,6 +396,7 @@ export default function Board({ gameDef, initialRoomData, initialGameState, onBa
     // End-game stats overlay — dismissible so players can inspect the final
     // board behind it; toggled back on via the turn button.
     const [endStatsDismissed, setEndStatsDismissed] = useState(false);
+    useRankingShortcut(gameState.phase === PHASES.END_GAME, '.catan-end-turn');
     // Re-arm the auto-popup for the NEXT game. On RESTART_GAME the Board stays
     // mounted, so a dismissal from the previous game would otherwise suppress
     // the overlay when the new game ends. Reset whenever we leave END_GAME.

@@ -19,6 +19,8 @@ import { rules } from '../shared/rules.js';
 import { getResponsiveLayout } from './responsiveLayout.js';
 import { handleNoThanksKeyDown } from './keyboard-controls.js';
 import { KeyBindingsContent } from './KeyBindingsContent.jsx';
+import { RankingDialog } from '../../../platform/web/src/components/game/RankingDialog.jsx';
+import { useRankingShortcut } from '../../../platform/web/src/hooks/useRankingShortcut.js';
 import rulebookUrl from '../02455-GB-AmigoRule.pdf?url';
 
 import './Board.css';
@@ -151,11 +153,11 @@ function FinalResults({ finalScores, winnerIds }) {
     return (
         <div className="nt-results">
             <div className="nt-gosub">最终排名 · 分数最低者胜</div>
-            {finalScores.map((row, i) => {
+            {finalScores.map(row => {
                 const win = winnerIds.includes(row.playerId);
                 return (
                     <div key={row.playerId} className={`nt-gorow${win ? ' win' : ''}`}>
-                        <span>{win ? '🏆' : `${i + 1}.`} {row.name}</span>
+                        <span>{win ? '🏆' : `${finalScores.findIndex(other => other.score === row.score) + 1}.`} {row.name}</span>
                         <span className="pts">{row.score} 分</span>
                     </div>
                 );
@@ -165,33 +167,15 @@ function FinalResults({ finalScores, winnerIds }) {
 }
 
 function RankingModal({ finalScores, winnerIds, onClose }) {
-    const dialogRef = useRef(null);
-    useEffect(() => {
-        const dialog = dialogRef.current;
-        const previousFocus = document.activeElement;
-        dialog.showModal();
-        return () => {
-            dialog.close();
-            const target = [previousFocus, document.querySelector('.nt-results-trigger')]
-                .find(element => element?.isConnected && element.getClientRects().length
-                    && !element.matches(':disabled') && !element.closest('[inert]'));
-            target?.focus({ preventScroll: true });
-        };
-    }, []);
     return (
-        <dialog ref={dialogRef} className="nt-ranking" aria-labelledby="nt-ranking-title"
-            onCancel={event => { event.preventDefault(); onClose(); }}
-            onKeyDown={event => {
-                if (event.key === 'Tab') {
-                    event.preventDefault();
-                    event.currentTarget.querySelector('button').focus();
-                }
-            }}
-            onClick={event => { if (event.target === event.currentTarget) onClose(); }}>
+        <RankingDialog className="nt-ranking-overlay" titleId="nt-ranking-title" returnFocusSelector=".nt-results-trigger"
+            onClose={onClose}>
+            <div className="nt-ranking">
             <header><h2 id="nt-ranking-title">本局排名</h2><button onClick={onClose} aria-label="关闭排名" autoFocus><X size={20} /></button></header>
             <p>牌分 − 筹码 = 最终得分。最低分相同的玩家并列获胜。</p>
             <FinalResults finalScores={finalScores} winnerIds={winnerIds} />
-        </dialog>
+            </div>
+        </RankingDialog>
     );
 }
 
@@ -243,6 +227,7 @@ export default function NoThanksBoard({ gameDef, initialRoomData, initialGameSta
     const layoutRoundId = gameState?.roundId;
     const spectatorView = hasGameState && !gameState.players.some(player => player.id === playerId);
     const isGameOver = gameState?.phase === GAME_PHASES.GAME_OVER;
+    useRankingShortcut(isGameOver, '.nt-results-trigger');
     const layoutStateRef = useRef(gameState);
     useEffect(() => { layoutStateRef.current = gameState; }, [gameState]);
     useEffect(() => {

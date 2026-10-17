@@ -49,6 +49,7 @@ vi.mock('./components/PlayerAction', () => ({ PlayerAction: 'player-action' }));
 
 import MarrakechBoard from './Board.jsx';
 import { RankingModal } from './components/RankingModal.jsx';
+import { RankingDialog } from '../../../platform/web/src/components/game/RankingDialog.jsx';
 
 const board = Array.from({ length: 7 }, () => Array(7).fill(null));
 const players = [{ id: 'A', name: 'Atlas' }, { id: 'B', name: 'Rook' }];
@@ -113,13 +114,13 @@ test.each([
     { turnIndex: 1 }, { players: [{ id: 'B' }, { id: 'C' }] },
     { winner: 'Atlas' }, { phase: 'GAME_OVER' },
     { players: [{ id: 'A', isBankrupt: true }, { id: 'B' }] },
-])('does not register gameplay keys for waiting, spectators, bankrupt or finished states: %j', state => {
+])('keeps gameplay keys off, with only ranking navigation at game over: %j', state => {
     const document = { addEventListener: vi.fn(), removeEventListener: vi.fn() };
     vi.stubGlobal('document', document);
     harness.gameState = { ...harness.gameState, ...state };
     renderBoard();
     flushEffects();
-    expect(document.addEventListener).not.toHaveBeenCalled();
+    expect(document.addEventListener).toHaveBeenCalledTimes(state.phase === 'GAME_OVER' ? 1 : 0);
 });
 
 test('cleans up the same gameplay callback and Escape clears only local previews', () => {
@@ -186,7 +187,7 @@ test('opens an authoritative Marrakech ranking dialog at game over', () => {
 
     const tree = renderBoard();
     const rankingModal = findAll(tree, node => node.type === RankingModal)[0];
-    const dialog = findAll(RankingModal(rankingModal.props), node => node.props?.role === 'dialog')[0];
+    const dialog = findAll(RankingModal(rankingModal.props), node => node.type === RankingDialog)[0];
     const closeButton = findAll(dialog, node => node.props?.['aria-label'] === '关闭排名')[0];
     const columnHeaders = findAll(dialog, node => node.type === 'th' && node.props?.scope === 'col');
     const playerName = findAll(dialog, node => node.props?.children === 'A very long Marrakech player name')[0];
@@ -197,7 +198,7 @@ test('opens an authoritative Marrakech ranking dialog at game over', () => {
     const bankruptBadge = findAll(bankruptRow, node => node.props?.children === '破产')[0];
     const bankruptCells = findAll(bankruptRow, node => node.type === 'td');
 
-    expect(dialog.props).toMatchObject({ 'aria-modal': 'true', 'aria-labelledby': 'marrakech-ranking-title' });
+    expect(dialog.props).toMatchObject({ titleId: 'marrakech-ranking-title', returnFocusSelector: '#marrakech-ranking-trigger' });
     expect(textContent(dialog)).toContain('终局排名');
     expect(textContent(dialog)).toContain('最终分数 = 迪拉姆 + 地毯格');
     expect(columnHeaders.map(textContent)).toEqual(['排名', '玩家', '总分', '迪拉姆', '地毯格']);
@@ -216,21 +217,11 @@ test('opens an authoritative Marrakech ranking dialog at game over', () => {
     expect(findAll(dialog, node => node.props?.['data-winner'] === 'true')).toHaveLength(1);
 });
 
-test('Escape closes the ranking dialog and returns focus to its trigger', () => {
-    let keydown;
-    const focus = vi.fn();
-    vi.stubGlobal('window', {
-        addEventListener: vi.fn((_event, handler) => { keydown = handler; }),
-        removeEventListener: vi.fn(),
-    });
-    vi.stubGlobal('document', { getElementById: () => ({ focus }) });
-    vi.stubGlobal('requestAnimationFrame', callback => callback());
+test('the native ranking dialog close callback updates the board state', () => {
     harness.gameState = { board, players, phase: 'GAME_OVER', turnIndex: 0, winner: 'Atlas', finalScores: [] };
-
-    renderBoard();
-    flushEffects();
-    keydown({ key: 'Escape' });
-
+    const tree = renderBoard();
+    const rankingModal = findAll(tree, node => node.type === RankingModal)[0];
+    const dialog = RankingModal(rankingModal.props);
+    dialog.props.onClose();
     expect(harness.stateUpdates).toContainEqual([2, false]);
-    expect(focus).toHaveBeenCalledOnce();
 });

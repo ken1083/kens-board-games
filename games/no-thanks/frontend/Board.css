@@ -485,6 +485,24 @@
   transition: width .3s
 }
 
+.nt-ranking-overlay {
+  position: fixed;
+  inset: 0;
+  margin: 0;
+  width: 100%;
+  height: 100dvh;
+  max-width: none;
+  max-height: none;
+  border: 0;
+  padding: 0;
+  background: transparent;
+}
+
+.nt-ranking-overlay[open] {
+  display: grid;
+  place-items: center;
+}
+
 .nt-ranking {
   color: var(--nt-ink);
   background: var(--nt-bar-bg);
@@ -497,7 +515,7 @@
   font-family: 'Archivo', sans-serif
 }
 
-.nt-ranking::backdrop {
+.nt-ranking-overlay::backdrop {
   background: #0008;
   backdrop-filter: blur(4px)
 }

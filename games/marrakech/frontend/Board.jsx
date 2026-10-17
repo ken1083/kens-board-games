@@ -10,6 +10,7 @@ import { GAME_PHASES } from '../shared/constants';
 import { THEME } from './theme';
 import { handleMarrakechKeyDown } from './keyboard-controls';
 import { KeyBindingsContent } from './KeyBindingsContent';
+import { useRankingShortcut } from '../../../platform/web/src/hooks/useRankingShortcut.js';
 
 import { useGameState } from '../../../platform/web/src/hooks/useGameState';
 import { GameLayout } from '../../../platform/web/src/components/game/GameLayout';
@@ -18,13 +19,6 @@ import { PlayerIntel } from './components/PlayerIntel';
 import { GridBoard } from './components/GridBoard';
 import { PlayerAction } from './components/PlayerAction';
 import { RankingModal } from './components/RankingModal';
-
-function focusRankingTrigger() {
-    if (typeof document === 'undefined') return;
-    const focus = () => document.getElementById('marrakech-ranking-trigger')?.focus();
-    if (typeof requestAnimationFrame === 'function') requestAnimationFrame(focus);
-    else focus();
-}
 
 export default function MarrakechBoard({ gameDef, initialRoomData, initialGameState, onBackToLobby, onBackToRoom }) {
     const { roomId } = useParams();
@@ -50,6 +44,7 @@ export default function MarrakechBoard({ gameDef, initialRoomData, initialGameSt
     const [tempAssamDir, setTempAssamDir] = useState(null);
     const isGameOver = gameState?.phase === GAME_PHASES.GAME_OVER;
     const [rankingsOpen, setRankingsOpen] = useState(isGameOver);
+    useRankingShortcut(isGameOver, '#marrakech-ranking-trigger');
 
     useEffect(() => {
         setInGameSelection(null);
@@ -73,17 +68,6 @@ export default function MarrakechBoard({ gameDef, initialRoomData, initialGameSt
         document.addEventListener('keydown', handleKeyDown);
         return () => document.removeEventListener('keydown', handleKeyDown);
     }, [gameState, isGameOver, playerId]);
-
-    useEffect(() => {
-        if (!rankingsOpen || typeof window === 'undefined') return undefined;
-        const closeOnEscape = event => {
-            if (event.key !== 'Escape') return;
-            setRankingsOpen(false);
-            focusRankingTrigger();
-        };
-        window.addEventListener('keydown', closeOnEscape);
-        return () => window.removeEventListener('keydown', closeOnEscape);
-    }, [rankingsOpen]);
 
     // 加载状态/错误状态
     if (!gameState) {
@@ -215,10 +199,7 @@ export default function MarrakechBoard({ gameDef, initialRoomData, initialGameSt
             {layout}
             <RankingModal
                 finalScores={gameState.finalScores ?? []}
-                onClose={() => {
-                    setRankingsOpen(false);
-                    focusRankingTrigger();
-                }}
+                onClose={() => setRankingsOpen(false)}
             />
         </>
     );

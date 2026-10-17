@@ -103,8 +103,12 @@ try {
             console.log(screenshot);
         }
 
+        const stablePanel = await modal.boundingBox();
         for (const [label, tableCount] of [['总览', 2], ['经济', 3], ['冲突', 2]]) {
             await modal.getByRole('button', { name: label, exact: true }).click();
+            const box = await modal.boundingBox();
+            assert.ok(Math.abs(box.width - stablePanel.width) < 1 && Math.abs(box.height - stablePanel.height) < 1
+                && Math.abs(box.y - stablePanel.y) < 1, `${label} keeps the same panel size and position at ${width}×${height}`);
             const content = modal.locator('.catan-endgame-content');
             const tables = content.locator('.catan-endgame-table-frame');
             if (width === 320 && label === '经济') {
@@ -240,6 +244,25 @@ try {
         });
         assert.ok(winnerName.canScroll && winnerName.width <= 180, `long winner name scrolls within its header at ${width}px`);
         assert.ok(winnerName.themed, 'winner name scrollbar uses the Catan theme');
+        if (width === 1280) {
+            const name = modal.locator('.catan-endgame-content .catan-endgame-player-name').filter({ hasText: /WWW/ }).first();
+            const handle = await name.elementHandle();
+            const visibleThumb = /139,\s*118,\s*88/;
+            await page.mouse.move(1, 1);
+            await name.evaluate(node => node.blur());
+            await page.waitForFunction(node => !/139,\s*118,\s*88/.test(getComputedStyle(node).scrollbarColor), handle, { timeout: 2000 });
+            const idleHeight = (await name.boundingBox()).height;
+            await name.hover();
+            assert.match(await name.evaluate(node => getComputedStyle(node).scrollbarColor), visibleThumb, 'hover reveals the themed scrollbar');
+            await page.screenshot({ path: join(tmpdir(), 'catan-endgame-name-hover-1280x720.png') });
+            await name.focus(); await page.keyboard.press('ArrowLeft'); await page.mouse.move(1, 1);
+            assert.match(await name.evaluate(node => getComputedStyle(node).scrollbarColor), visibleThumb, 'keyboard focus keeps the scrollbar visible');
+            await name.evaluate(node => { node.blur(); node.scrollLeft = 10; });
+            await page.waitForFunction(node => /139,\s*118,\s*88/.test(getComputedStyle(node).scrollbarColor), handle);
+            await page.waitForFunction(node => !/139,\s*118,\s*88/.test(getComputedStyle(node).scrollbarColor), handle, { timeout: 2000 });
+            assert.ok(Math.abs((await name.boundingBox()).height - idleHeight) < 1, 'scrollbar visibility cannot shift the name row');
+            console.log('PASS: themed name scrollbar is hidden idle, visible on hover/focus/scroll, then hides without reflow');
+        }
         if (width === 320) {
             const name = modal.locator('.catan-endgame-player-name').first();
             await name.evaluate(el => { el.textContent = 'W'.repeat(15); el.scrollLeft = 0; });

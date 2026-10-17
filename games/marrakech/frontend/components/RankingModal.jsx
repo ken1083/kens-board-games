@@ -1,14 +1,13 @@
 import { THEME } from '../theme';
+import { RankingDialog } from '../../../../platform/web/src/components/game/RankingDialog.jsx';
 
 export function RankingModal({ finalScores = [], onClose }) {
     return (
-        <div className="fixed inset-0 z-50 grid place-items-center bg-[#332013]/65 p-2 sm:p-4">
+        <RankingDialog titleId="marrakech-ranking-title" descriptionId="marrakech-ranking-description"
+            returnFocusSelector="#marrakech-ranking-trigger" onClose={onClose}
+            className="fixed inset-0 m-0 h-[100dvh] max-h-none w-screen max-w-none border-0 bg-[#332013]/65 p-2 open:grid open:place-items-center backdrop:bg-transparent sm:p-4">
             <section
                 className="relative flex max-h-[88dvh] w-full max-w-3xl flex-col overflow-hidden rounded-2xl border-2 border-[#a84a32] bg-[#fff8e7] text-[#4b2a16] shadow-[0_24px_70px_rgba(65,35,18,0.45)] ring-1 ring-[#efbd83]"
-                role="dialog"
-                aria-modal="true"
-                aria-labelledby="marrakech-ranking-title"
-                aria-describedby="marrakech-ranking-description"
             >
                 <div className="pointer-events-none absolute inset-0 opacity-[0.045] mix-blend-multiply bg-[url('data:image/svg+xml,%3Csvg_viewBox=%220_0_200_200%22_xmlns=%22http://www.w3.org/2000/svg%22%3E%3Cfilter_id=%22n%22%3E%3CfeTurbulence_type=%22fractalNoise%22_baseFrequency=%220.3%22_numOctaves=%222%22/%3E%3C/filter%3E%3Crect_width=%22100%25%22_height=%22100%25%22_filter=%22url(%23n)%22/%3E%3C/svg%3E')]" aria-hidden="true" />
                 <header className="relative shrink-0 border-b border-[#a84a32]/20 px-14 pb-4 pt-5 text-center sm:px-20 sm:pb-5 sm:pt-6">
@@ -88,6 +87,6 @@ export function RankingModal({ finalScores = [], onClose }) {
                     )}
                 </div>
             </section>
-        </div>
+        </RankingDialog>
     );
 }
