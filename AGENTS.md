@@ -93,6 +93,10 @@ fall back to raw state. Only loaded engines may admit or restore rooms.
 - Preserve UTF-8. Use `apply_patch`; do not rewrite source through PowerShell
   pipelines.
 - Do not revert unrelated dirty-worktree changes.
+- Preserve user edits across turns: reread current disk contents immediately
+  before patching, save a recovery copy of user-edited files, and compare them
+  after verification. Apply only authorized hunks; never reconstruct a source
+  file from stale context. See [edit preservation](docs/agent-workflow.md#保留用户正在修改的文件).
 - Update the owning document when a contract, command, layout or workflow changes.
   Distinguish implemented behavior, requirements and deferred work. Historical
   plans are context, not proof that a feature is implemented or still missing.
