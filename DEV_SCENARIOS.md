@@ -1334,6 +1334,16 @@ the table below is a navigation aid, not a browser-verification status table.
 
 ## Terminal ranking access
 
+Catan variants copy acceptance (2026-10-17): reuse
+`/dev/catan/mid-game?mode=view&seat=0`, open More → 房间设置, and expand
+all eight variant descriptions at 300×650, 568×320 and 1440×900. Check
+rendered bold text, four map items, three bank modes and five timing items;
+the bank note must follow its list. Also create a local Catan lobby and check
+the bank select labels are 公开 / 半公开 / 隐藏, with map / friendly robber /
+bank / timing help wrapping within the viewport. Both surfaces passed at all
+three sizes with no page errors. These are copy/layout checks, not new live
+gameplay or physical-device acceptance.
+
 Content regressions: `node platform/web/src/components/game/rankings-content.browser-check.mjs`
 uses the existing Treasure Hunt / No Thanks `game-over` scenarios with real
 engine replay/projections at 300×650, 390×844, 568×320 and 1440×900.

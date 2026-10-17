@@ -11,7 +11,8 @@ describe('CATAN_VARIANTS table', () => {
             expect(['boolean', 'enum', 'number']).toContain(v.type);
             expect(v).toHaveProperty('default');
             expect(typeof v.label).toBe('string');
-            expect(typeof v.description).toBe('string');
+            expect(typeof v.description === 'string'
+                || (v.description !== null && typeof v.description === 'object' && !Array.isArray(v.description))).toBe(true);
             if (v.type === 'enum') {
                 expect(Array.isArray(v.options)).toBe(true);
                 expect(v.options.length).toBeGreaterThan(0);
