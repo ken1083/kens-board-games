@@ -1,5 +1,9 @@
 # Marrakech (地毯商人)
 
+## 终局排名
+
+玩家和观众均可在普通游戏区域按 Enter 直接打开排名，无需先聚焦「查看排名」。排名沿用原有总分／迪拉姆／地毯格表格与沙色主题，改用共享原生 `RankingDialog`：打开聚焦关闭按钮，Tab／Shift+Tab 留在弹窗内，Esc、关闭按钮或点击遮罩关闭后回到排名入口，背景不可操作。点击内容或跨内容／遮罩拖动不会误关。输入、导航、其他弹窗／菜单、输入法组字、修饰键及长按保留原边界；这不是游戏动作。验证命令见 [Dev Scenarios](../../DEV_SCENARIOS.md#terminal-ranking-access)。
+
 ## 规则复核与玩法范围（2026-10-11）
 
 官方来源：[Gigamic 英文规则书（2024）](https://en.gigamic.com/index.php?controller=attachment&id_attachment=603)，由 [Gigamic 游戏页](https://en.gigamic.com/games-for-family/87-marrakech.html) 提供。当前注册只有 `CLASSIC`，引擎按「转向 → 掷骰移动 → 必要时付款 → 铺地毯」进行；双人局每人两色各 12 张，混洗后依序使用。

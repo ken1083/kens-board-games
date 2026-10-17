@@ -28,6 +28,19 @@ a left-aligned last line, with one separator above the section. Catan keeps its
 close rules as a plain list with single row dividers and moves map gestures to
 their own section; the former boxed footer is removed.
 
+## Shipped scope: terminal rankings
+
+Terminal ranking navigation (2026-10-17): Treasure Hunt, Marrakech, No Thanks
+and Catan share `useRankingShortcut`; all four and For Sale share `RankingDialog`.
+Unmodified Enter from ordinary
+game content opens terminal rankings for players and spectators; native focus,
+inputs, overlays, IME, modifiers and repeats keep their boundaries. The modal
+makes the background inert, contains Tab focus and restores the entry on close.
+Backdrop clicks close rankings, while content clicks and cross-boundary drags
+do not. Game content/themes and game-action controls remain separate. For Sale
+keeps its equivalent local Enter handler; Battle Line keeps its outcome banner.
+See [ranking modal principles](ui-ux.md#62-终局排名与战绩弹窗).
+
 ## Shipped scope: Battle Line Enter conflict fix
 
 On ordinary game content, an unmodified Enter clicks the current main action
@@ -83,7 +96,8 @@ This shared help shell does not introduce common gameplay bindings.
 No Thanks now implements N (No Thanks: refuse/pay one chip) and T (Take it: take
 the card/pot), approved on 2026-10-15. The earlier T/P and Enter/P proposals were
 not adopted. Enter/Space retain native focused-button activation, with repeated
-keydown blocked on action buttons; Enter on the page background does nothing.
+keydown blocked on action buttons; during play Enter on the page background does nothing.
+At game over, background Enter opens rankings for players and spectators.
 N/T reuse existing controls and their turn/chip/busy limits. Editing, navigation,
 visible overlays, IME, modifiers, repeats, waiting, spectator, terminal and
 preview states do not trigger game shortcuts. The guide uses shared RoomPanel;

@@ -76,8 +76,9 @@ even when the main action is disabled, so it cannot accidentally select a card
 or Pass. At game over, Enter from ordinary game content opens rankings before
 the spectator gameplay lock is checked. View Rankings is a navigation control,
 so its focused Enter/Space remains native. Inputs, other navigation controls
-and visible dialogs still block the background shortcut. `ForSaleDialog`
-continues to own rankings. The More shortcut guide now supplies `KeyBindingsContent`
+and visible dialogs still block the background shortcut. Shared `RankingDialog`
+owns native focus, Escape and backdrop dismissal; content clicks and drags
+across the backdrop boundary cannot close it. The More shortcut guide supplies `KeyBindingsContent`
 to the shared `RoomPanel` alongside Members and the shared player-count Settings.
 The common “快捷键何时暂停” section comes from `KeyBindingsNotes`, followed by
 For Sale's Shift exceptions, phase/busy limits and selection example. Both dialogs use

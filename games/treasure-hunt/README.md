@@ -2,7 +2,11 @@
 
 ## 📖 游戏简介
 
+终局排名：玩家和观众均可在普通游戏区域按 Enter 直接打开排行榜，无需先聚焦「查看排行榜」。弹出时聚焦关闭按钮，Tab／Shift+Tab 留在弹窗内，Esc、关闭按钮或点击遮罩关闭后焦点回到入口；背景在弹窗期间不可操作。点击内容或跨内容／遮罩拖动不会误关。输入框、导航、其他弹窗／菜单、输入法组字、修饰键及长按不触发终局 Enter。排名内容及沙纸配色保留；这只打开本地界面，不提交游戏动作。验证命令见 [Dev Scenarios](../../DEV_SCENARIOS.md#terminal-ranking-access)。
+
 共享 `RoomPanel`（房间面板）沿用棋盘的沙纸底色 `#f4ebd8`、木棕文字与焦点色；成员和设置 tab 使用同一主题，正式页面与 mockup 配色一致。
+
+排行榜采用固定表格布局：排名列 52px、剩余步数列 76px，姓名使用其余宽度并通过 `overflow-x: auto` 局部滚动，可 Tab 聚焦后按方向键查看。300px 窄屏下合法 15 字符宽姓名不会挤掉步数列，完整姓名同时保留在 title 与可访问标签中。
 
 游戏页面的玩家信息不再显示 `HOST`；房主身份统一在 More → 成员面板查看。`YOU`、当前回合提示和房主管理操作保留。验收使用 `opening` / `playing` 的玩家与观众视角：`node games/treasure-hunt/frontend/host-identity.browser-check.mjs`，可用 `TREASURE_HUNT_DEV_URL` 指定服务地址。
 

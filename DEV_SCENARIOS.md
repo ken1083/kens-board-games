@@ -1331,3 +1331,52 @@ the table below is a navigation aid, not a browser-verification status table.
 | For Sale | `opening-bid` · `full-hand` · `six-player-selling` · `4-player-buying` · `5-player-buying` · `6-player-buying` · `manual-pass` · `resolution-motion` · `buying-turn` · `selling-partial` · `game-over` |
 | Marrakech | `opening` · `game-over` · `player-intel-2p-bankrupt` · `player-intel-3p-bankrupt` · `player-intel-4p-bankrupt` · `dice-roll-animation` · `game-over-winner-bankrupt` · `mid-game-bankrupt` · `payment-phase` |
 | Treasure Hunt | `opening` |
+
+## Terminal ranking access
+
+Content regressions: `node platform/web/src/components/game/rankings-content.browser-check.mjs`
+uses the existing Treasure Hunt / No Thanks `game-over` scenarios with real
+engine replay/projections at 300×650, 390×844, 568×320 and 1440×900.
+Treasure Hunt uses legal 15-character wide names and checks that distance
+cells remain visible and the name scrolls with keyboard focus. No Thanks
+uses a complete legal card/chip allocation scoring −12 / 6 / 6 and checks
+that the two losing players both show second place. These are local display
+checks, not live multiplayer completion tests. `RANKINGS_DEV_URL` and
+`RANKINGS_OUTPUT` are optional, as for the access checks below.
+
+Run `node platform/web/src/components/game/rankings.browser-check.mjs` against
+the development server; optionally set `RANKINGS_DEV_URL` and `RANKINGS_OUTPUT`.
+It checks `game-over?mode=view&seat=0` and `seat=spectator` in Treasure Hunt,
+Marrakech, No Thanks and For Sale, plus Catan's `end-game`, at 300×650,
+844×390 and 1440×900 (30 combinations).
+Checks include automatic focus, inert background, Tab/Shift+Tab wrapping,
+IME Escape, close/return focus, background Enter, focused Enter/Space,
+navigation/chat/help boundaries, zero game actions, and the completed guide row.
+For Catan, also close statistics, click the actual map, assert focus is on
+the game canvas, and press Enter to reopen; blurring to body alone misses the
+canvas's `tabindex=-1` shortcut boundary.
+All five dismiss on a backdrop click; clicking content padding or dragging
+across the content/backdrop boundary does not dismiss. Themes, Catan's draggable
+tabbed statistics and result data stay game-owned.
+Battle Line has an outcome banner and is outside this modal check. These view
+checks verify local interface behavior, not real multiplayer game completion.
+
+2026-10-17: all 30 cases passed, including Catan's three statistics tabs and
+desktop dragging. Shared gesture/shortcut regressions and the full suite
+(2,279 tests / 140 files), zero-warning web lint and production build passed;
+the existing chunk advisory remains. Phone/landscape screenshots were inspected.
+Independent review found no runtime regression and reran 23 shared tests.
+Physical devices and Safari were not checked.
+
+Catan tab-size follow-up (2026-10-17): run
+`CATAN_ENDGAME_ONLY=1 node games/catan/frontend/modal.browser-check.mjs`
+(PowerShell: set `$env:CATAN_ENDGAME_ONLY='1'` first). The existing `end-game`
+scenario covers 280×480, 320×568, 390×844, 430×900, 480×900, 568×320,
+700×900, 768×1024, 1024×900 and 1280×720. All three tabs must retain the
+same panel dimensions and position; tables and names keep local scrolling.
+At 1280×720, verify name scrollbars are transparent idle, themed on hover,
+keyboard focus and scroll, then hide after inactivity without changing row
+height. The regression first failed on the old conflict-tab height at
+320×568; the repaired implementation passes all ten viewports. Actual touch
+events at 320px verify name swiping does not drag the modal. These checks do
+not replace physical-device or Safari verification.

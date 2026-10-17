@@ -15,6 +15,7 @@
 - 最后一张中央牌被拿走才结束。显示「剩 0 张」仅表示牌库空了，中央有牌时还未结束。
 - 每段连续数字只计最小值，再减去剩余筹码。比如 13、15、16 计 28 分；拿到 14 后变为 13 分。最终分数可以为负数。
 - 最终分数最低者获胜；最低分相同的所有玩家共同获胜。比如甲为 `8 − 3 = 5`，乙为 `10 − 5 = 5`，若 5 是最低分，两人共同获胜。筹码数、牌分、牌数和列表顺序都不是决胜条件。
+- 排名显示按最终分数并列，列表顺序不打破平分。例如 `−12、6、6、9` 显示冠军、第二、第二、第四；胜者仍以引擎的 `winnerIds` 为准。
 
 ## 信息与房间设置
 
@@ -45,6 +46,7 @@
 | N | No Thanks：拒绝拿牌，支付 1 枚筹码，轮到下一位；零筹码时不执行 |
 | T | Take it：拿走中央牌与全部筹码，继续决定下一张牌 |
 | Enter / Space | 原生激活焦点按钮；焦点在拒绝按钮时执行拒绝，页面空白处不执行拿牌 |
+| 终局 Enter | 玩家与观众均可在普通游戏区域直接打开本局排名，无需先聚焦按钮 |
 | Tab / Shift+Tab | 正向／反向移动焦点 |
 | O | 打开房间面板的成员页 |
 | Esc | 关闭当前菜单或弹窗；已提交动作不能撤销 |
@@ -60,6 +62,8 @@ N/T 通过 `frontend/keyboard-controls.js` 点击现有按钮，沿用同一回�
 
 `frontend/KeyBindingsContent.jsx` 维护说明，使用共享 RoomPanel/KeyBindingsList。
 没有引入跨游戏按键框架、引擎规则或 Socket 协议变更。
+
+终局排名复用共享原生 `RankingDialog` 与 `useRankingShortcut`，保持原有内容、明暗配色和遮罩点击关闭。打开聚焦关闭按钮，Tab／Shift+Tab 留在弹窗内，Esc、关闭按钮或遮罩关闭后回到排名入口；背景不可操作。内容（包括内边距）点击及跨内容／遮罩拖动均不关闭。终局 Enter 不受观众的游戏操作锁限制，但输入、导航、其他弹窗／菜单、输入法组字、修饰键及长按仍不触发。验证命令见 [Dev Scenarios](../../DEV_SCENARIOS.md#terminal-ranking-access)。
 运行 `node games/no-thanks/frontend/keyboard.browser-check.mjs`（可设 `NO_THANKS_DEV_URL`）
 验证现有 Live 场景的 N/T、重复保护、原生按钮、输入与面板行为；View 补验观战／终局。
 Live 场景固定操控 seat 0，不能通过 `seat=1` 或 `seat=spectator` 切换其身份。
