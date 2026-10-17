@@ -172,6 +172,7 @@ No Thanks 已随 redesign 实施玩家／观众共用的固定座位布局；操
 - 自定义快捷键按游戏阶段设计，并与点击操作、权限及禁用状态一致。
 - 保护文本输入、IME、修饰键、按键重复、聊天和弹层，避免一次按键触发两个动作。
 - **快捷键说明统一为动作在左、键帽在右。** 使用共享 `KeyBindingsList`／`KeyCaps`（`platform/web/src/components/game/`）；每个键使用独立 `<kbd>`，组合键以 `+` 连接、备选键以 `/` 连接，连接符在键帽外。数据显式区分组合与备选，不按动作名称推断。例如 `Shift` + `Tab` 表示同时按键，`Space` / `Enter` 表示二选一。
+- 快捷键行的说明文字复用 `RulesText`，支持 `{{sheep}}` 等行内图标和 `**加粗**`；未知图标标记保留原文，HTML 按文字显示。动作标题与键帽保持原有格式，不解析这些标记。
 - 动作名称突出，条件使用较小字号；标题和条件始终在左栏，右侧按键栏使用 `clamp(112px, 40%, 192px)`。备选键组可换行，同一组合保持在一起。各游戏通过 `--keybindings-*` 配色变量保留主题，外壳统一由 `RoomPanel` 管理，帮助分区和具体绑定仍归游戏所有。当前 For Sale、Catan、Battle Line、Treasure Hunt、Marrakech 与 No Thanks 已采用，未来新增说明页复用此规范。
 - 共用导航的 `O` 已实现：打开 RoomPanel，默认成员页，适用于玩家和观众。输入控件／contenteditable、输入法组字或 keyCode 229、修饰键、重复或已处理事件、已打开面板及其他可见弹窗／popover 内均不触发；关闭恢复原可聚焦控件，页面 body 不作为恢复目标。成员入口提供 `aria-keyshortcuts="O"` 与提示；六个游戏说明页列出 O。For Sale 的 `P = Pass` 保留。
 - 跨游戏玩法快捷键体系与完整手册仍是待设计工程，见[键盘路线图](keyboard-controls-roadmap.md)。已实现的共用导航 O 不代表各游戏已支持完整键盘操作。

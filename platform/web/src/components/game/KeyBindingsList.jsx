@@ -1,4 +1,5 @@
 import { Fragment } from 'react';
+import { RulesText } from './RulesText.jsx';
 import './keyBindings.css';
 
 // Each binding is a chord; separate bindings are alternatives.
@@ -18,7 +19,7 @@ export function KeyBindingsList({ rows }) {
     return <dl className="game-keybindings-list">
         {rows.map(([action, bindings, condition]) => <div className="game-keybindings-row" key={action}>
             <dt>{action}</dt>
-            <dd className="game-keybindings-condition">{condition}</dd>
+            <dd className="game-keybindings-condition"><RulesText text={condition} /></dd>
             <dd className="game-keybindings-keys"><KeyCaps bindings={bindings} /></dd>
         </div>)}
     </dl>;
