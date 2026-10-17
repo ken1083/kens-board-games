@@ -93,6 +93,23 @@ Settings and its guide; No Thanks now also supplies its own guide. Arrow keys / 
 switch tabs; native Tab navigation, Escape and focus restoration stay contained.
 This shared help shell does not introduce common gameplay bindings.
 
+Catan (2026-10-17) supports one Tab entry for legal map targets, spatial arrow
+focus, Space preview/toggle, Enter confirmation through the visible button and
+Esc cancellation of an unsubmitted preview. Pointer clicks also preview before
+confirmation; robber dragging uses the same preview/confirmation state. Setup,
+paid builds, city upgrades and both free roads use the existing server actions.
+Esc never skips setup/free-road/robber obligations; repeating 1/2/3 exits ordinary
+build mode. Focus and selection are separate, and focused targets are panned
+into view. Confirmation controls stay screen-sized beside the selected position.
+New authoritative state or a mode change invalidates the old preview; a submit
+latch blocks duplicate actions until a state update or rejection. Inputs, visible
+overlays, modifiers, IME and repeats preserve their existing boundaries, and
+spectators/waiting players have no legal interaction targets. Panel navigation,
+development-card activation and focusable unavailable-action explanations remain
+unchanged. Run `games/catan/frontend/map-keyboard.browser-check.mjs` against the
+existing mid-game view/live scenarios; real-device keyboards and Safari remain
+separate acceptance checks.
+
 No Thanks now implements N (No Thanks: refuse/pay one chip) and T (Take it: take
 the card/pot), approved on 2026-10-15. The earlier T/P and Enter/P proposals were
 not adopted. Enter/Space retain native focused-button activation, with repeated

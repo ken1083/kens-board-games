@@ -36,7 +36,6 @@ import ResourcePickerModal from './components/hud/ResourcePickerModal.jsx';
 import EndGameStats from './components/hud/EndGameStats.jsx';
 import KeyBindingsContent from './components/hud/KeyBindingsContent.jsx';
 import { recordPanelSubmission, panelSubmissionSettled } from './panelSubmission.js';
-import RobberDragLayer from './components/RobberDragLayer.jsx';
 import { FlyingCardsLayer, buildFlyingCardsFromProduction } from './components/FlyingCards.jsx';
 import { hexToPx, HUD_PALETTE } from './components/theme.js';
 import { PHASES, DEV_CARDS, ACTIONS } from '../shared/constants.js';
@@ -442,11 +441,11 @@ export default function Board({ gameDef, initialRoomData, initialGameState, onBa
                         ? { label: 'WAITING', title: '等待其他玩家完成操作', disabled: true }
                         : null;
 
-    const effectiveBuildMode = goldPending ? null : (isSetup && isYourTurn)
+    const effectiveBuildMode = !isYourTurn || goldPending ? null : (isSetup && isYourTurn)
         ? (gameState.pendingSetupRoad ? 'road-setup' : 'settlement-setup')
         : (isRoadBuilding && isYourTurn)
             ? 'road-free'
-            : buildMode;
+            : gameState.phase === PHASES.MAIN_PHASE ? buildMode : null;
 
     const handlePlaceSettlement = ({ q, r, vertex }) => {
         if (effectiveBuildMode === 'settlement-setup') {
@@ -589,7 +588,7 @@ export default function Board({ gameDef, initialRoomData, initialGameState, onBa
     }, []);
 
     const handleMapMouseDown = (e) => {
-        if (e.target.closest?.('.catan-robber-handle, .catan-robber-prompt') || e.button !== 0 || e.defaultPrevented) return;
+        if (e.target.closest?.('.catan-robber-handle, .catan-placement-prompt') || e.button !== 0 || e.defaultPrevented) return;
         mapDraggedRef.current = false;
         mapDragRef.current = {
             startX: e.clientX, startY: e.clientY,
@@ -599,15 +598,15 @@ export default function Board({ gameDef, initialRoomData, initialGameState, onBa
     // Capture-phase click intercept: if mousedown turned into a drag, swallow
     // the synthetic click so SVG placement handlers don't fire accidentally.
     const handleMapClickCapture = (e) => {
-        if (e.target.closest('.catan-board-settings, .catan-robber-prompt')) return;
+        if (e.target.closest('.catan-board-settings, .catan-placement-prompt')) return;
         if (mapDraggedRef.current) { mapDraggedRef.current = false; e.stopPropagation(); }
     };
     // Double-click anywhere on the board resets zoom/pan.
     const handleMapDoubleClick = (e) => {
-        if (!e.target.closest('.catan-robber-handle, .catan-robber-prompt')) setMapTransform({ scale: 1, x: 0, y: 0 });
+        if (!e.target.closest('.catan-robber-handle, .catan-placement-prompt')) setMapTransform({ scale: 1, x: 0, y: 0 });
     };
     const handleMapTouchStart = (e) => {
-        if (e.target.closest?.('.catan-robber-handle, .catan-robber-prompt')) {
+        if (e.target.closest?.('.catan-robber-handle, .catan-placement-prompt')) {
             mapDragRef.current = null;
             mapPinchRef.current = null;
             return;
@@ -631,6 +630,18 @@ export default function Board({ gameDef, initialRoomData, initialGameState, onBa
         }
     };
     const handleMapTouchEnd = () => { mapDragRef.current = null; mapPinchRef.current = null; };
+
+    const handleMapFocus = event => {
+        if (!event.target.matches?.('[data-catan-map-target]')) return;
+        const bounds = boardWrapperRef.current.getBoundingClientRect();
+        const target = event.target.getBoundingClientRect();
+        const left = Math.max(0, bounds.left) + 24, right = Math.min(window.innerWidth, bounds.right) - 24;
+        const top = Math.max(0, bounds.top) + 48, bottom = Math.min(window.innerHeight, bounds.bottom) - 24;
+        const x = (target.left + target.right) / 2, y = (target.top + target.bottom) / 2;
+        const dx = x < left ? left - x : x > right ? right - x : 0;
+        const dy = y < top ? top - y : y > bottom ? bottom - y : 0;
+        if (dx || dy) setMapTransform(previous => ({ ...previous, x: previous.x + dx, y: previous.y + dy }));
+    };
 
     return (
         <div
@@ -737,6 +748,7 @@ export default function Board({ gameDef, initialRoomData, initialGameState, onBa
                     <div
                         className="catan-board-slot"
                         ref={boardWrapperRef}
+                        onFocusCapture={handleMapFocus}
                         onMouseDown={handleMapMouseDown}
                         onClickCapture={handleMapClickCapture}
                         onDoubleClick={handleMapDoubleClick}
@@ -784,14 +796,12 @@ export default function Board({ gameDef, initialRoomData, initialGameState, onBa
                                 onPlaceSettlement={handlePlaceSettlement}
                                 onPlaceCity={handlePlaceCity}
                                 onPlaceRoad={handlePlaceRoad}
-                                robberLayer={
-                                    <RobberDragLayer
-                                        gameState={gameState}
-                                        currentPlayerId={currentPlayerId}
-                                        sendAction={sendAction}
-                                        svgRef={boardWrapperRef}
-                                    />
-                                }
+                                currentPlayerId={currentPlayerId}
+                                svgRef={boardWrapperRef}
+                                canMoveRobber={isYourTurn && !goldPending && gameState.phase === PHASES.MOVE_ROBBER && !gameState.pendingSteal}
+                                onMoveRobber={payload => sendAction(ACTIONS.MOVE_ROBBER, payload)}
+                                errorMsg={errorMsg}
+                                onClearError={() => setErrorMsg('')}
                             />
                         </div>
 

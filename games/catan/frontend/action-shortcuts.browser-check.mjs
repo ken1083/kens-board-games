@@ -44,7 +44,7 @@ try {
             await page.locator('.catan-canvas').waitFor();
             const initial = await page.evaluate(() => structuredClone(window.shortcutState));
             const actions = () => page.evaluate(() => window.shortcutActions);
-            const ghosts = page.locator('.catan-map-svg g[style="cursor: pointer;"]');
+            const ghosts = page.locator('[data-catan-map-target]');
             await page.evaluate(() => {
                 document.activeElement?.blur();
                 const input = document.createElement('input'); input.id = 'shortcut-input';
@@ -94,6 +94,8 @@ try {
                 assert.equal((await actions()).length, before);
                 await page.keyboard.press(key); await ghosts.first().waitFor();
                 await ghosts.first().click();
+                assert.equal((await actions()).length, before, 'preview does not submit or spend');
+                await page.locator('.catan-placement-prompt').getByRole('button', { name: '确认放置', exact: true }).click();
                 for (const [resource, count] of Object.entries(costs)) expectedResources[resource] -= count;
                 await page.waitForFunction(resources => JSON.stringify(window.shortcutState.players[0].resources) === JSON.stringify(resources), expectedResources);
                 assert.equal((await actions()).at(-1).type, type);

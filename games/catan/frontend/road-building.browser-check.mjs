@@ -42,7 +42,7 @@ try {
                 await page.waitForFunction(stock => window.roadState?.players[0].piecesLeft.ROAD === stock
                     && window.roadState.players[0].devCards[0]?.type === 'ROAD_BUILDING', stock);
                 const before = await page.evaluate(() => structuredClone(window.roadState));
-                const ghosts = page.locator('.catan-map-svg g[style="cursor: pointer;"]');
+                const ghosts = page.locator('[data-catan-map-target]');
                 await page.getByRole('button', { name: '道路', exact: true }).click();
                 await ghosts.first().waitFor();
                 const summary = page.locator('[data-dev-summary]:visible');
@@ -55,11 +55,13 @@ try {
                 const count = Math.min(2, stock);
                 for (let i = 0; i < count; i++) {
                     await ghosts.first().click();
+                    assert.equal(await page.evaluate(() => window.roadState.roads.length), before.roads.length + i);
+                    await page.locator('.catan-placement-prompt').getByRole('button', { name: '确认放置', exact: true }).click();
                     await page.waitForFunction(n => window.roadState.roads.length === n, before.roads.length + i + 1);
                     assert.deepEqual((await page.evaluate(() => window.roadState.players[0].resources)), before.players[0].resources);
                 }
                 await page.waitForFunction(() => window.roadState.phase === 'MAIN_PHASE');
-                await page.waitForFunction(() => !document.querySelector('.catan-map-svg g[style="cursor: pointer;"]'));
+                await page.waitForFunction(() => !document.querySelector('[data-catan-map-target]'));
                 const actions = await page.evaluate(() => window.roadActions.filter(a => a.type === 'BUILD_ROAD'));
                 assert.equal(actions.length, count);
                 assert.ok(actions.every(a => a.payload.free === true));
@@ -81,6 +83,7 @@ try {
                     // Explicitly choosing a normal road still pays its normal cost.
                     await page.getByRole('button', { name: '道路', exact: true }).click();
                     await ghosts.first().click();
+                    await page.locator('.catan-placement-prompt').getByRole('button', { name: '确认放置', exact: true }).click();
                     await page.waitForFunction(n => window.roadState.roads.length === n, before.roads.length + count + 1);
                     const paid = await page.evaluate(() => window.roadState.players[0].resources);
                     assert.equal(paid.WOOD, before.players[0].resources.WOOD - 1);

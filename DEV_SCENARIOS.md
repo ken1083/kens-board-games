@@ -441,6 +441,16 @@ verdict to this follow-up. Physical-device/production checks remain separate.
 
 ### Catan panel keyboard checks
 
+Map placement keyboard checks: run `node games/catan/frontend/map-keyboard.browser-check.mjs`
+with optional `CATAN_DEV_URL`. Existing `mid-game` view mode supplies controlled
+setup, paid/free build, city and robber states; live mode confirms a real paid
+road and exact resource deductions. The script covers Tab/arrows/Space/Enter/Esc,
+pointer preview/cancel, duplicate submission, stale previews, rejection recovery,
+inputs/overlays/modifiers/IME/repeat and spectator boundaries at 320×568, 568×320
+and 1440×900. Screenshots go to the OS temp directory `catan-map-keyboard`.
+Keep running `map-interaction.browser-check.mjs` for touch gestures and edge
+confirmation placement; emulation does not establish physical-device support.
+
 Disabled-action explanations and persistent panel rejection feedback reuse the existing keyboard fixtures:
 
 ```powershell

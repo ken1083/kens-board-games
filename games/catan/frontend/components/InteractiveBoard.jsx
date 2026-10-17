@@ -32,6 +32,8 @@ import {
     canPlaceSettlement, canPlaceCity, canPlaceRoad, canPlaceSetupRoad,
 } from '../../shared/placementRules.js';
 import { TERRAINS } from '../../shared/constants.js';
+import { isLegalRobberTarget } from '../../shared/robberRules.js';
+import MapPlacementLayer from './MapPlacementLayer.jsx';
 
 // ─── Constants ───────────────────────────────────────────────────────────
 
@@ -395,7 +397,12 @@ export default function InteractiveBoard({
     onPlaceSettlement,
     onPlaceCity,
     onPlaceRoad,
-    robberLayer = null,
+    currentPlayerId,
+    svgRef,
+    canMoveRobber = false,
+    onMoveRobber,
+    errorMsg,
+    onClearError,
     reducedMotion = false,
 }) {
     const map = gameState?.map || [];
@@ -511,6 +518,18 @@ export default function InteractiveBoard({
     // "v-<vertexKey>" / "e-<edgeKey>" so vertices and edges never collide.
     const [hoverKey, setHoverKey] = useState(null);
     const clearHover = (id) => setHoverKey(curr => (curr === id ? null : curr));
+    const targets = validVertices.map(v => ({ ...v, ...vertexAt(v.q, v.r, v.vertex), id: `v-${v.key}`,
+        kind: buildMode === 'city' ? 'city' : 'settlement', label: buildMode === 'city' ? '城市位置' : '村庄位置',
+    })).concat(validEdges.map(e => ({ ...e, ...edgeAt(e.q, e.r, e.edge), id: `e-${e.key}`, kind: 'road', label: '道路位置' })));
+    if (canMoveRobber) targets.push(...map.filter(hex => isLegalRobberTarget(gameState, currentPlayerId, hex.q, hex.r))
+        .map(hex => ({ ...hex, ...hexToPx(hex.q, hex.r), id: `h-${hex.q}-${hex.r}`, kind: 'robber', label: '强盗落点' })));
+    const confirmTarget = target => {
+        const { q, r, vertex, edge } = target;
+        if (target.kind === 'robber') onMoveRobber?.({ q, r });
+        else if (target.kind === 'road') onPlaceRoad?.({ q, r, edge });
+        else if (target.kind === 'city') onPlaceCity?.({ q, r, vertex });
+        else onPlaceSettlement?.({ q, r, vertex });
+    };
 
     return (
         <svg
@@ -720,16 +739,11 @@ export default function InteractiveBoard({
                 );
             })()}
 
-            {robberLayer}
-
             {/* ── Build-mode hit targets ─────────────────────────────────── */}
             {(buildMode === 'settlement' || buildMode === 'settlement-setup' || buildMode === 'city') && (
                 <g>
                     {validVertices.map(v => {
                         const pos = vertexAt(v.q, v.r, v.vertex);
-                        const handler = (buildMode === 'settlement' || buildMode === 'settlement-setup')
-                            ? onPlaceSettlement
-                            : onPlaceCity;
                         // Ghost the piece the player will actually place, so a
                         // city upgrade looks different from a fresh settlement.
                         const GhostPiece = buildMode === 'city' ? City : Settlement;
@@ -740,7 +754,7 @@ export default function InteractiveBoard({
                                 key={`hit-v-${v.key}`}
                                 transform={`translate(${pos.x}, ${pos.y})`}
                                 style={{ cursor: 'pointer' }}
-                                onClick={() => handler?.({ q: v.q, r: v.r, vertex: v.vertex })}
+                                pointerEvents="none"
                                 onMouseEnter={() => setHoverKey(id)}
                                 onMouseLeave={() => clearHover(id)}
                             >
@@ -777,7 +791,7 @@ export default function InteractiveBoard({
                                 key={`hit-e-${e.key}`}
                                 transform={`translate(${ep.x}, ${ep.y}) rotate(${ep.angle})`}
                                 style={{ cursor: 'pointer' }}
-                                onClick={() => onPlaceRoad?.({ q: e.q, r: e.r, edge: e.edge })}
+                                pointerEvents="none"
                                 onMouseEnter={() => setHoverKey(id)}
                                 onMouseLeave={() => clearHover(id)}
                             >
@@ -802,6 +816,10 @@ export default function InteractiveBoard({
                     })}
                 </g>
             )}
+            <MapPlacementLayer key={buildMode || (canMoveRobber ? 'robber' : 'idle')}
+                targets={targets} gameState={gameState} currentPlayerId={currentPlayerId}
+                svgRef={svgRef} onConfirm={confirmTarget} errorMsg={errorMsg}
+                onClearError={onClearError} onHover={setHoverKey} />
         </svg>
     );
 }
