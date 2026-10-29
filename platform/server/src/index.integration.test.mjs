@@ -1836,6 +1836,77 @@ describe('Session resilience: refresh keeps player connected', () => {
 // ═════════════════════════════════════════════════════════════════════════
 // Catan Phase 3 — full 3-player setup happy path
 // ═════════════════════════════════════════════════════════════════════════
+describe('Catan: untrusted resource and placement inputs', () => {
+    it('rejects forged actions without mutation or broadcast, then accepts a legal action', async () => {
+        const { ACTIONS, PHASES, ERRORS } = await import('../../../games/catan/shared/constants.js');
+        const { allLandVertices } = await import('../../../games/catan/shared/hexGeometry.js');
+        const { canPlaceSettlement } = await import('../../../games/catan/shared/placementRules.js');
+        const clients = await Promise.all(['validation-a', 'validation-b', 'validation-c'].map(id => connect(id)));
+        const created = await joinRoom(clients[0], { playerName: 'Alice', gameType: 'catan' });
+        await setMaxPlayers(clients[0], 3);
+        for (let i = 1; i < clients.length; i++) {
+            await joinRoom(clients[i], { roomId: created.room.id, playerName: `Player ${i}`, gameType: 'catan' });
+        }
+        await seatAll(clients);
+        const started = Promise.all(clients.map(client => waitFor(client, SERVER_EVENTS.GAME_STARTED)));
+        await emitAck(clients[0], CLIENT_EVENTS.START_GAME, {});
+        await started;
+        const state = roomManager.getRoom('catan', created.room.id).gameState;
+        const actor = clients[state.currentPlayerIndex];
+        const player = state.players[state.currentPlayerIndex];
+        const updates = [];
+        const chats = [];
+        const onUpdate = data => updates.push(data);
+        const onChat = data => chats.push(data);
+        actor.on(SERVER_EVENTS.GAME_STATE_UPDATED, onUpdate);
+        actor.on(SERVER_EVENTS.NEW_CHAT_MESSAGE, onChat);
+        const reject = async (type, payload, expected) => {
+            const before = structuredClone(state);
+            const rejected = waitFor(actor, SERVER_EVENTS.GAME_ERROR);
+            actor.emit(CLIENT_EVENTS.GAME_ACTION, { type, payload });
+            expect(await rejected).toBe(expected);
+            expect(state).toEqual(before);
+            expect(updates).toHaveLength(0);
+            expect(chats).toHaveLength(0);
+            expect(actor.connected).toBe(true);
+        };
+        try {
+            await reject(ACTIONS.PLACE_SETTLEMENT, { q: 1000, r: 1000, vertex: 0 }, ERRORS.INVALID_SETTLEMENT_SPOT);
+            await reject(ACTIONS.PLACE_SETTLEMENT, { q: 0, r: 0, vertex: 6 }, ERRORS.INVALID_SETTLEMENT_SPOT);
+            state.phase = PHASES.MAIN_PHASE;
+            await reject(ACTIONS.TRADE_WITH_BANK, { give: 'constructor', want: 'WOOD' }, ERRORS.INVALID_BANK_TRADE);
+            state.phase = PHASES.WAIT_DISCARD;
+            player.resources.WOOD = 8;
+            state.bank.WOOD -= 8;
+            state.pendingDiscards = { [player.id]: 4 };
+            await reject(ACTIONS.DISCARD_CARDS, { discards: { constructor: 4 } }, ERRORS.INVALID_DISCARD);
+
+            delete state.pendingDiscards;
+            state.phase = PHASES.SETUP_ROUND_1;
+            const spot = allLandVertices(state.map).find(v =>
+                canPlaceSettlement(state, player.color, v.q, v.r, v.vertex, { ignoreRoadRule: true }));
+            expect(spot).toBeDefined();
+            const received = clients.map(client => waitFor(client, SERVER_EVENTS.GAME_STATE_UPDATED));
+            actor.emit(CLIENT_EVENTS.GAME_ACTION, { type: ACTIONS.PLACE_SETTLEMENT, payload: spot });
+            const views = await Promise.all(received);
+            expect(updates).toHaveLength(1);
+            expect(state.settlements).toHaveLength(1);
+            expect(player.score).toBe(1);
+            for (let i = 0; i < clients.length; i++) {
+                const visiblePlayer = views[i].players[state.currentPlayerIndex];
+                if (clients[i] === actor) expect(visiblePlayer.resources.WOOD).toBe(8);
+                else {
+                    expect(visiblePlayer.resources.WOOD).toBe(0);
+                    expect(visiblePlayer.cardCount).toBe(8);
+                }
+            }
+        } finally {
+            actor.off(SERVER_EVENTS.GAME_STATE_UPDATED, onUpdate);
+            actor.off(SERVER_EVENTS.NEW_CHAT_MESSAGE, onChat);
+        }
+    });
+});
+
 describe('Catan: 3-player setup happy path', () => {
     it('walks 3 players through setup and lands in TURN_START with chat per action', async () => {
         const { allLandVertices, allLandEdges } = await import(

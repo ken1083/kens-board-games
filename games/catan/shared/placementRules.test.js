@@ -8,7 +8,7 @@ import { verticesOfEdge } from './hexGeometry.js';
 // rejected for ~1/3 of vertices — regression we hit in real play (the player
 // could see they had a road touching the spot but the click didn't register).
 describe('canPlaceSettlement — road connectivity across all 3 incident edges', () => {
-    const emptyState = { settlements: [], cities: [], roads: [] };
+    const emptyState = { settlements: [], cities: [], roads: [], map: [{ q: 0, r: 0 }] };
 
     it('accepts every endpoint of a road, regardless of which hex-rep we query', () => {
         // Take an arbitrary edge and verify both endpoints register as connected

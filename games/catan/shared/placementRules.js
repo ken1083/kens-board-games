@@ -2,7 +2,7 @@
 // Catan · placement validation (pure JS, no React)
 // ─────────────────────────────────────────────────────────────────────────
 // Pure predicates that take a normalized gameState slice
-//   { settlements: [{q,r,vertex,color}], cities: [...], roads: [{q,r,edge,color}] }
+//   { map: [{q,r,...}], settlements: [...], cities: [...], roads: [...] }
 // and return true/false for "can <color> place this piece here?".
 //
 // Used by:
@@ -18,6 +18,17 @@ import {
 import { TERRAINS, PHASES } from './constants.js';
 
 // ─── Lookup helpers ──────────────────────────────────────────────────────
+
+function validPosition(q, r, index) {
+    return Number.isSafeInteger(q) && Number.isSafeInteger(r)
+        && Number.isInteger(index) && index >= 0 && index < 6;
+}
+
+function touchesMap(state, hexes) {
+    // Test the actual vertex/edge, so equivalent sea-side coastal coordinates work.
+    return Array.isArray(state.map) && hexes.some(h =>
+        state.map.some(tile => tile.q === h.q && tile.r === h.r));
+}
 
 function buildingVertexKeys(state) {
     const keys = new Set();
@@ -84,6 +95,7 @@ export function getVertexOwner(state, q, r, v) {
  * in the setup turn order.
  */
 export function canPlaceSettlement(state, color, q, r, v, { ignoreRoadRule = false } = {}) {
+    if (!validPosition(q, r, v) || !touchesMap(state, hexesAtVertex(q, r, v))) return false;
     const buildings = buildingVertexKeys(state);
     const thisKey = vertexKey(q, r, v);
     if (buildings.has(thisKey)) return false;
@@ -135,6 +147,7 @@ export function canPlaceSettlement(state, color, q, r, v, { ignoreRoadRule = fal
 
 /** City upgrade: must be on top of a settlement of the same color. */
 export function canPlaceCity(state, color, q, r, v) {
+    if (!validPosition(q, r, v) || !touchesMap(state, hexesAtVertex(q, r, v))) return false;
     const owner = getVertexOwner(state, q, r, v);
     return owner?.type === 'settlement' && owner.color === color;
 }
@@ -149,6 +162,7 @@ export function canPlaceCity(state, color, q, r, v) {
  *          opponent's settlement/city).
  */
 export function canPlaceRoad(state, color, q, r, e) {
+    if (!validPosition(q, r, e) || !touchesMap(state, hexesAtEdge(q, r, e))) return false;
     const occupied = occupiedEdgeKeys(state);
     const thisKey = edgeKey(q, r, e);
     if (occupied.has(thisKey)) return false;
@@ -188,6 +202,7 @@ export function canPlaceRoad(state, color, q, r, e) {
  * canPlaceRoad (which is for the main phase).
  */
 export function canPlaceSetupRoad(state, color, q, r, e, justPlacedSettlement) {
+    if (!validPosition(q, r, e) || !touchesMap(state, hexesAtEdge(q, r, e))) return false;
     const occupied = occupiedEdgeKeys(state);
     if (occupied.has(edgeKey(q, r, e))) return false;
 

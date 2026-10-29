@@ -59,7 +59,7 @@ const TURN_PRESETS = {
         }
         if (phase === 'ROAD_BUILDING') {
             const color = myColor(state, botId);
-            const slice = { settlements: state.settlements || [], cities: state.cities || [], roads: state.roads || [] };
+            const slice = { map: state.map, phase: state.phase, settlements: state.settlements || [], cities: state.cities || [], roads: state.roads || [] };
             const edge = allLandEdges(state.map || []).find(e =>
                 !slice.roads.some(r => r.q === e.q && r.r === e.r && r.edge === e.edge)
                 && canPlaceRoad(slice, color, e.q, e.r, e.edge)
@@ -121,7 +121,7 @@ const DISCARD_PRESETS = {
 const SETUP_PRESETS = {
     'first-legal'(state, botId) {
         const color = myColor(state, botId);
-        const slice = { settlements: state.settlements || [], cities: state.cities || [], roads: state.roads || [] };
+        const slice = { map: state.map, phase: state.phase, settlements: state.settlements || [], cities: state.cities || [], roads: state.roads || [] };
         if (state.pendingSetupRoad) {
             const sr = state.pendingSetupRoad;
             const edge = allLandEdges(state.map || []).find(e =>

@@ -14,9 +14,11 @@ import { canPlaceSettlement, canPlaceRoad, canPlaceSetupRoad } from './placement
 import { TERRAINS, PHASES } from './constants.js';
 import { hexesAtVertex, hexesAtEdge, verticesOfEdge } from './hexGeometry.js';
 
-// Minimal map: a single FOG tile at (1, 0). fogHexKeys only collects FOG
-// tiles, so the rest of the board doesn't need to be enumerated.
-const FOG_AT_1_0 = { settlements: [], cities: [], roads: [], map: [{ q: 1, r: 0, terrain: TERRAINS.FOG }] };
+// Include the visible tile used by the legal placements as well as its fog neighbor.
+const FOG_AT_1_0 = { settlements: [], cities: [], roads: [], map: [
+    { q: 1, r: 0, terrain: TERRAINS.FOG },
+    { q: 2, r: 0, terrain: TERRAINS.HILLS },
+] };
 
 describe('Fog Island placement · settlements', () => {
     it('rejects a settlement on a vertex that touches a FOG hex', () => {
@@ -32,7 +34,7 @@ describe('Fog Island placement · settlements', () => {
     });
 
     it('does not restrict settlements on a Classic board (no fog set)', () => {
-        const classic = { settlements: [], cities: [], roads: [] };
+        const classic = { settlements: [], cities: [], roads: [], map: [{ q: 2, r: 0, terrain: TERRAINS.HILLS }] };
         expect(canPlaceSettlement(classic, 'red', 2, 0, 5, { ignoreRoadRule: true })).toBe(true);
     });
 });
