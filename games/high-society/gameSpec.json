@@ -3,6 +3,7 @@
     "name_ch": "上流社会",
     "name_en": "High Society",
     "icon": "💎",
+    "supportsTheme": true,
     "description": "3-5人竞拍身份与挥霍金钱的卡牌游戏",
     "version": "1.0.0",
     "author": "Reiner Knizia",

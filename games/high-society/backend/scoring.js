@@ -1,13 +1,6 @@
-import { CARD_TYPES, DISGRACES, PHASES } from '../shared/constants.js';
-
-export function scorePlayer(p) {
-    let base = 0;
-    for (const c of p.tableau) if (c.type === CARD_TYPES.LUXURY) base += c.value;
-    base -= 5 * p.tableau.filter(c => c.disgrace === DISGRACES.PASSE).length;
-    base *= Math.pow(2, p.tableau.filter(c => c.type === CARD_TYPES.PRESTIGE).length);
-    if (p.tableau.some(c => c.disgrace === DISGRACES.SCANDALE)) base *= 0.5;
-    return base;
-}
+import { CARD_TYPES, PHASES } from '../shared/constants.js';
+import { scorePlayer } from '../shared/scoring.js';
+export { scorePlayer } from '../shared/scoring.js';
 
 export function moneyLeft(p) {
     return p.money.reduce((a, b) => a + b, 0);

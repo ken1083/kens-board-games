@@ -1,0 +1,31 @@
+.hsa-gallery { min-height: 100dvh; padding: clamp(18px, 3vw, 48px); container: hsa-gallery / inline-size; }
+.hsa-gallery-content { max-width: 1320px; margin: auto; }
+.hsa-gallery-header { display: flex; align-items: center; justify-content: space-between; gap: 16px; border-bottom: 1px solid color-mix(in srgb, var(--hsa-gold) 35%, transparent); padding-bottom: 22px; margin-bottom: 28px; }
+.hsa-eyebrow { color: var(--hsa-gold); font-size: 10px; font-weight: 650; letter-spacing: .16em; }
+.hsa-gallery h1 { font-size: 30px; font-weight: 500; letter-spacing: .12em; margin: 7px 0; }
+.hsa-gallery-header p { font-size: 13px; color: var(--hsa-muted); margin: 0; }
+.hsa-gallery section { margin-top: 30px; }
+.hsa-section-head { display: flex; justify-content: space-between; align-items: baseline; flex-wrap: wrap; gap: 5px 16px; margin-bottom: 18px; }
+.hsa-section-head h2 { font-size: 16px; font-weight: 600; margin: 0; }
+.hsa-section-head > span, .hsa-gallery-note { font-size: 12px; color: var(--hsa-muted); line-height: 1.7; }
+.hsa-face-grid { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: clamp(10px, 2vw, 28px); }
+.hsa-gallery figure { min-width: 0; margin: 0; }
+.hsa-gallery figcaption { text-align: center; font-size: 12px; color: var(--hsa-muted); margin-top: 12px; }
+.hsa-chip-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(76px, 1fr)); gap: 24px 16px; }
+.hsa-chip-grid .hsa-chip { max-width: 96px; margin: auto; }
+.hsa-back-grid { display: flex; flex-wrap: wrap; align-items: center; gap: 28px; }
+.hsa-back-grid > figure { width: 160px; }
+.hsa-back-grid .hsa-chip { width: 112px; margin: auto; }
+.hsa-compact-catalogue { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
+.hsa-compact-catalogue + .hsa-compact-catalogue { margin-top: 16px; }
+.hsa-state-grid { display: flex; flex-wrap: wrap; gap: 28px; padding: 4px; }
+.hsa-chip-state { position: relative; width: 76px; padding: 2px; border: 2px solid transparent; border-radius: 50%; }
+.hsa-chip-selected { border-color: var(--hsa-print); box-shadow: 0 0 0 2px var(--hsa-bg), 0 0 0 3px var(--hsa-gold); }
+.hsa-chip-selected::after { content: '✓'; position: absolute; top: -3px; right: -3px; border-radius: 50%; width: 18px; height: 18px; display: grid; place-items: center; background: var(--hsa-print); color: var(--hsa-paper); font: 600 12px/1 sans-serif; }
+.hsa-chip-disabled { opacity: .56; }
+@container hsa-gallery (max-width: 1000px) {
+    .hsa-face-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+@container hsa-gallery (max-width: 600px) {
+    .hsa-face-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; }
+}

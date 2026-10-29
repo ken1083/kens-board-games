@@ -1124,7 +1124,14 @@ describe('spectator lifecycle', () => {
         const startView = (await started).gameState;
         expect(getGameViewer(startView, hostId).role).toBe('spectator');
         expect(startView).toEqual(gameDispatcher.getStateForPlayer(def.id, room.gameState, hostId));
-        expect((await observerStarted).gameState).toEqual(gameDispatcher.getStateForPlayer(def.id, room.gameState, observerId));
+        const observerView = (await observerStarted).gameState;
+        expect(observerView).toEqual(gameDispatcher.getStateForPlayer(def.id, room.gameState, observerId));
+        if (def.id === 'high-society') for (const view of [startView, observerView]) {
+            for (const player of view.players) {
+                expect(player).not.toHaveProperty('money');
+                expect(player).not.toHaveProperty('moneyCount');
+            }
+        }
 
         // Shared More consumes these same public room snapshots in every game.
         const hostOffline = waitFor(host, SERVER_EVENTS.ROOM_UPDATED);
@@ -1135,6 +1142,13 @@ describe('spectator lifecycle', () => {
             expect(snapshot.players.find(member => member.playerId === observerId).online).toBe(false);
             expect(snapshot.hostId).toBe(hostId);
             expect(snapshot.gameState).toEqual(gameDispatcher.getStateForPlayer(def.id, room.gameState, viewerId));
+            if (def.id === 'high-society') for (const player of snapshot.gameState.players) {
+                if (player.id === viewerId) expect(player.money).toHaveLength(11);
+                else {
+                    expect(player).not.toHaveProperty('money');
+                    expect(player).not.toHaveProperty('moneyCount');
+                }
+            }
         }
         const observerOnline = waitFor(host, SERVER_EVENTS.ROOM_UPDATED);
         observer.connect();

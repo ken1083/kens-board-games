@@ -22,7 +22,20 @@ describe('getPublicState', () => {
         const opp = view.players.find(p => p.id === 'B');
         expect(self.money).toEqual([1, 2, 25]);
         expect(opp.money).toBeUndefined();
-        expect(opp.moneyCount).toBe(2);
+        expect(opp).not.toHaveProperty('moneyCount');
+    });
+    it.each(['A', null, 'unknown'])('does not reveal hidden hand size to viewer %s', viewer => {
+        const first = state();
+        const second = state();
+        second.players[1].money = [25];
+        expect(getPublicState(first, viewer)).toEqual(getPublicState(second, viewer));
+        expect(first.players[1].money).toEqual([3, 4]);
+    });
+    it('removes an existing moneyCount field from an opponent projection', () => {
+        const s = state();
+        s.players[1].moneyCount = 2;
+        expect(getPublicState(s, 'A').players[1]).not.toHaveProperty('moneyCount');
+        expect(s.players[1].moneyCount).toBe(2);
     });
     it('keeps bids and tableau public for everyone', () => {
         const view = getPublicState(state(), 'A');
@@ -37,8 +50,8 @@ describe('getPublicState', () => {
         expect(view.deck).toBeUndefined();
         expect(view.deckRemaining).toBe(2);
     });
-    it('reveals ALL money once the game has ENDED', () => {
-        const view = getPublicState(state('ENDED'), 'A');
+    it.each(['A', null, 'unknown'])('reveals ALL money once the game has ENDED to viewer %s', viewer => {
+        const view = getPublicState(state('ENDED'), viewer);
         const opp = view.players.find(p => p.id === 'B');
         expect(opp.money).toEqual([3, 4]);
     });

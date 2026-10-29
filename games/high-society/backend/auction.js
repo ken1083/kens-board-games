@@ -1,5 +1,6 @@
 import { PHASES, MODES, CARD_TYPES, DISGRACES, ERRORS } from '../shared/constants.js';
 import { endGame } from './scoring.js';
+import { formatAmount } from '../shared/money.js';
 
 export function bidTotal(p) {
     return p.bid.reduce((a, b) => a + b, 0);
@@ -57,6 +58,7 @@ export function awardCard(s, player, card) {
             player.tableau.forEach((c, i) => { if (c.type === CARD_TYPES.LUXURY && c.value < low) { low = c.value; lowIdx = i; } });
             const removed = player.tableau.splice(lowIdx, 1)[0];
             s.discard.push({ status: removed.id });
+            s.discard.push({ status: card.id });
             s.log.push(`${player.name} 拿到失礼，弃掉奢侈品 ${removed.value}。`);
         } else {
             player.pendingFauxPas = true;
@@ -67,6 +69,7 @@ export function awardCard(s, player, card) {
     if (card.type === CARD_TYPES.LUXURY && player.pendingFauxPas) {
         player.pendingFauxPas = false;
         s.discard.push({ status: card.id });
+        s.discard.push({ status: 'fauxpas' });
         s.log.push(`${player.name} 获得奢侈品 ${card.value}，但被失礼作废。`);
         return;
     }
@@ -76,6 +79,7 @@ export function awardCard(s, player, card) {
 
 function resolveNormalWin(s, winnerId) {
     const w = s.players[winnerId];
+    s.log.push(`${w.name} 支付 $${formatAmount(bidTotal(w))}。`);
     s.discard.push(...w.bid.map(v => ({ owner: winnerId, v })));
     w.bid = [];
     awardCard(s, w, s.current);
@@ -88,6 +92,7 @@ function resolveReverseTake(s, takerId) {
     t.money.push(...t.bid); t.bid = [];
     s.players.forEach(p => {
         if (p.seatIndex !== takerId && p.bid.length) {
+            s.log.push(`${p.name} 支付 $${formatAmount(bidTotal(p))}。`);
             s.discard.push(...p.bid.map(v => ({ owner: p.seatIndex, v })));
             p.bid = [];
         }
@@ -111,12 +116,14 @@ export function handleBid(s, player, cards) {
     player.money = hand;
     player.bid.push(...adding);
     s.highBid = newTotal; s.highBidder = player.seatIndex;
+    s.log.push(`${player.name} 出价至 $${formatAmount(newTotal)}。`);
     s.active = (s.mode === MODES.NORMAL) ? nextActiveIndex(s, s.active) : (s.active + 1) % s.players.length;
     return { success: true };
 }
 
 // 鞠躬退场 / 拿坏牌。
 export function handlePass(s, player) {
+    s.log.push(`${player.name} 退场，拿回 $${formatAmount(bidTotal(player))}。`);
     if (s.mode === MODES.NORMAL) {
         player.money.push(...player.bid); player.bid = [];
         s.passed.push(player.seatIndex);
