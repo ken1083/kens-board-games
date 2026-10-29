@@ -17,7 +17,10 @@ const mixedNormalActions = [...showcaseStart, ...winFive(2, [2]), ...winFive(2, 
 function scenario(id, label, rngSeed, actions = [], settings = {}, extra = {}) {
     return {
         id, label, description: label, seats,
-        seed: { rngSeed, replay: { settings, actions: actions.map((action, actionSeq) => ({
+        seed: { rngSeed, replay: { settings,
+            // Fix only the fixture starter; production games choose one randomly.
+            prepare: state => { state.starter = 0; state.active = 0; },
+            actions: actions.map((action, actionSeq) => ({
             ...action, payload: { ...action.payload, actionSeq },
         })) } },
         ...extra,

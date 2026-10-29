@@ -8,8 +8,14 @@ const cash = player => player.money.reduce((sum, value) => sum + value, 0);
 const act = (state, type, extra = {}, id = state.players[state.active].id) =>
     engine.processAction(state, id, { type, payload: { ...extra, actionSeq: state.actionSeq ?? 0 } });
 
+function fixedStarterState(seed = 1, roomData = {}) {
+    const state = engine.initializeGame(players, roomData, { rng: createRng(seed) });
+    state.starter = 0; state.active = 0;
+    return state;
+}
+
 function fauxPasState(roomData = {}) {
-    const state = engine.initializeGame(players, roomData, { rng: createRng(17) });
+    const state = fixedStarterState(17, roomData);
     for (const id of ['lux3', 'lux8']) {
         const index = state.deck.findIndex(card => card.id === id);
         state.players[0].tableau.push(state.deck.splice(index, 1)[0]);
@@ -19,7 +25,7 @@ function fauxPasState(roomData = {}) {
 
 describe('High Society authoritative action contract', () => {
     it('publishes only newly accepted log entries to the shared chat history', () => {
-        const state = engine.initializeGame(players, {}, { rng: createRng(1) });
+        const state = fixedStarterState();
         const logStart = state.log.length;
         const result = act(state, 'BID', { cards: [1, 2] });
         expect(result.chatMessages).toEqual(['A 出价至 $3,000。']);
@@ -30,7 +36,7 @@ describe('High Society authoritative action contract', () => {
     });
 
     it('rejects a repeated reverse PASS after the same actor becomes the next starter', () => {
-        const state = engine.initializeGame(players, {}, { rng: createRng(17) });
+        const state = fixedStarterState(17);
         const action = { type: 'PASS', payload: { actionSeq: state.actionSeq ?? 0 } };
         expect(engine.processAction(state, 'A', action)).toMatchObject({ success: true });
         expect(state.current.id).toBe('lux6');
@@ -41,7 +47,7 @@ describe('High Society authoritative action contract', () => {
     });
 
     it.each([undefined, null, -1, 0.5, '0', 99])('rejects missing or invalid sequence %s without mutation', actionSeq => {
-        const state = engine.initializeGame(players, {}, { rng: createRng(1) });
+        const state = fixedStarterState();
         const before = structuredClone(state);
         expect(engine.processAction(state, 'A', { type: 'BID', payload: { cards: [1], actionSeq } }))
             .toHaveProperty('error');
@@ -50,7 +56,7 @@ describe('High Society authoritative action contract', () => {
 
     it.each([[10, 10], [1, '2'], [1, null], [1, 1000], [], [1, {}], [1, 2.5]])(
         'rejects illegal money cards %j without spending or advancing the sequence', cards => {
-            const state = engine.initializeGame(players, {}, { rng: createRng(1) });
+            const state = fixedStarterState();
             const before = structuredClone(state);
             expect(act(state, 'BID', { cards })).toHaveProperty('error');
             expect(state).toEqual(before);
@@ -97,7 +103,7 @@ describe('automatic Faux Pas resolution', () => {
     });
 
     it('defers Faux Pas when there are no luxuries, then voids the next luxury', () => {
-        const state = engine.initializeGame(players, {}, { rng: createRng(17) });
+        const state = fixedStarterState(17);
         expect(act(state, 'PASS')).toMatchObject({ success: true });
         expect(state.players[0].pendingFauxPas).toBe(true);
         expect(state.phase).toBe('AUCTION');
@@ -114,7 +120,7 @@ describe('automatic Faux Pas resolution', () => {
 
 describe('spent money stays hidden', () => {
     it.each(['B', null, 'unknown'])('redacts spent denominations and owners for viewer %s', viewer => {
-        const state = engine.initializeGame(players, {}, { rng: createRng(1) });
+        const state = fixedStarterState();
         expect(act(state, 'BID', { cards: [12] })).toMatchObject({ success: true });
         expect(act(state, 'PASS')).toMatchObject({ success: true });
         expect(act(state, 'PASS')).toMatchObject({ success: true });

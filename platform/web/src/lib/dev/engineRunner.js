@@ -30,9 +30,10 @@ export function replayScenario(engine, scenario, { ids, viewerId, seed, redact =
     const st = scenario.seed.state({ ids, seats: scenario.seats });
     frames = [clone(st)];
   } else if (scenario.seed?.replay) {
-    const { settings = {}, actions = [] } = scenario.seed.replay;
+    const { settings = {}, actions = [], prepare } = scenario.seed.replay;
     let state = engine.initializeGame(players, { settings }, { rng });
     state = state?.gameState ?? state;     // battle-line returns raw; others may wrap
+    prepare?.(state);                     // DEV fixture setup, before actions and per-viewer projection
     frames = [clone(state)];
     actions.forEach((a, n) => {
       let res;

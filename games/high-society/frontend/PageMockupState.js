@@ -17,6 +17,7 @@ export function createPageMockupState(scene = 'auction', count = 5) {
         ids, viewerId: 'A', redact: false,
     }).finalState;
     const state = engine.initializeGame(ids.slice(0, count).map((playerId, i) => ({ playerId, name: names[i] })), {}, { rng: createRng(45) });
+    state.starter = 0; state.active = 0; // Controlled presentation fixture.
     const act = (type, cards) => {
         const result = engine.processAction(state, state.players[state.active].id, {
             type, payload: { cards, actionSeq: state.actionSeq },

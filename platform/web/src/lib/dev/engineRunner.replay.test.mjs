@@ -1,12 +1,26 @@
 import { describe, it, expect } from 'vitest';
 import battleLine from '@games/battle-line/backend/engine.js';
 import noThanks from '@games/no-thanks/backend/engine.js';
+import highSociety from '@games/high-society/backend/engine.js';
 import { replayScenario } from './engineRunner.js';
 
 const seats = [{ name: 'A' }, { name: 'B' }];
 const ids = ['p1', 'p2'];
 
 describe('replayScenario', () => {
+  it('prepares a controlled starter before recording and replaying, while keeping player privacy', () => {
+    const scenario = { id: 'controlled-starter', seats: [...seats, { name: 'C' }], seed: { rngSeed: 7, replay: {
+      prepare: state => { state.starter = 1; state.active = 1; },
+      actions: [{ seat: 1, type: 'PASS', payload: { actionSeq: 0 } }],
+    } } };
+    const { frames, finalState } = replayScenario(highSociety, scenario, { ids: [...ids, 'p3'], viewerId: 'p1' });
+    expect(frames[0].active).toBe(1);
+    expect(frames[0].starter).toBe(1);
+    expect(finalState.actionSeq).toBe(1);
+    expect(frames[0].players[1]).not.toHaveProperty('money');
+    expect(finalState.players[1]).not.toHaveProperty('money');
+  });
+
   it('resolves decision payloads from the current state for guarded No Thanks replays', () => {
     const scenario = { id: 'guarded', seats: [...seats, { name: 'C' }], seed: { rngSeed: 7, replay: {
       actions: [0, 1].map(() => ({ seat: 2, type: 'TAKE_CARD',

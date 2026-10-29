@@ -710,6 +710,10 @@ export const scenarios = [
 - `seed.replay.actions[].seat` and `bots` keys are seat **indices** — never raw player ids.
   The platform maps index → real id per mode (view/animate: viewer id + `dev-seat-N`; live:
   host id + bot player ids).
+- Optional synchronous `seed.replay.prepare(state)` sets up a controlled fixture
+  after real engine initialization, before the first frame and replay actions.
+  Per-viewer projection still runs afterward. High Society uses it to fix the
+  demonstration starter while production games choose a random first player.
 - `seed.replay.actions[].payload` may be a literal object or a synchronous factory
   receiving the current authoritative state. Factories must only read state and return
   the action payload; this lets guarded actions use the current decision version.

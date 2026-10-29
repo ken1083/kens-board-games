@@ -17,7 +17,7 @@ class HighSocietyEngine {
             current: null,
             mode: null,
             greenCount: 0,
-            starter: 0,
+            starter: Math.floor(rng() * players.length),
             active: 0,
             highBid: 0,
             highBidder: null,
