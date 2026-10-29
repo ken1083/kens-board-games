@@ -4,7 +4,7 @@
 import { RESOURCES, ERRORS } from '../shared/constants.js';
 import { vertexKey, verticesOfEdge } from '../shared/hexGeometry.js';
 import {
-    totalCards, econOf, isValidResBag, hasAllResources, transferBag, bagToTokens,
+    totalCards, econOf, isResource, isValidResBag, hasAllResources, transferBag, bagToTokens,
 } from './engineHelpers.js';
 
 /**
@@ -57,7 +57,7 @@ export function handleTradeWithBank(gameState, current, payload) {
         return { error: ERRORS.TRADE_IN_PROGRESS };
     }
     const { give, want } = payload || {};
-    if (!give || !want || !RESOURCES[give] || !RESOURCES[want]) {
+    if (!isResource(give) || !isResource(want)) {
         return { error: ERRORS.INVALID_BANK_TRADE };
     }
     if (give === want) return { error: ERRORS.INVALID_BANK_TRADE };

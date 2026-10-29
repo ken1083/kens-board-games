@@ -2,13 +2,13 @@
 // Dice roll + production, discard-on-7, robber movement and stealing, and
 // end-of-turn rotation.
 
-import { PHASES, RESOURCES, TERRAINS, ERRORS } from '../shared/constants.js';
+import { PHASES, TERRAINS, ERRORS } from '../shared/constants.js';
 import { vertexKey } from '../shared/hexGeometry.js';
 import { isFriendlyRobberLegal, hasLegalRobberTarget } from '../shared/robberRules.js';
 import { rollBalanced } from '../shared/balancedDice.js';
 import {
     TERRAIN_TO_RESOURCE, TERRAIN_LABEL,
-    totalCards, econOf, bagToTokens, popPhaseOrMain,
+    totalCards, econOf, bagToTokens, popPhaseOrMain, isResource,
 } from './engineHelpers.js';
 import { queueGoldPick, hasPendingGold } from './fogGold.js';
 
@@ -229,11 +229,11 @@ export function handleDiscardCards(gameState, player, payload) {
     if (typeof required !== 'number') return { error: ERRORS.INVALID_DISCARD };
 
     const discards = payload?.discards;
-    if (!discards || typeof discards !== 'object') return { error: ERRORS.INVALID_DISCARD };
+    if (!discards || typeof discards !== 'object' || Array.isArray(discards)) return { error: ERRORS.INVALID_DISCARD };
 
     let total = 0;
     for (const [res, n] of Object.entries(discards)) {
-        if (!RESOURCES[res] || typeof n !== 'number' || n < 0 || !Number.isInteger(n)) {
+        if (!isResource(res) || !Number.isSafeInteger(n) || n < 0) {
             return { error: ERRORS.INVALID_DISCARD };
         }
         if ((player.resources[res] || 0) < n) return { error: ERRORS.INSUFFICIENT_RESOURCES };

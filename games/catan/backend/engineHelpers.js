@@ -112,14 +112,18 @@ export function payCost(gameState, player, cost) {
     }
 }
 
+export function isResource(value) {
+    return typeof value === 'string' && Object.hasOwn(RESOURCES, value);
+}
+
 // Validate a resource-count bag: non-empty, all RESOURCES keys, positive ints.
 export function isValidResBag(bag) {
-    if (!bag || typeof bag !== 'object') return false;
+    if (!bag || typeof bag !== 'object' || Array.isArray(bag)) return false;
     const entries = Object.entries(bag);
     if (entries.length === 0) return false;
     for (const [res, n] of entries) {
-        if (!RESOURCES[res]) return false;
-        if (!Number.isInteger(n) || n <= 0) return false;
+        if (!isResource(res)) return false;
+        if (!Number.isSafeInteger(n) || n <= 0) return false;
     }
     return true;
 }

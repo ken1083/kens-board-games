@@ -1,13 +1,13 @@
 // ─── Build handlers (Phase 5) + dev cards (Phase 7) ──────────────────────
 // Roads / settlements / cities, and buying & playing development cards.
 
-import { PHASES, RESOURCES, DEV_CARDS, BUILD_COSTS, ERRORS } from '../shared/constants.js';
+import { PHASES, DEV_CARDS, BUILD_COSTS, ERRORS } from '../shared/constants.js';
 import { vertexKey } from '../shared/hexGeometry.js';
 import { canPlaceSettlement, canPlaceRoad, canPlaceCity } from '../shared/placementRules.js';
 import { updateLongestRoad } from './longestRoad.js';
 import { updateLargestArmy } from './largestArmy.js';
 import {
-    totalCards, econOf, canAfford, payCost, checkVictory,
+    totalCards, econOf, canAfford, payCost, checkVictory, isResource,
 } from './engineHelpers.js';
 import { revealFogAroundRoad } from './fogGold.js';
 import { enterMoveRobber } from './turnLoop.js';
@@ -243,7 +243,7 @@ function playYearOfPlenty(gameState, current, payload) {
         && normalizeHiddenBank(gameState.settings?.hiddenBank ?? 'off') !== 'off';
     if (requested.length !== count && !hiddenLastCard) return { error: ERRORS.INVALID_DEV_CARD_PLAY };
     for (const r of requested) {
-        if (!RESOURCES[r]) return { error: ERRORS.INVALID_DEV_CARD_PLAY };
+        if (!isResource(r)) return { error: ERRORS.INVALID_DEV_CARD_PLAY };
     }
     if (hiddenLastCard && requested[0] !== requested[1]) return { error: ERRORS.INSUFFICIENT_RESOURCES };
     const picks = requested.slice(0, count);
@@ -268,7 +268,7 @@ function playYearOfPlenty(gameState, current, payload) {
 
 function playMonopoly(gameState, current, payload) {
     const res = payload?.resource;
-    if (!res || !RESOURCES[res]) return { error: ERRORS.INVALID_DEV_CARD_PLAY };
+    if (!isResource(res)) return { error: ERRORS.INVALID_DEV_CARD_PLAY };
 
     let taken = 0;
     const breakdown = [];   // per-victim "name n" for the public chat line

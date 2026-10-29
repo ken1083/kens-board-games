@@ -4,7 +4,7 @@
 
 import { PHASES, RESOURCES, TERRAINS, ERRORS } from '../shared/constants.js';
 import { hexesAtVertex, verticesOfEdge } from '../shared/hexGeometry.js';
-import { TERRAIN_TO_RESOURCE, TERRAIN_LABEL, advanceSetupTurn } from './engineHelpers.js';
+import { TERRAIN_TO_RESOURCE, TERRAIN_LABEL, advanceSetupTurn, isResource } from './engineHelpers.js';
 
 /**
  * Increment a pending gold-pick counter for `pid`. Created lazily on first
@@ -80,7 +80,7 @@ export function handlePickGoldResource(gameState, player, payload) {
     if (!owed || owed <= 0) return { error: ERRORS.NO_PENDING_GOLD };
 
     const resource = payload?.resource;
-    if (!resource || !RESOURCES[resource]) return { error: ERRORS.INVALID_GOLD_PICK };
+    if (!isResource(resource)) return { error: ERRORS.INVALID_GOLD_PICK };
     if ((gameState.bank[resource] ?? 0) <= 0) return { error: ERRORS.INSUFFICIENT_RESOURCES };
 
     gameState.bank[resource] -= 1;
