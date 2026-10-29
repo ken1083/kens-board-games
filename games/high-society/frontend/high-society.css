@@ -155,14 +155,14 @@ html:has(.hsm-shell) { scrollbar-gutter: stable; }
 @media (prefers-reduced-motion: reduce) { .hsm-shell *, .hsm-shell *::before, .hsm-shell *::after { animation: none !important; transition: none !important; } }
 
 
-.hsm-status-small.hsa-compact { flex: 0 0 24px; min-width: 24px; width: 24px; padding: 1px; }
+.hsm-status-small.hsa-compact { --hsa-frame-inset: 1px; flex: 0 0 24px; min-width: 24px; width: 24px; }
 .hsm-status-small .hsa-compact-value { font-size: 13px; }
-.hsm-bid-cards .hsa-chip-compact { flex-basis: 22px; min-width: 22px; width: 22px; padding: 1px; }
+.hsm-bid-cards .hsa-chip-compact { --hsa-chip-inset: 1px; flex-basis: 22px; min-width: 22px; width: 22px; }
 .hsm-bid-cards .hsa-chip-core > strong { font-size: 13px; }
 .hsm-money .hsa-chip { width: 38px; height: 38px; box-shadow: none; }
 .hsm-money .hsa-chip .hsa-chip-brand { display: none; }
 .hsm-money .hsa-chip-core > strong { font-size: 21px; }
 @media (min-width: 1280px) {
-    .hsm-status-small.hsa-compact { flex-basis: 38px; min-width: 38px; width: 38px; padding: 2px; }
+    .hsm-status-small.hsa-compact { --hsa-frame-inset: 2px; flex-basis: 38px; min-width: 38px; width: 38px; }
     .hsm-status-small .hsa-compact-value { font-size: 18px; }
 }

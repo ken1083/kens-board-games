@@ -5,6 +5,7 @@ High Society 特殊情况：`empty-wallet`（已花完）与 `committed-empty-wa
 终局 `/dev/high-society/ended-tie-cash?mode=view&seat=0`（同身价，现金 $81,000 胜过 $58,000）和 `/dev/high-society/ended-tie-highest-luxury?mode=view&seat=0`（身价 6、现金 $74,000 均相同，最高单张 3 胜过 2）。检查名次和胜者一致，逐出者不参与比较；后者相关姓名下显示「最高单张 · N」，前者和完全并列场景不增加说明。检查 320px、矮横屏、桌面、观众、暗色和长姓名细滚动条。
 
 High Society 当前全尺寸分配（320–2560px）：`opening` 可检查完整 11 枚筹码；dock 上筹码/下动作，钱包 524px 与动作 320px 均能放下后才并排，通常约 950px 视口。筹码网格固定 44px、gap 4px、图案 35px；动作区最大 520px。拍品按卡牌和实际文字整体居中，文字取内容宽度；牌桌最大 1120px，扣除 Hub 后居中。公开小牌连续从 24px 增长到 38px。
+Safari 素材回归：三人 `long-bid-combinations`、五人 `mixed-normal?mode=view&seat=spectator` 和 `/dev-ui/high-society/assets` 在 WebKit 及 Chrome 检查 320px、390px、844px 横屏和桌面。卡牌外框宽高比应为 5:7；公开出价筹码为 22×22px、内圈为 18×18px；钱包图案为 35×35px，内圈也应是圆形。不要仅检查外圈：旧 WebKit 曾把百分比高度内圈撑成椭圆。中央拍品显式宽高应与连续尺寸变量一致，不能缩成细条。WebKit 桌面模拟不等于实体 iPhone Safari 验收，特别是报告设备的中央拍品问题。
 使用 `mixed-normal` 在 320/600/950/1440/2560px 检查可见内容中心；1280px 展开 Hub 后检查 dock 回到上下。检查 949/950、1279/1280/1281，允许内容自然换行，避免仅因断点改变卡牌尺寸。旧版 A 仅作开发参考。
 
 High Society 公共区 A/B mockup：`/dev-ui/high-society/page?device=phone&scene=mixed-normal&design=proposal&compare=1`。

@@ -8,8 +8,9 @@
     --hsa-bg: #101d29; --hsa-text: #f2ebdd; --hsa-muted: #b2bfca;
 }
 .hsa-status, .hsa-back { width: 100%; aspect-ratio: 5 / 7; border-radius: 7px; }
-.hsa-status { container-type: inline-size; border: 1px solid var(--hsa-rule); padding: 6px; color: var(--hsa-print); background: var(--hsa-paper); box-shadow: 0 3px 0 #c4b28e42, 0 8px 18px #243e4b0b; }
-.hsa-status-inner { height: 100%; position: relative; display: flex; flex-direction: column; align-items: center; border: 1px solid var(--hsa-rule); padding: 10% 8% 8%; overflow: hidden; }
+.hsa-status { --hsa-frame-inset: 6px; position: relative; container-type: inline-size; border: 1px solid var(--hsa-rule); padding: var(--hsa-frame-inset); color: var(--hsa-print); background: var(--hsa-paper); box-shadow: 0 3px 0 #c4b28e42, 0 8px 18px #243e4b0b; }
+/* Keep the frame out of intrinsic sizing: WebKit can add a 100%-height child to the aspect-ratio height. */
+.hsa-status-inner { position: absolute; inset: var(--hsa-frame-inset); display: flex; flex-direction: column; align-items: center; border: 1px solid var(--hsa-rule); padding: 10% 8% 8%; overflow: hidden; }
 .hsa-status-inner::before, .hsa-status-inner::after { content: ''; position: absolute; width: 14%; aspect-ratio: 1; border: 1px solid var(--hsa-rule); pointer-events: none; transform: rotate(45deg); }
 .hsa-status-inner::before { top: -11%; left: -11%; }
 .hsa-status-inner::after { right: -11%; bottom: -11%; }
@@ -30,7 +31,7 @@
 .hsa-green-seal > span { font-size: 9cqw; line-height: 1; }
 .hsa-green-seal small { font-size: 4.7cqw; line-height: 1; white-space: nowrap; }
 .hsa-compact-value { display: none; }
-.hsa-compact { width: 38px; min-width: 38px; border-radius: 3px; padding: 2px; box-shadow: none; }
+.hsa-compact { --hsa-frame-inset: 2px; width: 38px; min-width: 38px; border-radius: 3px; box-shadow: none; }
 .hsa-compact .hsa-status-inner { justify-content: center; padding: 0; }
 .hsa-compact :is(.hsa-index, .hsa-category, .hsa-art, .hsa-caption) { display: none; }
 /* Georgia's old-style digits have ascenders/descenders; small values need lining figures. */
@@ -77,14 +78,14 @@
 .hsa-money-choice:disabled { opacity: .56; cursor: default; }
 .hsa-theme :focus-visible { outline: 2px solid var(--hsa-gold); outline-offset: 4px; }
 @media (prefers-reduced-motion: reduce) { .hsa-money-choice { transition: none; } }
-.hsa-chip { container-type: inline-size; width: 100%; aspect-ratio: 1; border-radius: 50%; padding: 6%; border: 1px solid var(--hsa-gold); background: repeating-conic-gradient(from 15deg, var(--hsa-print) 0deg 12deg, var(--hsa-paper) 12deg 45deg); color: var(--hsa-print); box-shadow: 0 2px 0 #243e4b24; }
-.hsa-chip-core { position: relative; height: 100%; display: grid; place-items: center; border: 1px solid var(--hsa-gold); border-radius: 50%; background: var(--hsa-paper); }
+.hsa-chip { --hsa-chip-inset: 6%; position: relative; container-type: inline-size; width: 100%; aspect-ratio: 1; border-radius: 50%; padding: var(--hsa-chip-inset); border: 1px solid var(--hsa-gold); background: repeating-conic-gradient(from 15deg, var(--hsa-print) 0deg 12deg, var(--hsa-paper) 12deg 45deg); color: var(--hsa-print); box-shadow: 0 2px 0 #243e4b24; }
+.hsa-chip-core { position: absolute; inset: var(--hsa-chip-inset); display: grid; place-items: center; border: 1px solid var(--hsa-gold); border-radius: 50%; background: var(--hsa-paper); }
 .hsa-chip-core::before { content: ''; position: absolute; inset: 3px; border: 1px solid var(--hsa-rule); border-radius: 50%; pointer-events: none; }
 .hsa-chip-core > strong { font: 500 39cqw/1 'Times New Roman', serif; font-variant-numeric: lining-nums tabular-nums; }
 .hsa-chip-brand { position: absolute; top: 14%; font: 600 10cqw/1 Georgia, serif; letter-spacing: .08em; }
 .hsa-chip-back .hsa-chip-core { background: var(--hsa-print); color: var(--hsa-paper); }
 .hsa-chip-back .hsa-chip-brand { display: none; }
 .hsa-chip-back .hsa-chip-core > strong { font-size: 32cqw; font-style: italic; }
-.hsa-chip-compact { flex: 0 0 26px; min-width: 26px; width: 26px; padding: 2px; box-shadow: none; }
+.hsa-chip-compact { --hsa-chip-inset: 2px; flex: 0 0 26px; min-width: 26px; width: 26px; box-shadow: none; }
 .hsa-chip-compact .hsa-chip-core > strong { font-size: 14px; }
 .hsa-chip-compact :is(.hsa-chip-brand, .hsa-chip-core::before) { display: none; }
