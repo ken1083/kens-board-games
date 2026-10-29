@@ -71,6 +71,6 @@ describe('processAction BID/PASS flow with auto-reveal', () => {
         const view = engine.getStateForPlayer(s, 'A');
         const opp = view.players.find(p => p.id === 'B');
         expect(opp.money).toBeUndefined();
-        expect(opp.moneyCount).toBe(11);
+        expect(opp).not.toHaveProperty('moneyCount');
     });
 });

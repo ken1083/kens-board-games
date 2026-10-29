@@ -28,9 +28,8 @@ function redactPlayer(p, viewerPlayerId, isEnded) {
     const out = { ...p };
     // 终局亮牌：判定逐出需要公开所有人剩余的钱。
     if (isSelf || isEnded) return out;
-    // 对手游戏中：抹掉剩余手牌，只留数量供 UI 显示。
-    const moneyCount = Array.isArray(p.money) ? p.money.length : 0;
+    // 对手和观众不接收剩余筹码的面值或数量。
     delete out.money;
-    out.moneyCount = moneyCount;
+    delete out.moneyCount;
     return out;
 }
