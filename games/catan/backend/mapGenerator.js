@@ -305,6 +305,35 @@ function redTokensValid(hexes) {
     return true;
 }
 
+/** Repair retry exhaustion without changing terrain, token counts or the gold token. */
+function separateRedTokens(map, rng) {
+    const number = hex => hex.number ?? hex.hiddenNumber;
+    const adjacent = (a, b) => hexNeighbors(a.q, a.r).some(h => h.q === b.q && h.r === b.r);
+    const producing = map.filter(h => Number.isInteger(number(h)));
+    const reds = producing.map(number).filter(isRed);
+    const others = shuffle(producing.map(number).filter(n => !isRed(n)), rng);
+    const fixed = producing.filter(h => (h.hiddenTerrain ?? h.terrain) === TERRAINS.GOLD && isRed(number(h)));
+    for (const hex of fixed) reds.splice(reds.indexOf(number(hex)), 1);
+    const candidates = shuffle(producing.filter(h => !fixed.includes(h)
+        && !fixed.some(gold => adjacent(h, gold))), rng);
+    const search = (available, needed) => {
+        if (needed === 0) return [];
+        if (available.length < needed) return null;
+        const [first, ...rest] = available;
+        const selected = search(rest.filter(h => !adjacent(first, h)), needed - 1);
+        return selected ? [first, ...selected] : search(rest, needed);
+    };
+    const selected = fixed.some(a => fixed.some(b => adjacent(a, b))) ? null : search(candidates, reds.length);
+    if (!selected) throw new Error('Cannot place non-adjacent red tokens on this map');
+    const redSlots = new Set(selected);
+    const redNumbers = shuffle(reds, rng);
+    // Mutate only after a complete valid arrangement has been found.
+    for (const hex of producing) {
+        if (fixed.includes(hex)) continue;
+        hex[hex.terrain === TERRAINS.FOG ? 'hiddenNumber' : 'number'] = redSlots.has(hex) ? redNumbers.pop() : others.pop();
+    }
+}
+
 /**
  * Flood-fill land coords into connected components via hex adjacency.
  * Malaysia returns exactly 2: Peninsular and Borneo.
@@ -591,7 +620,7 @@ function generateFromMapDef(mapDef, { redTokensNotAdjacent = true, maxAttempts =
  * @param {object} [opts]
  * @param {string}  [opts.variant=MAPS.CLASSIC]        MAPS.CLASSIC | MAPS.FOG_ISLAND
  * @param {boolean} [opts.redTokensNotAdjacent=true]   6/8 must not be adjacent
- * @param {number}  [opts.maxAttempts=200]             Safety bound on reshuffle loop
+ * @param {number}  [opts.maxAttempts=200]             Positive random-attempt bound; exhaustion uses constrained token placement
  * @param {() => number} [opts.rng]                    Injectable RNG (defaults to Math.random)
  * @returns {{ map: Array, ports: Array, robberHex: {q:number, r:number} }}
  */
@@ -601,20 +630,29 @@ export function generateBoard({
     maxAttempts = 200,
     rng = Math.random,
 } = {}) {
+    if (!Number.isSafeInteger(maxAttempts) || maxAttempts < 1) {
+        throw new RangeError('maxAttempts must be a positive safe integer');
+    }
+    let result;
     if (variant === MAPS.FOG_ISLAND) {
-        return generateFogIsland({ redTokensNotAdjacent, maxAttempts, rng });
+        result = generateFogIsland({ redTokensNotAdjacent, maxAttempts, rng });
+    } else if (variant === MAPS.MALAYSIA) {
+        result = generateMalaysia({ redTokensNotAdjacent, maxAttempts, rng });
+    } else if (variant === MAPS.POND) {
+        result = generateFromMapDef(pondMapDef, { redTokensNotAdjacent, maxAttempts, rng });
+    } else {
+        result = generateClassic({ redTokensNotAdjacent, maxAttempts, rng });
     }
-    if (variant === MAPS.MALAYSIA) {
-        return generateMalaysia({ redTokensNotAdjacent, maxAttempts, rng });
+    if (redTokensNotAdjacent && !redTokensValid(result.map)) {
+        separateRedTokens(result.map, rng);
+        if (!redTokensValid(result.map)) throw new Error('Cannot generate a map with non-adjacent red tokens');
     }
-    if (variant === MAPS.POND) {
-        return generateFromMapDef(pondMapDef, { redTokensNotAdjacent, maxAttempts, rng });
-    }
-    return generateClassic({ redTokensNotAdjacent, maxAttempts, rng });
+    return result;
 }
 
 // Re-exports for tests.
 export {
+    separateRedTokens,
     CLASSIC_LAND_COORDS,
     FOG_ISLAND_LAND_COORDS,
     FOG_INNER_COORDS,
