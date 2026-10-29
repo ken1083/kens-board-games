@@ -22,6 +22,8 @@ Use [Dev Scenarios](../../DEV_SCENARIOS.md) to verify game changes with the real
 
 `npm run dev` starts both workspaces. Vite defaults to port 5173 and proxies **both** `/api` and `/socket.io` to port 3000. A fresh page needs the backend session endpoint even in view/animate mode.
 
+PostCSS resolves the Tailwind config relative to its own file, and Tailwind scans content relative to that config. This keeps custom colors and generated utilities consistent when Vite is launched from the repository root with an alternate config or from the web workspace.
+
 The current [vite.config.js](vite.config.js) uses a literal proxy target; it does **not** read `VITE_API_PORT`. Server scripts do not automatically load a worktree's `.env.local`. Do not copy the former CLAUDE instructions assuming port isolation already exists. If running separate worktrees concurrently, inspect/configure both proxies and the server port explicitly, or stop the unused server with its owner's agreement.
 
 Aliases are defined in Vite config; root `vitest.config.js` supplies test aliases. Preserve shared React resolution when adding dependencies. Do not add per-game package installations.

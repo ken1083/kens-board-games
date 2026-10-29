@@ -1,61 +1,116 @@
-// High Society · dev scenarios
-// Discovered by platform/web/src/lib/dev/devRegistry.js.
-// All scenarios use `seed.replay` (valid-by-construction, anti-drift tested).
-// High Society has no bots, so `presets = {}` — panel offers View + Animate only.
+import { ACTIONS, PHASES, MONEY_DECK } from '../shared/constants.js';
 
-export const presets = {};
+// Every frame comes from accepted engine actions, including the concurrency token.
+const seats = [{ name: 'Vivienne' }, { name: 'Augustus' }, { name: 'Cordelia' }];
+const pass = seat => ({ seat, type: ACTIONS.PASS, payload: {} });
+const bid = (seat, cards) => ({ seat, type: ACTIONS.BID, payload: { cards } });
+const win = (seat, cards) => [bid(seat, cards), pass((seat + 1) % 3), pass((seat + 2) % 3)];
+const ownTwo = [...win(0, [1]), ...win(0, [2])]; // seed 132: lux2, lux8, fauxpas, passe
+const openingBots = { 1: { onMyTurn: 'minimal' }, 2: { onMyTurn: 'minimal' } };
+const fiveSeats = [...seats, { name: 'Alexandria Rose' }, { name: '上流社会第五位参与者' }];
+const winFive = (seat, cards) => [bid(seat, cards), ...[1, 2, 3, 4].map(offset => pass((seat + offset) % 5))];
+// Seeds 7/241 put Passé and prestige in different rounds; both reach the same four public states.
+const showcaseStart = [...winFive(0, [1]), pass(0), pass(1), bid(2, [1]), pass(3), pass(4)];
+const showcaseEnd = [pass(2), bid(3, [1]), pass(4), pass(0), pass(1), bid(3, [2, 4]), bid(4, [8, 10])];
+const mixedNormalActions = [...showcaseStart, ...winFive(2, [2]), ...winFive(2, [3]), pass(2), ...showcaseEnd];
+
+function scenario(id, label, rngSeed, actions = [], settings = {}, extra = {}) {
+    return {
+        id, label, description: label, seats,
+        seed: { rngSeed, replay: { settings, actions: actions.map((action, actionSeq) => ({
+            ...action, payload: { ...action.payload, actionSeq },
+        })) } },
+        ...extra,
+    };
+}
+
+// Passive bots let the human exercise bids and automatic resolution.
+// The public projection supplies currentPlayerIndex for the shared live reactor.
+export const presets = {
+    turn: {
+        minimal(state, playerId) {
+            const player = state.players[state.active];
+            if (player?.id !== playerId || state.phase === PHASES.ENDED) return null;
+            return { type: ACTIONS.PASS, payload: { actionSeq: state.actionSeq } };
+        },
+    },
+};
 
 export const scenarios = [
-    {
-        id: 'opening',
-        label: '开局 · 奢侈品 5',
-        description:
-            '全新局面（seed=1）：第一张身份牌已翻出 —— 奢侈品 5，NORMAL 模式，' +
-            'Vivienne（座位 0）先出价。零动作，纯展示初始状态。',
-        seats: [{ name: 'Vivienne' }, { name: 'Augustus' }, { name: 'Cordelia' }],
-        seed: {
-            rngSeed: 1,
-            replay: { settings: {}, actions: [] },
-        },
-    },
-    {
-        id: 'normal-win',
-        label: '正常拍卖 · Vivienne 赢奢侈品 8',
-        description:
-            '（seed=2）第一轮：奢侈品 8，NORMAL 模式。Vivienne 出价 8，Augustus 弃标，' +
-            'Cordelia 弃标 → Vivienne 以 8 金拿下。下一张奢侈品 9 已自动翻出。',
-        seats: [{ name: 'Vivienne' }, { name: 'Augustus' }, { name: 'Cordelia' }],
-        seed: {
-            rngSeed: 2,
-            replay: {
-                settings: {},
-                actions: [
-                    // Round 1: Luxury 8 (NORMAL). starter=0, active=0.
-                    { seat: 0, type: 'BID', payload: { cards: [8] } },  // Vivienne bids 8; active → 1
-                    { seat: 1, type: 'PASS', payload: {} },              // Augustus passes; active → 2
-                    { seat: 2, type: 'PASS', payload: {} },              // Cordelia passes → Vivienne wins lux8
-                ],
-            },
-        },
-    },
-    {
-        id: 'faux-pas-pending',
-        label: '逆向拍卖 · 失礼待结算',
-        description:
-            '（seed=17）第一张就是失礼（REVERSE 模式）。Vivienne（座位 0，先手）直接鞠躬退场，' +
-            '被迫拿下失礼；但她此刻手上没有奢侈品，于是进入「失礼待结算」状态 —— ' +
-            '她下一张获得的奢侈品会被作废。其名牌行应显示 ⚠ FAUX PAS PENDING 标记。下一张奢侈品 6 已自动翻出。',
-        seats: [{ name: 'Vivienne' }, { name: 'Augustus' }, { name: 'Cordelia' }],
-        seed: {
-            rngSeed: 17,
-            replay: {
-                settings: {},
-                actions: [
-                    // Round 1: Faux Pas (REVERSE). starter=0, active=0.
-                    // 逆向规则：第一个 PASS 的人被迫拿走坏牌。Vivienne 无奢侈品 → pendingFauxPas=true。
-                    { seat: 0, type: 'PASS', payload: {} },
-                ],
-            },
-        },
-    },
+    scenario('mixed-normal', '普通竞拍 · 四种牌组/出价状态 · Live 可操作', 7,
+        mixedNormalActions, {}, {
+            seats: fiveSeats, bots: { ...openingBots, 3: { onMyTurn: 'minimal' }, 4: { onMyTurn: 'minimal' } },
+        }),
+    scenario('mixed-reverse', '逆向竞拍 · 四种牌组/出价状态 · Live 可操作', 241,
+        [...showcaseStart, pass(2), ...winFive(2, [2]), ...winFive(2, [3]), ...showcaseEnd], {}, {
+            seats: fiveSeats, bots: { ...openingBots, 3: { onMyTurn: 'minimal' }, 4: { onMyTurn: 'minimal' } },
+        }),
+    scenario('crowded-tableau', '拥挤牌桌 · 同人 5 张身份牌与 7 枚出价筹码', 7,
+        [...mixedNormalActions, pass(0), pass(1), bid(2, [25]), pass(3), pass(4), bid(2, [4, 6, 8, 10, 12, 15, 20])], {}, { seats: fiveSeats }),
+    scenario('opening', '开局 · 奢侈品 5 · Live 可操作', 1, [], {}, { bots: openingBots }),
+    scenario('normal-win', '正常结算 · 以 $8,000 获得奢侈品 8', 2, win(0, [8])),
+    scenario('committed-bid', '已出价 · 追加金额不能收回原筹码', 1,
+        [bid(0, [1, 2]), bid(1, [4]), bid(2, [6])]),
+    scenario('long-bid-combinations', '公开出价 · 多张钱牌组合', 1,
+        [bid(0, [1, 2, 3, 4, 6, 8]), bid(1, [10, 12, 15]), bid(2, [20, 25])]),
+    scenario('passed-waiting', '已退场 · 退款后等待其他玩家', 1,
+        [bid(0, [8]), bid(1, [10]), bid(2, [12]), pass(0)]),
+    scenario('reverse-faux-pas', '逆向 · 失礼开局', 17),
+    scenario('reverse-passe', '逆向 · 过气 -5 · 已出价', 10,
+        [bid(0, [4]), bid(1, [6]), bid(2, [8])]),
+    scenario('reverse-scandale', '逆向 · 丑闻 ×½ · 第一张绿牌', 3),
+    scenario('faux-pas-pending', '失礼 · 无奢侈品时作废下一张', 17, [pass(0)]),
+    scenario('faux-pas-voided', '失礼 · 下一张奢侈品已作废', 17,
+        [pass(0), ...win(0, [1])]),
+    scenario('faux-pas-lowest', '失礼 · 自动弃 2，保留 8', 132, [...ownTwo, pass(0)]),
+    scenario('faux-pas-one', '失礼 · 唯一奢侈品已弃掉 · 已结算他人付款', 132,
+        [...win(0, [1]), pass(0), bid(1, [1]), pass(2), bid(1, [2]), bid(2, [3]), pass(0)], {}, { bots: openingBots }),
+    scenario('faux-pas-many', '失礼 · 六张奢侈品自动弃最低 · 保留两张其他牌 · 五人', 27,
+        [...winFive(0, [1]), ...winFive(0, [2]), pass(0), ...winFive(0, [3]), ...winFive(0, [4]), ...winFive(0, [6]), ...winFive(0, [8]), ...winFive(0, [10]), pass(0)],
+        {}, { seats: fiveSeats, bots: { ...openingBots, 3: { onMyTurn: 'minimal' }, 4: { onMyTurn: 'minimal' } } }),
+    scenario('faux-pas-last-green', '失礼 · 自动弃最低后第四张绿牌立即终局', 29,
+        [...win(0, [1]), ...win(0, [2]), ...win(0, [3]), ...win(0, [4]), ...win(0, [6]), ...win(0, [8]), ...win(0, [10]), ...win(0, [12]), pass(0), ...win(0, [15]), ...win(0, [20]), pass(0)],
+        {}, { bots: openingBots }),
+    scenario('five-player-bidding', '五人局 · 全员已出价 · 长名字', 1,
+        [bid(0, [8]), bid(1, [10]), bid(2, [12]), bid(3, [15]), bid(4, [20])], {}, {
+            seats: fiveSeats,
+        }),
+    scenario('five-player-tableau', '五人完整牌桌 · 身份牌与追加出价 · Live 可操作', 45, [
+        bid(0, [1]), pass(1), pass(2), pass(3), pass(4),
+        pass(0), bid(1, [1]), pass(2), pass(3), pass(4),
+        pass(1), bid(2, [1]), pass(3), pass(4), pass(0),
+        pass(2), bid(3, [1]), pass(4), pass(0), pass(1),
+        pass(3), bid(4, [1]), pass(0), pass(1), pass(2),
+        pass(4), bid(0, [2]), pass(1), pass(2), pass(3),
+        bid(0, [4]), bid(1, [2, 4]), bid(2, [8]), bid(3, [10]), bid(4, [12]),
+    ], {}, {
+        seats: fiveSeats,
+        bots: { ...openingBots, 3: { onMyTurn: 'minimal' }, 4: { onMyTurn: 'minimal' } },
+    }),
+    scenario('empty-wallet', '钱已用尽 · 仍能退场', 2, win(0, MONEY_DECK)),
+    scenario('committed-empty-wallet', '无可用筹码 · 已出 $3,000 可退还', 1,
+        [...win(0, MONEY_DECK.filter(value => value !== 3)), bid(0, [3]), bid(1, [4]), bid(2, [6])]),
+    scenario('three-green', '三张绿牌 · 下一张绿牌立即结束', 18,
+        [pass(0), ...win(0, [1]), ...win(0, [2]), ...win(0, [3])], {}, { bots: openingBots }),
+    scenario('ended-winner', '终局 · 有分数者被逐出，幸存者胜出', 18,
+        [pass(0), ...win(0, [1]), pass(0), bid(1, [1]), pass(2), ...win(1, [2]), ...win(1, [3])]),
+    scenario('ended-poorest-tie', '终局 · 两位最穷玩家同时逐出', 18,
+        [pass(0), ...win(0, [1]), pass(0), bid(1, [1]), pass(2), ...win(1, [2]), pass(1), bid(2, [3]), pass(0)]),
+    scenario('ended-tied-winners', '终局 · 两位幸存者并列胜出', 18,
+        [pass(0), ...win(0, [1]), ...win(0, [2]), ...win(0, [3]), ...win(0, [4])]),
+    scenario('ended-five-player', '终局 · 五人长姓名 · 四位幸存者并列胜出', 18,
+        [pass(0), ...winFive(0, [1]), ...winFive(0, [2]), ...winFive(0, [3]), ...winFive(0, [4])], {}, { seats: fiveSeats }),
+    scenario('ended-tie-cash', '终局 · 身价同为 1 · $81,000 胜过 $58,000', 1174, [
+        bid(0, [12]), pass(1), bid(2, [25]), pass(0), ...win(2, [6]), pass(2),
+        bid(0, [3]), bid(1, [15]), pass(0), bid(1, [10]), bid(2, [20]), pass(0),
+        pass(0), pass(1), pass(2), bid(0, [8]), bid(1, [20]), bid(0, [25]), bid(1, [25]), bid(0, [15]), pass(1),
+    ]),
+    scenario('ended-tie-highest-luxury', '终局 · 身价 6 / 现金 $74,000 相同 · 单张 3 胜过 2', 2163, [
+        ...win(0, [4]), pass(0), ...win(0, [20]), pass(0), bid(1, [6]), pass(2), pass(1),
+        bid(2, [20]), bid(0, [25]), bid(2, [12]), pass(0), bid(2, [1]), pass(0),
+        bid(1, [20]), pass(2), pass(1), pass(2), pass(0), bid(1, [8]), pass(2), pass(1),
+        bid(1, [4]), pass(2), bid(0, [8]), pass(1), pass(0), pass(1), pass(2), pass(0), pass(1),
+    ]),
+    scenario('ended-all-cast-out', '终局 · 所有人现金相同，全部逐出', 18,
+        [0, 0, 1, 2, 0, 1, 2, 0, 1].map(pass)),
 ];

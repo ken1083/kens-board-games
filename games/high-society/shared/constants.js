@@ -22,4 +22,5 @@ export const ERRORS = {
     WRONG_PHASE: '当前阶段不能执行该操作',
     CARD_NOT_IN_HAND: '你手中没有这张钱牌',
     BID_NOT_HIGHER: '新出价必须高于当前最高出价',
+    STALE_ACTION: '局面已更新，请根据当前局面重新操作',
 };

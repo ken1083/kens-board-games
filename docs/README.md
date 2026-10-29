@@ -37,7 +37,7 @@
 | Treasure Hunt | [规则说明](../games/treasure-hunt/README.md) |
 | Catan | [前端结构](../games/catan/frontend/README.md)、[响应式布局与验收](../games/catan/RESPONSIVE_UI.md)、[游戏规则数据](../games/catan/shared/rules.js) |
 | No Thanks | [规则、动作协议与场景](../games/no-thanks/README.md)、[游戏规则数据](../games/no-thanks/shared/rules.js) |
-| High Society | [游戏规则数据](../games/high-society/shared/rules.js)、[模块](../games/high-society/)；尚无独立 README |
+| High Society | [规则、设置、engine 合同与场景](../games/high-society/README.md) · [前端设计提案](../games/high-society/UI_DESIGN.md) |
 
 已有游戏的旧规则说明不等于已做完整规则复审；发现与实现不一致时记录差异，不能通过改文档悄悄改变玩法。
 
