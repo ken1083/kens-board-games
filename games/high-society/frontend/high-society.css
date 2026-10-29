@@ -85,6 +85,8 @@
 .hsm-rankings-trigger { margin-top: 10px; }
 .hsm-ranking { position: fixed; inset: 0; margin: auto; padding: 0; width: min(680px, calc(100% - 32px)); max-width: none; max-height: min(680px, calc(100dvh - 32px)); border: 1px solid var(--hsm-line); border-radius: 8px; color: var(--hsm-ink); background: var(--hsm-panel); box-shadow: 0 20px 60px #0004; display: flex; flex-direction: column; font-family: inherit; }
 .hsm-ranking:not([open]) { display: none; }
+html:has(.hsm-ranking[open]), body:has(.hsm-ranking[open]) { overflow: hidden; }
+html:has(.hsm-shell) { scrollbar-gutter: stable; }
 .hsm-ranking::backdrop { background: #101d29a6; }
 .hsm-ranking > header { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-shrink: 0; padding: 10px 14px; border-bottom: 1px solid var(--hsm-line); }
 .hsm-ranking h2 { margin: 0; font-size: 18px; font-weight: 600; }

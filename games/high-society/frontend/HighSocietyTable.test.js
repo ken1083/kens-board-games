@@ -19,6 +19,19 @@ const render = (overrides = {}) => renderToStaticMarkup(createElement(ThemeProvi
     }))));
 
 describe('High Society shared game table', () => {
+    it('announces a turn change even when the highest bid stays unchanged', () => {
+        const state = replayScenario(engine, scenarios.find(s => s.id === 'mixed-normal'), {
+            ids: ['A', 'B', 'C', 'D', 'E'], viewerId: 'B', redact: false,
+        }).finalState;
+        const table = () => render({ view: engine.getStateForPlayer(state, 'B'), viewerId: 'B', selected: [] });
+        expect(table()).toMatch(/class="hsm-table-turn" role="status">.*?等待 Vivienne<\/div>/);
+        const highBid = state.highBid;
+        expect(engine.processAction(state, 'A', { type: 'PASS', payload: { actionSeq: state.actionSeq } }))
+            .toMatchObject({ success: true });
+        expect(state.highBid).toBe(highBid);
+        expect(table()).toMatch(/class="hsm-table-turn" role="status">.*?轮到你了<\/div>/);
+    });
+
     it.each(['A', 'observer'])('explains highest-card tiebreaks only when needed for %s', viewerId => {
         for (const id of ['ended-tie-highest-luxury', 'ended-tie-cash', 'ended-tied-winners']) {
             const state = replayScenario(engine, scenarios.find(s => s.id === id), {

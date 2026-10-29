@@ -84,7 +84,7 @@ export function HighSocietyTable({
                                 <div className="hsm-auction-head"><span>牌库剩余 {view.deckRemaining} 张</span><span className={`hsm-green-count${view.greenCount === 3 ? ' is-danger' : ''}`} title={view.greenCount === 3 ? '再翻一张绿牌，游戏立即结束' : '第四张绿牌翻开时立即结束'}>绿牌 {view.greenCount} / 4{view.greenCount === 3 && !ended ? ' · 再出绿牌即结束' : ''}</span></div>
                                 <div className="hsm-lot"><StatusCard card={view.current} /><div className="hsm-lot-info"><h3>{info.name}{view.current?.type === 'LUXURY' ? ` ${info.value}` : ''}</h3><p>{ended ? '第四张绿牌已翻开，不再竞拍。' : view.current?.disgrace === 'FAUX_PAS' ? '自动弃掉最低价值奢侈品' : info.effect}</p>
                                     {!ended && <div className="hsm-leading"><div className="hsm-price-line"><span>当前最高出价</span><strong>${formatAmount(view.highBid)}</strong></div><span title={view.highBidder == null ? undefined : view.players[view.highBidder].name}>{view.highBidder == null ? '尚无人出价' : `${legacyLayout ? '' : '出价者 · '}${view.players[view.highBidder].name}`}</span></div>}
-                                    <div className="hsm-table-turn"><span className="hsm-turn-dot" />{ended ? '先比较现金，再比较身价' : myTurn ? '轮到你了' : `等待 ${active.name}`}</div>
+                                    <div className="hsm-table-turn" role="status"><span className="hsm-turn-dot" />{ended ? '先比较现金，再比较身价' : myTurn ? '轮到你了' : `等待 ${active.name}`}</div>
                                 </div></div>
                             </div>
                             <section className="hsm-roster" aria-label="公开玩家信息">
