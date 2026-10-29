@@ -255,23 +255,26 @@ export function computeFinalStats(gameState) {
 }
 
 /**
- * Mutate gameState into END_GAME if `player` has reached the VP target.
- * Per Phase 4/5 decision, only the current player can trigger victory on their
- * own turn — opponents' score changes (e.g. longest-road transfer) don't end
- * the game until that player builds again on their own turn.
- * Returns the closing chat message, or null if no victory.
+ * Finalize a successful action, after all bookkeeping, for manual and timeout paths.
+ * All players reaching the target in the completed action win together.
  */
-export function checkVictory(gameState, player) {
+export function finalizeAction(gameState, result) {
+    if (!result?.success || gameState.phase === PHASES.END_GAME
+        || gameState.phase === PHASES.SETUP_ROUND_1 || gameState.phase === PHASES.SETUP_ROUND_2) return result;
     // goalVp variant: a fixed host-set target overrides the player-count default;
     // null (auto) falls back to getVpToWin.
     const target = gameState.settings?.goalVp ?? getVpToWin(gameState.players.length);
-    if (effectiveScore(player) < target) return null;
+    const winners = gameState.players.filter(player => effectiveScore(player) >= target);
+    if (!winners.length) return result;
     gameState.phase = PHASES.END_GAME;
-    gameState.winnerId = player.id;
+    gameState.winnerIds = winners.map(player => player.id);
+    gameState.winnerId = winners.length === 1 ? winners[0].id : null;
     // Victory ends resource decisions, including gold revealed by the winning road.
     delete gameState.pendingGoldChoices;
+    delete gameState.pendingRoadBuilding;
     gameState.endGameStats = computeFinalStats(gameState);
-    return `{{vp}} ${player.name} 达到 ${target} 分，赢得游戏!`;
+    const outcome = winners.length > 1 ? '共同获胜' : '赢得游戏';
+    return { ...result, chatMessages: [...(result.chatMessages || []), `{{vp}} ${winners.map(player => player.name).join('、')} 达到 ${target} 分，${outcome}!`] };
 }
 
 // ─── Phase-stack helpers ─────────────────────────────────────────────────

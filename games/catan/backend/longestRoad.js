@@ -9,7 +9,7 @@
 //   updateLongestRoad(state)
 //     → string[] — chat messages to emit. Mutates state.players[*].score and
 //                  state.longestRoad.{holderId,length} according to award/transfer
-//                  rules. Caller should checkVictory(state, current) afterwards.
+//                  rules. Action finalization checks every player's victory.
 //
 // Award rule (5th-ed official + common interpretation):
 //   • First player to reach length ≥ 5 gets the title (+2 VP).

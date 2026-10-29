@@ -18,11 +18,12 @@
 import {
     canPlaceSettlement, canPlaceSetupRoad, canPlaceRoad,
 } from '../shared/placementRules.js';
-import { allLandVertices, allLandEdges } from '../shared/hexGeometry.js';
+import { allLandVertices, allLandEdges, vertexKey, verticesOfEdge } from '../shared/hexGeometry.js';
 import { TERRAINS, PHASES, DEV_CARDS, MAPS } from '../shared/constants.js';
 import { generateBoard } from '../backend/mapGenerator.js';
 import { PLAYER_COLOR_ORDER } from './components/theme.js';
 import engine from '../backend/engine.js';
+import { updateLongestRoad } from '../backend/longestRoad.js';
 
 // ─── Helpers (internal) ──────────────────────────────────────────────────
 
@@ -76,6 +77,7 @@ const TURN_PRESETS = {
 const TRADE_PRESETS = {
     accept: () => ({ type: 'RESPOND_TRADE', payload: { response: 'accept' } }),
     reject: () => ({ type: 'RESPOND_TRADE', payload: { response: 'reject' } }),
+    'keep-stance': () => null,
 };
 
 // ─── Discard presets ─────────────────────────────────────────────────────
@@ -212,7 +214,133 @@ const DEFAULT_PORTS = [
 
 // ─── Scenarios ───────────────────────────────────────────────────────────
 
+function transitionState(ids) {
+    const state = engine.initializeGame(ids.map((playerId, i) => ({ playerId, name: i === 0 ? '你' : `玩家${i + 1}` })),
+        { settings: { catan: { goalVp: 10, turnLimitSec: 0, redTokensNotAdjacent: false } } }, { rng: () => 0 });
+    state.map = DEFAULT_MAP.map(hex => ({ ...hex }));
+    state.ports = DEFAULT_PORTS.map(port => ({ ...port }));
+    state.robberHex = { q: 0, r: 0 };
+    state.phase = PHASES.MAIN_PHASE;
+    state.turnFlags.hasRolled = true;
+    return state;
+}
+
+function blockedRoadState(ids, lastSpace) {
+    const state = transitionState(ids);
+    state.settlements = [
+        { q: -2, r: 0, vertex: 4, color: 'red' }, { q: 0, r: 2, vertex: 3, color: 'red' },
+        { q: -2, r: 0, vertex: 0, color: 'blue' }, { q: 0, r: 2, vertex: 5, color: 'blue' },
+    ];
+    state.roads = [[-2, 0, 4], [-2, 0, 5], [0, 2, 3], [0, 2, 4]]
+        .map(([q, r, edge]) => ({ q, r, edge, color: 'red' }));
+    const blue = [[-2, 0, 0], [-2, 0, 1], [-2, 0, 2], [-2, 0, 3], [-1, 2, 0], [-1, 1, 2],
+        [-2, 2, 1], [-1, 2, 3], [-1, 2, 2], [0, 1, 2], [0, 2, 0], [0, 2, 1], [0, 2, 2]];
+    state.roads.push(...blue.filter(([q, r, edge]) => !lastSpace || q !== 0 || r !== 2 || edge !== 2)
+        .map(([q, r, edge]) => ({ q, r, edge, color: 'blue' })));
+    state.players[0].score = 2;
+    state.players[1].score = 2;
+    state.players[0].piecesLeft = { ROAD: 11, SETTLEMENT: 3, CITY: 4 };
+    state.players[1].piecesLeft = { ROAD: lastSpace ? 3 : 2, SETTLEMENT: 3, CITY: 4 };
+    state.players[0].devCards = [{ type: DEV_CARDS.ROAD_BUILDING, boughtThisTurn: false }];
+    state.devDeck.splice(state.devDeck.indexOf(DEV_CARDS.ROAD_BUILDING), 1);
+    updateLongestRoad(state);
+    state.message = lastSpace
+        ? '出修路卡后只剩 1 个合法落点；放好这一条应自动结束免费修路。'
+        : '仍有 11 条道路库存，但没有合法落点；出修路卡应消耗卡牌并留在主阶段。';
+    return state;
+}
+
+const transitionSeats = [{ name: '你' }, { name: '玩家2' }, { name: '玩家3' }];
+const transitionBots = { 1: { onTradeOffer: 'keep-stance' }, 2: { onTradeOffer: 'keep-stance' } };
+
 export const scenarios = [
+    {
+        id: 'road-building-blocked', label: '修路卡 · 无合法落点',
+        description: '点击已有修路卡：卡牌消耗，系统说明无合法落点，仍可结束回合。刷新重测。',
+        seats: transitionSeats, bots: transitionBots,
+        seed: { state: ({ ids }) => blockedRoadState(ids, false) },
+    },
+    {
+        id: 'road-building-last-space', label: '修路卡 · 最后一个落点',
+        description: '出修路卡，预选并确认唯一落点；应免费放置 1 条后自动返回主阶段。刷新重测。',
+        seats: transitionSeats, bots: transitionBots,
+        seed: { state: ({ ids }) => blockedRoadState(ids, true) },
+    },
+    {
+        id: 'trade-confirm-insufficient', label: '交易 · 接受后资源不足',
+        description: '玩家2已接受。先按 1 在中央沙漠旁修一条路花掉木材，再按 T 点成交：应报资源不足；原方案保留，仍可撤销。',
+        seats: transitionSeats, bots: transitionBots,
+        seed: { state: ({ ids }) => {
+            const state = transitionState(ids);
+            state.settlements = [{ q: 0, r: 0, vertex: 0, color: 'red' }];
+            state.players[0].score = 1;
+            state.players[0].piecesLeft.SETTLEMENT = 4;
+            Object.assign(state.players[0].resources, { WOOD: 1, BRICK: 1 });
+            state.players[1].resources.ORE = 1;
+            state.bank.WOOD--; state.bank.BRICK--; state.bank.ORE--;
+            state.pendingTrade = { proposerId: ids[0], give: { WOOD: 1 }, want: { ORE: 1 },
+                targetIds: [ids[1]], responses: { [ids[1]]: 'accept' } };
+            state.message = '玩家2已接受交易。先修路花掉木材，再尝试成交，最后撤销方案。';
+            return state;
+        } },
+    },
+    {
+        id: 'turn-entry-victory', label: '胜利 · 最长道路转移',
+        description: '按 2，在中央沙漠右下角建村（顶点 2），切断玩家3道路，使玩家2达到 10 分，立即获胜。',
+        seats: transitionSeats, bots: transitionBots,
+        seed: { state: ({ ids }) => {
+            const state = transitionState(ids);
+            state.roads = [0, 1, 2, 3, 4].flatMap(edge => [
+                { q: 0, r: 0, edge, color: 'orange' }, { q: 2, r: 0, edge, color: 'blue' },
+            ]);
+            state.roads.push({ q: 0, r: 1, edge: 0, color: 'red' }, { q: 0, r: 1, edge: 1, color: 'red' });
+            state.settlements = [{ q: 0, r: 1, vertex: 2, color: 'red' }, { q: 0, r: 0, vertex: 5, color: 'orange' }];
+            const otherRoadEnds = new Set(state.roads.filter(road => road.color !== 'blue').flatMap(road =>
+                verticesOfEdge(road.q, road.r, road.edge).map(v => vertexKey(v.q, v.r, v.vertex))));
+            for (const v of allLandVertices(state.map)) {
+                if (state.cities.length === 4) break;
+                if (!otherRoadEnds.has(v.key) && canPlaceSettlement(state, 'blue', v.q, v.r, v.vertex, { ignoreRoadRule: true })) {
+                    state.cities.push({ q: v.q, r: v.r, vertex: v.vertex, color: 'blue' });
+                }
+            }
+            state.players[0].score = 1;
+            state.players[1].score = 8;
+            state.players[1].piecesLeft.CITY = 0;
+            state.players[2].score = 3;
+            state.longestRoad = { holderId: ids[2], length: 5 };
+            for (const player of state.players) player.piecesLeft.ROAD = 15 - state.roads.filter(r => r.color === player.color).length;
+            state.players[0].piecesLeft.SETTLEMENT = 4;
+            state.players[2].piecesLeft.SETTLEMENT = 4;
+            for (const resource of ['WOOD', 'BRICK', 'SHEEP', 'WHEAT']) {
+                state.players[0].resources[resource] = 1; state.bank[resource]--;
+            }
+            state.message = '在中央沙漠右下角建村（顶点 2），使玩家2获最长道路达到 10 分，立即获胜。';
+            return state;
+        } },
+    },
+    {
+        id: 'simultaneous-victory', label: '胜利 · 共同获胜',
+        description: '你有 9 分，玩家2有 8 分。在中央沙漠右下角建村（顶点 2），你与获得最长道路的玩家2同时达到 10 分，共同获胜。',
+        seats: transitionSeats, bots: transitionBots,
+        seed: { state: args => {
+            const state = scenarios.find(sc => sc.id === 'turn-entry-victory').seed.state(args);
+            const otherRoadEnds = new Set(state.roads.filter(road => road.color !== 'red').flatMap(road =>
+                verticesOfEdge(road.q, road.r, road.edge).map(v => vertexKey(v.q, v.r, v.vertex))));
+            // Reserve the winning village and its distance clearance while placing the four existing cities.
+            state.settlements.push({ q: 0, r: 0, vertex: 2, color: 'red' });
+            for (const v of allLandVertices(state.map)) {
+                if (state.cities.filter(city => city.color === 'red').length === 4) break;
+                if (!otherRoadEnds.has(v.key) && canPlaceSettlement(state, 'red', v.q, v.r, v.vertex, { ignoreRoadRule: true })) {
+                    state.cities.push({ q: v.q, r: v.r, vertex: v.vertex, color: 'red' });
+                }
+            }
+            state.settlements.pop();
+            state.players[0].score = 9;
+            state.players[0].piecesLeft.CITY = 0;
+            state.message = '在中央沙漠右下角建村（顶点 2），你与玩家2同时达到 10 分，共同获胜。';
+            return state;
+        } },
+    },
     {
         id: 'timer-main', label: '计时 · 主阶段',
         description: '主阶段 30 秒；建造不重置，超时自动结束。live 验证同步、重连与前后台切换。',

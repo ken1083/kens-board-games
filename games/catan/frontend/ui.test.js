@@ -490,6 +490,7 @@ test('player status follows the required actor and uses short phase instructions
         [{ pendingGoldChoices: { 'player-1': 2 }, currentPlayerIndex: 1 }, '选择资源 ×2'],
         [{ phase: 'MAIN_PHASE', currentPlayerIndex: 1 }, ''],
         [{ phase: 'END_GAME', winnerId: 'player-1' }, '获胜'],
+        [{ phase: 'END_GAME', winnerId: null, winnerIds: ['player-1', 'other'] }, '共同获胜'],
     ]) {
         const state = { ...harness.gameState, ...extra };
         const rail = ActualIntelRail({ gameState: state, currentPlayerId: 'player-1' });

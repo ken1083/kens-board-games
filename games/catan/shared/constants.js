@@ -78,7 +78,7 @@ export const PHASES = {
     ROAD_BUILDING: 'ROAD_BUILDING',   // 修路卡：当前玩家依次放 0-2 条免费道路
 
     // ── 终态 ────────────────────────────────────────────────────────────
-    END_GAME: 'END_GAME'              // 某玩家在自己回合内达到 10 VP
+    END_GAME: 'END_GAME'              // 任意玩家达到目标 VP；同一动作可有多名赢家
 };
 
 // 每个阶段允许的合法 action 列表（用于 processAction 入口校验）

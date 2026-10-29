@@ -9,7 +9,7 @@ import {
     canPlaceSettlement, canPlaceSetupRoad, canPlaceRoad,
 } from '../shared/placementRules.js';
 import { isLegalRobberTarget } from '../shared/robberRules.js';
-import { bagToTokens, popPhaseOrMain } from './engineHelpers.js';
+import { bagToTokens, popPhaseOrMain, finalizeAction } from './engineHelpers.js';
 import { hasPendingGold, handlePickGoldResource, settleGoldShortage } from './fogGold.js';
 import { handlePlaceSettlement, handlePlaceRoad } from './setupPhase.js';
 import {
@@ -291,7 +291,7 @@ function autoRoadBuilding(gameState, rng) {
     while (gameState.phase === PHASES.ROAD_BUILDING && gameState.pendingRoadBuilding?.roadsLeft > 0) {
         const e = randomBuildRoad(gameState, current.color, rng);
         if (!e) break;
-        const r = handleBuildRoad(gameState, current, { q: e.q, r: e.r, edge: e.edge });
+        const r = finalizeAction(gameState, handleBuildRoad(gameState, current, { q: e.q, r: e.r, edge: e.edge }));
         if (r.error) break;
         messages.push(...(r.chatMessages || []));
         if (hasPendingGold(gameState)) return { success: true, chatMessages: messages };
@@ -312,7 +312,7 @@ function autoEndTurn(gameState) {
 }
 
 /** One auto-action for the current phase. Priority mirrors durationForPhase. */
-export function resolveTimeout(gameState, rng) {
+function resolveTimeoutAction(gameState, rng) {
     if (hasPendingGold(gameState)) return autoResolveGold(gameState, rng);
     switch (gameState.phase) {
         case PHASES.SETUP_ROUND_1:
@@ -324,4 +324,8 @@ export function resolveTimeout(gameState, rng) {
         case PHASES.MAIN_PHASE: return autoEndTurn(gameState);
         default: return null;            // END_GAME / nothing to do
     }
+}
+
+export function resolveTimeout(gameState, rng) {
+    return finalizeAction(gameState, resolveTimeoutAction(gameState, rng));
 }

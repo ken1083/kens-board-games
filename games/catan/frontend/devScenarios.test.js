@@ -3,6 +3,8 @@ import { longestRoadFor } from '../backend/longestRoad.js';
 import { DEV_CARDS, PHASES } from '../shared/constants.js';
 import engine from '../backend/engine.js';
 import { scenarios, presets } from './devScenarios.js';
+import { allLandEdges } from '../shared/hexGeometry.js';
+import { canPlaceRoad } from '../shared/placementRules.js';
 
 const RESOURCE_TYPES = ['WOOD', 'BRICK', 'SHEEP', 'WHEAT', 'ORE'];
 const DEVELOPMENT_TYPES = [
@@ -12,6 +14,59 @@ const DEVELOPMENT_TYPES = [
     DEV_CARDS.YEAR_OF_PLENTY,
     DEV_CARDS.MONOPOLY,
 ];
+
+describe('Catan P2 live scenarios', () => {
+    const seed = id => {
+        const scenario = scenarios.find(sc => sc.id === id);
+        expect(scenario).toBeDefined();
+        expect(Object.keys(scenario.bots).length).toBeGreaterThan(0);
+        return scenario.seed.state({ ids: ['p0', 'p1', 'p2'] });
+    };
+    const act = (state, type, payload) => engine.processAction(state, 'p0', { type, payload });
+    it.each([['road-building-blocked', 0], ['road-building-last-space', 1]])('%s has %s actual legal road slots', (id, count) => {
+        const state = seed(id);
+        const legal = () => allLandEdges(state.map).filter(e => canPlaceRoad(state, state.players[0].color, e.q, e.r, e.edge));
+        expect(legal()).toHaveLength(count);
+        const player = state.players[0];
+        expect(player.piecesLeft.ROAD).toBe(15 - state.roads.filter(r => r.color === player.color).length);
+        expect(act(state, 'PLAY_DEV_CARD', { cardType: DEV_CARDS.ROAD_BUILDING }).success).toBe(true);
+        if (count) expect(act(state, 'BUILD_ROAD', { ...legal()[0], free: true }).success).toBe(true);
+        expect(state.phase).toBe(PHASES.MAIN_PHASE);
+        expect(state.pendingRoadBuilding).toBeUndefined();
+        expect(player.devCards).toHaveLength(0);
+    });
+    it('trade-confirm-insufficient preserves acceptance after spending and can be cancelled', () => {
+        const state = seed('trade-confirm-insufficient');
+        expect(presets.trade['keep-stance'](state, 'p1')).toBeNull();
+        expect(act(state, 'BUILD_ROAD', { q: 0, r: 0, edge: 0 }).success).toBe(true);
+        expect(state.players[0].resources.WOOD).toBe(0);
+        const before = structuredClone(state);
+        expect(act(state, 'CONFIRM_TRADE', { partnerId: 'p1' }).error).toBe('INSUFFICIENT_RESOURCES');
+        expect(state).toEqual(before);
+        expect(act(state, 'CANCEL_TRADE').success).toBe(true);
+    });
+    it('turn-entry-victory immediately awards the off-turn road holder', () => {
+        const state = seed('turn-entry-victory');
+        expect(state.cities.filter(c => c.color === 'blue')).toHaveLength(4);
+        expect(act(state, 'BUILD_SETTLEMENT', { q: 0, r: 0, vertex: 2 }).success).toBe(true);
+        expect(state.longestRoad.holderId).toBe('p1');
+        expect(state.players[1].score).toBe(10);
+        expect(state.phase).toBe(PHASES.END_GAME);
+        expect(state.winnerId).toBe('p1');
+        expect(state.winnerIds).toEqual(['p1']);
+    });
+    it('simultaneous-victory has real 9/8 VP buildings and awards both players after building', () => {
+        const state = seed('simultaneous-victory');
+        expect(state.players[0].score).toBe(9);
+        expect(state.cities.filter(c => c.color === 'red')).toHaveLength(4);
+        expect(act(state, 'BUILD_SETTLEMENT', { q: 0, r: 0, vertex: 2 }).success).toBe(true);
+        expect(state.phase).toBe(PHASES.END_GAME);
+        expect(state.winnerId).toBeNull();
+        expect(state.winnerIds).toEqual(['p0', 'p1']);
+        expect(state.endGameStats.vpBreakdown.p0.total).toBe(10);
+        expect(state.endGameStats.vpBreakdown.p1.total).toBe(10);
+    });
+});
 
 it('discard scenario supports required discards and advances only after everyone finishes', () => {
     const scenario = scenarios.find(sc => sc.id === 'discard');

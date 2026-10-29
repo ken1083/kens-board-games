@@ -6,6 +6,20 @@ import { InlineGlyph } from '../../../../../platform/web/src/components/game/Inl
 import EndGameStats from './EndGameStats.jsx';
 
 describe('EndGameStats resource header glyphs', () => {
+    it('names and highlights every co-winner instead of displaying an unknown single winner', () => {
+        const markup = renderToStaticMarkup(createElement(EndGameStats, {
+            gameState: {
+                phase: PHASES.END_GAME, winnerId: null, winnerIds: ['p1', 'p2'],
+                players: [{ id: 'p1', name: 'Alice', color: 'red' }, { id: 'p2', name: 'Bob', color: 'blue' }],
+                endGameStats: { production: {}, vpBreakdown: { p1: { total: 10 }, p2: { total: 10 } } },
+            },
+        }));
+        expect(markup).toContain('获胜者：Alice、Bob');
+        expect(markup).toContain('共同获胜');
+        expect(markup.match(/<tr style="background:#f8edcf/g)).toHaveLength(2);
+        expect(markup).not.toContain('undefined');
+    });
+
     it('gives the wider wood glyph enough horizontal viewBox space', () => {
         const markup = renderToStaticMarkup(createElement(EndGameStats, {
             gameState: {

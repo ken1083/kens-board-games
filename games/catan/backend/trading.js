@@ -177,16 +177,8 @@ export function handleConfirmTrade(gameState, current, payload) {
         return { error: ERRORS.TRADE_PARTNER_NOT_READY };
     }
 
-    // Re-validate at confirm time — either side may have spent cards since.
-    if (!hasAllResources(current, trade.give)) {
-        // Proposer can no longer fund the offer → the whole offer is dead.
-        delete gameState.pendingTrade;
-        return { error: ERRORS.INSUFFICIENT_RESOURCES };
-    }
-    if (!hasAllResources(partner, trade.want)) {
-        // Only this partner fell short → keep the offer open for other accepters,
-        // but drop this partner's stale accept (badge reverts to pending).
-        delete trade.responses[partnerId];
+    // Errors do not publish state: preserve the offer and responses on rejection.
+    if (!hasAllResources(current, trade.give) || !hasAllResources(partner, trade.want)) {
         return { error: ERRORS.INSUFFICIENT_RESOURCES };
     }
 

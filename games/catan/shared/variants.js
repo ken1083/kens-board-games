@@ -115,7 +115,7 @@ export const CATAN_VARIANTS = [
         resolveDefault: (playerCount) => getVpToWin(playerCount),
         label: '胜利点',
         hint: 'Goal VP',
-        description: '**在自己的回合内**达到目标胜利点即可获胜。默认目标：**2 人为 15 VP，3–4 人为 10 VP**。也可手动设为 **5–20 VP**。',
+        description: '达到目标胜利点即获胜，**不必等到自己的回合**；同一动作多人达标则**共同获胜**。默认目标：**2 人为 15 VP，3–4 人为 10 VP**。也可手动设为 **5–20 VP**。',
         warn: (v) => {
             if (v == null) return null;
             if (v < 10) return '胜利点偏低，对局可能很快结束';

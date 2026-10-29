@@ -19,6 +19,7 @@ import { RankingDialog } from '@/components/game/RankingDialog.jsx';
 import { useDraggable } from './useDraggable.js';
 import { InlineGlyph } from '@/components/game/InlineGlyph.jsx';
 import { DevCardFace, DevCardBack, KnightGlyph } from '../DevCard.jsx';
+import { isWinningPlayer } from './playerHelpers.js';
 
 const TABS = [
     { key: 'overview', label: '总览' },
@@ -94,15 +95,16 @@ export default function EndGameStats({ gameState, onClose }) {
     const stats = gameState.endGameStats;
     if (!stats) return null;
 
-    const winner = gameState.players.find(p => p.id === gameState.winnerId);
-    const wColor = winner ? PLAYER_COLORS[winner.color] : PLAYER_COLORS.red;
+    const winners = gameState.players.filter(p => isWinningPlayer(gameState, p.id));
+    const winner = winners[0];
+    const wColor = winners.length === 1 ? PLAYER_COLORS[winner.color] : { fill: HUD_PALETTE.ink, ink: HUD_PALETTE.ink, soft: HUD_PALETTE.paperDeep };
 
     return (
         <RankingDialog titleId="catan-endgame-title" onClose={onClose} returnFocusSelector=".catan-end-turn"
             className="catan-modal-overlay"
             style={{ ...overlay, margin: 0, border: 0, width: '100%', height: '100%', maxWidth: 'none', maxHeight: 'none' }}>
             <div ref={boxRef} className="catan-endgame-modal" style={{
-                ...modalBox(winner?.color),
+                ...modalBox(winners.length === 1 ? winner.color : undefined),
                 '--endgame-padding': 'clamp(12px, calc(8px + 1vw), 20px)',
                 width: 'calc(100vw - 16px)', minWidth: 0,
                 maxWidth: `calc(${MAX_CONTENT_WIDTH}px + 2 * var(--endgame-padding) + 4px)`,
@@ -113,7 +115,7 @@ export default function EndGameStats({ gameState, onClose }) {
                 overflow: 'hidden',
                 transform,
             }}>
-                <WinnerHeader winner={winner} wColor={wColor} onClose={onClose} handleProps={handleProps} handleStyle={handleStyle} />
+                <WinnerHeader winners={winners} wColor={wColor} onClose={onClose} handleProps={handleProps} handleStyle={handleStyle} />
 
                 <div style={tabBarStyle}>
                     {TABS.map(t => (
@@ -141,7 +143,8 @@ export default function EndGameStats({ gameState, onClose }) {
 
 // ─── Header + tabs ───────────────────────────────────────────────────────
 
-function WinnerHeader({ winner, wColor, onClose, handleProps, handleStyle }) {
+function WinnerHeader({ winners, wColor, onClose, handleProps, handleStyle }) {
+    const names = winners.map(player => player.name).join('、');
     return (
         <div
             style={{
@@ -155,7 +158,7 @@ function WinnerHeader({ winner, wColor, onClose, handleProps, handleStyle }) {
                 display: 'flex', alignItems: 'center', justifyContent: 'center',
                 fontWeight: 800, fontSize: 16, flexShrink: 0,
                 ...handleStyle,
-            }}>{[...(winner?.name || '?')][0]}</div>
+            }}>{winners.length > 1 ? '🏆' : [...(names || '?')][0]}</div>
             <div style={{ minWidth: 0, flex: 1 }}>
                 <div {...handleProps} id="catan-endgame-title" data-dialog-title tabIndex={-1} title="拖拽移动" style={{
                     fontSize: 11, letterSpacing: 0.8, textTransform: 'uppercase',
@@ -163,9 +166,9 @@ function WinnerHeader({ winner, wColor, onClose, handleProps, handleStyle }) {
                     ...handleStyle,
                 }}>游戏结束</div>
                 <div style={{ display: 'flex', alignItems: 'baseline', gap: 6, minWidth: 0, fontSize: 20, fontWeight: 800, color: wColor.fill }}>
-                    <EndGamePlayerName name={winner?.name} label={`获胜者：${winner?.name}`}
+                    <EndGamePlayerName name={names} label={`获胜者：${names}`}
                         style={{ maxWidth: 'min(180px, 40vw)', flex: '0 1 auto' }} />
-                    <span {...handleProps} title="拖拽移动" style={{ flexShrink: 0, ...handleStyle }}>获胜</span>
+                    <span {...handleProps} title="拖拽移动" style={{ flexShrink: 0, ...handleStyle }}>{winners.length > 1 ? '共同获胜' : '获胜'}</span>
                 </div>
             </div>
             {onClose && (
@@ -490,7 +493,7 @@ function VpTable({ gameState, stats }) {
             <tbody>
                 {gameState.players.map(p => {
                     const b = stats.vpBreakdown[p.id] || {};
-                    const isWinner = p.id === gameState.winnerId;
+                    const isWinner = isWinningPlayer(gameState, p.id);
                     return (
                         <tr key={p.id} style={isWinner ? winnerRowStyle : null}>
                             <td style={tdStyle}><PlayerPill player={p} /></td>

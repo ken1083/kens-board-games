@@ -2,17 +2,21 @@
 // Roads / settlements / cities, and buying & playing development cards.
 
 import { PHASES, DEV_CARDS, BUILD_COSTS, ERRORS } from '../shared/constants.js';
-import { vertexKey } from '../shared/hexGeometry.js';
+import { vertexKey, allLandEdges } from '../shared/hexGeometry.js';
 import { canPlaceSettlement, canPlaceRoad, canPlaceCity } from '../shared/placementRules.js';
 import { updateLongestRoad } from './longestRoad.js';
 import { updateLargestArmy } from './largestArmy.js';
 import {
-    totalCards, econOf, canAfford, payCost, checkVictory, isResource,
+    totalCards, econOf, canAfford, payCost, isResource,
 } from './engineHelpers.js';
 import { revealFogAroundRoad } from './fogGold.js';
 import { enterMoveRobber } from './turnLoop.js';
 import { normalizeHiddenBank } from '../shared/variants.js';
 import { popPhaseOrMain } from './engineHelpers.js';
+
+function hasLegalRoad(gameState, color) {
+    return allLandEdges(gameState.map).some(e => canPlaceRoad(gameState, color, e.q, e.r, e.edge));
+}
 
 export function handleBuildRoad(gameState, current, payload) {
     const { q, r, edge } = payload || {};
@@ -44,15 +48,17 @@ export function handleBuildRoad(gameState, current, payload) {
     // Fog Island: reveal any fog tiles the road's endpoints touch.
     messages.push(...revealFogAroundRoad(gameState, road, current));
     messages.push(...updateLongestRoad(gameState));
-    const winMsg = checkVictory(gameState, current);
-    if (winMsg) messages.push(winMsg);
 
     if (isFree) {
         gameState.pendingRoadBuilding.roadsLeft -= 1;
-        if (gameState.pendingRoadBuilding.roadsLeft <= 0 || current.piecesLeft.ROAD <= 0) {
+        const noLegalSpot = gameState.phase !== PHASES.END_GAME
+            && gameState.pendingRoadBuilding.roadsLeft > 0 && current.piecesLeft.ROAD > 0
+            && !hasLegalRoad(gameState, current.color);
+        if (gameState.pendingRoadBuilding.roadsLeft <= 0 || current.piecesLeft.ROAD <= 0 || noLegalSpot) {
             delete gameState.pendingRoadBuilding;
             // popPhaseOrMain is safe — phaseStack was pushed on card play.
             popPhaseOrMain(gameState);
+            if (noLegalSpot) messages.push(`{{road:${current.color}}} ${current.name} 已没有合法的道路位置，结束剩余免费修路`);
         }
     }
     return { success: true, chatMessages: messages };
@@ -80,8 +86,6 @@ export function handleBuildSettlement(gameState, current, payload) {
     const messages = [`{{settlement:${current.color}}} ${current.name} 建造了村庄`];
     // New settlement may cut an opponent's road chain → recompute holder.
     messages.push(...updateLongestRoad(gameState));
-    const winMsg = checkVictory(gameState, current);
-    if (winMsg) messages.push(winMsg);
     return { success: true, chatMessages: messages };
 }
 
@@ -110,8 +114,6 @@ export function handleBuildCity(gameState, current, payload) {
     current.score += 1;   // city = 2 VP, settlement was 1 → net +1
 
     const messages = [`{{city:${current.color}}} ${current.name} 升级到城市`];
-    const winMsg = checkVictory(gameState, current);
-    if (winMsg) messages.push(winMsg);
     return { success: true, chatMessages: messages };
 }
 
@@ -131,11 +133,6 @@ export function handleBuyDevCard(gameState, current) {
     current.devCards.push({ type, boughtThisTurn: true });
 
     const messages = [`{{dice}} ${current.name} 买了一张发展卡`];
-    // VP cards count toward victory immediately on purchase — check.
-    if (type === DEV_CARDS.VP) {
-        const winMsg = checkVictory(gameState, current);
-        if (winMsg) messages.push(winMsg);
-    }
     return { success: true, chatMessages: messages };
 }
 
@@ -204,10 +201,6 @@ function playKnight(gameState, current) {
     const messages = [`{{knight:${current.color}}} ${current.name} 出了一张骑士卡`];
     messages.push(...enterMoveRobber(gameState, current));
     messages.push(...updateLargestArmy(gameState));
-    // Largest army may have just bumped the player's score → re-check victory.
-    // Note: victory triggers from largest army are allowed on the player's own turn.
-    const winMsg = checkVictory(gameState, current);
-    if (winMsg) messages.push(winMsg);
     return { success: true, chatMessages: messages };
 }
 
@@ -217,6 +210,12 @@ function playRoadBuilding(gameState, current) {
         return {
             success: true,
             chatMessages: [`{{road:${current.color}}} ${current.name} 出了修路卡，但没有道路可放`],
+        };
+    }
+    if (!hasLegalRoad(gameState, current.color)) {
+        return {
+            success: true,
+            chatMessages: [`{{road:${current.color}}} ${current.name} 出了修路卡，但没有合法的道路位置，结束免费修路`],
         };
     }
     // Leaving MAIN_PHASE invalidates any open offer — drop it (see playKnight).

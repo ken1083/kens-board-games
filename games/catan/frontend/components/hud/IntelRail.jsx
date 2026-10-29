@@ -16,7 +16,7 @@ import { DEV_CARDS, PHASES } from '../../../shared/constants.js';
 import { CATAN_VARIANTS, describeVariants } from '../../../shared/variants.js';
 import { RoomSettingsList } from '@/components/game/RoomSettingsList';
 import {
-    getPlayerByColor, totalResources, calcVP,
+    getPlayerByColor, totalResources, calcVP, isWinningPlayer,
 } from './playerHelpers.js';
 import { getPlayerRoadLength } from './roadLength.js';
 
@@ -226,7 +226,8 @@ function BankCard({ bank }) {
 const fmtCountdown = (s) => (s >= 60 ? `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}` : `${s}s`);
 
 function playerStatus(gameState, playerId, currentPlayerId) {
-    if (gameState.phase === PHASES.END_GAME) return gameState.winnerId === playerId ? '获胜' : '';
+    if (gameState.phase === PHASES.END_GAME) return isWinningPlayer(gameState, playerId)
+        ? (gameState.winnerIds?.length > 1 ? '共同获胜' : '获胜') : '';
     const gold = gameState.pendingGoldChoices?.[playerId];
     if (gold > 0) return `选择资源 ×${gold}`;
     if (gameState.phase === PHASES.WAIT_DISCARD) {

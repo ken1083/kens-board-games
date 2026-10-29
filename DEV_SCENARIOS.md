@@ -1329,6 +1329,27 @@ and shared seven-game reader checks cover old-data compatibility.
 
 ## Existing scenarios (inventory reviewed 2026-09-24)
 
+### Catan P2 regression scenarios (2026-10-29)
+
+All five support `?mode=live&seat=0` and `?mode=view&seat=0`. Refresh starts a
+fresh room. For example: `/dev/catan/road-building-blocked?mode=live&seat=0`.
+
+| Scenario | Manual check |
+| --- | --- |
+| `road-building-blocked` | Play the owned Road Building card. Eleven road pieces remain, but no legal positions; consume the card, show the reason, remain in main. |
+| `road-building-last-space` | Play the card, preview/confirm the sole legal position. Place one free road, then return to main automatically. |
+| `trade-confirm-insufficient` | Player 2 has already accepted. Press 1 and build a road to spend the last WOOD; open T, confirm the trade, observe insufficient resources, then cancel the preserved offer. |
+| `turn-entry-victory` | Press 2, build on the central desert's lower-right vertex (index 2). Player 3's road is cut and Player 2 reaches 10 VP and immediately wins during your turn. The old route ID is retained. |
+| `simultaneous-victory` | You have 9 VP and Player 2 has 8 VP. Build at the same vertex: the village and road transfer bring both to 10 VP. Both win; the header names both, both rows highlight, and the game stops immediately. |
+
+Trade bots use `keep-stance`, so they do not overwrite the prepared acceptance.
+These are controlled mid-game fixtures with real engine initialization, full
+authoritative decks and per-player projection. The victory fixture gives Player
+2 four cities for the initial eight points. Run
+`node games/catan/frontend/transitions.browser-check.mjs` with `CATAN_DEV_URL`
+pointing to the dev server to test the actual five live routes at 320×568 and
+1440×900. Engine-level seed assertions live in `devScenarios.test.js`.
+
 The `/dev` workbench and each game's `devScenarios.js` are the live inventory;
 the table below is a navigation aid, not a browser-verification status table.
 

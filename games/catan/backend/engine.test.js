@@ -1047,6 +1047,7 @@ describe('Phase 7 · ROAD_BUILDING', () => {
 
     it('enters ROAD_BUILDING with roadsLeft=2', () => {
         const s = mainPhaseState();
+        s.settlements = [{ q: 0, r: 0, vertex: 0, color: s.players[0].color }];
         s.players[0].devCards = [{ type: DEV_CARDS.ROAD_BUILDING, boughtThisTurn: false }];
         const res = engine.processAction(s, 'p0', {
             type: ACTIONS.PLAY_DEV_CARD, payload: { cardType: DEV_CARDS.ROAD_BUILDING },
@@ -1060,6 +1061,7 @@ describe('Phase 7 · ROAD_BUILDING', () => {
 
     it('enters ROAD_BUILDING with a one-road stock as 0/1 progress', () => {
         const s = mainPhaseState();
+        s.settlements = [{ q: 0, r: 0, vertex: 0, color: s.players[0].color }];
         s.players[0].piecesLeft.ROAD = 1;
         s.players[0].devCards = [{ type: DEV_CARDS.ROAD_BUILDING, boughtThisTurn: false }];
         const res = engine.processAction(s, 'p0', {
@@ -1622,7 +1624,7 @@ describe('Phase 8 · PROPOSE / RESPOND / CANCEL', () => {
         expect(s.pendingTrade).toBeDefined();
     });
 
-    it('CONFIRM_TRADE when proposer spent their give cards → offer dies', () => {
+    it('CONFIRM_TRADE when proposer spent their give cards → offer stays', () => {
         const s = mainPhaseState();
         s.players[0].resources = { WOOD: 0, BRICK: 0, SHEEP: 0, WHEAT: 0, ORE: 0 };
         s.players[1].resources = { WOOD: 0, BRICK: 0, SHEEP: 0, WHEAT: 0, ORE: 2 };
@@ -1634,10 +1636,10 @@ describe('Phase 8 · PROPOSE / RESPOND / CANCEL', () => {
             type: ACTIONS.CONFIRM_TRADE, payload: { partnerId: 'p1' },
         });
         expect(res.error).toBe(ERRORS.INSUFFICIENT_RESOURCES);
-        expect(s.pendingTrade).toBeUndefined();
+        expect(s.pendingTrade.responses).toEqual({ p1: 'accept' });
     });
 
-    it('CONFIRM_TRADE when partner spent their want cards → offer stays, partner stance dropped', () => {
+    it('CONFIRM_TRADE when partner spent their want cards → offer and stances stay', () => {
         const s = mainPhaseState();
         s.players[0].resources = { WOOD: 1, BRICK: 0, SHEEP: 0, WHEAT: 0, ORE: 0 };
         s.players[1].resources = { WOOD: 0, BRICK: 0, SHEEP: 0, WHEAT: 0, ORE: 0 };
@@ -1650,7 +1652,7 @@ describe('Phase 8 · PROPOSE / RESPOND / CANCEL', () => {
         });
         expect(res.error).toBe(ERRORS.INSUFFICIENT_RESOURCES);
         expect(s.pendingTrade).toBeDefined();
-        expect(s.pendingTrade.responses).toEqual({ p2: 'accept' });
+        expect(s.pendingTrade.responses).toEqual({ p1: 'accept', p2: 'accept' });
     });
 
     it('CONFIRM_TRADE by a non-proposer → NOT_YOUR_TURN', () => {

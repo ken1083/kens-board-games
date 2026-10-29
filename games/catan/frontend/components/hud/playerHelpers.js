@@ -6,6 +6,11 @@
 import { RES_LIST } from '../resources.jsx';
 import { DEV_CARDS } from '../../../shared/constants.js';
 
+/** Older terminal snapshots only have winnerId. */
+export function isWinningPlayer(gameState, playerId) {
+    return (gameState.winnerIds ?? [gameState.winnerId]).includes(playerId);
+}
+
 /** Look up a player by their stable playerId (UUID). */
 export function getPlayerById(gameState, playerId) {
     return gameState?.players?.find(p => p.id === playerId) || null;

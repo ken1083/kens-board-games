@@ -1907,6 +1907,95 @@ describe('Catan: untrusted resource and placement inputs', () => {
     });
 });
 
+describe('Catan: rejected trade and incoming victory', () => {
+    it('keeps an unaffordable accepted offer cancellable, then broadcasts turn-entry victory', async () => {
+        const { ACTIONS, PHASES, ERRORS } = await import('../../../games/catan/shared/constants.js');
+        const clients = await Promise.all(['transition-a', 'transition-b', 'transition-c'].map(id => connect(id)));
+        const created = await joinRoom(clients[0], { playerName: 'Alice', gameType: 'catan' });
+        await setMaxPlayers(clients[0], 3);
+        for (let i = 1; i < 3; i++) {
+            await joinRoom(clients[i], { roomId: created.room.id, playerName: `Player ${i}`, gameType: 'catan' });
+        }
+        await seatAll(clients);
+        const started = Promise.all(clients.map(client => waitFor(client, SERVER_EVENTS.GAME_STARTED)));
+        await emitAck(clients[0], CLIENT_EVENTS.START_GAME, {});
+        await started;
+        const state = roomManager.getRoom('catan', created.room.id).gameState;
+        state.currentPlayerIndex = 0;
+        state.phase = PHASES.MAIN_PHASE;
+        state.turnFlags.hasRolled = true;
+        state.players[0].resources.WOOD = 1;
+        state.players[0].resources.BRICK = 1;
+        state.players[1].resources.ORE = 1;
+        state.settlements = [{ q: 0, r: 0, vertex: 0, color: state.players[0].color }];
+        const send = async (client, type, payload) => {
+            const changed = Promise.all(clients.map(viewer => waitFor(viewer, SERVER_EVENTS.GAME_STATE_UPDATED)));
+            client.emit(CLIENT_EVENTS.GAME_ACTION, { type, payload });
+            return (await changed)[0];
+        };
+        await send(clients[0], ACTIONS.PROPOSE_TRADE, { give: { WOOD: 1 }, want: { ORE: 1 } });
+        await send(clients[1], ACTIONS.RESPOND_TRADE, { response: 'accept' });
+        const accepted = await send(clients[0], ACTIONS.BUILD_ROAD, { q: 0, r: 0, edge: 0 });
+        const before = structuredClone(state);
+        const rejected = waitFor(clients[0], SERVER_EVENTS.GAME_ERROR);
+        clients[0].emit(CLIENT_EVENTS.GAME_ACTION, { type: ACTIONS.CONFIRM_TRADE, payload: { partnerId: state.players[1].id } });
+        expect(await rejected).toBe(ERRORS.INSUFFICIENT_RESOURCES);
+        expect(state).toEqual(before);
+        expect(state.pendingTrade).toEqual(accepted.pendingTrade);
+        expect((await send(clients[0], ACTIONS.CANCEL_TRADE)).pendingTrade).toBeUndefined();
+
+        state.players[1].score = 10;
+        const views = clients.map(client => waitFor(client, SERVER_EVENTS.GAME_STATE_UPDATED));
+        clients[0].emit(CLIENT_EVENTS.GAME_ACTION, { type: ACTIONS.END_TURN });
+        for (const view of await Promise.all(views)) {
+            expect(view.phase).toBe(PHASES.END_GAME);
+            expect(view.winnerId).toBe(state.players[1].id);
+            expect(view.endGameStats).toBeTruthy();
+            expect(view.turnDeadline).toBeNull();
+        }
+    });
+});
+
+describe('Catan: immediate off-turn and shared victory broadcast', () => {
+    it.each([false, true])('broadcasts all winners to players and spectator (co-win %s)', async coWin => {
+        const { scenarios } = await import('../../../games/catan/frontend/devScenarios.js');
+        const clients = await Promise.all(['victory-a', 'victory-b', 'victory-c', 'victory-viewer'].map(id => connect(id)));
+        const created = await joinRoom(clients[0], { playerName: 'Alice', gameType: 'catan' });
+        await setMaxPlayers(clients[0], 3);
+        for (let i = 1; i < 4; i++) {
+            await joinRoom(clients[i], { roomId: created.room.id, playerName: `Player ${i}`, gameType: 'catan' });
+        }
+        await seatAll(clients.slice(0, 3));
+        const started = Promise.all(clients.map(client => waitFor(client, SERVER_EVENTS.GAME_STARTED)));
+        await emitAck(clients[0], CLIENT_EVENTS.START_GAME, {});
+        await started;
+        const room = roomManager.getRoom('catan', created.room.id);
+        const ids = room.gameState.players.map(player => player.id);
+        room.gameState = scenarios.find(sc => sc.id === (coWin ? 'simultaneous-victory' : 'turn-entry-victory')).seed.state({ ids });
+        const state = room.gameState;
+        const chats = [];
+        const onChat = message => chats.push(message);
+        clients[3].on(SERVER_EVENTS.NEW_CHAT_MESSAGE, onChat);
+        try {
+            const views = clients.map(client => waitFor(client, SERVER_EVENTS.GAME_STATE_UPDATED));
+            clients[0].emit(CLIENT_EVENTS.GAME_ACTION, { type: 'BUILD_SETTLEMENT', payload: { q: 0, r: 0, vertex: 2 } });
+            for (const view of await Promise.all(views)) {
+                expect(view.phase).toBe('END_GAME');
+                expect(view.currentPlayerIndex).toBe(0);
+                expect(view.winnerIds).toEqual(coWin ? [ids[0], ids[1]] : [ids[1]]);
+                expect(view.winnerId).toBe(coWin ? null : ids[1]);
+                expect(view.isDraw).not.toBe(true);
+                expect(view.endGameStats.vpBreakdown[ids[1]].total).toBe(10);
+                expect(view.turnDeadline).toBeNull();
+            }
+            await waitForRecord(chats, message => message.text?.includes(coWin ? '共同获胜' : '赢得游戏'));
+            expect(chats.filter(message => message.text?.includes(coWin ? '共同获胜' : '赢得游戏'))).toHaveLength(1);
+        } finally {
+            clients[3].off(SERVER_EVENTS.NEW_CHAT_MESSAGE, onChat);
+        }
+    });
+});
+
 describe('Catan: 3-player setup happy path', () => {
     it('walks 3 players through setup and lands in TURN_START with chat per action', async () => {
         const { allLandVertices, allLandEdges } = await import(

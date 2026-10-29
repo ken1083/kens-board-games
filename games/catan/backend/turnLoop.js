@@ -415,8 +415,9 @@ export function handleEndTurn(gameState) {
     delete gameState.pendingDiscards;
     delete gameState.pendingTrade;
     const next = gameState.players[gameState.currentPlayerIndex];
+    const messages = [`{{dice}} ${next.name} 的回合`];
     return {
         success: true,
-        chatMessages: [`{{dice}} ${next.name} 的回合`],
+        chatMessages: messages,
     };
 }

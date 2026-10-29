@@ -19,7 +19,7 @@ import { defaultVariants, normalizeHiddenBank } from '../shared/variants.js';
 import { createDiceBalance } from '../shared/balancedDice.js';
 import { bucketize } from '../shared/bankVisibility.js';
 import {
-    emptyResourceBag, emptyEcon, initialBank, initialDevDeck,
+    emptyResourceBag, emptyEcon, initialBank, initialDevDeck, finalizeAction,
 } from './engineHelpers.js';
 import { handlePlaceSettlement, handlePlaceRoad } from './setupPhase.js';
 import {
@@ -103,7 +103,7 @@ class CatanEngine {
             settings,
             // ── Game stats (Phase 9.5) ────────────────────────────────────
             // Recorded throughout the game and surfaced at END_GAME via
-            // `endGameStats` (computed by checkVictory).
+            // `endGameStats` (computed by finalizeAction).
             stats: {
                 diceRolls: [],                                    // [{ d1, d2, total }]
                 production: Object.fromEntries(                   // pid → resource bag
@@ -131,6 +131,7 @@ class CatanEngine {
                 piecesLeft: { ROAD: 15, SETTLEMENT: 5, CITY: 4 },
             })),
             winnerId: null,
+            winnerIds: [],
             startPlayerIndex,
             currentPlayerIndex: startPlayerIndex,
             pendingSetupRoad: null,
@@ -262,7 +263,7 @@ class CatanEngine {
     /** Apply a legal action and refresh budgets for server and dev-replay callers alike. */
     processAction(gameState, playerId, action, opts = {}) {
         opts = { ...opts, nowMs: opts.nowMs ?? Date.now() };
-        const result = this._dispatchAction(gameState, playerId, action, opts);
+        const result = finalizeAction(gameState, this._dispatchAction(gameState, playerId, action, opts));
         // Check the remaining bank only after the action has paid ordinary resources.
         if (result && result.success) {
             const shortage = settleGoldShortage(gameState);
