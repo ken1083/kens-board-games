@@ -1,5 +1,10 @@
 # Dev Scenarios
 
+Shared toast preview: `/dev-ui/shared/toasts` (development only). Check the three-toast
+limit and type-neutral overflow, exact-message renewal versus distinct same-type errors,
+independent 5-second deadlines, single-item dismissal and 320px wrapping / 44px close targets. The preview
+uses the production `DialogProvider` and `Dialog`, not a parallel mock renderer.
+
 High Society 特殊情况：`empty-wallet`（已花完）与 `committed-empty-wallet`（可退回已出 $3,000）都应保留至少 44px 筹码行。`faux-pas-one` / `faux-pas-many` / `faux-pas-last-green` 覆盖从 1/6/7 张中自动弃最低、保留其他身份牌及结算后立即终局。
 手动弃牌变体、阶段、动作及 C 版预览已于 2026-10-17 移除；设计与截图保存在 [历史归档](games/high-society/DISCARD_CHOICE_ARCHIVE.md)。现有 mockup 仅保留 A/B，旧 `scene=choose-*` 与 `design=discard` 参数回落到普通默认预览。
 终局 `/dev/high-society/ended-tie-cash?mode=view&seat=0`（同身价，现金 $81,000 胜过 $58,000）和 `/dev/high-society/ended-tie-highest-luxury?mode=view&seat=0`（身价 6、现金 $74,000 均相同，最高单张 3 胜过 2）。检查名次和胜者一致，逐出者不参与比较；后者相关姓名下显示「最高单张 · N」，前者和完全并列场景不增加说明。检查 320px、矮横屏、桌面、观众、暗色和长姓名细滚动条。

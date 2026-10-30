@@ -1,4 +1,4 @@
-import { useState, useEffect, useEffectEvent, useRef } from 'react';
+import { useCallback, useState, useEffect, useEffectEvent, useRef } from 'react';
 import {
     socket,
     setLastRoomContext,
@@ -20,7 +20,15 @@ export function useGameState({
     onGameError,
 }) {
     const [gameState, setGameState] = useState(initialGameState);
-    const [errorMsg, setErrorMsg] = useState('');
+    const [errorMsg, setErrorMsgState] = useState('');
+    const [errorEvent, setErrorEvent] = useState(null);
+    const setErrorMsg = useCallback(message => {
+        if (message) setErrorEvent(previous => ({
+            message,
+            revision: (previous?.revision ?? 0) + 1,
+        }));
+        setErrorMsgState(message);
+    }, []);
     const notifyGameError = useEffectEvent(msg => onGameError?.(msg));
     // Live state hints arrive as server-owned chat records. Only frozen preview
     // scenarios synthesize them locally; replaying a state must not duplicate chat.
@@ -130,7 +138,7 @@ export function useGameState({
             socket.off(SERVER_EVENTS.REJOIN_FAILED, handleForceBack);
             clearLastRoomContext();
         };
-    }, [normalizedRoomId, gameId, onBackToLobby, onBackToRoom]);
+    }, [normalizedRoomId, gameId, onBackToLobby, onBackToRoom, setErrorMsg]);
 
     const sendChat = (text, requestId) => {
         if (isPreviewMode()) return Promise.resolve({ success: false, error: '预览模式无法发送消息，请切换到 Live 模式' });
@@ -150,6 +158,7 @@ export function useGameState({
         gameState,
         setGameState,
         errorMsg,
+        errorEvent,
         setErrorMsg,
         chatLog,
         chatContainerRef,

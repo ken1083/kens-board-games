@@ -24,7 +24,7 @@ export default function TreasureHuntBoard({ gameDef, initialRoomData, initialGam
 
     const {
         gameState,
-        errorMsg,
+        errorEvent,
         chatLog,
         chatContainerRef,
         sendChat
@@ -144,7 +144,7 @@ export default function TreasureHuntBoard({ gameDef, initialRoomData, initialGam
             onEndGame={() => socket.emit(CLIENT_EVENTS.END_GAME)}
             onRestartGame={() => socket.emit(CLIENT_EVENTS.RESTART_GAME)}
             onBackToLobby={onBackToLobby}
-            errorMsg={errorMsg}
+            errorEvent={errorEvent}
             chatLog={chatLog}
             currentPlayerId={playerId}
             chatContainerRef={chatContainerRef}

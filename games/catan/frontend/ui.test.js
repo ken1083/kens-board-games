@@ -39,7 +39,7 @@ vi.mock('react', () => ({
     /** Model stale open action panels without changing production components. */
     useState: initial => {
         const call = harness.useStateCall++;
-        if (harness.openActionPanels && [5, 13, 14, 15].includes(call)) return [true, vi.fn()];
+        if (harness.openActionPanels && [5, 12, 13, 14].includes(call)) return [true, vi.fn()];
         if (harness.openActionPanels && call === 6) return [{ cardType: 'YEAR_OF_PLENTY' }, vi.fn()];
         const value = call === 2 && harness.mobileIntelOpen
             ? true
@@ -54,6 +54,9 @@ vi.mock('@services/socket', /** Supply the live-mode contract used by the shared
     isPreviewMode: /** Keep static HUD assertions outside dev-preview mode. */ () => false,
 }));
 vi.mock('@hooks/useIdentity', () => ({ useIdentity: () => 'player-1' }));
+vi.mock('../../../platform/web/src/core/contexts/DialogContext', () => ({
+    useDialog: () => ({ showToast: vi.fn() }),
+}));
 vi.mock('@hooks/useGameState', () => ({
     useGameState: () => ({
         gameState: harness.gameState,

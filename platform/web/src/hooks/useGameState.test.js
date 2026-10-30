@@ -8,6 +8,7 @@ const harness = vi.hoisted(() => ({
     lastRoomContext: null,
     listeners: new Map(),
     setErrorMsg: vi.fn(),
+    setErrorEvent: vi.fn(),
     setChatLog: vi.fn(),
     socket: {
         connected: false,
@@ -38,7 +39,7 @@ vi.mock('react', () => ({
     useRef: vi.fn(value => ({ current: value })),
     useState: vi.fn(initial => [
         typeof initial === 'function' ? initial() : initial,
-        initial === '' ? harness.setErrorMsg : typeof initial === 'function' ? harness.setChatLog : vi.fn(),
+        initial === '' ? harness.setErrorMsg : initial === null ? harness.setErrorEvent : typeof initial === 'function' ? harness.setChatLog : vi.fn(),
     ]),
 }));
 
@@ -190,6 +191,29 @@ test('shows an error when initial rejoin acknowledgement times out', () => {
         '连接服务器超时，请检查网络后重试',
     );
     expect(harness.lastRoomContext).toBeNull();
+});
+
+test('retains each repeated server error event even when the inline error is cleared', () => {
+    const result = useGameState({
+        roomId: 'ABCD',
+        gameId: 'marrakech',
+        initialGameState: {},
+        onBackToLobby: vi.fn(),
+        onBackToRoom: vi.fn(),
+    });
+    const handleError = harness.listeners.get(SERVER_EVENTS.GAME_ERROR);
+
+    handleError('非法操作');
+    handleError('非法操作');
+    result.setErrorMsg('');
+
+    expect(harness.setErrorMsg).toHaveBeenCalledTimes(3);
+    expect(harness.setErrorEvent).toHaveBeenCalledTimes(2);
+    const event = harness.setErrorEvent.mock.calls.reduce(
+        (current, [update]) => update(current),
+        null,
+    );
+    expect(event).toEqual({ message: '非法操作', revision: 2 });
 });
 
 test('does not save game room context when the initial rejoin acknowledgement fails', () => {

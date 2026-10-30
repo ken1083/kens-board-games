@@ -2,63 +2,55 @@ import React, { useEffect, useState } from 'react';
 import { X, CheckCircle, AlertCircle, Info, AlertTriangle } from 'lucide-react';
 import { cn } from '../lib/utils';
 
-export default function Dialog({ toast, confirmState, onDismissToast, onConfirm, onCancel }) {
-  const [toastVisible, setToastVisible] = useState(false);
+function Toast({ toast, onDismiss }) {
+  const [visible, setVisible] = useState(false);
+
+  useEffect(() => {
+    const id = requestAnimationFrame(() => setVisible(true));
+    return () => cancelAnimationFrame(id);
+  }, []);
+
+  const icons = {
+    success: <CheckCircle className="text-emerald-500" size={20} />,
+    error: <AlertCircle className="text-red-500" size={20} />,
+    warning: <AlertTriangle className="text-amber-500" size={20} />,
+    info: <Info className="text-blue-500" size={20} />,
+  };
+  const backgrounds = {
+    success: 'bg-emerald-50 border-emerald-100',
+    error: 'bg-red-50 border-red-100',
+    warning: 'bg-amber-50 border-amber-100',
+    info: 'bg-blue-50 border-blue-100',
+  };
+
+  return (
+    <div role={toast.type === 'error' ? 'alert' : 'status'} aria-atomic="true"
+      className={cn(
+        'pointer-events-auto flex w-full items-center gap-2 rounded-2xl border px-3 py-2 shadow-xl backdrop-blur-md transition-all duration-200 motion-reduce:transition-none',
+        backgrounds[toast.type] || backgrounds.info,
+        visible ? 'translate-y-0 opacity-100' : '-translate-y-3 opacity-0 pointer-events-none'
+      )}>
+      <span className="shrink-0" aria-hidden="true">{icons[toast.type] || icons.info}</span>
+      <p className="min-w-0 flex-1 break-words text-sm font-bold text-neutral-800 [overflow-wrap:anywhere]">{toast.message}</p>
+      <button type="button" onClick={() => onDismiss(toast.id)} aria-label={`关闭通知：${toast.message}`}
+        className="flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-full text-neutral-500 transition-colors hover:bg-black/5 hover:text-neutral-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500">
+        <X size={16} aria-hidden="true" />
+      </button>
+    </div>
+  );
+}
+
+export default function Dialog({ toasts = [], confirmState, onDismissToast, onConfirm, onCancel }) {
   const [modalVisible, setModalVisible] = useState(false);
 
-  // 可见性必须比 toast/confirmState 晚一帧再翻转：元素先以"隐藏"样式挂载，
+  // 可见性必须比 confirmState 晚一帧再翻转：元素先以"隐藏"样式挂载，
   // 下一帧再切到"可见"，CSS transition 才有动画起点。用 rAF 延迟 setState
   // （effect 内同步 setState 会触发级联渲染，被 lint 禁止；动画本来也需要
   // 这个跨帧间隔）。
   useEffect(() => {
-    const id = requestAnimationFrame(() => setToastVisible(!!toast));
-    return () => cancelAnimationFrame(id);
-  }, [toast]);
-
-  useEffect(() => {
     const id = requestAnimationFrame(() => setModalVisible(!!confirmState));
     return () => cancelAnimationFrame(id);
   }, [confirmState]);
-
-  // Toast Component
-  const renderToast = () => {
-    if (!toast) return null;
-
-    const icons = {
-      success: <CheckCircle className="text-emerald-500" size={20} />,
-      error: <AlertCircle className="text-red-500" size={20} />,
-      warning: <AlertTriangle className="text-amber-500" size={20} />,
-      info: <Info className="text-blue-500" size={20} />,
-    };
-
-    const backgrounds = {
-      success: 'bg-emerald-50 border-emerald-100',
-      error: 'bg-red-50 border-red-100',
-      warning: 'bg-amber-50 border-amber-100',
-      info: 'bg-blue-50 border-blue-100',
-    };
-
-    return (
-      <div className={cn(
-        "fixed top-6 left-1/2 -translate-x-1/2 z-[9999] transition-all duration-500 transform",
-        toastVisible ? "translate-y-0 opacity-100" : "-translate-y-12 opacity-0 pointer-events-none"
-      )}>
-        <div className={cn(
-          "flex items-center gap-3 px-5 py-3.5 rounded-2xl border shadow-xl backdrop-blur-md min-w-[320px] max-w-md",
-          backgrounds[toast.type] || backgrounds.info
-        )}>
-          {icons[toast.type] || icons.info}
-          <p className="text-sm font-bold text-neutral-800 flex-1">{toast.message}</p>
-          <button
-            onClick={onDismissToast}
-            className="p-1 hover:bg-black/5 rounded-full transition-colors text-neutral-400 hover:text-neutral-600"
-          >
-            <X size={16} />
-          </button>
-        </div>
-      </div>
-    );
-  };
 
   // Confirm Modal Component
   const renderModal = () => {
@@ -107,7 +99,12 @@ export default function Dialog({ toast, confirmState, onDismissToast, onConfirm,
 
   return (
     <>
-      {renderToast()}
+      {toasts.length > 0 && (
+        <section aria-label="通知" className="pointer-events-none fixed inset-x-4 z-[9999] mx-auto flex max-w-md flex-col gap-2"
+          style={{ top: 'max(24px, env(safe-area-inset-top))' }}>
+          {toasts.map(toast => <Toast key={toast.id} toast={toast} onDismiss={onDismissToast} />)}
+        </section>
+      )}
       {renderModal()}
     </>
   );

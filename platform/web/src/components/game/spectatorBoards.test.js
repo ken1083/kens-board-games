@@ -19,6 +19,7 @@ vi.mock('react-router', () => ({ useParams: () => ({ roomId: 'DEV' }), useNaviga
 vi.mock('./GameTopNav', () => ({ GameTopNav: () => null }));
 vi.mock('./GameHub', () => ({ GameHub: () => null }));
 vi.mock('./GameErrorBanner', () => ({ GameErrorBanner: () => null }));
+vi.mock('../../core/contexts/DialogContext', () => ({ useDialog: () => ({ showToast: vi.fn(), confirm: vi.fn() }) }));
 vi.mock('../../core/contexts/ThemeContext', () => ({ useTheme: () => ({ theme: 'light', setTheme: vi.fn() }) }));
 vi.mock('lucide-react', () => {
     const icon = () => createElement('svg');

@@ -406,7 +406,7 @@ export default function ForSaleBoard({
     const resolutionTimerIdsRef = useRef([]);
     const resolutionPlaybackTokenRef = useRef(0);
 
-    const { gameState, errorMsg, chatLog, chatContainerRef, sendChat } = useGameState({
+    const { gameState, errorMsg, errorEvent, chatLog, chatContainerRef, sendChat } = useGameState({
         roomId,
         gameId: gameDef.id,
         initialGameState,
@@ -662,7 +662,7 @@ export default function ForSaleBoard({
 
     return (
         <div ref={boardRef} className="fs-shell" data-chrome="light">
-            <GameErrorBanner errorMsg={errorMsg} />
+            <GameErrorBanner errorEvent={errorEvent} />
             <div className="fs-main">
                 <GameTopNav
                     boardFirst
