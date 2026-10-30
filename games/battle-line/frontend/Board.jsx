@@ -31,7 +31,7 @@ export default function BattleLineBoard({ gameDef, initialRoomData, initialGameS
 
     const {
         gameState,
-        errorMsg,
+        errorEvent,
         setErrorMsg,
         chatLog,
         chatContainerRef,
@@ -719,7 +719,7 @@ export default function BattleLineBoard({ gameDef, initialRoomData, initialGameS
                 onEndGame={() => socket.emit(CLIENT_EVENTS.END_GAME)}
                 onRestartGame={() => socket.emit(CLIENT_EVENTS.RESTART_GAME)}
                 onBackToLobby={onBackToLobby}
-                errorMsg={errorMsg}
+                errorEvent={errorEvent}
                 chatLog={chatLog}
                 currentPlayerId={playerId}
                 chatContainerRef={chatContainerRef}

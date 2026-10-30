@@ -1,0 +1,76 @@
+import { useState } from 'react';
+import { Link } from 'react-router';
+import { useDialog } from '../core/contexts/DialogContext';
+import { GameErrorBanner } from '../components/game/GameErrorBanner';
+
+const buttonClass = 'flex min-h-11 items-center justify-center rounded-lg border border-slate-300 bg-white px-3 py-2 text-left text-sm font-medium text-slate-800 shadow-sm hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500';
+
+export default function ToastPreview() {
+    const { showToast } = useDialog();
+    const [gameError, setGameError] = useState(null);
+
+    return <main className="min-h-screen bg-slate-100 p-4 text-slate-950 sm:p-8">
+        <div className="mx-auto max-w-3xl">
+            <Link to="/" className="inline-flex min-h-11 items-center text-sm underline">← 返回大厅</Link>
+            <h1 className="mt-3 text-2xl font-bold">共享 Toast 预览</h1>
+            <p className="my-3 max-w-2xl text-sm leading-6 text-slate-700">
+                最多同时显示三条，每条从最近一次出现起显示 5 秒。相同文案会续时；相同文案不叠成多条，不同文案则各自显示。
+            </p>
+            <div className="grid gap-2 sm:grid-cols-2">
+                <button className={buttonClass} onClick={() => showToast('房间已创建', 'success')}>创建房间成功</button>
+                <button className={buttonClass} onClick={() => showToast('复制失败，请重试。', 'error')}>复制错误</button>
+                <button className={buttonClass} onClick={() => {
+                    setGameError(previous => ({
+                        message: '游戏操作被拒绝，请检查当前状态。',
+                        revision: (previous?.revision ?? 0) + 1,
+                    }));
+                }}>GameErrorBanner 浮动错误</button>
+                <button className={buttonClass} onClick={() => showToast('操作已完成。', 'info')}>普通信息</button>
+                <button className={buttonClass} onClick={() => showToast('请检查连接后重试。', 'warning')}>警告</button>
+                <button className={buttonClass} onClick={() => {
+                    showToast('提示 A');
+                    showToast('提示 B');
+                    showToast('提示 C', 'success');
+                }}>连续显示三条普通提示</button>
+                <button className={buttonClass} onClick={() => {
+                    showToast('提示 A');
+                    showToast('提示 B');
+                    showToast('提示 C');
+                    showToast('提示 D', 'success');
+                }}>四条普通提示只留最新三条</button>
+                <button className={buttonClass} onClick={() => {
+                    showToast('错误提示 A', 'error');
+                    showToast('普通提示 B');
+                    showToast('普通提示 C');
+                    showToast('错误提示 D', 'error');
+                }}>不同类型也替换最旧提示</button>
+                <button className={buttonClass} onClick={() => {
+                    showToast('错误提示 A', 'error');
+                    showToast('错误提示 B', 'error');
+                    showToast('错误提示 C', 'error');
+                    showToast('普通提示 D', 'info');
+                }}>普通提示替换最旧错误</button>
+                <button className={buttonClass} onClick={() => showToast('错误提示 E', 'error')}>新错误同样替换最旧提示</button>
+                <button className={buttonClass} onClick={() => showToast('房间已创建', 'success')}>重复相同文案并续时</button>
+                <button className={buttonClass} onClick={() => showToast('操作被拒绝：当前不是你的回合。', 'error')}>重复点击非法操作（合并并续时）</button>
+                <button className={buttonClass} onClick={() => {
+                    showToast('操作被拒绝：当前不是你的回合。', 'error');
+                    showToast('无法出价：筹码总额不足。', 'error');
+                }}>两种不同原因的错误分别显示</button>
+                <button className={buttonClass} onClick={() => {
+                    showToast('5 秒时到期');
+                    window.setTimeout(() => showToast('7 秒时到期'), 2000);
+                }}>检查两条通知各自倒计时</button>
+                <button className={buttonClass} onClick={() => {
+                    showToast('A'.repeat(120), 'error');
+                    showToast('触控关闭按钮应为 44px。', 'info');
+                    showToast('第三条提示也要完整显示。', 'warning');
+                }}>320px 长文与三条提示</button>
+            </div>
+            <GameErrorBanner errorEvent={gameError} />
+            <p className="mt-6 text-xs leading-5 text-slate-600">
+                表单校验仍留在表单内；游戏面板内的错误和棋盘上的定位交互提示继续由对应组件管理。
+            </p>
+        </div>
+    </main>;
+}

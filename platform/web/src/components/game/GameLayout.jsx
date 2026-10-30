@@ -12,7 +12,7 @@ export function GameLayout({
     onEndGame,
     onRestartGame,
     onBackToLobby,
-    errorMsg,
+    errorEvent,
     chatLog,
     currentPlayerId,
     chatContainerRef,
@@ -60,7 +60,7 @@ export function GameLayout({
     return (
         <div data-chrome={theme} data-action-side={actionDockSide} data-layout={boardFirst ? 'board-first' : undefined} data-hub={hideHub ? undefined : isHubCollapsed ? 'collapsed' : 'expanded'} className={`min-h-[100dvh] flex flex-col ${boardFirst ? 'xl:grid' : 'lg:grid'} ${desktopGridCols} ${themeThemeBg || 'bg-white'} font-sans transition-all duration-500 ease-in-out`}>
             
-            <GameErrorBanner errorMsg={errorMsg} />
+            <GameErrorBanner errorEvent={errorEvent} />
 
             {/* COLUMN 1: INTEL (Optional) */}
             {!hideIntel && (

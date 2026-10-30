@@ -18,6 +18,10 @@ Vite / React / Tailwind client for the shared lobby, rooms and game UIs. Install
 
 Use [Dev Scenarios](../../DEV_SCENARIOS.md) to verify game changes with the real components. A static scenario does not exercise live network actions.
 
+### Shared toast feedback
+
+`DialogProvider` exposes `showToast(message, type)` and renders up to three accessible global notices. Each expires five seconds after its latest occurrence; exact duplicate messages merge in place and refresh their deadline, while distinct messages stay separate even when they share a type. At capacity, the newest notice replaces the oldest regardless of type. `GameErrorBanner` and Catan's short resource notices use this shared stack. Form validation, game-panel errors, board-anchored prompts and persistent connection state stay with their owning UI. `/dev-ui/shared/toasts` is the development-only preview for overflow, duplicate renewal, independent timers and compact-width close targets.
+
 ## Development environment
 
 `npm run dev` starts both workspaces. Vite defaults to port 5173 and proxies **both** `/api` and `/socket.io` to port 3000. A fresh page needs the backend session endpoint even in view/animate mode.

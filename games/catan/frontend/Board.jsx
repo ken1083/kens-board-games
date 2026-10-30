@@ -20,6 +20,7 @@ import { CLIENT_EVENTS } from '@shared/events';
 import { getGameViewer } from '@shared/game-viewer.js';
 import { useIdentity } from '@hooks/useIdentity';
 import { useGameState } from '@hooks/useGameState';
+import { useDialog } from '../../../platform/web/src/core/contexts/DialogContext';
 import { GameTopNav } from '../../../platform/web/src/components/game/GameTopNav';
 import { GameHub } from '../../../platform/web/src/components/game/GameHub';
 import { GameErrorBanner } from '../../../platform/web/src/components/game/GameErrorBanner';
@@ -83,12 +84,13 @@ const ERROR_MESSAGES = {
 
 /** Compose authoritative Catan state, local controls and dialogs; terminal state shows results only. */
 export default function Board({ gameDef, initialRoomData, initialGameState, onBackToLobby, onBackToRoom }) {
+    const { showToast } = useDialog();
     const { roomId: routeRoomId } = useParams();
     const roomId = routeRoomId ?? initialRoomData?.id;
     const currentPlayerId = useIdentity();
     const isHost = initialRoomData?.hostId === currentPlayerId;
 
-    const { gameState, errorMsg, setErrorMsg, chatLog, chatContainerRef, sendChat } = useGameState({
+    const { gameState, errorMsg, errorEvent, setErrorMsg, chatLog, chatContainerRef, sendChat } = useGameState({
         roomId,
         gameId: gameDef.id,
         initialGameState,
@@ -110,7 +112,10 @@ export default function Board({ gameDef, initialRoomData, initialGameState, onBa
     });
 
     // Translate engine error codes to Chinese; pass through anything else.
-    const displayedError = errorMsg ? (ERROR_MESSAGES[errorMsg] || errorMsg) : '';
+    const displayedErrorEvent = errorEvent && {
+        ...errorEvent,
+        message: ERROR_MESSAGES[errorEvent.message] || errorEvent.message,
+    };
 
     // Hub (chat + rules) state
     const [isHubCollapsed, setIsHubCollapsed] = useState(false);
@@ -220,7 +225,6 @@ export default function Board({ gameDef, initialRoomData, initialGameState, onBa
             setPanelSubmission(null);
         }
     }, [panelSubmission, gameState, currentPlayerId, errorMsg]);
-    const [resourceNotice, setResourceNotice] = useState('');
     const [goldReceived, setGoldReceived] = useState({});
     const goldReceivedCount = Object.values(goldReceived).reduce((total, n) => total + n, 0);
     const stockMode = normalizeHiddenBank(gameState.settings?.hiddenBank ?? 'off');
@@ -243,7 +247,7 @@ export default function Board({ gameDef, initialRoomData, initialGameState, onBa
                 }
             } else if (kind === DEV_CARDS.YEAR_OF_PLENTY && bankEmpty) {
                 const gained = Object.entries(me?.resources || {}).filter(([r, n]) => n > resourceSubmission.resources[r]);
-                setResourceNotice(`已领取${gained.map(([r, n]) => `${RES_LABEL_CH[r]}×${n - resourceSubmission.resources[r]}`).join('、')}，银行已空。`);
+                showToast(`已领取${gained.map(([r, n]) => `${RES_LABEL_CH[r]}×${n - resourceSubmission.resources[r]}`).join('、')}，银行已空。`, 'info');
             }
             if (kind !== 'gold') setDevPrompt(null);
             setResourceSubmission(null);
@@ -251,7 +255,7 @@ export default function Board({ gameDef, initialRoomData, initialGameState, onBa
             setResourceError({ kind, message: ERROR_MESSAGES[errorMsg] || errorMsg });
             setResourceSubmission(null);
         }
-    }, [resourceSubmission, gameState.players, gameState.pendingGoldChoices, currentPlayerId, errorMsg, bankEmpty]);
+    }, [resourceSubmission, gameState.players, gameState.pendingGoldChoices, currentPlayerId, errorMsg, bankEmpty, showToast]);
     // Closeable/reopenable modals. Each is auto-opened when its pending state
     // first appears, then the player can close and reopen from the turn button.
     // Auto-closes when the underlying pending state clears.
@@ -296,7 +300,6 @@ export default function Board({ gameDef, initialRoomData, initialGameState, onBa
     useEffect(() => {
         if (goldOwed && !prevGoldOwedRef.current) {
             setGoldOpen(true);
-            setResourceNotice('');
             setGoldReceived({});
         } else if (!goldOwed && prevGoldOwedRef.current) {
             setGoldOpen(false);
@@ -306,11 +309,11 @@ export default function Board({ gameDef, initialRoomData, initialGameState, onBa
                     && me?.resources[resourceSubmission.resource] > resourceSubmission.resources[resourceSubmission.resource];
                 const unfulfilled = prevGoldOwedRef.current - (tookOne ? 1 : 0);
                 const message = unfulfilled > 0 ? `银行已空，剩余 ${unfulfilled} 张金矿资源无法领取。` : '银行已空，金矿选牌已结束。';
-                setResourceNotice(prev => resourceSubmission?.kind === DEV_CARDS.YEAR_OF_PLENTY ? `${prev} ${message}` : message);
+                showToast(message, 'info');
             }
         }
         prevGoldOwedRef.current = goldOwed ? gameState.pendingGoldChoices[currentPlayerId] : 0;
-    }, [goldOwed, bankEmpty, gameState.pendingGoldChoices, gameState.players, currentPlayerId, resourceSubmission]);
+    }, [goldOwed, bankEmpty, gameState.pendingGoldChoices, gameState.players, currentPlayerId, resourceSubmission, showToast]);
     // Active flying-card descriptors. Cleared on each new roll trigger.
     const [flyingCards, setFlyingCards] = useState([]);
     const reducedMotion = useReducedMotion();
@@ -480,7 +483,6 @@ export default function Board({ gameDef, initialRoomData, initialGameState, onBa
         if (card.type === DEV_CARDS.YEAR_OF_PLENTY || card.type === DEV_CARDS.MONOPOLY) {
             setErrorMsg('');
             setResourceError(null);
-            setResourceNotice('');
             setDevPrompt({ cardType: card.type, index });
             return;
         }
@@ -649,18 +651,7 @@ export default function Board({ gameDef, initialRoomData, initialGameState, onBa
             className="catan-shell"
             style={{ minHeight: '100dvh', display: 'flex', '--catan-hub-width': isHubCollapsed ? '80px' : '370px' }}
         >
-            <GameErrorBanner errorMsg={displayedError} />
-            {resourceNotice && <div role="status" className="catan-resource-notice" style={{
-                position: 'fixed', top: 8, left: '50%', transform: 'translateX(-50%)', zIndex: 70,
-                width: 'max-content', maxWidth: 'calc(100vw - 16px)', display: 'flex', alignItems: 'center', gap: 8,
-                padding: '4px 8px 4px 12px', background: HUD_PALETTE.cream, color: HUD_PALETTE.ink,
-                border: `1px solid ${HUD_PALETTE.rule}`, borderRadius: 8, fontSize: 12,
-            }}>
-                <span>{resourceNotice}</span>
-                <button type="button" aria-label="关闭资源提示" onClick={() => setResourceNotice('')}
-                    style={{ width: 44, height: 44, flexShrink: 0, border: 0, background: 'transparent', color: 'inherit', cursor: 'pointer' }}>×</button>
-            </div>}
-
+            <GameErrorBanner errorEvent={displayedErrorEvent} />
             {/* ── LEFT + CENTER: nav + game canvas ── */}
             <div
                 className="catan-stage-shell"

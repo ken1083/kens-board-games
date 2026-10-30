@@ -1,5 +1,10 @@
 # Dev Scenarios
 
+Shared toast preview: `/dev-ui/shared/toasts` (development only). Check the three-toast
+limit and type-neutral overflow, exact-message renewal versus distinct same-type errors,
+independent 5-second deadlines, single-item dismissal and 320px wrapping / 44px close targets. The preview
+uses the production `DialogProvider` and `Dialog`, not a parallel mock renderer.
+
 High Society 特殊情况：`empty-wallet`（已花完）与 `committed-empty-wallet`（可退回已出 $3,000）都应保留至少 44px 筹码行。`faux-pas-one` / `faux-pas-many` / `faux-pas-last-green` 覆盖从 1/6/7 张中自动弃最低、保留其他身份牌及结算后立即终局。
 
 High Society 快捷键：`committed-bid`、`reverse-faux-pas`、`committed-empty-wallet`

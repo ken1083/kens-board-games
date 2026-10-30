@@ -35,6 +35,9 @@ const NoThanksLayoutMockup = import.meta.env.DEV
 const RoomPanelMockup = import.meta.env.DEV
   ? lazy(() => import('./pages/RoomPanelMockup.jsx'))
   : null;
+const ToastPreview = import.meta.env.DEV
+  ? lazy(() => import('./pages/ToastPreview.jsx'))
+  : null;
 const HighSocietyPageMockup = import.meta.env.DEV
   ? lazy(() => import('@games/high-society/frontend/PageMockup.jsx'))
   : null;
@@ -71,6 +74,11 @@ function App() {
             {import.meta.env.DEV && RoomPanelMockup && (
               <Route path="/dev-ui/shared/room-panel" element={(
                 <Suspense fallback={<div>Loading…</div>}><RoomPanelMockup /></Suspense>
+              )} />
+            )}
+            {import.meta.env.DEV && ToastPreview && (
+              <Route path="/dev-ui/shared/toasts" element={(
+                <Suspense fallback={<div>Loading…</div>}><ToastPreview /></Suspense>
               )} />
             )}
             {/* 视图1: HOME_LOBBY - 游戏列表页面 */}

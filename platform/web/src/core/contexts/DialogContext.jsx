@@ -1,27 +1,25 @@
-import React, { createContext, useContext, useState, useCallback, useRef } from 'react';
+import React, { createContext, useContext, useState, useCallback, useRef, useReducer, useEffect, useMemo } from 'react';
 import Dialog from '../../components/Dialog';
+import { toastReducer } from './toastState.js';
 
 const DialogContext = createContext(null);
 
 export function DialogProvider({ children }) {
-  const [toast, setToast] = useState(null);
+  const [toasts, dispatchToast] = useReducer(toastReducer, []);
   const [confirmState, setConfirmState] = useState(null);
-  const toastTimerRef = useRef(null);
+  const nextToastId = useRef(0);
 
   const showToast = useCallback((message, type = 'info') => {
-    // Clear previous timer if any
-    if (toastTimerRef.current) {
-      clearTimeout(toastTimerRef.current);
-    }
-
-    setToast({ message, type });
-
-    // Auto-dismiss after 5 seconds
-    toastTimerRef.current = setTimeout(() => {
-      setToast(null);
-      toastTimerRef.current = null;
-    }, 5000);
+    dispatchToast({ type: 'show', toast: { id: ++nextToastId.current, message, type }, now: Date.now() });
   }, []);
+
+  useEffect(() => {
+    // Absolute deadlines preserve each toast's remaining time when the stack changes.
+    const timers = toasts.map(toast => setTimeout(() => {
+      dispatchToast({ type: 'expire', id: toast.id, expiresAt: toast.expiresAt });
+    }, Math.max(0, toast.expiresAt - Date.now())));
+    return () => timers.forEach(clearTimeout);
+  }, [toasts]);
 
   const confirm = useCallback((message) => {
     return new Promise((resolve) => {
@@ -35,19 +33,16 @@ export function DialogProvider({ children }) {
     });
   }, []);
 
-  const handleDismissToast = useCallback(() => {
-    setToast(null);
-    if (toastTimerRef.current) {
-      clearTimeout(toastTimerRef.current);
-      toastTimerRef.current = null;
-    }
+  const handleDismissToast = useCallback((id) => {
+    dispatchToast({ type: 'dismiss', id });
   }, []);
+  const contextValue = useMemo(() => ({ showToast, confirm }), [showToast, confirm]);
 
   return (
-    <DialogContext.Provider value={{ showToast, confirm }}>
+    <DialogContext.Provider value={contextValue}>
       {children}
       <Dialog
-        toast={toast}
+        toasts={toasts}
         confirmState={confirmState}
         onDismissToast={handleDismissToast}
         onConfirm={() => confirmState?.resolve(true)}
