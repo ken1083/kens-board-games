@@ -41,6 +41,18 @@ do not. Game content/themes and game-action controls remain separate. For Sale
 keeps its equivalent local Enter handler; Battle Line keeps its outcome banner.
 See [ranking modal principles](ui-ux.md#62-终局排名与战绩弹窗).
 
+## Shipped scope: High Society
+
+High Society keeps native Tab/Shift+Tab and Space. Arrows move chip focus by
+denomination without selecting. Enter confirms Bid from game controls even if
+Pass has focus; unavailable Bid never falls back to Pass. P passes in both
+auction types; Escape clears only unsubmitted chip selection. Input, overlays,
+IME, modifiers, repeats, off-turn/spectator, disconnect and pending submission
+block game actions. Terminal Enter uses `useRankingShortcut` for players and
+spectators. The existing ranking component and shared O navigation remain.
+The RoomPanel guide reuses `KeyBindingsList`/`KeyBindingsNotes`. See
+`games/high-society/frontend/keyboard.browser-check.mjs` for live verification.
+
 ## Shipped scope: Battle Line Enter conflict fix
 
 On ordinary game content, an unmodified Enter clicks the current main action

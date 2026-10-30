@@ -59,6 +59,7 @@ export function MockupTable({ scene = 'auction', count = 5, role = 'player', des
         <HighSocietyTable gameDef={gameDef} view={view} viewerId={viewerId} roomId="SALN" isHost={hostId === viewerId} legacyLayout={design === 'current'}
             connected={connected} selected={selected} error={error}
             onToggleMoney={value => setSelected(previous => previous.includes(value) ? previous.filter(v => v !== value) : [...previous, value])}
+            onClearSelection={() => setSelected([])}
             submit={submit} onReconnect={() => setConnected(true)}
             onRestartGame={reset} onEndGame={adminPreview} onBackToLobby={adminPreview}
             chatLog={[...view.log.map((text, index) => ({ id: `auction-${index}`, isSystem: true, text })), ...chat]}

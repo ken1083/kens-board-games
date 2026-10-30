@@ -5,9 +5,12 @@ import { GameNavigationContext } from '@core/contexts/GameNavigationContext';
 import { useTheme } from '@core/contexts/ThemeContext';
 import { GameTopNav } from '@/components/game/GameTopNav';
 import { GameHub } from '@/components/game/GameHub';
+import { useRankingShortcut } from '@hooks/useRankingShortcut';
 import { formatAmount } from '../shared/money.js';
 import { StatusFace, MoneyChip } from './CardAssets.jsx';
 import RankingModal from './RankingModal.jsx';
+import { KeyBindingsContent } from './KeyBindingsContent.jsx';
+import { handleHighSocietyKeyDown } from './keyboard-controls.js';
 import './high-society.css';
 import './public-table.css';
 
@@ -46,7 +49,7 @@ function PlayerRow({ player, active, viewerId, passed, ended, winner, legacyLayo
 
 export function HighSocietyTable({
     gameDef, view, viewerId, roomId, isHost, connected = true, pending = false,
-    selected, error, onToggleMoney, submit, onReconnect,
+    selected, error, onToggleMoney, onClearSelection, submit, onReconnect,
     onRestartGame, onEndGame, onBackToLobby, chatLog, chatContainerRef, onSendChat, legacyLayout = false,
 }) {
     const { theme } = useTheme();
@@ -57,6 +60,8 @@ export function HighSocietyTable({
     const ended = view.phase === 'ENDED';
     const [rankingsOpen, setRankingsOpen] = useState(ended);
     const rankingsTriggerRef = useRef(null);
+    const rootRef = useRef(null);
+    useRankingShortcut(ended, '.hsm-rankings-trigger');
     useEffect(() => {
         setRankingsOpen(ended);
         if (ended) setHubOpen(false);
@@ -65,16 +70,24 @@ export function HighSocietyTable({
     const active = view.players[view.active];
     const myTurn = !ended && active.id === viewerId;
     const actionable = myTurn && connected && !pending;
+    useEffect(() => {
+        const handleKeyDown = event => handleHighSocietyKeyDown(event, {
+            root: rootRef.current, locked: !actionable, clearSelection: onClearSelection,
+        });
+        document.addEventListener('keydown', handleKeyDown);
+        return () => document.removeEventListener('keydown', handleKeyDown);
+    }, [actionable, onClearSelection]);
     const committed = sum(me?.bid);
     const draft = sum(selected);
     const bidTotal = committed + draft;
     const canBid = actionable && selected.length > 0 && bidTotal > view.highBid;
     const info = cardLabel(view.current);
     return (
-        <div className={`hsm-shell hsa-theme${legacyLayout ? '' : ' hsm-current-layout'}`} data-theme={theme} data-chrome="high-society" data-hub={hubCollapsed ? 'collapsed' : 'expanded'}>
+        <div ref={rootRef} className={`hsm-shell hsa-theme${legacyLayout ? '' : ' hsm-current-layout'}`} data-theme={theme} data-chrome="high-society" data-hub={hubCollapsed ? 'collapsed' : 'expanded'}>
             <div className="hsm-game">
                 <GameTopNav boardFirst gameDef={gameDef} roomId={roomId} isHost={isHost}
                     onRestartGame={onRestartGame} onEndGame={onEndGame} onBackToLobby={onBackToLobby} onOpenHub={() => setHubOpen(open => !open)}
+                    keyBindings={<KeyBindingsContent />}
                     />
                 <main className="hsm-stage">
                     {!connected && <div className="hsm-offline" role="alert"><WifiOff size={18} />连接已断开，暂不能操作。{onReconnect && <button onClick={onReconnect}>重新连接</button>}</div>}
@@ -100,8 +113,8 @@ export function HighSocietyTable({
                                 </div><div className="hsm-play" aria-busy={pending}>
                                 {myTurn || !legacyLayout ? <>
                                     <div className="hsm-bid-summary"><span role="status">{pending ? '等待服务器确认…' : selected.length ? `$${formatAmount(committed)} + $${formatAmount(draft)} = $${formatAmount(bidTotal)}` : `出价须高于 $${formatAmount(view.highBid)}`}</span><span>{selected.length ? `若支付，余 $${formatAmount(sum(me.money) - draft)}` : '点选筹码 · 不找零'}</span></div>
-                                    <div className="hsm-actions"><button className="hsm-button hsm-button-primary" disabled={!canBid} onClick={() => submit('BID', { cards: selected })}>{selected.length ? `出价 · $${formatAmount(bidTotal)}` : '请选择筹码'}<ArrowUpRight size={18} /></button>
-                                    <button className="hsm-button hsm-button-pass" disabled={!actionable} onClick={() => submit('PASS')}>退场 · 拿回 ${formatAmount(committed)}</button>
+                                    <div className="hsm-actions"><button className="hsm-button hsm-button-primary" disabled={!canBid} data-hs-action="bid" onClick={() => submit('BID', { cards: selected })}>{selected.length ? `出价 · $${formatAmount(bidTotal)}` : '请选择筹码'}<ArrowUpRight size={18} /></button>
+                                    <button className="hsm-button hsm-button-pass" disabled={!actionable} data-hs-action="pass" onClick={() => submit('PASS')}>退场 · 拿回 ${formatAmount(committed)}</button>
                                     </div>
                                     {reverse && <p className="hsm-action-help">先退场拿坏牌，其他人付款。</p>}
                                 </> : <div className="hsm-waiting"><span className="hsm-turn-dot" /><h3>{view.passed.includes(me.seatIndex) ? '你已退场' : '等待其他玩家'}</h3><p>{active.name} 正在决定。</p></div>}

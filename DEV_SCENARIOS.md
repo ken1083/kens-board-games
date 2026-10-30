@@ -1,6 +1,13 @@
 # Dev Scenarios
 
 High Society 特殊情况：`empty-wallet`（已花完）与 `committed-empty-wallet`（可退回已出 $3,000）都应保留至少 44px 筹码行。`faux-pas-one` / `faux-pas-many` / `faux-pas-last-green` 覆盖从 1/6/7 张中自动弃最低、保留其他身份牌及结算后立即终局。
+
+High Society 快捷键：`committed-bid`、`reverse-faux-pas`、`committed-empty-wallet`
+也支持 Live，被动机器人只退场。运行
+`node games/high-society/frontend/keyboard.browser-check.mjs`，可用
+`HIGH_SOCIETY_DEV_URL` 指定现有服务。320×568 与 1440×900 检查实际出价／退场、
+Space 选择、Enter 不误退场、Esc 不收回既有出价、输入／弹窗／提交／离线保护，
+以及等待玩家、观众和终局排名入口。
 手动弃牌变体、阶段、动作及 C 版预览已于 2026-10-17 移除；设计与截图保存在 [历史归档](games/high-society/DISCARD_CHOICE_ARCHIVE.md)。现有 mockup 仅保留 A/B，旧 `scene=choose-*` 与 `design=discard` 参数回落到普通默认预览。
 终局 `/dev/high-society/ended-tie-cash?mode=view&seat=0`（同身价，现金 $81,000 胜过 $58,000）和 `/dev/high-society/ended-tie-highest-luxury?mode=view&seat=0`（身价 6、现金 $74,000 均相同，最高单张 3 胜过 2）。检查名次和胜者一致，逐出者不参与比较；后者相关姓名下显示「最高单张 · N」，前者和完全并列场景不增加说明。检查 320px、矮横屏、桌面、观众、暗色和长姓名细滚动条。
 

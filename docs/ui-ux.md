@@ -164,7 +164,7 @@ No Thanks 已随 redesign 实施玩家／观众共用的固定座位布局；操
 - **区分棋盘焦点与控件焦点。** 用于接收回退焦点的游戏容器（`data-game-focus`）属于普通游戏区域，不能仅因带 `tabindex` 就拦截终局 Enter；它内部的真实控件仍保留按键行为。验收必须包含点击棋盘后按 Enter，不能只把焦点清到 body。
 - **内容与外观归游戏。** 排名、胜者／并列、分数分项或多页签战绩仍由游戏渲染；保留各自配色、统计和既有拖动能力。小屏限制弹窗高度，让正文内部滚动，标题与关闭入口保持可达；宽表格和长姓名提供局部滚动，关闭按钮至少 44×44px。
 - **多页签保持稳定。** 同一视口内切换页签不得改变弹窗外框尺寸或位置；正文长度差异交给内部滚动。姓名滚动条保持细窄的游戏主题，空闲时透明，鼠标悬停、键盘聚焦或滚动期间显示；显隐不得改变行高或挤动文字，触屏不依赖悬停。
-- **当前范围。** Treasure Hunt、Marrakech、No Thanks、For Sale、Catan 已共用 `RankingDialog`；前四款的排名和 Catan 的战绩遵守以上约定。终局 Enter 由 `useRankingShortcut` 或游戏已有的主操作处理器接入，不创建跨游戏玩法按键框架。Battle Line 继续使用棋盘内胜负横幅，无需为此新增弹窗。本节不改变弃牌、交易、资源选择等行动弹窗的提交／等待限制。
+- **当前范围。** Treasure Hunt、Marrakech、No Thanks、For Sale、Catan 已共用 `RankingDialog`；前四款的排名和 Catan 的战绩遵守以上约定。High Society 保留自身排名组件，通过 `useRankingShortcut` 接入玩家与观众的终局 Enter 入口。终局 Enter 由 `useRankingShortcut` 或游戏已有的主操作处理器接入，不创建跨游戏玩法按键框架。Battle Line 继续使用棋盘内胜负横幅，无需为此新增弹窗。本节不改变弃牌、交易、资源选择等行动弹窗的提交／等待限制。
 
 ## 7. 键盘与输入
 

@@ -85,6 +85,7 @@ export default function HighSocietyBoard({ gameDef, initialRoomData, initialGame
         isHost={initialRoomData?.hostId === viewerId} connected={connected} pending={pending}
         selected={selected} error={errorMsg}
         onToggleMoney={value => editDraft({ cards: selected.includes(value) ? selected.filter(card => card !== value) : [...selected, value] })}
+        onClearSelection={() => editDraft({ cards: [] })}
         submit={submit} onReconnect={() => socket.connect()}
         onEndGame={() => socket.emit(CLIENT_EVENTS.END_GAME)}
         onRestartGame={() => socket.emit(CLIENT_EVENTS.RESTART_GAME)} onBackToLobby={onBackToLobby}

@@ -53,7 +53,9 @@ describe('High Society shared game table', () => {
         expect(html).toContain('暂无可用筹码');
         expect(html).toContain('退场 · 拿回 $3,000');
         expect(html).toMatch(/class="hsm-button hsm-button-primary" disabled=""/);
-        expect(html).toContain('class="hsm-button hsm-button-pass">');
+        const passButton = html.match(/<button[^>]*data-hs-action="pass"[^>]*>/)?.[0];
+        expect(passButton).toBeDefined();
+        expect(passButton).not.toContain('disabled');
     });
     it.each(['A', 'observer'])('opens the shared ranking dialog at game over for %s', viewerId => {
         const view = engine.getStateForPlayer(createPageMockupState('ended'), viewerId);

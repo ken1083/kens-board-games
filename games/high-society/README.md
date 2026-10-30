@@ -27,6 +27,21 @@
 - 终局公开剩余钱用于解释逐出。`currentPlayerIndex` 是公开 `active` 的兼容字段，供共享 Live 场景机器人判断回合。
 - 成功动作返回 `{ success: true, chatMessages: string[] }`；`chatMessages` 仅包含该次动作新增的公开日志，沿用服务器现有历史和广播通道。失败返回 `{ error }`，不追加日志。正式 Hub 使用服务器聊天历史，冻结开发场景从投影后的 `log` 显示记录。
 
+## 快捷键
+
+左右方向键按面值顺序移动可用筹码焦点，Space 选中／取消，不提交。
+游戏区域的 Enter 始终确认已选筹码的追加出价，包括焦点在退场按钮时；无法出价时无操作。
+P 退场（逆向竞拍会拿走坏牌），Esc 清除未提交选择，不收回已提交出价。
+Tab／Shift+Tab 导航；O 沿用共享房间面板入口，快捷键页复用 `KeyBindingsList`。
+输入、弹窗、菜单、输入法、组合键和长按不触发游戏快捷操作；等待回合、观战、断线和提交中暂停竞拍快捷键。
+终局玩家与观众均可直接 Enter 重开排名；排名继续使用本游戏组件，通过共享 `useRankingShortcut` 接入入口。
+
+`node games/high-society/frontend/keyboard.browser-check.mjs` 在 320×568 与
+1440×900 复用 `committed-bid`、`reverse-faux-pas`、`committed-empty-wallet`、
+`opening` 和终局场景，验证实际 Socket 出价／退场、原生 Space、选择／取消、
+输入／弹窗／重复／提交／离线／等待／观众保护及终局 Enter。可用
+`HIGH_SOCIETY_DEV_URL` 指向现有开发服务。
+
 ## Assets 与当前前端
 
 2026-10-16 已确认并接入优化版身份牌与圆形筹码；9 号采用优化版画框、支架、底座，
