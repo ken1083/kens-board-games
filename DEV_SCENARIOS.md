@@ -732,8 +732,8 @@ export const scenarios = [
 ```
 
 **Rules**
-- `seats.length` = N players. Every other field references a player **by seat index**.
-- Optional `observers: [{ name, online?, isHost? }]` supplies virtual room presence for View/Animate only. Engine seat IDs and room participant IDs match. In spectator perspective the first observer uses the viewing identity; without a fixture, a single online `You` observer is added. The first seated player is the default virtual host unless an observer explicitly has `isHost: true`. Live continues to use the real server roster.
+- By default `seats.length` is the fixed player count. Variable fixtures opt in with `playerCount: { min, max }`, within the registered game's limits; `seats` must supply `max` templates. The DEV Players control resolves the selected seats **before** IDs and seeding. The state factory must build a coherent state for those IDs, including ownership, decks and per-player records; do not enable variable counts on a hard-coded replay or state without adapting it. Every other field references a player **by seat index**.
+- Optional `observers: [{ name, online?, isHost? }]` supplies spectator templates. The DEV Spectators control selects 0–`MAX_ROOM_MEMBERS - players` (currently 20 total room members), with at least one when viewing as a spectator. Extra spectators receive generated names. Engine seat IDs and room participant IDs match. In View/Animate the first observer uses the spectator viewer's identity; without a template, that viewer is named `You`. The first seated player is the default virtual host unless an observer has `isHost: true`. Live creates authenticated, online development sessions for observers, without seats or bot reactors; simulated `online`/`isHost` flags only apply to preview. Restart/count changes dispose of all created guest sockets and the old room.
 - `seed.replay.actions[].seat` and `bots` keys are seat **indices** — never raw player ids.
   The platform maps index → real id per mode (view/animate: viewer id + `dev-seat-N`; live:
   host id + bot player ids).
@@ -766,11 +766,20 @@ Catan timer 专属入口：`/dev/catan/timer-main?mode=live` 为 30 秒主阶段
 |---|---|---|
 | `mode` | `view` | `view` \| `animate` \| `live` |
 | `seat` | `0` | seat index, or `spectator` for a read-only view/animate perspective; live still uses seat 0 |
+| `players` | `seats.length` | selected player count, clamped to the fixture's supported range; fixed fixtures show a disabled control |
+| `observers` | declared observer count, at least 1 for spectator perspective | spectator count within the shared room-member limit; includes the viewer in spectator perspective |
 | `seed` | scenario `rngSeed` | RNG seed override |
 | `speed` | `900` (animate) / `700` (live) | ms between frames / bot actions; `0` = instant |
 
 `gameId` is the **registry id** (e.g. `battle-line`, `catan`). The page recomputes from the
 URL, so refresh just re-runs it — no reliance on `location.state`.
+
+Catan `timer-main`, `timer-long-name` and `timer-interrupt` support 2–4 players.
+For example, `/dev/catan/timer-long-name?mode=view&seat=0&players=2&observers=3`
+shows two actual engine players plus three room spectators. Use the Players/Spectators
+controls inside the expandable DEV dock; changing a count rebuilds the scenario and saves
+it in the URL. A removed perspective resets to seat 0. Live uses the same counts with
+real room membership. Existing fixed fixtures retain their player count.
 
 ### Spectator verification (2026-10-05)
 

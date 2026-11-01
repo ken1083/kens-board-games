@@ -34,15 +34,12 @@ vi.mock('lucide-react', () => ({ AlertTriangle: () => null }));
 vi.mock('@shared/game-registry', () => ({ getEnabledGames: () => [harness.game] }));
 vi.mock('@hooks/useIdentity', () => ({ useIdentity: () => 'viewer' }));
 vi.mock('../core/services/socket', () => ({ setPreviewMode: value => { harness.preview = value; } }));
-vi.mock('../lib/dev/devRegistry.js', () => ({
-    assignIds: (_count, { seat }) => seat === 'spectator' ? ['dev-seat-0', 'dev-seat-1'] : ['viewer', 'other'],
+vi.mock('../lib/dev/devRegistry.js', async importOriginal => ({
+    ...await importOriginal(),
     findCanonicalGame: () => harness.game,
     getScenario: () => harness.scenario,
     getScenarioModes: () => ['view', 'animate', 'live'],
     getInitialScenarioFrameIndex: () => 0,
-    normalizeScenarioSearchParams: (_scenario, params) => ({ params, options: {
-        mode: params.get('mode'), seat: params.get('seat'), speed: 700,
-    } }),
 }));
 vi.mock('../lib/dev/engineRunner.js', () => ({ runScenario: async () => ({ frames: [{ players: [] }] }) }));
 vi.mock('../lib/dev/devChannel.js', () => ({ injectInbound: vi.fn() }));
@@ -75,7 +72,10 @@ beforeEach(() => {
     harness.states = []; harness.refs = [];
     harness.params = new URLSearchParams('mode=view&seat=0');
     harness.preview = false;
-    delete harness.scenario.observers;
+    harness.scenario = {
+        id: 'sample', seats: [{ name: 'A' }, { name: 'B' }],
+        seed: { state: () => ({}) }, bots: { 1: {} },
+    };
     vi.stubGlobal('window', {});
     vi.clearAllMocks();
 });
@@ -130,5 +130,20 @@ test.each([undefined, []])('spectator preview includes the viewer with an empty 
     const room = gameMount(tree).props.initialRoomData;
     expect(room.players.map(member => member.playerId)).toEqual(['dev-seat-0', 'dev-seat-1', 'viewer']);
     expect(room.hostId).toBe('dev-seat-0');
+    scenarioCleanup();
+});
+
+test('requested counts build matching engine seats and room members', async () => {
+    harness.scenario.seats.push({ name: 'C' }, { name: 'D' });
+    harness.scenario.playerCount = { min: 2, max: 4 };
+    harness.params = new URLSearchParams('mode=view&seat=0&players=2&observers=3');
+    const { tree, scenarioCleanup } = await loadPreview();
+    const room = gameMount(tree).props.initialRoomData;
+    expect(room.players.filter(p => p.seated).map(p => p.name)).toEqual(['A', 'B']);
+    expect(room.players.filter(p => !p.seated)).toHaveLength(3);
+    const controls = tree.props.children.find(child => child.type === 'scenario-controls');
+    expect(controls.props.scenario.seats).toHaveLength(2);
+    expect(controls.props.players).toBe(2);
+    expect(controls.props.observers).toBe(3);
     scenarioCleanup();
 });

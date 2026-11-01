@@ -67,3 +67,30 @@ test('live mode fixes the perspective to the host and reserves the mobile hub co
     expect(perspective.props.disabled).toBe(true);
     expect(tree.props.className).toContain('max-w-[calc(100vw-6rem)]');
 });
+
+test('count controls expose limits and send URL updates', () => {
+    const onOptionsChange = vi.fn();
+    const tree = DevScenarioControls({
+        scenario: { seats: [{ name: 'A' }, { name: 'B' }], playerCount: { min: 2, max: 4 } },
+        mode: 'view', seat: 'spectator', players: 2, observers: 3,
+        availableModes: ['view'], onOptionsChange,
+    });
+    const players = findAll(tree, node => node.props?.['aria-label'] === 'Player count')[0];
+    const observers = findAll(tree, node => node.props?.['aria-label'] === 'Spectator count')[0];
+    expect(players).toBeDefined();
+    expect(observers).toBeDefined();
+    expect(players.props.disabled).toBe(false);
+    const options = findAll(observers, node => node.type === 'option').map(node => node.props.value);
+    expect(options).toEqual(Array.from({ length: 18 }, (_, i) => i + 1));
+    players.props.onChange({ target: { value: '3' } });
+    observers.props.onChange({ target: { value: '5' } });
+    expect(onOptionsChange.mock.calls).toEqual([[{ players: 3 }], [{ observers: 5 }]]);
+});
+
+test('fixed fixtures expose their fixed player count', () => {
+    const tree = DevScenarioControls({
+        scenario: { seats: [{ name: 'A' }, { name: 'B' }] },
+        mode: 'view', seat: 0, availableModes: ['view'],
+    });
+    expect(findAll(tree, node => node.props?.['aria-label'] === 'Player count')[0]?.props.disabled).toBe(true);
+});

@@ -57,8 +57,10 @@ function makeReactor(sock, botId, presets, script, delayMs) {
 export async function startLiveSession(scenario, { hostPlayerId, seed, speed = 700, signal }) {
   const seatCount = scenario.seats.length;
   const botCount = seatCount - 1;
+  const observerCount = scenario.observers?.length ?? 0;
   let roomId = null;
   const bots = [];
+  const guests = [];
   let stopped = false;
   const stop = () => {
     if (stopped) return;
@@ -67,9 +69,9 @@ export async function startLiveSession(scenario, { hostPlayerId, seed, speed = 7
       gameType: scenario.gameId,
       roomId,
     });
-    for (const bot of bots) {
-      try { bot.reactor?.cancel(); } catch { /* noop */ }
-      try { bot.sock.removeAllListeners(); bot.sock.disconnect(); } catch { /* noop */ }
+    for (const guest of guests) {
+      try { guest.reactor?.cancel(); } catch { /* noop */ }
+      try { guest.sock.removeAllListeners(); guest.sock.disconnect(); } catch { /* noop */ }
     }
   };
   const checkAborted = () => {
@@ -86,7 +88,7 @@ export async function startLiveSession(scenario, { hostPlayerId, seed, speed = 7
 
   try {
     checkAborted();
-    const created = await emitAck(socket, CLIENT_EVENTS.JOIN_OR_CREATE_ROOM, { roomId: null, playerName: 'Debug Host', gameType: scenario.gameId });
+    const created = await emitAck(socket, CLIENT_EVENTS.JOIN_OR_CREATE_ROOM, { roomId: null, playerName: scenario.seats[0].name, gameType: scenario.gameId });
     if (!created?.success) throw new Error(created?.error || 'Create failed');
     roomId = created.room.id;
     checkAborted();
@@ -98,22 +100,27 @@ export async function startLiveSession(scenario, { hostPlayerId, seed, speed = 7
     await checked(settled);
 
     const baseUrl = window.location.origin;
-    for (let i = 0; i < botCount; i++) {
+    for (let i = 0; i < botCount + observerCount; i++) {
+      const isBot = i < botCount;
+      const playerName = isBot ? scenario.seats[i + 1].name : scenario.observers[i - botCount].name;
       const response = await checked(fetch('/api/dev/session'));
-      if (!response.ok) throw new Error(`Bot session failed: ${response.status}`);
+      if (!response.ok) throw new Error(`Guest session failed: ${response.status}`);
       const { playerId: botId, session } = await checked(response.json());
       const sock = ioc(baseUrl, { auth: { developmentSession: session }, transports: ['websocket'], forceNew: true, reconnection: false });
       const bot = { sock, botId };
-      bots.push(bot);
+      guests.push(bot);
+      if (isBot) bots.push(bot);
       await checked(new Promise((resolve, reject) => {
-        const timer = setTimeout(() => reject(new Error(`Bot ${i} connect timeout`)), 3000);
+        const timer = setTimeout(() => reject(new Error(`Guest ${i} connect timeout`)), 3000);
         sock.once('connect', () => { clearTimeout(timer); resolve(); });
         sock.once('connect_error', (error) => { clearTimeout(timer); reject(error); });
       }));
-      const joined = await checked(emitAck(sock, CLIENT_EVENTS.JOIN_OR_CREATE_ROOM, { roomId, playerName: `Bot ${i + 1}`, gameType: scenario.gameId }));
-      if (!joined?.success) throw new Error(`Bot ${i} join failed: ${joined?.error}`);
-      const seated = await checked(emitAck(sock, CLIENT_EVENTS.TAKE_SEAT, { seatIndex: i + 1 }));
-      if (!seated?.success) throw new Error(`Bot ${i} seat failed: ${seated?.error}`);
+      const joined = await checked(emitAck(sock, CLIENT_EVENTS.JOIN_OR_CREATE_ROOM, { roomId, playerName, gameType: scenario.gameId }));
+      if (!joined?.success) throw new Error(`Guest ${i} join failed: ${joined?.error}`);
+      if (isBot) {
+        const seated = await checked(emitAck(sock, CLIENT_EVENTS.TAKE_SEAT, { seatIndex: i + 1 }));
+        if (!seated?.success) throw new Error(`Bot ${i} seat failed: ${seated?.error}`);
+      }
     }
 
     const hostSeated = await checked(emitAck(socket, CLIENT_EVENTS.TAKE_SEAT, { seatIndex: 0 }));

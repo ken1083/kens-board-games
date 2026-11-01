@@ -12,6 +12,7 @@ import {
     getScenario,
     getScenarioModes,
     normalizeScenarioSearchParams,
+    resolveScenarioMembers,
 } from '../lib/dev/devRegistry.js';
 import { runScenario } from '../lib/dev/engineRunner.js';
 import { injectInbound } from '../lib/dev/devChannel.js';
@@ -45,14 +46,17 @@ export default function DevScenario() {
     const myId = useIdentity();
     const games = useMemo(() => getEnabledGames(), []);
     const gameDef = useMemo(() => findCanonicalGame(games, gameId), [games, gameId]);
-    const scenario = useMemo(() => (gameDef ? getScenario(gameDef.id, scenarioId) : null), [gameDef, scenarioId]);
+    const baseScenario = useMemo(() => (gameDef ? getScenario(gameDef.id, scenarioId) : null), [gameDef, scenarioId]);
     const paramsKey = params.toString();
-    const normalized = scenario
-        ? normalizeScenarioSearchParams(scenario, params)
+    const normalized = baseScenario
+        ? normalizeScenarioSearchParams(baseScenario, params)
         : { options: { mode: 'view', seat: 0, seed: undefined, speed: 700 }, params };
     const options = normalized.options;
     const canonicalParamsKey = normalized.params.toString();
-    const { mode, seat, seed, speed } = options;
+    const { mode, seat, seed, speed, players, observers } = options;
+    const scenario = useMemo(() => baseScenario
+        ? resolveScenarioMembers(baseScenario, { mode, seat, players, observers })
+        : null, [baseScenario, mode, seat, players, observers]);
 
     const [error, setError] = useState(null);
     const [ready, setReady] = useState(false);
@@ -123,7 +127,7 @@ export default function DevScenario() {
                 }
 
                 const ids = assignIds(scenario.seats.length, { mode, seat, myId });
-                const observers = (scenario.observers?.length ? scenario.observers : (seat === 'spectator' ? [{ name: 'You' }] : []))
+                const observers = scenario.observers
                     .map((observer, index) => ({
                         ...observer, playerId: seat === 'spectator' && index === 0 ? myId : `dev-observer-${index}`,
                         seated: false, seatIndex: null, online: observer.online !== false,
@@ -131,7 +135,7 @@ export default function DevScenario() {
                 const room = {
                     id: 'DEV', gameType: gameDef.id, status: 'playing',
                     hostId: observers.find(observer => observer.isHost)?.playerId ?? ids[0],
-                    settings: scenario.seed?.replay?.settings || {},
+                    settings: { ...scenario.seed?.replay?.settings, maxPlayers: players },
                     players: [...scenario.seats.map((player, index) => ({
                         playerId: ids[index], name: player.name, seated: true, seatIndex: index, online: true,
                     })), ...observers],
@@ -199,7 +203,7 @@ export default function DevScenario() {
             stepperRef.current = null;
             delete window.__dev;
         };
-    }, [canonicalParamsKey, gameDef, gameId, mode, myId, navigate, paramsKey, requestKey, runKey, scenario, scenarioId, seat, seed, setParams, speed]);
+    }, [canonicalParamsKey, gameDef, gameId, mode, myId, navigate, paramsKey, players, requestKey, runKey, scenario, scenarioId, seat, seed, setParams, speed]);
 
     const changeOptions = (updates) => {
         const next = new URLSearchParams(params);
@@ -232,6 +236,8 @@ export default function DevScenario() {
                 seat={seat}
                 seed={seed}
                 speed={speed}
+                players={players}
+                observers={observers}
                 availableModes={getScenarioModes(scenario)}
                 frameIndex={frameIndex}
                 frameCount={frameCount}

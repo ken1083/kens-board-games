@@ -96,6 +96,32 @@ describe('Catan live regression scenarios', () => {
         expect(state.turnTimer.deadlineAt - Date.now()).toBeGreaterThan(899_000);
         expect(state.turnTimer.deadlineAt - Date.now()).toBeLessThanOrEqual(900_000);
     });
+
+    it.each(['timer-main', 'timer-long-name', 'timer-interrupt'].flatMap(id => [2, 3, 4].map(count => [id, count])))
+        ('%s builds a coherent %i-player timer state', (id, count) => {
+            const scenario = scenarios.find(sc => sc.id === id);
+            expect(scenario.playerCount).toEqual({ min: 2, max: 4 });
+            const seats = scenario.seats.slice(0, count);
+            const ids = seats.map((_, i) => `p${i}`);
+            const state = scenario.seed.state({ ids, seats });
+            expect(state.players.map(p => p.id)).toEqual(ids);
+            expect(state.players.map(p => p.name)).toEqual(seats.map(p => p.name));
+            const colors = state.players.map(p => p.color);
+            for (const key of ['roads', 'settlements', 'cities']) {
+                expect(state[key].every(piece => colors.includes(piece.color))).toBe(true);
+            }
+            for (const resource of RESOURCE_TYPES) {
+                expect(state.bank[resource] + state.players.reduce((sum, p) => sum + p.resources[resource], 0)).toBe(19);
+            }
+            expect(state.devDeck.length + state.players.reduce((sum, p) => sum + p.devCards.length + p.playedDevCards.length, 0)).toBe(25);
+            expect(Object.keys(state.stats.econ)).toEqual(ids);
+            expect(state.turnTimer.status).toBe('running');
+            if (id !== 'timer-interrupt') {
+                expect(engine.processAction(state, ids[0], { type: 'END_TURN' }).success).toBe(true);
+                expect(state.currentPlayerIndex).toBe(1);
+                expect(state.phase).toBe(PHASES.TURN_START);
+            }
+        });
 });
 
 it('discard scenario supports required discards and advances only after everyone finishes', () => {

@@ -6,6 +6,8 @@ import {
   getScenarioModes,
   normalizeScenarioOptions,
   normalizeScenarioSearchParams,
+  resolveScenarioMembers,
+  getScenarioPlayerLimits,
   validateScenario,
 } from './devRegistry.js';
 
@@ -57,13 +59,13 @@ describe('normalizeScenarioOptions', () => {
   it('clamps invalid URL options to usable scenario defaults', () => {
     expect(normalizeScenarioOptions(scenario, {
       mode: 'live', seat: '9', seed: 'bad', speed: '-1',
-    })).toEqual({ mode: 'view', seat: 0, seed: undefined, speed: 700 });
+    })).toMatchObject({ mode: 'view', seat: 0, seed: undefined, speed: 700 });
   });
 
   it('keeps valid animate options as numbers', () => {
     expect(normalizeScenarioOptions(scenario, {
       mode: 'animate', seat: '2', seed: '42', speed: '0',
-    })).toEqual({ mode: 'animate', seat: 2, seed: 42, speed: 0 });
+    })).toMatchObject({ mode: 'animate', seat: 2, seed: 42, speed: 0 });
   });
 
   it.each(['view', 'animate'])('supports an explicit spectator perspective in %s', mode => {
@@ -73,7 +75,7 @@ describe('normalizeScenarioOptions', () => {
   it('keeps the live host on seat zero', () => {
     expect(normalizeScenarioOptions({ ...scenario, bots: { 1: {} } }, {
       mode: 'live', seat: '2', speed: '500',
-    })).toEqual({ mode: 'live', seat: 0, seed: undefined, speed: 500 });
+    })).toMatchObject({ mode: 'live', seat: 0, seed: undefined, speed: 500 });
   });
 });
 
@@ -88,8 +90,59 @@ describe('normalizeScenarioSearchParams', () => {
       new URLSearchParams('mode=live&seat=2&seed=bad&speed=-1&note=keep'),
     );
 
-    expect(result.options).toEqual({ mode: 'live', seat: 0, seed: undefined, speed: 700 });
+    expect(result.options).toMatchObject({ mode: 'live', seat: 0, seed: undefined, speed: 700 });
     expect(result.params.toString()).toBe('mode=live&seat=0&speed=700&note=keep');
+  });
+});
+
+describe('scenario member counts', () => {
+  const variable = {
+    id: 'layout', gamePlay: { minPlayers: 2, maxPlayers: 4 },
+    playerCount: { min: 2, max: 4 },
+    seats: ['A', 'B', 'C', 'D'].map(name => ({ name })),
+    observers: [{ name: 'Ken', isHost: true }, { name: 'Amy', online: false }],
+    seed: { state: ({ ids }) => ({ players: ids }) },
+  };
+  it('keeps fixtures fixed unless they explicitly support variable players', () => {
+    const fixed = { ...variable, playerCount: undefined };
+    expect(getScenarioPlayerLimits(fixed)).toEqual({ min: 4, max: 4 });
+    expect(normalizeScenarioOptions(fixed, { players: 2 }).players).toBe(4);
+  });
+  it('normalizes player and spectator counts within room and game limits', () => {
+    expect(normalizeScenarioOptions(variable, { players: '2', observers: '999' }))
+      .toMatchObject({ players: 2, observers: 18 });
+    expect(normalizeScenarioOptions(variable, { players: '99', observers: '-1' }))
+      .toMatchObject({ players: 4, observers: 0 });
+    for (const players of ['oops', '2.5', 'Infinity']) {
+      expect(normalizeScenarioOptions(variable, { players }).players).toBe(4);
+    }
+    expect(normalizeScenarioOptions(variable, { observers: '1.5' }).observers).toBe(2);
+  });
+  it('includes the viewer in the requested spectator count', () => {
+    expect(normalizeScenarioOptions(variable, { seat: 'spectator', observers: 0 }))
+      .toMatchObject({ seat: 'spectator', observers: 1 });
+  });
+  it('preserves member templates without mutating the source fixture', () => {
+    const resolved = resolveScenarioMembers(variable, { players: 2, observers: 3 });
+    expect(resolved.seats.map(p => p.name)).toEqual(['A', 'B']);
+    expect(resolved.observers).toEqual([
+      { name: 'Ken', isHost: true }, { name: 'Amy', online: false }, { name: 'Spectator 3' },
+    ]);
+    expect(variable.seats).toHaveLength(4);
+    expect(variable.observers).toHaveLength(2);
+  });
+  it('canonicalizes both counts in the URL and keeps other options', () => {
+    const result = normalizeScenarioSearchParams(variable,
+      new URLSearchParams('players=2&observers=99&note=keep'));
+    expect(result.params.toString()).toBe('players=2&observers=18&note=keep');
+  });
+  it('rejects variable fixtures outside game bounds or missing seat templates', () => {
+    expect(validateScenario({ ...variable, playerCount: { min: 1, max: 4 } }).valid).toBe(false);
+    expect(validateScenario({ ...variable, playerCount: { min: 2, max: 5 } }).valid).toBe(false);
+    expect(validateScenario({ ...variable, playerCount: { min: 3, max: 2 } }).valid).toBe(false);
+  });
+  it('resets a removed perspective to seat zero when players shrink', () => {
+    expect(normalizeScenarioOptions(variable, { players: 2, seat: 3 }).seat).toBe(0);
   });
 });
 

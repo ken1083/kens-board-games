@@ -8,6 +8,7 @@ const PLAYER_COLORS = ['#ff3b30', '#007aff', '#8d30ff', '#34c759', '#ff9500', '#
 // Unicode code points, shared by the composer and server (a basic emoji counts once).
 const CHAT_MAX_CHARACTERS = 100;
 const CHAT_HISTORY_LIMIT = 500;
+const MAX_ROOM_MEMBERS = 20;
 
 // 注：事件名常量在 shared/events.js（唯一权威表）。
 // 旧的 GAME_TYPES / ROOM_STATUS / SOCKET_EVENTS 因零引用已删除。
@@ -15,5 +16,6 @@ const CHAT_HISTORY_LIMIT = 500;
 export {
     PLAYER_COLORS,
     CHAT_MAX_CHARACTERS,
-    CHAT_HISTORY_LIMIT
+    CHAT_HISTORY_LIMIT,
+    MAX_ROOM_MEMBERS
 };

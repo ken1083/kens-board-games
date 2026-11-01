@@ -1,5 +1,7 @@
 import { Link } from 'react-router';
 import { ChevronLeft, ChevronRight, Pause, Play, RotateCcw, Wrench } from 'lucide-react';
+import { MAX_ROOM_MEMBERS } from '@shared/constants';
+import { getScenarioPlayerLimits } from '../lib/dev/devRegistry.js';
 
 const modeLabels = { view: 'View', animate: 'Animate', live: 'Live' };
 const controlClass = 'min-h-11 rounded-lg border border-slate-600 bg-slate-800 px-3 text-sm font-semibold text-slate-100 transition-colors hover:bg-slate-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400 disabled:cursor-not-allowed disabled:opacity-40';
@@ -10,6 +12,8 @@ export function DevScenarioControls({
     seat,
     seed,
     speed,
+    players = scenario.seats.length,
+    observers = scenario.observers?.length ?? 0,
     availableModes,
     frameIndex,
     frameCount,
@@ -21,6 +25,9 @@ export function DevScenarioControls({
     onPause,
 }) {
     const hasTimeline = frameCount > 1;
+    const playerLimits = getScenarioPlayerLimits(scenario);
+    const observerMin = seat === 'spectator' ? 1 : 0;
+    const observerMax = MAX_ROOM_MEMBERS - players;
     const scenarioTitle = `DEV · ${scenario.gameName} · ${scenario.label || scenario.id} · ${modeLabels[mode]}`;
 
     return (
@@ -29,7 +36,7 @@ export function DevScenarioControls({
                 <span className="group-open/dev:hidden">DEV</span>
                 <span className="hidden group-open/dev:inline">{scenarioTitle}</span>
             </summary>
-            <div className="border-t border-slate-700 p-3">
+            <div className="max-h-[calc(100dvh-6rem)] overflow-y-auto border-t border-slate-700 p-3">
                 <div className="mb-3 flex items-center gap-2">
                     <Wrench size={16} className="text-emerald-400" aria-hidden="true" />
                     <span className="font-mono text-xs uppercase tracking-wider text-slate-400">Scenario controls</span>
@@ -37,6 +44,18 @@ export function DevScenarioControls({
                 </div>
 
                 <div className="grid grid-cols-2 gap-2">
+                    <label className="text-xs text-slate-400">
+                        Players · {playerLimits.min === playerLimits.max ? `固定 ${playerLimits.min}` : `${playerLimits.min}–${playerLimits.max}`}
+                        <select aria-label="Player count" value={players} disabled={playerLimits.min === playerLimits.max} onChange={event => onOptionsChange({ players: Number(event.target.value) })} className={`${controlClass} mt-1 w-full`}>
+                            {Array.from({ length: playerLimits.max - playerLimits.min + 1 }, (_, i) => playerLimits.min + i).map(value => <option key={value} value={value}>{value}</option>)}
+                        </select>
+                    </label>
+                    <label className="text-xs text-slate-400">
+                        Spectators · {observerMin}–{observerMax}
+                        <select aria-label="Spectator count" value={observers} onChange={event => onOptionsChange({ observers: Number(event.target.value) })} className={`${controlClass} mt-1 w-full`}>
+                            {Array.from({ length: observerMax - observerMin + 1 }, (_, i) => observerMin + i).map(value => <option key={value} value={value}>{value}</option>)}
+                        </select>
+                    </label>
                     <label className="text-xs text-slate-400">
                         Mode
                         <select aria-label="Scenario mode" value={mode} onChange={(event) => onOptionsChange({ mode: event.target.value })} className={`${controlClass} mt-1 w-full`}>

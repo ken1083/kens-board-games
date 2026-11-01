@@ -178,10 +178,31 @@ const DEFAULT_MAP = [
     { q: 0, r: 2, terrain: TERRAINS.PASTURE, number: 11 },
 ];
 
-/** Seed the existing main fixture, optionally pausing its shared free-road balance for gold. */
+/** Rebuild the timer fixture for the selected roster, with complete Live supplies. */
 function timerScenarioState(args, interrupt = false, durationSec = interrupt ? 120 : 30) {
     const source = scenarios.find(/** Select the already maintained main-phase fixture. */ scenario => scenario.id === 'mid-game');
-    const state = source.seed.state(args);
+    const layout = source.seed.state(args);
+    const state = transitionState(args.ids);
+    state.players = layout.players.slice(0, args.ids.length).map((player, index) => ({
+        ...state.players[index], ...player, name: args.seats?.[index]?.name ?? player.name,
+    }));
+    const colors = new Set(state.players.map(player => player.color));
+    for (const key of ['settlements', 'cities', 'roads']) {
+        state[key] = layout[key].filter(piece => colors.has(piece.color));
+    }
+    for (const player of state.players) {
+        const count = key => state[key].filter(piece => piece.color === player.color).length;
+        player.piecesLeft = { ROAD: 15 - count('roads'), SETTLEMENT: 5 - count('settlements'), CITY: 4 - count('cities') };
+        player.score = count('settlements') + 2 * count('cities');
+        for (const [resource, amount] of Object.entries(player.resources)) state.bank[resource] -= amount;
+        for (const type of [...player.devCards.map(card => card.type), ...player.playedDevCards]) {
+            state.devDeck.splice(state.devDeck.indexOf(type), 1);
+        }
+    }
+    updateLongestRoad(state);
+    state.largestArmy.count = Math.max(...state.players.map(player => player.knightsPlayed));
+    state.diceRoll = layout.diceRoll;
+    state.message = layout.message;
     state.settings = { ...state.settings, turnLimitSec: durationSec };
     state.currentPlayerIndex = 0;
     state.phase = PHASES.MAIN_PHASE;
@@ -385,6 +406,7 @@ export const scenarios = [
     },
     {
         id: 'timer-main', label: '计时 · 主阶段',
+        playerCount: { min: 2, max: 4 },
         description: '主阶段 30 秒；建造不重置，超时自动结束。live 验证同步、重连与前后台切换。',
         seats: [{ name: '玩家1 (你)' }, { name: '玩家2' }, { name: '玩家3' }, { name: '玩家4' }],
         seed: { /** Build one timer-enabled main phase for each fresh room. */ state: args => timerScenarioState(args) },
@@ -392,6 +414,7 @@ export const scenarios = [
     },
     {
         id: 'timer-long-name', label: '计时 · 长姓名与 15 分钟',
+        playerCount: { min: 2, max: 4 },
         description: '长姓名搭配 15 分钟倒计时。计时器在状态文字下方独占一行，姓名与 VP 保持独立。刷新重测。',
         seats: [{ name: 'Alexandria Rose Montgomery (你)' }, { name: '玩家2' }, { name: '玩家3' }, { name: '玩家4' }],
         seed: {
@@ -406,6 +429,7 @@ export const scenarios = [
     },
     {
         id: 'timer-interrupt', label: '计时 · 修路与金矿中断',
+        playerCount: { min: 2, max: 4 },
         description: '主阶段与修路共用 70 秒余额，金矿 30 秒。选金矿后继续修路，完成两条路也不会重置主预算。',
         seats: [{ name: '玩家1 (你)' }, { name: '玩家2' }, { name: '玩家3' }, { name: '玩家4' }],
         seed: { /** Build an explicit nested interrupt without hidden production controls. */ state: args => timerScenarioState(args, true) },

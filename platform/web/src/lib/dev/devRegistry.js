@@ -3,10 +3,21 @@
 // validates/normalizes scenarios. Pure helpers (validateScenario, assignIds)
 // are unit-tested in Node; the glob block is browser-only.
 import { GAME_REGISTRY } from '@shared/game-registry';
+import { MAX_ROOM_MEMBERS } from '@shared/constants';
 
 export function validateScenario(sc) {
   if (!sc || !sc.id) return { valid: false, reason: 'missing id' };
   if (!Array.isArray(sc.seats) || sc.seats.length === 0) return { valid: false, reason: 'empty seats' };
+  if (sc.seats.length > MAX_ROOM_MEMBERS) return { valid: false, reason: 'too many seats' };
+  if (sc.playerCount) {
+    const { min, max } = sc.playerCount;
+    if (!Number.isInteger(min) || !Number.isInteger(max)
+      || min < (sc.gamePlay?.minPlayers ?? 1)
+      || max > (sc.gamePlay?.maxPlayers ?? MAX_ROOM_MEMBERS)
+      || min > max || max !== sc.seats.length) {
+      return { valid: false, reason: 'invalid playerCount or missing seat templates' };
+    }
+  }
   const hasReplay = !!sc.seed?.replay;
   const hasState = typeof sc.seed?.state === 'function';
   if (hasReplay && hasState) return { valid: false, reason: 'both replay and state' };
@@ -27,27 +38,52 @@ const finiteNumber = (value) => {
   return Number.isFinite(number) ? number : undefined;
 };
 
+export function getScenarioPlayerLimits(scenario) {
+  return scenario.playerCount ?? { min: scenario.seats.length, max: scenario.seats.length };
+}
+
+const normalizeCount = (value, fallback, min, max) => {
+  const requested = finiteNumber(value);
+  return Math.max(min, Math.min(max, Number.isInteger(requested) ? requested : fallback));
+};
+
+/** Resolve templates before IDs and engine seeds so room and state share one roster. */
+export function resolveScenarioMembers(scenario, values) {
+  const { players, observers, seat } = normalizeScenarioOptions(scenario, values);
+  return {
+    ...scenario,
+    seats: scenario.seats.slice(0, players),
+    observers: Array.from({ length: observers }, (_, index) => ({
+      ...(scenario.observers?.[index] ?? { name: seat === 'spectator' && index === 0 ? 'You' : `Spectator ${index + 1}` }),
+    })),
+  };
+}
+
 export function normalizeScenarioOptions(scenario, values = {}) {
   const availableModes = getScenarioModes(scenario);
   const mode = availableModes.includes(values.mode) ? values.mode : 'view';
+  const limits = getScenarioPlayerLimits(scenario);
+  const players = normalizeCount(values.players, scenario.seats.length, limits.min, limits.max);
   const requestedSeat = finiteNumber(values.seat);
   const seat = mode === 'live' ? 0 : values.seat === 'spectator' ? 'spectator' : Number.isInteger(requestedSeat)
     && requestedSeat >= 0
-    && requestedSeat < scenario.seats.length
+    && requestedSeat < players
     ? requestedSeat
     : 0;
   const seed = finiteNumber(values.seed);
   const requestedSpeed = finiteNumber(values.speed);
   const defaultSpeed = mode === 'animate' ? scenario.animateSpeed ?? 900 : 700;
   const speed = requestedSpeed != null && requestedSpeed >= 0 ? requestedSpeed : defaultSpeed;
-  return { mode, seat, seed, speed };
+  const observers = normalizeCount(values.observers, scenario.observers?.length ?? 0,
+    seat === 'spectator' ? 1 : 0, MAX_ROOM_MEMBERS - players);
+  return { mode, seat, seed, speed, players, observers };
 }
 
 export function normalizeScenarioSearchParams(scenario, params) {
   const current = new URLSearchParams(params);
   const next = new URLSearchParams(current);
   const options = normalizeScenarioOptions(scenario, Object.fromEntries(current));
-  for (const key of ['mode', 'seat', 'seed', 'speed']) {
+  for (const key of ['mode', 'seat', 'seed', 'speed', 'players', 'observers']) {
     if (!current.has(key)) continue;
     const value = options[key];
     if (value == null) next.delete(key);
@@ -106,7 +142,7 @@ export function listScenarios() {
     if (!game || !game.enabled) continue;
     const scenarios = Array.isArray(mod.scenarios) ? mod.scenarios : [];
     for (const sc of scenarios) {
-      const v = validateScenario(sc);
+      const v = validateScenario({ ...sc, gamePlay: game.gamePlay });
       if (!v.valid) { console.error(`[devRegistry] ${pathKey} scenario "${sc?.id}": ${v.reason}`); continue; }
       out.push({
         gameId: game.id,
@@ -114,6 +150,7 @@ export function listScenarios() {
         gameNameEn: game.name_en,
         gameNameCh: game.name_ch,
         gameIcon: game.icon,
+        gamePlay: game.gamePlay,
         presets: mod.presets || {},
         ...sc,
       });
