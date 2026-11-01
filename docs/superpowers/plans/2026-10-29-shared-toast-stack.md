@@ -29,6 +29,9 @@
 
 ## Tasks
 
+Review follow-up (2026-11-01): the user requested implementing the single polite
+announcement region and clarifying the superseded four-second documentation.
+
 1. [x] Add failing reducer tests for independent deadlines, merging, type-neutral overflow, stale expiry and dismissal; implement the reducer/provider lifecycle.
 2. [x] Render accessible independent toast cards in the existing Dialog; add a development-only shared preview for deterministic browser verification.
 3. [x] Document the contract; run the full test suite, zero-warning platform lint, production build, Edge timing/layout checks and Catan's existing live resource-shortage scenario; review the final diff. The Catan Board file's separate lint run still reports three unchanged findings outside this diff.

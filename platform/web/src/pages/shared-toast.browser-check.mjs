@@ -10,7 +10,12 @@ page.on('pageerror', error => errors.push(error.message));
 try {
     await page.goto(`${baseUrl}/dev-ui/shared/toasts`);
     const stack = page.getByRole('region', { name: '通知' });
-    const cards = stack.locator('[role="status"], [role="alert"]');
+    const cards = stack.locator('[data-toast-type]');
+    const announcements = page.getByRole('log', { name: '通知播报' });
+    assert.equal(await announcements.count(), 1, 'one announcement region exists before any toast');
+    assert.equal(await announcements.getAttribute('aria-live'), 'polite');
+    assert.equal(await announcements.getAttribute('aria-relevant'), 'additions');
+    assert.equal(await announcements.getAttribute('aria-atomic'), 'false');
     const dismissAll = async () => {
         while (await cards.count()) await cards.first().getByRole('button').click();
     };
@@ -63,14 +68,16 @@ try {
     assert.equal(await cards.count(), 0, 'the repeated error expires five seconds after the last click');
 
     await page.getByRole('button', { name: '两种不同原因的错误分别显示' }).click();
-    assert.equal(await stack.locator('[role="alert"]').count(), 2, 'different errors of the same type remain separate');
+    assert.equal(await stack.locator('[data-toast-type="error"]').count(), 2, 'different errors of the same type remain separate');
+    assert.equal(await stack.locator('[role="alert"], [role="status"]').count(), 0, 'visual cards do not create competing live regions');
+    assert.deepEqual(await announcements.locator('p').allTextContents(), ['操作被拒绝：当前不是你的回合。', '无法出价：筹码总额不足。']);
     await cards.getByText('操作被拒绝：当前不是你的回合。', { exact: true }).waitFor();
     await cards.getByText('无法出价：筹码总额不足。', { exact: true }).waitFor();
     await dismissAll();
 
     await page.getByRole('button', { name: 'GameErrorBanner 浮动错误' }).click();
     await cards.getByText('游戏操作被拒绝，请检查当前状态。', { exact: true }).waitFor();
-    assert.equal(await stack.locator('[role="alert"]').count(), 1, 'GameErrorBanner enters the shared error channel');
+    assert.equal(await stack.locator('[data-toast-type="error"]').count(), 1, 'GameErrorBanner enters the shared error channel');
     await page.waitForTimeout(2100);
     await page.getByRole('button', { name: 'GameErrorBanner 浮动错误' }).click();
     await page.waitForTimeout(3100);

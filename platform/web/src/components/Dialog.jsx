@@ -24,7 +24,7 @@ function Toast({ toast, onDismiss }) {
   };
 
   return (
-    <div role={toast.type === 'error' ? 'alert' : 'status'} aria-atomic="true"
+    <div role="group" data-toast-type={toast.type}
       className={cn(
         'pointer-events-auto flex w-full items-center gap-2 rounded-2xl border px-3 py-2 shadow-xl backdrop-blur-md transition-all duration-200 motion-reduce:transition-none',
         backgrounds[toast.type] || backgrounds.info,
@@ -99,6 +99,10 @@ export default function Dialog({ toasts = [], confirmState, onDismissToast, onCo
 
   return (
     <>
+      {/* Keep one polite, text-only region mounted; removals and renewals stay quiet. */}
+      <div role="log" aria-label="通知播报" aria-live="polite" aria-relevant="additions" aria-atomic="false" className="sr-only">
+        {toasts.map(toast => <p key={toast.id}>{toast.message}</p>)}
+      </div>
       {toasts.length > 0 && (
         <section aria-label="通知" className="pointer-events-none fixed inset-x-4 z-[9999] mx-auto flex max-w-md flex-col gap-2"
           style={{ top: 'max(24px, env(safe-area-inset-top))' }}>
