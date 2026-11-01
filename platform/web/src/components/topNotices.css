@@ -1,0 +1,31 @@
+.top-notice-viewport {
+  position: fixed;
+  z-index: 9999;
+  inset-inline: 8px;
+  top: max(16px, env(safe-area-inset-top));
+  max-width: 464px;
+  max-height: max(0px, calc(100dvh - max(16px, env(safe-area-inset-top)) - max(8px, env(safe-area-inset-bottom))));
+  margin-inline: auto;
+  padding: 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  overflow-y: auto;
+  overflow-x: hidden;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: #94a3b8 transparent;
+}
+
+/* Keep the portal target mounted without an empty focus target or click blocker. */
+.top-notice-viewport:not(:has([data-persistent-notice], [data-toast-type])) {
+  display: none;
+}
+
+.top-notice-viewport:focus-visible {
+  outline: 2px solid #3b82f6;
+  outline-offset: 2px;
+}
+
+.top-notice-viewport::-webkit-scrollbar { width: 6px; }
+.top-notice-viewport::-webkit-scrollbar-thumb { background: #94a3b8; border-radius: 3px; }

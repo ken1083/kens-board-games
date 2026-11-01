@@ -31,6 +31,14 @@
 
 Review follow-up (2026-11-01): the user requested implementing the single polite
 announcement region and clarifying the superseded four-second documentation.
+The user subsequently approved implementing persistent-status/toast layout and
+short viewport overflow fixes. Use one shared portal host before the toast
+section, in a single fixed flex column. Status ownership stays in RoomProvider
+and OfflinePlayersBanner. Bound the viewport with `100dvh` and safe-area margins;
+scroll the whole notice area if required so even an unusually tall persistent
+status cannot make later toasts unreachable. Keep 44px close targets and 5-second
+deadlines. Add overlap/scroll/reconnect checks to the existing browser scenario
+and use its production preview to show normal and 320×280 layouts.
 
 1. [x] Add failing reducer tests for independent deadlines, merging, type-neutral overflow, stale expiry and dismissal; implement the reducer/provider lifecycle.
 2. [x] Render accessible independent toast cards in the existing Dialog; add a development-only shared preview for deterministic browser verification.

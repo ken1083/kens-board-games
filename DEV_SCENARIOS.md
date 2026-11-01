@@ -7,6 +7,13 @@ uses the production `DialogProvider` and `Dialog`, not a parallel mock renderer.
 Also check that one polite announcement log exists before the first toast,
 contains new notification text, and visual error cards create no assertive live
 regions. These DOM checks do not replace physical VoiceOver/NVDA acceptance.
+Use “连接提示与三条通知（重播）” for two persistent status banners plus three
+transient toasts. At 390×844 and 1440×900 they must flow without overlap; at
+320×280 the shared top region must fit the viewport and scroll to the final
+44px close target. Also check 568×320 landscape. Toasts still expire after five
+seconds while connection banners remain; “清除连接提示” simulates recovery.
+`SHARED_TOAST_SCREENSHOT_DIR` optionally saves normal and short viewport images
+from `shared-toast.browser-check.mjs`.
 
 High Society 特殊情况：`empty-wallet`（已花完）与 `committed-empty-wallet`（可退回已出 $3,000）都应保留至少 44px 筹码行。`faux-pas-one` / `faux-pas-many` / `faux-pas-last-green` 覆盖从 1/6/7 张中自动弃最低、保留其他身份牌及结算后立即终局。
 
