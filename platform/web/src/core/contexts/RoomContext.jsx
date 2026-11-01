@@ -2,6 +2,7 @@ import React, { createContext, useContext, useState, useEffect, useCallback } fr
 import { socket } from '../services/socket';
 import { useIdentity } from '@hooks/useIdentity';
 import { SERVER_EVENTS } from '@shared/events';
+import PersistentNotice from '../../components/PersistentNotice';
 
 const RoomContext = createContext();
 const CAPACITY_ERROR_MESSAGE = '服务器当前连接人数已满，请稍后重试。';
@@ -122,9 +123,11 @@ export const RoomProvider = ({ children }) => {
     return (
         <RoomContext.Provider value={value}>
             {connectionError && (
-                <div role="alert" className="fixed inset-x-4 top-4 z-[10000] rounded-xl bg-red-600 px-4 py-3 text-center font-semibold text-white shadow-lg">
-                    {connectionError}
-                </div>
+                <PersistentNotice>
+                    <div role="alert" className="rounded-xl bg-red-600 px-4 py-3 text-center font-semibold text-white shadow-lg [overflow-wrap:anywhere]">
+                        {connectionError}
+                    </div>
+                </PersistentNotice>
             )}
             {children}
         </RoomContext.Provider>

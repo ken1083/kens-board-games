@@ -29,6 +29,22 @@
 
 ## Tasks
 
+Review follow-up (2026-11-01): the user requested implementing the single polite
+announcement region and clarifying the superseded four-second documentation.
+The user subsequently approved implementing persistent-status/toast layout and
+short viewport overflow fixes. Use one shared portal host before the toast
+section, in a single fixed flex column. Status ownership stays in RoomProvider
+and OfflinePlayersBanner. Bound the viewport with `100dvh` and safe-area margins;
+scroll the whole notice area if required so even an unusually tall persistent
+status cannot make later toasts unreachable. Keep 44px close targets and 5-second
+deadlines. Add overlap/scroll/reconnect checks to the existing browser scenario
+and use its production preview to show normal and 320×280 layouts.
+
+Offline reminder follow-up: remove its pulse animation and add a 44px dismiss
+control. Dismissal is local to the current room and sorted offline player-ID
+set, while RoomPanel keeps the actual offline status. Ordinary updates and
+roster reordering preserve dismissal; roster changes show an updated reminder.
+
 1. [x] Add failing reducer tests for independent deadlines, merging, type-neutral overflow, stale expiry and dismissal; implement the reducer/provider lifecycle.
 2. [x] Render accessible independent toast cards in the existing Dialog; add a development-only shared preview for deterministic browser verification.
 3. [x] Document the contract; run the full test suite, zero-warning platform lint, production build, Edge timing/layout checks and Catan's existing live resource-shortage scenario; review the final diff. The Catan Board file's separate lint run still reports three unchanged findings outside this diff.

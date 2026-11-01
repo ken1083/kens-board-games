@@ -171,7 +171,7 @@ try {
     await modal.getByText('待领取 2 张 · 每次点击领取 1 张', { exact: true }).waitFor();
     await modal.getByRole('button', { name: '木材', exact: true }).click();
     await modal.waitFor({ state: 'hidden' });
-    await page.getByRole('status').getByText('银行已空，剩余 1 张金矿资源无法领取。', { exact: true }).waitFor();
+    await page.getByRole('region', { name: '通知', exact: true }).getByText('银行已空，剩余 1 张金矿资源无法领取。', { exact: true }).waitFor();
     await page.getByRole('button', { name: '关闭通知：银行已空，剩余 1 张金矿资源无法领取。', exact: true }).click();
     await page.getByRole('button', { name: '打开聊天和规则', exact: true }).click();
     await page.getByText(/银行已空，.*放弃剩余金矿选择/).first().waitFor({ state: 'attached' });
@@ -227,7 +227,7 @@ try {
         }
         await modal.waitFor({ state: 'hidden' });
         await plenty.waitFor({ state: 'hidden' });
-        await page.getByRole('status').getByText('已领取木材×1，银行已空。', { exact: true }).waitFor();
+        await page.getByRole('region', { name: '通知', exact: true }).getByText('已领取木材×1，银行已空。', { exact: true }).waitFor();
     }
     for (const mode of ['half-hidden', 'hidden']) {
         await page.goto(`${baseUrl}/dev/catan/plenty-shortage-${mode}?mode=live&seat=0`);
@@ -249,7 +249,7 @@ try {
         await page.goto(`${baseUrl}/dev/catan/resource-last-card-${mode}?mode=live&seat=0`);
         await modal.getByRole('button', { name: '木材', exact: true }).click();
         await modal.waitFor({ state: 'hidden' });
-        await page.getByRole('status').getByText('银行已空，剩余 1 张金矿资源无法领取。', { exact: true }).waitFor();
+        await page.getByRole('region', { name: '通知', exact: true }).getByText('银行已空，剩余 1 张金矿资源无法领取。', { exact: true }).waitFor();
         await plenty.evaluate(button => button.click());
         await modal.getByText('银行已空', { exact: true }).waitFor();
         assert.ok(await modal.locator('button[aria-description]').evaluateAll(buttons => buttons.length === 5 && buttons.every(button => button.disabled)));

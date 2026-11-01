@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { X, CheckCircle, AlertCircle, Info, AlertTriangle } from 'lucide-react';
 import { cn } from '../lib/utils';
+import './topNotices.css';
 
 function Toast({ toast, onDismiss }) {
   const [visible, setVisible] = useState(false);
@@ -24,7 +25,7 @@ function Toast({ toast, onDismiss }) {
   };
 
   return (
-    <div role={toast.type === 'error' ? 'alert' : 'status'} aria-atomic="true"
+    <div role="group" data-toast-type={toast.type}
       className={cn(
         'pointer-events-auto flex w-full items-center gap-2 rounded-2xl border px-3 py-2 shadow-xl backdrop-blur-md transition-all duration-200 motion-reduce:transition-none',
         backgrounds[toast.type] || backgrounds.info,
@@ -40,7 +41,7 @@ function Toast({ toast, onDismiss }) {
   );
 }
 
-export default function Dialog({ toasts = [], confirmState, onDismissToast, onConfirm, onCancel }) {
+export default function Dialog({ toasts = [], noticeHostRef, confirmState, onDismissToast, onConfirm, onCancel }) {
   const [modalVisible, setModalVisible] = useState(false);
 
   // 可见性必须比 confirmState 晚一帧再翻转：元素先以"隐藏"样式挂载，
@@ -99,12 +100,18 @@ export default function Dialog({ toasts = [], confirmState, onDismissToast, onCo
 
   return (
     <>
-      {toasts.length > 0 && (
-        <section aria-label="通知" className="pointer-events-none fixed inset-x-4 z-[9999] mx-auto flex max-w-md flex-col gap-2"
-          style={{ top: 'max(24px, env(safe-area-inset-top))' }}>
-          {toasts.map(toast => <Toast key={toast.id} toast={toast} onDismiss={onDismissToast} />)}
-        </section>
-      )}
+      {/* Keep one polite, text-only region mounted; removals and renewals stay quiet. */}
+      <div role="log" aria-label="通知播报" aria-live="polite" aria-relevant="additions" aria-atomic="false" className="sr-only">
+        {toasts.map(toast => <p key={toast.id}>{toast.message}</p>)}
+      </div>
+      <div role="region" aria-label="顶部提示" tabIndex={0} className="top-notice-viewport">
+        <div ref={noticeHostRef} className="contents" />
+        {toasts.length > 0 && (
+          <section aria-label="通知" className="flex shrink-0 flex-col gap-2">
+            {toasts.map(toast => <Toast key={toast.id} toast={toast} onDismiss={onDismissToast} />)}
+          </section>
+        )}
+      </div>
       {renderModal()}
     </>
   );

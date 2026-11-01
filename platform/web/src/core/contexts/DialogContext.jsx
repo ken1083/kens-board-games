@@ -7,6 +7,7 @@ const DialogContext = createContext(null);
 export function DialogProvider({ children }) {
   const [toasts, dispatchToast] = useReducer(toastReducer, []);
   const [confirmState, setConfirmState] = useState(null);
+  const [noticeHost, setNoticeHost] = useState(null);
   const nextToastId = useRef(0);
 
   const showToast = useCallback((message, type = 'info') => {
@@ -36,13 +37,14 @@ export function DialogProvider({ children }) {
   const handleDismissToast = useCallback((id) => {
     dispatchToast({ type: 'dismiss', id });
   }, []);
-  const contextValue = useMemo(() => ({ showToast, confirm }), [showToast, confirm]);
+  const contextValue = useMemo(() => ({ showToast, confirm, noticeHost }), [showToast, confirm, noticeHost]);
 
   return (
     <DialogContext.Provider value={contextValue}>
       {children}
       <Dialog
         toasts={toasts}
+        noticeHostRef={setNoticeHost}
         confirmState={confirmState}
         onDismissToast={handleDismissToast}
         onConfirm={() => confirmState?.resolve(true)}
