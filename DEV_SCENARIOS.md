@@ -1402,6 +1402,35 @@ and shared seven-game reader checks cover old-data compatibility.
 
 ## Existing scenarios (inventory reviewed 2026-09-24)
 
+### Catan P3 review scenarios (2026-10-30)
+
+- `/dev/catan/knight-victory-stat?mode=live&seat=0`: play your third Knight.
+  Its Largest Army award takes you from 8 to 10 VP and immediately ends the
+  game. Open Ranking → Conflict; the Knight count should be 3. Refresh to reset.
+- `/dev/catan/timer-long-name?mode=view&seat=0`: check the long player name
+  and a fresh 15-minute timer at 300×650, 320×568 and 568×320. The timer follows
+  the text on its own line inside the status box below the player card;
+  the name, VP and role labels remain separate.
+  Refresh for a fresh 15:00 preview.
+
+The Knight fixture starts from real engine initialization and keeps the
+development deck in sync with its two played Knights and one held Knight.
+Scenario seed assertions are in `games/catan/frontend/devScenarios.test.js`.
+
+2026-11-01: `node games/catan/frontend/timer-layout.browser-check.mjs`
+(set `CATAN_DEV_URL` to the dev server) checks timer placement after status text,
+status/header containment, long-name scrolling, player-list height capacity and
+page overflow at 17 sizes, including 367/368/369px and 375/390px. All 17 pass
+with the status-box timer. Scenario unit
+tests derive IDs from the actual seat count and verify every seeded player ID.
+
+`intel.browser-check.mjs` additionally checks 36 four-player discard combinations
+with and without timers. The reserved height must match actual status heights;
+resource icons and counts remain visible, and every player remains reachable.
+When the readable minimum cannot fit, the list scrolls. Ordinary single-timer
+desktop checks must fit without extra scrolling; portrait rows must contain
+their tallest player and short landscape must allow reaching the last player.
+
 ### Catan P2 regression scenarios (2026-10-29)
 
 All five support `?mode=live&seat=0` and `?mode=view&seat=0`. Refresh starts a
@@ -1429,7 +1458,7 @@ the table below is a navigation aid, not a browser-verification status table.
 | Game | Scenarios |
 |---|---|
 | Battle Line | `fresh-tactics` · `endgame-winner` · `scout-two-cards-left` · `scout-nine-cards` · `scout-eight-cards` · `dense-battlefield` · `redeploy-long-status` |
-| Catan | `mid-game` · `discard` · `waiting-discard` · `panel-workbench` · `resource-shortage` · `resource-last-card` · `resource-last-card-half-hidden` · `resource-last-card-hidden` · `resource-workbench-public` · `resource-workbench-half-hidden` · `resource-workbench-hidden` · `plenty-shortage-{public,half-hidden,hidden}` · `plenty-last-card-{public,half-hidden,hidden}` · `city-upgrade` · `end-game` · `asset-gallery` · `road-building-low-stock` · `roll-production` · `malaysia-map` · `pond-map` |
+| Catan | `mid-game` · `discard` · `waiting-discard` · `panel-workbench` · `resource-shortage` · `resource-last-card` · `resource-last-card-half-hidden` · `resource-last-card-hidden` · `resource-workbench-public` · `resource-workbench-half-hidden` · `resource-workbench-hidden` · `plenty-shortage-{public,half-hidden,hidden}` · `plenty-last-card-{public,half-hidden,hidden}` · `city-upgrade` · `end-game` · `asset-gallery` · `road-building-low-stock` · `roll-production` · `timer-long-name` · `knight-victory-stat` · `malaysia-map` · `pond-map` |
 | No Thanks | `fresh` · `mid-runs` · `mid-runs-public` · `big-pot` · `game-over` · `replay-motion` · `decision-guard` · `no-chips` · `bridge-runs` · `tie-last-card` · `tied-game-over` · `layout-3` … `layout-7` · `layout-7-long` |
 | High Society | 29 个：正常/逆向出价、长出价组合、失礼自动弃最低及 1/6/7 张结算、五人完整与混合/拥挤牌桌、两种空钱包、三绿及终局现金/最高单张破平手；[完整列表](games/high-society/README.md#开发场景)。`opening`、`faux-pas-one/many`、`five-player-tableau`、两种 `mixed` 及 `three-green` 支持 Live。 |
 | For Sale | `opening-bid` · `full-hand` · `six-player-selling` · `4-player-buying` · `5-player-buying` · `6-player-buying` · `manual-pass` · `resolution-motion` · `buying-turn` · `selling-partial` · `game-over` |

@@ -15,12 +15,15 @@ const DEVELOPMENT_TYPES = [
     DEV_CARDS.MONOPOLY,
 ];
 
-describe('Catan P2 live scenarios', () => {
+describe('Catan live regression scenarios', () => {
     const seed = id => {
         const scenario = scenarios.find(sc => sc.id === id);
         expect(scenario).toBeDefined();
         expect(Object.keys(scenario.bots).length).toBeGreaterThan(0);
-        return scenario.seed.state({ ids: ['p0', 'p1', 'p2'] });
+        const ids = scenario.seats.map((_, index) => `p${index}`);
+        const state = scenario.seed.state({ ids, seats: scenario.seats });
+        expect(state.players.map(player => player.id)).toEqual(ids);
+        return state;
     };
     const act = (state, type, payload) => engine.processAction(state, 'p0', { type, payload });
     it.each([['road-building-blocked', 0], ['road-building-last-space', 1]])('%s has %s actual legal road slots', (id, count) => {
@@ -65,6 +68,33 @@ describe('Catan P2 live scenarios', () => {
         expect(state.winnerIds).toEqual(['p0', 'p1']);
         expect(state.endGameStats.vpBreakdown.p0.total).toBe(10);
         expect(state.endGameStats.vpBreakdown.p1.total).toBe(10);
+    });
+
+    it('knight-victory-stat snapshots the winning third knight in final stats', () => {
+        const state = seed('knight-victory-stat');
+        const player = state.players[0];
+
+        expect(player.score).toBe(8);
+        expect(player.knightsPlayed).toBe(2);
+        expect(player.devCards).toEqual([{ type: DEV_CARDS.KNIGHT, boughtThisTurn: false }]);
+        expect(state.largestArmy).toEqual({ holderId: null, count: 2 });
+
+        expect(act(state, 'PLAY_DEV_CARD', { cardType: DEV_CARDS.KNIGHT })).toMatchObject({ success: true });
+        expect(state.phase).toBe(PHASES.END_GAME);
+        expect(state.winnerId).toBe('p0');
+        expect(state.endGameStats.dev.p0).toMatchObject({ knight: 3, bought: 3 });
+        expect(state.endGameStats.vpBreakdown.p0).toMatchObject({ largestArmy: 2, total: 10 });
+    });
+
+    it('timer-long-name starts with the selected 15-minute display timer', () => {
+        const state = seed('timer-long-name');
+
+        expect(state.players).toHaveLength(4);
+        expect(state.players[0].name).toBe('Alexandria Rose Montgomery (你)');
+        expect(state.settings.turnLimitSec).toBe(900);
+        expect(state.turnTimer).toMatchObject({ status: 'running' });
+        expect(state.turnTimer.deadlineAt - Date.now()).toBeGreaterThan(899_000);
+        expect(state.turnTimer.deadlineAt - Date.now()).toBeLessThanOrEqual(900_000);
     });
 });
 

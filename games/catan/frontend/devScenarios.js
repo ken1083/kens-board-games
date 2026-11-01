@@ -10,6 +10,8 @@
 //   • resource-last-card — Gold/Year of Plenty when the entire bank holds one card
 //   • asset-gallery   — literal state, all card and board assets at once
 //   • road-building-low-stock — Road Building with one road piece left
+//   • timer-long-name — long player name with a 15-minute timer
+//   • knight-victory-stat — winning third Knight and final statistics
 //   • roll-production — replay seed, setup→TURN_START so animate mode shows
 //                       the dice→FlyingCards animation on first roll
 //
@@ -177,10 +179,10 @@ const DEFAULT_MAP = [
 ];
 
 /** Seed the existing main fixture, optionally pausing its shared free-road balance for gold. */
-function timerScenarioState(args, interrupt = false) {
+function timerScenarioState(args, interrupt = false, durationSec = interrupt ? 120 : 30) {
     const source = scenarios.find(/** Select the already maintained main-phase fixture. */ scenario => scenario.id === 'mid-game');
     const state = source.seed.state(args);
-    state.settings = { ...state.settings, turnLimitSec: interrupt ? 120 : 30 };
+    state.settings = { ...state.settings, turnLimitSec: durationSec };
     state.currentPlayerIndex = 0;
     state.phase = PHASES.MAIN_PHASE;
     state.phaseStack = [];
@@ -234,7 +236,7 @@ function blockedRoadState(ids, lastSpace) {
     state.roads = [[-2, 0, 4], [-2, 0, 5], [0, 2, 3], [0, 2, 4]]
         .map(([q, r, edge]) => ({ q, r, edge, color: 'red' }));
     const blue = [[-2, 0, 0], [-2, 0, 1], [-2, 0, 2], [-2, 0, 3], [-1, 2, 0], [-1, 1, 2],
-        [-2, 2, 1], [-1, 2, 3], [-1, 2, 2], [0, 1, 2], [0, 2, 0], [0, 2, 1], [0, 2, 2]];
+    [-2, 2, 1], [-1, 2, 3], [-1, 2, 2], [0, 1, 2], [0, 2, 0], [0, 2, 1], [0, 2, 2]];
     state.roads.push(...blue.filter(([q, r, edge]) => !lastSpace || q !== 0 || r !== 2 || edge !== 2)
         .map(([q, r, edge]) => ({ q, r, edge, color: 'blue' })));
     state.players[0].score = 2;
@@ -270,82 +272,136 @@ export const scenarios = [
         id: 'trade-confirm-insufficient', label: '交易 · 接受后资源不足',
         description: '玩家2已接受。先按 1 在中央沙漠旁修一条路花掉木材，再按 T 点成交：应报资源不足；原方案保留，仍可撤销。',
         seats: transitionSeats, bots: transitionBots,
-        seed: { state: ({ ids }) => {
-            const state = transitionState(ids);
-            state.settlements = [{ q: 0, r: 0, vertex: 0, color: 'red' }];
-            state.players[0].score = 1;
-            state.players[0].piecesLeft.SETTLEMENT = 4;
-            Object.assign(state.players[0].resources, { WOOD: 1, BRICK: 1 });
-            state.players[1].resources.ORE = 1;
-            state.bank.WOOD--; state.bank.BRICK--; state.bank.ORE--;
-            state.pendingTrade = { proposerId: ids[0], give: { WOOD: 1 }, want: { ORE: 1 },
-                targetIds: [ids[1]], responses: { [ids[1]]: 'accept' } };
-            state.message = '玩家2已接受交易。先修路花掉木材，再尝试成交，最后撤销方案。';
-            return state;
-        } },
+        seed: {
+            state: ({ ids }) => {
+                const state = transitionState(ids);
+                state.settlements = [{ q: 0, r: 0, vertex: 0, color: 'red' }];
+                state.players[0].score = 1;
+                state.players[0].piecesLeft.SETTLEMENT = 4;
+                Object.assign(state.players[0].resources, { WOOD: 1, BRICK: 1 });
+                state.players[1].resources.ORE = 1;
+                state.bank.WOOD--; state.bank.BRICK--; state.bank.ORE--;
+                state.pendingTrade = {
+                    proposerId: ids[0], give: { WOOD: 1 }, want: { ORE: 1 },
+                    targetIds: [ids[1]], responses: { [ids[1]]: 'accept' }
+                };
+                state.message = '玩家2已接受交易。先修路花掉木材，再尝试成交，最后撤销方案。';
+                return state;
+            }
+        },
     },
     {
         id: 'turn-entry-victory', label: '胜利 · 最长道路转移',
         description: '按 2，在中央沙漠右下角建村（顶点 2），切断玩家3道路，使玩家2达到 10 分，立即获胜。',
         seats: transitionSeats, bots: transitionBots,
-        seed: { state: ({ ids }) => {
-            const state = transitionState(ids);
-            state.roads = [0, 1, 2, 3, 4].flatMap(edge => [
-                { q: 0, r: 0, edge, color: 'orange' }, { q: 2, r: 0, edge, color: 'blue' },
-            ]);
-            state.roads.push({ q: 0, r: 1, edge: 0, color: 'red' }, { q: 0, r: 1, edge: 1, color: 'red' });
-            state.settlements = [{ q: 0, r: 1, vertex: 2, color: 'red' }, { q: 0, r: 0, vertex: 5, color: 'orange' }];
-            const otherRoadEnds = new Set(state.roads.filter(road => road.color !== 'blue').flatMap(road =>
-                verticesOfEdge(road.q, road.r, road.edge).map(v => vertexKey(v.q, v.r, v.vertex))));
-            for (const v of allLandVertices(state.map)) {
-                if (state.cities.length === 4) break;
-                if (!otherRoadEnds.has(v.key) && canPlaceSettlement(state, 'blue', v.q, v.r, v.vertex, { ignoreRoadRule: true })) {
-                    state.cities.push({ q: v.q, r: v.r, vertex: v.vertex, color: 'blue' });
+        seed: {
+            state: ({ ids }) => {
+                const state = transitionState(ids);
+                state.roads = [0, 1, 2, 3, 4].flatMap(edge => [
+                    { q: 0, r: 0, edge, color: 'orange' }, { q: 2, r: 0, edge, color: 'blue' },
+                ]);
+                state.roads.push({ q: 0, r: 1, edge: 0, color: 'red' }, { q: 0, r: 1, edge: 1, color: 'red' });
+                state.settlements = [{ q: 0, r: 1, vertex: 2, color: 'red' }, { q: 0, r: 0, vertex: 5, color: 'orange' }];
+                const otherRoadEnds = new Set(state.roads.filter(road => road.color !== 'blue').flatMap(road =>
+                    verticesOfEdge(road.q, road.r, road.edge).map(v => vertexKey(v.q, v.r, v.vertex))));
+                for (const v of allLandVertices(state.map)) {
+                    if (state.cities.length === 4) break;
+                    if (!otherRoadEnds.has(v.key) && canPlaceSettlement(state, 'blue', v.q, v.r, v.vertex, { ignoreRoadRule: true })) {
+                        state.cities.push({ q: v.q, r: v.r, vertex: v.vertex, color: 'blue' });
+                    }
                 }
+                state.players[0].score = 1;
+                state.players[1].score = 8;
+                state.players[1].piecesLeft.CITY = 0;
+                state.players[2].score = 3;
+                state.longestRoad = { holderId: ids[2], length: 5 };
+                for (const player of state.players) player.piecesLeft.ROAD = 15 - state.roads.filter(r => r.color === player.color).length;
+                state.players[0].piecesLeft.SETTLEMENT = 4;
+                state.players[2].piecesLeft.SETTLEMENT = 4;
+                for (const resource of ['WOOD', 'BRICK', 'SHEEP', 'WHEAT']) {
+                    state.players[0].resources[resource] = 1; state.bank[resource]--;
+                }
+                state.message = '在中央沙漠右下角建村（顶点 2），使玩家2获最长道路达到 10 分，立即获胜。';
+                return state;
             }
-            state.players[0].score = 1;
-            state.players[1].score = 8;
-            state.players[1].piecesLeft.CITY = 0;
-            state.players[2].score = 3;
-            state.longestRoad = { holderId: ids[2], length: 5 };
-            for (const player of state.players) player.piecesLeft.ROAD = 15 - state.roads.filter(r => r.color === player.color).length;
-            state.players[0].piecesLeft.SETTLEMENT = 4;
-            state.players[2].piecesLeft.SETTLEMENT = 4;
-            for (const resource of ['WOOD', 'BRICK', 'SHEEP', 'WHEAT']) {
-                state.players[0].resources[resource] = 1; state.bank[resource]--;
+        },
+    },
+    {
+        id: 'knight-victory-stat', label: '终局 · 骑士统计',
+        description: '你有 8 VP，已打出两张骑士并持有第三张。Live 中打出骑士取得最大军团并获胜；打开排名的「冲突」页，骑士应显示 3。刷新重测。',
+        seats: transitionSeats, bots: transitionBots,
+        seed: {
+            state: ({ ids }) => {
+                const state = transitionState(ids);
+                const player = state.players[0];
+                for (const vertex of allLandVertices(state.map)) {
+                    if (state.cities.length === 4) break;
+                    if (canPlaceSettlement(state, player.color, vertex.q, vertex.r, vertex.vertex, { ignoreRoadRule: true })) {
+                        state.cities.push({ q: vertex.q, r: vertex.r, vertex: vertex.vertex, color: player.color });
+                    }
+                }
+                if (state.cities.length !== 4) throw new Error('Knight victory fixture needs four legal city spaces');
+                player.score = 8;
+                player.piecesLeft.CITY = 0;
+                player.knightsPlayed = 2;
+                player.playedDevCards = [DEV_CARDS.KNIGHT, DEV_CARDS.KNIGHT];
+                player.devCards = [{ type: DEV_CARDS.KNIGHT, boughtThisTurn: false }];
+                for (let i = 0; i < 3; i++) {
+                    const index = state.devDeck.indexOf(DEV_CARDS.KNIGHT);
+                    if (index === -1) throw new Error('Knight victory fixture needs three Knight cards');
+                    state.devDeck.splice(index, 1);
+                }
+                state.largestArmy = { holderId: null, count: 2 };
+                state.turnFlags = { hasRolled: true, devCardPlayed: false };
+                state.message = '你有 8 VP，打出第三张骑士将取得最大军团并达到 10 VP。';
+                return state;
             }
-            state.message = '在中央沙漠右下角建村（顶点 2），使玩家2获最长道路达到 10 分，立即获胜。';
-            return state;
-        } },
+        },
     },
     {
         id: 'simultaneous-victory', label: '胜利 · 共同获胜',
         description: '你有 9 分，玩家2有 8 分。在中央沙漠右下角建村（顶点 2），你与获得最长道路的玩家2同时达到 10 分，共同获胜。',
         seats: transitionSeats, bots: transitionBots,
-        seed: { state: args => {
-            const state = scenarios.find(sc => sc.id === 'turn-entry-victory').seed.state(args);
-            const otherRoadEnds = new Set(state.roads.filter(road => road.color !== 'red').flatMap(road =>
-                verticesOfEdge(road.q, road.r, road.edge).map(v => vertexKey(v.q, v.r, v.vertex))));
-            // Reserve the winning village and its distance clearance while placing the four existing cities.
-            state.settlements.push({ q: 0, r: 0, vertex: 2, color: 'red' });
-            for (const v of allLandVertices(state.map)) {
-                if (state.cities.filter(city => city.color === 'red').length === 4) break;
-                if (!otherRoadEnds.has(v.key) && canPlaceSettlement(state, 'red', v.q, v.r, v.vertex, { ignoreRoadRule: true })) {
-                    state.cities.push({ q: v.q, r: v.r, vertex: v.vertex, color: 'red' });
+        seed: {
+            state: args => {
+                const state = scenarios.find(sc => sc.id === 'turn-entry-victory').seed.state(args);
+                const otherRoadEnds = new Set(state.roads.filter(road => road.color !== 'red').flatMap(road =>
+                    verticesOfEdge(road.q, road.r, road.edge).map(v => vertexKey(v.q, v.r, v.vertex))));
+                // Reserve the winning village and its distance clearance while placing the four existing cities.
+                state.settlements.push({ q: 0, r: 0, vertex: 2, color: 'red' });
+                for (const v of allLandVertices(state.map)) {
+                    if (state.cities.filter(city => city.color === 'red').length === 4) break;
+                    if (!otherRoadEnds.has(v.key) && canPlaceSettlement(state, 'red', v.q, v.r, v.vertex, { ignoreRoadRule: true })) {
+                        state.cities.push({ q: v.q, r: v.r, vertex: v.vertex, color: 'red' });
+                    }
                 }
+                state.settlements.pop();
+                state.players[0].score = 9;
+                state.players[0].piecesLeft.CITY = 0;
+                state.message = '在中央沙漠右下角建村（顶点 2），你与玩家2同时达到 10 分，共同获胜。';
+                return state;
             }
-            state.settlements.pop();
-            state.players[0].score = 9;
-            state.players[0].piecesLeft.CITY = 0;
-            state.message = '在中央沙漠右下角建村（顶点 2），你与玩家2同时达到 10 分，共同获胜。';
-            return state;
-        } },
+        },
     },
     {
         id: 'timer-main', label: '计时 · 主阶段',
         description: '主阶段 30 秒；建造不重置，超时自动结束。live 验证同步、重连与前后台切换。',
         seats: [{ name: '玩家1 (你)' }, { name: '玩家2' }, { name: '玩家3' }, { name: '玩家4' }],
         seed: { /** Build one timer-enabled main phase for each fresh room. */ state: args => timerScenarioState(args) },
+        bots: { 1: { onMyTurn: 'minimal' }, 2: { onMyTurn: 'minimal' }, 3: { onMyTurn: 'minimal' } },
+    },
+    {
+        id: 'timer-long-name', label: '计时 · 长姓名与 15 分钟',
+        description: '长姓名搭配 15 分钟倒计时。计时器在状态文字下方独占一行，姓名与 VP 保持独立。刷新重测。',
+        seats: [{ name: 'Alexandria Rose Montgomery (你)' }, { name: '玩家2' }, { name: '玩家3' }, { name: '玩家4' }],
+        seed: {
+            state: args => {
+                const state = timerScenarioState(args, false, 900);
+                state.players[0].name = args.seats?.[0]?.name ?? 'Alexandria Rose Montgomery (你)';
+                state.message = '检查长姓名与状态文字之后的 15 分钟倒计时。';
+                return state;
+            }
+        },
         bots: { 1: { onMyTurn: 'minimal' }, 2: { onMyTurn: 'minimal' }, 3: { onMyTurn: 'minimal' } },
     },
     {
