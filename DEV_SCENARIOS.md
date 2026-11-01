@@ -12,6 +12,11 @@ transient toasts. At 390×844 and 1440×900 they must flow without overlap; at
 320×280 the shared top region must fit the viewport and scroll to the final
 44px close target. Also check 568×320 landscape. Toasts still expire after five
 seconds while connection banners remain; “清除连接提示” simulates recovery.
+The offline reminder is static and individually dismissible. Closing it must
+leave the capacity notice and toasts intact; ordinary parent updates keep it
+hidden. Replaying the simulated connection episode shows it again. In live
+games the stable, sorted offline player-ID set defines the episode; member
+status in RoomPanel remains visible after dismissing the top reminder.
 `SHARED_TOAST_SCREENSHOT_DIR` optionally saves normal and short viewport images
 from `shared-toast.browser-check.mjs`.
 

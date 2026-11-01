@@ -31,7 +31,9 @@ before the transient toast section. Status owners still control their lifecycle.
 CSS flex flow separates wrapped statuses and toasts by 8px; the viewport is bounded
 by `100dvh` and safe-area margins and scrolls as a whole on very short screens.
 Empty viewports are hidden. Persistent status does not consume a toast slot.
-
+The offline-player reminder is static and dismissible; closing it preserves the
+actual member status in RoomPanel. A stable, sorted offline player-ID set keeps
+ordinary room updates from reopening it; a changed roster starts a new reminder.
 
 `DialogProvider` exposes `showToast(message, type)` and renders up to three accessible global notices. Each expires five seconds after its latest occurrence; exact duplicate messages merge in place and refresh their deadline, while distinct messages stay separate even when they share a type. At capacity, the newest notice replaces the oldest regardless of type. `GameErrorBanner` and Catan's short resource notices use this shared stack. Form validation, game-panel errors, board-anchored prompts and persistent connection state stay with their owning UI. `/dev-ui/shared/toasts` is the development-only preview for overflow, duplicate renewal, independent timers and compact-width close targets.
 

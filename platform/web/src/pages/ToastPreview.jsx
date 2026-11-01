@@ -11,6 +11,7 @@ export default function ToastPreview() {
     const { showToast } = useDialog();
     const [gameError, setGameError] = useState(null);
     const [showConnections, setShowConnections] = useState(false);
+    const [connectionRevision, setConnectionRevision] = useState(0);
 
     return <main className="min-h-screen bg-slate-100 p-4 text-slate-950 sm:p-8">
         <div className="mx-auto max-w-3xl">
@@ -71,6 +72,7 @@ export default function ToastPreview() {
                 }}>320px 长文与三条提示</button>
                 <button className={buttonClass} onClick={() => {
                     setShowConnections(true);
+                    setConnectionRevision(previous => previous + 1);
                     showToast('操作被拒绝：当前不是你的回合，请等待其他玩家完成操作后再试。', 'error');
                     showToast('房间号已复制。', 'success');
                     showToast('这是第三条通知，矮窗口里可以滚动找到它的关闭按钮。', 'info');
@@ -81,12 +83,13 @@ export default function ToastPreview() {
                 <PersistentNotice>
                     <div role="alert" className="rounded-xl bg-red-600 px-4 py-3 text-center font-semibold text-white shadow-lg [overflow-wrap:anywhere]">服务器当前连接人数已满，请稍后重试。</div>
                 </PersistentNotice>
-                <OfflinePlayersNotice names="Alexandra_Long_Player_Name、陈小明与他的超长名字" />
+                <OfflinePlayersNotice key={connectionRevision} names="Alexandra_Long_Player_Name、陈小明与他的超长名字" />
             </>}
             <GameErrorBanner errorEvent={gameError} />
             <p className="mt-6 text-xs leading-5 text-slate-600">
                 表单校验仍留在表单内；游戏面板内的错误和棋盘上的定位交互提示继续由对应组件管理。
                 「连接提示与三条通知」使用正式的顶部容器；连接提示持续显示，toast 仍在 5 秒后到期。可在 320×280 检查提示区域的滚动。
+                掉线提醒不闪烁，可单独关闭；正式对局中关闭只影响提醒显示，成员面板仍标记离线。离线名单变化时重新提示。
             </p>
         </div>
     </main>;

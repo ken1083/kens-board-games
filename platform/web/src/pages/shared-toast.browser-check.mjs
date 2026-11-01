@@ -176,6 +176,17 @@ try {
             assert.equal(await cards.count(), 2, 'last toast can be dismissed after scrolling');
         }
         if (viewport.width === 390) {
+            const offlineNotice = noticeViewport.locator('[data-offline-notice]');
+            await page.emulateMedia({ reducedMotion: 'no-preference' });
+            assert.equal(await offlineNotice.evaluate(element => getComputedStyle(element).animationName), 'none', 'offline notice never blinks, even without reduced motion');
+            await page.emulateMedia({ reducedMotion: 'reduce' });
+            await page.getByRole('button', { name: '关闭掉线提醒' }).click();
+            assert.equal(await noticeViewport.locator('[data-persistent-notice]').count(), 1, 'dismissal removes only the offline reminder');
+            assert.equal(await cards.count(), 3, 'closing offline reminder preserves current toasts');
+            await page.getByRole('button', { name: 'GameErrorBanner 浮动错误' }).click();
+            assert.equal(await offlineNotice.count(), 0, 'ordinary parent updates do not reopen a dismissed notice');
+            await page.getByRole('button', { name: '连接提示与三条通知（重播）' }).click();
+            assert.equal(await offlineNotice.count(), 1, 'a new simulated offline episode can show the notice again');
             await page.waitForTimeout(5100);
             assert.equal(await cards.count(), 0, 'transient notices expire while persistent notices remain');
             assert.equal(await noticeViewport.locator('[data-persistent-notice]').count(), 2);
