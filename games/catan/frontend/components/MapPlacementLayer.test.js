@@ -8,7 +8,8 @@ it.each(['CLASSIC', 'FOG_ISLAND', 'MALAYSIA', 'POND'])('exposes one setup map en
     const state = engine.initializeGame([
         { playerId: 'a', name: 'Alice' }, { playerId: 'b', name: 'Bob' },
         { playerId: 'c', name: 'Carol' }, { playerId: 'd', name: 'Dan' },
-    ], { map }, { rng: () => 0 });
+    ], { settings: { catan: { map } } }, { rng: () => 0 });
+    expect(state.settings.map).toBe(map);
     const html = renderToStaticMarkup(createElement(InteractiveBoard, {
         gameState: engine.getStateForPlayer(state, 'a'), currentPlayerId: 'a',
         currentPlayerColor: state.players[0].color, buildMode: 'settlement-setup',
