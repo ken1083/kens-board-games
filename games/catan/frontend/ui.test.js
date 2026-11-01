@@ -34,6 +34,7 @@ const harness = vi.hoisted(() => ({
 vi.mock('react', () => ({
     default: { createRef: () => ({ current: null }) },
     useEffect: vi.fn(),
+    useLayoutEffect: vi.fn(),
     useMemo: factory => factory(),
     useRef: initial => ({ current: initial }),
     /** Model stale open action panels without changing production components. */
@@ -392,6 +393,34 @@ test('each viewer sees their own YOU role without exposing a game-page host badg
             return textContent(findAll(card, element => element.props?.className === 'catan-player-role')[0]);
         });
         expect(roles).toEqual(expected);
+    }
+});
+
+test.each([
+    ['MAIN_PHASE', {}, ['p0']],
+    ['WAIT_DISCARD', { pendingDiscards: { p1: 2, p2: 3 } }, ['p1', 'p2']],
+    ['MAIN_PHASE', { pendingGoldChoices: { p2: 1 } }, ['p2']],
+])('places each waiting timer after its status text in %s', (phase, pending, waitingIds) => {
+    const previousUseStateCall = harness.useStateCall;
+    harness.useStateCall = 0;
+    const ids = ['p0', 'p1', 'p2', 'p3'];
+    const state = scenarios.find(s => s.id === 'timer-long-name').seed.state({ ids });
+    Object.assign(state, pending, { phase, turnTimer: { status: 'paused', remainingMs: 900_000 } });
+    const rail = ActualIntelRail({ gameState: state, currentPlayerId: 'p0', hideBank: true });
+    harness.useStateCall = previousUseStateCall;
+    const slots = findAll(rail, node => node.props?.className === 'catan-player-slot');
+    for (const [index, slot] of slots.entries()) {
+        const timers = findAll(slot, node => node.props?.role === 'timer');
+        const expected = waitingIds.includes(ids[index]);
+        expect(timers).toHaveLength(expected ? 1 : 0);
+        if (expected) {
+            const status = findAll(slot, node => node.props?.className?.includes('catan-player-status'))[0];
+            expect(status.props.children[0].type).toBe('span');
+            expect(status.props.children[1]).toBe(timers[0]);
+            expect(textContent(timers[0])).toContain('15:00');
+        }
+        const card = findAll(slot, node => node.type === PlayerIntelCard)[0];
+        expect(card.props.countdown).toBeUndefined();
     }
 });
 

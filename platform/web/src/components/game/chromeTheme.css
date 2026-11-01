@@ -285,6 +285,24 @@ html:has(.gamehub-modal), body:has(.gamehub-modal) { overflow: hidden; }
     background: var(--catan-player);
 }
 
+/* Timers occupy their own status line; content determines slot height. */
+[data-chrome="catan"] .catan-intel-slot .catan-player-slot:has(> .catan-player-status--timed) {
+    height: auto !important;
+    flex-shrink: 0;
+}
+
+[data-chrome="catan"] .catan-intel-slot .catan-player-slot > .catan-player-status--timed {
+    height: auto;
+    white-space: normal;
+    overflow: visible;
+}
+
+[data-chrome="catan"] .catan-player-status .catan-player-timer {
+    display: block;
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+}
+
 [data-chrome="catan"] .catan-canvas {
     display: grid;
     grid-template-rows: minmax(0, 1fr) 20%;
@@ -1805,7 +1823,7 @@ html:has(.gamehub-modal), body:has(.gamehub-modal) { overflow: hidden; }
     [data-chrome="catan"] .catan-intel-slot .catan-player-card-head {
         display: grid !important;
         grid-template-columns: minmax(0, 1fr) auto;
-        grid-template-rows: 14px 12px;
+        grid-template-rows: minmax(14px, auto) minmax(12px, auto);
         min-height: 28px;
         gap: 2px 1px !important;
     }
@@ -2904,7 +2922,7 @@ html:has(.gamehub-modal), body:has(.gamehub-modal) { overflow: hidden; }
     }
 
     [data-chrome="catan"] .catan-intel-slot .catan-player-slot {
-        --catan-player-body-height: clamp(80px, calc((100cqh - (var(--catan-player-count) - 1) * 4px - var(--catan-player-status-count, 1) * 16px) / var(--catan-player-count)), 112px);
+        --catan-player-body-height: clamp(80px, calc((100cqh - (var(--catan-player-count) - 1) * 4px - var(--catan-status-total-height, calc(var(--catan-player-status-count, 1) * 16px))) / var(--catan-player-count)), 112px);
         container-type: inline-size;
         height: var(--catan-player-body-height);
         isolation: isolate;
@@ -3187,13 +3205,15 @@ html:has(.gamehub-modal), body:has(.gamehub-modal) { overflow: hidden; }
     [data-chrome="catan"] .catan-intel-slot .catan-player-slot {
         --catan-intel-grow: clamp(0px, calc((100dvh - 700px) / 75), 4px);
         --catan-status-extra: calc(16px + var(--catan-intel-grow) * 2);
-        --catan-player-body-height: min(220px, calc((100cqh - (var(--catan-player-count) - 1) * 4px - var(--catan-player-status-count, 1) * var(--catan-status-extra) - 1px) / var(--catan-player-count)));
+        --catan-player-body-height: min(220px, calc((100cqh - (var(--catan-player-count) - 1) * 4px - var(--catan-status-total-height, calc(var(--catan-player-status-count, 1) * var(--catan-status-extra))) - 1px) / var(--catan-player-count)));
+        height: auto;
     }
-    [data-chrome="catan"] .catan-intel-slot .catan-player-slot:has(.catan-player-status) { height: calc(var(--catan-player-body-height) + var(--catan-status-extra)); }
+    [data-chrome="catan"] .catan-intel-slot .catan-player-slot:has(.catan-player-status) { height: auto; }
     [data-chrome="catan"] .catan-intel-slot .catan-player-card,
     [data-chrome="catan"] .catan-intel-slot .catan-player-slot:has(.catan-player-status) .catan-player-card {
         height: var(--catan-player-body-height);
-        grid-template-rows: auto minmax(0, 1fr) var(--catan-intel-piece-height);
+        min-height: min-content;
+        grid-template-rows: auto minmax(calc(var(--catan-intel-count-height) + 18px), 1fr) var(--catan-intel-piece-height);
     }
     [data-chrome="catan"] .catan-intel-slot .catan-player-stats { container-type: size; }
     [data-chrome="catan"] .catan-intel-slot .catan-intel-stat {

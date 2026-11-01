@@ -3,9 +3,9 @@
 // ─────────────────────────────────────────────────────────────────────────
 // Brand chip + bank intel + players listed top→bottom in seat order
 // (player 1 first, player 2 second, …). The viewer's own card is tagged
-// "YOU". Pure render of derived gameState — no actions dispatched from here.
+// "YOU". Public-state view with measured status heights; no game actions dispatched.
 
-import React from 'react';
+import React, { useLayoutEffect, useRef } from 'react';
 import { useCountdown } from '@hooks/useCountdown';
 import { HUD_PALETTE, PLAYER_COLORS } from '../theme.js';
 import { RES_LIST, RES_LABEL_CH } from '../resources.jsx';
@@ -68,9 +68,40 @@ export default function IntelRail({ gameState, currentPlayerId, playerSlotRefs, 
     // Turn-timer countdown: one ticking value shown on whoever the timer waits on.
     const countdown = useCountdown(gameState?.turnTimer);
     const waiting = waitingPlayerIds(gameState);
+    const railRef = useRef(null);
+
+    // Status text can wrap; reserve its rendered height before sizing the card bodies.
+    useLayoutEffect(() => {
+        const rail = railRef.current;
+        if (!rail) return undefined;
+        const statuses = [...rail.querySelectorAll('.catan-player-status')];
+        const updateBudget = () => {
+            const height = statuses.reduce((sum, status) => {
+                const style = getComputedStyle(status);
+                return sum + Math.max(0, status.getBoundingClientRect().height
+                    + (parseFloat(style.marginTop) || 0) + (parseFloat(style.marginBottom) || 0));
+            }, 0);
+            const value = `${Math.ceil(height)}px`;
+            if (rail.style.getPropertyValue('--catan-status-total-height') !== value) {
+                rail.style.setProperty('--catan-status-total-height', value);
+            }
+        };
+        let frame = 0;
+        const observer = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(() => {
+            cancelAnimationFrame(frame);
+            frame = requestAnimationFrame(updateBudget);
+        });
+        updateBudget();
+        observer?.observe(rail);
+        statuses.forEach(status => observer?.observe(status));
+        return () => {
+            observer?.disconnect();
+            cancelAnimationFrame(frame);
+        };
+    }, [gameState, currentPlayerId]);
 
     return (
-        <div className="catan-intel-rail" style={{
+        <div className="catan-intel-rail" ref={railRef} style={{
             '--catan-player-count': Math.max(1, players.length),
             '--catan-player-status-count': statuses.filter(Boolean).length,
             display: 'flex', flexDirection: 'column', gap: 8,
@@ -91,23 +122,30 @@ export default function IntelRail({ gameState, currentPlayerId, playerSlotRefs, 
             }}>
                 {players.map(/** Place the shared countdown only on the actors still waiting. */ (p, index) => {
                     const status = statuses[index];
+                    const playerCountdown = waiting.has(p.id) ? countdown : null;
                     return (
                     <div className="catan-player-slot" key={p.id} ref={playerSlotRefs?.[p.color]}>
                         <PlayerIntelCard
                             gameState={gameState} player={p}
                             isCurrent={p.id === current?.id} you={p.id === currentPlayerId}
-                            countdown={waiting.has(p.id) ? countdown : null}
                             seatNumber={index + 1}
                         />
                         {status && (
                             <div
-                                className="catan-player-status"
+                                className={`catan-player-status${playerCountdown ? ' catan-player-status--timed' : ''}`}
                                 data-catan-robber-reminder={status === '拖动强盗到新的位置' ? '' : undefined}
                                 role={status === '拖动强盗到新的位置' ? 'status' : undefined}
                                 aria-label={status === '拖动强盗到新的位置' ? status : undefined}
                                 title={status === '拖动强盗到新的位置' ? status : undefined}
                             >
-                                <span aria-hidden={status === '拖动强盗到新的位置' ? 'true' : undefined}>{status}</span>
+                                <span className="catan-player-status-text" aria-hidden={status === '拖动强盗到新的位置' ? 'true' : undefined}>{status}</span>
+                                {playerCountdown && (
+                                    <span className="catan-player-timer" role="timer" aria-live="off"
+                                        title={playerCountdown.isSynced ? '服务器计时' : '正在同步服务器时间，显示可能有误差'}
+                                        style={{ color: playerCountdown.secondsLeft != null && playerCountdown.secondsLeft <= 10 ? '#fca5a5' : 'inherit' }}>
+                                        ⏱ {playerCountdown.secondsLeft == null ? '同步中' : `${playerCountdown.status === 'paused' ? '暂停 ' : playerCountdown.isSynced ? '' : '约 '}${fmtCountdown(playerCountdown.secondsLeft)}`}
+                                    </span>
+                                )}
                             </div>
                         )}
                     </div>
@@ -254,8 +292,8 @@ function playerStatus(gameState, playerId, currentPlayerId) {
     }
 }
 
-/** Render one player's public information, role and optional synchronized countdown. */
-function PlayerIntelCard({ gameState, player, isCurrent, you = false, countdown = null, seatNumber = 1 }) {
+/** Render one player's public information and role. */
+function PlayerIntelCard({ gameState, player, isCurrent, you = false, seatNumber = 1 }) {
     const p = PLAYER_COLORS[player.color] || PLAYER_COLORS.red;
     const vp = calcVP(gameState, player.color);
     const cards = totalResources(player);
@@ -324,22 +362,13 @@ function PlayerIntelCard({ gameState, player, isCurrent, you = false, countdown 
                     <span className="catan-player-seat">P{seatNumber}</span>
                 </div>
                 <div className="catan-player-meta" style={{ flex: 1, minWidth: 0 }}>
-                    <div style={{
+                    <div className="catan-player-identity" style={{
                         fontSize: 12, fontWeight: 700, color: HUD_PALETTE.ink,
                         display: 'flex', alignItems: 'center', gap: 5,
                     }}>
                         <span className="catan-player-name" title={player.name} tabIndex={0}>
                             {player.name}
                         </span>
-                        {countdown && (
-                            <span role="timer" aria-live="off" title={countdown.isSynced ? '服务器计时' : '正在同步服务器时间，显示可能有误差'} style={{
-                                fontSize: 9, padding: '1px 5px', borderRadius: 8,
-                                background: countdown.secondsLeft != null && countdown.secondsLeft <= 10 ? 'rgba(239,68,68,0.15)' : 'rgba(0,0,0,0.06)',
-                                color: countdown.secondsLeft != null && countdown.secondsLeft <= 10 ? '#ef4444' : HUD_PALETTE.inkSoft,
-                                fontWeight: 800, fontVariantNumeric: 'tabular-nums',
-                                whiteSpace: 'nowrap', flexShrink: 0,
-                            }}>⏱ {countdown.secondsLeft == null ? '同步中' : `${countdown.status === 'paused' ? '暂停 ' : countdown.isSynced ? '' : '约 '}${fmtCountdown(countdown.secondsLeft)}`}</span>
-                        )}
                     </div>
                     {you && <div className="catan-player-role" style={{
                         fontSize: 9, color: HUD_PALETTE.inkSoft,

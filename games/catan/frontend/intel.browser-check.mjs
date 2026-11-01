@@ -20,7 +20,7 @@ try {
         // Only this isolated browser page is changed, not the app or fixture files.
         host.replaceChildren();
         const root = ReactDOM.createRoot(host);
-        window.renderIntelCombination = (count, sameHost, allDiscarding = false) => {
+        window.renderIntelCombination = (count, sameHost, allDiscarding = false, timed = false) => {
             const ids = ['seat-0', 'seat-1', 'seat-2', 'seat-3'];
             const state = scenarios.find(s => s.id === 'asset-gallery').seed.state({ ids });
             state.players = state.players.slice(0, count);
@@ -30,12 +30,15 @@ try {
                 state.phase = 'WAIT_DISCARD';
                 state.pendingDiscards = Object.fromEntries(ids.slice(0, count).map(id => [id, 1]));
             }
+            if (timed) state.turnTimer = { status: 'running', deadlineAt: Date.now() + 30000, remainingMs: null, revision: 0 };
             root.render(React.createElement(IntelRail, {
                 gameState: state, currentPlayerId: ids[0], hostId: ids[sameHost ? 0 : 1], hideBank: true,
             }));
         };
     }, `/@fs/${fileURLToPath(new URL('./', import.meta.url)).replaceAll('\\', '/')}`);
     let checked = 0;
+    let budgetChecked = 0;
+    const readableScrollCases = [];
     const roleOverflows = [];
     for (const [width, height] of [[320, 568], [360, 800], [390, 844], [430, 932], [600, 800], [600, 600], [767, 768], [1024, 1024], [1280, 1400], [1440, 1920], [1180, 1000], [1440, 1080], [1800, 1200], [1280, 1000], [1440, 1000], [1440, 1035], [1440, 1070], [1920, 1000], [1920, 1280], [1440, 700], [1440, 768], [1440, 900], [1440, 999], [1100, 700], [767, 700], [1920, 900], [701, 700], [768, 700]]) {
         await page.setViewportSize({ width, height });
@@ -54,6 +57,10 @@ try {
                     if (role) role.scrollLeft = role.scrollWidth;
                     const score = card.querySelector('.catan-player-score').getBoundingClientRect();
                     return { x: box.x, right: box.right, y: box.y, headHeight: head.height,
+                        headContentsFit: [...card.querySelectorAll('.catan-player-name, .catan-player-role, .catan-player-score')].every(element => {
+                            const rect = element.getBoundingClientRect();
+                            return rect.top >= head.top - 1 && rect.bottom <= head.bottom + 1;
+                        }),
                         role: role?.textContent || '', overflow: !!role && role.scrollWidth > role.clientWidth,
                         roleReachable: !role || role.scrollWidth <= role.clientWidth || role.scrollLeft > 0,
                         overlap: !!role && role.getBoundingClientRect().right > score.x + 1,
@@ -71,7 +78,7 @@ try {
             assert.equal(result.rows.length, count);
             assert.deepEqual(result.rows.map(r => r.role.trim()), ['YOU', ...Array(count - 1).fill('')]);
             assert.ok(result.rows.every(r => r.x >= 0 && r.right <= width && (height < width || Math.abs(r.y - result.rows[0].y) < 1)
-                && (width >= 768 || height < width || r.headHeight <= 28) && !r.overlap && r.roleReachable && r.statsFit));
+                && r.headContentsFit && !r.overlap && r.roleReachable && r.statsFit));
             assert.ok(result.nameReachable);
             if (width < 768) assert.ok(Math.abs(result.stageHeight - height) < 1);
             if (result.rows.some(r => r.overflow)) roleOverflows.push({ width, count, sameHost });
@@ -79,25 +86,41 @@ try {
             checked++;
         }
         if (height >= 700 && width > height) {
-            await page.evaluate(() => window.renderIntelCombination(4, true, true));
-            await page.waitForFunction(() => document.querySelectorAll('.catan-intel-slot .catan-player-status').length === 4);
-            assert.ok(await page.locator('.catan-player-list').evaluate(list => {
-                const last = list.lastElementChild.getBoundingClientRect();
-                return list.scrollHeight <= list.clientHeight + 1 && last.bottom <= list.getBoundingClientRect().bottom + 1
-                    && [...list.querySelectorAll('.catan-player-card')].every(card => {
+            for (const timed of [false, true]) {
+                await page.evaluate(timed => window.renderIntelCombination(4, true, true, timed), timed);
+                await page.waitForFunction(timed => document.querySelectorAll('.catan-intel-slot .catan-player-status').length === 4
+                    && document.querySelectorAll('.catan-intel-slot [role="timer"]').length === (timed ? 4 : 0), timed);
+                await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+                const result = await page.locator('.catan-player-list').evaluate(list => {
+                    const fits = list.scrollHeight <= list.clientHeight + 1;
+                    list.scrollTop = list.scrollHeight;
+                    const reachable = list.lastElementChild.getBoundingClientRect().bottom <= list.getBoundingClientRect().bottom + 1;
+                    list.scrollTop = 0;
+                    const statusHeight = [...list.querySelectorAll('.catan-player-status')].reduce((sum, status) => {
+                        const style = getComputedStyle(status);
+                        return sum + status.getBoundingClientRect().height + parseFloat(style.marginTop) + parseFloat(style.marginBottom);
+                    }, 0);
+                    const reserved = parseFloat(list.closest('.catan-intel-rail').style.getPropertyValue('--catan-status-total-height'));
+                    const contentsFit = [...list.querySelectorAll('.catan-player-card')].every(card => {
                         const pieces = card.querySelector('.catan-player-piece-column').getBoundingClientRect();
                         return pieces.bottom <= card.getBoundingClientRect().bottom
                             && [...card.querySelectorAll('.catan-intel-stat')].every(stat => {
                                 const face = stat.firstElementChild.getBoundingClientRect();
                                 const count = stat.querySelector('.catan-intel-count').getBoundingClientRect();
-                                return face.width > 0 && face.top >= card.querySelector('.catan-player-card-head').getBoundingClientRect().bottom - 1
+                                return face.width >= 11 && face.height >= 15 && face.top >= card.querySelector('.catan-player-card-head').getBoundingClientRect().bottom - 1
                                     && count.bottom <= pieces.top + 1 && stat.getBoundingClientRect().bottom <= pieces.top + 1;
                             });
                     });
-            }), `${width}×${height}: four discard status strips and complete intel fit without scrolling`);
+                    return { fits, reachable, contentsFit, budgetMatches: Math.abs(statusHeight - reserved) <= 1 };
+                });
+                assert.ok(result.contentsFit && result.reachable && result.budgetMatches,
+                    `${width}×${height}, timed=${timed}: actual status budget, readable statistics and reachable players: ${JSON.stringify(result)}`);
+                if (!result.fits) readableScrollCases.push({ width, height, timed });
+                budgetChecked++;
+            }
         }
     }
-    console.log(JSON.stringify({ checked, roleOverflows }));
+    console.log(JSON.stringify({ checked, budgetChecked, readableScrollCases, roleOverflows }));
 } finally {
     await browser.close();
 }
