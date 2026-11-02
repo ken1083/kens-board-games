@@ -732,11 +732,17 @@ export const scenarios = [
 ```
 
 **Rules**
-- By default `seats.length` is the fixed player count. Variable fixtures opt in with `playerCount: { min, max }`, within the registered game's limits; `seats` must supply `max` templates. The DEV Players control resolves the selected seats **before** IDs and seeding. The state factory must build a coherent state for those IDs, including ownership, decks and per-player records; do not enable variable counts on a hard-coded replay or state without adapting it. Every other field references a player **by seat index**.
+- Without `playerCount`, `seats.length` is the fixed player count. Variable fixtures opt in with `playerCount: { min, max, default?, reason? }`, within the registered game's limits; `seats` must supply `max` templates. `default` is an integer within that range and preserves the original fixture count when more templates are added; when omitted it remains `seats.length`. Fixed or narrower regression fixtures explain their constraint in `reason`, shown below the Players control. The control resolves selected seats **before** IDs and seeding. Factories must build a coherent state for those IDs, including ownership, decks and per-player records; adding count metadata alone does not adapt a hard-coded replay or state. Player references in replay actions and bot configuration use seat indices.
 - Optional `observers: [{ name, online?, isHost? }]` supplies spectator templates. The DEV Spectators control selects 0–`MAX_ROOM_MEMBERS - players` (currently 20 total room members), with at least one when viewing as a spectator. Extra spectators receive generated names. Engine seat IDs and room participant IDs match. In View/Animate the first observer uses the spectator viewer's identity; without a template, that viewer is named `You`. The first seated player is the default virtual host unless an observer has `isHost: true`. Live creates authenticated, online development sessions for observers, without seats or bot reactors; simulated `online`/`isHost` flags only apply to preview. Restart/count changes dispose of all created guest sockets and the old room.
 - `seed.replay.actions[].seat` and `bots` keys are seat **indices** — never raw player ids.
   The platform maps index → real id per mode (view/animate: viewer id + `dev-seat-N`; live:
   host id + bot player ids).
+- `seed.replay.actions` accepts an array or a synchronous `({ ids, seats, seed }) => actions`
+  factory. `seed` is the effective RNG seed after the URL override and scenario default
+  are resolved. The factory runs once for the selected roster before replay. For example,
+  Treasure Hunt adds the third player's configuration actions only when three players
+  are selected; its default remains two. Factories expose Animate without being invoked
+  during scenario discovery; an empty array remains View-only.
 - Optional synchronous `seed.replay.prepare(state)` sets up a controlled fixture
   after real engine initialization, before the first frame and replay actions.
   Per-viewer projection still runs afterward. High Society uses it to fix the
@@ -752,6 +758,11 @@ export const scenarios = [
   `ids[1]`, … wherever a player id appears, so literal states never hard-code placeholders.
 - `replay` is preferred (drift-proof + the only thing `animate` can play). Use `state` for
   contrived/terminal boards that aren't reachable by legal play (winner banners, edge cases).
+- Distinguish synthetic visual fixtures from playable fixtures. A visual asset gallery
+  may intentionally show more copies than a physical deck contains; describe that limit
+  and keep it out of Live. Playable fixtures need complete authoritative inventories,
+  valid actors and engine-valid actions for every supported player count. A passing
+  rendered preview alone does not establish those properties.
 
 ---
 
@@ -766,7 +777,7 @@ Catan timer 专属入口：`/dev/catan/timer-main?mode=live` 为 30 秒主阶段
 |---|---|---|
 | `mode` | `view` | `view` \| `animate` \| `live` |
 | `seat` | `0` | seat index, or `spectator` for a read-only view/animate perspective; live still uses seat 0 |
-| `players` | `seats.length` | selected player count, clamped to the fixture's supported range; fixed fixtures show a disabled control |
+| `players` | `playerCount.default ?? seats.length` | selected player count, clamped to the fixture's supported range; missing/invalid values use the default; fixed fixtures show a disabled control |
 | `observers` | declared observer count, at least 1 for spectator perspective | spectator count within the shared room-member limit; includes the viewer in spectator perspective |
 | `seed` | scenario `rngSeed` | RNG seed override |
 | `speed` | `900` (animate) / `700` (live) | ms between frames / bot actions; `0` = instant |
@@ -779,7 +790,36 @@ For example, `/dev/catan/timer-long-name?mode=view&seat=0&players=2&observers=3`
 shows two actual engine players plus three room spectators. Use the Players/Spectators
 controls inside the expandable DEV dock; changing a count rebuilds the scenario and saves
 it in the URL. A removed perspective resets to seat 0. Live uses the same counts with
-real room membership. Existing fixed fixtures retain their player count.
+real room membership. Existing fixed fixtures retain their player count. The workbench
+shows an allowed range and default separately, such as `2–4 seats · default 2`;
+the number of supplied templates is not the default roster size.
+
+### Player ranges across games (2026-11-02)
+
+| Game | Ordinary scenes | Preserved defaults and focused exceptions |
+|---|---|---|
+| Treasure Hunt | 2–3 | Default 2; exact terminal replay stays at 2. |
+| Marrakech | 2–4 | Default 2, or original 4 for the final board; bankruptcy comparisons require 3–4. Numbered Player Intel presets keep their stated counts. |
+| Battle Line | 2 | Two-player game; every fixture explains its fixed count. |
+| Catan | 2–4 | Original defaults 3 or 4; road-transfer/simultaneous-victory and the two-crown asset gallery require 3–4. Low-road-stock supports 2–4. |
+| No Thanks | 3–7 | Default 3; numbered layout presets keep their stated counts, exact tie fixtures keep 3. |
+| High Society | 3–5 | Generic auctions default to 3; exact card-sequence, special-result and five-player display replays keep their original 3 or 5. |
+| For Sale | 3–6 | Default 3, room-members preview 4; numbered buying, six-player selling and the 20-member room preset retain their stated counts. |
+
+No Thanks `mid-runs`, `mid-runs-public`, `big-pot`, `game-over` and For Sale's
+synthetic display boards preserve their original visible numbers rather than
+repairing incomplete inventories or inventing a legal match history. Their descriptions
+identify that limit; they remain View-only. Catan's asset gallery and its derived
+low-stock scene likewise keep illustrative card counts and expose View only.
+Changing player counts does not add Live capability to any scene.
+
+Run `node platform/web/src/lib/dev/scenario-rosters.browser-check.mjs` against an
+existing dev server (`DEV_SCENARIOS_URL`, default `http://127.0.0.1:5191`).
+`ROSTER_GAMES` optionally selects comma-separated game IDs. The check visits each
+scene's default and range endpoints, tests Animate where present, spectator limits,
+reload and narrow/short controls, and opens endpoint Live rooms only for games
+with an existing variable Live scene. Live checks require the development-session
+backend. Engine-level roster/supply/privacy assertions live in each game's fixture tests.
 
 ### Spectator verification (2026-10-05)
 
