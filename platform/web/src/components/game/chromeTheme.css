@@ -1,3 +1,10 @@
+/* Resolve card lengths before descendants enter the owned-card query container. */
+@property --catan-dock-face-height {
+    syntax: '<length>';
+    inherits: true;
+    initial-value: 44px;
+}
+
 /* Keep mobile Hub scrolling inside its modal. */
 html:has(.gamehub-modal), body:has(.gamehub-modal) { overflow: hidden; }
 .gamehub-modal [data-chat-scroll], .gamehub-modal .rp-root { overscroll-behavior-y: contain; }
@@ -1052,6 +1059,8 @@ html:has(.gamehub-modal), body:has(.gamehub-modal) { overflow: hidden; }
     [data-chrome="catan"] .catan-mobile-dev>summary,
     [data-chrome="catan"] .catan-owned-dev-card {
         display: grid !important;
+        min-width: 44px !important;
+        min-height: 44px;
         height: var(--catan-dock-card-height);
         grid-template-rows: var(--catan-dock-face-height) 18px;
         align-items: stretch !important;
@@ -1092,7 +1101,6 @@ html:has(.gamehub-modal), body:has(.gamehub-modal) { overflow: hidden; }
     }
 
     [data-chrome="catan"] .catan-owned-dev-card {
-        min-width: 0;
         padding: 0 !important;
         border: 0 !important;
         background: transparent !important;
@@ -1117,9 +1125,15 @@ html:has(.gamehub-modal), body:has(.gamehub-modal) { overflow: hidden; }
         display: grid !important;
         width: max-content;
         max-width: min(24rem, calc(100vw - 2rem));
-        grid-template-columns: repeat(var(--catan-dev-type-count), 2.8125rem) !important;
-        gap: 0.75rem !important;
-        padding: 0.75rem !important;
+        grid-template-columns: repeat(var(--catan-dev-type-count), max(44px, calc(var(--catan-dock-face-height) * 3 / 4))) !important;
+        gap: 8px !important;
+        padding: 10px !important;
+        box-sizing: border-box;
+        overflow-x: auto;
+        overflow-y: hidden;
+        overscroll-behavior-x: contain;
+        scrollbar-width: thin;
+        scrollbar-color: #9b7950 transparent;
         border: 1px solid #c6ad82;
         border-radius: 0.75rem;
         background: #f7edd9;
@@ -1133,14 +1147,22 @@ html:has(.gamehub-modal), body:has(.gamehub-modal) { overflow: hidden; }
         text-align: center;
     }
 
+    @container catan-dev (min-width: 44px) {
+        [data-chrome="catan"] .catan-dock-owned-dev>.catan-dev-list[data-dev-type-count="1"] {
+            display: grid !important;
+        }
+
+        [data-chrome="catan"] .catan-mobile-dev[data-dev-type-count="1"] {
+            display: none;
+        }
+    }
+
     @container catan-dev (min-width: 6rem) {
 
-        [data-chrome="catan"] .catan-dock-owned-dev>.catan-dev-list[data-dev-type-count="1"],
         [data-chrome="catan"] .catan-dock-owned-dev>.catan-dev-list[data-dev-type-count="2"] {
             display: grid !important;
         }
 
-        [data-chrome="catan"] .catan-mobile-dev[data-dev-type-count="1"],
         [data-chrome="catan"] .catan-mobile-dev[data-dev-type-count="2"] {
             display: none;
         }
@@ -1976,7 +1998,6 @@ html:has(.gamehub-modal), body:has(.gamehub-modal) { overflow: hidden; }
 
     [data-chrome="catan"] .catan-dock-owned-dev {
         grid-area: 2 / 6 / 3 / 11;
-        container-type: normal;
         padding-left: 3px;
         border-left: 0;
     }
@@ -2030,16 +2051,6 @@ html:has(.gamehub-modal), body:has(.gamehub-modal) { overflow: hidden; }
         --catan-dock-card-height: calc(var(--catan-dock-face-height) + 18px);
     }
 
-    [data-chrome="catan"] .catan-dock-owned-dev>.catan-dev-list {
-        display: grid !important;
-        grid-template-columns: repeat(5, minmax(0, 1fr)) !important;
-        gap: 2px !important;
-    }
-
-    [data-chrome="catan"] .catan-dock-owned-dev>.catan-mobile-dev {
-        display: none;
-    }
-
     [data-chrome="catan"] .catan-dock-actions,
     [data-chrome="catan"] .catan-dock-turn {
         padding-left: 0;
@@ -2051,8 +2062,7 @@ html:has(.gamehub-modal), body:has(.gamehub-modal) { overflow: hidden; }
         display: none;
     }
 
-    [data-chrome="catan"] .catan-resource-chip,
-    [data-chrome="catan"] .catan-owned-dev-card {
+    [data-chrome="catan"] .catan-resource-chip {
         min-width: 0;
     }
 
@@ -2081,12 +2091,7 @@ html:has(.gamehub-modal), body:has(.gamehub-modal) { overflow: hidden; }
         right: 0;
         transform: none;
         max-width: calc(100vw - 24px);
-        grid-template-columns: repeat(auto-fit, 44px) !important;
-        width: min(272px, calc(100vw - 24px));
         max-height: min(240px, 40dvh);
-        overflow: auto;
-        box-sizing: border-box;
-        gap: 8px !important;
     }
 
     [data-chrome="catan"] .catan-dock-bank {

@@ -1413,6 +1413,15 @@ and shared seven-game reader checks cover old-data compatibility.
 
 ### Catan P3 review scenarios (2026-10-30)
 
+Development-card touch targets (2026-11-01): run `node games/catan/frontend/dev-cards.browser-check.mjs`
+with `CATAN_DEV_URL` set to the dev origin. It reuses `asset-gallery` in View mode,
+injects 1–5 owned card types through the preview channel, and checks 16 portrait/
+landscape sizes for 44×44px targets, inline versus collapsed capacity, single-row
+expansion, matching resource/development face dimensions, horizontal reachability,
+keyboard toggling and no page overflow.
+At 300×650/320×568, two types fit inline; at 390×844 three fit, at 430×932 four,
+and at 600×900 five. Copies of one type share a button. Live/game rules are unchanged.
+
 - `/dev/catan/knight-victory-stat?mode=live&seat=0`: play your third Knight.
   Its Largest Army award takes you from 8 to 10 VP and immediately ends the
   game. Open Ranking → Conflict; the Knight count should be 3. Refresh to reset.
