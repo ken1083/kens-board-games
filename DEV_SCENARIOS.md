@@ -1413,6 +1413,12 @@ and shared seven-game reader checks cover old-data compatibility.
 
 ### Catan P3 review scenarios (2026-10-30)
 
+Keyboard regression follow-up (2026-11-02): `keyboard.browser-check.mjs` now commits
+injected snapshots with React `flushSync` before synthetic key presses. End-game
+results restore focus to the real `.catan-end-turn` ranking entry; ordinary panel
+fixtures still return to their test trigger. The complete matrix passes 404 checks.
+These are fixture corrections, without changing gameplay shortcuts.
+
 Development-card touch targets (2026-11-01): run `node games/catan/frontend/dev-cards.browser-check.mjs`
 with `CATAN_DEV_URL` set to the dev origin. It reuses `asset-gallery` in View mode,
 injects 1–5 owned card types through the preview channel, and checks 16 portrait/

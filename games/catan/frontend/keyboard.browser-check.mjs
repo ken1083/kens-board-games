@@ -63,6 +63,7 @@ try {
     await page.evaluate(async ({ front, shared, end }) => {
         const { default: React } = await import('/node_modules/.vite/deps/react.js');
         const { default: DOM } = await import('/node_modules/.vite/deps/react-dom_client.js');
+        const { default: { flushSync } } = await import('/node_modules/.vite/deps/react-dom.js');
         const mods = await Promise.all(['TradeModal','DiscardModal','StealPicker','ResourcePickerModal','EndGameStats','KeyBindingsContent']
             .map(n => import(front + 'components/hud/' + n + '.jsx')));
         const { RoomPanel } = await import('/src/components/game/RoomPanel.jsx');
@@ -74,7 +75,8 @@ try {
             if (event === CLIENT_EVENTS.GAME_ACTION) { window.boardActions.push(args[0]); return socket; }
             return emit(event, ...args);
         };
-        window.injectKeyboardState = state => window.__dev.inject(SERVER_EVENTS.GAME_STATE_UPDATED, state);
+        // Commit each injected snapshot before the next synthetic key tests it.
+        window.injectKeyboardState = state => flushSync(() => window.__dev.inject(SERVER_EVENTS.GAME_STATE_UPDATED, state));
         window.injectKeyboardError = (code = 'INVALID_TRADE') => window.__dev.inject(SERVER_EVENTS.GAME_ERROR, code);
         window.baseKeyboardState = structuredClone(window.__dev.getState());
         const host = document.createElement('div'); document.body.append(host);
@@ -410,7 +412,8 @@ try {
             }
             await check(scope,'Escape hides/cancels once without action and returns focus',async()=>{
                 await page.keyboard.press('Escape'); await modal.waitFor({state:'hidden'});
-                await page.waitForFunction(()=>document.activeElement?.id==='keyboard-fixture-trigger');
+                await page.waitForFunction(selector => document.activeElement?.matches(selector),
+                    kind === 'end-game' ? '.catan-end-turn' : '#keyboard-fixture-trigger');
                 assert.equal(await page.evaluate(()=>window.fixtureClosed),1); assert.deepEqual(await actions(),[]);
             });
         }
