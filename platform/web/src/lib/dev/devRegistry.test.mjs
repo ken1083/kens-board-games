@@ -41,6 +41,10 @@ describe('assignIds', () => {
 });
 
 describe('getScenarioModes', () => {
+  it('offers animation for an action factory without evaluating it', () => {
+    const actions = () => { throw new Error('roster not selected yet'); };
+    expect(getScenarioModes({ seed: { replay: { actions } } })).toEqual(['view', 'animate']);
+  });
   it('only exposes modes that can do useful work', () => {
     expect(getScenarioModes({ seed: { state: () => ({}) } })).toEqual(['view']);
     expect(getScenarioModes({ seed: { replay: { actions: [] } } })).toEqual(['view']);
@@ -103,6 +107,21 @@ describe('scenario member counts', () => {
     observers: [{ name: 'Ken', isHost: true }, { name: 'Amy', online: false }],
     seed: { state: ({ ids }) => ({ players: ids }) },
   };
+  it.each([1, 5, 2.5, '2', null, NaN])('rejects an invalid player default %s', value => {
+    expect(validateScenario({ ...variable, playerCount: { min: 2, max: 4, default: value } }).valid).toBe(false);
+  });
+  it.each([2, 3, 4])('accepts an integer player default %s within the limits', value => {
+    expect(validateScenario({ ...variable, playerCount: { min: 2, max: 4, default: value } }).valid).toBe(true);
+  });
+  it('canonicalizes invalid requested players to the declared default while clamping valid integers', () => {
+    const scenario = { ...variable, playerCount: { min: 2, max: 4, default: 3 } };
+    for (const players of ['bad', '2.5', '', 'Infinity']) {
+      const result = normalizeScenarioSearchParams(scenario, new URLSearchParams({ players, seat: '3' }));
+      expect(result.params.toString()).toBe('players=3&seat=0');
+    }
+    expect(normalizeScenarioOptions(scenario, { players: '-5' }).players).toBe(2);
+    expect(normalizeScenarioOptions(scenario, { players: '99' }).players).toBe(4);
+  });
   it('keeps fixtures fixed unless they explicitly support variable players', () => {
     const fixed = { ...variable, playerCount: undefined };
     expect(getScenarioPlayerLimits(fixed)).toEqual({ min: 4, max: 4 });

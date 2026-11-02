@@ -94,3 +94,15 @@ test('fixed fixtures expose their fixed player count', () => {
     });
     expect(findAll(tree, node => node.props?.['aria-label'] === 'Player count')[0]?.props.disabled).toBe(true);
 });
+
+test.each([{ min: 2, max: 2 }, { min: 2, max: 3 }])('explains constrained fixture player counts %j', limits => {
+    const reason = 'This fixture compares the two original roles.';
+    const tree = DevScenarioControls({
+        scenario: { seats: [{ name: 'A' }, { name: 'B' }], playerCount: { ...limits, reason } },
+        mode: 'view', seat: 0, availableModes: ['view'],
+    });
+    const explanation = findAll(tree, node => node.props?.children === reason)[0];
+    expect(explanation).toBeDefined();
+    const players = findAll(tree, node => node.props?.['aria-label'] === 'Player count')[0];
+    expect(players.props['aria-describedby']).toBe(explanation.props.id);
+});

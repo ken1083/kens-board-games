@@ -31,11 +31,12 @@ export function replayScenario(engine, scenario, { ids, viewerId, seed, redact =
     frames = [clone(st)];
   } else if (scenario.seed?.replay) {
     const { settings = {}, actions = [], prepare } = scenario.seed.replay;
+    const replayActions = typeof actions === 'function' ? actions({ ids, seats: scenario.seats, seed: rngSeed }) : actions;
     let state = engine.initializeGame(players, { settings }, { rng });
     state = state?.gameState ?? state;     // battle-line returns raw; others may wrap
     prepare?.(state);                     // DEV fixture setup, before actions and per-viewer projection
     frames = [clone(state)];
-    actions.forEach((a, n) => {
+    replayActions.forEach((a, n) => {
       let res;
       try {
         const payload = typeof a.payload === 'function' ? a.payload(state) : a.payload ?? {};

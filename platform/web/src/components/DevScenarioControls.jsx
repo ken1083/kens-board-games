@@ -46,9 +46,10 @@ export function DevScenarioControls({
                 <div className="grid grid-cols-2 gap-2">
                     <label className="text-xs text-slate-400">
                         Players · {playerLimits.min === playerLimits.max ? `固定 ${playerLimits.min}` : `${playerLimits.min}–${playerLimits.max}`}
-                        <select aria-label="Player count" value={players} disabled={playerLimits.min === playerLimits.max} onChange={event => onOptionsChange({ players: Number(event.target.value) })} className={`${controlClass} mt-1 w-full`}>
+                        <select aria-label="Player count" aria-describedby={playerLimits.reason ? 'dev-player-count-reason' : undefined} value={players} disabled={playerLimits.min === playerLimits.max} onChange={event => onOptionsChange({ players: Number(event.target.value) })} className={`${controlClass} mt-1 w-full`}>
                             {Array.from({ length: playerLimits.max - playerLimits.min + 1 }, (_, i) => playerLimits.min + i).map(value => <option key={value} value={value}>{value}</option>)}
                         </select>
+                        {playerLimits.reason && <span id="dev-player-count-reason" className="mt-1 block text-xs leading-relaxed text-slate-400">{playerLimits.reason}</span>}
                     </label>
                     <label className="text-xs text-slate-400">
                         Spectators · {observerMin}–{observerMax}

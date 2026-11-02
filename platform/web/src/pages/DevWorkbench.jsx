@@ -3,7 +3,7 @@ import { Link } from 'react-router';
 import { ArrowLeft, ChevronDown, Eye, Film, Radio, Search, Users, Wrench } from 'lucide-react';
 import { GAME_REGISTRY } from '@shared/game-registry';
 import ThemeToggle from '../components/ThemeToggle';
-import { filterScenarios, getScenarioModes, listScenarios } from '../lib/dev/devRegistry.js';
+import { filterScenarios, getScenarioModes, getScenarioPlayerLimits, listScenarios } from '../lib/dev/devRegistry.js';
 
 const modeMeta = {
     view: { label: 'View', Icon: Eye, className: 'bg-sky-500/10 text-sky-700 dark:text-sky-300' },
@@ -96,6 +96,9 @@ export default function DevWorkbench() {
                         <div className="overflow-hidden rounded-2xl border border-slate-300 bg-white divide-y divide-slate-200 dark:border-slate-700 dark:bg-slate-900 dark:divide-slate-800">
                             {gameScenarios.map((scenario) => {
                                 const modes = getScenarioModes(scenario);
+                                const limits = getScenarioPlayerLimits(scenario);
+                                const seatsLabel = limits.min === limits.max ? `${limits.min} seats`
+                                    : `${limits.min}–${limits.max} seats · default ${limits.default ?? scenario.seats.length}`;
                                 return (
                                     <article key={scenario.id} className="grid gap-3 p-4 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center">
                                         <div className="min-w-0">
@@ -105,7 +108,7 @@ export default function DevWorkbench() {
                                             </div>
                                             {scenario.description && <p className="mt-1 max-w-3xl text-sm leading-5 text-slate-600 dark:text-slate-400">{scenario.description}</p>}
                                             <div className="mt-2 flex flex-wrap items-center gap-2 text-xs">
-                                                <span className="inline-flex items-center gap-1 text-slate-500"><Users size={14} aria-hidden="true" /> {scenario.seats.length} seats</span>
+                                                <span className="inline-flex items-center gap-1 text-slate-500"><Users size={14} aria-hidden="true" /> {seatsLabel}</span>
                                                 {modes.map(value => {
                                                     const { Icon, label, className } = modeMeta[value];
                                                     return <span key={value} className={`inline-flex items-center gap-1 rounded-md px-2 py-1 font-medium ${className}`}><Icon size={13} aria-hidden="true" />{label}</span>;

@@ -10,12 +10,15 @@ export function validateScenario(sc) {
   if (!Array.isArray(sc.seats) || sc.seats.length === 0) return { valid: false, reason: 'empty seats' };
   if (sc.seats.length > MAX_ROOM_MEMBERS) return { valid: false, reason: 'too many seats' };
   if (sc.playerCount) {
-    const { min, max } = sc.playerCount;
+    const { min, max, default: defaultCount } = sc.playerCount;
     if (!Number.isInteger(min) || !Number.isInteger(max)
       || min < (sc.gamePlay?.minPlayers ?? 1)
       || max > (sc.gamePlay?.maxPlayers ?? MAX_ROOM_MEMBERS)
       || min > max || max !== sc.seats.length) {
       return { valid: false, reason: 'invalid playerCount or missing seat templates' };
+    }
+    if (defaultCount !== undefined && (!Number.isInteger(defaultCount) || defaultCount < min || defaultCount > max)) {
+      return { valid: false, reason: 'invalid playerCount default' };
     }
   }
   const hasReplay = !!sc.seed?.replay;
@@ -27,7 +30,8 @@ export function validateScenario(sc) {
 
 export function getScenarioModes(scenario) {
   const modes = ['view'];
-  if ((scenario.seed?.replay?.actions?.length ?? 0) > 0) modes.push('animate');
+  const actions = scenario.seed?.replay?.actions;
+  if (typeof actions === 'function' || (actions?.length ?? 0) > 0) modes.push('animate');
   if (scenario.bots && Object.keys(scenario.bots).length > 0) modes.push('live');
   return modes;
 }
@@ -63,7 +67,7 @@ export function normalizeScenarioOptions(scenario, values = {}) {
   const availableModes = getScenarioModes(scenario);
   const mode = availableModes.includes(values.mode) ? values.mode : 'view';
   const limits = getScenarioPlayerLimits(scenario);
-  const players = normalizeCount(values.players, scenario.seats.length, limits.min, limits.max);
+  const players = normalizeCount(values.players, limits.default ?? scenario.seats.length, limits.min, limits.max);
   const requestedSeat = finiteNumber(values.seat);
   const seat = mode === 'live' ? 0 : values.seat === 'spectator' ? 'spectator' : Number.isInteger(requestedSeat)
     && requestedSeat >= 0

@@ -3,11 +3,70 @@ import battleLine from '@games/battle-line/backend/engine.js';
 import noThanks from '@games/no-thanks/backend/engine.js';
 import highSociety from '@games/high-society/backend/engine.js';
 import { replayScenario } from './engineRunner.js';
+import { assignIds, resolveScenarioMembers } from './devRegistry.js';
 
 const seats = [{ name: 'A' }, { name: 'B' }];
 const ids = ['p1', 'p2'];
 
 describe('replayScenario', () => {
+  it.each([3, 4])('runs a factory once for the selected %i-player roster and projects every frame', count => {
+    const contexts = [];
+    const template = { id: 'factory', seats: [...seats, { name: 'C' }, { name: 'D' }],
+      playerCount: { min: 3, max: 4 }, seed: { rngSeed: 7, replay: {
+        prepare: state => { state.currentPlayerIndex = 0; },
+        actions: context => {
+          contexts.push(context);
+          return context.seats.map((_, seat) => ({ seat, type: 'PASS_CARD',
+            payload: state => ({ roundId: state.roundId, actionSeq: state.actionSeq }),
+          }));
+        },
+      } } };
+    const scenario = resolveScenarioMembers(template, { players: count });
+    const rosterIds = assignIds(count, { mode: 'view', seat: 0, myId: 'ME' });
+    const { frames, finalState } = replayScenario(noThanks, scenario, { ids: rosterIds, viewerId: 'ME' });
+    expect(contexts).toEqual([{ ids: rosterIds, seats: scenario.seats, seed: 7 }]);
+    expect(contexts[0].seats.map(player => player.name)).toEqual(count === 3 ? ['A', 'B', 'C'] : ['A', 'B', 'C', 'D']);
+    expect(contexts[0].ids).toEqual(count === 3 ? ['ME', 'dev-seat-1', 'dev-seat-2'] : ['ME', 'dev-seat-1', 'dev-seat-2', 'dev-seat-3']);
+    expect(frames).toHaveLength(count + 1);
+    expect(frames[0].currentPlayerIndex).toBe(0);
+    expect(frames[0].currentCardChips).toBe(0);
+    expect(finalState.currentCardChips).toBe(count);
+    expect(finalState.actionSeq).toBe(count + 1);
+    for (const frame of frames) {
+      expect(frame.players).toHaveLength(count);
+      expect(frame.players[0].chips).toEqual(expect.any(Number));
+      expect(frame.players.slice(1).map(player => player.chips)).toEqual(Array(count - 1).fill('?'));
+      expect(frame).not.toHaveProperty('deck');
+    }
+    const spectator = replayScenario(noThanks, scenario, { ids: rosterIds, viewerId: 'spectator' });
+    for (const frame of spectator.frames) expect(frame.players.map(player => player.chips)).toEqual(Array(count).fill('?'));
+    const raw = replayScenario(noThanks, scenario, { ids: rosterIds, viewerId: 'ME', redact: false });
+    expect(raw.finalState.deck).toEqual(expect.any(Array));
+    expect(raw.finalState.players[1].chips).toEqual(expect.any(Number));
+    expect(contexts).toHaveLength(3);
+  });
+
+  it.each([[undefined, 7], [1, 1]])('passes the effective seed %s to the factory once', (seed, expected) => {
+    const contexts = [];
+    const scenario = { id: 'seed', seats, seed: { rngSeed: 7, replay: {
+      settings: { mode: 'CLASSIC' }, actions: context => { contexts.push(context); return []; },
+    } } };
+    replayScenario(battleLine, scenario, { ids, viewerId: 'p1', seed });
+    expect(contexts).toEqual([{ ids, seats, seed: expected }]);
+  });
+
+  it.each([false, true])('preserves action errors for factory actions (payload throws: %s)', throws => {
+    const scenario = { id: 'factory-error', seats: [...seats, { name: 'C' }], seed: { replay: {
+      prepare: state => { state.currentPlayerIndex = 0; },
+      actions: () => [{ seat: 0, type: 'PASS_CARD', payload: throws ? () => { throw new Error('payload failed'); } : {} }],
+    } } };
+    expect(() => replayScenario(noThanks, scenario, { ids: [...ids, 'p3'], viewerId: 'p1' }))
+      .toThrow(/scenario "factory-error" action #0 \(PASS_CARD\)/);
+    if (throws) {
+      expect(() => replayScenario(noThanks, scenario, { ids: [...ids, 'p3'], viewerId: 'p1' }))
+        .toThrow(/threw: payload failed/);
+    }
+  });
   it('prepares a controlled starter before recording and replaying, while keeping player privacy', () => {
     const scenario = { id: 'controlled-starter', seats: [...seats, { name: 'C' }], seed: { rngSeed: 7, replay: {
       prepare: state => { state.starter = 1; state.active = 1; },

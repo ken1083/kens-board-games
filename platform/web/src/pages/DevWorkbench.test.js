@@ -1,4 +1,7 @@
-import { expect, test, vi } from 'vitest';
+import { afterEach, expect, test, vi } from 'vitest';
+
+const roster = vi.hoisted(() => ({ config: undefined }));
+afterEach(() => { roster.config = undefined; });
 
 vi.mock('react', () => ({
     useMemo: fn => fn(),
@@ -20,12 +23,14 @@ vi.mock('../lib/dev/devRegistry.js', () => {
     const scenarios = [{
         gameId: 'catan', gameName: '卡坦岛', gameNameEn: 'Catan', gameNameCh: '卡坦岛',
         gameIcon: '🏜️', id: 'mid-game', label: 'Mid game', description: 'State',
-        seats: [{ name: 'You' }], seed: { state: () => ({}) },
+        seats: ['You', 'Mira', 'Taro', 'Amina'].map(name => ({ name })), seed: { state: () => ({}) },
+        get playerCount() { return roster.config; },
     }];
     return {
         listScenarios: () => scenarios,
         filterScenarios: values => values,
         getScenarioModes: () => ['view'],
+        getScenarioPlayerLimits: scenario => scenario.playerCount ?? { min: scenario.seats.length, max: scenario.seats.length },
     };
 });
 
@@ -76,4 +81,9 @@ test('keeps sticky filters flush with the viewport top', () => {
     const filters = findAll(tree, node => node.props?.['aria-label'] === 'Scenario filters')[0];
 
     expect(filters.props.className.split(' ')).toContain('top-0');
+});
+
+test('shows the allowed range and original default instead of template count', () => {
+    roster.config = { min: 2, max: 4, default: 2 };
+    expect(textOf(DevWorkbench())).toContain('2–4 seats · default 2');
 });
