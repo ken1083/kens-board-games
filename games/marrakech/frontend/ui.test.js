@@ -43,6 +43,7 @@ import { GridBoard, isRugCellSelectable } from './components/GridBoard.jsx';
 import { PlayerAction } from './components/PlayerAction.jsx';
 import { Dice } from './components/Dice.jsx';
 import { scenarios } from './devScenarios.js';
+import { normalizeScenarioOptions } from '../../../platform/web/src/lib/dev/devRegistry.js';
 import { CLIENT_EVENTS } from '@shared/events';
 import { DIRECTIONS } from '../shared/constants.js';
 
@@ -397,7 +398,8 @@ test('Marrakech dev scenarios include a shared dice-roll animation replay', () =
     const scenario = scenarios.find(candidate => candidate.id === 'dice-roll-animation');
 
     expect(scenario).toBeDefined();
-    expect(scenario.seats).toHaveLength(2);
+    expect(scenario.seats).toHaveLength(4);
+    expect(normalizeScenarioOptions(scenario).players).toBe(2);
     expect(scenario.seed.replay.actions).toEqual([
         { seat: 0, type: 'TURN_ASSAM', payload: { direction: DIRECTIONS.UP } },
         { seat: 0, type: 'ROLL_DICE' },
