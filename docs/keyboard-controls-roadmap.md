@@ -1,12 +1,16 @@
-# Game keyboard controls — deferred feature
+# Game keyboard controls — shipped controls and deferred framework
 
 [Documentation index](README.md) · [UI/UX requirements](ui-ux.md) · [Game development](game-development.md)
 
 Status: the shared cross-game gameplay framework remains deferred. The shipped
-room-panel navigation shortcut and game-specific controls are listed below;
+room-panel navigation shortcut and controls for all seven games are listed below;
 the later candidate model is not an implemented promise.
 Decision: 2026-09-14. Treat this as a cross-game interaction project, not a
 collection of global keydown handlers. No shared keyboard framework is approved yet.
+
+Status checked 2026-11-03: the approved per-game rules → variants → keybindings
+review is complete. A deferred framework does not mean the seven individual
+implementations are unfinished. Future additions still need the phase checks below.
 
 ## Shipped scope: shared room-panel O
 
@@ -17,11 +21,11 @@ repeat/handled events, an open room panel and other visible dialogs/popovers
 block the shortcut. Escape closes through the existing dialog behavior and
 restores a usable trigger; body/documentElement fall back to the visible More
 button. The Members entry exposes `aria-keyshortcuts="O"` and a tooltip;
-Battle Line, Catan, For Sale, Treasure Hunt, Marrakech and No Thanks include O in their guides.
+All seven games include O in their guides.
 
 `P` was not available: For Sale already maps it to Pass in Buying. That binding
 and handler are preserved. The shared navigation listener does not reserve P.
-All six guides reuse `KeyBindingsNotes` for a “快捷键何时暂停” section: shared
+All seven guides reuse `KeyBindingsNotes` for a “快捷键何时暂停” section: shared
 input/IME/overlay/modifier/repeat explanations followed by game-specific limits.
 Native panel controls retain their own behavior. Bullet lists use justify and
 a left-aligned last line, with one separator above the section. Catan keeps its
@@ -30,8 +34,10 @@ their own section; the former boxed footer is removed.
 
 ## Shipped scope: terminal rankings
 
-Terminal ranking navigation (2026-10-17): Treasure Hunt, Marrakech, No Thanks
-and Catan share `useRankingShortcut`; all four and For Sale share `RankingDialog`.
+Terminal ranking navigation (status checked 2026-11-03): Treasure Hunt, Marrakech,
+No Thanks, Catan and High Society share `useRankingShortcut`. Treasure Hunt,
+Marrakech, No Thanks, Catan and For Sale share `RankingDialog`; High Society
+retains its own native `RankingModal` and the same entry/focus boundaries.
 Unmodified Enter from ordinary
 game content opens terminal rankings for players and spectators; native focus,
 inputs, overlays, IME, modifiers and repeats keep their boundaries. The modal
@@ -180,11 +186,12 @@ finished. O and native panel navigation remain available. The guide is supplied
 through the existing GameLayout / RoomPanel slot; there is no new socket action
 or cross-game keyboard framework.
 
-## Required discovery before further implementation
+## Before adding or changing bindings
 
-Audit frontend focus/selection, shared action contracts, engine phase/turn rules,
-and tests for every game. Do not assume Enter means the same thing everywhere.
-The list below is an audit agenda, not a completed per-game specification.
+For future changes, inspect frontend focus/selection, shared action contracts,
+engine phase/turn rules and tests for the affected game. Do not assume Enter means
+the same thing everywhere. The list below is a change checklist, not a list of
+missing operations; shipped behavior is documented in the sections above.
 
 | Game | Operations and ambiguities to examine |
 | --- | --- |
