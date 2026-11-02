@@ -147,10 +147,10 @@ export default function GameMenu() {
                 </p>
             )}
             {/* 玩家昵称 */}
-            <div className="space-y-2">
-                <label className="text-sm font-semibold text-neutral-700 dark:text-neutral-300 ml-1 block">您的名称 (Nickname)</label>
-                <div className="relative">
-                    <User className="absolute left-3 top-1/2 -translate-y-1/2 text-neutral-400 dark:text-neutral-500" size={16} />
+            <label className="block space-y-2">
+                <span className="text-sm font-semibold text-neutral-700 dark:text-neutral-300 ml-1 block">您的名称 (Nickname)</span>
+                <span className="relative block">
+                    <User aria-hidden="true" className="absolute left-3 top-1/2 -translate-y-1/2 text-neutral-400 dark:text-neutral-500" size={16} />
                     <input
                         type="text"
                         maxLength={15}
@@ -159,26 +159,28 @@ export default function GameMenu() {
                         placeholder="不填则随机生成"
                         className="w-full pl-10 pr-4 py-3 bg-neutral-50 dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500/30 focus:border-blue-500 transition-all font-medium text-sm text-neutral-900 dark:text-neutral-100 placeholder:text-neutral-400 dark:placeholder:text-neutral-600"
                     />
-                </div>
-            </div>
+                </span>
+            </label>
 
             {/* 房间号 */}
             <div className="space-y-2">
-                <label className="text-sm font-semibold text-neutral-700 dark:text-neutral-300 ml-1 block">房间号码 (Room Code)</label>
-                <div className="relative">
-                    <Hash className="absolute left-3 top-1/2 -translate-y-1/2 text-neutral-400 dark:text-neutral-500" size={16} />
-                    <input
-                        type="text"
-                        maxLength={4}
-                        value={roomCode}
-                        onChange={(e) => {
-                            const filtered = e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, '');
-                            setRoomCode(filtered);
-                        }}
-                        placeholder="留空 = 创建新房间"
-                        className="w-full pl-10 pr-4 py-3 bg-neutral-50 dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500/30 focus:border-blue-500 transition-all font-medium text-sm text-neutral-900 dark:text-neutral-100 placeholder:text-neutral-400 dark:placeholder:text-neutral-600"
-                    />
-                </div>
+                <label className="block space-y-2">
+                    <span className="text-sm font-semibold text-neutral-700 dark:text-neutral-300 ml-1 block">房间号码 (Room Code)</span>
+                    <span className="relative block">
+                        <Hash aria-hidden="true" className="absolute left-3 top-1/2 -translate-y-1/2 text-neutral-400 dark:text-neutral-500" size={16} />
+                        <input
+                            type="text"
+                            maxLength={4}
+                            value={roomCode}
+                            onChange={(e) => {
+                                const filtered = e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, '');
+                                setRoomCode(filtered);
+                            }}
+                            placeholder="留空 = 创建新房间"
+                            className="w-full pl-10 pr-4 py-3 bg-neutral-50 dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500/30 focus:border-blue-500 transition-all font-medium text-sm text-neutral-900 dark:text-neutral-100 placeholder:text-neutral-400 dark:placeholder:text-neutral-600"
+                        />
+                    </span>
+                </label>
                 {roomCode.length > 0 && (
                     <div className={cn(
                         "text-xs font-semibold ml-1",
