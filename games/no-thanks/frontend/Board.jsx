@@ -235,10 +235,11 @@ export default function NoThanksBoard({ gameDef, initialRoomData, initialGameSta
         let measuredSize, measuredWidth, measuredHeight;
         let mounted = true;
         const measure = () => {
-            if (!mounted) return;
-            const width = mainRef.current.clientWidth;
-            const navHeight = mainRef.current.querySelector(':scope > .gl-bar')?.offsetHeight || (window.innerWidth >= 1280 ? 80 : 64);
-            const safeBottom = parseFloat(getComputedStyle(mainRef.current).getPropertyValue('--nt-safe-bottom')) || 0;
+            const main = mainRef.current;
+            if (!mounted || !main) return;
+            const width = main.clientWidth;
+            const navHeight = main.querySelector(':scope > .gl-bar')?.offsetHeight || (window.innerWidth >= 1280 ? 80 : 64);
+            const safeBottom = parseFloat(getComputedStyle(main).getPropertyValue('--nt-safe-bottom')) || 0;
             const height = window.innerHeight - navHeight - safeBottom;
             const editing = document.activeElement?.matches('input, textarea, [contenteditable="true"]');
             // Keep the pre-edit geometry through gradual keyboard-height changes, until blur.
