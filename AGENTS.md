@@ -10,11 +10,25 @@ guides there; this file owns mandatory agent guardrails.
 - Read the affected flow before choosing tools. Apply skills whose scope fits the
   task; keep plans and audits proportional to the change. An existing design or
   agreed plan is input, not a reason to restart discovery.
-- One agent may implement a task end to end. Use subagents only when the user or
-  an applicable skill requests delegation. Assign explicit scope, file ownership
-  and acceptance checks; the coordinating agent integrates and verifies the result.
-  Example: an implementer changes the draw validator while a reviewer checks the
-  frontend payload and hidden-state projection without editing those files.
+- Keep small changes inline. This project authorizes delegation of bounded,
+  independent tasks with clear acceptance checks when it is worth the handoff.
+  For approved plans with mostly independent tasks, use
+  `subagent-driven-development` unless the user chose inline execution; do not
+  write an inline execution choice merely to preserve a single-agent default.
+- Assign explicit scope, file ownership and acceptance checks. Give delegated
+  tasks isolated context (`fork_turns="none"` when supported), necessary references
+  and concise report requirements; avoid copied chat history, duplicate work and
+  nested delegation. The coordinator integrates and verifies the result, and
+  reserved learning exercises remain owned by the user.
+- Explicitly select a supported model and reasoning effort for each delegated
+  task: a low-cost model for mechanical work, a standard model for integration
+  and review, and a stronger model for major unresolved decisions. See the
+  current mapping in [agent workflow](docs/agent-workflow.md#模型与成本).
+  Follow the selected skill's review requirements, including SDD's final review;
+  do not silently omit gates or add a duplicate review workflow.
+- Do not create a standing architect role. Keep architecture facts and accepted
+  decisions in project documents; consult a stronger model only for substantial
+  unresolved tradeoffs, not every multi-file change.
 - Use the current tool schema and official documentation for Codex configuration;
   plugin examples may target another version or harness. Do not add an MCP,
   dependency or agent role without a concrete use in the current task.
