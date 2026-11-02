@@ -386,4 +386,7 @@ export const scenarios = [
             }),
         },
     },
-];
+].map(scenario => ({
+    ...scenario,
+    playerCount: { min: 2, max: 2, default: 2, reason: 'Battle Line 固定为两人对战。' },
+}));
