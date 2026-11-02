@@ -8,6 +8,9 @@ const win = (seat, cards) => [bid(seat, cards), pass((seat + 1) % 3), pass((seat
 const ownTwo = [...win(0, [1]), ...win(0, [2])]; // seed 132: lux2, lux8, fauxpas, passe
 const openingBots = { 1: { onMyTurn: 'minimal' }, 2: { onMyTurn: 'minimal' } };
 const fiveSeats = [...seats, { name: 'Alexandria Rose' }, { name: '上流社会第五位参与者' }];
+const allBots = { ...openingBots, 3: { onMyTurn: 'minimal' }, 4: { onMyTurn: 'minimal' } };
+const variableIds = new Set(['opening', 'normal-win', 'committed-bid', 'long-bid-combinations', 'passed-waiting', 'reverse-faux-pas', 'reverse-passe', 'reverse-scandale']);
+const winForCount = (seat, cards, count) => [bid(seat, cards), ...Array.from({ length: count - 1 }, (_, i) => pass((seat + i + 1) % count))];
 const winFive = (seat, cards) => [bid(seat, cards), ...[1, 2, 3, 4].map(offset => pass((seat + offset) % 5))];
 // Seeds 7/241 put Passé and prestige in different rounds; both reach the same four public states.
 const showcaseStart = [...winFive(0, [1]), pass(0), pass(1), bid(2, [1]), pass(3), pass(4)];
@@ -15,14 +18,21 @@ const showcaseEnd = [pass(2), bid(3, [1]), pass(4), pass(0), pass(1), bid(3, [2,
 const mixedNormalActions = [...showcaseStart, ...winFive(2, [2]), ...winFive(2, [3]), pass(2), ...showcaseEnd];
 
 function scenario(id, label, rngSeed, actions = [], settings = {}, extra = {}) {
+    const variable = variableIds.has(id);
+    const count = extra.seats?.length ?? seats.length;
+    const withSeq = list => list.map((action, actionSeq) => ({
+        ...action, payload: { ...action.payload, actionSeq },
+    }));
     return {
-        id, label, description: label, seats,
+        id, label, description: label, seats: variable ? fiveSeats : seats,
+        playerCount: variable
+            ? { min: 3, max: 5, default: 3, reason: '普通竞拍状态支持三至五人。' }
+            : { min: count, max: count, default: count, reason: count === 5 ? '五人牌桌或精确回放展示。' : '精确牌序、特殊状态或终局结果回放。' },
         seed: { rngSeed, replay: { settings,
             // Fix only the fixture starter; production games choose one randomly.
             prepare: state => { state.starter = 0; state.active = 0; },
-            actions: actions.map((action, actionSeq) => ({
-            ...action, payload: { ...action.payload, actionSeq },
-        })) } },
+            actions: typeof actions === 'function' ? ctx => withSeq(actions(ctx)) : withSeq(actions),
+        } },
         ...extra,
     };
 }
@@ -50,15 +60,15 @@ export const scenarios = [
         }),
     scenario('crowded-tableau', '拥挤牌桌 · 同人 5 张身份牌与 7 枚出价筹码', 7,
         [...mixedNormalActions, pass(0), pass(1), bid(2, [25]), pass(3), pass(4), bid(2, [4, 6, 8, 10, 12, 15, 20])], {}, { seats: fiveSeats }),
-    scenario('opening', '开局 · 奢侈品 5 · Live 可操作', 1, [], {}, { bots: openingBots }),
-    scenario('normal-win', '正常结算 · 以 $8,000 获得奢侈品 8', 2, win(0, [8])),
+    scenario('opening', '开局 · 奢侈品 5 · Live 可操作', 1, [], {}, { bots: allBots }),
+    scenario('normal-win', '正常结算 · 以 $8,000 获得奢侈品 8', 2, ({ seats }) => winForCount(0, [8], seats.length)),
     scenario('committed-bid', '已出价 · 追加金额不能收回原筹码', 1,
-        [bid(0, [1, 2]), bid(1, [4]), bid(2, [6])], {}, { bots: openingBots }),
+        [bid(0, [1, 2]), bid(1, [4]), bid(2, [6])], {}, { bots: allBots }),
     scenario('long-bid-combinations', '公开出价 · 多张钱牌组合', 1,
         [bid(0, [1, 2, 3, 4, 6, 8]), bid(1, [10, 12, 15]), bid(2, [20, 25])]),
     scenario('passed-waiting', '已退场 · 退款后等待其他玩家', 1,
-        [bid(0, [8]), bid(1, [10]), bid(2, [12]), pass(0)]),
-    scenario('reverse-faux-pas', '逆向 · 失礼开局', 17, [], {}, { bots: openingBots }),
+        ({ seats }) => [bid(0, [8]), bid(1, [10]), bid(2, [12]), ...[15, 20].slice(0, seats.length - 3).map((value, i) => bid(i + 3, [value])), pass(0)]),
+    scenario('reverse-faux-pas', '逆向 · 失礼开局', 17, [], {}, { bots: allBots }),
     scenario('reverse-passe', '逆向 · 过气 -5 · 已出价', 10,
         [bid(0, [4]), bid(1, [6]), bid(2, [8])]),
     scenario('reverse-scandale', '逆向 · 丑闻 ×½ · 第一张绿牌', 3),
