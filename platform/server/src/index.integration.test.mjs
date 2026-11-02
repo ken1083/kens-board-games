@@ -93,13 +93,13 @@ it('logs the completed server lifecycle', async () => {
         expect(persistenceStop).toHaveBeenCalledOnce();
         expect(capture.records.filter(record =>
             record.event === 'server.stop_requested')).toEqual([expect.objectContaining({
-            event: 'server.stop_requested', result: 'success', signal: 'SIGTERM',
-        })]);
+                event: 'server.stop_requested', result: 'success', signal: 'SIGTERM',
+            })]);
         expect(capture.records.filter(record =>
             record.event === 'server.stopped')).toEqual([expect.objectContaining({
-            event: 'server.stopped', result: 'success', signal: 'SIGTERM',
-            durationMs: expect.any(Number),
-        })]);
+                event: 'server.stopped', result: 'success', signal: 'SIGTERM',
+                durationMs: expect.any(Number),
+            })]);
 
         await start(0);
         port = server.address().port;
