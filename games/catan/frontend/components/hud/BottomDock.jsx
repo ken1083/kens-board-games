@@ -329,7 +329,7 @@ export default function BottomDock({
                                     : phase === PHASES.MAIN_PHASE;
                                 const devPlayedThisTurn = !!gameState?.turnFlags?.devCardPlayed;
                                 const playable = !isVp && hasUnlocked && phaseOk && isYourTurn && !devPlayedThisTurn && !goldPending;
-                                const reason = isVp ? '胜利点卡 — 终局自动结算'
+                                const reason = isVp ? '胜利点卡 — 自动计入胜利点，无需打出'
                                     : goldPending ? '请先完成所有玩家的金矿领取'
                                         : !isYourTurn ? '不是你的回合'
                                         : devPlayedThisTurn ? '本回合已出过发展卡'
