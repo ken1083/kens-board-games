@@ -1,10 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import { longestRoadFor } from '../backend/longestRoad.js';
-import { DEV_CARDS, PHASES } from '../shared/constants.js';
+import { DEV_CARDS, MAPS, PHASES } from '../shared/constants.js';
+import { describeVariants } from '../shared/variants.js';
+import { isWinningPlayer } from './components/hud/playerHelpers.js';
 import engine from '../backend/engine.js';
 import { scenarios, presets } from './devScenarios.js';
 import { allLandEdges } from '../shared/hexGeometry.js';
 import { canPlaceRoad } from '../shared/placementRules.js';
+import { replayScenario } from '../../../platform/web/src/lib/dev/engineRunner.js';
 
 const RESOURCE_TYPES = ['WOOD', 'BRICK', 'SHEEP', 'WHEAT', 'ORE'];
 const DEVELOPMENT_TYPES = [
@@ -14,6 +17,158 @@ const DEVELOPMENT_TYPES = [
     DEV_CARDS.YEAR_OF_PLENTY,
     DEV_CARDS.MONOPOLY,
 ];
+
+it.each(scenarios.map(scenario => [scenario.id]))('%s has explicit roster metadata and can be projected at its endpoints', id => {
+    const template = scenarios.find(sc => sc.id === id);
+    expect(template.playerCount).toBeDefined();
+    const { min, max, default: initial = template.seats.length } = template.playerCount;
+    for (const count of new Set([min, initial, max])) {
+        const scenario = { ...template, seats: template.seats.slice(0, count) };
+        const ids = scenario.seats.map((_, index) => `p${index}`);
+        for (const viewerId of [ids[0], 'spectator']) {
+            const view = replayScenario(engine, scenario, { ids, viewerId }).finalState;
+            expect(view.players.map(player => player.id)).toEqual(ids);
+        }
+    }
+});
+
+describe('transition scenario rosters', () => {
+    const idsToCheck = ['road-building-blocked', 'road-building-last-space', 'trade-confirm-insufficient',
+        'turn-entry-victory', 'knight-victory-stat', 'simultaneous-victory'];
+    it.each(idsToCheck)('%s keeps valid actors, pieces and supplies at each supported count', id => {
+        const template = scenarios.find(sc => sc.id === id);
+        expect(template.playerCount.default).toBe(3);
+        for (const count of new Set([template.playerCount.min, 3, template.playerCount.max])) {
+            const scenario = { ...template, seats: template.seats.slice(0, count) };
+            const ids = scenario.seats.map((_, i) => `p${i}`);
+            const raw = replayScenario(engine, scenario, { ids, viewerId: ids[0], redact: false }).finalState;
+            expect(raw.players.map(player => player.id)).toEqual(ids);
+            const colors = raw.players.map(player => player.color);
+            for (const key of ['roads', 'settlements', 'cities']) {
+                expect(raw[key].every(piece => colors.includes(piece.color))).toBe(true);
+            }
+            for (const holder of [raw.longestRoad.holderId, raw.largestArmy.holderId]) {
+                expect(holder === null || ids.includes(holder)).toBe(true);
+            }
+            for (const resource of RESOURCE_TYPES) {
+                expect(raw.bank[resource] + raw.players.reduce((sum, player) => sum + player.resources[resource], 0)).toBe(19);
+            }
+            expect(raw.devDeck.length + raw.players.reduce((sum, player) => sum + player.devCards.length + player.playedDevCards.length, 0)).toBe(25);
+            for (const viewerId of [ids[0], 'spectator']) {
+                const view = replayScenario(engine, scenario, { ids, viewerId }).finalState;
+                expect(view.players.map(player => player.id)).toEqual(ids);
+                expect(view).not.toHaveProperty('devDeck');
+            }
+            if (id.startsWith('road-building-')) {
+                expect(engine.processAction(raw, ids[0], { type: 'PLAY_DEV_CARD', payload: { cardType: DEV_CARDS.ROAD_BUILDING } }).success).toBe(true);
+            } else if (id === 'trade-confirm-insufficient') {
+                expect(engine.processAction(raw, ids[0], { type: 'BUILD_ROAD', payload: { q: 0, r: 0, edge: 0 } }).success).toBe(true);
+                expect(engine.processAction(raw, ids[0], { type: 'CONFIRM_TRADE', payload: { partnerId: ids[1] } }).error).toBe('INSUFFICIENT_RESOURCES');
+            } else if (id === 'turn-entry-victory' || id === 'simultaneous-victory') {
+                expect(engine.processAction(raw, ids[0], { type: 'BUILD_SETTLEMENT', payload: { q: 0, r: 0, vertex: 2 } }).success).toBe(true);
+                expect(raw.phase).toBe(PHASES.END_GAME);
+            }
+        }
+    });
+});
+
+describe('main phase and resource scenario rosters', () => {
+    const selected = scenarios.filter(sc => ['mid-game', 'city-upgrade', 'end-game', 'malaysia-map', 'pond-map'].includes(sc.id) || sc.id === 'discard'
+        || sc.id === 'waiting-discard' || sc.id === 'panel-workbench'
+        || sc.id.startsWith('resource-') || sc.id.startsWith('plenty-'));
+    it.each(selected.map(sc => [sc.id]))('%s maintains roster references and supplies', id => {
+        const template = scenarios.find(sc => sc.id === id);
+        for (const count of [2, 4]) {
+            const scenario = { ...template, seats: template.seats.slice(0, count) };
+            const ids = scenario.seats.map((_, index) => `p${index}`);
+            const raw = replayScenario(engine, scenario, { ids, viewerId: ids[0], redact: false }).finalState;
+            expect(raw.players.map(player => player.id)).toEqual(ids);
+            expect(raw.settings.balancedDice).toBe(false);
+            const colors = raw.players.map(player => player.color);
+            for (const key of ['roads', 'settlements', 'cities']) {
+                expect(raw[key].every(piece => colors.includes(piece.color))).toBe(true);
+            }
+            expect(Object.keys(raw.pendingDiscards ?? {}).every(id => ids.includes(id))).toBe(true);
+            expect(Object.keys(raw.pendingGoldChoices ?? {}).every(id => ids.includes(id))).toBe(true);
+            for (const resource of RESOURCE_TYPES) {
+                expect(raw.bank[resource] + raw.players.reduce((sum, player) => sum + player.resources[resource], 0)).toBe(19);
+            }
+            expect(raw.devDeck.length + raw.players.reduce((sum, player) => sum + player.devCards.length + player.playedDevCards.length, 0)).toBe(25);
+            for (const viewerId of [ids[0], 'spectator']) {
+                const view = replayScenario(engine, scenario, { ids, viewerId }).finalState;
+                expect(view.players.map(player => player.id)).toEqual(ids);
+                expect(view).not.toHaveProperty('devDeck');
+            }
+        }
+    });
+});
+
+it.each([2, 3, 4].flatMap(count => [1, 7, 8].map(seed => [count, seed])))('roll-production replays legal setup for %i players with seed %i', (count, seed) => {
+    const template = scenarios.find(sc => sc.id === 'roll-production');
+    const scenario = { ...template, seats: template.seats.slice(0, count) };
+    const ids = scenario.seats.map((_, index) => `p${index}`);
+    for (const viewerId of [ids[0], 'spectator']) {
+        const result = replayScenario(engine, scenario, { ids, viewerId, seed });
+        expect(result.finalState.phase).toBe(PHASES.TURN_START);
+        expect(result.finalState.players.map(player => player.id)).toEqual(ids);
+    }
+    const raw = replayScenario(engine, scenario, { ids, viewerId: ids[0], seed, redact: false }).finalState;
+    expect(raw.phase).toBe(PHASES.TURN_START);
+    expect(raw.settlements).toHaveLength(count * 2);
+    expect(raw.roads).toHaveLength(count * 2);
+});
+
+it.each(['asset-gallery', 'road-building-low-stock'])('%s retains its named crowns with three or four players', id => {
+    const template = scenarios.find(sc => sc.id === id);
+    for (const count of [3, 4]) {
+        const scenario = { ...template, seats: template.seats.slice(0, count) };
+        const ids = scenario.seats.map((_, index) => `p${index}`);
+        const raw = replayScenario(engine, scenario, { ids, viewerId: ids[0], redact: false }).finalState;
+        expect(raw.players.map(player => player.id)).toEqual(ids);
+        expect(raw.longestRoad.holderId).toBe(ids[0]);
+        expect(raw.largestArmy.holderId).toBe(ids[2]);
+        const colors = raw.players.map(player => player.color);
+        for (const key of ['roads', 'settlements', 'cities']) expect(raw[key].every(piece => colors.includes(piece.color))).toBe(true);
+        for (const viewerId of [ids[0], 'spectator']) {
+            expect(replayScenario(engine, scenario, { ids, viewerId }).finalState.players).toHaveLength(count);
+        }
+    }
+});
+
+it.each([2, 3, 4])('end-game highlights the winner with %i players', count => {
+    const template = scenarios.find(sc => sc.id === 'end-game');
+    const scenario = { ...template, seats: template.seats.slice(0, count) };
+    const ids = scenario.seats.map((_, index) => `p${index}`);
+    const state = replayScenario(engine, scenario, { ids, viewerId: ids[0] }).finalState;
+    expect(state.players.filter(player => isWinningPlayer(state, player.id)).map(player => player.id)).toEqual([ids[0]]);
+});
+
+it.each([['malaysia-map', MAPS.MALAYSIA, '马来西亚', 44], ['pond-map', MAPS.POND, '池塘', 24]])
+    ('%s displays the generated map variant', (id, variant, label, tiles) => {
+        const template = scenarios.find(sc => sc.id === id);
+        for (const count of [2, 4]) {
+            const scenario = { ...template, seats: template.seats.slice(0, count) };
+            const ids = scenario.seats.map((_, index) => `p${index}`);
+            const state = replayScenario(engine, scenario, { ids, viewerId: ids[0] }).finalState;
+            expect(state.map).toHaveLength(tiles);
+            expect(state.settings.map).toBe(variant);
+            expect(describeVariants(state.settings, count).find(setting => setting.key === 'map').value).toBe(label);
+        }
+    });
+
+it('low-stock supports two players without an absent army holder', () => {
+    const template = scenarios.find(sc => sc.id === 'road-building-low-stock');
+    expect(template.playerCount).toEqual({ min: 2, max: 4, default: 4 });
+    const scenario = { ...template, seats: template.seats.slice(0, 2) };
+    const ids = ['p0', 'p1'];
+    const state = replayScenario(engine, scenario, { ids, viewerId: ids[0], redact: false }).finalState;
+    expect(state.phase).toBe(PHASES.ROAD_BUILDING);
+    expect(state.pendingRoadBuilding).toEqual({ roadsLeft: 1, roadsTotal: 1 });
+    expect(state.players[0].piecesLeft.ROAD).toBe(1);
+    expect(state.largestArmy.holderId).toBeNull();
+    const colors = state.players.map(player => player.color);
+    for (const key of ['roads', 'settlements', 'cities']) expect(state[key].every(piece => colors.includes(piece.color))).toBe(true);
+});
 
 describe('Catan live regression scenarios', () => {
     const seed = id => {

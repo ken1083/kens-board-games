@@ -26,6 +26,7 @@ import { generateBoard } from '../backend/mapGenerator.js';
 import { PLAYER_COLOR_ORDER } from './components/theme.js';
 import engine from '../backend/engine.js';
 import { updateLongestRoad } from '../backend/longestRoad.js';
+import { createRng } from '../../../shared/rng.js';
 
 // ─── Helpers (internal) ──────────────────────────────────────────────────
 
@@ -248,6 +249,39 @@ function transitionState(ids) {
     return state;
 }
 
+function rosterLayoutState(ids, layout) {
+    const state = transitionState(ids);
+    const players = ids.map((id, index) => ({ ...state.players[index], ...layout.players[index], id }));
+    const colors = new Set(players.map(player => player.color));
+    for (const key of ['settlements', 'cities', 'roads']) {
+        layout[key] = layout[key].filter(piece => colors.has(piece.color));
+    }
+    for (const player of players) {
+        for (const [resource, amount] of Object.entries(player.resources)) state.bank[resource] -= amount;
+        for (const type of [...player.devCards.map(card => card.type), ...player.playedDevCards]) {
+            state.devDeck.splice(state.devDeck.indexOf(type), 1);
+        }
+    }
+    const settings = { ...state.settings, balancedDice: false, ...layout.settings };
+    if (!settings.balancedDice) delete state.diceBalance;
+    return { ...state, ...layout, settings, players, bank: state.bank, devDeck: state.devDeck, stats: state.stats };
+}
+
+function setupReplayActions({ ids, seats, seed }) {
+    const rng = createRng(seed);
+    const state = engine.initializeGame(seats.map((seat, i) => ({ playerId: ids[i], name: seat.name })), { settings: {} }, { rng });
+    const actions = [];
+    while (state.phase !== PHASES.TURN_START) {
+        const seat = state.currentPlayerIndex;
+        const action = SETUP_PRESETS['first-legal'](state, ids[seat]);
+        if (!action) throw new Error('No legal setup action for roll-production');
+        const result = engine.processAction(state, ids[seat], action, { rng });
+        if (result?.error) throw new Error(`Cannot prepare roll-production: ${result.error}`);
+        actions.push({ seat, ...action });
+    }
+    return actions;
+}
+
 function blockedRoadState(ids, lastSpace) {
     const state = transitionState(ids);
     state.settlements = [
@@ -273,24 +307,27 @@ function blockedRoadState(ids, lastSpace) {
     return state;
 }
 
-const transitionSeats = [{ name: '你' }, { name: '玩家2' }, { name: '玩家3' }];
-const transitionBots = { 1: { onTradeOffer: 'keep-stance' }, 2: { onTradeOffer: 'keep-stance' } };
+const transitionSeats = [{ name: '你' }, { name: '玩家2' }, { name: '玩家3' }, { name: '玩家4' }];
+const transitionBots = { 1: { onTradeOffer: 'keep-stance' }, 2: { onTradeOffer: 'keep-stance' }, 3: { onTradeOffer: 'keep-stance' } };
 
 export const scenarios = [
     {
         id: 'road-building-blocked', label: '修路卡 · 无合法落点',
+        playerCount: { min: 2, max: 4, default: 3 },
         description: '点击已有修路卡：卡牌消耗，系统说明无合法落点，仍可结束回合。刷新重测。',
         seats: transitionSeats, bots: transitionBots,
         seed: { state: ({ ids }) => blockedRoadState(ids, false) },
     },
     {
         id: 'road-building-last-space', label: '修路卡 · 最后一个落点',
+        playerCount: { min: 2, max: 4, default: 3 },
         description: '出修路卡，预选并确认唯一落点；应免费放置 1 条后自动返回主阶段。刷新重测。',
         seats: transitionSeats, bots: transitionBots,
         seed: { state: ({ ids }) => blockedRoadState(ids, true) },
     },
     {
         id: 'trade-confirm-insufficient', label: '交易 · 接受后资源不足',
+        playerCount: { min: 2, max: 4, default: 3 },
         description: '玩家2已接受。先按 1 在中央沙漠旁修一条路花掉木材，再按 T 点成交：应报资源不足；原方案保留，仍可撤销。',
         seats: transitionSeats, bots: transitionBots,
         seed: {
@@ -313,6 +350,7 @@ export const scenarios = [
     },
     {
         id: 'turn-entry-victory', label: '胜利 · 最长道路转移',
+        playerCount: { min: 3, max: 4, default: 3, reason: 'Requires the builder, road recipient and current road holder.' },
         description: '按 2，在中央沙漠右下角建村（顶点 2），切断玩家3道路，使玩家2达到 10 分，立即获胜。',
         seats: transitionSeats, bots: transitionBots,
         seed: {
@@ -349,6 +387,7 @@ export const scenarios = [
     },
     {
         id: 'knight-victory-stat', label: '终局 · 骑士统计',
+        playerCount: { min: 2, max: 4, default: 3 },
         description: '你有 8 VP，已打出两张骑士并持有第三张。Live 中打出骑士取得最大军团并获胜；打开排名的「冲突」页，骑士应显示 3。刷新重测。',
         seats: transitionSeats, bots: transitionBots,
         seed: {
@@ -381,6 +420,7 @@ export const scenarios = [
     },
     {
         id: 'simultaneous-victory', label: '胜利 · 共同获胜',
+        playerCount: { min: 3, max: 4, default: 3, reason: 'Requires both winners and the current road holder.' },
         description: '你有 9 分，玩家2有 8 分。在中央沙漠右下角建村（顶点 2），你与获得最长道路的玩家2同时达到 10 分，共同获胜。',
         seats: transitionSeats, bots: transitionBots,
         seed: {
@@ -439,8 +479,9 @@ export const scenarios = [
     // ── Scenario 1: mid main-phase, 4 players, one overflow hand ──────────
     {
         id: 'mid-game',
+        playerCount: { min: 2, max: 4, default: 4 },
         label: '中局 · 主阶段',
-        description: '4人局，主阶段。玩家1 手牌 11（红色警告），玩家3 刚好 7（不变色）',
+        description: '默认4人局，主阶段。玩家1 手牌 11（红色警告）；有玩家3时手牌刚好 7（不变色）',
         seats: [
             { name: '玩家1 (你)' },
             { name: 'WWWWWWWWWWWWWWW' },
@@ -481,7 +522,7 @@ export const scenarios = [
                         piecesLeft: { ROAD: 12, SETTLEMENT: 3, CITY: 2 },
                     },
                 ];
-                return {
+                return rosterLayoutState(ids, {
                     phase: PHASES.MAIN_PHASE,
                     phaseStack: [],
                     currentPlayerIndex: 0,
@@ -521,7 +562,7 @@ export const scenarios = [
                     pendingSetupRoad: null,
                     stats: null,
                     endGameStats: null,
-                };
+                });
             },
         },
         bots: {
@@ -533,6 +574,7 @@ export const scenarios = [
 
     {
         id: 'discard',
+        playerCount: { min: 2, max: 4, default: 4 },
         label: '掷出 7 · 弃牌',
         description: '玩家1 需弃 5/11 张，玩家2、4 需弃 4/8 张；seat=2 的玩家3 有 7 张，只需等待。',
         seats: [{ name: '玩家1 (你)' }, { name: '玩家2' }, { name: '玩家3' }, { name: '玩家4' }],
@@ -544,7 +586,10 @@ export const scenarios = [
                     phase: PHASES.WAIT_DISCARD,
                     message: '掷出 7 — 等待手牌超过 7 张的玩家弃牌',
                     diceRoll: { d1: 3, d2: 4, total: 7, seq: 3 },
-                    pendingDiscards: { [ids[0]]: 5, [ids[1]]: 4, [ids[3]]: 4 },
+                    pendingDiscards: Object.fromEntries(state.players.flatMap(player => {
+                        const count = Object.values(player.resources).reduce((sum, amount) => sum + amount, 0);
+                        return count > 7 ? [[player.id, Math.floor(count / 2)]] : [];
+                    })),
                 };
             },
         },
@@ -557,18 +602,28 @@ export const scenarios = [
 
     {
         id: 'waiting-discard',
+        playerCount: { min: 2, max: 4, default: 4 },
         label: '等待其他玩家 · 弃牌',
-        description: '玩家1 手中7张，无需弃牌；其他三人待弃牌，回合按钮显示 WAITING。view 保持等待；live 约30秒后服务器自动完成弃牌，再由你移动强盗。刷新／Restart重置。',
+        description: '玩家1 手中7张，无需弃牌；其他玩家待弃牌，回合按钮显示 WAITING。view 保持等待；live 约30秒后服务器自动完成弃牌，再由你移动强盗。刷新／Restart重置。',
         seats: [{ name: '玩家1 (你)' }, { name: 'WWWWWWWWWWWWWWW' }, { name: '玩家3' }, { name: '玩家4' }],
         seed: {
             /** Seed a shared discard timer for both frozen previews and live rooms. */
             state: ({ ids }) => {
                 const state = scenarios.find(sc => sc.id === 'discard').seed.state({ ids });
-                [state.players[0].resources, state.players[2].resources] = [state.players[2].resources, state.players[0].resources];
-                state.pendingDiscards = { [ids[1]]: 4, [ids[2]]: 5, [ids[3]]: 4 };
+                if (state.players[2]) {
+                    [state.players[0].resources, state.players[2].resources] = [state.players[2].resources, state.players[0].resources];
+                } else {
+                    const waiting = { WOOD: 2, BRICK: 1, SHEEP: 2, WHEAT: 1, ORE: 1 };
+                    for (const resource of Object.keys(waiting)) state.bank[resource] += state.players[0].resources[resource] - waiting[resource];
+                    state.players[0].resources = waiting;
+                }
+                state.pendingDiscards = Object.fromEntries(state.players.slice(1).flatMap(player => {
+                    const count = Object.values(player.resources).reduce((sum, amount) => sum + amount, 0);
+                    return count > 7 ? [[player.id, Math.floor(count / 2)]] : [];
+                }));
                 state.settings = { ...state.settings, turnLimitSec: 30 };
                 engine.refreshTurnDeadline(state);
-                state.message = '你无需弃牌 — 等待其他三位玩家；live约30秒后自动完成';
+                state.message = '你无需弃牌 — 等待其他玩家；live约30秒后自动完成';
                 return state;
             },
         },
@@ -577,6 +632,7 @@ export const scenarios = [
 
     {
         id: 'panel-workbench',
+        playerCount: { min: 2, max: 4, default: 4 },
         label: '面板操作 · 弃牌到交易与发展卡',
         description: 'Live：先弃牌、移强盗，再测试玩家/银行交易、建造、丰收与垄断。发展卡每回合限出 1 张；结束回合后 Bot 会自动推进。终局请用 end-game。',
         seats: [{ name: '玩家1 (你)' }, { name: 'WWWWWWWWWWWWWWW' }, { name: 'Winnie' }, { name: '玩家4' }],
@@ -588,14 +644,13 @@ export const scenarios = [
                     { type: DEV_CARDS.MONOPOLY, boughtThisTurn: false },
                     { type: DEV_CARDS.ROAD_BUILDING, boughtThisTurn: false },
                 );
-                state.devDeck = [
-                    DEV_CARDS.KNIGHT, DEV_CARDS.VP, DEV_CARDS.ROAD_BUILDING,
-                    DEV_CARDS.YEAR_OF_PLENTY, DEV_CARDS.MONOPOLY,
-                ];
+                for (const type of [DEV_CARDS.MONOPOLY, DEV_CARDS.ROAD_BUILDING]) {
+                    state.devDeck.splice(state.devDeck.indexOf(type), 1);
+                }
                 state.devDeckRemaining = state.devDeck.length;
                 // Opposite vertices on this hex give the active player a two-target steal picker.
-                Object.assign(state.settlements.find(piece => piece.color === PLAYER_COLOR_ORDER[2]),
-                    { q: -1, r: 1, vertex: 3 });
+                const secondTarget = state.settlements.find(piece => piece.color === PLAYER_COLOR_ORDER[2]);
+                if (secondTarget) Object.assign(secondTarget, { q: -1, r: 1, vertex: 3 });
                 return state;
             },
         },
@@ -608,6 +663,7 @@ export const scenarios = [
 
     {
         id: 'resource-shortage',
+        playerCount: { min: 2, max: 4, default: 4 },
         label: '库存不足 · 金矿与丰收',
         description: 'Live：银行木1、砖0、羊2、麦4、矿0。金矿先取两羊，再出丰收；空资源禁用，选木后不能重复选木，接着选麦完成。刷新可重置。',
         seats: [{ name: '玩家1 (你)' }, { name: 'WWWWWWWWWWWWWWW' }, { name: '玩家3' }, { name: '玩家4' }],
@@ -617,11 +673,12 @@ export const scenarios = [
                 const stock = { WOOD: 1, BRICK: 0, SHEEP: 2, WHEAT: 4, ORE: 0 };
                 // Keep the resource totals while concentrating cards away from the bank.
                 for (const [resource, count] of Object.entries(stock)) {
-                    state.players[3].resources[resource] += state.bank[resource] - count;
+                    state.players.at(-1).resources[resource] += state.bank[resource] - count;
                 }
                 state.bank = stock;
                 state.players[1].name = seats?.[1]?.name ?? 'WWWWWWWWWWWWWWW';
                 state.players[0].devCards = [{ type: DEV_CARDS.YEAR_OF_PLENTY, boughtThisTurn: false }];
+                state.devDeck.push(DEV_CARDS.KNIGHT);
                 // Seat 0's existing city borders this gold tile and owes two picks.
                 state.map = state.map.map(hex => hex.q === -1 && hex.r === 0
                     ? { ...hex, terrain: TERRAINS.GOLD, number: 6 } : { ...hex });
@@ -640,6 +697,7 @@ export const scenarios = [
 
     {
         id: 'resource-last-card',
+        playerCount: { min: 2, max: 4, default: 4 },
         label: '银行最后 1 张 · 金矿与丰收',
         description: '银行只剩 1 木，金矿欠选 2 次。金矿取木后剩余选择结束并显示提示，丰收显示银行已空；丰收最后一张使用 plenty-last-card-public。',
         seats: [{ name: '玩家1 (你)' }, { name: 'WWWWWWWWWWWWWWW' }, { name: '玩家3' }, { name: '玩家4' }],
@@ -647,7 +705,7 @@ export const scenarios = [
             state: ({ ids, seats }) => {
                 const state = scenarios.find(sc => sc.id === 'resource-shortage').seed.state({ ids, seats });
                 for (const resource of ['SHEEP', 'WHEAT']) {
-                    state.players[3].resources[resource] += state.bank[resource];
+                    state.players.at(-1).resources[resource] += state.bank[resource];
                     state.bank[resource] = 0;
                 }
                 state.message = '银行总共只剩 1 木 — 测试丰收和金矿的最后一张边界';
@@ -663,6 +721,7 @@ export const scenarios = [
 
     ...['off', 'half-hidden', 'fully-hidden'].map(hiddenBank => ({
         id: `resource-workbench-${hiddenBank === 'off' ? 'public' : hiddenBank === 'half-hidden' ? 'half-hidden' : 'hidden'}`,
+        playerCount: { min: 2, max: 4, default: 4 },
         label: `金矿 6 张与丰收 · ${hiddenBank === 'off' ? '公开' : hiddenBank === 'half-hidden' ? '半公开' : '隐藏'}银行`,
         description: '银行木1、砖0、羊2、麦4、矿0，金矿欠选6张。先领两羊、四麦，再出丰收取最后一木；隐藏模式点两次木，实际领取一张。金矿期间暂停其他操作；丰收重选使用 plenty-shortage 对应模式。刷新重置。',
         bots: { 1: { onMyTurn: 'minimal' }, 2: { onMyTurn: 'minimal' }, 3: { onMyTurn: 'minimal' } },
@@ -678,6 +737,7 @@ export const scenarios = [
     })),
     ...['half-hidden', 'fully-hidden'].map(hiddenBank => ({
         id: `resource-last-card-${hiddenBank === 'half-hidden' ? 'half-hidden' : 'hidden'}`,
+        playerCount: { min: 2, max: 4, default: 4 },
         label: `银行最后 1 张 · ${hiddenBank === 'half-hidden' ? '半公开' : '隐藏'}`,
         description: '银行实际只剩一木。金矿点一次领取，剩余欠选结束；丰收最后一张使用 plenty-last-card 对应模式。刷新重置。',
         bots: { 1: { onMyTurn: 'minimal' }, 2: { onMyTurn: 'minimal' }, 3: { onMyTurn: 'minimal' } },
@@ -693,6 +753,7 @@ export const scenarios = [
 
     ...['shortage', 'last-card'].flatMap(kind => ['public', 'half-hidden', 'hidden'].map(mode => ({
         id: `plenty-${kind}-${mode}`,
+        playerCount: { min: 2, max: 4, default: 4 },
         label: `丰收${kind === 'last-card' ? '最后一张' : '不足重选'} · ${mode === 'public' ? '公开' : mode === 'hidden' ? '隐藏' : '半公开'}`,
         description: '无待领金矿，直接点击丰收。最后一张：公开点一次木，隐藏模式点两次木；不足重选：木只剩1张，重复木不足时改选木＋麦。取消只撤回本地选择，不消费卡牌。',
         seats: [{ name: '玩家1 (你)' }, { name: 'WWWWWWWWWWWWWWW' }, { name: '玩家3' }, { name: '玩家4' }],
@@ -719,6 +780,7 @@ export const scenarios = [
     // mode and click the city build option to inspect the ghost rendering.
     {
         id: 'city-upgrade',
+        playerCount: { min: 2, max: 4, default: 4 },
         label: '建城市 · 虚影',
         description: '主阶段，玩家1（你）可升级 2 个村庄为城市（资源充足）。开"建造→城市"查看城市虚影是否与村庄重叠。',
         seats: [
@@ -756,7 +818,7 @@ export const scenarios = [
                         piecesLeft: { ROAD: 14, SETTLEMENT: 4, CITY: 4 },
                     },
                 ];
-                return {
+                return rosterLayoutState(ids, {
                     phase: PHASES.MAIN_PHASE,
                     phaseStack: [],
                     currentPlayerIndex: 0,
@@ -788,7 +850,7 @@ export const scenarios = [
                     pendingSetupRoad: null,
                     stats: null,
                     endGameStats: null,
-                };
+                });
             },
         },
         bots: {
@@ -801,6 +863,7 @@ export const scenarios = [
     // ── Scenario 3: END_GAME with populated stats overlay ─────────────────
     {
         id: 'end-game',
+        playerCount: { min: 2, max: 4, default: 4 },
         label: '终局 · 战绩',
         description: '游戏结束 — 玩家1 胜利。展示骰子分布、VP 构成、资源产出',
         seats: [
@@ -853,11 +916,12 @@ export const scenarios = [
                     [id2]: { settlements: 3, cities: 2, longestRoad: 0, largestArmy: 0, devCardVp: 0, total: 5 },
                     [id3]: { settlements: 2, cities: 4, longestRoad: 0, largestArmy: 0, devCardVp: 0, total: 6 },
                 };
-                return {
+                return rosterLayoutState(ids, {
                     phase: PHASES.END_GAME,
                     phaseStack: [],
                     currentPlayerIndex: 0,
                     winnerId: id0,
+                    winnerIds: [id0],
                     message: '游戏结束！',
                     map: DEFAULT_MAP,
                     ports: DEFAULT_PORTS,
@@ -894,8 +958,12 @@ export const scenarios = [
                     turnFlags: { hasRolled: true, devCardPlayed: false },
                     longestRoad: { holderId: id1, length: 6 },
                     largestArmy: { holderId: id0, count: 3 },
-                    endGameStats: { diceCounts, production, vpBreakdown },
-                };
+                    endGameStats: {
+                        diceCounts,
+                        production: Object.fromEntries(ids.map(id => [id, production[id]])),
+                        vpBreakdown: Object.fromEntries(ids.map(id => [id, vpBreakdown[id]])),
+                    },
+                });
             },
         },
         bots: {
@@ -908,6 +976,7 @@ export const scenarios = [
     // ── Scenario 4: all card, achievement, and board-piece assets ─────────
     {
         id: 'asset-gallery',
+        playerCount: { min: 3, max: 4, default: 4, reason: 'Shows the red road crown and orange army crown together.' },
         label: '素材展厅 · 卡牌与棋子',
         description: '五种资源、五种发展牌数量各不相同；红色持有最长道路、橙色持有最大军队，用于比较不同玩家颜色的皇冠与数字；同时展示岛上棋子。',
         seats: [
@@ -979,7 +1048,8 @@ export const scenarios = [
                         piecesLeft: { ROAD: 12, SETTLEMENT: 3, CITY: 3 },
                     },
                 ];
-                return {
+                const colors = new Set(ids.map((_, index) => PLAYER_COLOR_ORDER[index]));
+                const state = {
                     phase: PHASES.MAIN_PHASE,
                     phaseStack: [],
                     currentPlayerIndex: 0,
@@ -1024,6 +1094,11 @@ export const scenarios = [
                     stats: null,
                     endGameStats: null,
                 };
+                state.players = ids.map((_, index) => players[index]);
+                for (const key of ['settlements', 'cities', 'roads']) {
+                    state[key] = state[key].filter(piece => colors.has(piece.color));
+                }
+                return state;
             },
         },
     },
@@ -1031,6 +1106,7 @@ export const scenarios = [
     // ── Scenario 5: Road Building after the player runs low on roads ──────
     {
         id: 'road-building-low-stock',
+        playerCount: { min: 2, max: 4, default: 4 },
         label: '修路卡 · 仅剩 1 条道路',
         description: '玩家出修路卡前仅剩 1 条道路；进入修路阶段时为 0/1，只能免费放置这一条。',
         seats: [
@@ -1043,6 +1119,7 @@ export const scenarios = [
             state: ({ ids }) => {
                 const base = scenarios.find(sc => sc.id === 'asset-gallery');
                 const state = base.seed.state({ ids });
+                if (ids.length < 3) state.largestArmy = { holderId: null, count: 0 };
                 const player = state.players[0];
 
                 const roadBuildingIndex = player.devCards.findIndex(card => card.type === DEV_CARDS.ROAD_BUILDING);
@@ -1068,6 +1145,7 @@ export const scenarios = [
     // final frame where seat 1 (first player) is at TURN_START and can ROLL_DICE.
     {
         id: 'roll-production',
+        playerCount: { min: 2, max: 4, default: 4 },
         label: '掷骰动画 · 资源飞行测试',
         description: 'replay setup（seed=7）→ TURN_START — animate 模式可演示掷骰→飞行资源动画。',
         seats: [
@@ -1080,7 +1158,7 @@ export const scenarios = [
             rngSeed: 7,
             replay: {
                 settings: {},
-                actions: [
+                actions: context => context.ids.length !== 4 || context.seed !== 7 ? setupReplayActions(context) : [
                     { seat: 1, type: 'PLACE_SETTLEMENT', payload: { q: -2, r: 0, vertex: 0 } },
                     { seat: 1, type: 'PLACE_ROAD', payload: { q: -2, r: 0, edge: 0 } },
                     { seat: 2, type: 'PLACE_SETTLEMENT', payload: { q: -2, r: 0, vertex: 2 } },
@@ -1114,6 +1192,7 @@ export const scenarios = [
     // placeholder (regenerated each load) — tuned later.
     {
         id: 'malaysia-map',
+        playerCount: { min: 2, max: 4, default: 4 },
         label: '马来西亚地图 · 预览',
         description: '44 格双陆地（半岛+婆罗洲），两块互不连通、各自独立。8格×5地形+2沙漠+2随机加成地形（不重复不为沙漠）共44格，42枚数字token。',
         seats: [
@@ -1131,11 +1210,12 @@ export const scenarios = [
                     resources: res, devCards: [], playedDevCards: [], knightsPlayed: 0,
                     piecesLeft: { ROAD: 12, SETTLEMENT: 3, CITY: 4 },
                 });
-                return {
+                return rosterLayoutState(ids, {
                     phase: PHASES.MAIN_PHASE,
                     phaseStack: [],
                     currentPlayerIndex: 0,
                     message: '马来西亚地图预览 — 地形为随机占位',
+                    settings: { map: MAPS.MALAYSIA },
                     map, ports, robberHex,
                     settlements: [
                         { q: 1, r: 6, vertex: 2, color: PLAYER_COLOR_ORDER[0] },  // 半岛
@@ -1163,7 +1243,7 @@ export const scenarios = [
                     pendingSetupRoad: null,
                     stats: null,
                     endGameStats: null,
-                };
+                });
             },
         },
         bots: {
@@ -1181,6 +1261,7 @@ export const scenarios = [
     // shuffled types. No buildings — pure silhouette/token/port preview.
     {
         id: 'pond-map',
+        playerCount: { min: 2, max: 4, default: 4 },
         label: '池塘地图 · 预览',
         description: '24 格单陆地。8 港口位置固定、种类每局随机；20 枚固定数字 + 3 枚每局随机的互不相同数字。',
         seats: [
@@ -1198,11 +1279,12 @@ export const scenarios = [
                     resources: res, devCards: [], playedDevCards: [], knightsPlayed: 0,
                     piecesLeft: { ROAD: 15, SETTLEMENT: 5, CITY: 4 },
                 });
-                return {
+                return rosterLayoutState(ids, {
                     phase: PHASES.MAIN_PHASE,
                     phaseStack: [],
                     currentPlayerIndex: 0,
                     message: '池塘地图预览 — 地形为随机占位',
+                    settings: { map: MAPS.POND },
                     map, ports, robberHex,
                     settlements: [],
                     cities: [],
@@ -1222,7 +1304,7 @@ export const scenarios = [
                     pendingSetupRoad: null,
                     stats: null,
                     endGameStats: null,
-                };
+                });
             },
         },
         bots: {
