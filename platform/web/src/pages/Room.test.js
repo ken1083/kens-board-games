@@ -373,6 +373,23 @@ test('rejects stale shrink and start confirmations after losing host permission'
     expect(harness.socket.emit).not.toHaveBeenCalled();
 });
 
+test('nickname keyboard ignores composition then submits a normal Enter once', () => {
+    openWaitingRoom();
+    harness.states[1] = true;
+    harness.states[2] = ' 中文名 ';
+    const input = () => findAll(renderRoom(), node => node.type === 'input' && node.props.maxLength === 15)[0];
+    for (const key of ['Enter', 'Escape']) {
+        input().props.onKeyDown({ key, nativeEvent: { isComposing: true } });
+        expect(input()).toBeDefined();
+        input().props.onKeyDown({ key, nativeEvent: { keyCode: 229 } });
+        expect(input()).toBeDefined();
+    }
+    expect(harness.socket.emit).not.toHaveBeenCalled();
+    input().props.onKeyDown({ key: 'Enter', nativeEvent: {} });
+    expect(harness.socket.emit).toHaveBeenCalledWith(CLIENT_EVENTS.RENAME, '中文名');
+    expect(harness.socket.emit).toHaveBeenCalledTimes(1);
+});
+
 test('keeps a seated host shrink result visible through subsequent member updates', () => {
     const original = waitingRoom();
     original.players[0] = { ...original.players[0], seated: false, seatIndex: null };

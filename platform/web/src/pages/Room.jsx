@@ -530,6 +530,7 @@ export default function Room() {
                                             if (e.target.value.trim()) setRenameError('');
                                         }}
                                         onKeyDown={e => {
+                                            if (e.nativeEvent.isComposing || e.nativeEvent.keyCode === 229) return;
                                             if (e.key === 'Enter') handleRename();
                                             if (e.key === 'Escape') handleCancelRename();
                                         }}
