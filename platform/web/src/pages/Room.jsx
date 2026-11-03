@@ -60,6 +60,15 @@ export default function Room() {
     const [renameError, setRenameError] = useState('');
     const [copied, setCopied] = useState(false);
     const [rejoinError, setRejoinError] = useState('');
+    const [confirmation, setConfirmation] = useState(null);
+    const [seatNotice, setSeatNotice] = useState(null);
+    const confirmationRef = useRef(null);
+    useEffect(() => {
+        const dialog = confirmationRef.current;
+        if (!dialog) return;
+        if (confirmation) dialog.showModal();
+        else dialog.close();
+    }, [confirmation]);
 
     // handleGameStarted 的兜底需要"当前"room，但把 room 放进 effect 依赖
     // 会导致每次 ROOM_UPDATED 都重新订阅所有监听器。用 ref 镜像最新值，
@@ -95,17 +104,37 @@ export default function Room() {
         const normalizedRoomId = roomId?.trim().toUpperCase();
         if (!normalizedRoomId) return;
 
+        const applyRoomSnapshot = (updatedRoom) => {
+            const previous = roomRef.current;
+            const me = updatedRoom.players.find(p => p.playerId === myPlayerId);
+            const previousMe = previous?.players.find(p => p.playerId === myPlayerId);
+            const capacity = updatedRoom.settings?.maxPlayers;
+            const reduced = previous?.id === updatedRoom.id && previous.status === 'lobby'
+                && updatedRoom.status === 'lobby' && capacity < previous.settings?.maxPlayers;
+            if (reduced && previousMe?.seated && me && !me.seated) {
+                setSeatNotice({ capacity, ownSeat: true, message: `房主已将人数改为 ${capacity} 人，你已转为观战。你仍在房间内，可在有空位时重新入座。` });
+            } else if (reduced && previous.hostId === myPlayerId) {
+                const affected = previous.players.filter(p => p.seated && p.seatIndex >= capacity
+                    && updatedRoom.players.some(next => next.playerId === p.playerId && !next.seated));
+                setSeatNotice(affected.length ? { capacity, message: `人数已改为 ${capacity} 人；${affected.map(p => p.name).join('、')} 已转为观战，仍留在房间。` } : null);
+            } else {
+                setSeatNotice(current => (current?.ownSeat && me?.seated) || current?.capacity !== capacity
+                    || updatedRoom.status !== 'lobby' || previous?.id !== updatedRoom.id ? null : current);
+            }
+            if (previous && (previous.id !== updatedRoom.id || previous.gameType !== updatedRoom.gameType)) setConfirmation(null);
+            roomRef.current = updatedRoom;
+            setRoom(updatedRoom);
+            updateActiveRoom(updatedRoom);
+        };
         const handleRoomUpdated = (updatedRoom) => {
             if (updatedRoom.id === normalizedRoomId) {
-                setRoom(updatedRoom);
-                updateActiveRoom(updatedRoom);
+                applyRoomSnapshot(updatedRoom);
             }
         };
         const handleActiveRooms = (rooms) => {
             const currentRoom = rooms.find(r => r.id === normalizedRoomId);
             if (currentRoom) {
-                setRoom(currentRoom);
-                updateActiveRoom(currentRoom);
+                applyRoomSnapshot(currentRoom);
             }
         };
         const handleGameStarted = (data) => {
@@ -133,7 +162,7 @@ export default function Room() {
             socket.off(SERVER_EVENTS.REJOIN_FAILED, handleRejoinFailed);
             clearLastRoomContext();
         };
-    }, [roomId, gameId, navigate, showToast, updateActiveRoom, requestRejoin]);
+    }, [roomId, gameId, myPlayerId, navigate, showToast, updateActiveRoom, requestRejoin]);
 
     // ═══════════════════════════════════════════════════════════════════════════
     // 状态派生
@@ -170,16 +199,25 @@ export default function Room() {
     );
 
     const seatedCount = seats.filter(s => s !== null).length;
+    const offlineSeats = seats.filter(s => s && !s.online);
     const canStart = isMeHost && seatedCount === maxSeats;
 
     // ═══════════════════════════════════════════════════════════════════════════
     // 操作
     // ═══════════════════════════════════════════════════════════════════════════
 
-    const handleStartGame = () => {
+    const startGame = () => {
         socket.emit(CLIENT_EVENTS.START_GAME, {}, (res) => {
             if (!res?.success) showToast(res?.error || "无法开始游戏", "error");
         });
+    };
+    const handleStartGame = () => {
+        if (!canStart || room.status !== 'lobby') return;
+        if (offlineSeats.length) {
+            setConfirmation({ kind: 'start', roomId: room.id, gameId, players: seats.map(p => p.playerId).sort().join(','),
+                offline: offlineSeats.map(p => p.playerId).sort().join(','),
+                names: offlineSeats.map(p => p.name).join('、') });
+        } else startGame();
     };
 
     // 入座 / 换座：已入座的玩家点击其他空座位即可换座
@@ -235,7 +273,41 @@ export default function Room() {
             showToast(isMeHost ? '游戏进行中不能修改房间设定' : '只有房主能修改房间设定', 'error');
             return;
         }
-        socket.emit(CLIENT_EVENTS.CHANGE_SETTINGS, { [key]: value });
+        const affected = key === 'maxPlayers' ? room.players.filter(p => p.seated && p.seatIndex >= value) : [];
+        if (affected.length && value < maxSeats) {
+            setConfirmation({ kind: 'shrink', roomId: room.id, gameId, count: value, players: affected.map(p => p.playerId).sort().join(','),
+                names: affected.map(p => p.name).join('、') });
+        } else socket.emit(CLIENT_EVENTS.CHANGE_SETTINGS, { [key]: value });
+    };
+
+    const handleConfirm = () => {
+        if (!confirmation) return;
+        setConfirmation(null);
+        const latest = roomRef.current;
+        if (!socket.connected || confirmation.gameId !== gameId || confirmation.roomId !== roomId?.trim().toUpperCase()
+            || latest?.id !== confirmation.roomId || latest?.hostId !== myPlayerId || latest?.status !== 'lobby') {
+            showToast('连接或房间状态已变化，请重新确认', 'error');
+            return;
+        }
+        if (confirmation.kind === 'shrink') {
+            const affected = latest.players.filter(p => p.seated && p.seatIndex >= confirmation.count);
+            if (confirmation.count >= latest.settings.maxPlayers
+                || affected.map(p => p.playerId).sort().join(',') !== confirmation.players) {
+                showToast('座位已变化，请重新选择人数并确认', 'error');
+                return;
+            }
+            socket.emit(CLIENT_EVENTS.CHANGE_SETTINGS, { maxPlayers: confirmation.count });
+        } else {
+            const seated = latest.players.filter(p => p.seated);
+            const offline = seated.filter(p => !p.online).map(p => p.playerId).sort().join(',');
+            if (seated.length !== latest.settings.maxPlayers
+                || seated.map(p => p.playerId).sort().join(',') !== confirmation.players
+                || (offline && offline !== confirmation.offline)) {
+                showToast('座位或连接状态已变化，请重新确认开始', 'error');
+                return;
+            }
+            startGame();
+        }
     };
 
     const handleLeaveToLobby = () => navigate('/');
@@ -414,7 +486,7 @@ export default function Room() {
                                     {([...(seat.name || '')][0] || '?').toUpperCase()}
                                 </div>
                                 <div className="text-xs font-semibold text-neutral-900 dark:text-neutral-100 max-w-[80px] truncate" title={seat.name}>{seat.name}</div>
-                                <div className="flex gap-1 min-h-[18px]">
+                                <div className="flex flex-wrap justify-center gap-1 min-h-[18px] max-w-[100px]">
                                     {seat.isHost && (
                                         <span className="text-[9px] font-extrabold px-1.5 py-0.5 rounded bg-amber-100 text-amber-700 dark:bg-amber-950/60 dark:text-amber-400 flex items-center gap-0.5">
                                             <Crown size={9} /> HOST
@@ -423,11 +495,18 @@ export default function Room() {
                                     {isMe && (
                                         <span className="text-[9px] font-extrabold px-1.5 py-0.5 rounded bg-blue-100 text-blue-700 dark:bg-blue-950/60 dark:text-blue-400">YOU</span>
                                     )}
+                                    {!seat.online && <span className="text-[10px] font-bold text-neutral-600 dark:text-neutral-300 flex items-center gap-1">
+                                        <WifiOff size={11} aria-hidden="true" /><span>离线</span>
+                                    </span>}
                                 </div>
                             </div>
                         );
                     })}
                 </div>
+
+                {seatNotice && <p role="status" data-room-seat-notice="" className="mb-4 rounded-xl border border-blue-200 dark:border-blue-800 bg-blue-50 dark:bg-blue-950 px-3 py-3 text-sm text-blue-800 dark:text-blue-200 break-words">
+                    {seatNotice.message}
+                </p>}
 
                 {/* 观战中（未入座）的我：改名 + 入座提示 */}
                 {!isSeated && room.status === 'lobby' && (
@@ -484,6 +563,7 @@ export default function Room() {
                         ) : (
                             <div className="flex items-center justify-center gap-2">
                                 <span className="text-base font-bold text-neutral-900 dark:text-neutral-100">{myName}</span>
+                                {isMeHost && <span className="inline-flex items-center gap-1 text-xs font-bold text-amber-700 dark:text-amber-400"><Crown size={13} aria-hidden="true" /><span>房主</span></span>}
                                 <button
                                     onClick={handleStartRename}
                                     className="min-h-11 min-w-11 inline-flex items-center justify-center p-1.5 text-neutral-400 hover:text-blue-600 dark:hover:text-blue-400 hover:bg-neutral-50 dark:hover:bg-neutral-800 rounded-md transition-colors"
@@ -509,7 +589,7 @@ export default function Room() {
                 )}
 
                 {/* 观战玩家列表 (其他观战的人) */}
-                {spectators.length > 0 && spectators.some(p => p.playerId !== myPlayerId) && (
+                {spectators.length > 0 && (spectators.some(p => p.playerId !== myPlayerId) || (isMeHost && !isSeated)) && (
                     <div className="bg-white/60 dark:bg-neutral-900/60 rounded-xl p-3 border border-neutral-200 dark:border-zinc-500 mb-4">
                         <div className="text-[10px] font-bold text-neutral-400 dark:text-neutral-300 uppercase tracking-widest mb-2 flex items-center gap-1.5">
                             <Eye size={11} /> 观战中 ({spectators.length})
@@ -525,6 +605,8 @@ export default function Room() {
                                     )}
                                 >
                                     {p.name}{p.playerId === myPlayerId && ' (你)'}
+                                    {p.playerId === room.hostId && <span className="ml-1 text-amber-700 dark:text-amber-400">房主</span>}
+                                    {!p.online && <span className="ml-1">离线</span>}
                                 </span>
                             ))}
                         </div>
@@ -540,7 +622,7 @@ export default function Room() {
                             <span className="text-[10px] font-bold text-neutral-400 dark:text-neutral-300 uppercase tracking-widest">房间设置</span>
                         </div>
                         <span className="text-[10px] font-semibold text-neutral-400 dark:text-neutral-300">
-                            {seatedCount}/{maxSeats} 就座
+                            {seatedCount}/{maxSeats} 就座 · 在线 {seatedCount - offlineSeats.length} 人
                         </span>
                     </div>
 
@@ -625,6 +707,10 @@ export default function Room() {
                     )
                 ) : (
                     <>
+                        {offlineSeats.length > 0 && <p className="mb-3 flex items-start gap-2 text-xs text-amber-700 dark:text-amber-400 break-words">
+                            <WifiOff size={15} className="shrink-0" aria-hidden="true" />
+                            <span>{offlineSeats.map(p => p.name).join('、')} 已离线，座位保留。开始前请确认是否等待重连。</span>
+                        </p>}
                         <button
                             onClick={handleStartGame}
                             disabled={!canStart}
@@ -651,6 +737,17 @@ export default function Room() {
                     </>
                 )}
             </div>
+            <dialog ref={confirmationRef} className="room-confirm-dialog" aria-labelledby="room-confirm-title"
+                onCancel={() => setConfirmation(null)}>
+                <h2 id="room-confirm-title">{confirmation?.kind === 'shrink' ? `改为 ${confirmation.count} 人？` : '仍有玩家离线'}</h2>
+                <p>{confirmation?.kind === 'shrink'
+                    ? `${confirmation.names} 的座位将被移除，并转为观战。他们仍会留在房间。`
+                    : `${confirmation?.names || ''} 尚未恢复连接。继续开始后，仍是本局玩家；游戏可能需要等待其操作。`}</p>
+                <div className="room-confirm-actions">
+                    <button type="button" onClick={() => setConfirmation(null)}>{confirmation?.kind === 'start' ? '继续等待' : '取消'}</button>
+                    <button type="button" onClick={handleConfirm}>{confirmation?.kind === 'shrink' ? '确认修改' : '仍然开始'}</button>
+                </div>
+            </dialog>
         </div>
         </>
     );

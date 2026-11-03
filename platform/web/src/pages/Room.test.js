@@ -1,5 +1,5 @@
 import { beforeEach, expect, test, vi } from 'vitest';
-import { CLIENT_EVENTS } from '@shared/events';
+import { CLIENT_EVENTS, SERVER_EVENTS } from '@shared/events';
 import { CATAN_VARIANTS } from '@games/catan/shared/variants.js';
 import catanSpec from '@games/catan/gameSpec.json';
 import battleLineSpec from '@games/battle-line/gameSpec.json';
@@ -10,7 +10,10 @@ const harness = vi.hoisted(() => ({
     hookIndex: 0,
     runEffects: true,
     states: [],
+    refs: [],
+    refIndex: 0,
     gameId: 'marrakech',
+    roomId: 'ABCD',
     gameDef: { id: 'marrakech' },
     navigate: vi.fn(),
     showToast: vi.fn(),
@@ -33,7 +36,11 @@ vi.mock('react', () => ({
         if (harness.runEffects) harness.effectCleanup.push(effect());
     },
     useMemo: callback => callback(),
-    useRef: value => ({ current: value }),
+    useRef: value => {
+        const index = harness.refIndex++;
+        if (!(index in harness.refs)) harness.refs[index] = { current: value };
+        return harness.refs[index];
+    },
     useSyncExternalStore: (subscribe, getSnapshot) => {
         harness.subscribeToConnection = subscribe;
         return getSnapshot();
@@ -59,7 +66,7 @@ vi.mock('../core/services/socket', () => ({
 }));
 vi.mock('react-router', () => ({
     useNavigate: () => harness.navigate,
-    useParams: () => ({ gameId: harness.gameId, roomId: 'ABCD' }),
+    useParams: () => ({ gameId: harness.gameId, roomId: harness.roomId }),
 }));
 vi.mock('@shared/game-registry', () => ({
     getEnabledGames: () => [harness.gameDef],
@@ -81,6 +88,7 @@ import Room from './Room.jsx';
 
 function renderRoom() {
     harness.hookIndex = 0;
+    harness.refIndex = 0;
     return Room();
 }
 
@@ -104,7 +112,9 @@ beforeEach(() => {
     harness.hookIndex = 0;
     harness.runEffects = true;
     harness.states = [];
+    harness.refs = [];
     harness.gameId = 'marrakech';
+    harness.roomId = 'ABCD';
     harness.gameDef = { id: 'marrakech' };
     harness.subscribeToConnection = null;
     harness.socket.connected = true;
@@ -269,4 +279,120 @@ test('uses matching connection listeners and removes only its own callbacks', ()
     expect(harness.socket.off.mock.calls).toEqual([
         ['connect', notify], ['disconnect', notify],
     ]);
+});
+
+function waitingRoom({ hostId = 'player-1', offline = false } = {}) {
+    return {
+        id: 'ABCD', hostId, status: 'lobby', settings: { maxPlayers: 3 },
+        players: ['Mira', 'Lee', 'June'].map((name, seatIndex) => ({
+            playerId: `player-${seatIndex + 2}`, name, seated: true, seatIndex,
+            online: !offline || seatIndex !== 1,
+        })).concat({ playerId: 'player-1', name: 'Ken', seated: false, online: true }),
+    };
+}
+
+function openWaitingRoom(snapshot = waitingRoom()) {
+    renderRoom();
+    const receive = harness.socket.on.mock.calls.find(([event]) => event === SERVER_EVENTS.ROOM_UPDATED)[1];
+    receive(snapshot);
+    harness.runEffects = false;
+    harness.socket.emit.mockClear();
+    return receive;
+}
+
+function button(tree, label) {
+    return findAll(tree, node => node.type === 'button' && [node.props.children].flat().includes(label))[0];
+}
+
+test('identifies the unseated host in the own card and spectator list', () => {
+    openWaitingRoom();
+    const tree = renderRoom();
+    expect(findAll(tree, node => node.props?.children === '房主')).toHaveLength(2);
+});
+
+test('warns about offline seated members before starting and allows cancellation or confirmation', () => {
+    openWaitingRoom(waitingRoom({ offline: true }));
+    let tree = renderRoom();
+    expect(findAll(tree, node => node.props?.children === '离线')).toHaveLength(1);
+    button(tree, 'START GAME').props.onClick();
+    expect(harness.socket.emit).not.toHaveBeenCalled();
+    tree = renderRoom();
+    button(tree, '继续等待').props.onClick();
+    expect(harness.socket.emit).not.toHaveBeenCalled();
+    button(renderRoom(), 'START GAME').props.onClick();
+    button(renderRoom(), '仍然开始').props.onClick();
+    expect(harness.socket.emit).toHaveBeenCalledWith(CLIENT_EVENTS.START_GAME, {}, expect.any(Function));
+});
+
+test('confirms impacted seats before shrink and only notifies after a server snapshot', () => {
+    const receive = openWaitingRoom();
+    let tree = renderRoom();
+    const rows = findAll(tree, node => node.type?.name === 'SettingRow');
+    rows[0].props.editor.props.onChange({ target: { value: '2' } });
+    expect(harness.socket.emit).not.toHaveBeenCalled();
+    button(renderRoom(), '取消').props.onClick();
+    expect(harness.socket.emit).not.toHaveBeenCalled();
+    rows[0].props.editor.props.onChange({ target: { value: '2' } });
+    button(renderRoom(), '确认修改').props.onClick();
+    expect(harness.socket.emit).toHaveBeenCalledWith(CLIENT_EVENTS.CHANGE_SETTINGS, { maxPlayers: 2 });
+    expect(findAll(renderRoom(), node => node.props?.['data-room-seat-notice'] !== undefined)).toHaveLength(0);
+    const updated = waitingRoom();
+    updated.settings.maxPlayers = 2;
+    updated.players[2] = { ...updated.players[2], seated: false, seatIndex: null };
+    receive(updated);
+    tree = renderRoom();
+    expect(findAll(tree, node => node.props?.['data-room-seat-notice'] !== undefined)).toHaveLength(1);
+});
+
+test('tells an affected player about a lost seat and clears the notice after reseating', () => {
+    const original = waitingRoom({ hostId: 'player-2' });
+    original.players[2] = { ...original.players[2], seated: false, seatIndex: null };
+    original.players[3] = { ...original.players[3], seated: true, seatIndex: 2 };
+    const receive = openWaitingRoom(original);
+    const updated = structuredClone(original);
+    updated.settings.maxPlayers = 2;
+    updated.players[3] = { ...updated.players[3], seated: false, seatIndex: null };
+    receive(updated);
+    expect(findAll(renderRoom(), node => node.props?.['data-room-seat-notice'] !== undefined)).toHaveLength(1);
+    updated.players[0] = { ...updated.players[0], seated: false, seatIndex: null };
+    updated.players[3] = { ...updated.players[3], seated: true, seatIndex: 0 };
+    receive(structuredClone(updated));
+    expect(findAll(renderRoom(), node => node.props?.['data-room-seat-notice'] !== undefined)).toHaveLength(0);
+});
+
+test('rejects stale shrink and start confirmations after losing host permission', () => {
+    const receive = openWaitingRoom(waitingRoom({ offline: true }));
+    button(renderRoom(), 'START GAME').props.onClick();
+    receive(waitingRoom({ hostId: 'player-2', offline: true }));
+    button(renderRoom(), '仍然开始').props.onClick();
+    expect(harness.socket.emit).not.toHaveBeenCalled();
+    receive(waitingRoom());
+    findAll(renderRoom(), node => node.type?.name === 'SettingRow')[0].props.editor.props.onChange({ target: { value: '2' } });
+    receive(waitingRoom({ hostId: 'player-2' }));
+    button(renderRoom(), '确认修改').props.onClick();
+    expect(harness.socket.emit).not.toHaveBeenCalled();
+});
+
+test('keeps a seated host shrink result visible through subsequent member updates', () => {
+    const original = waitingRoom();
+    original.players[0] = { ...original.players[0], seated: false, seatIndex: null };
+    original.players[3] = { ...original.players[3], seated: true, seatIndex: 0 };
+    const receive = openWaitingRoom(original);
+    const updated = structuredClone(original);
+    updated.settings.maxPlayers = 2;
+    updated.players[2] = { ...updated.players[2], seated: false, seatIndex: null };
+    receive(updated);
+    expect(findAll(renderRoom(), node => node.props?.['data-room-seat-notice'] !== undefined)).toHaveLength(1);
+    const renamed = structuredClone(updated);
+    renamed.players[1].name = 'Lee renamed';
+    receive(renamed);
+    expect(findAll(renderRoom(), node => node.props?.['data-room-seat-notice'] !== undefined)).toHaveLength(1);
+});
+
+test('does not confirm an old room action after the route changes', () => {
+    openWaitingRoom();
+    findAll(renderRoom(), node => node.type?.name === 'SettingRow')[0].props.editor.props.onChange({ target: { value: '2' } });
+    harness.roomId = 'EFGH';
+    button(renderRoom(), '确认修改').props.onClick();
+    expect(harness.socket.emit).not.toHaveBeenCalled();
 });
