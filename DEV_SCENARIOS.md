@@ -33,6 +33,20 @@ result persistence and old-room confirmation rejection; focused re-review passes
 Production phone dialog screenshot inspected. No frozen waiting-room scenario,
 physical IME/device or screen-reader verification is claimed.
 
+P2 GameMenu entry feedback (2026-11-03): use the seven existing game-menu routes,
+for example `/for-sale`. A four-character code shows format confirmation plus
+the current missing-room creation rule. Pending create/join locks both fields,
+changes the button label/busy state and ignores duplicate submissions; ACK
+failure or the existing timeout restores retry controls and an inline alert.
+Seven games at 300/320/390/568/820/1440px in light/dark passed 84 layout/copy/
+label-focus cases. A real For Sale room supplied 12 saved-row viewport cases;
+the whole row is a >=44px navigation target and supports keyboard activation.
+Real offline create and join requests each queued once, timed out without a
+remaining buffered request, restored fields, and allowed a later real create.
+The test room was removed. All 2,799 tests, zero-warning lint and build passed;
+independent static review found no actionable issue. The 390px dark saved-room
+view was visually inspected. Physical devices and screen readers are unverified.
+
 Room waiting-header mockup (P1-2 proposal, 2026-11-03):
 `/dev-ui/shared/room-header?device=minimum&compare=1` compares the current header
 with a proposal at an actual 300px iframe viewport. Other devices: `small`,
