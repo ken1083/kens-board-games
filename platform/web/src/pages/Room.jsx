@@ -32,6 +32,7 @@ import { useIdentity } from '@hooks/useIdentity';
 import { useRoom } from '../core/contexts/RoomContext';
 import ThemeToggle from '../components/ThemeToggle';
 import { VariantDescription } from '../components/game/VariantDescription.jsx';
+import './Room.css';
 
 export default function Room() {
     const { gameId, roomId } = useParams();
@@ -302,43 +303,46 @@ export default function Room() {
             <div className="min-h-screen bg-neutral-100 dark:bg-neutral-950 font-sans transition-colors">
             <div className="max-w-xl mx-auto px-5 pb-12">
                 {/* 顶部栏：[← 返回]   [离开] [大厅] [ROOM CODE] [Theme] */}
-                <div className="py-4 flex items-center justify-between gap-2">
+                <div className="room-nav py-4 flex items-center justify-between">
                     <button
                         onClick={() => navigate(`/${gameId}`)}
                         title="返回游戏菜单"
+                        aria-label="返回游戏菜单"
                         className="flex items-center gap-1.5 text-sm font-medium text-neutral-500 dark:text-neutral-400 hover:text-neutral-900 dark:hover:text-neutral-100 transition-colors"
                     >
-                        <ArrowLeft size={15} /> 返回
+                        <ArrowLeft size={15} aria-hidden="true" /><span className="room-back-label">返回</span>
                     </button>
-                    <div className="flex items-center gap-1.5">
+                    <div className="room-nav-actions flex items-center">
                         <button
                             onClick={handleHardLeaveRoom}
                             title="离开房间"
+                            aria-label="离开房间"
                             className="h-9 flex items-center gap-1.5 px-3 rounded-xl border border-red-200 dark:border-red-950/60 bg-white dark:bg-neutral-900 text-red-500 dark:text-red-400 text-xs font-bold hover:border-red-400 dark:hover:border-red-800 transition-colors"
                         >
                             <LogOut size={13} />
-                            <span className='hidden sm:inline'>离开</span>
+                            <span className="hidden min-[400px]:inline">离开</span>
                         </button>
                         <button
                             onClick={handleLeaveToLobby}
                             title="回到大厅"
+                            aria-label="回到大厅"
                             className="h-9 flex items-center gap-1.5 px-3 rounded-xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-neutral-900 text-neutral-600 dark:text-neutral-400 text-xs font-bold hover:border-neutral-400 dark:hover:border-neutral-700 transition-colors"
                         >
                             <Home size={13} />
-                            <span className='hidden sm:inline'>大厅</span>
+                            <span className="hidden min-[400px]:inline">大厅</span>
                         </button>
                         <button
                             onClick={handleCopyRoomCode}
                             title="复制房间号"
-                            className="h-9 flex items-center gap-1.5 bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 px-3 rounded-xl shadow-sm hover:shadow-md transition-shadow"
+                            aria-label={`复制房间号 ${room.id}`}
+                            className="room-nav-code h-9 flex items-center gap-1.5 bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 px-3 rounded-xl shadow-sm hover:shadow-md transition-shadow"
                         >
-                            <span className="text-[10px] font-bold text-neutral-400 dark:text-neutral-500 uppercase tracking-widest">ROOM</span>
-                            <span className="text-base font-black text-blue-600 dark:text-blue-400 tracking-widest">{room.id}</span>
+                            <span className="room-nav-code-text text-base font-black text-blue-600 dark:text-blue-400 tracking-widest">{room.id}</span>
                             <span className="text-neutral-400 dark:text-neutral-500">
                                 {copied ? <Check size={13} className="text-emerald-500" /> : <Copy size={13} />}
                             </span>
                         </button>
-                        <ThemeToggle />
+                        <ThemeToggle className="min-h-11 min-w-11" />
                     </div>
                 </div>
 
@@ -468,7 +472,7 @@ export default function Room() {
                                 <span className="text-base font-bold text-neutral-900 dark:text-neutral-100">{myName}</span>
                                 <button
                                     onClick={handleStartRename}
-                                    className="p-1.5 text-neutral-400 hover:text-blue-600 dark:hover:text-blue-400 hover:bg-neutral-50 dark:hover:bg-neutral-800 rounded-md transition-colors"
+                                    className="min-h-11 min-w-11 inline-flex items-center justify-center p-1.5 text-neutral-400 hover:text-blue-600 dark:hover:text-blue-400 hover:bg-neutral-50 dark:hover:bg-neutral-800 rounded-md transition-colors"
                                     title="修改昵称"
                                 >
                                     <Pencil size={15} />

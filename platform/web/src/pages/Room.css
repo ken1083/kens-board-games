@@ -1,0 +1,12 @@
+.room-nav { gap: 4px; }
+.room-nav-actions { gap: 4px; }
+.room-nav button { min-width: 44px; min-height: 44px; flex-shrink: 0; justify-content: center; }
+.room-nav button:focus-visible { outline: 2px solid #2563eb; outline-offset: 2px; }
+.room-nav-code-text { font-family: ui-monospace, monospace; }
+
+@media (width < 360px) {
+    .room-nav { margin-inline: -8px; }
+    .room-nav .room-nav-code { width: 68px; padding-inline: 5px; gap: 4px; }
+    .room-nav .room-nav-code-text { font-size: 14px; letter-spacing: .5px; }
+    .room-nav .room-back-label { display: none; }
+}
