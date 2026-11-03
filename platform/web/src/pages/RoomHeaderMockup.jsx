@@ -7,6 +7,7 @@ import { useTheme } from '../core/contexts/ThemeContext';
 import { copyText } from '../lib/copyText';
 import { PLAYER_COLORS } from '@shared/constants';
 import './RoomHeaderMockup.css';
+import RoomWaitingMockup from './RoomWaitingMockup';
 
 const ROOM_CODE = 'K7M4';
 const DESIGN_NAMES = { current: '原版', compact: '紧凑提案', proposal: 'More 提案' };
@@ -187,6 +188,11 @@ function Preview({ width, height, design, palette, offline }) {
 
 export default function RoomHeaderMockup() {
     const [params, setParams] = useSearchParams();
+    if (params.get('scope') === 'waiting') return <RoomWaitingMockup Header={Header} />;
+    return <HeaderWorkbench params={params} setParams={setParams} />;
+}
+
+function HeaderWorkbench({ params, setParams }) {
     const device = Object.hasOwn(DEVICES, params.get('device')) ? params.get('device') : 'minimum';
     const design = Object.hasOwn(DESIGN_NAMES, params.get('design')) ? params.get('design') : 'compact';
     const palette = params.get('theme') === 'dark' ? 'dark' : 'light';

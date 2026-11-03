@@ -1,5 +1,23 @@
 # Dev Scenarios
 
+P2 Room membership mockup (proposal only, 2026-11-03):
+`/dev-ui/shared/room-header?scope=waiting&scene=offline&device=phone&theme=light`.
+Scenes: `offline` (explicit member status, seated online count, optional start
+confirmation), `host` (unseated host labels), `shrink` (6-to-4 seat impact,
+cancel/confirm, result notification). `viewer=affected` in `shrink` shows June
+after the change. Each scene compares illustrative current/proposed content;
+`canvas=1&variant=proposal` opens a direct viewport. Devices: `small`, `phone`,
+`landscape`, `desktop`; `theme=dark` supported. Check offline recovery, start
+confirmation, reduction cancellation/confirmation, affected-player notice,
+Escape/focus restoration, narrow/short viewports and overflow. All room data
+and interactions in this mockup are local simulations.
+The user subsequently approved P2-4/5/6 integration and P2-7 IME protection.
+P2-8 stays unchanged and P2-9 is declined. The mockup still uses simulated data.
+Verification: 30 scene/theme/viewport cases (300/320/390/568/1440px), eight
+modal containment/Escape/focus cases, affected-player notice, and the original
+P1 preview passed. Full suite: 2,802 tests; frontend lint: zero warnings.
+Phone modal and comparison screenshots inspected; physical IME is unverified.
+
 Room waiting-header mockup (P1-2 proposal, 2026-11-03):
 `/dev-ui/shared/room-header?device=minimum&compare=1` compares the current header
 with a proposal at an actual 300px iframe viewport. Other devices: `small`,
