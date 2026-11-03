@@ -8,12 +8,17 @@
  */
 
 import { cn } from '@utils/utils';
+import { lazy, Suspense } from 'react';
 import { GAME_REGISTRY } from '@shared/game-registry';
 import { Gamepad2, ArrowRight, Lock } from 'lucide-react';
 import { useNavigate } from 'react-router';
 import ThemeToggle from '../components/ThemeToggle';
-import { DevPanel } from '../components/DevPanel';
 import { useRoom } from '../core/contexts/RoomContext';
+
+// Gate the import itself so production never traverses the eager scenario registry.
+const DevPanel = import.meta.env.DEV
+    ? lazy(() => import('../components/DevPanel').then(module => ({ default: module.DevPanel })))
+    : null;
 
 export default function Lobby() {
     const navigate = useNavigate();
@@ -84,7 +89,11 @@ export default function Lobby() {
                 </div>
 
                 {/* Dev-only unified scenario panel — auto-discovers games/[id]/frontend/devScenarios.js */}
-                <DevPanel />
+                {import.meta.env.DEV && (
+                    <Suspense fallback={null}>
+                        <DevPanel />
+                    </Suspense>
+                )}
             </div>
         </div>
     );

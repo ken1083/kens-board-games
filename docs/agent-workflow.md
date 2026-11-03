@@ -129,6 +129,17 @@ TOML 默认值、项目指令和当前会话工具是不同层。用户当前的
 
 本机有 Node `22.13.0` 和 `22.22.0`；当前默认 PATH 最初选到 `22.13.0`，不满足仓库要求。本轮测试明确使用 `22.22.0`，并新增 [`.node-version`](../.node-version)。日常终端应使用 fnm 或当前版本管理器选择 `22.22.0`，再检查 `node --version`；版本标记本身不会改变已运行进程的 PATH。本轮没有修改其他项目的系统 PATH 或全局默认版本。
 
+2026-11-03 本机补充：PowerShell 7 的
+`C:/Users/User/Documents/PowerShell/Microsoft.PowerShell_profile.ps1` 原先缺失，
+已按用户要求创建并加入
+`fnm env --use-on-cd --shell powershell | Out-String | Invoke-Expression`。
+正常加载 profile 的新 PowerShell 进程在仓库目录实测选中 `22.22.0`；
+旧 Windows PowerShell 的初始化文件保持原样。跳过 profile 的自动化命令仍可能
+继承旧 PATH，不能只凭文件存在认定已切换；先运行 `node --version`。
+本机 `fnm exec --using=22.22.0 node node_modules/vitest/vitest.mjs run` 可显式
+运行测试；调用 npm 时也可在当前进程 PATH 前置已安装的 22.22.0 目录，
+不修改系统 PATH。`fnm exec ... npm` 在本机曾无法找到 npm 启动程序。
+
 ## 维护频率
 
 - **每次任务：** 看改动范围和验收结果，不需重新配置所有技能或启动常驻主代理。
