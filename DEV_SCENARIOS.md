@@ -18,6 +18,21 @@ modal containment/Escape/focus cases, affected-player notice, and the original
 P1 preview passed. Full suite: 2,802 tests; frontend lint: zero warnings.
 Phone modal and comparison screenshots inspected; physical IME is unverified.
 
+Production integration (2026-11-03): real Room now implements these member
+states and confirmations. A temporary seven-session For Sale room passed
+12 light/dark viewport cases at 300/320/390/568/820/1440px, real offline/recovery,
+start cancellation and confirmed offline start, shrink cancellation/confirmation,
+stale affected-roster rejection, and June's incoming loss-of-seat notice followed
+by reseating/notice removal. Native dialogs fit short/narrow screens; Escape and
+focus restoration passed. Synthetic composing Enter/Escape and keyCode 229 kept
+nickname editing open with zero emits; a subsequent normal Enter emitted one
+trimmed rename, and ordinary Escape cancelled. The owned test room was destroyed
+and auxiliary contexts closed. Full suite: 2,810 tests / 168 files; lint has zero
+warnings; production build passes. Independent review fixes cover seated-host
+result persistence and old-room confirmation rejection; focused re-review passes.
+Production phone dialog screenshot inspected. No frozen waiting-room scenario,
+physical IME/device or screen-reader verification is claimed.
+
 Room waiting-header mockup (P1-2 proposal, 2026-11-03):
 `/dev-ui/shared/room-header?device=minimum&compare=1` compares the current header
 with a proposal at an actual 300px iframe viewport. Other devices: `small`,
