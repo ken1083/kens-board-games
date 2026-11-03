@@ -1,5 +1,66 @@
 # Dev Scenarios
 
+Room waiting-header mockup (P1-2 proposal, 2026-11-03):
+`/dev-ui/shared/room-header?device=minimum&compare=1` compares the current header
+with a proposal at an actual 300px iframe viewport. Other devices: `small`,
+`phone`, `landscape`, `tablet`, `desktop`; `theme=dark` previews dark mode.
+`compare=0&design=proposal&canvas=1` opens the proposed Room canvas directly.
+The default `design=compact` keeps every header entry visible, removes the ROOM
+prefix and uses an icon-only Back below 360px, with title/ARIA labels retained.
+Below 360px, header side padding is 12px and the monospace room-code button is
+68px wide. Header actions and rename have 44px minimum targets.
+The compact header's Leave/Home labels now remain visible at 400px and wider;
+below 400px they use their existing icons and accessible names. The historical
+`design=current` comparison retains its original 640px label cutoff.
+`design=proposal` retains the earlier More alternative: Back and room code stay
+visible while Home / Theme / Leave move into a native popover.
+Check copy feedback, More / Escape / outside dismissal, keyboard focus, dark
+theme, and horizontal overflow at 300/320/390/568/820/1440px. Shared ThemeToggle,
+copyText and player colors are reused; remaining room content is illustrative.
+No room is joined or game action sent by the dev-only mockup. The compact
+header is now applied to production Room; the More alternative remains a
+historical comparison, and other audit findings are not implicitly approved.
+2026-11-03 More verification: all 12 light/dark viewport cases passed header/rename
+44px bounds, no proposal horizontal overflow, menu containment and Escape focus
+return. Copy feedback, native theme toggle, outside dismissal and keyboard
+opening also passed. The 300px comparison screenshot was visually inspected;
+physical touch and screen readers remain unverified.
+Initial compact follow-up: 24 light/dark cases covered the representative viewports plus
+the Back-label and previous 640px navigation-label boundaries. All five header actions
+remain visible with 44px targets and no horizontal overflow. Copy feedback and
+theme switching were also checked.
+400px label refinement: 60 light/dark browser cases across the compact mockup
+and real For Sale Room passed at 300/320/359/360/390/399/400/401/430/568/639/640/
+641/820/1440px. Leave/Home labels show from 400px, stay on one line, and all
+header targets remain at least 44px without horizontal overflow. The original
+comparison retains 640px. All 2,797 tests, zero-warning lint and build passed.
+2026-11-03 production integration: the actual For Sale waiting room passed
+18 light/dark cases at 300/320/359/360/361/390/568/820/1440px, including the
+Back-label boundary, five visible 44px header actions, rename targets and no
+horizontal overflow. Real copy, rename, take/switch/leave seat, menu/home return
+with retained membership, and explicit room leave passed; the test room was
+removed through its own leave flow. All 2,795 tests, zero-warning web lint and
+build passed. Static independent review found no actionable issue. Physical
+touch, Safari and actual screen readers remain unverified.
+
+P1-1 disconnect reminder preview:
+`/dev-ui/shared/room-header?device=small&compare=0&design=compact&connection=offline`.
+One static amber status banner appears above the header and stays visible.
+Change the preview's connection selector to normal to simulate recovery and
+remove the banner. The 12 light/dark representative viewport cases passed
+no-overlap/no-overflow and one-status checks; simulated recovery/reminder
+restoration also passed. Preview controls do not disconnect the app.
+2026-11-03 live integration: real Room now subscribes to the current Socket.IO
+connection and displays the same inline status while disconnected, clearing it
+on reconnect. A real For Sale room passed 12 light/dark viewport cases,
+two transport-drop/offline/automatic-reconnect episodes, retention of existing
+Room content, persistence beyond five seconds, and unmount/remount cleanup.
+Connection listener counts returned from 3/1 to their original 2/0 after leaving
+the Room route; only the test's own room was removed. Nine focused Room tests,
+all 2,797 tests, zero-warning web lint and build passed. Static independent
+review found no actionable issue. There is still no dedicated frozen Room
+waiting-page scenario; physical devices and actual screen readers are unverified.
+
 Shared toast preview: `/dev-ui/shared/toasts` (development only). Check the three-toast
 limit and type-neutral overflow, exact-message renewal versus distinct same-type errors,
 independent 5-second deadlines, single-item dismissal and 320px wrapping / 44px close targets. The preview

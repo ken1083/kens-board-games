@@ -35,6 +35,9 @@ const NoThanksLayoutMockup = import.meta.env.DEV
 const RoomPanelMockup = import.meta.env.DEV
   ? lazy(() => import('./pages/RoomPanelMockup.jsx'))
   : null;
+const RoomHeaderMockup = import.meta.env.DEV
+  ? lazy(() => import('./pages/RoomHeaderMockup.jsx'))
+  : null;
 const ToastPreview = import.meta.env.DEV
   ? lazy(() => import('./pages/ToastPreview.jsx'))
   : null;
@@ -61,6 +64,11 @@ function App() {
         <RoomProvider>
           {!isTabActive && <InactiveTabOverlay />}
           <Routes>
+            {import.meta.env.DEV && RoomHeaderMockup && (
+              <Route path="/dev-ui/shared/room-header" element={(
+                <Suspense fallback={<div>加载房间导航预览…</div>}><RoomHeaderMockup /></Suspense>
+              )} />
+            )}
             {import.meta.env.DEV && HighSocietyAssetGallery && (
               <Route path="/dev-ui/high-society/assets" element={(
                 <Suspense fallback={<div>加载牌面提案…</div>}><HighSocietyAssetGallery /></Suspense>
