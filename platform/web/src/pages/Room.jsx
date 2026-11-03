@@ -10,7 +10,7 @@
  * 6. 顶部栏：[离开] [大厅]  ·  [ROOM CODE] [Theme]
  */
 
-import { useState, useEffect, useMemo, useRef, useCallback } from 'react';
+import { useState, useEffect, useMemo, useRef, useCallback, useSyncExternalStore } from 'react';
 import { copyText } from '../lib/copyText';
 import {
     socket,
@@ -22,7 +22,7 @@ import { CLIENT_EVENTS, SERVER_EVENTS } from '@shared/events';
 import { cn } from '../lib/utils';
 import {
     Crown, Play, Pencil, Home, LogOut, ArrowLeft, Copy, Check,
-    UserPlus, Eye, Settings2, HelpCircle
+    UserPlus, Eye, Settings2, HelpCircle, WifiOff
 } from 'lucide-react';
 import { useParams, useNavigate } from 'react-router';
 import { getEnabledGames } from '@shared/game-registry';
@@ -41,6 +41,14 @@ export default function Room() {
     const gameDef = getEnabledGames().find(g => g.id === gameId);
     const { showToast } = useDialog();
     const myPlayerId = useIdentity();
+    const isConnected = useSyncExternalStore(useCallback(notify => {
+        socket.on('connect', notify);
+        socket.on('disconnect', notify);
+        return () => {
+            socket.off('connect', notify);
+            socket.off('disconnect', notify);
+        };
+    }, []), () => socket.connected, () => false);
 
     // ═══════════════════════════════════════════════════════════════════════════
     // 状态
@@ -302,6 +310,12 @@ export default function Room() {
         <>
             <div className="min-h-screen bg-neutral-100 dark:bg-neutral-950 font-sans transition-colors">
             <div className="max-w-xl mx-auto px-5 pb-12">
+                {!isConnected && <div className="pt-3">
+                    <div role="status" data-room-connection-status="" className="flex min-h-11 items-center gap-2 rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-sm font-medium text-amber-900 dark:border-amber-800 dark:bg-amber-950 dark:text-amber-200">
+                        <WifiOff size={16} className="shrink-0" aria-hidden="true" />
+                        <span>连接已断开，正在重连…</span>
+                    </div>
+                </div>}
                 {/* 顶部栏：[← 返回]   [离开] [大厅] [ROOM CODE] [Theme] */}
                 <div className="room-nav py-4 flex items-center justify-between">
                     <button

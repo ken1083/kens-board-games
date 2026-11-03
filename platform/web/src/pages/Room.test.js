@@ -15,7 +15,9 @@ const harness = vi.hoisted(() => ({
     navigate: vi.fn(),
     showToast: vi.fn(),
     setLastRoomContext: vi.fn(),
+    subscribeToConnection: null,
     socket: {
+        connected: true,
         emit: vi.fn((event, _payload, callback) => {
             if (event === CLIENT_EVENTS.REJOIN_ROOM) harness.emitCallback = callback;
         }),
@@ -32,6 +34,10 @@ vi.mock('react', () => ({
     },
     useMemo: callback => callback(),
     useRef: value => ({ current: value }),
+    useSyncExternalStore: (subscribe, getSnapshot) => {
+        harness.subscribeToConnection = subscribe;
+        return getSnapshot();
+    },
     useState: initial => {
         const index = harness.hookIndex++;
         if (!(index in harness.states)) {
@@ -68,6 +74,7 @@ vi.mock('lucide-react', () => ({
     Check: () => null, Copy: () => null, Crown: () => null, Eye: () => null,
     HelpCircle: () => null, Home: () => null, LogOut: () => null, Pencil: () => null,
     Play: () => null, Settings2: () => null, UserPlus: () => null, ArrowLeft: () => null,
+    WifiOff: () => null,
 }));
 
 import Room from './Room.jsx';
@@ -99,6 +106,8 @@ beforeEach(() => {
     harness.states = [];
     harness.gameId = 'marrakech';
     harness.gameDef = { id: 'marrakech' };
+    harness.subscribeToConnection = null;
+    harness.socket.connected = true;
     vi.clearAllMocks();
 });
 
@@ -229,4 +238,35 @@ test('shows Room timeout recovery controls that retry or go back', () => {
     findAll(tree, node => node.type === 'button' && node.props.children === '返回游戏菜单')[0]
         .props.onClick();
     expect(harness.navigate).toHaveBeenCalledWith('/marrakech');
+});
+
+test('shows one persistent connection reminder when an open Room disconnects', () => {
+    harness.states[0] = {
+        id: 'ABCD', hostId: 'player-1', status: 'lobby', players: [],
+        settings: { maxPlayers: 2, mode: 'CLASSIC' },
+    };
+    harness.runEffects = false;
+    const reminders = tree => findAll(tree, node => node.props?.['data-room-connection-status'] !== undefined);
+    expect(reminders(renderRoom())).toHaveLength(0);
+
+    harness.socket.connected = false;
+    const disconnected = reminders(renderRoom());
+    expect(disconnected).toHaveLength(1);
+    expect(findAll(disconnected, node => node.props?.children === '连接已断开，正在重连…')).toHaveLength(1);
+
+    harness.socket.connected = true;
+    expect(reminders(renderRoom())).toHaveLength(0);
+});
+
+test('uses matching connection listeners and removes only its own callbacks', () => {
+    harness.runEffects = false;
+    renderRoom();
+    const notify = vi.fn();
+    const unsubscribe = harness.subscribeToConnection(notify);
+    expect(harness.socket.on).toHaveBeenCalledWith('connect', notify);
+    expect(harness.socket.on).toHaveBeenCalledWith('disconnect', notify);
+    unsubscribe();
+    expect(harness.socket.off.mock.calls).toEqual([
+        ['connect', notify], ['disconnect', notify],
+    ]);
 });
