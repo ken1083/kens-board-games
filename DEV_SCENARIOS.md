@@ -1,5 +1,49 @@
 # Dev Scenarios
 
+i18next foundation (2026-11-05): same P04 27-scene/81-shot check now verifies
+the semantic JSON catalogs; source index94entries uses JSON AST field positions.
+Existing copy, inputs, notifications and theme behavior are preserved. Local
+supplement `.browser-check/i18next-migration/probe.mjs` verifies cross-tab locale
+sync, saved preference after reload, input retention, removal of the retired
+review page and the
+updated language-flow explainer. Source snapshot parity and the unchanged
+reserved p01.test.js exercise are recorded in docs/i18n-reviews/007-i18next-foundation.md.
+On the current full-C machine, set TEMP/TMP to this worktree's .tmp directory
+before running Node22 commands; no user-file deletion is needed.
+After review-tool cleanup, all 2,860 tests / 179 files pass with
+`npm test -- --maxWorkers=2`; default concurrency timed out in spectator-board
+tests on this machine. Source timeouts are unchanged. Web lint, build and the
+81-shot browser matrix pass; the 534.28 kB entry retains Vite's size advisory.
+
+P04 applied copy (2026-11-04): ordinary Vite frontend 5180 with backend 3180;
+Node 22.22.0. `node platform/web/i18n-review/start-review.mjs` optionally
+starts the same application on 5183; the old draft transform is removed.
+User-approved catalog and status: `docs/i18n-reviews/004-lobby-menu-draft.md`.
+Run `node platform/web/i18n-review/platform-copy.browser-check.mjs` from this worktree
+root for 81 screenshots and assertions. Gallery on 5180:
+`/@fs/D:/OnlineGames/.worktrees/bilingual-i18n/.browser-check/p04-applied/index.html`.
+It covers 27 state groups in three locales: partial/invalid inputs, pending,
+timeouts, availability, saved-room counts/ARIA, seven briefs, desktop/dark,
+English subtitle visibility and real Settings locale changes. Existing input,
+validation/timeout messages and the M11 notification update across language
+changes; the notification DOM node is retained. Request/member fixtures are
+browser-local, and actual created test rooms are left through their UI.
+The rejected-request scene preserves a raw existing server error and labels
+its translation as deferred to platform feedback. Full rules and other Room
+copy remain outside this approved batch. The gallery includes production
+file/line edit references; historical `p04-draft` captures remain unchanged.
+After user visual acceptance, ask before starting the two Astra reviewers
+(omission/flow review and exhaustive copy-quality review).
+
+P04 follow-up (2026-11-05): the same browser check now verifies all five
+Catan brief glyph title/ARIA names in each locale and after Settings changes.
+The source index has86entries; Catan images list actual extracted labels.
+Desktop 1440px and interactive data-flow checks are reproduced by
+`node .browser-check/p04-fixes-2026-11-05/probe.mjs` in the current local artifact
+directory. This probe is not shipped source. Font diagnosis/current screenshots
+and browser-only comparisons are under `.browser-check/p04-font-diagnosis/`;
+font stacks and weights were not changed. See the P04 follow-up document.
+
 Actual three-language copy screenshots (2026-11-04): run
 `node platform/web/src/i18n/platform-copy.browser-check.mjs` on Node 22.22.0
 from this worktree root with its dev frontend/backend running. COPY_DEV_URL
@@ -33,7 +77,9 @@ language/theme combinations, storage/reload, cross-tab language, drafts, native
 modal keyboard/focus, responsive containment and fixed-theme games. No new
 gameplay action or authoritative state path is introduced by settings.
 
-P01 approved copy review (2026-11-03):
+Historical P01 approved copy review (2026-11-03; retired 2026-11-05):
+The route below has been removed. Use the current applied screenshot gallery
+and JSON source index described above; this paragraph records past evidence.
 `/dev-ui/shared/p01-copy?item=23&p01locale=en` shows each approved item in
 zh-CN/zh-TW/en, with Previous/Next and an item picker (01–32). The navigation
 sample prints title/ARIA names as well as allowing hover inspection. Its room

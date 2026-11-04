@@ -15,6 +15,12 @@ Vite / React / Tailwind client for the shared lobby, rooms and game UIs. Install
 | `src/core/services/socket.js` | Shared connection, preview mode and reconnect context |
 | `src/hooks/useGameState.js` | State/error/chat subscriptions and room recovery |
 | `src/lib/dev` | Scenario discovery, replay, state injection and live bots |
+| `src/i18n` | i18next resources/runtime and the shared React copy hook |
+| `i18n-review` | Development-only copy audit, source indexing and browser checks |
+
+UI copy uses `src/i18n/locales/<locale>/<namespace>.json` and semantic keys.
+Read [localization](../../docs/i18n.md) for ownership, approved-copy review,
+parameters/plurals and game-rule exceptions.
 
 Use [Dev Scenarios](../../DEV_SCENARIOS.md) to verify game changes with the real components. A static scenario does not exercise live network actions.
 

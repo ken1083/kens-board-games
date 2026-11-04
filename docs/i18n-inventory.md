@@ -9,7 +9,8 @@
 | [P01](i18n-reviews/001-platform-basics.md) | 32 项平台基础文案，含来源、key、导航短标签/title/aria 配套 | v2 | 已批准应用，待逐项视觉反馈 | 2026-11-03 明确授权 apply；保留 02/05 | catalog 32 条；对应独立控件已接入，16 仅预览；测试/lint/build/浏览器通过，见批次记录 |
 | [P02](i18n-reviews/002-settings.md) | 共用设置面板与全站入口，三语/主题本地偏好 | v1 + 用户细节修订 | 已完成本批范围，2026-11-04 用户要求提交收尾 | 保留 Room settings 名称；设置替换主题按钮；S 与纯文字提示 | 已实现并验证；后续全站文案迁移另批审核 |
 | [P03](i18n-reviews/003-platform-followup.md) | 两个 placeholder、四位提示、availability/错误、main 新增 Room/Menu 状态；实际页面三语截图 | v1 | 新译文待审；先看截图，再询问是否启动 Astra | 仅 P01-22 英文获本轮直接修改授权 | 63 张真实截图/21 场景；其余译文未应用；main 未合并；模块请求失败空白已确认 |
-| [P04](i18n-reviews/004-lobby-menu-draft.md) | 整合 main 后完整 Lobby/Menu 状态、七款入口名称/简介、菜单顶部 brief | v1 | 仅草稿，待配合隔离预览 review | 用户已确认平台范围，尚未确认本批新译文 | 当前保留已确认 P01/P02；新词条未应用 |
+| [P04](i18n-reviews/004-lobby-menu-draft.md) | Lobby/Menu 已批准词条、七款入口名称/简介、菜单顶部 brief；后台反馈另批 | v3＋审查后修订 | 指定修订已应用，待用户检查 | 用户自行修改前两项，授权修图标和后两项；保留Catan简介精简 | 图标hover/ARIA、M12和人数排版已修订；2858测试/lint/build及三语浏览器通过；字体仅诊断、正式样式未变，见[后续记录](i18n-reviews/006-p04-followup.md) |
+| [基础统一](i18n-reviews/007-i18next-foundation.md) | i18next接入、语义key、六个业务namespace/三语JSON、已有调用迁移 | 2026-11-05 | 已实施，待用户检查；本批未启动reviewer | 用户同意四步基础迁移，已有文字逐项保留 | 2863测试/180文件、lint/build、81张三语截图及跨标签/刷新通过；94项JSON来源索引；build有534kB入口提示 |
 
 2026-11-04 范围确认与整合：用户同意加入对局公共导航、聊天和规则外壳。[本轮范围](i18n-platform-scope.md) 负责边界。P03 的“main 未合并”与截图是整合前历史记录；当前已将 main 72ad1f2 的行为整合进此 worktree，后续以新基线重新截图，不覆盖旧证据来假装历史已翻译。
 
@@ -20,3 +21,5 @@ P01 每行 ID 对应具体清单项；不得将“草稿已生成”视为“翻
 清点粒度：每个控件分别检查正文/短标签、hover title、aria-label/description、alt/SVG title、sr-only 及动态反馈，明确现有与建议新增的属性；同叫“返回”的按钮须按实际目的地分别处理。P01 v2 已用导航控件示范，后续批次沿用此要求。
 
 2026-11-04：P01-22 按用户要求改为 `Copy failed. Please copy it manually`，无末尾句号。另有带房号版本 P01-28，未擅自套用该修订。新流程：实际三语截图为主要用户 review 材料；用户 review 后先询问，获许可才启动 Astra low/medium，只读审查首先找漏项、其次检查已译文案。具体范围、复现与已排期/main-only 状态见 P03。
+
+2026-11-04 追加：每批拆分两位 Astra low/medium reviewer：A 保留原遗漏优先、实际模拟浏览的职责；B 逐条检查本批所有现有三语文案的 grammar、自然度、别扭/冗余表达和术语/地区用法。两者只读，均在用户视觉 review 后先询问并获明确许可才启动；报告附文案 ID、文件与行号，协调者汇总去重。rules.js 正文的具体修改与三语支持留到各游戏批次；现有用户修改原样保留。
