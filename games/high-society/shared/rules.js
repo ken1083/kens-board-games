@@ -1,5 +1,5 @@
 export const rules = {
-    brief: '3-5人的竞拍游戏。用有限的钱竞拍身份地位，但游戏结束时最穷的人会被逐出，无缘胜利。',
+    brief: '3–5 人的竞拍游戏。用有限的钱竞拍身份地位，但游戏结束时最穷的人会被逐出，无缘胜利。',
     rulebook: {
         label: 'Osprey 2018 English Rulebook (PDF)',
         href: 'https://www.ospreypublishing.com/media/1fohbutt/hisoc_rulebook_for_web.pdf',

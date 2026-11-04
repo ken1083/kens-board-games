@@ -1,5 +1,5 @@
 export const rules = {
-    brief: '3–6 人的两阶段竞拍游戏：先竞拍房产，再秘密出售换取支票。最终财富最多者获胜。',
+    brief: '3–6 人的两阶段竞拍游戏：先竞拍房产，再秘密出售房产换取支票。最终财富最多的人获胜。',
     rulebook: {
         label: 'IELLO 2020 English Rulebook (PDF)',
         file: 'For-Sale_Rulebook_EN_IELLO_2020.pdf',

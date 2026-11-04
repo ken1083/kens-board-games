@@ -1,5 +1,5 @@
 export const rules = {
-    brief: '3-7人的轻量卡牌游戏。玩家轮流决定是否拿走中央的数字牌。每张数字牌都会加分，拒绝拿牌要支付筹码，最后总分最低者获胜。',
+    brief: '3–7 人的轻量卡牌游戏。玩家轮流决定是否拿走中央的数字牌。数字牌会增加分数，拒绝拿牌要支付筹码，最后总分最低的人获胜。',
     rulebook: {
         label: 'AMIGO 2024 English Rulebook',
         file: '02455-GB-AmigoRule.pdf',
