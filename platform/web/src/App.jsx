@@ -14,7 +14,8 @@ import { DialogProvider } from './core/contexts/DialogContext';
 import { RoomProvider } from './core/contexts/RoomContext';
 import InactiveTabOverlay from './components/InactiveTabOverlay';
 import { useTabActive } from './hooks/useTabActive';
-import { P01Provider } from './i18n/P01Provider.jsx';
+import { I18nextProvider } from 'react-i18next';
+import { i18n } from './i18n/runtime.js';
 import { LocaleProvider } from './core/contexts/LocaleContext.jsx';
 import SettingsShortcut from './components/SettingsShortcut.jsx';
 
@@ -27,7 +28,6 @@ import Game from './pages/Game';
 const DevScenario = import.meta.env.DEV ? lazy(() => import('./pages/DevScenario.jsx')) : null;
 const DevWorkbench = import.meta.env.DEV ? lazy(() => import('./pages/DevWorkbench.jsx')) : null;
 const DevGallery = import.meta.env.DEV ? lazy(() => import('./pages/DevGallery.jsx')) : null;
-const P01Review = import.meta.env.DEV ? lazy(() => import('./pages/P01Review.jsx')) : null;
 const MarrakechActionDockMockup = import.meta.env.DEV
   ? lazy(() => import('@games/marrakech/frontend/ActionDockMockup.jsx'))
   : null;
@@ -64,18 +64,13 @@ function App() {
 
   return (
     <LocaleProvider initialLocale={import.meta.env.DEV ? new URLSearchParams(location.search).get('p01locale') || undefined : undefined}>
-    <P01Provider>
+    <I18nextProvider i18n={i18n}>
     <ThemeProvider>
       <DialogProvider>
         <RoomProvider>
           <SettingsShortcut />
           {!isTabActive && <InactiveTabOverlay />}
           <Routes>
-            {import.meta.env.DEV && P01Review && (
-              <Route path="/dev-ui/shared/p01-copy" element={(
-                <Suspense fallback={<div>Loading P01 review…</div>}><P01Review /></Suspense>
-              )} />
-            )}
             {import.meta.env.DEV && RoomHeaderMockup && (
               <Route path="/dev-ui/shared/room-header" element={(
                 <Suspense fallback={<div>加载房间导航预览…</div>}><RoomHeaderMockup /></Suspense>
@@ -183,7 +178,7 @@ function App() {
         </RoomProvider>
       </DialogProvider>
     </ThemeProvider>
-    </P01Provider>
+    </I18nextProvider>
     </LocaleProvider>
   );
 }

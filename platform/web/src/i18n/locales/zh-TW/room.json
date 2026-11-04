@@ -1,0 +1,19 @@
+{
+  "nickname": "暱稱",
+  "code": "房間代碼",
+  "codeFormatValid": "✓ 房間代碼格式正確",
+  "enter": "進入房間",
+  "create": "建立房間",
+  "leave": "離開房間",
+  "settings": "房間設定",
+  "members": "房間成員",
+  "player": "玩家",
+  "spectator": "觀戰者",
+  "spectating": "觀戰中",
+  "copyCode": "複製房間代碼",
+  "leaveShort": "離開",
+  "copyCodeNamed": "複製房間代碼 {{roomCode}}",
+  "codeCopied": "已複製房間代碼",
+  "copyFailedNamed": "複製失敗，請手動複製：{{roomCode}}",
+  "openPanelShortcut": "開啟房間面板（O）"
+}

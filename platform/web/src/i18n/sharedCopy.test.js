@@ -1,7 +1,7 @@
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { expect, it, vi } from 'vitest';
-import { P01Provider } from './P01Provider.jsx';
+import { LocaleProvider } from '../core/contexts/LocaleContext.jsx';
 import ThemeToggle from '../components/ThemeToggle.jsx';
 import Dialog from '../components/Dialog.jsx';
 import { GameTopNav } from '../components/game/GameTopNav.jsx';
@@ -11,7 +11,7 @@ const theme = vi.hoisted(() => ({ value: 'dark' }));
 vi.mock('../core/contexts/ThemeContext', () => ({ useTheme: () => ({ theme: theme.value, toggle: vi.fn() }) }));
 vi.mock('../core/contexts/DialogContext', () => ({ useDialog: () => ({ confirm: vi.fn(), showToast: vi.fn() }) }));
 
-const render = (Component, props, locale = 'en') => renderToStaticMarkup(createElement(P01Provider, { locale }, createElement(Component, props)));
+const render = (Component, props, locale = 'en') => renderToStaticMarkup(createElement(LocaleProvider, { initialLocale: locale }, createElement(Component, props)));
 
 it('uses the same explicit theme destination for hover and screen readers', () => {
     for (const [value, destination] of [['dark', 'light'], ['light', 'dark']]) {

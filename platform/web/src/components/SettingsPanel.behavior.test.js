@@ -7,6 +7,10 @@ vi.mock('react', () => ({
     useLayoutEffect: effect => hooks.effects.push(effect),
 }));
 vi.mock('../core/contexts/LocaleContext.jsx', () => ({ useLocale: () => ({ locale: hooks.locale, setLocale: hooks.setLocale }) }));
+vi.mock('../i18n/useCopy.js', async () => {
+    const { resources } = await import('../i18n/resources.js');
+    return { useCopy: (namespace = 'common') => key => key.split('.').reduce((value, part) => value[part], resources[hooks.locale][namespace]) };
+});
 vi.mock('../core/contexts/ThemeContext', () => ({ useTheme: () => ({ theme: 'light', setTheme: hooks.setTheme }) }));
 vi.mock('lucide-react', () => ({ X: () => null, Sun: () => null, Moon: () => null, Palette: () => null, Languages: () => null, Settings: () => null }));
 import SettingsPanel from './SettingsPanel.jsx';

@@ -2,7 +2,6 @@ import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { expect, it, vi } from 'vitest';
 import { LocaleProvider } from '../core/contexts/LocaleContext.jsx';
-import { P01Provider, useP01Copy } from '../i18n/P01Provider.jsx';
 import SettingsButton from './SettingsButton.jsx';
 import SettingsPanel from './SettingsPanel.jsx';
 
@@ -34,11 +33,4 @@ it('renders a localized settings trigger', () => {
     expect(markup).toContain('aria-label="設定"');
     expect(markup).toContain('title="設定（S）"');
     expect(markup).toContain('aria-keyshortcuts="S"');
-});
-
-it('uses the global locale for P01 copy while allowing explicit review overrides', () => {
-    function Copy() { return createElement('span', null, useP01Copy()('common:cancel')); }
-    expect(render('en', createElement(P01Provider, null, createElement(Copy)))).toContain('Cancel');
-    expect(render('en', createElement(P01Provider, { locale: 'zh-TW' }, createElement(Copy)))).toContain('取消');
-    expect(renderToStaticMarkup(createElement(P01Provider, null, createElement(Copy)))).toContain('取消');
 });

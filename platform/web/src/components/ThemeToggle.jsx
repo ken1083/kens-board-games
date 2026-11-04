@@ -9,17 +9,17 @@
 import { Sun, Moon } from 'lucide-react';
 import { useTheme } from '../core/contexts/ThemeContext';
 import { cn } from '../lib/utils';
-import { useP01Copy } from '../i18n/P01Provider.jsx';
+import { useCopy } from '../i18n/useCopy.js';
 
 export default function ThemeToggle({ className }) {
-    const t = useP01Copy();
+    const t = useCopy('settings');
     const { theme, toggle } = useTheme();
     const isDark = theme === 'dark';
     return (
         <button
             onClick={toggle}
-            title={t(isDark ? 'platform:theme.toLight' : 'platform:theme.toDark')}
-            aria-label={t(isDark ? 'platform:theme.toLight' : 'platform:theme.toDark')}
+            title={t(isDark ? 'settings:theme.toLight' : 'settings:theme.toDark')}
+            aria-label={t(isDark ? 'settings:theme.toLight' : 'settings:theme.toDark')}
             className={cn(
                 "inline-flex items-center justify-center shrink-0 p-2.5 rounded-xl border transition-all active:scale-95",
                 "bg-white hover:bg-neutral-50 text-neutral-600 border-neutral-200 hover:shadow-sm",

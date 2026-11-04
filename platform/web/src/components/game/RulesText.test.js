@@ -28,3 +28,20 @@ it('uses the Catan resource and knight artwork at inline text size', () => {
     expect(html).toContain('height="1.1em"');
     expect(html).not.toContain('NaN');
 });
+
+it('uses explicit localized glyph labels in both ordinary and emphasized text', () => {
+    for (const labels of [
+        { wood: 'Wood', brick: 'Brick', sheep: 'Wool', wheat: 'Grain', ore: 'Ore' },
+        { wood: '木材', brick: '磚塊', sheep: '羊毛', wheat: '小麥', ore: '礦石' },
+    ]) {
+        const html = renderToStaticMarkup(createElement(RulesText, {
+            text: '{{wood}} **{{brick}} {{sheep}}** {{wheat}} {{ore}}', glyphLabels: labels,
+        }));
+        for (const label of Object.values(labels)) {
+            expect(html).toContain(`aria-label="${label}"`);
+            expect(html).toContain(`<title>${label}</title>`);
+        }
+    }
+    const original = renderToStaticMarkup(createElement(RulesText, { text: '{{wood}}' }));
+    expect(original).toContain('aria-label="木"');
+});

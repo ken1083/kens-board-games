@@ -1,0 +1,17 @@
+{
+  "back": "返回",
+  "navigation": {
+    "backToLobby": "返回大厅",
+    "backToGameMenu": "返回游戏菜单",
+    "lobbyShort": "大厅",
+    "more": "更多操作"
+  },
+  "you": "你",
+  "help": {
+    "keyboard": "快捷键"
+  },
+  "confirm": "确定",
+  "cancel": "取消",
+  "copied": "已复制",
+  "copyFailed": "复制失败，请手动复制"
+}

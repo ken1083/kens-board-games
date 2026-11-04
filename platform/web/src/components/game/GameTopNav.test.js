@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
-vi.mock('../../i18n/P01Provider.jsx', async () => {
-    const { formatP01 } = await import('../../i18n/p01.js');
-    return { useP01Copy: () => (key, params) => formatP01(key, 'zh-CN', params) };
+vi.mock('../../i18n/useCopy.js', async () => {
+    const { translate } = await import('../../i18n/runtime.js');
+    return { useCopy: () => (key, params) => translate(key, 'zh-CN', params) };
 });
 
 const harness = vi.hoisted(() => ({ confirm: vi.fn(async () => true), mode: null, members: null, roomTab: false, setOpen: vi.fn(), effects: [] }));

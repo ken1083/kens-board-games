@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { useP01Copy } from '../i18n/P01Provider.jsx';
+import { useCopy } from '../i18n/useCopy.js';
 import { X, CheckCircle, AlertCircle, Info, AlertTriangle } from 'lucide-react';
 import { cn } from '../lib/utils';
 import './topNotices.css';
@@ -43,7 +43,9 @@ function Toast({ toast, onDismiss }) {
 }
 
 export default function Dialog({ toasts = [], noticeHostRef, confirmState, onDismissToast, onConfirm, onCancel }) {
-  const t = useP01Copy();
+  const t = useCopy();
+  const localizedToasts = toasts.map(toast => ({ ...toast, message: typeof toast.message?.key === 'string'
+    ? t(toast.message.key, toast.message.params) : toast.message }));
   const [modalVisible, setModalVisible] = useState(false);
 
   // 可见性必须比 confirmState 晚一帧再翻转：元素先以"隐藏"样式挂载，
@@ -104,13 +106,13 @@ export default function Dialog({ toasts = [], noticeHostRef, confirmState, onDis
     <>
       {/* Keep one polite, text-only region mounted; removals and renewals stay quiet. */}
       <div role="log" aria-label="通知播报" aria-live="polite" aria-relevant="additions" aria-atomic="false" className="sr-only">
-        {toasts.map(toast => <p key={toast.id}>{toast.message}</p>)}
+        {localizedToasts.map(toast => <p key={toast.id}>{toast.message}</p>)}
       </div>
       <div role="region" aria-label="顶部提示" tabIndex={0} className="top-notice-viewport">
         <div ref={noticeHostRef} className="contents" />
         {toasts.length > 0 && (
           <section aria-label="通知" className="flex shrink-0 flex-col gap-2">
-            {toasts.map(toast => <Toast key={toast.id} toast={toast} onDismiss={onDismissToast} />)}
+            {localizedToasts.map(toast => <Toast key={toast.id} toast={toast} onDismiss={onDismissToast} />)}
           </section>
         )}
       </div>

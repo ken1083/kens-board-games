@@ -61,6 +61,16 @@ describe('global toast admission and expiry', () => {
         expect(first[0].expiresAt).toBe(5000);
     });
 
+    it('deduplicates P04 message descriptors independently of their rendered language', () => {
+        const message = roomCode => ({ key: 'menu:room.createdMissing', params: { roomCode } });
+        let state = show([], 1, message('AB12'));
+        state = show(state, 2, message('AB12'), 'info', 1000);
+        expect(state).toHaveLength(1);
+        expect(state[0]).toMatchObject({ id: 1, expiresAt: 6000 });
+        state = show(state, 3, message('CD34'), 'info', 2000);
+        expect(state.map(toast => toast.id)).toEqual([1, 3]);
+    });
+
     it('keeps distinct messages separate even when they share the error type', () => {
         let state = show([], 1, '当前不是你的回合', 'error');
         state = show(state, 2, '筹码总额不足', 'error', 1000);

@@ -1,0 +1,19 @@
+{
+  "nickname": "Nickname",
+  "code": "Room code",
+  "codeFormatValid": "✓ Room code format is valid",
+  "enter": "Enter room",
+  "create": "Create room",
+  "leave": "Leave room",
+  "settings": "Room settings",
+  "members": "Members",
+  "player": "Player",
+  "spectator": "Spectator",
+  "spectating": "Spectating",
+  "copyCode": "Copy room code",
+  "leaveShort": "Leave",
+  "copyCodeNamed": "Copy room code {{roomCode}}",
+  "codeCopied": "Room code copied",
+  "copyFailedNamed": "Could not copy. Please copy this room code manually: {{roomCode}}",
+  "openPanelShortcut": "Open room panel (O)"
+}

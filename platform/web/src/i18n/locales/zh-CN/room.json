@@ -1,0 +1,19 @@
+{
+  "nickname": "昵称",
+  "code": "房间号",
+  "codeFormatValid": "✓ 房间号格式正确",
+  "enter": "进入房间",
+  "create": "创建房间",
+  "leave": "离开房间",
+  "settings": "房间设置",
+  "members": "成员",
+  "player": "玩家",
+  "spectator": "观众",
+  "spectating": "观战中",
+  "copyCode": "复制房间号",
+  "leaveShort": "离开",
+  "copyCodeNamed": "复制房间号 {{roomCode}}",
+  "codeCopied": "房间号已复制",
+  "copyFailedNamed": "复制失败，请手动复制：{{roomCode}}",
+  "openPanelShortcut": "打开房间面板（O）"
+}

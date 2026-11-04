@@ -1,9 +1,8 @@
 import { useContext, useEffect, useState } from 'react';
-import { useP01Copy } from '../../i18n/P01Provider.jsx';
+import { useCopy } from '../../i18n/useCopy.js';
 import { Check, Copy, XCircle, Home, Keyboard, MessageSquare, MoreVertical, RotateCcw, Users, Settings } from 'lucide-react';
 import { useDialog } from '@core/contexts/DialogContext';
 import SettingsPanel from '../SettingsPanel.jsx';
-import { settingsCopy } from '../settingsCopy.js';
 import { useLocale } from '../../core/contexts/LocaleContext.jsx';
 import { copyText } from '../../lib/copyText';
 import { GameNavigationContext } from '../../core/contexts/GameNavigationContext';
@@ -16,7 +15,7 @@ import { RoomSettingsList } from './RoomSettingsList';
 import './chromeTheme.css';
 
 function RoomCodeButton({ roomId }) {
-    const t = useP01Copy();
+    const t = useCopy();
     const [copied, setCopied] = useState(false);
     const { showToast } = useDialog();
     useEffect(() => {
@@ -35,7 +34,7 @@ function RoomCodeButton({ roomId }) {
     };
 
     return (
-        <button type="button" onClick={copy} title={t('platform:room.copyCode')} aria-label={copied ? t('platform:room.codeCopied') : t('platform:room.copyCodeNamed', { roomCode: roomId })} className="min-h-11 w-full flex items-center gap-2 px-3 py-2 text-sm text-neutral-700 hover:bg-neutral-100 rounded-lg">
+        <button type="button" onClick={copy} title={t('room:copyCode')} aria-label={copied ? t('room:codeCopied') : t('room:copyCodeNamed', { roomCode: roomId })} className="min-h-11 w-full flex items-center gap-2 px-3 py-2 text-sm text-neutral-700 hover:bg-neutral-100 rounded-lg">
             <span className="w-8 shrink-0 text-left text-xs text-neutral-500">房间</span>
             <span className="flex-1 min-w-0 whitespace-nowrap text-left font-bold select-text">{roomId}</span>
             {copied ? <Check size={16} className="shrink-0 text-emerald-600" /> : <Copy size={16} className="shrink-0" />}
@@ -53,9 +52,9 @@ function positionMore(event) {
 }
 
 export function GameTopNav({ gameDef, roomId: suppliedRoomId, isHost, onEndGame, onRestartGame, onBackToLobby, onToggleIntel, boardFirst, onOpenHub, actionsBeforeHub, desktopActions, roomSettings: suppliedRoomSettings, keyBindings }) {
-    const t = useP01Copy();
+    const t = useCopy();
     const { locale } = useLocale();
-    const settingsLabel = settingsCopy(locale).title;
+    const settingsLabel = t('settings:panel.title');
     const { confirm } = useDialog();
     const session = useContext(GameNavigationContext);
     const [roomTab, setRoomTab] = useState(null);
@@ -159,7 +158,7 @@ export function GameTopNav({ gameDef, roomId: suppliedRoomId, isHost, onEndGame,
                         aria-controls="game-more-menu"
                         aria-haspopup="menu"
                         className="min-h-11 min-w-11 list-none p-2 text-neutral-600 bg-neutral-100 hover:bg-neutral-200 rounded-xl transition-colors cursor-pointer flex items-center justify-center"
-                        aria-label={t('platform:navigation.more')}
+                        aria-label={t('common:navigation.more')}
                     >
                         <MoreVertical size={18} />
                     </button>
@@ -182,23 +181,23 @@ export function GameTopNav({ gameDef, roomId: suppliedRoomId, isHost, onEndGame,
                 <div className="flex items-center gap-3">
                     {desktopActions}
                     <button type="button" onClick={positionMore} popoverTarget="game-more-menu" aria-controls="game-more-menu" aria-haspopup="menu"
-                        aria-label={t('platform:navigation.more')} className="min-h-11 min-w-11 p-2 text-neutral-600 bg-neutral-100 hover:bg-neutral-200 rounded-xl flex items-center justify-center">
+                        aria-label={t('common:navigation.more')} className="min-h-11 min-w-11 p-2 text-neutral-600 bg-neutral-100 hover:bg-neutral-200 rounded-xl flex items-center justify-center">
                         <MoreVertical size={18} />
                     </button>
                 </div>
             </div>
-            <div id="game-more-menu" popover="auto" aria-label={t('platform:navigation.more')} className="game-more-menu fixed z-[100] m-0 w-[10rem] max-w-[calc(100vw-2rem)] overflow-y-auto rounded-xl bg-white p-1 shadow-lg border border-neutral-200">
+            <div id="game-more-menu" popover="auto" aria-label={t('common:navigation.more')} className="game-more-menu fixed z-[100] m-0 w-[10rem] max-w-[calc(100vw-2rem)] overflow-y-auto rounded-xl bg-white p-1 shadow-lg border border-neutral-200">
                 {roomId && <RoomCodeButton roomId={roomId} />}
                 {roomId && <hr className="my-1 border-neutral-200" />}
                 <button type="button" data-open-settings="" popoverTarget="game-more-menu" popoverTargetAction="hide" aria-haspopup="dialog" aria-keyshortcuts="S" title={locale === 'en' ? `${settingsLabel} (S)` : `${settingsLabel}（S）`} onClick={() => setSettingsOpen(true)} className="min-h-11 min-w-11 w-full grid grid-cols-[1rem_1fr] items-center gap-2 px-3 py-2 text-left text-sm text-neutral-700 hover:bg-neutral-100 rounded-lg"><Settings size={16} aria-hidden="true" /><span className="justify-self-center text-center">{settingsLabel}</span></button>
-                {members !== undefined && <button type="button" popoverTarget="game-more-menu" popoverTargetAction="hide" aria-haspopup="dialog" aria-keyshortcuts="O" title={t('platform:room.openPanelShortcut')} onClick={() => setRoomTab('members')} className="min-h-11 min-w-11 w-full grid grid-cols-[1rem_1fr] items-center gap-2 px-3 py-2 text-left text-sm text-neutral-700 hover:bg-neutral-100 rounded-lg"><Users size={16} aria-hidden="true" /><span className="justify-self-center text-center">{members ? `成员 · ${members.length}` : t('platform:room.members')}</span></button>}
-                {roomSettings && <button type="button" popoverTarget="game-more-menu" popoverTargetAction="hide" aria-haspopup="dialog" onClick={() => setRoomTab('settings')} className="min-h-11 min-w-11 w-full grid grid-cols-[1rem_1fr] items-center gap-2 px-3 py-2 text-left text-sm text-neutral-700 hover:bg-neutral-100 rounded-lg"><RoomSettingsIcon /><span className="justify-self-center text-center">{t('platform:room.settings')}</span></button>}
-                {keyBindings && <button type="button" popoverTarget="game-more-menu" popoverTargetAction="hide" aria-haspopup="dialog" onClick={() => setRoomTab('keys')} className="min-h-11 min-w-11 w-full grid grid-cols-[1rem_1fr] items-center gap-2 px-3 py-2 text-left text-sm text-neutral-700 hover:bg-neutral-100 rounded-lg"><Keyboard size={16} aria-hidden="true" /><span className="justify-self-center text-center">{t('platform:help.keyboard')}</span></button>}
+                {members !== undefined && <button type="button" popoverTarget="game-more-menu" popoverTargetAction="hide" aria-haspopup="dialog" aria-keyshortcuts="O" title={t('room:openPanelShortcut')} onClick={() => setRoomTab('members')} className="min-h-11 min-w-11 w-full grid grid-cols-[1rem_1fr] items-center gap-2 px-3 py-2 text-left text-sm text-neutral-700 hover:bg-neutral-100 rounded-lg"><Users size={16} aria-hidden="true" /><span className="justify-self-center text-center">{members ? `成员 · ${members.length}` : t('room:members')}</span></button>}
+                {roomSettings && <button type="button" popoverTarget="game-more-menu" popoverTargetAction="hide" aria-haspopup="dialog" onClick={() => setRoomTab('settings')} className="min-h-11 min-w-11 w-full grid grid-cols-[1rem_1fr] items-center gap-2 px-3 py-2 text-left text-sm text-neutral-700 hover:bg-neutral-100 rounded-lg"><RoomSettingsIcon /><span className="justify-self-center text-center">{t('room:settings')}</span></button>}
+                {keyBindings && <button type="button" popoverTarget="game-more-menu" popoverTargetAction="hide" aria-haspopup="dialog" onClick={() => setRoomTab('keys')} className="min-h-11 min-w-11 w-full grid grid-cols-[1rem_1fr] items-center gap-2 px-3 py-2 text-left text-sm text-neutral-700 hover:bg-neutral-100 rounded-lg"><Keyboard size={16} aria-hidden="true" /><span className="justify-self-center text-center">{t('common:help.keyboard')}</span></button>}
                 {isRoomHost && <>
                     <button type="button" popoverTarget="game-more-menu" popoverTargetAction="hide" onClick={handleRestartGame} className="min-h-11 min-w-11 w-full grid grid-cols-[1rem_1fr] items-center gap-2 px-3 py-2 text-left text-sm text-emerald-600 hover:bg-emerald-50 rounded-lg"><RotateCcw size={16} /><span className="justify-self-center text-center">重开一局</span></button>
                     <button type="button" popoverTarget="game-more-menu" popoverTargetAction="hide" onClick={handleEndGame} className="min-h-11 min-w-11 w-full grid grid-cols-[1rem_1fr] items-center gap-2 px-3 py-2 text-left text-sm text-red-500 hover:bg-red-50 rounded-lg"><XCircle size={16} /><span className="justify-self-center text-center">终止游戏</span></button>
                 </>}
-                <button type="button" popoverTarget="game-more-menu" popoverTargetAction="hide" onClick={handleHome} className="min-h-11 min-w-11 w-full grid grid-cols-[1rem_1fr] items-center gap-2 px-3 py-2 text-left text-sm text-[#8d7c67] hover:bg-[#f4ebd8] rounded-lg"><Home size={16} /><span className="justify-self-center text-center">{t('platform:navigation.backToLobby')}</span></button>
+                <button type="button" popoverTarget="game-more-menu" popoverTargetAction="hide" onClick={handleHome} className="min-h-11 min-w-11 w-full grid grid-cols-[1rem_1fr] items-center gap-2 px-3 py-2 text-left text-sm text-[#8d7c67] hover:bg-[#f4ebd8] rounded-lg"><Home size={16} /><span className="justify-self-center text-center">{t('common:navigation.backToLobby')}</span></button>
             </div>
             {roomTab && <RoomPanel members={members} viewerId={session?.viewerId} roomSettings={roomSettings} keyBindings={keyBindings} initialTab={roomTab} onClose={() => setRoomTab(null)} gameDef={gameDef} roomId={roomId} />}
             {settingsOpen && <SettingsPanel fixedGameTheme={!gameDef?.supportsTheme} onClose={() => setSettingsOpen(false)} />}

@@ -14,7 +14,9 @@ import { Gamepad2, ArrowRight, Lock } from 'lucide-react';
 import { useNavigate } from 'react-router';
 import SettingsButton from '../components/SettingsButton.jsx';
 import { useRoom } from '../core/contexts/RoomContext';
-import { useP01Copy } from '../i18n/P01Provider.jsx';
+import { useCopy } from '../i18n/useCopy.js';
+import { useLocale } from '../core/contexts/LocaleContext.jsx';
+import { getLocalizedGame } from '../i18n/gameCopy.js';
 
 // Gate the import itself so production never traverses the eager scenario registry.
 const DevPanel = import.meta.env.DEV
@@ -22,7 +24,8 @@ const DevPanel = import.meta.env.DEV
     : null;
 
 export default function Lobby() {
-    const t = useP01Copy();
+    const t = useCopy();
+    const { locale } = useLocale();
     const navigate = useNavigate();
     const { availableGameIds } = useRoom();
     const allGames = GAME_REGISTRY;
@@ -40,13 +43,14 @@ export default function Lobby() {
                     <div className="inline-flex items-center justify-center w-16 h-16 sm:w-20 sm:h-20 rounded-2xl bg-blue-50 text-blue-600 dark:bg-blue-950/50 dark:text-blue-400 mb-4">
                         <Gamepad2 className="w-10 h-10 sm:w-12 sm:h-12" />
                     </div>
-                    <h1 className="text-3xl sm:text-4xl font-extrabold text-neutral-900 dark:text-neutral-50 mb-2 tracking-tight">{t('platform:lobby.title')}</h1>
-                    <p className="text-sm sm:text-base text-neutral-500 dark:text-neutral-400 font-medium">{t('platform:lobby.subtitle')}</p>
+                    <h1 className="text-3xl sm:text-4xl font-extrabold text-neutral-900 dark:text-neutral-50 mb-2 tracking-tight">{t('lobby:title')}</h1>
+                    <p className="text-sm sm:text-base text-neutral-500 dark:text-neutral-400 font-medium">{t('lobby:subtitle')}</p>
                 </header>
 
                 {/* 游戏卡片网格：手机1列，平板+ 2列 */}
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
-                    {allGames.map((game) => {
+                    {allGames.map((registeredGame) => {
+                        const game = getLocalizedGame(registeredGame, locale);
                         const isEnabled = game.enabled && !!availableGameIds?.includes(game.id);
 
                         return (
@@ -70,11 +74,11 @@ export default function Lobby() {
                                             {!isEnabled && (
                                                 <span className="flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-md bg-neutral-200 text-neutral-500 dark:bg-neutral-800 dark:text-neutral-500">
                                                     <Lock size={10} />
-                                                    {!game.enabled ? '待开放' : availableGameIds === null ? '正在连接' : '暂不可用'}
+                                                    {t(!game.enabled ? 'lobby:comingSoon' : availableGameIds === null ? 'lobby:connecting' : 'lobby:unavailable')}
                                                 </span>
                                             )}
                                         </div>
-                                        <p className="text-sm font-medium text-neutral-500 dark:text-neutral-400">{game.name_en}</p>
+                                        {locale !== 'en' && <p className="text-sm font-medium text-neutral-500 dark:text-neutral-400">{game.name_en}</p>}
                                         <p className="text-xs sm:text-sm text-neutral-600 dark:text-neutral-500 mt-1 leading-snug">{game.description}</p>
                                     </div>
                                 </div>

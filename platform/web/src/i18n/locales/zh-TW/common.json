@@ -1,0 +1,17 @@
+{
+  "back": "返回",
+  "navigation": {
+    "backToLobby": "返回大廳",
+    "backToGameMenu": "返回遊戲選單",
+    "lobbyShort": "大廳",
+    "more": "更多操作"
+  },
+  "you": "你",
+  "help": {
+    "keyboard": "快速鍵"
+  },
+  "confirm": "確定",
+  "cancel": "取消",
+  "copied": "已複製",
+  "copyFailed": "複製失敗，請手動複製"
+}

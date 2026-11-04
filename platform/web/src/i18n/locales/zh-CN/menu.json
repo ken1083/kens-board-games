@@ -1,0 +1,37 @@
+{
+  "nickname": {
+    "placeholder": "不填则随机生成"
+  },
+  "roomCode": {
+    "placeholder": "不填则创建新房间",
+    "incomplete": "请输入4位房间号（字母或数字，例如 A0B8）",
+    "invalid": "房间号必须为4位，仅可包含字母或数字（A–Z、0–9，例如 A0B8）",
+    "willCreate": "若房间不存在，会按此房号新建房间。"
+  },
+  "availability": {
+    "checking": "正在检查游戏是否可用…",
+    "unavailable": "该游戏暂不可用，请返回大厅选择其他游戏"
+  },
+  "request": {
+    "timeout": "连接服务器超时，请检查网络后重试",
+    "creating": "正在创建…",
+    "entering": "正在进入…"
+  },
+  "room": {
+    "createdMissing": "房间 {{roomCode}} 不存在，已为你创建一个新房间"
+  },
+  "savedRooms": {
+    "summary": "你已加入本游戏的 {{count}} 个房间",
+    "code": "房间 {{roomCode}}",
+    "playing": "进行中",
+    "waiting": "等待中",
+    "return": "回到房间 {{roomCode}}"
+  },
+  "tabs": {
+    "joinCreate": "进入 / 创建",
+    "rules": "游戏规则"
+  },
+  "rules": {
+    "heading": "游戏介绍 / 规则"
+  }
+}

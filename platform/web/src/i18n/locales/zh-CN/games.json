@@ -1,0 +1,37 @@
+{
+  "treasure-hunt": {
+    "name": "寻宝之战",
+    "description": "2–3人回合制棋盘策略游戏"
+  },
+  "marrakech": {
+    "name": "地毯商人",
+    "description": "2–4人回合制棋盘策略游戏"
+  },
+  "battle-line": {
+    "name": "战线",
+    "description": "2人回合制卡牌策略游戏"
+  },
+  "catan": {
+    "name": "卡坦岛",
+    "description": "2–4人回合制资源管理策略游戏"
+  },
+  "no-thanks": {
+    "name": "不了，谢谢！",
+    "description": "3–7人轻量卡牌策略游戏"
+  },
+  "high-society": {
+    "name": "上流社会",
+    "description": "3–5人竞拍卡牌的策略游戏"
+  },
+  "for-sale": {
+    "name": "地产达人",
+    "description": "3–6人拍卖策略游戏"
+  },
+  "glyphs": {
+    "wood": "木材",
+    "brick": "砖块",
+    "sheep": "羊毛",
+    "wheat": "小麦",
+    "ore": "矿石"
+  }
+}

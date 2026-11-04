@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { mkdir, writeFile } from 'node:fs/promises';
 import { chromium } from 'playwright';
-import { settingsCopy } from './settingsCopy.js';
+import { translate } from '../i18n/runtime.js';
 
 const base = process.env.SETTINGS_DEV_URL || 'http://127.0.0.1:5180';
 const browser = await chromium.launch({ channel: 'chrome', headless: true });
@@ -18,8 +18,8 @@ async function chooseLanguage(value) {
     await panel.getByRole('combobox').selectOption(value);
     await page.waitForFunction(value => document.documentElement.lang === value && localStorage.getItem('boardgames.locale') === value, value);
     locale = value;
-    await panel.getByRole('heading', { name: settingsCopy(value).title, exact: true }).waitFor();
-    assert.equal(await panel.locator('.settings-panel__footer').innerText(), settingsCopy(value).shortcut);
+    await panel.getByRole('heading', { name: translate('settings:panel.title', value), exact: true }).waitFor();
+    assert.equal(await panel.locator('.settings-panel__footer').innerText(), translate('settings:panel.shortcut', value));
     assert.deepEqual(await panel.locator('option').allTextContents(), ['简体中文', '繁體中文', 'English']);
     assert.equal(await panel.getByRole('combobox').evaluate(element => getComputedStyle(element).textAlignLast), 'center');
     assert(await panel.locator('option').evaluateAll(options => options.every(option => getComputedStyle(option).textAlign === 'center')));
@@ -30,9 +30,9 @@ async function escape() {
     await panel.waitFor({ state: 'detached' });
 }
 async function openSettings() {
-    await page.getByRole('button', { name: settingsCopy(locale).title, exact: true }).filter({ visible: true }).click();
+    await page.getByRole('button', { name: translate('settings:panel.title', locale), exact: true }).filter({ visible: true }).click();
     await panel.waitFor();
-    assert.equal(await panel.locator('.settings-panel__footer').innerText(), settingsCopy(locale).shortcut);
+    assert.equal(await panel.locator('.settings-panel__footer').innerText(), translate('settings:panel.shortcut', locale));
     assert.equal(await panel.locator('.settings-panel__footer kbd').count(), 0);
     assert(await panel.locator('.settings-panel__footer').evaluate(element => !element.closest('.settings-panel__group')));
 }
@@ -63,7 +63,7 @@ try {
             assert(selectSize.width >= selectSize.longest + selectSize.padding + selectSize.border, 'longest option fits');
             assert(selectSize.width <= selectSize.longest + selectSize.padding + selectSize.border + 32, 'dropdown uses intrinsic text width plus native arrow allowance');
             for (const theme of ['light', 'dark']) {
-                const themeSwitch = panel.getByRole('switch', { name: settingsCopy(locale).appearance, exact: true });
+                const themeSwitch = panel.getByRole('switch', { name: translate('settings:panel.appearance', locale), exact: true });
                 if ((await themeSwitch.getAttribute('aria-checked')) !== String(theme === 'dark')) await themeSwitch.click();
                 await page.waitForFunction(theme => document.documentElement.classList.contains('dark') === (theme === 'dark') && localStorage.getItem('onlinegames.theme') === theme, theme);
                 const box = await panel.boundingBox();

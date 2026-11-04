@@ -12,7 +12,7 @@
 
 import { useState, useEffect, useMemo, useRef, useCallback, useSyncExternalStore } from 'react';
 import { copyText } from '../lib/copyText';
-import { useP01Copy } from '../i18n/P01Provider.jsx';
+import { useCopy } from '../i18n/useCopy.js';
 import {
     socket,
     setLastRoomContext,
@@ -36,7 +36,7 @@ import { VariantDescription } from '../components/game/VariantDescription.jsx';
 import './Room.css';
 
 export default function Room() {
-    const t = useP01Copy();
+    const t = useCopy();
     const { gameId, roomId } = useParams();
     const navigate = useNavigate();
     const { removeActiveRoom, updateActiveRoom } = useRoom();
@@ -356,7 +356,7 @@ export default function Room() {
                                 onClick={() => navigate(`/${gameId}`)}
                                 className="px-4 py-2 rounded-xl border border-neutral-300 dark:border-neutral-700 font-bold"
                             >
-                                {t('platform:navigation.backToGameMenu')}
+                                {t('common:navigation.backToGameMenu')}
                             </button>
                         </div>
                     </div>
@@ -394,8 +394,8 @@ export default function Room() {
                 <div className="room-nav py-4 flex items-center justify-between">
                     <button
                         onClick={() => navigate(`/${gameId}`)}
-                        title={t('platform:navigation.backToGameMenu')}
-                        aria-label={t('platform:navigation.backToGameMenu')}
+                        title={t('common:navigation.backToGameMenu')}
+                        aria-label={t('common:navigation.backToGameMenu')}
                         className="flex items-center gap-1.5 text-sm font-medium text-neutral-500 dark:text-neutral-400 hover:text-neutral-900 dark:hover:text-neutral-100 transition-colors"
                     >
                         <ArrowLeft size={15} aria-hidden="true" /><span className="room-back-label">{t('common:back')}</span>
@@ -403,26 +403,26 @@ export default function Room() {
                     <div className="room-nav-actions flex items-center">
                         <button
                             onClick={handleHardLeaveRoom}
-                            title={t('platform:room.leave')}
-                            aria-label={t('platform:room.leave')}
+                            title={t('room:leave')}
+                            aria-label={t('room:leave')}
                             className="h-9 flex items-center gap-1.5 px-3 rounded-xl border border-red-200 dark:border-red-950/60 bg-white dark:bg-neutral-900 text-red-500 dark:text-red-400 text-xs font-bold hover:border-red-400 dark:hover:border-red-800 transition-colors"
                         >
                             <LogOut size={13} />
-                            <span className="hidden min-[400px]:inline">{t('platform:room.leaveShort')}</span>
+                            <span className="hidden min-[400px]:inline">{t('room:leaveShort')}</span>
                         </button>
                         <button
                             onClick={handleLeaveToLobby}
-                            title={t('platform:navigation.backToLobby')}
-                            aria-label={t('platform:navigation.backToLobby')}
+                            title={t('common:navigation.backToLobby')}
+                            aria-label={t('common:navigation.backToLobby')}
                             className="h-9 flex items-center gap-1.5 px-3 rounded-xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-neutral-900 text-neutral-600 dark:text-neutral-400 text-xs font-bold hover:border-neutral-400 dark:hover:border-neutral-700 transition-colors"
                         >
                             <Home size={13} />
-                            <span className="hidden min-[400px]:inline">{t('platform:navigation.lobbyShort')}</span>
+                            <span className="hidden min-[400px]:inline">{t('common:navigation.lobbyShort')}</span>
                         </button>
                         <button
                             onClick={handleCopyRoomCode}
-                            title={t('platform:room.copyCode')}
-                            aria-label={t('platform:room.copyCodeNamed', { roomCode: room.id })}
+                            title={t('room:copyCode')}
+                            aria-label={t('room:copyCodeNamed', { roomCode: room.id })}
                             className="room-nav-code h-9 flex items-center gap-1.5 bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 px-3 rounded-xl shadow-sm hover:shadow-md transition-shadow"
                         >
                             <span className="room-nav-code-text text-base font-black text-blue-600 dark:text-blue-400 tracking-widest">{room.id}</span>
@@ -622,7 +622,7 @@ export default function Room() {
                     <div className="px-4 py-3 border-b border-neutral-100 dark:border-neutral-800 flex items-center justify-between">
                         <div className="flex items-center gap-1.5">
                             <Settings2 size={13} className="text-neutral-400 dark:text-neutral-500" />
-                            <span className="text-[10px] font-bold text-neutral-400 dark:text-neutral-300 uppercase tracking-widest">{t('platform:room.settings')}</span>
+                            <span className="text-[10px] font-bold text-neutral-400 dark:text-neutral-300 uppercase tracking-widest">{t('room:settings')}</span>
                         </div>
                         <span className="text-[10px] font-semibold text-neutral-400 dark:text-neutral-300">
                             {seatedCount}/{maxSeats} 就座 · 在线 {seatedCount - offlineSeats.length} 人

@@ -12,7 +12,9 @@
  */
 
 import { useState, useEffect, useLayoutEffect, useRef } from 'react';
-import { useP01Copy } from '../i18n/P01Provider.jsx';
+import { useCopy } from '../i18n/useCopy.js';
+import { useLocale } from '../core/contexts/LocaleContext.jsx';
+import { getLocalizedGame, getGlyphLabels } from '../i18n/gameCopy.js';
 import { useRoom } from '../core/contexts/RoomContext';
 import { useDialog } from '../core/contexts/DialogContext';
 import { socket, SOCKET_ACK_TIMEOUT_MS } from '../core/services/socket';
@@ -39,10 +41,11 @@ const rulebookUrls = {
 };
 
 export default function GameMenu() {
-    const t = useP01Copy();
+    const t = useCopy();
+    const { locale } = useLocale();
     const { gameId } = useParams();
     const navigate = useNavigate();
-    const gameDef = getEnabledGames().find(g => g.id === gameId);
+    const gameDef = getLocalizedGame(getEnabledGames().find(g => g.id === gameId), locale);
 
     // ⚠️ Rules of Hooks: ALL hooks must be called unconditionally on every render.
     // Don't early-return before hooks. Use useEffect for side-effects like navigate().
@@ -88,7 +91,7 @@ export default function GameMenu() {
         if (!isAvailable || isLoading) return;
 
         if (roomCode.trim().length > 0 && !isValidRoomId(roomCode.trim())) {
-            setError('房间号必须是4个字符，仅能包含字母和数字 (A-Z, 0-9)');
+            setError({ key: 'menu:roomCode.invalid' });
             return;
         }
 
@@ -109,7 +112,7 @@ export default function GameMenu() {
             (timeoutError, res) => {
                 setIsLoading(false);
                 if (timeoutError) {
-                    setError('连接服务器超时，请检查网络后重试');
+                    setError({ key: 'menu:request.timeout' });
                     return;
                 }
                 if (res.success) {
@@ -118,7 +121,7 @@ export default function GameMenu() {
                     // 提示用户他们现在是新房间的房主，避免 "为什么我变成了房主" 的困惑。
                     if (res.isNew && userTypedCode.length > 0) {
                         showToast(
-                            `房间 ${res.room.id} 不存在，已为你创建一个新房间`,
+                            { key: 'menu:room.createdMissing', params: { roomCode: res.room.id } },
                             'info'
                         );
                     }
@@ -145,12 +148,12 @@ export default function GameMenu() {
         <form onSubmit={handleJoin} className="space-y-5">
             {!isAvailable && (
                 <p role="status" className="text-sm font-semibold text-amber-700 dark:text-amber-400">
-                    {availableGameIds === null ? '正在获取游戏可用状态…' : '该游戏暂不可用，请返回大厅选择其他游戏'}
+                    {t(availableGameIds === null ? 'menu:availability.checking' : 'menu:availability.unavailable')}
                 </p>
             )}
             {/* 玩家昵称 */}
             <label className="block space-y-2">
-                <span className="text-sm font-semibold text-neutral-700 dark:text-neutral-300 ml-1 block">{t('platform:room.nickname')}</span>
+                <span className="text-sm font-semibold text-neutral-700 dark:text-neutral-300 ml-1 block">{t('room:nickname')}</span>
                 <span className="relative block">
                     <User aria-hidden="true" className="absolute left-3 top-1/2 -translate-y-1/2 text-neutral-400 dark:text-neutral-500" size={16} />
                     <input
@@ -159,7 +162,7 @@ export default function GameMenu() {
                         value={name}
                         disabled={isLoading}
                         onChange={(e) => setName(e.target.value)}
-                        placeholder="不填则随机生成"
+                        placeholder={t('menu:nickname.placeholder')}
                         className="w-full pl-10 pr-4 py-3 bg-neutral-50 dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500/30 focus:border-blue-500 transition-all font-medium text-sm text-neutral-900 dark:text-neutral-100 placeholder:text-neutral-400 dark:placeholder:text-neutral-600"
                     />
                 </span>
@@ -168,7 +171,7 @@ export default function GameMenu() {
             {/* 房间号 */}
             <div className="space-y-2">
                 <label className="block space-y-2">
-                    <span className="text-sm font-semibold text-neutral-700 dark:text-neutral-300 ml-1 block">{t('platform:room.code')}</span>
+                    <span className="text-sm font-semibold text-neutral-700 dark:text-neutral-300 ml-1 block">{t('room:code')}</span>
                     <span className="relative block">
                         <Hash aria-hidden="true" className="absolute left-3 top-1/2 -translate-y-1/2 text-neutral-400 dark:text-neutral-500" size={16} />
                         <input
@@ -180,7 +183,7 @@ export default function GameMenu() {
                                 const filtered = e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, '');
                                 setRoomCode(filtered);
                             }}
-                            placeholder="留空 = 创建新房间"
+                            placeholder={t('menu:roomCode.placeholder')}
                             className="w-full pl-10 pr-4 py-3 bg-neutral-50 dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500/30 focus:border-blue-500 transition-all font-medium text-sm text-neutral-900 dark:text-neutral-100 placeholder:text-neutral-400 dark:placeholder:text-neutral-600"
                         />
                     </span>
@@ -190,12 +193,12 @@ export default function GameMenu() {
                         "text-xs font-semibold ml-1",
                         roomCode.length === 4 ? 'text-emerald-600 dark:text-emerald-400' : 'text-amber-600 dark:text-amber-400'
                     )}>
-                        {roomCode.length === 4 ? t('platform:room.codeFormatValid') : '⚠ 共需要4个字母/数字'}
+                        {roomCode.length === 4 ? t('room:codeFormatValid') : '⚠ ' + t('menu:roomCode.incomplete')}
                     </div>
                 )}
                 {roomCode.length === 4 && (
                     <p className="text-xs text-neutral-500 dark:text-neutral-400 ml-1 leading-relaxed">
-                        若房间不存在，会按此房号新建。
+                        {t('menu:roomCode.willCreate')}
                     </p>
                 )}
 
@@ -211,7 +214,7 @@ export default function GameMenu() {
                             <span className="flex items-center gap-2 min-w-0">
                                 <Info className="shrink-0" size={14} />
                                 <span className="truncate">
-                                    你在本游戏有 {activeRoomsForGame.length} 个已加入的房间
+                                    {t('menu:savedRooms.summary', { count: activeRoomsForGame.length })}
                                 </span>
                             </span>
                             {roomsExpanded
@@ -226,17 +229,17 @@ export default function GameMenu() {
                                             type="button"
                                             onClick={(e) => { e.preventDefault(); navigate(`/${gameId}/${room.id}`); }}
                                             className="w-full min-h-11 flex items-center justify-between gap-2 px-3 py-2 text-left hover:bg-blue-100 dark:hover:bg-blue-900/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-blue-500"
-                                            aria-label={`回到房间 ${room.id}`}
+                                            aria-label={t('menu:savedRooms.return', { roomCode: room.id })}
                                         >
                                             <span className="flex items-center gap-2 min-w-0">
-                                                <span className="font-mono font-bold text-sm text-blue-800 dark:text-blue-200">Room {room.id}</span>
+                                                <span className="font-mono font-bold text-sm text-blue-800 dark:text-blue-200">{t('menu:savedRooms.code', { roomCode: room.id })}</span>
                                                 <span className={cn(
                                                     "text-[10px] font-bold px-1.5 py-0.5 rounded-full shrink-0",
                                                     room.status === 'playing'
                                                         ? "bg-emerald-100 text-emerald-700 dark:bg-emerald-900/50 dark:text-emerald-300"
                                                         : "bg-neutral-200 text-neutral-600 dark:bg-neutral-800 dark:text-neutral-300"
                                                 )}>
-                                                    {room.status === 'playing' ? '进行中' : '等待中'}
+                                                    {t(room.status === 'playing' ? 'menu:savedRooms.playing' : 'menu:savedRooms.waiting')}
                                                 </span>
                                             </span>
                                             <span className="shrink-0 bg-blue-600 dark:bg-blue-500 text-white px-2.5 py-1 rounded-md text-xs flex items-center" aria-hidden="true">
@@ -252,8 +255,8 @@ export default function GameMenu() {
             </div>
 
             {error && (
-                <div role="alert" className="p-3 bg-red-50 dark:bg-red-950/40 text-red-600 dark:text-red-400 text-sm font-semibold rounded-xl text-center border border-red-100 dark:border-red-900">
-                    {error}
+                <div role="alert" className="p-3 bg-red-50 dark:bg-red-950/40 text-red-600 dark:text-red-400 text-sm font-semibold rounded-xl text-left border border-red-100 dark:border-red-900">
+                    {typeof error === 'string' ? error : t(error.key)}
                 </div>
             )}
 
@@ -264,8 +267,8 @@ export default function GameMenu() {
                 className="w-full bg-neutral-900 hover:bg-black text-white dark:bg-neutral-100 dark:hover:bg-white dark:text-neutral-900 font-bold py-3.5 rounded-xl transition-all shadow-lg shadow-black/10 dark:shadow-black/40 flex items-center justify-center gap-2 mt-2 disabled:opacity-50 disabled:cursor-not-allowed"
             >
                 {isLoading
-                    ? (roomCode.length > 0 ? '正在进入…' : '正在创建…')
-                    : t(roomCode.length > 0 ? 'platform:room.enter' : 'platform:room.create')}
+                    ? t(roomCode.length > 0 ? 'menu:request.entering' : 'menu:request.creating')
+                    : t(roomCode.length > 0 ? 'room:enter' : 'room:create')}
             </button>
         </form>
     );
@@ -288,8 +291,8 @@ export default function GameMenu() {
                     <div className="flex items-center justify-between mb-8">
                         <button
                             onClick={() => navigate('/')}
-                            title={t('platform:navigation.backToLobby')}
-                            aria-label={t('platform:navigation.backToLobby')}
+                            title={t('common:navigation.backToLobby')}
+                            aria-label={t('common:navigation.backToLobby')}
                             className="flex items-center gap-1.5 text-sm font-medium text-neutral-500 hover:text-neutral-900 dark:text-neutral-400 dark:hover:text-neutral-100 transition-colors"
                         >
                             <ArrowLeft size={15} /> {t('common:back')}
@@ -300,9 +303,9 @@ export default function GameMenu() {
                     <header className="mb-8 text-center">
                         <div className="text-5xl mb-3">{gameDef.icon}</div>
                         <h1 className="text-2xl font-bold text-neutral-900 dark:text-neutral-50">{gameDef.name_ch}</h1>
-                        <p className="text-base font-medium text-neutral-500 dark:text-neutral-400 mb-1">{gameDef.name_en}</p>
+                        {locale !== 'en' && <p className="text-base font-medium text-neutral-500 dark:text-neutral-400 mb-1">{gameDef.name_en}</p>}
                         {rules?.brief && (
-                            <p className="text-sm text-neutral-600 dark:text-neutral-300 leading-relaxed text-left mt-3"><RulesText text={rules.brief} /></p>
+                            <p className="text-sm text-neutral-600 dark:text-neutral-300 leading-relaxed text-left mt-3"><RulesText text={rules.brief} glyphLabels={getGlyphLabels(locale)} /></p>
                         )}
                     </header>
 
@@ -314,7 +317,7 @@ export default function GameMenu() {
                 <div className="gm-rules-scroll rules-reader flex-1 bg-neutral-50 dark:bg-neutral-950/50 px-10 py-10 overflow-y-auto">
                     <h2 className="flex items-center gap-2 text-neutral-800 dark:text-neutral-200 font-bold text-base mb-6 pb-3 border-b border-neutral-200 dark:border-neutral-800">
                         <BookOpen size={18} className="text-blue-600 dark:text-blue-400" />
-                        游戏介绍 / 规则
+                        {t('menu:rules.heading')}
                     </h2>
                     {RulesSection}
                 </div>
@@ -327,8 +330,8 @@ export default function GameMenu() {
                     <div className="py-4 flex items-center justify-between">
                         <button
                             onClick={() => navigate('/')}
-                            title={t('platform:navigation.backToLobby')}
-                            aria-label={t('platform:navigation.backToLobby')}
+                            title={t('common:navigation.backToLobby')}
+                            aria-label={t('common:navigation.backToLobby')}
                             className="flex items-center gap-1.5 text-sm font-medium text-neutral-500 dark:text-neutral-400 hover:text-neutral-900 dark:hover:text-neutral-100 transition-colors"
                         >
                             <ArrowLeft size={15} /> {t('common:back')}
@@ -341,11 +344,11 @@ export default function GameMenu() {
                         <span className="text-4xl">{gameDef.icon}</span>
                         <div className="min-w-0">
                             <h1 className="text-xl font-bold text-neutral-900 dark:text-neutral-50">{gameDef.name_ch}</h1>
-                            <p className="text-sm text-neutral-500 dark:text-neutral-400 font-medium">{gameDef.name_en}</p>
+                            {locale !== 'en' && <p className="text-sm text-neutral-500 dark:text-neutral-400 font-medium">{gameDef.name_en}</p>}
                         </div>
                     </div><div>
                         {rules?.brief && (
-                            <p className="text-sm text-neutral-600 dark:text-neutral-300 leading-relaxed mb-5"><RulesText text={rules.brief} /></p>
+                            <p className="text-sm text-neutral-600 dark:text-neutral-300 leading-relaxed mb-5"><RulesText text={rules.brief} glyphLabels={getGlyphLabels(locale)} /></p>
                         )}
                     </div>
 
@@ -362,7 +365,7 @@ export default function GameMenu() {
                                         : "text-neutral-500 dark:text-neutral-400"
                                 )}
                             >
-                                加入 / 创建
+                                {t('menu:tabs.joinCreate')}
                             </button>
                             <button
                                 onClick={() => changeTab('rules')}
@@ -373,7 +376,7 @@ export default function GameMenu() {
                                         : "text-neutral-500 dark:text-neutral-400"
                                 )}
                             >
-                                游戏规则
+                                {t('menu:tabs.rules')}
                             </button>
                         </div>
                     </div>
