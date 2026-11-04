@@ -18,6 +18,40 @@ Vite / React / Tailwind client for the shared lobby, rooms and game UIs. Install
 
 Use [Dev Scenarios](../../DEV_SCENARIOS.md) to verify game changes with the real components. A static scenario does not exercise live network actions.
 
+## Production loading boundaries
+
+`npm run build` emits the browser application into `dist`. The server serves
+those files; having an asset in `dist` does not make the browser download it.
+
+| When | Browser content |
+| --- | --- |
+| First visit | HTML, entry JS, global CSS, favicon; React/Router/Socket.IO client, identity/session bootstrap, theme/dialog/room contexts, Lobby/GameMenu/Room/Game route code, all registered game metadata, rules text and variants, and shared rule glyphs (including reused Catan artwork) |
+| Enter a game in progress | That game's lazy board chunk and its static shared dependencies: navigation, chat/rules/settings/help, ranking components/hooks, shared/game CSS as needed; opening each panel is not a separate lazy import |
+| Render an image | Referenced external game images; small inlined SVG artwork is already part of its owning JS/CSS |
+| Open a rulebook | The selected standalone PDF; only its URL is initially bundled |
+| Never in the production browser build | DevPanel, scenario registry/replay/bots, game `devScenarios.js`, dev workbench/gallery/mockup routes and their components, server platform modules, and complete game engine modules |
+
+`Lobby.jsx` gates the **dynamic import** of DevPanel with `import.meta.env.DEV`,
+matching the existing dev-route pattern in `App.jsx`. A render-time `return null`
+alone does not prevent eager scenario imports from entering the build.
+All seven game boards keep their registered dynamic imports. Shared chunks and
+CSS can serve multiple games, so this is not a one-game/one-file guarantee.
+
+Catan's browser UI intentionally reuses `backend/longestRoad.js` to display road
+lengths. This small calculation remains in the lazy Catan chunk; it does not
+grant authority to change server state. Shared rules/constants and the existing
+socket preview wrapper/event constants also remain where production imports
+need them. Excluding the development workbench does not mean removing every
+development-related identifier from shared runtime modules.
+
+2026-11-03 local production build: entry JS **453.47 kB / gzip 146.11 kB**,
+down from **614.34 kB / gzip 195.10 kB** (26% less JS). Initial CSS is
+114.23 kB / gzip 18.59 kB; standalone rulebook PDFs total 7.23 MB. Gzip numbers
+are build estimates, not a measurement of Render response compression. The
+500 kB advisory is absent. These measurements do not assert a deployed release.
+`production-build.test.mjs` checks the real production module graph without
+writing `dist` or changing the test runner's environment.
+
 ### Shared toast feedback
 
 Screen-reader announcements use one permanently mounted, text-only polite log.

@@ -15,7 +15,7 @@ const scenes = [
     ['menu-empty', '03 菜单空表单', '两个 placeholder 尚未翻译；P03 F01/F02 待审。'],
     ['menu-partial', '04 房间号不足四位', 'AB；四位提示仍是中文，P03 F03 待审。'],
     ['menu-valid', '05 完整房间号', 'AB12；已批准的格式正确提示。main 的不存在房间说明尚未合入。'],
-    ['menu-pending', '06 菜单提交等待', '拦截本地 JOIN_OR_CREATE_ROOM ack；当前 worktree 按钮不显示正在创建，main 已改。'],
+    ['menu-pending', '06 菜单提交等待', '拦截本地 JOIN_OR_CREATE_ROOM ack；main 已整合，实际按钮显示正在创建。'],
     ['menu-timeout', '07 菜单提交超时', '本地 ack 返回 timeout Error，执行真实超时回调；尚未翻译。'],
     ['menu-rejected', '08 菜单服务端拒绝', '本地 ack 注入当前服务器容量错误；尚未翻译。'],
     ['menu-checking', '09 获取游戏清单', '本地 GAMES_AVAILABLE=null 模拟等待；尚未翻译。'],
@@ -105,9 +105,11 @@ try {
         await shot(page, 'menu-valid', locale);
         await inputs.nth(1).fill('');
         await blockAck(page, CLIENT_EVENTS.JOIN_OR_CREATE_ROOM);
-        const create = page.getByRole('button', { name: formatP01('platform:room.create', locale), exact: true });
+        const create = page.locator('form:visible button[type="submit"]');
         await create.click();
         assert(await create.isDisabled());
+        assert.equal(await create.innerText(), '正在创建…');
+        assert.equal(await inputs.first().isDisabled(), true);
         await shot(page, 'menu-pending', locale);
         await page.evaluate(() => window.__copyReviewAck('timeout'));
         await page.getByText('连接服务器超时，请检查网络后重试', { exact: true }).filter({ visible: true }).waitFor();
@@ -210,7 +212,7 @@ try {
     await clean.getByRole('button', { name: '离开房间', exact: true }).click();
     await seedContext.close();
     await writeFile(`${output}/results.json`, JSON.stringify(result, null, 2));
-    const gallery = `<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>实际页面三语截图 review</title><style>body{margin:0;padding:24px;background:#eff2f5;color:#25313c;font:15px/1.6 system-ui}header,section{max-width:1280px;margin:0 auto 32px}nav{display:flex;gap:8px;flex-wrap:wrap}a{color:#135e80}section{background:white;padding:20px;border-radius:12px}h2{margin-top:0}.shots{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}figure{margin:0;min-width:0}figcaption{font-weight:600;margin-bottom:8px}img{width:100%;border:1px solid #dce2e8;border-radius:8px}small{color:#526879}@media(max-width:760px){.shots{grid-template-columns:1fr}}</style><header><h1>实际页面 · 三语截图</h1><p>2026-11-04 · worktree 0befcb6 + P01-22 英文修订。相同房间/角色/390×844/浅色。全部来自真实组件；稀有状态通过本地受控模拟触发，未替换 DOM 文字。</p><p><strong>中文残留就是当前未翻译的缺口</strong>；这不是已完成全站三语的声明。模块加载失败空白页是发现的问题，待单独修复。</p><nav>${scenes.map(([id,title]) => `<a href="#${id}">${title}</a>`).join(' · ')}</nav></header>${scenes.map(([id,title,note]) => `<section id="${id}"><h2>${title}</h2><p>${note}</p><div class="shots">${locales.map(locale => `<figure><figcaption>${locale}</figcaption><a href="${id}-${locale}.png" target="_blank"><img loading="lazy" src="${id}-${locale}.png" alt="${title} ${locale} 实际截图"></a></figure>`).join('')}</div></section>`).join('')}</html>`;
+    const gallery = `<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>实际页面三语截图 review</title><style>body{margin:0;padding:24px;background:#eff2f5;color:#25313c;font:15px/1.6 system-ui}header,section{max-width:1280px;margin:0 auto 32px}nav{display:flex;gap:8px;flex-wrap:wrap}a{color:#135e80}section{background:white;padding:20px;border-radius:12px}h2{margin-top:0}.shots{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}figure{margin:0;min-width:0}figcaption{font-weight:600;margin-bottom:8px}img{width:100%;border:1px solid #dce2e8;border-radius:8px}small{color:#526879}@media(max-width:760px){.shots{grid-template-columns:1fr}}</style><header><h1>实际页面 · 三语截图</h1><p>2026-11-04 · 当前 worktree 已整合 main 72ad1f2，保留 P01/P02；截图为本次执行时状态。相同房间/角色/390×844/浅色。全部来自真实组件；稀有状态通过本地受控模拟触发，未替换 DOM 文字。</p><p><strong>中文残留就是当前未翻译的缺口</strong>；这不是已完成全站三语的声明。模块加载失败空白页是发现的问题，待单独修复。</p><nav>${scenes.map(([id,title]) => `<a href="#${id}">${title}</a>`).join(' · ')}</nav></header>${scenes.map(([id,title,note]) => `<section id="${id}"><h2>${title}</h2><p>${note}</p><div class="shots">${locales.map(locale => `<figure><figcaption>${locale}</figcaption><a href="${id}-${locale}.png" target="_blank"><img loading="lazy" src="${id}-${locale}.png" alt="${title} ${locale} 实际截图"></a></figure>`).join('')}</div></section>`).join('')}</html>`;
     await writeFile(`${output}/index.html`, gallery);
     console.log(JSON.stringify({ screenshots: result.captures.length, scenes: scenes.length, unexpectedPageErrors: unexpected, confirmedGaps: result.gaps }));
 } finally {

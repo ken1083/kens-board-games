@@ -85,7 +85,7 @@ export default function GameMenu() {
     const handleJoin = (e) => {
         e.preventDefault();
         setError('');
-        if (!isAvailable) return;
+        if (!isAvailable || isLoading) return;
 
         if (roomCode.trim().length > 0 && !isValidRoomId(roomCode.trim())) {
             setError('房间号必须是4个字符，仅能包含字母和数字 (A-Z, 0-9)');
@@ -157,6 +157,7 @@ export default function GameMenu() {
                         type="text"
                         maxLength={15}
                         value={name}
+                        disabled={isLoading}
                         onChange={(e) => setName(e.target.value)}
                         placeholder="不填则随机生成"
                         className="w-full pl-10 pr-4 py-3 bg-neutral-50 dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500/30 focus:border-blue-500 transition-all font-medium text-sm text-neutral-900 dark:text-neutral-100 placeholder:text-neutral-400 dark:placeholder:text-neutral-600"
@@ -174,6 +175,7 @@ export default function GameMenu() {
                             type="text"
                             maxLength={4}
                             value={roomCode}
+                            disabled={isLoading}
                             onChange={(e) => {
                                 const filtered = e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, '');
                                 setRoomCode(filtered);
@@ -191,6 +193,11 @@ export default function GameMenu() {
                         {roomCode.length === 4 ? t('platform:room.codeFormatValid') : '⚠ 共需要4个字母/数字'}
                     </div>
                 )}
+                {roomCode.length === 4 && (
+                    <p className="text-xs text-neutral-500 dark:text-neutral-400 ml-1 leading-relaxed">
+                        若房间不存在，会按此房号新建。
+                    </p>
+                )}
 
                 {/* 活动房间列表（本游戏全部，最近在最上，可展开/收起） */}
                 {activeRoomsForGame.length > 0 && (
@@ -198,7 +205,7 @@ export default function GameMenu() {
                         <button
                             type="button"
                             onClick={(e) => { e.preventDefault(); setRoomsExpanded(v => !v); }}
-                            className="w-full flex items-center justify-between gap-2 px-3 py-2.5 text-blue-700 dark:text-blue-300 text-xs font-semibold"
+                            className="w-full min-h-11 flex items-center justify-between gap-2 px-3 py-2.5 text-blue-700 dark:text-blue-300 text-xs font-semibold"
                             aria-expanded={roomsExpanded}
                         >
                             <span className="flex items-center gap-2 min-w-0">
@@ -214,25 +221,27 @@ export default function GameMenu() {
                         {roomsExpanded && (
                             <ul className="border-t border-blue-100 dark:border-blue-900 divide-y divide-blue-100 dark:divide-blue-900">
                                 {activeRoomsForGame.map((room) => (
-                                    <li key={room.id} className="flex items-center justify-between gap-2 px-3 py-2">
-                                        <div className="flex items-center gap-2 min-w-0">
-                                            <span className="font-mono font-bold text-sm text-blue-800 dark:text-blue-200">Room {room.id}</span>
-                                            <span className={cn(
-                                                "text-[10px] font-bold px-1.5 py-0.5 rounded-full shrink-0",
-                                                room.status === 'playing'
-                                                    ? "bg-emerald-100 text-emerald-700 dark:bg-emerald-900/50 dark:text-emerald-300"
-                                                    : "bg-neutral-200 text-neutral-600 dark:bg-neutral-800 dark:text-neutral-300"
-                                            )}>
-                                                {room.status === 'playing' ? '进行中' : '等待中'}
-                                            </span>
-                                        </div>
+                                    <li key={room.id}>
                                         <button
                                             type="button"
                                             onClick={(e) => { e.preventDefault(); navigate(`/${gameId}/${room.id}`); }}
-                                            className="shrink-0 bg-blue-600 hover:bg-blue-700 dark:bg-blue-500 dark:hover:bg-blue-600 text-white px-2.5 py-1 rounded-md text-xs transition-colors flex items-center"
+                                            className="w-full min-h-11 flex items-center justify-between gap-2 px-3 py-2 text-left hover:bg-blue-100 dark:hover:bg-blue-900/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-blue-500"
                                             aria-label={`回到房间 ${room.id}`}
                                         >
-                                            <ArrowRight size={14} />
+                                            <span className="flex items-center gap-2 min-w-0">
+                                                <span className="font-mono font-bold text-sm text-blue-800 dark:text-blue-200">Room {room.id}</span>
+                                                <span className={cn(
+                                                    "text-[10px] font-bold px-1.5 py-0.5 rounded-full shrink-0",
+                                                    room.status === 'playing'
+                                                        ? "bg-emerald-100 text-emerald-700 dark:bg-emerald-900/50 dark:text-emerald-300"
+                                                        : "bg-neutral-200 text-neutral-600 dark:bg-neutral-800 dark:text-neutral-300"
+                                                )}>
+                                                    {room.status === 'playing' ? '进行中' : '等待中'}
+                                                </span>
+                                            </span>
+                                            <span className="shrink-0 bg-blue-600 dark:bg-blue-500 text-white px-2.5 py-1 rounded-md text-xs flex items-center" aria-hidden="true">
+                                                <ArrowRight size={14} />
+                                            </span>
                                         </button>
                                     </li>
                                 ))}
@@ -243,17 +252,20 @@ export default function GameMenu() {
             </div>
 
             {error && (
-                <div className="p-3 bg-red-50 dark:bg-red-950/40 text-red-600 dark:text-red-400 text-sm font-semibold rounded-xl text-center border border-red-100 dark:border-red-900">
+                <div role="alert" className="p-3 bg-red-50 dark:bg-red-950/40 text-red-600 dark:text-red-400 text-sm font-semibold rounded-xl text-center border border-red-100 dark:border-red-900">
                     {error}
                 </div>
             )}
 
             <button
                 type="submit"
+                aria-busy={isLoading}
                 disabled={!isAvailable || isLoading || (roomCode.length > 0 && !isValidRoomId(roomCode))}
                 className="w-full bg-neutral-900 hover:bg-black text-white dark:bg-neutral-100 dark:hover:bg-white dark:text-neutral-900 font-bold py-3.5 rounded-xl transition-all shadow-lg shadow-black/10 dark:shadow-black/40 flex items-center justify-center gap-2 mt-2 disabled:opacity-50 disabled:cursor-not-allowed"
             >
-                {t(roomCode.length > 0 ? 'platform:room.enter' : 'platform:room.create')}
+                {isLoading
+                    ? (roomCode.length > 0 ? '正在进入…' : '正在创建…')
+                    : t(roomCode.length > 0 ? 'platform:room.enter' : 'platform:room.create')}
             </button>
         </form>
     );

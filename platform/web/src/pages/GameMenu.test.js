@@ -181,3 +181,27 @@ test('renders the For Sale rulebook card in both responsive rules sections', () 
     expect([...html.matchAll(/href="[^"]*For-Sale_Rulebook_EN_IELLO_2020.pdf[^"]*"/g)]).toHaveLength(2);
     expect([...html.matchAll(/target="_blank" rel="noopener noreferrer"/g)]).toHaveLength(2);
 });
+
+test.each([
+    ['', '正在创建…', '创建房间'],
+    ['ABCD', '正在进入…', '进入房间'],
+])('keeps pending %s submissions clear and prevents duplicates', (code, pendingLabel, idleLabel) => {
+    harness.states[1] = code;
+    let tree = renderMenu();
+    findAll(tree, node => node.type === 'form')[0].props.onSubmit({ preventDefault: vi.fn() });
+    tree = renderMenu();
+    const pending = findAll(tree, node => node.type === 'button' && node.props.type === 'submit')[0];
+    expect(pending.props.children).toBe(pendingLabel);
+    expect(pending.props['aria-busy']).toBe(true);
+    expect(findAll(tree, node => node.type === 'input').every(input => input.props.disabled)).toBe(true);
+    findAll(tree, node => node.type === 'form')[0].props.onSubmit({ preventDefault: vi.fn() });
+    expect(harness.socket.emit).toHaveBeenCalledTimes(1);
+
+    harness.callback(new Error('operation has timed out'));
+    tree = renderMenu();
+    const retry = findAll(tree, node => node.type === 'button' && node.props.type === 'submit')[0];
+    expect(retry.props.children).toBe(idleLabel);
+    expect(retry.props.disabled).toBe(false);
+    expect(retry.props['aria-busy']).toBe(false);
+    expect(findAll(tree, node => node.type === 'input').every(input => !input.props.disabled)).toBe(true);
+});

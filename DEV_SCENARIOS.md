@@ -47,6 +47,52 @@ remain unchanged. Verified: all 96 translations; preview widths 300/320/390/
 three languages, with exact hover/ARIA labels and no browser page errors.
 The temporary room was left through its own Leave control. Physical devices
 and real screen readers remain unverified.
+P2 Room membership mockup (proposal only, 2026-11-03):
+`/dev-ui/shared/room-header?scope=waiting&scene=offline&device=phone&theme=light`.
+Scenes: `offline` (explicit member status, seated online count, optional start
+confirmation), `host` (unseated host labels), `shrink` (6-to-4 seat impact,
+cancel/confirm, result notification). `viewer=affected` in `shrink` shows June
+after the change. Each scene compares illustrative current/proposed content;
+`canvas=1&variant=proposal` opens a direct viewport. Devices: `small`, `phone`,
+`landscape`, `desktop`; `theme=dark` supported. Check offline recovery, start
+confirmation, reduction cancellation/confirmation, affected-player notice,
+Escape/focus restoration, narrow/short viewports and overflow. All room data
+and interactions in this mockup are local simulations.
+The user subsequently approved P2-4/5/6 integration and P2-7 IME protection.
+P2-8 stays unchanged and P2-9 is declined. The mockup still uses simulated data.
+Verification: 30 scene/theme/viewport cases (300/320/390/568/1440px), eight
+modal containment/Escape/focus cases, affected-player notice, and the original
+P1 preview passed. Full suite: 2,802 tests; frontend lint: zero warnings.
+Phone modal and comparison screenshots inspected; physical IME is unverified.
+
+Production integration (2026-11-03): real Room now implements these member
+states and confirmations. A temporary seven-session For Sale room passed
+12 light/dark viewport cases at 300/320/390/568/820/1440px, real offline/recovery,
+start cancellation and confirmed offline start, shrink cancellation/confirmation,
+stale affected-roster rejection, and June's incoming loss-of-seat notice followed
+by reseating/notice removal. Native dialogs fit short/narrow screens; Escape and
+focus restoration passed. Synthetic composing Enter/Escape and keyCode 229 kept
+nickname editing open with zero emits; a subsequent normal Enter emitted one
+trimmed rename, and ordinary Escape cancelled. The owned test room was destroyed
+and auxiliary contexts closed. Full suite: 2,810 tests / 168 files; lint has zero
+warnings; production build passes. Independent review fixes cover seated-host
+result persistence and old-room confirmation rejection; focused re-review passes.
+Production phone dialog screenshot inspected. No frozen waiting-room scenario,
+physical IME/device or screen-reader verification is claimed.
+
+P2 GameMenu entry feedback (2026-11-03): use the seven existing game-menu routes,
+for example `/for-sale`. A four-character code shows format confirmation plus
+the current missing-room creation rule. Pending create/join locks both fields,
+changes the button label/busy state and ignores duplicate submissions; ACK
+failure or the existing timeout restores retry controls and an inline alert.
+Seven games at 300/320/390/568/820/1440px in light/dark passed 84 layout/copy/
+label-focus cases. A real For Sale room supplied 12 saved-row viewport cases;
+the whole row is a >=44px navigation target and supports keyboard activation.
+Real offline create and join requests each queued once, timed out without a
+remaining buffered request, restored fields, and allowed a later real create.
+The test room was removed. All 2,799 tests, zero-warning lint and build passed;
+independent static review found no actionable issue. The 390px dark saved-room
+view was visually inspected. Physical devices and screen readers are unverified.
 
 Room waiting-header mockup (P1-2 proposal, 2026-11-03):
 `/dev-ui/shared/room-header?device=minimum&compare=1` compares the current header
