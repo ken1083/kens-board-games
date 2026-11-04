@@ -21,8 +21,8 @@ Input target/focus (including selects/contenteditable), IME/keyCode 229,
 modifiers, repeat/defaultPrevented events and other visible dialogs/popovers
 block it. `O` retains its separate RoomPanel behavior. Escape closes Settings;
 focus returns to the visible gear/More anchor. Entry tooltips and
-`aria-keyshortcuts="S"` expose the binding. The panel footer shows the action
-on the left and a shared `S` keycap on the right, outside the two-row box.
+`aria-keyshortcuts="S"` expose the binding. The panel footer shows a plain
+localized sentence, such as “按 S 打开设置面板”, outside the two-row box.
 
 Verification: 2,831 tests / 175 files pass, zero-warning lint and successful
 build (existing chunk advisory). Browser checks cover S on Lobby and all seven

@@ -3,7 +3,6 @@ import { Languages, Moon, Palette, Settings, Sun, X } from 'lucide-react';
 import { useLocale } from '../core/contexts/LocaleContext.jsx';
 import { useTheme } from '../core/contexts/ThemeContext';
 import { settingsCopy } from './settingsCopy.js';
-import { KeyCaps } from './game/KeyBindingsList.jsx';
 import './settings.css';
 
 const languageChoices = [['zh-CN', '简体中文'], ['zh-TW', '繁體中文'], ['en', 'English']];
@@ -94,7 +93,7 @@ export function SettingsPanel({ onClose, fixedGameTheme = false }) {
             </select>
         </div>
         </div>
-        <footer className="settings-panel__footer"><span>{copy.shortcut}</span><KeyCaps bindings={[["S"]]} /></footer>
+        <footer className="settings-panel__footer">{copy.shortcut}</footer>
         </div>
     </dialog>;
 }

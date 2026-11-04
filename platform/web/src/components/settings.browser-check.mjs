@@ -19,6 +19,7 @@ async function chooseLanguage(value) {
     await page.waitForFunction(value => document.documentElement.lang === value && localStorage.getItem('boardgames.locale') === value, value);
     locale = value;
     await panel.getByRole('heading', { name: settingsCopy(value).title, exact: true }).waitFor();
+    assert.equal(await panel.locator('.settings-panel__footer').innerText(), settingsCopy(value).shortcut);
     assert.deepEqual(await panel.locator('option').allTextContents(), ['简体中文', '繁體中文', 'English']);
     assert.equal(await panel.getByRole('combobox').evaluate(element => getComputedStyle(element).textAlignLast), 'center');
     assert(await panel.locator('option').evaluateAll(options => options.every(option => getComputedStyle(option).textAlign === 'center')));
@@ -31,7 +32,8 @@ async function escape() {
 async function openSettings() {
     await page.getByRole('button', { name: settingsCopy(locale).title, exact: true }).filter({ visible: true }).click();
     await panel.waitFor();
-    assert.equal(await panel.locator('.settings-panel__footer kbd').innerText(), 'S');
+    assert.equal(await panel.locator('.settings-panel__footer').innerText(), settingsCopy(locale).shortcut);
+    assert.equal(await panel.locator('.settings-panel__footer kbd').count(), 0);
     assert(await panel.locator('.settings-panel__footer').evaluate(element => !element.closest('.settings-panel__group')));
 }
 try {

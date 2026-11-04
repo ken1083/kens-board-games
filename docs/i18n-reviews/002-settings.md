@@ -68,3 +68,14 @@ build (existing chunk advisory), and the 36-lobby / 21-game-viewport browser
 matrix. The local frontend and backend were restarted and checked. This remains
 a partial localization release on the feature branch; other copy batches,
 main-branch integration and deployment are still outstanding.
+
+User reminder revision (2026-11-04): replace the split action/keycap footer
+with plain text outside the settings box: 按 S 打开设置面板 /
+按 S 開啟設定面板 / Press S to open settings. The S binding stays unchanged.
+
+2026-11-04 acceptance checkpoint: user requested committing the final reminder
+revision and closing the settings-panel feature. The agreed panel scope is
+complete: all entrypoints, theme toggle, three-language dropdown, local
+preferences, S shortcut and plain-text footer. The final revision passes all
+2,831 tests, zero-warning lint, build and the 36/21 browser matrix. Full-site
+translation, branch integration and deployment remain separate work.
