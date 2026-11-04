@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { useP01Copy } from '../i18n/P01Provider.jsx';
 import { X, CheckCircle, AlertCircle, Info, AlertTriangle } from 'lucide-react';
 import { cn } from '../lib/utils';
 import './topNotices.css';
@@ -42,6 +43,7 @@ function Toast({ toast, onDismiss }) {
 }
 
 export default function Dialog({ toasts = [], noticeHostRef, confirmState, onDismissToast, onConfirm, onCancel }) {
+  const t = useP01Copy();
   const [modalVisible, setModalVisible] = useState(false);
 
   // 可见性必须比 confirmState 晚一帧再翻转：元素先以"隐藏"样式挂载，
@@ -83,13 +85,13 @@ export default function Dialog({ toasts = [], noticeHostRef, confirmState, onDis
                 onClick={onConfirm}
                 className="w-full py-4 bg-blue-600 hover:bg-blue-700 text-white rounded-2xl font-black text-lg transition-all shadow-lg shadow-blue-600/20 active:scale-95"
               >
-                Confirm
+                {t('common:confirm')}
               </button>
               <button
                 onClick={onCancel}
                 className="w-full py-4 bg-neutral-100 hover:bg-neutral-200 text-neutral-600 rounded-2xl font-bold text-lg transition-all active:scale-95"
               >
-                Cancel
+                {t('common:cancel')}
               </button>
             </div>
           </div>

@@ -3,6 +3,10 @@ import { CLIENT_EVENTS } from '@shared/events';
 import { CATAN_VARIANTS } from '@games/catan/shared/variants.js';
 import catanSpec from '@games/catan/gameSpec.json';
 import battleLineSpec from '@games/battle-line/gameSpec.json';
+vi.mock('../i18n/P01Provider.jsx', async () => {
+    const { formatP01 } = await import('../i18n/p01.js');
+    return { useP01Copy: () => (key, params) => formatP01(key, 'zh-CN', params) };
+});
 
 const harness = vi.hoisted(() => ({
     effectCleanup: [],
@@ -69,7 +73,7 @@ vi.mock('../core/contexts/DialogContext', () => ({ useDialog: () => ({ showToast
 vi.mock('../core/contexts/RoomContext', () => ({
     useRoom: () => ({ removeActiveRoom: vi.fn(), updateActiveRoom: vi.fn() }),
 }));
-vi.mock('../components/ThemeToggle', () => ({ default: () => null }));
+vi.mock('../components/SettingsButton.jsx', () => ({ default: () => null }));
 vi.mock('lucide-react', () => ({
     Check: () => null, Copy: () => null, Crown: () => null, Eye: () => null,
     HelpCircle: () => null, Home: () => null, LogOut: () => null, Pencil: () => null,

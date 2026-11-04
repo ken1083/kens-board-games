@@ -1,5 +1,38 @@
 # Dev Scenarios
 
+Shared settings (2026-11-03): open actual Lobby `/`, any GameMenu or waiting
+Room and use the gear button. In any existing game scenario, use More → Settings
+(`设置` / `設定` according to saved locale). The existing Room settings item
+remains separate. Language and appearance update immediately and save locally.
+The panel uses rows: theme first with a sun/moon switch, then a language dropdown.
+Unmodified S also opens Settings; Escape closes it. The S reminder is printed
+below and outside the two-row box. Verify input/IME/modifier/repeat/overlay
+guards, no duplicate panel, and focus return to the visible gear or More button.
+Only approved P01 copy and the settings UI currently follow the locale; remaining
+game copy is still pending translation review.
+
+Run `node platform/web/src/components/settings.browser-check.mjs` with supported
+Node; `SETTINGS_DEV_URL` overrides the default `http://127.0.0.1:5180`.
+The script uses actual pages and the existing seven-game scenarios, covers
+language/theme combinations, storage/reload, cross-tab language, drafts, native
+modal keyboard/focus, responsive containment and fixed-theme games. No new
+gameplay action or authoritative state path is introduced by settings.
+
+P01 approved copy review (2026-11-03):
+`/dev-ui/shared/p01-copy?item=23&p01locale=en` shows each approved item in
+zh-CN/zh-TW/en, with Previous/Next and an item picker (01–32). The navigation
+sample prints title/ARIA names as well as allowing hover inspection. Its room
+buttons are illustrative; links open the actual Lobby and For Sale menu.
+In development only, `?p01locale=zh-CN|zh-TW|en` selects P01 copy on actual
+routes on initial load. The shared settings feature now saves the global language
+preference across navigation; this query is a development-only initial override.
+The route is excluded from production. Existing unapproved longer phrases
+remain unchanged. Verified: all 96 translations; preview widths 300/320/390/
+820/1440 in three languages; actual Lobby, GameMenu, and a temporary Room in
+three languages, with exact hover/ARIA labels and no browser page errors.
+The temporary room was left through its own Leave control. Physical devices
+and real screen readers remain unverified.
+
 Room waiting-header mockup (P1-2 proposal, 2026-11-03):
 `/dev-ui/shared/room-header?device=minimum&compare=1` compares the current header
 with a proposal at an actual 300px iframe viewport. Other devices: `small`,

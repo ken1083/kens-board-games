@@ -12,6 +12,24 @@ Status checked 2026-11-03: the approved per-game rules → variants → keybindi
 review is complete. A deferred framework does not mean the seven individual
 implementations are unfinished. Future additions still need the phase checks below.
 
+## Shipped scope: personal settings S
+
+Since 2026-11-03, unmodified `S` opens personal Settings on Lobby, GameMenu,
+waiting Room and all seven in-game pages. One App-level listener activates
+the existing visible gear or in-game More entry; it never sends a game action.
+Input target/focus (including selects/contenteditable), IME/keyCode 229,
+modifiers, repeat/defaultPrevented events and other visible dialogs/popovers
+block it. `O` retains its separate RoomPanel behavior. Escape closes Settings;
+focus returns to the visible gear/More anchor. Entry tooltips and
+`aria-keyshortcuts="S"` expose the binding. The panel footer shows the action
+on the left and a shared `S` keycap on the right, outside the two-row box.
+
+Verification: 2,831 tests / 175 files pass, zero-warning lint and successful
+build (existing chunk advisory). Browser checks cover S on Lobby and all seven
+game scenarios, one-modal behavior, input/menu guards, focus return, and the
+existing 36 lobby + 21 game viewport cases. Physical IME/device checks remain
+unverified.
+
 ## Shipped scope: shared room-panel O
 
 Since 2026-10-11, unmodified `O` opens RoomPanel on Members for every game using

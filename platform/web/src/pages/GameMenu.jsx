@@ -12,6 +12,7 @@
  */
 
 import { useState, useEffect, useLayoutEffect, useRef } from 'react';
+import { useP01Copy } from '../i18n/P01Provider.jsx';
 import { useRoom } from '../core/contexts/RoomContext';
 import { useDialog } from '../core/contexts/DialogContext';
 import { socket, SOCKET_ACK_TIMEOUT_MS } from '../core/services/socket';
@@ -21,7 +22,7 @@ import { User, Hash, ArrowLeft, BookOpen, Info, ArrowRight, ChevronDown, Chevron
 import { isValidRoomId } from '../../../../shared/validators';
 import { getEnabledGames } from '@shared/game-registry';
 import { useParams, useNavigate } from 'react-router';
-import ThemeToggle from '../components/ThemeToggle';
+import SettingsButton from '../components/SettingsButton.jsx';
 import { RulesContent } from '../components/game/RulesContent';
 import { handleRuleEscape } from '../components/game/rulesSelection';
 import { RulesText } from '../components/game/RulesText';
@@ -38,6 +39,7 @@ const rulebookUrls = {
 };
 
 export default function GameMenu() {
+    const t = useP01Copy();
     const { gameId } = useParams();
     const navigate = useNavigate();
     const gameDef = getEnabledGames().find(g => g.id === gameId);
@@ -148,7 +150,7 @@ export default function GameMenu() {
             )}
             {/* 玩家昵称 */}
             <label className="block space-y-2">
-                <span className="text-sm font-semibold text-neutral-700 dark:text-neutral-300 ml-1 block">您的名称 (Nickname)</span>
+                <span className="text-sm font-semibold text-neutral-700 dark:text-neutral-300 ml-1 block">{t('platform:room.nickname')}</span>
                 <span className="relative block">
                     <User aria-hidden="true" className="absolute left-3 top-1/2 -translate-y-1/2 text-neutral-400 dark:text-neutral-500" size={16} />
                     <input
@@ -165,7 +167,7 @@ export default function GameMenu() {
             {/* 房间号 */}
             <div className="space-y-2">
                 <label className="block space-y-2">
-                    <span className="text-sm font-semibold text-neutral-700 dark:text-neutral-300 ml-1 block">房间号码 (Room Code)</span>
+                    <span className="text-sm font-semibold text-neutral-700 dark:text-neutral-300 ml-1 block">{t('platform:room.code')}</span>
                     <span className="relative block">
                         <Hash aria-hidden="true" className="absolute left-3 top-1/2 -translate-y-1/2 text-neutral-400 dark:text-neutral-500" size={16} />
                         <input
@@ -186,7 +188,7 @@ export default function GameMenu() {
                         "text-xs font-semibold ml-1",
                         roomCode.length === 4 ? 'text-emerald-600 dark:text-emerald-400' : 'text-amber-600 dark:text-amber-400'
                     )}>
-                        {roomCode.length === 4 ? '✓ 房间号有效' : '⚠ 共需要4个字母/数字'}
+                        {roomCode.length === 4 ? t('platform:room.codeFormatValid') : '⚠ 共需要4个字母/数字'}
                     </div>
                 )}
 
@@ -251,7 +253,7 @@ export default function GameMenu() {
                 disabled={!isAvailable || isLoading || (roomCode.length > 0 && !isValidRoomId(roomCode))}
                 className="w-full bg-neutral-900 hover:bg-black text-white dark:bg-neutral-100 dark:hover:bg-white dark:text-neutral-900 font-bold py-3.5 rounded-xl transition-all shadow-lg shadow-black/10 dark:shadow-black/40 flex items-center justify-center gap-2 mt-2 disabled:opacity-50 disabled:cursor-not-allowed"
             >
-                {roomCode.length > 0 ? '进入房间' : '创建房间'}
+                {t(roomCode.length > 0 ? 'platform:room.enter' : 'platform:room.create')}
             </button>
         </form>
     );
@@ -274,11 +276,13 @@ export default function GameMenu() {
                     <div className="flex items-center justify-between mb-8">
                         <button
                             onClick={() => navigate('/')}
+                            title={t('platform:navigation.backToLobby')}
+                            aria-label={t('platform:navigation.backToLobby')}
                             className="flex items-center gap-1.5 text-sm font-medium text-neutral-500 hover:text-neutral-900 dark:text-neutral-400 dark:hover:text-neutral-100 transition-colors"
                         >
-                            <ArrowLeft size={15} /> 返回
+                            <ArrowLeft size={15} /> {t('common:back')}
                         </button>
-                        <ThemeToggle />
+                        <SettingsButton />
                     </div>
 
                     <header className="mb-8 text-center">
@@ -311,11 +315,13 @@ export default function GameMenu() {
                     <div className="py-4 flex items-center justify-between">
                         <button
                             onClick={() => navigate('/')}
+                            title={t('platform:navigation.backToLobby')}
+                            aria-label={t('platform:navigation.backToLobby')}
                             className="flex items-center gap-1.5 text-sm font-medium text-neutral-500 dark:text-neutral-400 hover:text-neutral-900 dark:hover:text-neutral-100 transition-colors"
                         >
-                            <ArrowLeft size={15} /> 返回
+                            <ArrowLeft size={15} /> {t('common:back')}
                         </button>
-                        <ThemeToggle />
+                        <SettingsButton />
                     </div>
 
                     {/* 游戏头部 */}

@@ -1,4 +1,5 @@
 import { useLayoutEffect, useRef, useState } from 'react';
+import { useP01Copy } from '../../i18n/P01Provider.jsx';
 import { Check, Copy, Eye, Keyboard, Users, X } from 'lucide-react';
 import { useDraggable } from '@hooks/useDraggable.js';
 import { copyText } from '../../lib/copyText.js';
@@ -11,10 +12,11 @@ export function RoomSettingsIcon({ size = 16 }) {
 }
 
 export function RoomPanel({ gameDef, roomId, members, viewerId, roomSettings, keyBindings, initialTab = 'members', onClose }) {
+    const t = useP01Copy();
     const tabs = [
-        members !== undefined && { id: 'members', label: '成员', Icon: Users },
+        members !== undefined && { id: 'members', label: t('platform:room.members'), Icon: Users },
         roomSettings && { id: 'settings', label: '设置', Icon: RoomSettingsIcon },
-        keyBindings && { id: 'keys', label: '快捷键', Icon: Keyboard },
+        keyBindings && { id: 'keys', label: t('platform:help.keyboard'), Icon: Keyboard },
     ].filter(Boolean);
     const [selectedTab, setSelectedTab] = useState(initialTab);
     const activeTab = tabs.find(tab => tab.id === selectedTab) || tabs[0];
@@ -29,8 +31,8 @@ export function RoomPanel({ gameDef, roomId, members, viewerId, roomSettings, ke
     useLayoutEffect(() => { bodyRef.current.scrollTop = scrollPositions.current[activeTab?.id] || 0; }, [activeTab?.id]);
     const copy = async () => {
         clearTimeout(copyTimer.current);
-        try { await copyText(roomId, ref.current); setCopyStatus('已复制'); }
-        catch { setCopyStatus(`复制失败，请手动复制 ${roomId}`); }
+        try { await copyText(roomId, ref.current); setCopyStatus('success'); }
+        catch { setCopyStatus('error'); }
         copyTimer.current = setTimeout(() => setCopyStatus(''), 4000);
     };
     useLayoutEffect(() => {
@@ -53,7 +55,7 @@ export function RoomPanel({ gameDef, roomId, members, viewerId, roomSettings, ke
 
     const online = members?.filter(member => member.online).length ?? 0;
     const viewer = members?.find(member => member.id === viewerId);
-    const context = [gameDef?.name_en, viewer && (viewer.role === 'spectator' ? '观众' : '玩家'), members && `${online}/${members.length} 在线`].filter(Boolean).join(' · ');
+    const context = [gameDef?.name_en, viewer && t(viewer.role === 'spectator' ? 'platform:room.spectator' : 'platform:room.player'), members && `${online}/${members.length} 在线`].filter(Boolean).join(' · ');
     return <dialog ref={ref} className="game-members-dialog" aria-labelledby="game-members-title" aria-modal="true"
         onCancel={event => { event.preventDefault(); onClose(); }}
         onClick={event => { if (event.target === event.currentTarget) onClose(); }}
@@ -71,12 +73,12 @@ export function RoomPanel({ gameDef, roomId, members, viewerId, roomSettings, ke
         <section ref={boxRef} className="game-members-panel" style={{ transform }}>
             <header className="game-members-header">
                 <div {...handleProps} className="game-members-drag-handle" style={handleStyle} title="拖拽移动"><h2 id="game-members-title" data-dialog-title tabIndex={-1}>{gameDef?.name_ch || '房间'}</h2></div>
-                {roomId && <button className="game-room-code" type="button" aria-label={`复制房间号 ${roomId}`} onClick={copy}>
-                    <span>{roomId}</span>{copyStatus === '已复制' ? <Check size={16} aria-hidden="true" /> : <Copy size={16} aria-hidden="true" />}
+                {roomId && <button className="game-room-code" type="button" aria-label={t('platform:room.copyCodeNamed', { roomCode: roomId })} onClick={copy}>
+                    <span>{roomId}</span>{copyStatus === 'success' ? <Check size={16} aria-hidden="true" /> : <Copy size={16} aria-hidden="true" />}
                 </button>}
                 <button className="game-room-close" type="button" aria-label="关闭房间面板" onClick={onClose}><X size={20} aria-hidden="true" /></button>
                 {context && <p className="game-room-context">{context}</p>}
-                <span className="game-room-copy-status" role="status">{copyStatus}</span>
+                <span className="game-room-copy-status" role="status">{copyStatus === 'success' ? t('common:copied') : copyStatus === 'error' ? t('platform:room.copyFailedNamed', { roomCode: roomId }) : ''}</span>
             </header>
             <div className="game-room-tabs" role="tablist" aria-label="房间内容" onKeyDown={event => {
                 const index = tabs.findIndex(tab => tab.id === activeTab?.id);
@@ -97,7 +99,7 @@ export function RoomPanel({ gameDef, roomId, members, viewerId, roomSettings, ke
                 {keyBindings && <div hidden={activeTab?.id !== 'keys'}>{keyBindings}</div>}
                 {activeTab?.id === 'members' && <>
                 {!members ? <p role="status">正在获取房间成员…</p> : [
-                    ['participant', '玩家', Users], ['spectator', '观众', Eye],
+                    ['participant', t('platform:room.player'), Users], ['spectator', t('platform:room.spectator'), Eye],
                 ].map(([role, label, Icon]) => {
                     const group = members.filter(member => member.role === role);
                     return <section key={role}>
@@ -106,7 +108,7 @@ export function RoomPanel({ gameDef, roomId, members, viewerId, roomSettings, ke
                             <span className="game-member-avatar" style={{ '--member-color': member.color || 'var(--members-muted)' }} aria-hidden="true">{Array.from(member.name || '?')[0]}</span>
                             <div className="game-member-identity"><span className="game-member-name">{member.name}</span>
                                 {(member.id === viewerId || member.isHost) && <span className="game-member-tags">
-                                    {member.id === viewerId && <span className="game-member-tag">你</span>}
+                                    {member.id === viewerId && <span className="game-member-tag">{t('common:you')}</span>}
                                     {member.isHost && <span className="game-member-tag is-host">房主</span>}
                                 </span>}
                             </div>

@@ -2,6 +2,10 @@ import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import { useLayoutEffect } from 'react';
 import { CLIENT_EVENTS } from '@shared/events';
 import { renderToStaticMarkup } from 'react-dom/server';
+vi.mock('../i18n/P01Provider.jsx', async () => {
+    const { formatP01 } = await import('../i18n/p01.js');
+    return { useP01Copy: () => (key, params) => formatP01(key, 'zh-CN', params) };
+});
 
 const harness = vi.hoisted(() => ({
     availableGameIds: ['for-sale'],
@@ -75,7 +79,7 @@ vi.mock('../core/contexts/RoomContext', () => ({
     useRoom: () => ({ getActiveRoomsByGame: () => [], updateActiveRoom: vi.fn(), availableGameIds: harness.availableGameIds }),
 }));
 vi.mock('../core/contexts/DialogContext', () => ({ useDialog: () => ({ showToast: vi.fn() }) }));
-vi.mock('../components/ThemeToggle', () => ({ default: () => null }));
+vi.mock('../components/SettingsButton.jsx', () => ({ default: () => null }));
 vi.mock('../components/game/InlineGlyph', () => ({ parseInlineTokens: value => value }));
 vi.mock('lucide-react', () => ({
     ArrowLeft: () => null, ArrowRight: () => null, BookOpen: () => null, ChevronDown: () => null,

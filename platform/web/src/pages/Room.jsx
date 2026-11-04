@@ -6,12 +6,13 @@
  * 2. 点击空座位即可入座；已入座的玩家也可点击其他空座位换座
  * 3. 观战中的自己 (未入座) 显示在头像圈下方的提示卡片中，可改名 / 入座
  * 4. 房主在所有座位都坐满后可开始游戏
- * 5. 主题切换 (亮 / 暗) 支持
- * 6. 顶部栏：[离开] [大厅]  ·  [ROOM CODE] [Theme]
+ * 5. 共享语言 / 外观设置
+ * 6. 顶部栏：[离开] [大厅]  ·  [ROOM CODE] [Settings]
  */
 
 import { useState, useEffect, useMemo, useRef, useCallback, useSyncExternalStore } from 'react';
 import { copyText } from '../lib/copyText';
+import { useP01Copy } from '../i18n/P01Provider.jsx';
 import {
     socket,
     setLastRoomContext,
@@ -30,11 +31,12 @@ import { PLAYER_COLORS } from '@shared/constants';
 import { useDialog } from '../core/contexts/DialogContext';
 import { useIdentity } from '@hooks/useIdentity';
 import { useRoom } from '../core/contexts/RoomContext';
-import ThemeToggle from '../components/ThemeToggle';
+import SettingsButton from '../components/SettingsButton.jsx';
 import { VariantDescription } from '../components/game/VariantDescription.jsx';
 import './Room.css';
 
 export default function Room() {
+    const t = useP01Copy();
     const { gameId, roomId } = useParams();
     const navigate = useNavigate();
     const { removeActiveRoom, updateActiveRoom } = useRoom();
@@ -253,7 +255,7 @@ export default function Room() {
             setCopied(true);
             setTimeout(() => setCopied(false), 1500);
         } catch {
-            showToast('复制失败，请手动复制', 'error');
+            showToast(t('common:copyFailed'), 'error');
         }
     };
 
@@ -282,7 +284,7 @@ export default function Room() {
                                 onClick={() => navigate(`/${gameId}`)}
                                 className="px-4 py-2 rounded-xl border border-neutral-300 dark:border-neutral-700 font-bold"
                             >
-                                返回游戏菜单
+                                {t('platform:navigation.backToGameMenu')}
                             </button>
                         </div>
                     </div>
@@ -320,35 +322,35 @@ export default function Room() {
                 <div className="room-nav py-4 flex items-center justify-between">
                     <button
                         onClick={() => navigate(`/${gameId}`)}
-                        title="返回游戏菜单"
-                        aria-label="返回游戏菜单"
+                        title={t('platform:navigation.backToGameMenu')}
+                        aria-label={t('platform:navigation.backToGameMenu')}
                         className="flex items-center gap-1.5 text-sm font-medium text-neutral-500 dark:text-neutral-400 hover:text-neutral-900 dark:hover:text-neutral-100 transition-colors"
                     >
-                        <ArrowLeft size={15} aria-hidden="true" /><span className="room-back-label">返回</span>
+                        <ArrowLeft size={15} aria-hidden="true" /><span className="room-back-label">{t('common:back')}</span>
                     </button>
                     <div className="room-nav-actions flex items-center">
                         <button
                             onClick={handleHardLeaveRoom}
-                            title="离开房间"
-                            aria-label="离开房间"
+                            title={t('platform:room.leave')}
+                            aria-label={t('platform:room.leave')}
                             className="h-9 flex items-center gap-1.5 px-3 rounded-xl border border-red-200 dark:border-red-950/60 bg-white dark:bg-neutral-900 text-red-500 dark:text-red-400 text-xs font-bold hover:border-red-400 dark:hover:border-red-800 transition-colors"
                         >
                             <LogOut size={13} />
-                            <span className="hidden min-[400px]:inline">离开</span>
+                            <span className="hidden min-[400px]:inline">{t('platform:room.leaveShort')}</span>
                         </button>
                         <button
                             onClick={handleLeaveToLobby}
-                            title="回到大厅"
-                            aria-label="回到大厅"
+                            title={t('platform:navigation.backToLobby')}
+                            aria-label={t('platform:navigation.backToLobby')}
                             className="h-9 flex items-center gap-1.5 px-3 rounded-xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-neutral-900 text-neutral-600 dark:text-neutral-400 text-xs font-bold hover:border-neutral-400 dark:hover:border-neutral-700 transition-colors"
                         >
                             <Home size={13} />
-                            <span className="hidden min-[400px]:inline">大厅</span>
+                            <span className="hidden min-[400px]:inline">{t('platform:navigation.lobbyShort')}</span>
                         </button>
                         <button
                             onClick={handleCopyRoomCode}
-                            title="复制房间号"
-                            aria-label={`复制房间号 ${room.id}`}
+                            title={t('platform:room.copyCode')}
+                            aria-label={t('platform:room.copyCodeNamed', { roomCode: room.id })}
                             className="room-nav-code h-9 flex items-center gap-1.5 bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 px-3 rounded-xl shadow-sm hover:shadow-md transition-shadow"
                         >
                             <span className="room-nav-code-text text-base font-black text-blue-600 dark:text-blue-400 tracking-widest">{room.id}</span>
@@ -356,7 +358,7 @@ export default function Room() {
                                 {copied ? <Check size={13} className="text-emerald-500" /> : <Copy size={13} />}
                             </span>
                         </button>
-                        <ThemeToggle className="min-h-11 min-w-11" />
+                        <SettingsButton className="min-h-11 min-w-11" />
                     </div>
                 </div>
 
@@ -421,7 +423,7 @@ export default function Room() {
                                         </span>
                                     )}
                                     {isMe && (
-                                        <span className="text-[9px] font-extrabold px-1.5 py-0.5 rounded bg-blue-100 text-blue-700 dark:bg-blue-950/60 dark:text-blue-400">YOU</span>
+                                        <span className="text-[9px] font-extrabold px-1.5 py-0.5 rounded bg-blue-100 text-blue-700 dark:bg-blue-950/60 dark:text-blue-400">{t('common:you')}</span>
                                     )}
                                 </div>
                             </div>
@@ -474,7 +476,7 @@ export default function Room() {
                                         onClick={handleCancelRename}
                                         className="bg-neutral-100 hover:bg-neutral-200 dark:bg-neutral-800 dark:hover:bg-neutral-700 text-neutral-600 dark:text-neutral-300 px-3 py-2 rounded-lg text-sm font-semibold transition-colors"
                                     >
-                                        取消
+                                        {t('common:cancel')}
                                     </button>
                                 </div>
                                 {renameError && (
@@ -537,7 +539,7 @@ export default function Room() {
                     <div className="px-4 py-3 border-b border-neutral-100 dark:border-neutral-800 flex items-center justify-between">
                         <div className="flex items-center gap-1.5">
                             <Settings2 size={13} className="text-neutral-400 dark:text-neutral-500" />
-                            <span className="text-[10px] font-bold text-neutral-400 dark:text-neutral-300 uppercase tracking-widest">房间设置</span>
+                            <span className="text-[10px] font-bold text-neutral-400 dark:text-neutral-300 uppercase tracking-widest">{t('platform:room.settings')}</span>
                         </div>
                         <span className="text-[10px] font-semibold text-neutral-400 dark:text-neutral-300">
                             {seatedCount}/{maxSeats} 就座

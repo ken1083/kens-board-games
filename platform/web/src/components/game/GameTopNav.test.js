@@ -1,4 +1,8 @@
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
+vi.mock('../../i18n/P01Provider.jsx', async () => {
+    const { formatP01 } = await import('../../i18n/p01.js');
+    return { useP01Copy: () => (key, params) => formatP01(key, 'zh-CN', params) };
+});
 
 const harness = vi.hoisted(() => ({ confirm: vi.fn(async () => true), mode: null, members: null, roomTab: false, setOpen: vi.fn(), effects: [] }));
 
@@ -15,7 +19,8 @@ afterEach(() => vi.unstubAllGlobals());
 vi.mock('@core/contexts/DialogContext', () => ({
     useDialog: () => ({ confirm: harness.confirm }),
 }));
-vi.mock('../ThemeToggle', () => ({ default: function ThemeToggle() { return null; } }));
+vi.mock('../SettingsPanel.jsx', () => ({ default: function SettingsPanel() { return null; } }));
+vi.mock('../../core/contexts/LocaleContext.jsx', () => ({ useLocale: () => ({ locale: 'zh-CN' }) }));
 vi.mock('lucide-react', () => ({
     Check: () => null,
     Copy: () => null,
@@ -28,6 +33,7 @@ vi.mock('lucide-react', () => ({
     XCircle: () => null,
     Eye: () => null,
     X: () => null,
+    Settings: () => null,
 }));
 
 import { GameTopNav } from './GameTopNav.jsx';
@@ -167,7 +173,7 @@ test('available room entries open their matching tab on both nav layouts', () =>
     for (const boardFirst of [false, true]) {
         const tree = GameTopNav({ boardFirst, roomSettings: '只读设置', keyBindings: '真实快捷键' });
         const menu = findAll(tree, node => node.props?.id === 'game-more-menu')[0];
-        const buttons = findAll(menu, node => node.props?.['aria-haspopup'] === 'dialog');
+        const buttons = findAll(menu, node => node.props?.['aria-haspopup'] === 'dialog' && node.props?.['data-open-settings'] === undefined);
         expect(buttons.map(button => button.props.children[1].props.children)).toEqual(['成员', '房间设置', '快捷键']);
         buttons.forEach((button, index) => {
             button.props.onClick();
@@ -180,7 +186,7 @@ test('available room entries open their matching tab on both nav layouts', () =>
 test('missing room content does not produce an entry', () => {
     harness.members = undefined;
     const tree = GameTopNav({ roomSettings: null, keyBindings: null });
-    expect(findAll(tree, node => node.props?.['aria-haspopup'] === 'dialog')).toHaveLength(0);
+    expect(findAll(tree, node => node.props?.['aria-haspopup'] === 'dialog' && node.props?.['data-open-settings'] === undefined)).toHaveLength(0);
 });
 
 test('every game offers settings with actual participants, excluding observers and retaining offline players', () => {
@@ -291,7 +297,7 @@ test('board-first mobile nav centers chat and keeps every More action icon-label
 
     const menu = findAll(tree, node => node.props?.id === 'game-more-menu')[0];
     const options = findAll(menu, node => node.type === 'button');
-    expect(options).toHaveLength(4);
+    expect(options).toHaveLength(5);
     for (const option of options) {
         expect(option.props.className).toContain('items-center');
         expect(option.props.className).toContain('gap-2');
@@ -310,7 +316,7 @@ test('board-first mobile nav keeps Lobby in More for non-host players', () => {
     });
     const menu = findAll(tree, node => node.props?.id === 'game-more-menu')[0];
     expect(menu).toBeDefined();
-    expect(findAll(menu, node => node.type === 'button')).toHaveLength(2);
+    expect(findAll(menu, node => node.type === 'button')).toHaveLength(3);
 });
 
 test('More actions center labels in the space after their icons', () => {
@@ -382,7 +388,7 @@ test('every game desktop uses the shared More, independently of keyboard help', 
         expect(findAll(desktop, node => node.type === 'button' && node.props?.popoverTarget === 'game-more-menu')).toHaveLength(1);
         const menu = findAll(tree, node => node.props?.id === 'game-more-menu')[0];
         expect(menu).toBeDefined();
-        expect(findAll(menu, node => node.type === 'button')).toHaveLength(4);
+        expect(findAll(menu, node => node.type === 'button')).toHaveLength(5);
         expect(findAll(desktop, node => node.type === 'button' && node.props?.title === '返回大厅')).toHaveLength(0);
     }
 });
@@ -392,7 +398,7 @@ test('members precede shortcuts, include offline members, and use the current ho
     const keyBindings = '真实快捷键';
     const tree = GameTopNav({ isHost: false, keyBindings });
     const menu = findAll(tree, node => node.props?.id === 'game-more-menu')[0];
-    const buttons = findAll(menu, node => node.type === 'button');
+    const buttons = findAll(menu, node => node.type === 'button' && node.props?.['data-open-settings'] === undefined);
     expect(buttons[0].props.children[1].props.children).toBe('成员 · 2');
     buttons[1].props.onClick();
     expect(harness.setOpen).toHaveBeenCalledWith('keys');

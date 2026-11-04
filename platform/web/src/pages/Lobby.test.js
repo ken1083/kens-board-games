@@ -6,9 +6,16 @@ import { GAME_REGISTRY } from '@shared/game-registry';
 const harness = vi.hoisted(() => ({ ids: null }));
 vi.mock('react-router', () => ({ useNavigate: () => vi.fn() }));
 vi.mock('../core/contexts/RoomContext', () => ({ useRoom: () => ({ availableGameIds: harness.ids }) }));
-vi.mock('../components/ThemeToggle', () => ({ default: () => null }));
+vi.mock('../components/SettingsButton.jsx', () => ({ default: () => null }));
 vi.mock('../components/DevPanel', () => ({ DevPanel: () => null }));
 import Lobby from './Lobby.jsx';
+import { P01Provider } from '../i18n/P01Provider.jsx';
+
+it('renders the reviewed lobby title and subtitle in the selected locale', () => {
+    const markup = renderToStaticMarkup(createElement(P01Provider, { locale: 'en' }, createElement(Lobby)));
+    expect(markup).toContain('Game lobby');
+    expect(markup).toContain('Play with your friends');
+});
 
 it('disables games until server availability arrives', () => {
     harness.ids = null;
