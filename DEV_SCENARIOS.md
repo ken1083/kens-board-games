@@ -1,5 +1,20 @@
 # Dev Scenarios
 
+Actual three-language copy screenshots (2026-11-04): run
+`node platform/web/src/i18n/platform-copy.browser-check.mjs` on Node 22.22.0
+from this worktree root with its dev frontend/backend running. COPY_DEV_URL
+overrides frontend 5180. Outputs 63 actual screenshots and a comparison gallery
+under `.browser-check/copy-2026-11-04/`. Twenty-one states include empty/partial/
+valid forms, pending/timeout/rejected requests, availability, actual room/copy
+failure/disconnect/recovery, game loading, session bootstrap failure, capacity
+and inactive-tab notices. Local browser Socket ack/event and network mocks
+trigger actual components; DOM text is never replaced with proposed translations.
+Gallery: `/@fs/D:/OnlineGames/.worktrees/bilingual-i18n/.browser-check/copy-2026-11-04/index.html`.
+The board-module request rejection currently leaves an empty React root; this
+is an observed open defect, not a passing failure-screen acceptance. Translation
+gaps and main-only states are listed in `docs/i18n-reviews/003-platform-followup.md`.
+User review precedes permission to start an Astra low/medium omission audit.
+
 Shared settings (2026-11-03): open actual Lobby `/`, any GameMenu or waiting
 Room and use the gear button. In any existing game scenario, use More → Settings
 (`设置` / `設定` according to saved locale). The existing Room settings item

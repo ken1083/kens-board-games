@@ -35,7 +35,7 @@ key 是拟定翻译键，不是现有产品代码。来源路径相对于 worktr
 | 19 common:cancel | Cancel / 取消 | 取消 | 取消 | Cancel | 同文件及 `pages/Room.jsx` 改名取消 |
 | 20 platform:room.copyCode | 复制房间号 | 复制房间号 | 複製房間代碼 | Copy room code | `components/game/GameTopNav.jsx`、`pages/Room.jsx`；含实际房间号的 aria 整句后续单列 |
 | 21 common:copied | 已复制 | 已复制 | 已複製 | Copied | `components/game/RoomPanel.jsx`、GameTopNav.jsx 状态反馈 |
-| 22 common:copyFailed | 复制失败，请手动复制 | 复制失败，请手动复制 | 複製失敗，請手動複製 | Could not copy. Please copy it manually. | `components/game/GameTopNav.jsx`、`pages/Room.jsx` 通用错误；带房间号版本另行 review |
+| 22 common:copyFailed | 复制失败，请手动复制 | 复制失败，请手动复制 | 複製失敗，請手動複製 | Copy failed. Please copy it manually | `components/game/GameTopNav.jsx`、`pages/Room.jsx` 通用错误；2026-11-04 用户指定英文，不加末尾句号；带房间号版本另行 review |
 | 23 platform:navigation.backToGameMenu | 返回游戏菜单 | 返回游戏菜单 | 返回遊戲選單 | Back to game menu | `pages/Room.jsx` 返回按钮的 title 和 aria-label；目的地 `/:gameId` |
 | 24 platform:navigation.lobbyShort | 大厅 | 大厅 | 大廳 | Lobby | `pages/Room.jsx` 大厅按钮可见短标签；title/aria 使用 09，不用短标签代替 |
 | 25 platform:room.leaveShort | 离开 | 离开 | 離開 | Leave | `pages/Room.jsx` 离开按钮可见短标签；title/aria 使用 10 |

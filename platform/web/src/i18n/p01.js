@@ -21,7 +21,7 @@ export const p01Entries = [
     ['common:cancel', '取消', '取消', 'Cancel'],
     ['platform:room.copyCode', '复制房间号', '複製房間代碼', 'Copy room code'],
     ['common:copied', '已复制', '已複製', 'Copied'],
-    ['common:copyFailed', '复制失败，请手动复制', '複製失敗，請手動複製', 'Could not copy. Please copy it manually.'],
+    ['common:copyFailed', '复制失败，请手动复制', '複製失敗，請手動複製', 'Copy failed. Please copy it manually'],
     ['platform:navigation.backToGameMenu', '返回游戏菜单', '返回遊戲選單', 'Back to game menu'],
     ['platform:navigation.lobbyShort', '大厅', '大廳', 'Lobby'],
     ['platform:room.leaveShort', '离开', '離開', 'Leave'],
