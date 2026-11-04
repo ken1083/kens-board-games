@@ -2,14 +2,14 @@
 import { translate } from './runtime.js';
 import { p01Keys } from '../../i18n-review/review-keys.js';
 
-const languages = ['zh-CN', 'zh-TW', 'en'];
+const languages = ['en', 'zh-TW', 'zh-CN'];
 const legacyPlaceholders = text => text.replace(/\{\{(\w+)\}\}/g, '{$1}');
 
 export const p01Entries = Object.entries(p01Keys).map(([key, semanticKey], index) => ({
     id: String(index + 1).padStart(2, '0'),
     key,
     ...Object.fromEntries(languages.map((locale, languageIndex) => [
-        ['zhCN', 'zhTW', 'en'][languageIndex],
+        ['en', 'zhTW', 'zhCN'][languageIndex],
         legacyPlaceholders(translate(semanticKey, locale, { skipInterpolation: true })),
     ])),
 }));

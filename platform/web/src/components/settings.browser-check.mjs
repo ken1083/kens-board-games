@@ -20,7 +20,7 @@ async function chooseLanguage(value) {
     locale = value;
     await panel.getByRole('heading', { name: translate('settings:panel.title', value), exact: true }).waitFor();
     assert.equal(await panel.locator('.settings-panel__footer').innerText(), translate('settings:panel.shortcut', value));
-    assert.deepEqual(await panel.locator('option').allTextContents(), ['简体中文', '繁體中文', 'English']);
+    assert.deepEqual(await panel.locator('option').allTextContents(), ['English', '繁體中文', '简体中文']);
     assert.equal(await panel.getByRole('combobox').evaluate(element => getComputedStyle(element).textAlignLast), 'center');
     assert(await panel.locator('option').evaluateAll(options => options.every(option => getComputedStyle(option).textAlign === 'center')));
     assert.equal(await panel.locator('.settings-panel__badge .lucide-settings').count(), 1);
@@ -35,6 +35,52 @@ async function openSettings() {
     assert.equal(await panel.locator('.settings-panel__footer').innerText(), translate('settings:panel.shortcut', locale));
     assert.equal(await panel.locator('.settings-panel__footer kbd').count(), 0);
     assert(await panel.locator('.settings-panel__footer').evaluate(element => !element.closest('.settings-panel__group')));
+}
+async function checkLanguagePicker(theme) {
+    const select = panel.getByRole('combobox');
+    if (!await select.evaluate(element => getComputedStyle(element).appearance === 'base-select')) return;
+    await select.click();
+    const picker = await select.evaluate(element => {
+        const style = getComputedStyle(element, '::picker(select)');
+        const flag = getComputedStyle(element, '::before');
+        const options = [...element.options];
+        return {
+            selectBottom: element.getBoundingClientRect().bottom,
+            top: options[0].getBoundingClientRect().top - 5,
+            bottom: options.at(-1).getBoundingClientRect().bottom + 5,
+            left: options[0].getBoundingClientRect().left - 5,
+            right: options[0].getBoundingClientRect().right + 5,
+            viewportWidth: innerWidth, viewportHeight: innerHeight,
+            radius: style.borderRadius, background: style.backgroundColor, color: style.color,
+            flagWidth: flag.width, flagHeight: flag.height,
+            selectedFlag: element.style.getPropertyValue('--language-flag'),
+            optionFlag: element.selectedOptions[0].style.getPropertyValue('--language-flag'),
+            optionHeights: options.map(option => option.getBoundingClientRect().height),
+            optionFlagSizes: options.map(option => {
+                const icon = getComputedStyle(option, '::before');
+                return [icon.width, icon.height];
+            }),
+        };
+    });
+    // A 20x12 decoration slot contains the 4:3 flag artwork at 16x12.
+    assert.deepEqual([picker.flagWidth, picker.flagHeight], ['20px', '12px']);
+    assert(picker.optionFlagSizes.every(size => size[0] === '20px' && size[1] === '12px'));
+    assert.equal(picker.selectedFlag, picker.optionFlag, 'closed control shows the selected flag');
+    assert.equal(picker.radius, '8px');
+    assert.equal(picker.background, theme === 'dark' ? 'rgb(39, 50, 65)' : 'rgb(248, 250, 252)');
+    assert.equal(picker.color, theme === 'dark' ? 'rgb(224, 233, 245)' : 'rgb(52, 66, 86)');
+    assert(picker.optionHeights.every(height => height >= 44), 'language choices retain touch targets');
+    assert(picker.left >= -1 && picker.right <= picker.viewportWidth + 1, 'picker fits horizontally');
+    assert(picker.top >= -1 && picker.bottom <= picker.viewportHeight + 1, 'picker fits vertically');
+    if (picker.viewportHeight - picker.selectBottom >= picker.bottom - picker.top + 6) {
+        assert(picker.top >= picker.selectBottom, 'picker prefers below when it fits');
+    }
+    if (locale === 'en' && [390, 1440].includes(picker.viewportWidth)) {
+        await mkdir('.browser-check/flags-fix', { recursive: true });
+        await page.screenshot({ path: `.browser-check/flags-fix/${picker.viewportWidth}-${theme}.png` });
+    }
+    await page.keyboard.press('Escape');
+    assert(await panel.isVisible(), 'Escape closes the picker before the settings dialog');
 }
 try {
     await page.goto(base);
@@ -58,10 +104,11 @@ try {
                 const longest = Math.max(...[...element.options].map(option => ctx.measureText(option.textContent).width));
                 const padding = parseFloat(style.paddingLeft) + parseFloat(style.paddingRight);
                 const border = parseFloat(style.borderLeftWidth) + parseFloat(style.borderRightWidth);
-                return { width: element.getBoundingClientRect().width, longest, padding, border };
+                const flagAllowance = getComputedStyle(element).appearance === 'base-select' ? 26 : 0;
+                return { width: element.getBoundingClientRect().width, longest, padding, border, flagAllowance };
             });
-            assert(selectSize.width >= selectSize.longest + selectSize.padding + selectSize.border, 'longest option fits');
-            assert(selectSize.width <= selectSize.longest + selectSize.padding + selectSize.border + 32, 'dropdown uses intrinsic text width plus native arrow allowance');
+            assert(selectSize.width >= selectSize.longest + selectSize.padding + selectSize.border + selectSize.flagAllowance, 'longest option and flag fit');
+            assert(selectSize.width <= selectSize.longest + selectSize.padding + selectSize.border + selectSize.flagAllowance + 32, 'dropdown uses intrinsic text and flag width plus native arrow allowance');
             for (const theme of ['light', 'dark']) {
                 const themeSwitch = panel.getByRole('switch', { name: translate('settings:panel.appearance', locale), exact: true });
                 if ((await themeSwitch.getAttribute('aria-checked')) !== String(theme === 'dark')) await themeSwitch.click();
@@ -69,6 +116,7 @@ try {
                 const box = await panel.boundingBox();
                 assert(box.x >= 0 && box.y >= 0 && box.x + box.width <= width + 1 && box.y + box.height <= height + 1);
                 assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+                await checkLanguagePicker(theme);
                 for (let index = 0; index < 9; index++) {
                     await page.keyboard.press('Tab');
                     assert(await panel.evaluate(element => element.contains(document.activeElement)), 'Tab stays in native modal');

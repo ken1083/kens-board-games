@@ -4,8 +4,12 @@ import { useLocale } from '../core/contexts/LocaleContext.jsx';
 import { useTheme } from '../core/contexts/ThemeContext';
 import { useCopy } from '../i18n/useCopy.js';
 import './settings.css';
+import chinaFlag from '../assets/flags/cn.svg';
+import taiwanFlag from '../assets/flags/tw.svg';
+import ukFlag from '../assets/flags/gb.svg';
 
-const languageChoices = ['zh-CN', 'zh-TW', 'en'];
+const languageChoices = ['en', 'zh-TW', 'zh-CN'];
+const languageFlags = { 'zh-CN': chinaFlag, 'zh-TW': taiwanFlag, 'en': ukFlag };
 
 function canFocus(node) {
     return node?.isConnected && node.getClientRects().length && !node.matches(':disabled') && !node.closest('[inert]');
@@ -89,8 +93,12 @@ export function SettingsPanel({ onClose, fixedGameTheme = false }) {
             </div>
             <div className="settings-panel__row" data-setting-row="language">
                 <label htmlFor={`${id}-language`} className="settings-panel__label"><Languages size={18} aria-hidden="true" />{copy.language}</label>
-                <select id={`${id}-language`} className="settings-panel__select" value={locale} onChange={event => setLocale(event.target.value)}>
-                    {languageChoices.map(value => <option key={value} value={value} lang={value}>{t(`languageNames.${value}`)}</option>)}
+                <select id={`${id}-language`} className="settings-panel__select" value={locale} onChange={event => setLocale(event.target.value)}
+                    style={{ '--language-flag': `url("${languageFlags[locale]}")` }}>
+                    {languageChoices.map(value => <option key={value} value={value} lang={value}
+                        style={{ '--language-flag': `url("${languageFlags[value]}")` }}>
+                        {t(`languageNames.${value}`)}
+                    </option>)}
                 </select>
             </div>
         </div>

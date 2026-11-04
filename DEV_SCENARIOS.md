@@ -77,6 +77,14 @@ language/theme combinations, storage/reload, cross-tab language, drafts, native
 modal keyboard/focus, responsive containment and fixed-theme games. No new
 gameplay action or authoritative state path is introduced by settings.
 
+Language flags follow-up (2026-11-05): the same Settings check also covers
+English/TW/CN order, 16x12 flag artwork within 20x12 decoration slots,
+selected-flag synchronization, picker light/dark colors,
+rounded corners, 44px option targets, viewport containment and below-first
+placement when space permits. Open-picker captures at phone and desktop sizes
+are written to `.browser-check/flags-fix/`. Base-select checks apply only in
+supporting browsers; text-only fallback is the current compatibility behavior.
+
 Historical P01 approved copy review (2026-11-03; retired 2026-11-05):
 The route below has been removed. Use the current applied screenshot gallery
 and JSON source index described above; this paragraph records past evidence.
