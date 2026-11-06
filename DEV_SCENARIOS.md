@@ -1,5 +1,14 @@
 # Dev Scenarios
 
+Foundation review fixes (2026-11-06): user approved all four findings and
+delegated the former fallback exercise. Closeout checks pass with 2,863 tests /
+179 files (`--maxWorkers=2`), zero-warning
+web lint and production build. The migrated 21-state check produces 63 images;
+the Lobby/Menu check produces 81 images. Actual More-menu copy failure and
+generic/legacy locale parameters were additionally verified through the existing
+For Sale members scenario. Current evidence and limits:
+`docs/i18n-reviews/009-foundation-fixes.md`.
+
 i18next foundation (2026-11-05): same P04 27-scene/81-shot check now verifies
 the semantic JSON catalogs; source index94entries uses JSON AST field positions.
 Existing copy, inputs, notifications and theme behavior are preserved. Local
@@ -44,16 +53,23 @@ directory. This probe is not shipped source. Font diagnosis/current screenshots
 and browser-only comparisons are under `.browser-check/p04-font-diagnosis/`;
 font stacks and weights were not changed. See the P04 follow-up document.
 
-Actual three-language copy screenshots (2026-11-04): run
-`node platform/web/src/i18n/platform-copy.browser-check.mjs` on Node 22.22.0
+Platform state screenshots (migrated 2026-11-06): run
+`node platform/web/i18n-review/platform-states.browser-check.mjs` on Node 22.22.0
 from this worktree root with its dev frontend/backend running. COPY_DEV_URL
 overrides frontend 5180. Outputs 63 actual screenshots and a comparison gallery
-under `.browser-check/copy-2026-11-04/`. Twenty-one states include empty/partial/
+under `.browser-check/platform-states/`. Twenty-one states include empty/partial/
 valid forms, pending/timeout/rejected requests, availability, actual room/copy
 failure/disconnect/recovery, game loading, session bootstrap failure, capacity
 and inactive-tab notices. Local browser Socket ack/event and network mocks
 trigger actual components; DOM text is never replaced with proposed translations.
-Gallery: `/@fs/D:/OnlineGames/.worktrees/bilingual-i18n/.browser-check/copy-2026-11-04/index.html`.
+Gallery: `/@fs/D:/OnlineGames/.worktrees/bilingual-i18n/.browser-check/platform-states/index.html`.
+The earlier dated gallery remains historical evidence. Current assertions use
+semantic keys; no dependency on the P01 learning adapter remains. Copy-failure
+checks switch the same notification across all three locales and preserve its
+node/lifetime. finally leaves only this run's room through its own session/UI;
+cleanup failure preserves session state in the ignored output for recovery.
+The gallery includes current JSON source file/line references. Use ?locale=en
+or ?locale=zh-TW for current development links; ?p01locale is a legacy alias.
 The board-module request rejection currently leaves an empty React root; this
 is an observed open defect, not a passing failure-screen acceptance. Translation
 gaps and main-only states are listed in `docs/i18n-reviews/003-platform-followup.md`.

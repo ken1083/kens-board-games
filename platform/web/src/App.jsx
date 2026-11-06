@@ -62,8 +62,12 @@ function App() {
     return <Navigate to={{ pathname, search: location.search, hash: location.hash }} state={location.state} replace />;
   }
 
+  const previewParameters = import.meta.env.DEV ? new URLSearchParams(location.search) : null;
+  // Keep historical review links working while new tooling uses the generic name.
+  const initialLocale = previewParameters?.get('locale') || previewParameters?.get('p01locale') || undefined;
+
   return (
-    <LocaleProvider initialLocale={import.meta.env.DEV ? new URLSearchParams(location.search).get('p01locale') || undefined : undefined}>
+    <LocaleProvider initialLocale={initialLocale}>
     <I18nextProvider i18n={i18n}>
     <ThemeProvider>
       <DialogProvider>
