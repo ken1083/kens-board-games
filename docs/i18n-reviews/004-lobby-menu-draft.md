@@ -4,6 +4,8 @@
 
 当前实现已迁入三语JSON，旧批次适配器和草稿工具已清理。以下路径、数字和命令保留各阶段的历史证据；当前编辑来源及运行命令以 [基础统一记录](007-i18next-foundation.md)、[i18n文档](../i18n.md) 和最新截图索引为准。本文批准表仍用于核对文案。
 
+2026-11-06：用户明确采纳基础审查第4项，Catan繁体brief末句改为“地圖與可選規則以房間設定為準。”，本文表格与正式JSON同步；其他句子不改。
+
 ## 隔离预览与截图（v3，应用前历史记录）
 
 - 实际组件预览：`http://127.0.0.1:5183/for-sale?p01locale=en`；大厅：`http://127.0.0.1:5183/?p01locale=zh-TW`。使用 Settings 可切换三语及主题。
@@ -86,7 +88,7 @@ v2 用户反馈：M01/M02 按指定短句调整；英文 M02 补 a。M03/M04 台
 | Treasure Hunt | 2–3 人在 9×9 棋盤上尋寶。你的出發點與藏寶點由上一位玩家秘密指定：你知道從哪裡出發，卻不知道寶藏在哪裡。玩家輪流放置障礙、移動棋子，最先找到自己寶藏的人獲勝。 | For 2–3 players on a 9×9 board. The previous player secretly assigns your starting point and treasure location: you know where to start, but not where your treasure is. Take turns placing obstacles and moving your piece. The first player to find their own treasure wins. |
 | Marrakech | 2–4 人在馬拉喀什的市集鋪設地毯。每回合先調整阿薩姆（Assam）的方向，再擲骰移動、支付可能產生的費用，最後鋪上一張地毯。遊戲結束時，錢幣與可見地毯格數合計最高的人獲勝。 | For 2–4 players in the market of Marrakesh. Each turn, choose Assam's direction, roll to move, pay any fees due, and lay a rug. At the end, the player with the highest combined total of coins and visible rug squares wins. |
 | Battle Line | 兩名玩家在 9 面旗幟前部署卡牌、組成陣型，爭奪任意 5 面旗幟或連續的 3 面旗幟。 | Two players deploy cards and build formations at nine flags, competing to claim any five flags or three adjacent flags. |
-| Catan | 2–4 人運用木材 {{wood}}、磚塊 {{brick}}、羊毛 {{sheep}}、小麥 {{wheat}} 與礦石 {{ore}} 建設卡坦島。透過生產、交易和建造累積勝利點數，達到目標分數即可獲勝。地圖與可選規則依房間設定為準。 | For 2–4 players. Build Catan with wood {{wood}}, brick {{brick}}, wool {{sheep}}, grain {{wheat}} and ore {{ore}}. Gain victory points through production, trading and building. Reaching the target score wins the game. The map and optional rules follow the room settings. |
+| Catan | 2–4 人運用木材 {{wood}}、磚塊 {{brick}}、羊毛 {{sheep}}、小麥 {{wheat}} 與礦石 {{ore}} 建設卡坦島。透過生產、交易和建造累積勝利點數，達到目標分數即可獲勝。地圖與可選規則以房間設定為準。 | For 2–4 players. Build Catan with wood {{wood}}, brick {{brick}}, wool {{sheep}}, grain {{wheat}} and ore {{ore}}. Gain victory points through production, trading and building. Reaching the target score wins the game. The map and optional rules follow the room settings. |
 | No Thanks! | 3–7 人的輕量卡牌遊戲。玩家輪流決定是否拿走中央的數字牌。數字牌會增加分數，不拿牌就得支付籌碼，最後總分最低的人獲勝。 | A light card game for 3–7 players. Take turns deciding whether to take the number card in the centre. Cards add points, and passing costs a chip. The player with the lowest total score wins. |
 | High Society | 3–5 人的競標遊戲。用有限的金錢爭取身分地位，但遊戲結束時，最窮的人會被逐出，失去獲勝資格。 | An auction game for 3–5 players. Bid your money for status, but the poorest player at the end is eliminated and disqualified from winning. |
 | For Sale | 3–6 人的兩階段競標遊戲：先競標房產，再秘密出售房產換取支票。最後財富最多的人獲勝。 | A two-phase auction game for 3–6 players: first bid for properties, then secretly sell them for cheques. The player with the most wealth at the end wins. |

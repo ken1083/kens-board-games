@@ -29,7 +29,7 @@ function RoomCodeButton({ roomId }) {
             await copyText(roomId, event.currentTarget.closest('[popover]') || document.body);
             setCopied(true);
         } catch {
-            showToast(t('common:copyFailed'), 'error');
+            showToast({ key: 'common:copyFailed' }, 'error');
         }
     };
 

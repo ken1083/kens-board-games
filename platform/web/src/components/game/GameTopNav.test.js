@@ -4,7 +4,7 @@ vi.mock('../../i18n/useCopy.js', async () => {
     return { useCopy: () => (key, params) => translate(key, 'zh-CN', params) };
 });
 
-const harness = vi.hoisted(() => ({ confirm: vi.fn(async () => true), mode: null, members: null, roomTab: false, setOpen: vi.fn(), effects: [] }));
+const harness = vi.hoisted(() => ({ confirm: vi.fn(async () => true), showToast: vi.fn(), copyText: vi.fn(), mode: null, members: null, roomTab: false, setOpen: vi.fn(), effects: [] }));
 
 vi.mock('react', async importOriginal => ({
     ...await importOriginal(),
@@ -13,12 +13,13 @@ vi.mock('react', async importOriginal => ({
     useEffect: callback => { harness.effects.push(callback); },
 }));
 
-beforeEach(() => { harness.mode = null; harness.members = null; harness.roomTab = false; harness.setOpen.mockClear(); harness.effects = []; });
+beforeEach(() => { harness.mode = null; harness.members = null; harness.roomTab = false; harness.setOpen.mockClear(); harness.showToast.mockClear(); harness.copyText.mockReset(); harness.effects = []; });
 afterEach(() => vi.unstubAllGlobals());
 
 vi.mock('@core/contexts/DialogContext', () => ({
-    useDialog: () => ({ confirm: harness.confirm }),
+    useDialog: () => ({ confirm: harness.confirm, showToast: harness.showToast }),
 }));
+vi.mock('../../lib/copyText', () => ({ copyText: harness.copyText }));
 vi.mock('../SettingsPanel.jsx', () => ({ default: function SettingsPanel() { return null; } }));
 vi.mock('../../core/contexts/LocaleContext.jsx', () => ({ useLocale: () => ({ locale: 'zh-CN' }) }));
 vi.mock('lucide-react', () => ({
@@ -38,6 +39,16 @@ vi.mock('lucide-react', () => ({
 
 import { GameTopNav } from './GameTopNav.jsx';
 import { getEnabledGames } from '@shared/game-registry';
+
+test('More room-code copy failure stores the same language-independent error descriptor', async () => {
+    const tree = GameTopNav({ roomId: 'ABCD' });
+    const component = findAll(tree, node => node.type?.name === 'RoomCodeButton')[0];
+    harness.copyText.mockRejectedValueOnce(new Error('Clipboard denied'));
+    const popover = {};
+    await component.type(component.props).props.onClick({ currentTarget: { closest: () => popover } });
+    expect(harness.copyText).toHaveBeenCalledWith('ABCD', popover);
+    expect(harness.showToast).toHaveBeenCalledWith({ key: 'common:copyFailed' }, 'error');
+});
 
 function roomShortcut() {
     const doc = { addEventListener: vi.fn(), removeEventListener: vi.fn(), querySelectorAll: vi.fn(() => []), activeElement: null };

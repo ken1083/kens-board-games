@@ -21,6 +21,7 @@ const harness = vi.hoisted(() => ({
     gameDef: { id: 'marrakech' },
     navigate: vi.fn(),
     showToast: vi.fn(),
+    copyText: vi.fn(),
     setLastRoomContext: vi.fn(),
     subscribeToConnection: null,
     socket: {
@@ -77,6 +78,7 @@ vi.mock('@shared/game-registry', () => ({
 }));
 vi.mock('@hooks/useIdentity', () => ({ useIdentity: () => 'player-1' }));
 vi.mock('../core/contexts/DialogContext', () => ({ useDialog: () => ({ showToast: harness.showToast }) }));
+vi.mock('../lib/copyText', () => ({ copyText: harness.copyText }));
 vi.mock('../core/contexts/RoomContext', () => ({
     useRoom: () => ({ removeActiveRoom: vi.fn(), updateActiveRoom: vi.fn() }),
 }));
@@ -307,6 +309,15 @@ function openWaitingRoom(snapshot = waitingRoom()) {
 function button(tree, label) {
     return findAll(tree, node => node.type === 'button' && [node.props.children].flat().includes(label))[0];
 }
+
+test('copy failure stores a translation key so an active notice can follow language changes', async () => {
+    openWaitingRoom();
+    harness.copyText.mockRejectedValueOnce(new Error('Clipboard denied'));
+    const copy = findAll(renderRoom(), node => node.type === 'button' && node.props?.['aria-label'] === '复制房间号 ABCD')[0];
+    await copy.props.onClick();
+    expect(harness.copyText).toHaveBeenCalledWith('ABCD');
+    expect(harness.showToast).toHaveBeenCalledWith({ key: 'common:copyFailed' }, 'error');
+});
 
 test('identifies the unseated host in the own card and spectator list', () => {
     openWaitingRoom();

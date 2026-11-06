@@ -327,7 +327,7 @@ export default function Room() {
             setCopied(true);
             setTimeout(() => setCopied(false), 1500);
         } catch {
-            showToast(t('common:copyFailed'), 'error');
+            showToast({ key: 'common:copyFailed' }, 'error');
         }
     };
 

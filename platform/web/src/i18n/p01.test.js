@@ -15,8 +15,13 @@ describe('approved P01 copy', () => {
                 expect(formatP01(entry.key, locale)).toBe(entry[field]);
             }
         }
-        expect(formatP01('platform:lobby.subtitle', 'zh-TW')).toBe("Ken's Board Games · 和朋友一起玩游戲吧");
+        expect(formatP01('platform:lobby.subtitle', 'zh-TW')).toBe("Ken's Board Games · 和朋友一起玩遊戲吧");
         expect(formatP01('platform:room.codeFormatValid', 'zh-CN')).toBe('✓ 房间号格式正确');
+    });
+
+    it('falls back to simplified Chinese for an unsupported locale', () => {
+        const key = 'platform:room.nickname';
+        expect(formatP01(key, 'fr')).toBe(formatP01(key, 'zh-CN'));
     });
 
     it('keeps room codes and missing parameters unchanged', () => {

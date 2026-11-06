@@ -2,6 +2,8 @@
 
 日期：2026-11-03。版本：v2。状态：**用户已批准应用；已接入对应控件，等待逐项视觉复核**。
 
+2026-11-06：用户明确要求修复基础审查第2项，字幕繁体“游戲”修正为“遊戲”，下表同步该已批准修订；原发现见[独立审查](008-foundation-review.md)。
+
 v2 补齐导航按钮的短标签、hover（title）、读屏名称（aria-label）及动态反馈；保留用户对 02 副标题和 05 格式提示的当前编辑，不将文件编辑自动记录为整批确认。
 
 工作目录：`D:/OnlineGames/.worktrees/bilingual-i18n`。
@@ -15,7 +17,7 @@ key 是拟定翻译键，不是现有产品代码。来源路径相对于 worktr
 | ID / 拟定 key | 当前文字 | 简体中文 zh-CN 草稿 | 繁體中文（台灣）zh-TW 草稿 | English 草稿 | 场景 / 来源 |
 | --- | --- | --- | --- | --- | --- |
 | 01 platform:lobby.title | 游戏大厅 | 游戏大厅 | 遊戲大廳 | Game lobby | `platform/web/src/pages/Lobby.jsx` 标题 |
-| 02 platform:lobby.subtitle | Ken's Board Games · 选择一款你想玩的游戏 | Ken's Board Games · 和朋友一起玩游戏吧 | Ken's Board Games · 和朋友一起玩游戲吧 | Ken's Board Games · Play with your friends | 同文件副标题；品牌原样保留 |
+| 02 platform:lobby.subtitle | Ken's Board Games · 选择一款你想玩的游戏 | Ken's Board Games · 和朋友一起玩游戏吧 | Ken's Board Games · 和朋友一起玩遊戲吧 | Ken's Board Games · Play with your friends | 同文件副标题；品牌原样保留 |
 | 03 platform:room.nickname | 您的名称 (Nickname) | 昵称 | 暱稱 | Nickname | `pages/GameMenu.jsx` 玩家名称字段 |
 | 04 platform:room.code | 房间号码 (Room Code) | 房间号 | 房間代碼 | Room code | `pages/GameMenu.jsx` 房间字段 |
 | 05 platform:room.codeFormatValid | ✓ 房间号有效 | ✓ 房间号格式正确 | ✓ 房間代碼格式正確 | ✓ Room code format is valid | 同文件格式提示；只表示格式，不表示房间存在；图标由界面独立呈现 |
