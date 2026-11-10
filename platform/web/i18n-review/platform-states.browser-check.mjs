@@ -180,7 +180,7 @@ try {
         await page.goto(base);
         await page.getByRole('heading', { name: translate('lobby:title', locale), exact: true }).waitFor();
         await injectEvent(page, 'connect_error', { context: { responseText: JSON.stringify({ message: 'server capacity reached' }) } });
-        await page.getByText('服务器当前连接人数已满，请稍后重试。', { exact: true }).waitFor();
+        await page.getByText(translate('common:connection.capacityReached', locale), { exact: true }).waitFor();
         await shot(page, 'capacity', locale);
         await page.reload();
         await page.getByRole('heading', { name: translate('lobby:title', locale), exact: true }).waitFor();

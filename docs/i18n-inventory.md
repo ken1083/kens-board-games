@@ -11,6 +11,7 @@
 | [P03](i18n-reviews/003-platform-followup.md) | 两个 placeholder、四位提示、availability/错误、main 新增 Room/Menu 状态；实际页面三语截图 | v1 | 新译文待审；先看截图，再询问是否启动 Astra | 仅 P01-22 英文获本轮直接修改授权 | 63 张真实截图/21 场景；其余译文未应用；main 未合并；模块请求失败空白已确认 |
 | [P04](i18n-reviews/004-lobby-menu-draft.md) | Lobby/Menu 已批准词条、七款入口名称/简介、菜单顶部 brief；后台反馈另批 | v3＋审查后修订 | 指定修订已应用，待用户检查 | 用户自行修改前两项，授权修图标和后两项；保留Catan简介精简 | 图标hover/ARIA、M12和人数排版已修订；2858测试/lint/build及三语浏览器通过；字体仅诊断、正式样式未变，见[后续记录](i18n-reviews/006-p04-followup.md) |
 | [基础统一](i18n-reviews/007-i18next-foundation.md) | i18next接入、语义key、六个业务namespace/三语JSON、已有调用迁移 | 2026-11-06修订与收尾 | 两位独立审查完成；四项修订已验证；用户要求提交收尾 | 用户要求fix 1,2,3,4后，明确委派练习并要求提交；此前审查274文案及75截图 | 加练习后2863测试/179文件、零警告lint/build；上轮21场景/63图与27场景/81图通过；导航复制错误与locale旧别名补查通过；见[修订记录](i18n-reviews/009-foundation-fixes.md)。包大小优化由用户延后 |
+| [Room](i18n-reviews/010-room-draft.md) | Room前端状态、七款房间设置、房间请求反馈与通知ARIA | 2026-11-09 | 用户确认三语截图，两位 Astra 已完成[独立审查](i18n-reviews/011-room-independent-review.md) | 名单、恢复反馈与设置说明修订均获确认 | 正式词典及请求反馈已接入 worktree，练习与回归见批次记录，审查建议待确认 |
 
 2026-11-04 范围确认与整合：用户同意加入对局公共导航、聊天和规则外壳。[本轮范围](i18n-platform-scope.md) 负责边界。P03 的“main 未合并”与截图是整合前历史记录；当前已将 main 72ad1f2 的行为整合进此 worktree，后续以新基线重新截图，不覆盖旧证据来假装历史已翻译。
 

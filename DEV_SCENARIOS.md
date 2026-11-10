@@ -1,5 +1,21 @@
 # Dev Scenarios
 
+For the 2026-11-09 Room copy review, use Node 22.22.0. Run
+`node platform/web/i18n-review/room-draft/start.mjs` to start isolated port5190.
+Open `/for-sale/DRAF?locale=zh-CN&roomScene=host-open`; the review toolbar selects
+game/state. This server uses local identity/Socket fixtures and never proxies
+real game actions to the backend. It renders the production Room, Dialog and
+locale JSON directly.
+Run `node platform/web/i18n-review/room-draft/browser-check.mjs`, then
+`node platform/web/i18n-review/room-draft/gallery.mjs` for 56 scenes / 168 actual
+three-language screenshots and 150 copy records with production file lines.
+Gallery: `/@fs/D:/OnlineGames/.worktrees/bilingual-i18n/.browser-check/room-draft/index.html`.
+Coverage and verification are recorded in `docs/i18n-reviews/010-room-draft.md`.
+The automatic-reconnect refusal and live connection-capacity fixtures verify
+the review fixes. The timer check reads the localized `aria-valuetext`, and
+the capacity scenario checks that the Settings button can still be clicked.
+Ask separately before the two independent Astra reviews.
+
 Foundation review fixes (2026-11-06): user approved all four findings and
 delegated the former fallback exercise. Closeout checks pass with 2,863 tests /
 179 files (`--maxWorkers=2`), zero-warning
