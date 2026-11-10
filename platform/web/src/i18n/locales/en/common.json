@@ -1,4 +1,13 @@
 {
+  "connection": {
+    "capacityReached": "The server has reached its connection limit. Please try again shortly."
+  },
+  "notifications": {
+    "dismiss": "Dismiss notification: {{message}}",
+    "announcements": "Notification announcements",
+    "viewport": "Status and notifications",
+    "list": "Notifications"
+  },
   "back": "Back",
   "navigation": {
     "backToLobby": "Back to lobby",

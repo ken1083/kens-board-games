@@ -57,3 +57,23 @@ test('keeps Socket.IO default transports and disables only auto-connect', async 
     });
     expect(SOCKET_ACK_TIMEOUT_MS).toBe(8_000);
 });
+
+test('reconnect runs the Room request owner once instead of sending a second fire-and-forget request', async () => {
+    const { setLastRoomContext, clearLastRoomContext } = await import('./socket.js');
+    const connect = harness.socket.on.mock.calls.find(([event]) => event === 'connect')[1];
+    const context = { roomId: 'ABCD', gameId: 'marrakech' };
+    const rejoin = vi.fn();
+    harness.realEmit.mockClear();
+    try {
+        setLastRoomContext(context, rejoin);
+        connect();
+        expect(rejoin).toHaveBeenCalledOnce();
+        expect(harness.realEmit).not.toHaveBeenCalled();
+
+        setLastRoomContext(context);
+        connect();
+        expect(harness.realEmit).toHaveBeenCalledExactlyOnceWith(CLIENT_EVENTS.REJOIN_ROOM, context);
+    } finally {
+        clearLastRoomContext();
+    }
+});

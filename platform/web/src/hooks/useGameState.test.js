@@ -63,6 +63,8 @@ vi.mock('@hooks/useIdentity', () => ({ useIdentity: () => 'player-1' }));
 
 import { RoomProvider } from '../core/contexts/RoomContext.jsx';
 
+vi.mock('../i18n/useCopy.js', () => ({ useCopy: () => key => key }));
+
 beforeEach(() => {
     harness.cleanup = null;
     harness.emitCallback = null;

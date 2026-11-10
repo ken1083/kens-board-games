@@ -1,4 +1,13 @@
 {
+  "connection": {
+    "capacityReached": "伺服器連線人數已達上限，請稍後再試。"
+  },
+  "notifications": {
+    "dismiss": "關閉通知：{{message}}",
+    "announcements": "通知播報",
+    "viewport": "頂端提示",
+    "list": "通知"
+  },
   "back": "返回",
   "navigation": {
     "backToLobby": "返回大廳",

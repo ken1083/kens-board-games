@@ -1,4 +1,102 @@
 {
+  "recovery": {
+    "unavailable": "房间暂时无法恢复，请返回游戏菜单重试",
+    "retry": "重试"
+  },
+  "connection": {
+    "reconnecting": "连接已断开，正在重连…",
+    "offline": "离线",
+    "offlineSeatWarning": "{{names}} 已离线，座位保留。开始前请确认是否等待重连。"
+  },
+  "seats": {
+    "capacityReducedOwn": "房主已将人数改为 {{count}} 人，你已转为观战。你仍在房间内，可在有空位时重新入座。",
+    "capacityReducedHost": "人数已改为 {{count}} 人。{{names}} 已转为观战，仍留在房间。",
+    "switchHint": "点击换座",
+    "takeHint": "点击入座",
+    "empty": "空位",
+    "spectatingHint": "你正在观战中 — 点击上方空位入座",
+    "leave": "离开座位 (回到观战)",
+    "required": "需要 {{count}} 人就座（当前 {{seated}} 人）"
+  },
+  "actions": {
+    "startFailed": "无法开始游戏",
+    "takeSeatFailed": "入座失败",
+    "leaveSeatFailed": "离座失败",
+    "returnToGame": "回到游戏",
+    "startGame": "开始游戏"
+  },
+  "rename": {
+    "empty": "❌ 昵称不能为空",
+    "save": "保存",
+    "edit": "修改昵称"
+  },
+  "configuration": {
+    "lockedDuringGame": "游戏进行中不能修改房间设置",
+    "hostOnlyError": "只有房主能修改房间设置",
+    "seatSummary": "{{seated}}/{{capacity}} 就座 · 在线 {{online}} 人",
+    "hostOnlyHint": "可查看选项，仅房主可修改",
+    "lockedHint": "游戏进行中不可修改",
+    "playerCount": "玩家人数",
+    "playersHint": "玩家",
+    "playerCountOption": "{{count}} 人",
+    "mode": "游戏模式",
+    "modeHint": "模式",
+    "restoreDefaultLabel": "将{{label}}恢复默认",
+    "default": "默认",
+    "help": "说明"
+  },
+  "confirmation": {
+    "stateChanged": "连接或房间状态已变化，请重新确认",
+    "seatsChanged": "座位已变化，请重新选择人数并确认",
+    "startStateChanged": "座位或连接状态已变化，请重新确认开始",
+    "shrinkTitle": "改为 {{count}} 人？",
+    "offlineTitle": "仍有玩家离线",
+    "shrinkBody": "{{names}} 将失去座位并转为观战，但仍会留在房间。",
+    "offlineBody": "{{names}} 尚未恢复连接。继续开始后，仍是本局玩家。游戏可能需要等待其操作。",
+    "keepWaiting": "继续等待",
+    "confirmChange": "确认修改",
+    "startAnyway": "仍然开始"
+  },
+  "heading": {
+    "waitingRoom": "等待大厅"
+  },
+  "identity": {
+    "host": "房主",
+    "selfName": "{{name}} (你)"
+  },
+  "spectators": {
+    "summary": "观战中 ({{count}})"
+  },
+  "status": {
+    "spectatingInProgress": "游戏进行中 — 你正在观战",
+    "waitForHost": "等待房主开始游戏...",
+    "takeSeatThenWait": "入座后等待房主开始游戏"
+  },
+  "feedback": {
+    "rateLimited": "请求过于频繁，请稍后再试",
+    "invalidRequest": "无效的请求",
+    "gameUnavailable": "该游戏暂不可用，请返回大厅选择其他游戏",
+    "invalidGameType": "未知或缺失的游戏类型",
+    "invalidRoomCode": "无效的房间号",
+    "roomCapacity": "该游戏的房间数量已达到服务器上限，请稍后再试",
+    "roomCodeFormat": "房间号必须为 4 个字符，只能包含字母和数字（A–Z、0–9）",
+    "invalidRejoin": "无效的重连请求",
+    "roomOrMemberMissing": "房间不存在，或你不在该房间中",
+    "memberCapacity": "这个房间已满（包括观战者）",
+    "joinGameInProgress": "这个房间的游戏已开始，无法加入",
+    "roomMissing": "房间不存在",
+    "seatGameStarted": "游戏已开始，无法入座",
+    "invalidSeat": "无效的座位",
+    "memberMissing": "你不在这个房间里",
+    "seatOccupied": "该座位已被占用",
+    "leaveSeatGameStarted": "游戏已开始，无法离座",
+    "alreadyUnseated": "你还没入座",
+    "serverRequestFailed": "服务器处理请求时出错，请重试",
+    "notConnectedToRoom": "尚未连接到房间，请重新加入",
+    "hostOnlyStart": "只有房主可以开始游戏",
+    "gameAlreadyPlaying": "游戏已经在进行中",
+    "seatsRequired": "需要 {{required}} 人就座（当前 {{count}} 人）"
+  },
   "nickname": "昵称",
   "code": "房间号",
   "codeFormatValid": "✓ 房间号格式正确",

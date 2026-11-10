@@ -77,6 +77,7 @@ vi.mock('@shared/game-registry', () => ({
     getEnabledGames: () => [harness.gameDef],
 }));
 vi.mock('@hooks/useIdentity', () => ({ useIdentity: () => 'player-1' }));
+vi.mock('../core/contexts/LocaleContext.jsx', () => ({ useLocale: () => ({ locale: 'zh-CN' }) }));
 vi.mock('../core/contexts/DialogContext', () => ({ useDialog: () => ({ showToast: harness.showToast }) }));
 vi.mock('../lib/copyText', () => ({ copyText: harness.copyText }));
 vi.mock('../core/contexts/RoomContext', () => ({
@@ -169,11 +170,13 @@ test('non-hosts see host controls and choices but changes never alter local valu
     expect(harness.states).toEqual(statesBefore);
     const modes = settingsTree({ gameId: 'battle-line' });
     const modeLabels = findAll(modes, node => node.type === 'option').map(node => node.props.children);
-    expect(modeLabels).toEqual(expect.arrayContaining(['Classic', 'Tactics']));
+    expect(modeLabels).toEqual(expect.arrayContaining(['经典', '战术']));
     findAll(modes, node => node.type === 'select')[1].props.onChange({ target: { value: 'TACTICS' } });
     expect(harness.socket.emit).not.toHaveBeenCalled();
     expect(harness.showToast).toHaveBeenCalledTimes(11);
-    expect(harness.showToast.mock.calls.every(call => call[0] === '只有房主能修改房间设定' && call[1] === 'error')).toBe(true);
+    expect(harness.showToast.mock.calls).toEqual(Array.from({ length: 11 }, () => [
+        { key: 'room:configuration.hostOnlyError' }, 'error',
+    ]));
 });
 
 test('hosts still edit lobby settings using the existing socket payloads', () => {
@@ -203,7 +206,7 @@ test('hosts can only inspect settings after the game starts', () => {
     expect(harness.states).toEqual(statesBefore);
     expect(harness.socket.emit).not.toHaveBeenCalled();
     expect(harness.showToast).toHaveBeenCalledTimes(9);
-    expect(harness.showToast).toHaveBeenLastCalledWith('游戏进行中不能修改房间设定', 'error');
+    expect(harness.showToast).toHaveBeenLastCalledWith({ key: 'room:configuration.lockedDuringGame' }, 'error');
 });
 
 test('losing edit permission displays confirmed slider values instead of pending host previews', () => {
@@ -211,7 +214,9 @@ test('losing edit permission displays confirmed slider values instead of pending
     findAll(hostTree, node => node.type === 'input')
         .forEach(node => node.props.onChange({ target: { value: '5' } }));
     const readonlyTree = settingsTree();
-    expect(findAll(readonlyTree, node => node.type === 'input').map(node => node.props.value)).toEqual([7, 10, 6]);
+    const inputs = findAll(readonlyTree, node => node.type === 'input');
+    expect(inputs.map(node => node.props.value)).toEqual([7, 10, 6]);
+    expect(inputs[2].props['aria-valuetext']).toBe('无限制');
 });
 
 test('persists Room context only after a successful rejoin acknowledgement', () => {
@@ -224,7 +229,24 @@ test('persists Room context only after a successful rejoin acknowledgement', () 
     expect(harness.setLastRoomContext).toHaveBeenCalledWith({
         roomId: 'ABCD',
         gameId: 'marrakech',
-    });
+    }, expect.any(Function));
+});
+
+test('shows a reconnect rejection even when the previous Room snapshot is still present', () => {
+    const receive = openWaitingRoom();
+    harness.emitCallback(null, { success: true });
+    const [, rejoin] = harness.setLastRoomContext.mock.calls.at(-1);
+    rejoin();
+    expect(button(renderRoom(), '开始游戏')).toBeUndefined();
+
+    harness.emitCallback(null, { success: false, code: 'game_unavailable' });
+    const [error] = findAll(renderRoom(), node => node.props?.role === 'alert');
+    expect(error.props.children).toBe('该游戏暂不可用，请返回大厅选择其他游戏');
+
+    button(renderRoom(), '重试').props.onClick();
+    receive(waitingRoom());
+    harness.emitCallback(null, { success: true });
+    expect(button(renderRoom(), '开始游戏')).toBeDefined();
 });
 
 test('shows a server refusal instead of leaving the old room link loading forever', () => {
@@ -329,12 +351,12 @@ test('warns about offline seated members before starting and allows cancellation
     openWaitingRoom(waitingRoom({ offline: true }));
     let tree = renderRoom();
     expect(findAll(tree, node => node.props?.children === '离线')).toHaveLength(1);
-    button(tree, 'START GAME').props.onClick();
+    button(tree, '开始游戏').props.onClick();
     expect(harness.socket.emit).not.toHaveBeenCalled();
     tree = renderRoom();
     button(tree, '继续等待').props.onClick();
     expect(harness.socket.emit).not.toHaveBeenCalled();
-    button(renderRoom(), 'START GAME').props.onClick();
+    button(renderRoom(), '开始游戏').props.onClick();
     button(renderRoom(), '仍然开始').props.onClick();
     expect(harness.socket.emit).toHaveBeenCalledWith(CLIENT_EVENTS.START_GAME, {}, expect.any(Function));
 });
@@ -377,7 +399,7 @@ test('tells an affected player about a lost seat and clears the notice after res
 
 test('rejects stale shrink and start confirmations after losing host permission', () => {
     const receive = openWaitingRoom(waitingRoom({ offline: true }));
-    button(renderRoom(), 'START GAME').props.onClick();
+    button(renderRoom(), '开始游戏').props.onClick();
     receive(waitingRoom({ hostId: 'player-2', offline: true }));
     button(renderRoom(), '仍然开始').props.onClick();
     expect(harness.socket.emit).not.toHaveBeenCalled();

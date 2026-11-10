@@ -5,6 +5,7 @@ import { cn } from '../lib/utils';
 import './topNotices.css';
 
 function Toast({ toast, onDismiss }) {
+  const t = useCopy();
   const [visible, setVisible] = useState(false);
 
   useEffect(() => {
@@ -34,7 +35,7 @@ function Toast({ toast, onDismiss }) {
       )}>
       <span className="shrink-0" aria-hidden="true">{icons[toast.type] || icons.info}</span>
       <p className="min-w-0 flex-1 break-words text-sm font-bold text-neutral-800 [overflow-wrap:anywhere]">{toast.message}</p>
-      <button type="button" onClick={() => onDismiss(toast.id)} aria-label={`关闭通知：${toast.message}`}
+      <button type="button" onClick={() => onDismiss(toast.id)} aria-label={t('common:notifications.dismiss', { message: toast.message })}
         className="flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-full text-neutral-500 transition-colors hover:bg-black/5 hover:text-neutral-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500">
         <X size={16} aria-hidden="true" />
       </button>
@@ -105,13 +106,13 @@ export default function Dialog({ toasts = [], noticeHostRef, confirmState, onDis
   return (
     <>
       {/* Keep one polite, text-only region mounted; removals and renewals stay quiet. */}
-      <div role="log" aria-label="通知播报" aria-live="polite" aria-relevant="additions" aria-atomic="false" className="sr-only">
+      <div role="log" aria-label={t('common:notifications.announcements')} aria-live="polite" aria-relevant="additions" aria-atomic="false" className="sr-only">
         {localizedToasts.map(toast => <p key={toast.id}>{toast.message}</p>)}
       </div>
-      <div role="region" aria-label="顶部提示" tabIndex={0} className="top-notice-viewport">
+      <div role="region" aria-label={t('common:notifications.viewport')} tabIndex={0} className="top-notice-viewport">
         <div ref={noticeHostRef} className="contents" />
         {toasts.length > 0 && (
-          <section aria-label="通知" className="flex shrink-0 flex-col gap-2">
+          <section aria-label={t('common:notifications.list')} className="flex shrink-0 flex-col gap-2">
             {localizedToasts.map(toast => <Toast key={toast.id} toast={toast} onDismiss={onDismissToast} />)}
           </section>
         )}

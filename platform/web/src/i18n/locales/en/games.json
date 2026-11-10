@@ -10,16 +10,145 @@
     "brief": "For 2–4 players in the market of Marrakesh. Each turn, choose Assam's direction, roll to move, pay any fees due, and lay a rug. At the end, the player with the highest combined total of coins and visible rug squares wins."
   },
   "battle-line": {
+    "roomModes": {
+      "CLASSIC": "Classic",
+      "TACTICS": "Tactics"
+    },
     "name": "Battle Line",
     "description": "A turn-based strategy card game for 2 players",
     "brief": "Two players deploy cards and build formations at nine flags, competing to claim any five flags or three adjacent flags."
   },
   "catan": {
+    "roomSettings": {
+      "map": {
+        "label": "Map",
+        "hint": "Map",
+        "description": {
+          "list": [
+            "**Classic:** A 19-hex island.",
+            "**Fog Island:** 31 hexes. The central 7 start hidden and are revealed when a road reaches them. One of them is a gold field that lets you choose a resource when it produces.",
+            "**Malaysia:** 44 hexes, with no connection between the peninsula and Borneo. Each game adds 2 different randomly chosen non-desert bonus terrain hexes.",
+            "**Pond:** 24 hexes. The 8 port locations are fixed, with random types. Twenty number tokens are fixed. The remaining 3 hexes receive 3 distinct numbers drawn each game."
+          ]
+        },
+        "options": {
+          "CLASSIC": "Classic",
+          "FOG_ISLAND": "Fog Island",
+          "MALAYSIA": "Malaysia",
+          "POND": "Pond"
+        }
+      },
+      "redTokensNotAdjacent": {
+        "label": "Separate red numbers",
+        "hint": "Spread 6 & 8",
+        "description": "When enabled, red numbers **6 and 8 cannot be on adjacent hexes**, including 6–6, 6–8 and 8–8. When disabled, they may be adjacent."
+      },
+      "friendlyRobber": {
+        "label": "Friendly robber",
+        "hint": "Friendly robber",
+        "description": {
+          "body": "Players with **2 or fewer visible victory points** are protected. Hidden victory point development cards do not count.",
+          "list": [
+            "The robber cannot move to a hex adjacent to a protected player’s settlement or city, **including your own buildings**.",
+            "If there is no legal destination, the robber stays where it is and no card is stolen."
+          ]
+        }
+      },
+      "balancedDice": {
+        "label": "Balanced dice",
+        "hint": "Balanced dice",
+        "description": "Adjusts probabilities based on previous rolls so the long-term distribution approaches the theoretical probabilities of two dice. **Every roll is still random**. No result is guaranteed. Disable to use ordinary random dice."
+      },
+      "hiddenBank": {
+        "label": "Hide bank stock",
+        "hint": "Bank stock visibility",
+        "description": {
+          "body": "Controls how the remaining **bank resources and development card deck** are displayed.",
+          "list": [
+            "**Public:** Shows exact counts.",
+            "**Partially hidden:** Shows stock levels. Hover to see a range, such as 10–14.",
+            "**Hidden:** Shows “?” when stock remains, and 0 when empty."
+          ],
+          "after": "Bank and port trades, gold fields and Year of Plenty still use actual stock. Nothing can be taken from an empty supply."
+        },
+        "options": {
+          "off": "Public",
+          "half-hidden": "Partially hidden",
+          "fully-hidden": "Hidden"
+        }
+      },
+      "discardLimit": {
+        "label": "Discard limit",
+        "hint": "Discard limit",
+        "description": "When a 7 is rolled, players **above the resource hand limit** discard half their resources, **rounded down**. With a limit of 7, a hand of 9 discards 4. A hand of exactly 7 discards nothing."
+      },
+      "goalVp": {
+        "label": "Victory point target",
+        "hint": "Goal VP",
+        "description": "Reach the target to win, **even outside your turn**. If one action brings multiple players to the target, **they win together**. Defaults: **15 VP for 2 players, 10 VP for 3–4 players**. You can also choose **5–20 VP**.",
+        "lowWarning": "The victory point target is low. The game may end quickly.",
+        "highWarning": "The victory point target is high. The game may be harder to finish."
+      },
+      "turnLimitSec": {
+        "label": "Phase time limit",
+        "hint": "Phase limit",
+        "description": {
+          "body": "The default is **Unlimited**, which disables all timers. When enabled, **each phase awaiting an action has its own timer**, rather than one timer for the entire turn.",
+          "list": [
+            "**Roll dice:** Always 15 seconds.",
+            "**Discarding and gold collection:** Each phase has 30 seconds. All players awaiting an action in the same phase share the countdown. It does not reset when some finish.",
+            "**Other phases:** Use the selected duration. A settlement and road share a timer in each setup round. Moving the robber and stealing also share a timer.",
+            "**Main phase and Road Building:** Building, trading, buying and Road Building share the main phase countdown. Knight or gold interruptions pause that phase’s timer. The remaining time resumes afterward.",
+            "**Timeout:** Performs the current phase’s default action automatically. A Road Building timeout first places the remaining legal roads, then ends the turn. Any gold triggered along the way is collected first."
+          ],
+          "after": "For example, if the main phase has 80 seconds left and placing a road takes 10 seconds before triggering gold, 70 seconds remain after collection. Closing a panel or disconnecting does not pause the timer."
+        },
+        "options": {
+          "30": "30 seconds",
+          "60": "1 minute",
+          "120": "2 minutes",
+          "300": "5 minutes",
+          "600": "10 minutes",
+          "900": "15 minutes",
+          "null": "Unlimited"
+        }
+      }
+    },
     "name": "Catan",
     "description": "A turn-based resource management strategy game for 2–4 players",
     "brief": "For 2–4 players. Build Catan with wood {{wood}}, brick {{brick}}, wool {{sheep}}, grain {{wheat}} and ore {{ore}}. Gain victory points through production, trading and building. Reaching the target score wins the game. The map and optional rules follow the room settings."
   },
   "no-thanks": {
+    "roomSettings": {
+      "hiddenTokens": {
+        "label": "Hide tokens",
+        "hint": "Token visibility",
+        "description": {
+          "list": [
+            "**On:** Only you can see your own tokens. Other players and spectators see “?”.",
+            "**Off:** Everyone’s token count is public."
+          ],
+          "after": "All token counts are revealed when the game ends."
+        }
+      },
+      "cardScoreVisibility": {
+        "label": "Card scores",
+        "hint": "Card score visibility",
+        "description": {
+          "list": [
+            "**Public:** Everyone can see every player’s card score.",
+            "**Only your own:** Shows your own card score. Other players’ scores show “?”.",
+            "**Hidden:** All card scores show “?”, including your own."
+          ],
+          "after": "Everyone’s cards remain public, so you can still calculate card scores yourself. A total is shown only when both the card score and token count are visible to you. Otherwise, it shows “-”. All card scores, token counts and totals are revealed when the game ends."
+        },
+        "options": {
+          "public": "Public",
+          "self": "Only your own",
+          "hidden": "Hidden"
+        }
+      }
+    },
     "name": "No Thanks!",
     "description": "A light strategy card game for 3–7 players",
     "brief": "A light card game for 3–7 players. Take turns deciding whether to take the number card in the centre. Cards add points, and passing costs a chip. The player with the lowest total score wins."

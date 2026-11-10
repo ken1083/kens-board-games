@@ -15,6 +15,7 @@ import { useState, useEffect, useLayoutEffect, useRef } from 'react';
 import { useCopy } from '../i18n/useCopy.js';
 import { useLocale } from '../core/contexts/LocaleContext.jsx';
 import { getLocalizedGame, getGlyphLabels } from '../i18n/gameCopy.js';
+import { roomRequestFailure } from '../i18n/roomCopy.js';
 import { useRoom } from '../core/contexts/RoomContext';
 import { useDialog } from '../core/contexts/DialogContext';
 import { socket, SOCKET_ACK_TIMEOUT_MS } from '../core/services/socket';
@@ -115,7 +116,7 @@ export default function GameMenu() {
                     setError({ key: 'menu:request.timeout' });
                     return;
                 }
-                if (res.success) {
+                if (res?.success) {
                     updateActiveRoom(res.room);
                     // 用户输入了一个不存在的房间号 → 服务器自动创建了它。
                     // 提示用户他们现在是新房间的房主，避免 "为什么我变成了房主" 的困惑。
@@ -127,7 +128,7 @@ export default function GameMenu() {
                     }
                     navigate(`/${gameId}/${res.room.id}`);
                 } else {
-                    setError(res.error || 'Failed to join room');
+                    setError(roomRequestFailure(res, 'room:feedback.serverRequestFailed'));
                 }
             }
         );

@@ -1,4 +1,13 @@
 {
+  "connection": {
+    "capacityReached": "服务器当前连接人数已满，请稍后重试。"
+  },
+  "notifications": {
+    "dismiss": "关闭通知：{{message}}",
+    "announcements": "通知播报",
+    "viewport": "顶部提示",
+    "list": "通知"
+  },
   "back": "返回",
   "navigation": {
     "backToLobby": "返回大厅",
