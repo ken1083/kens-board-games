@@ -21,6 +21,8 @@ import { getGameViewer } from '@shared/game-viewer.js';
 import { useIdentity } from '@hooks/useIdentity';
 import { useGameState } from '@hooks/useGameState';
 import { useDialog } from '../../../platform/web/src/core/contexts/DialogContext';
+import { useLocale } from '../../../platform/web/src/core/contexts/LocaleContext.jsx';
+import { localizeGameRules } from '../../../platform/web/src/i18n/gameCopy.js';
 import { GameTopNav } from '../../../platform/web/src/components/game/GameTopNav';
 import { GameHub } from '../../../platform/web/src/components/game/GameHub';
 import { GameErrorBanner } from '../../../platform/web/src/components/game/GameErrorBanner';
@@ -85,6 +87,8 @@ const ERROR_MESSAGES = {
 /** Compose authoritative Catan state, local controls and dialogs; terminal state shows results only. */
 export default function Board({ gameDef, initialRoomData, initialGameState, onBackToLobby, onBackToRoom }) {
     const { showToast } = useDialog();
+    const { locale } = useLocale();
+    const localizedRules = useMemo(() => localizeGameRules(gameDef.id, rules, locale), [gameDef.id, locale]);
     const { roomId: routeRoomId } = useParams();
     const roomId = routeRoomId ?? initialRoomData?.id;
     const currentPlayerId = useIdentity();
@@ -985,7 +989,7 @@ export default function Board({ gameDef, initialRoomData, initialGameState, onBa
                     currentPlayerId={currentPlayerId}
                     chatContainerRef={chatContainerRef}
                     onSendChat={sendChat}
-                    rules={rules}
+                    rules={localizedRules}
                     isMobileModalOpen={mobileModalOpen}
                     setMobileModalOpen={setMobileModalOpen}
                     isCollapsed={isHubCollapsed}

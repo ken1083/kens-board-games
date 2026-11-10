@@ -158,6 +158,7 @@ export const rules = {
         },
         {
             emoji: '🗺️',
+            id: 'map-composition',
             label: '棋盘构成',
             title: '经典地图 · 19 格',
             body: '经典地图由 19 个六边形地块组成，按 3–4–5–4–3 排列，外围是海洋与 9 个港口。',
@@ -207,11 +208,13 @@ export const rules = {
         },
         {
             emoji: '⚙️',
+            id: 'room-settings',
             label: '房间设置',
             title: '地图、变体与计时',
             body: '房主在开始游戏前调整设置，所有玩家看到同一份配置。可选规则：',
             list: [
                 {
+                    id: 'map',
                     text: '**地图**：',
                     list: [
                         '经典：19 格。',

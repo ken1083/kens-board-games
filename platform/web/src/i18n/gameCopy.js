@@ -19,3 +19,23 @@ export function getLocalizedGame(game, locale) {
 export function getGlyphLabels(locale) {
     return translate('games:glyphs', locale, { returnObjects: true });
 }
+
+export function localizeGameRules(gameId, rules, locale) {
+    if (gameId !== 'catan' || !rules?.sections) return rules;
+
+    const copy = translate('games:catan.rules', locale, { returnObjects: true, skipInterpolation: true });
+    if (!copy?.mapComposition || !copy?.settingsMap) return rules;
+
+    return {
+        ...rules,
+        sections: rules.sections.map(section => {
+            if (section.id === 'map-composition') return { id: section.id, ...copy.mapComposition };
+            if (section.id !== 'room-settings') return section;
+
+            return {
+                ...section,
+                list: section.list.map(item => item.id === 'map' ? { id: item.id, text: copy.settingsMap } : item),
+            };
+        }),
+    };
+}

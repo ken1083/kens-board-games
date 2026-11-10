@@ -19,16 +19,66 @@
     "brief": "Two players deploy cards and build formations at nine flags, competing to claim any five flags or three adjacent flags."
   },
   "catan": {
+    "rules": {
+      "mapComposition": {
+        "emoji": "🗺️",
+        "label": "Map composition",
+        "title": "Map composition",
+        "body": "Land counts include deserts and fog hexes. The land layout and port locations are fixed. Number tokens use 2–12, excluding 7.",
+        "list": [
+          {
+            "text": "**Classic · 19 land hexes**",
+            "list": [
+              "**Terrain**: 4 each of forest, pasture and fields, 3 each of hills and mountains, and 1 desert. The island has rows of 3–4–5–4–3 hexes.",
+              "**Number tokens**: There are **18** in total. Use one token each for 2 and 12, and two for every other number.",
+              "**Ports**: There are **9** in total. The map has four generic 3:1 ports and one 2:1 port for each of the five resources."
+            ]
+          },
+          {
+            "text": "**Fog Island · 31 land hexes**",
+            "list": [
+              "**Terrain**: 7 each of forest and hills, 5 each of pasture, fields and mountains, 1 desert and 1 gold field. The gold field starts under one of the 7 central fog hexes. The desert is on the outer ring.",
+              "**Number tokens**: There are **30** in total. Use two tokens each for 2 and 12, four each for 4 and 10, and three for every other number. The gold field always gets a 6 or an 8.",
+              "**Ports**: There are **6** in total. Each game uses a random selection from four generic 3:1 ports and one 2:1 port for each of the five resources."
+            ]
+          },
+          {
+            "text": "**Malaysia · 44 land hexes**",
+            "list": [
+              "**Terrain**: The peninsula and Borneo each have 1 desert. The map starts with 8 hexes of each resource terrain. Two randomly chosen terrain types get 1 extra hex each.",
+              "**Number tokens**: There are **42** in total. Use five tokens each for 4 and 10, and four for every other number.",
+              "**Ports**: There are **8** in total. Each landmass has 4 port locations. Three generic 3:1 ports and one 2:1 port for each resource are shuffled across all 8 locations."
+            ]
+          },
+          {
+            "text": "**Pond · 24 land hexes**",
+            "list": [
+              "**Terrain**: 5 each of forest, pasture and fields, 4 each of hills and mountains, and 1 desert. The central pond covers 4 water hexes.",
+              "**Number tokens**: There are **23** in total. Start with two of each number, then pick three different numbers at random and add one of each. Shuffle all 23 tokens before assigning them to hexes.",
+              "**Ports**: There are **8** in total. Four locations are on the inner shore and four are on the outer coast. Three generic 3:1 ports and one 2:1 port for each resource are shuffled across all 8 locations."
+            ]
+          },
+          {
+            "text": "**Shared by all four maps**",
+            "list": [
+              "Forests produce wood, hills brick, pastures wool, fields grain and mountains ore. Deserts have no number and produce nothing. The robber starts on a desert.",
+              "The most likely production rolls, 6 and 8, are printed in red. With “Separate red numbers” on, no two red numbers appear on adjacent hexes."
+            ]
+          }
+        ]
+      },
+      "settingsMap": "**Map** The host can choose the map before starting the game. See “Map composition” for terrain, number tokens and port counts."
+    },
     "roomSettings": {
       "map": {
         "label": "Map",
         "hint": "Map",
         "description": {
           "list": [
-            "**Classic:** A 19-hex island.",
-            "**Fog Island:** 31 hexes. The central 7 start hidden and are revealed when a road reaches them. One of them is a gold field that lets you choose a resource when it produces.",
-            "**Malaysia:** 44 hexes, with no connection between the peninsula and Borneo. Each game adds 2 different randomly chosen non-desert bonus terrain hexes.",
-            "**Pond:** 24 hexes. The 8 port locations are fixed, with random types. Twenty number tokens are fixed. The remaining 3 hexes receive 3 distinct numbers drawn each game."
+            "**Classic** · 19 land hexes on a hexagonal island with 9 ports.",
+            "**Fog Island** · 31 land hexes. Roads reveal 7 central fog hexes, including a gold field.",
+            "**Malaysia** · 44 land hexes. The peninsula and Borneo have 22 each, and roads cannot link them.",
+            "**Pond** · 24 land hexes around a central pond, with 4 ports each on the inner and outer shores."
           ]
         },
         "options": {

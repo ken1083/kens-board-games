@@ -92,9 +92,9 @@
     },
     {
       "key": "room:settings.catan.map.description.classic",
-      "zhCN": "**经典：**19 格六边形岛屿。",
-      "zhTW": "**經典：**19 格六邊形島嶼。",
-      "en": "**Classic:** A 19-hex island.",
+      "zhCN": "**经典** · 19 格。标准六边形岛屿，沿岸有 9 个港口。",
+      "zhTW": "**經典** · 19 格。標準六角形島嶼，沿岸設有 9 個港口。",
+      "en": "**Classic** · 19 land hexes on a hexagonal island with 9 ports.",
       "sources": [
         {
           "file": "games/catan/shared/variants.js",
@@ -107,9 +107,9 @@
     },
     {
       "key": "room:settings.catan.map.description.fogIsland",
-      "zhCN": "**迷雾岛：**31 格，中央 7 格初始隐藏，道路触及时揭开。其中 1 格为金矿，产出时可自选资源。",
-      "zhTW": "**迷霧島：**31 格，中央 7 格起初隱藏，道路接觸時揭開。其中 1 格為金礦，生產時可自行選擇資源。",
-      "en": "**Fog Island:** 31 hexes. The central 7 start hidden and are revealed when a road reaches them. One of them is a gold field that lets you choose a resource when it produces.",
+      "zhCN": "**迷雾岛** · 31 格。铺路可揭开中央 7 格的迷雾，其中藏有 1 格金矿。",
+      "zhTW": "**迷霧島** · 31 格。鋪設道路可揭開中央 7 格的迷霧，裡面藏有 1 格金礦。",
+      "en": "**Fog Island** · 31 land hexes. Roads reveal 7 central fog hexes, including a gold field.",
       "sources": [
         {
           "file": "games/catan/shared/variants.js",
@@ -122,9 +122,9 @@
     },
     {
       "key": "room:settings.catan.map.description.malaysia",
-      "zhCN": "**马来西亚：**44 格，半岛与婆罗洲互不相连。每局随机加入 2 格不同的非沙漠加成地形。",
-      "zhTW": "**馬來西亞：**44 格，半島與婆羅洲互不相連。每局隨機加入 2 格不同的非沙漠加成地形。",
-      "en": "**Malaysia:** 44 hexes, with no connection between the peninsula and Borneo. Each game adds 2 different randomly chosen non-desert bonus terrain hexes.",
+      "zhCN": "**马来西亚** · 44 格。半岛与婆罗洲各有 22 格，道路无法跨海相连。",
+      "zhTW": "**馬來西亞** · 44 格。半島與婆羅洲各有 22 格，道路無法跨海相接。",
+      "en": "**Malaysia** · 44 land hexes. The peninsula and Borneo have 22 each, and roads cannot link them.",
       "sources": [
         {
           "file": "games/catan/shared/variants.js",
@@ -137,9 +137,9 @@
     },
     {
       "key": "room:settings.catan.map.description.pond",
-      "zhCN": "**池塘：**24 格，8 个港口位置固定、种类随机。20 枚数字固定，其余 3 格每局抽取 3 个互不相同的数字。",
-      "zhTW": "**池塘：**24 格，8 個港口的位置固定、種類隨機。20 枚數字固定，其餘 3 格每局抽取 3 個互不相同的數字。",
-      "en": "**Pond:** 24 hexes. The 8 port locations are fixed, with random types. Twenty number tokens are fixed. The remaining 3 hexes receive 3 distinct numbers drawn each game.",
+      "zhCN": "**池塘** · 24 格陆地围绕中央池塘，内外岸各有 4 个港口。",
+      "zhTW": "**池塘** · 24 格陸地環繞中央池塘，內岸與外岸各有 4 個港口。",
+      "en": "**Pond** · 24 land hexes around a central pond, with 4 ports each on the inner and outer shores.",
       "sources": [
         {
           "file": "games/catan/shared/variants.js",

@@ -14,7 +14,7 @@
 import { useState, useEffect, useLayoutEffect, useRef } from 'react';
 import { useCopy } from '../i18n/useCopy.js';
 import { useLocale } from '../core/contexts/LocaleContext.jsx';
-import { getLocalizedGame, getGlyphLabels } from '../i18n/gameCopy.js';
+import { getLocalizedGame, getGlyphLabels, localizeGameRules } from '../i18n/gameCopy.js';
 import { roomRequestFailure } from '../i18n/roomCopy.js';
 import { useRoom } from '../core/contexts/RoomContext';
 import { useDialog } from '../core/contexts/DialogContext';
@@ -134,12 +134,13 @@ export default function GameMenu() {
         );
     };
 
-    const rules = rulebookUrls[gameDef.id] && gameDef.rules?.rulebook
+    const localizedRules = localizeGameRules(gameDef.id, gameDef.rules, locale);
+    const rules = rulebookUrls[gameDef.id] && localizedRules?.rulebook
         ? {
-            ...gameDef.rules,
-            rulebook: { ...gameDef.rules.rulebook, href: rulebookUrls[gameDef.id] },
+            ...localizedRules,
+            rulebook: { ...localizedRules.rulebook, href: rulebookUrls[gameDef.id] },
         }
-        : gameDef.rules;
+        : localizedRules;
 
     // ═══════════════════════════════════════════════════════════════════════════
     // 复用渲染：表单 + 规则（在两种布局中复用）
