@@ -22,5 +22,28 @@
   "confirm": "确定",
   "cancel": "取消",
   "copied": "已复制",
-  "copyFailed": "复制失败，请手动复制"
+  "copyFailed": "复制失败，请手动复制",
+  "rules": {
+    "contents": "规则目录",
+    "pdf": "原版规则书（PDF）",
+    "pdfNote": "若规则书与本站说明不同，以本站说明为准。",
+    "note": "注意",
+    "example": "示例",
+    "credits": "游戏来源",
+    "empty": "暂无规则说明。",
+    "reader": "游戏规则正文"
+  },
+  "gameHub": {
+    "chat": "聊天",
+    "rulesTab": "规则",
+    "expand": "展开游戏中心",
+    "collapse": "收起游戏中心",
+    "switchChat": "切换到聊天",
+    "switchRules": "切换到规则",
+    "openChat": "打开聊天",
+    "openRules": "打开规则",
+    "open": "打开聊天和规则",
+    "dialog": "聊天和规则",
+    "close": "关闭聊天和规则"
+  }
 }

@@ -1,5 +1,11 @@
 # Dev Scenarios
 
+For the shared rules reader, start the local port 5190 preview below and run
+`node platform/web/i18n-review/rules-shell/browser-check.mjs`. It checks all
+seven game menus and frozen in-game rule panels in three locales, plus the
+desktop Hub and a fixture that omits rules. Screenshots and catalog line
+numbers are written to `.browser-check/rules-shell-applied/index.html`.
+
 The Catan map copy review uses the same local port 5190 server below. Run
 `node platform/web/i18n-review/catan-map-draft/browser-check.mjs` to verify the
 production Room map help, the GameMenu rule chapter, and the in-game rule panel

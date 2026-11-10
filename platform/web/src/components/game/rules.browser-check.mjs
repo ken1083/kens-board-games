@@ -16,7 +16,7 @@ const scenarios = ['for-sale/opening-bid', 'no-thanks/fresh', 'catan/mid-game',
 async function switchHub(tab) {
     const desktop = page.getByRole('button', { name: `切换到${tab}`, exact: true });
     if (await desktop.isVisible()) await desktop.click();
-    else await page.getByRole('button', { name: tab === '规则' ? '规则' : /^通讯/, exact: true }).click();
+    else await page.getByRole('button', { name: tab === '规则' ? '规则' : /^聊天/, exact: true }).click();
 }
 async function openRules() {
     await page.locator('.gl-hub').waitFor({ state: 'attached' });
@@ -102,7 +102,7 @@ async function checkReader(reader, inGame) {
         assert.equal(await reader.locator('.rr-rulebook').count(), 1, 'Battle Line exposes its local PDF in both readers');
     }
     const rulebook = reader.locator('.rr-rulebook');
-    assert.equal(await reader.getByText('如与规则书有出入，以网站规则为准。', { exact: true }).count(),
+    assert.equal(await reader.getByText('若规则书与本站说明不同，以本站说明为准。', { exact: true }).count(),
         await rulebook.count(), 'every rulebook entry carries the website-rules declaration');
     assert.ok(await reader.evaluate(node => node.scrollWidth <= node.clientWidth + 1), 'reader has no horizontal overflow');
     assert.equal(await reader.locator('.rules-content').evaluate(node => getComputedStyle(node).fontSize), '15px');
@@ -192,7 +192,7 @@ try {
         page.on('pageerror', error => errors.push(error.message));
         for (const [width, height] of [[300, 650], [390, 844], [568, 320], [1440, 900]]) {
             await page.setViewportSize({ width, height });
-            await page.goto(`${base}/dev/${scenario}?mode=view&seat=0`);
+            await page.goto(`${base}/dev/${scenario}?mode=view&seat=0&locale=zh-CN`);
             await openRules();
             await checkReader(page.locator('.rp-root:visible'), true);
             await checkCancellation(page.locator('.rp-root:visible'), true);
@@ -200,7 +200,7 @@ try {
                 await page.screenshot({ path: join(output, 'for-sale-phone.png') });
             }
             results.push({ surface: 'game', scenario, width, height });
-            await page.goto(`${base}/${scenario.split('/')[0]}`);
+            await page.goto(`${base}/${scenario.split('/')[0]}?locale=zh-CN`);
             await page.locator('.gm-rules').first().waitFor({ state: 'attached' });
             const mobileTab = page.getByRole('button', { name: '游戏规则', exact: true });
             if (await mobileTab.isVisible()) await mobileTab.click();
@@ -208,7 +208,7 @@ try {
             if (await mobileTab.isVisible()) {
                 await page.locator('.gm-rules:visible .rr-directory summary').click();
                 const offset = await page.evaluate(() => window.scrollY);
-                await page.getByRole('button', { name: '加入 / 创建', exact: true }).click();
+                await page.getByRole('button', { name: '进入 / 创建', exact: true }).click();
                 await mobileTab.click();
                 await checkSelectedCard(page.locator('.gm-rules:visible'), Math.min(2, await page.locator('.gm-rules:visible .rr-section').count() - 1));
                 assert.equal(await page.locator('.gm-rules:visible .rr-directory').getAttribute('open'), '',
@@ -241,7 +241,7 @@ try {
     await page.evaluate(() => localStorage.setItem('onlinegames.theme', 'dark'));
     for (const [width, height] of [[390, 844], [1440, 900]]) {
         await page.setViewportSize({ width, height });
-        await page.goto(`${base}/dev/no-thanks/fresh?mode=view&seat=0`);
+        await page.goto(`${base}/dev/no-thanks/fresh?mode=view&seat=0&locale=zh-CN`);
         await openRules();
         const reader = page.locator('.rp-root:visible');
         await checkReader(reader, true);

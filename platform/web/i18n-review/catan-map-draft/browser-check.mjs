@@ -78,7 +78,7 @@ try {
 
         await page.goto(`${base}/dev/catan/mid-game?mode=view&seat=0&locale=${locale}&capture=1`);
         await page.locator('[data-game-hub-trigger]:visible').click();
-        await page.getByRole('button', { name: '规则', exact: true }).click();
+        await page.getByRole('button', { name: t('common:gameHub.rulesTab'), exact: true }).click();
         await checkChapter(page, page.locator('.rp-root:visible'), draft);
         assert.deepEqual(errors, []);
         await page.close();

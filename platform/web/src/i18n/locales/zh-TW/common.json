@@ -22,5 +22,28 @@
   "confirm": "確定",
   "cancel": "取消",
   "copied": "已複製",
-  "copyFailed": "複製失敗，請手動複製"
+  "copyFailed": "複製失敗，請手動複製",
+  "rules": {
+    "contents": "規則目錄",
+    "pdf": "原版規則書（PDF）",
+    "pdfNote": "若規則書與本站說明不同，以本站說明為準。",
+    "note": "注意",
+    "example": "範例",
+    "credits": "遊戲來源",
+    "empty": "目前沒有規則說明。",
+    "reader": "遊戲規則內文"
+  },
+  "gameHub": {
+    "chat": "聊天",
+    "rulesTab": "規則",
+    "expand": "展開遊戲中心",
+    "collapse": "收合遊戲中心",
+    "switchChat": "切換至聊天",
+    "switchRules": "切換至規則",
+    "openChat": "開啟聊天",
+    "openRules": "開啟規則",
+    "open": "開啟聊天與規則",
+    "dialog": "聊天與規則",
+    "close": "關閉聊天與規則"
+  }
 }

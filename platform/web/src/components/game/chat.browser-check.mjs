@@ -122,7 +122,7 @@ try {
             if (await desktopRules.isVisible()) await desktopRules.click();
             else await page.getByRole('button', { name: '规则', exact: true }).click();
             if (await desktopChat.isVisible()) await desktopChat.click();
-            else await page.getByRole('button', { name: /^通讯/ }).click();
+            else await page.getByRole('button', { name: /^聊天/ }).click();
             assert.equal(await filters.locator('[data-chat-filter="system"]').getAttribute('aria-pressed'), 'true');
             assert.equal(await foldedGroup.getAttribute('open'), '');
             await log.evaluate(node => { node.scrollTop = node.scrollHeight; node.dispatchEvent(new Event('scroll')); document.dispatchEvent(new Event('visibilitychange')); });
@@ -157,7 +157,7 @@ try {
                 await page.getByRole('button', { name: '规则', exact: true }).click();
                 await inject([{ isSystem: true, text: '规则页内的系统通知不增加未读数', time: time + 1802000 }]);
                 assert.equal(await page.locator('[data-hub-unread]').count(), 0);
-                await page.getByRole('button', { name: '通讯', exact: true }).click();
+                await page.getByRole('button', { name: '聊天', exact: true }).click();
                 assert.equal(await input.inputValue(), '保留草稿');
             }
             if (scenario === scenarios[0] && width !== 568) {
@@ -371,7 +371,7 @@ try {
     await page.mouse.wheel(0, 450);
     await page.waitForTimeout(200);
     assert.equal(await page.evaluate(() => scrollY), originalScroll, 'rules boundary cannot scroll background');
-    await page.getByRole('button', { name: '通讯', exact: true }).click();
+    await page.getByRole('button', { name: '聊天', exact: true }).click();
     await page.getByRole('textbox', { name: '聊天消息' }).focus();
     await page.setViewportSize({ width: 390, height: 350 });
     assert.equal(await page.getByRole('button', { name: '收起聊天和规则', exact: true }).count(), 0);

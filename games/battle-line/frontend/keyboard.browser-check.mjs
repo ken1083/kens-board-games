@@ -264,7 +264,7 @@ try {
         else if (!await page.locator('[data-chat-scroll]:visible').count()) await page.locator('[data-game-hub-trigger]:visible').click();
         const desktopChat = page.getByRole('button', { name: '切换到聊天', exact: true });
         if (await desktopChat.isVisible()) await desktopChat.click();
-        else await page.getByRole('button', { name: /^通讯/ }).click();
+        else await page.getByRole('button', { name: /^聊天/ }).click();
         const input = page.getByPlaceholder('输入消息...').filter({ visible: true });
         await input.fill('keyboard guard');
         await page.keyboard.press('o');

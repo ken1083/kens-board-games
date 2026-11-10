@@ -22,5 +22,28 @@
   "confirm": "Confirm",
   "cancel": "Cancel",
   "copied": "Copied",
-  "copyFailed": "Copy failed. Please copy it manually"
+  "copyFailed": "Copy failed. Please copy it manually",
+  "rules": {
+    "contents": "Contents",
+    "pdf": "Original rulebook (PDF)",
+    "pdfNote": "If the rulebook differs from these rules, follow the rules on this site.",
+    "note": "Note",
+    "example": "Example",
+    "credits": "Game credits",
+    "empty": "No rules available.",
+    "reader": "Game rules"
+  },
+  "gameHub": {
+    "chat": "Chat",
+    "rulesTab": "Rules",
+    "expand": "Expand game hub",
+    "collapse": "Collapse game hub",
+    "switchChat": "Switch to chat",
+    "switchRules": "Switch to rules",
+    "openChat": "Open chat",
+    "openRules": "Open rules",
+    "open": "Open chat and rules",
+    "dialog": "Chat and rules",
+    "close": "Close chat and rules"
+  }
 }
