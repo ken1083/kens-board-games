@@ -1,5 +1,11 @@
 # Dev Scenarios
 
+The Catan map copy review uses the same local port 5190 server below. Run
+`node platform/web/i18n-review/catan-map-draft/browser-check.mjs` to verify the
+production Room map help, the GameMenu rule chapter, and the in-game rule panel
+in the frozen `catan/mid-game` scenario. Review the nine screenshots and source
+line index at `/@fs/D:/OnlineGames/.worktrees/bilingual-i18n/.browser-check/catan-map-applied/index.html`.
+
 For the 2026-11-09 Room copy review, use Node 22.22.0. Run
 `node platform/web/i18n-review/room-draft/start.mjs` to start isolated port5190.
 Open `/for-sale/DRAF?locale=zh-CN&roomScene=host-open`; the review toolbar selects
