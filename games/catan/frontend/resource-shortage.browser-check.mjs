@@ -125,7 +125,7 @@ try {
     const modal = page.locator('.catan-resource-picker');
     await modal.getByText('金矿产出 (Gold)', { exact: true }).waitFor();
     await modal.getByText('待领取 2 张 · 每次点击领取 1 张', { exact: true }).waitFor();
-    const brick = modal.getByRole('button', { name: '砖头', exact: true });
+    const brick = modal.getByRole('button', { name: '砖块', exact: true });
     assert.ok(await brick.isDisabled(), 'empty bank resource cannot be selected');
     await modal.getByRole('button', { name: '羊毛', exact: true }).click();
     await modal.getByText('已领取 1 张 · 待领取 1 张 · 每次点击领取 1 张', { exact: true }).waitFor();
@@ -157,13 +157,13 @@ try {
             return emit.call(this, event, ...args);
         };
     }, eventsPath);
-    await modal.getByRole('button', { name: '麦子', exact: true }).click();
+    await modal.getByRole('button', { name: '小麦', exact: true }).click();
     await modal.getByText('等待服务器确认…', { exact: true }).waitFor();
     assert.ok(await modal.locator('button[aria-description]').evaluateAll(buttons => buttons.every(button => button.disabled)), 'waiting for the server disables duplicate submissions');
     await modal.getByRole('alert').getByText('资源不足，请重新选择。', { exact: true }).waitFor();
     assert.equal(await plenty.count(), 1, 'rejection keeps both card and picker available');
     await modal.getByRole('button', { name: '木材', exact: true }).click();
-    await modal.getByRole('button', { name: '麦子', exact: true }).click();
+    await modal.getByRole('button', { name: '小麦', exact: true }).click();
     await modal.waitFor({ state: 'hidden' });
     await page.locator('.catan-owned-dev-card[aria-label^="丰收"]').waitFor({ state: 'hidden' });
 
@@ -189,7 +189,7 @@ try {
     await modal.getByRole('button', { name: '木材', exact: true }).click();
     await modal.waitFor({ state: 'hidden' });
     await plenty.waitFor({ state: 'hidden' });
-    const resourceNames = { SHEEP: '羊毛', WHEAT: '麦子', WOOD: '木材' };
+    const resourceNames = { SHEEP: '羊毛', WHEAT: '小麦', WOOD: '木材' };
     for (const mode of ['public', 'half-hidden', 'hidden']) {
         await page.goto(`${baseUrl}/dev/catan/resource-workbench-${mode}?mode=live&seat=0`);
         await modal.getByText('待领取 6 张 · 每次点击领取 1 张', { exact: true }).waitFor();
@@ -242,7 +242,7 @@ try {
         await modal.getByRole('alert').getByText('资源不足，请重新选择。', { exact: true }).waitFor();
         assert.equal(await plenty.count(), 1);
         await modal.getByRole('button', { name: '木材', exact: true }).click();
-        await modal.getByRole('button', { name: '麦子', exact: true }).click();
+        await modal.getByRole('button', { name: '小麦', exact: true }).click();
         await modal.waitFor({ state: 'hidden' });
         await plenty.waitFor({ state: 'hidden' });
 

@@ -402,7 +402,7 @@ try {
             await selected.first().click();
         }
         // All resource types and repeated picks must fit without growing the panel.
-        for (const resource of ['木材', '砖头', '羊毛', '麦子', '矿石']) {
+        for (const resource of ['木材', '砖块', '羊毛', '小麦', '矿石']) {
             const giveCard = modal.getByRole('button', { name: `添加${resource}到你出` });
             if (await giveCard.isEnabled()) await giveCard.click();
             await modal.getByRole('button', { name: `添加${resource}到你要` }).click({ clickCount: 10 });
@@ -429,15 +429,15 @@ try {
         `${width}px bank trade resource cards are touchable`);
         if (width === 320 && height === 568) {
             await modal.locator('.catan-trade-bank-give-tile').nth(3).click();
-            await modal.getByRole('button', { name: '添加砖头到要换的资源' }).click();
-            const selected = modal.getByRole('button', { name: '从要换的资源移除砖头' });
+            await modal.getByRole('button', { name: '添加砖块到要换的资源' }).click();
+            const selected = modal.getByRole('button', { name: '从要换的资源移除砖块' });
             assert.equal(await selected.count(), 1, 'bank want card appears in the selection');
-            assert.ok(await modal.getByRole('button', { name: '添加砖头到要换的资源' }).isDisabled(), 'bank selection respects the exchange budget');
+            assert.ok(await modal.getByRole('button', { name: '添加砖块到要换的资源' }).isDisabled(), 'bank selection respects the exchange budget');
             await selected.click();
             assert.equal(await selected.count(), 0, 'bank want card can be removed');
             assert.ok(await modal.locator('.catan-trade-selected').isVisible(), 'bank tray stays visible after the last card is removed');
-            assert.ok(await modal.getByRole('button', { name: '添加砖头到要换的资源' }).isEnabled(), 'removing a bank card restores the exchange budget');
-            await modal.getByRole('button', { name: '添加砖头到要换的资源' }).click();
+            assert.ok(await modal.getByRole('button', { name: '添加砖块到要换的资源' }).isEnabled(), 'removing a bank card restores the exchange budget');
+            await modal.getByRole('button', { name: '添加砖块到要换的资源' }).click();
         }
         if (width >= 320) {
             assert.ok(await modal.evaluate(el => el.scrollHeight <= el.clientHeight + 1), `${width}×${height} bank trade needs no scrolling`);
@@ -462,7 +462,7 @@ try {
     const discard = live.locator('dialog.catan-modal-overlay > div').first();
     await discard.waitFor({ state: 'visible' });
     // Keep wood for the player trade and four wheat for the bank trade below.
-    for (const resource of ['砖头', '砖头', '羊毛', '矿石', '木材']) {
+    for (const resource of ['砖块', '砖块', '羊毛', '矿石', '木材']) {
         await discard.getByRole('button', { name: `添加${resource}到选择弃牌`, exact: true }).click();
     }
     await discard.getByRole('button', { name: '弃牌', exact: true }).click();
@@ -498,7 +498,7 @@ try {
     await trade.getByText('你出', { exact: true }).waitFor();
     await trade.getByRole('button', { name: '银行/港口' }).click();
     await trade.locator('.catan-trade-bank-give-tile').nth(3).click();
-    await trade.getByRole('button', { name: '添加砖头到要换的资源' }).click();
+    await trade.getByRole('button', { name: '添加砖块到要换的资源' }).click();
     await trade.getByRole('button', { name: '交换' }).click();
     await trade.getByText('先选择要出的资源').waitFor();
     assert.deepEqual(liveErrors, [], 'live trade browser errors');

@@ -182,7 +182,7 @@ try {
                 for(let i=0;i<5;i++) await cards.nth(await cards.evaluateAll(bs=>bs.findIndex(b=>!b.disabled))).click();
                 submit = modal.getByRole('button',{name:'弃牌',exact:true});
             } else if (kind === 'steal') submit = modal.locator('.catan-steal-target').first();
-            else if (kind === 'gold') submit = modal.getByRole('button',{name:'麦子',exact:true});
+            else if (kind === 'gold') submit = modal.getByRole('button',{name:'小麦',exact:true});
             else if (kind === 'trade') {
                 await modal.getByRole('button',{name:'添加木材到你出',exact:true}).click();
                 await modal.getByRole('button',{name:'添加矿石到你要',exact:true}).click();
@@ -263,7 +263,7 @@ try {
             await fixture(kind, variant.endsWith('-busy'));
             if (kind === 'trade-bank') {
                 await activate(modal.getByRole('button', { name: '银行/港口', exact: true }));
-                await activate(modal.getByRole('button', { name: '选择麦子作为出牌资源', exact: true }));
+                await activate(modal.getByRole('button', { name: '选择小麦作为出牌资源', exact: true }));
                 await activate(modal.getByRole('button', { name: '添加羊毛到要换的资源', exact: true }));
             } else if (kind === 'trade-compose') {
                 await activate(modal.getByRole('button', { name: '添加木材到你出', exact: true }));
@@ -456,7 +456,7 @@ try {
                         assert.deepEqual(await actions(),[]); assert.ok(await wood.isDisabled());
                         await activate(modal.getByRole('button',{name:'从丰收移除木材'}),key);
                         assert.ok(await wood.isEnabled()); await activate(wood,key);
-                        await activate(modal.getByRole('button',{name:'麦子',exact:true}),key);
+                        await activate(modal.getByRole('button',{name:'小麦',exact:true}),key);
                     }
                     assert.equal((await actions()).length,1);
                     assert.equal((await actions())[0].type,kind==='gold'?'PICK_GOLD_RESOURCE':'PLAY_DEV_CARD');

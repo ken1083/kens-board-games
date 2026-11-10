@@ -22,9 +22,9 @@ export const MAPS = {
 // 资源类型
 export const RESOURCES = {
     WOOD: 'WOOD',           // 木头
-    BRICK: 'BRICK',         // 砖头
+    BRICK: 'BRICK',         // 砖块
     SHEEP: 'SHEEP',         // 羊毛
-    WHEAT: 'WHEAT',         // 麦子
+    WHEAT: 'WHEAT',         // 小麦
     ORE: 'ORE'              // 矿石
 };
 
