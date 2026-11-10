@@ -66,7 +66,7 @@ export function registerRoomHandlers(ctx, socket, playerId) {
                     limit: sessionAllowed ? 60 : 20, windowMs: 60_000,
                 });
             }
-            if (callback) callback({ success: false, error: '请求过于频繁，请稍后再试' });
+            if (callback) callback({ success: false, code: 'rate_limited', error: '请求过于频繁，请稍后再试' });
             return;
         }
         if (!payload || typeof payload !== 'object') {
@@ -74,7 +74,7 @@ export function registerRoomHandlers(ctx, socket, playerId) {
             socket.data.log.debug({
                 event: 'room.created', result: 'rejected', reason: 'invalid_game_type',
             });
-            if (callback) callback({ success: false, error: '❌ 无效的请求' });
+            if (callback) callback({ success: false, code: 'invalid_request', error: '❌ 无效的请求' });
             return;
         }
         let { roomId } = payload;
@@ -92,8 +92,11 @@ export function registerRoomHandlers(ctx, socket, playerId) {
                 event: 'room.created', result: 'rejected',
                 reason: unavailable ? 'game_unavailable' : 'invalid_game_type',
             });
-            if (callback) callback({ success: false, error: unavailable
-                ? '该游戏暂不可用，请返回大厅选择其他游戏' : '❌ 未知或缺失的游戏类型' });
+            if (callback) callback({
+                success: false,
+                code: unavailable ? 'game_unavailable' : 'invalid_game_type',
+                error: unavailable ? '该游戏暂不可用，请返回大厅选择其他游戏' : '❌ 未知或缺失的游戏类型',
+            });
             return;
         }
         // roomId 必须是字符串或空值（数字等其它类型会让 .toUpperCase() 抛异常）
@@ -103,7 +106,7 @@ export function registerRoomHandlers(ctx, socket, playerId) {
                 event: 'room.joined', result: 'rejected', gameType,
                 reason: 'invalid_room_id',
             });
-            if (callback) callback({ success: false, error: '❌ 无效的房间号' });
+            if (callback) callback({ success: false, code: 'invalid_room_code', error: '❌ 无效的房间号' });
             return;
         }
 
@@ -118,7 +121,7 @@ export function registerRoomHandlers(ctx, socket, playerId) {
                     reason: 'room_capacity',
                     current: MAX_ROOMS_PER_GAME, limit: MAX_ROOMS_PER_GAME,
                 });
-                if (callback) callback({ success: false, error: '该游戏的房间数量已达到服务器上限，请稍后再试' });
+                if (callback) callback({ success: false, code: 'room_capacity', error: '该游戏的房间数量已达到服务器上限，请稍后再试' });
                 return;
             }
             const compositeRoomId = `${gameType}:${room.id}`;
@@ -143,7 +146,7 @@ export function registerRoomHandlers(ctx, socket, playerId) {
                 event: 'room.joined', result: 'rejected', gameType,
                 reason: 'invalid_room_id',
             });
-            if (callback) callback({ success: false, error: '❌ 房间号必须是4个字符，仅能包含字母和数字 (A-Z, 0-9)' });
+            if (callback) callback({ success: false, code: 'room_code_format', error: '❌ 房间号必须是4个字符，仅能包含字母和数字 (A-Z, 0-9)' });
             return;
         }
 
@@ -165,7 +168,7 @@ export function registerRoomHandlers(ctx, socket, playerId) {
                     }),
                 });
             }
-            if (callback) callback({ success: false, error: result.error });
+            if (callback) callback({ success: false, code: result.code, error: result.error });
             return;
         }
 
@@ -203,6 +206,7 @@ export function registerRoomHandlers(ctx, socket, playerId) {
             });
             if (callback) callback({
                 success: false,
+                code: 'invalid_rejoin',
                 error: '❌ 无效的重连请求',
             });
             return;
@@ -220,6 +224,7 @@ export function registerRoomHandlers(ctx, socket, playerId) {
             });
             if (callback) callback({
                 success: false,
+                code: unavailable ? 'game_unavailable' : 'invalid_rejoin',
                 error: unavailable ? '该游戏暂不可用，请返回大厅选择其他游戏' : '❌ 无效的重连请求',
             });
             return;
@@ -233,6 +238,7 @@ export function registerRoomHandlers(ctx, socket, playerId) {
             socket.emit(SERVER_EVENTS.REJOIN_FAILED);
             if (callback) callback({
                 success: false,
+                code: 'room_or_member_not_found',
                 error: '❌ 房间不存在或您不在该房间中',
             });
             return;
@@ -276,6 +282,7 @@ export function registerRoomHandlers(ctx, socket, playerId) {
             socket.emit(SERVER_EVENTS.REJOIN_FAILED);
             if (callback) callback({
                 success: false,
+                code: 'room_or_member_not_found',
                 error: '❌ 房间不存在或您不在该房间中',
             });
         }
@@ -346,7 +353,11 @@ export function registerRoomHandlers(ctx, socket, playerId) {
                 action: 'take', reason: result.code,
                 ...(result.code !== 'invalid_seat' && Number.isInteger(seatIndex) && { seatIndex }),
             });
-            if (callback) callback({ success: false, error: result.error });
+            if (callback) callback({
+                success: false,
+                code: result.code === 'game_in_progress' ? 'seat_game_started' : result.code,
+                error: result.error,
+            });
         }
     });
 
@@ -370,7 +381,11 @@ export function registerRoomHandlers(ctx, socket, playerId) {
                 gameType: session.gameType, roomId: session.roomId,
                 action: 'leave', reason: result.code,
             });
-            if (callback) callback({ success: false, error: result.error });
+            if (callback) callback({
+                success: false,
+                code: result.code === 'game_in_progress' ? 'leave_seat_game_started' : result.code,
+                error: result.error,
+            });
         }
     });
 

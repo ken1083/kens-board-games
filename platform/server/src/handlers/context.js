@@ -319,7 +319,7 @@ export function createSocketBinder(ctx, socket, playerId) {
                 });
                 const cb = args[args.length - 1];
                 if (typeof cb === 'function') {
-                    cb({ success: false, error: '❌ 服务器处理请求时出错' });
+                    cb({ success: false, code: 'server_request_failed', error: '❌ 服务器处理请求时出错' });
                 }
             }
         });
@@ -344,7 +344,7 @@ export function createSocketBinder(ctx, socket, playerId) {
                     });
                 }
                 if (!silent && typeof callback === 'function') {
-                    callback({ success: false, error: '❌ 未连接到房间' });
+                    callback({ success: false, code: 'not_connected_to_room', error: '❌ 未连接到房间' });
                 }
                 return;
             }

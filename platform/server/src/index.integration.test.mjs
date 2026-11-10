@@ -297,6 +297,7 @@ it('throttles the twenty-first join/create request from one session', async () =
         }
         expect(response).toEqual({
             success: false,
+            code: 'rate_limited',
             error: '请求过于频繁，请稍后再试',
         });
         expect(capture.records).toContainEqual(expect.objectContaining({
@@ -321,6 +322,7 @@ it('returns a capacity error instead of creating room 51 for one game', async ()
     });
     expect(rejected).toEqual({
         success: false,
+        code: 'room_capacity',
         error: '该游戏的房间数量已达到服务器上限，请稍后再试',
     });
     expect([...roomManager.rooms.values()].filter(room => room.gameType === 'battle-line')).toHaveLength(50);
@@ -445,6 +447,7 @@ it('logs stable reasons for rejected room operations', async () => {
         });
         expect(malformedGameResponse).toEqual({
             success: false,
+            code: 'invalid_rejoin',
             error: '❌ 无效的重连请求',
         });
 
@@ -548,6 +551,7 @@ it('shares one join/create budget across sockets with the same session', async (
     });
     expect(blocked).toEqual({
         success: false,
+        code: 'rate_limited',
         error: '请求过于频繁，请稍后再试',
     });
 
@@ -812,8 +816,10 @@ it('logs game, chat, completion, and reaction outcomes without submitted data', 
         await joinRoom(guest, {
             roomId: created.room.id, playerName: 'Guest', gameType: 'battle-line',
         });
-        await emitAck(guest, 'START_GAME', {});
-        await emitAck(host, 'START_GAME', {});
+        expect(await emitAck(guest, 'START_GAME', {})).toMatchObject({ success: false, code: 'host_only_start' });
+        expect(await emitAck(host, 'START_GAME', {})).toMatchObject({
+            success: false, code: 'seats_required', params: { required: 2, count: 0 },
+        });
         await seatAll([host, guest]);
         await Promise.all([
             waitFor(host, 'GAME_STARTED', 3000),
@@ -2265,6 +2271,7 @@ describe('retained room membership', () => {
         });
         expect(rejected).toEqual({
             success: false,
+            code: 'room_or_member_not_found',
             error: '❌ 房间不存在或您不在该房间中',
         });
         await failedEvent;

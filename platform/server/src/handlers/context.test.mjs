@@ -253,7 +253,7 @@ describe('handler context session outcomes', () => {
             }),
         ]);
         expect(counters.staleSocketEvents).toBe(2);
-        expect(callback).toHaveBeenCalledWith({ success: false, error: '❌ 未连接到房间' });
+        expect(callback).toHaveBeenCalledWith({ success: false, code: 'not_connected_to_room', error: '❌ 未连接到房间' });
     });
 
     it('distinguishes a missing session from a stale socket', () => {

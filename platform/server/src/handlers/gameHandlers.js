@@ -56,7 +56,7 @@ export function registerGameHandlers(ctx, socket, playerId) {
                 gameType: session.gameType, roomId: session.roomId,
                 reason: 'room_not_found', durationMs: Math.round(performance.now() - startedAt),
             });
-            if (callback) callback({ success: false, error: '❌ 房间不存在' });
+            if (callback) callback({ success: false, code: 'room_not_found', error: '❌ 房间不存在' });
             return;
         }
         if (room.hostId !== playerId) {
@@ -65,7 +65,7 @@ export function registerGameHandlers(ctx, socket, playerId) {
                 gameType: session.gameType, roomId: session.roomId,
                 reason: 'not_host', durationMs: Math.round(performance.now() - startedAt),
             });
-            if (callback) callback({ success: false, error: '❌ 只有房主可以开始游戏' });
+            if (callback) callback({ success: false, code: 'host_only_start', error: '❌ 只有房主可以开始游戏' });
             return;
         }
         if (room.status !== 'lobby') {
@@ -74,7 +74,7 @@ export function registerGameHandlers(ctx, socket, playerId) {
                 gameType: session.gameType, roomId: session.roomId,
                 reason: 'already_playing', durationMs: Math.round(performance.now() - startedAt),
             });
-            if (callback) callback({ success: false, error: '❌ 游戏已经在进行中' });
+            if (callback) callback({ success: false, code: 'game_already_playing', error: '❌ 游戏已经在进行中' });
             return;
         }
 
@@ -89,6 +89,8 @@ export function registerGameHandlers(ctx, socket, playerId) {
             });
             if (callback) callback({
                 success: false,
+                code: 'seats_required',
+                params: { required: room.settings.maxPlayers, count: seatedPlayers.length },
                 error: `❌ 需要 ${room.settings.maxPlayers} 人就座 (当前 ${seatedPlayers.length} 人)`
             });
             return;
@@ -103,7 +105,7 @@ export function registerGameHandlers(ctx, socket, playerId) {
                 gameType: session.gameType, roomId: session.roomId,
                 reason: 'engine_exception', durationMs: Math.round(performance.now() - startedAt), err,
             });
-            if (callback) callback({ success: false, error: '❌ 服务器处理请求时出错' });
+            if (callback) callback({ success: false, code: 'server_request_failed', error: '❌ 服务器处理请求时出错' });
             return;
         }
         room.gameState = gameState;
