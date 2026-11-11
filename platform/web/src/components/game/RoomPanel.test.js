@@ -1,6 +1,7 @@
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { expect, test } from 'vitest';
+import { LocaleProvider } from '../../core/contexts/LocaleContext.jsx';
 import { RoomPanel } from './RoomPanel.jsx';
 
 test('members show participant and observer groups, presence and independent self/host labels', () => {
@@ -21,25 +22,25 @@ test('members show participant and observer groups, presence and independent sel
 
 test('empty observers and pending roster are distinct', () => {
     const render = members => renderToStaticMarkup(createElement(RoomPanel, { members }));
-    expect(render([{ id: 'a', name: 'A', role: 'participant', online: true }])).toContain('暂无观众');
-    expect(render(null)).toContain('正在获取房间成员');
-    expect(render(null)).not.toContain('暂无观众');
+    expect(render([{ id: 'a', name: 'A', role: 'participant', online: true }])).toContain('暂无观战者');
+    expect(render(null)).toContain('正在加载房间成员');
+    expect(render(null)).not.toContain('暂无观战者');
 });
 
 test('member panel exposes a drag handle separately from the close button and list', () => {
     const html = renderToStaticMarkup(createElement(RoomPanel, { members: [] }));
-    expect(html).toContain('title="拖拽移动"');
+    expect(html).toContain('title="拖动以移动面板"');
     expect(html).toContain('touch-action:none');
     expect(html).toContain('transform:translate(0px, 0px)');
 });
 
-test('room header uses real bilingual game metadata, room copying and viewer role', () => {
+test('room header shows the game name, room copying and viewer role', () => {
     const html = renderToStaticMarkup(createElement(RoomPanel, {
         gameDef: { name_ch: '卡坦岛', name_en: 'Catan' }, roomId: 'ABCD', viewerId: 'observer',
         members: [{ id: 'observer', name: 'Ken', role: 'spectator', online: true }],
     }));
     expect(html).toContain('tabindex="-1">卡坦岛</h2>');
-    expect(html).toContain('Catan · 观众 · 1/1 在线');
+    expect(html).toContain('观众 · 1/1 在线');
     expect(html).toContain('aria-label="复制房间号 ABCD"');
 });
 
@@ -68,6 +69,19 @@ test('missing requested tab falls back to available content without inventing me
     }));
     expect(html.match(/role="tab"/g)).toHaveLength(1);
     expect(html).toContain('真实快捷键');
-    expect(html).not.toContain('正在获取房间成员');
+    expect(html).not.toContain('正在加载房间成员');
     expect(html).not.toContain('房间设置');
+});
+
+test('English member count reflects presence and preserves nicknames', () => {
+    const members = [
+        { id: 'a', name: '小林', role: 'participant', online: true },
+        { id: 'b', name: 'João', role: 'spectator', online: false },
+    ];
+    const html = renderToStaticMarkup(createElement(LocaleProvider, { initialLocale: 'en' },
+        createElement(RoomPanel, { members })));
+
+    expect(html).toContain('1/2 online');
+    expect(html).toContain('小林');
+    expect(html).toContain('João');
 });

@@ -74,7 +74,7 @@ try {
                 await page.locator('body').click({ position: { x: 1, y: 1 } });
                 await page.keyboard.press('o');
                 await panel.waitFor();
-                await panel.getByRole('tab', { name: '设置', exact: true }).click();
+                await panel.getByRole('tab', { name: '房间设置', exact: true }).click();
                 await panel.locator('summary').click();
                 assert.match(await panel.innerText(), /支持 2–3 位玩家/);
                 await panel.getByRole('tab', { name: '快捷键', exact: true }).click();

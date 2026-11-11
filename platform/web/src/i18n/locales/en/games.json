@@ -14,6 +14,10 @@
       "CLASSIC": "Classic",
       "TACTICS": "Tactics"
     },
+    "modeDescriptions": {
+      "CLASSIC": "Classic uses only the 60 troop cards.",
+      "TACTICS": "Tactics uses 60 troop cards and 10 tactics cards. When drawing, choose a deck if both have cards left. If only one deck has cards left, draw from it automatically. See the game rules for details."
+    },
     "name": "Battle Line",
     "description": "A turn-based strategy card game for 2 players",
     "brief": "Two players deploy cards and build formations at nine flags, competing to claim any five flags or three adjacent flags."

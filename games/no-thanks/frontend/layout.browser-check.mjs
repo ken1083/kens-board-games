@@ -161,7 +161,7 @@ try {
     assert.equal(await page.locator('#game-more-menu').getByRole('button', { name: '房间设置', exact: true }).locator('svg path').getAttribute('d'), 'M4 7h16M4 17h16', 'same settings icon as Catan');
     await page.locator('#game-more-menu').getByRole('button', { name: '房间设置', exact: true }).click();
     assert.equal(await page.locator('#game-more-menu').evaluate(element => element.matches(':popover-open')), false, 'room settings close More and open a panel');
-    assert.equal(await page.getByRole('tab', { name: '设置', exact: true }).getAttribute('aria-selected'), 'true');
+    assert.equal(await page.getByRole('tab', { name: '房间设置', exact: true }).getAttribute('aria-selected'), 'true');
     assert.deepEqual(await page.locator('.nt-room-settings dd').allTextContents(), ['开', '隐藏']);
     assert.equal(await page.locator('.nt-room-settings input, .nt-room-settings select').count(), 0, 'in-game settings are read-only');
     await page.getByRole('tab', { name: '成员', exact: true }).click();

@@ -1,5 +1,11 @@
 # Dev Scenarios
 
+For the in-game More menu and room panel, start the port 5190 preview and run
+`node platform/web/i18n-review/game-room-panel/browser-check.mjs`. It checks
+all seven games, translated variant help, confirmations, and browser fixtures
+for roster loading, an empty roster and clipboard failure. Screenshots and
+catalog line numbers are written to `.browser-check/game-room-panel-applied/index.html`.
+
 For the shared rules reader, start the local port 5190 preview below and run
 `node platform/web/i18n-review/rules-shell/browser-check.mjs`. It checks all
 seven game menus and frozen in-game rule panels in three locales, plus the

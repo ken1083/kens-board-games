@@ -10,6 +10,8 @@ import { GameNavigationContext } from '@core/contexts/GameNavigationContext';
 import { getPlayerColor } from '@shared/player-colors';
 import { GameTopNav } from '@/components/game/GameTopNav';
 import { RoomSettingsList } from '@/components/game/RoomSettingsList';
+import { useCopy } from '@/i18n/useCopy.js';
+import { localizeRoomVariant } from '@/i18n/roomCopy.js';
 import { GameHub } from '@/components/game/GameHub';
 import { NumberCard, CardBack, ChipIcon, PlayerHand } from './assets.jsx';
 import { FlyLayer } from './FlyLayer.jsx';
@@ -138,11 +140,13 @@ function Seat({ player, seatIndex, isSelf = false, isCurrentTurn, handCardWidth 
 }
 
 function RoomSettings({ settings }) {
+    const t = useCopy();
     if (!settings) return null;
-    return <div className="nt-room-settings"><RoomSettingsList rows={NO_THANKS_VARIANTS.map(v => {
+    const variants = NO_THANKS_VARIANTS.map(variant => localizeRoomVariant(variant, 'no-thanks', t));
+    return <div className="nt-room-settings"><RoomSettingsList rows={variants.map(v => {
         const value = settings[v.key];
         const shown = v.type === 'boolean'
-            ? (value ? '开' : '关')
+            ? t(value ? 'roomPanel.on' : 'roomPanel.off')
             : (v.options.find(o => o.value === value)?.label ?? String(value ?? '—'));
         return { key: v.key, label: v.label, value: shown, description: v.description };
     })} /></div>;

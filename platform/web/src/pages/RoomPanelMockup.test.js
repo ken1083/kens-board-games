@@ -16,7 +16,7 @@ test('all games have settings, actual capacity, Chinese titles and the long W fi
         expect(html.match(/role="tab"/g)).toHaveLength(count);
         expect(html.match(/class="game-member-row/g)).toHaveLength(20);
         expect(html).toContain(`玩家<span>${game.gamePlay.maxPlayers}</span>`);
-        expect(html).toContain(`观众<span>${20 - game.gamePlay.maxPlayers}</span>`);
+        expect(html).toContain(`观战者<span>${20 - game.gamePlay.maxPlayers}</span>`);
         expect(html.match(/>你<\/span>/g)).toHaveLength(1);
         expect(html).toContain('复制房间号 K7M4');
         expect(html).toContain(`tabindex="-1">${game.name_ch}</h2>`);
@@ -27,17 +27,17 @@ test('all games have settings, actual capacity, Chinese titles and the long W fi
 test('observer is present in a normal roster and loading remains distinct from empty', () => {
     const normal = render('game=battle-line&density=normal&observer=1');
     expect(normal.match(/class="game-member-row/g)).toHaveLength(3);
-    expect(normal).toContain('观众<span>1</span>');
+    expect(normal).toContain('观战者<span>1</span>');
     expect(normal.match(/>你<\/span>/g)).toHaveLength(1);
-    expect(normal).toContain('Battle Line · 观众');
-    expect(render('game=battle-line')).toContain('Battle Line · 玩家');
-    expect(render('density=loading')).toContain('正在获取房间成员');
+    expect(normal).toContain('观众 · 2/3 在线');
+    expect(render('game=battle-line&density=normal')).toContain('玩家 · 2/2 在线');
+    expect(render('density=loading')).toContain('正在加载房间成员');
     expect(render('density=empty')).toContain('暂无玩家');
     expect(render('density=loading')).not.toContain('暂无玩家');
 });
 
 test('unknown URL options fall back safely and generic palette preserves game context', () => {
-    expect(render('game=missing&palette=missing&density=missing')).toContain('No Thanks!');
+    expect(render('game=missing&palette=missing&density=missing')).toContain('不了，谢谢！');
     const html = render('game=catan&palette=dark');
     expect(html).toContain('--members-bg:#f6f1e6');
     expect(html).toContain('--members-bg:#202931');
@@ -53,8 +53,8 @@ test('all shortcut guides share pause notes without Catan-only boxed sections', 
     for (const game of ['battle-line', 'catan', 'for-sale', 'no-thanks']) {
         const html = render(`game=${game}`);
         expect(html.match(/<h3>快捷键何时暂停<\/h3>/g)).toHaveLength(1);
-        expect(html).toContain('面板内的导航与按钮按键仍按面板规则工作');
-        expect(html).toContain('长按不会重复触发游戏区域快捷操作');
+        expect(html).toContain('面板内的导航和按键操作仍可使用');
+        expect(html).toContain('按住按键也不会重复触发');
         expect(html).not.toContain('catan-keybindings-footer');
     }
 });

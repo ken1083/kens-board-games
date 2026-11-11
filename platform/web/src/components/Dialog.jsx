@@ -61,6 +61,8 @@ export default function Dialog({ toasts = [], noticeHostRef, confirmState, onDis
   // Confirm Modal Component
   const renderModal = () => {
     if (!confirmState) return null;
+    const { message } = confirmState;
+    const prompt = typeof message?.key === 'string' ? t(message.key, message.params) : message;
 
     return (
       <div className={cn(
@@ -74,13 +76,13 @@ export default function Dialog({ toasts = [], noticeHostRef, confirmState, onDis
         />
 
         {/* Modal Card */}
-        <div role="dialog" aria-modal="true" aria-label={confirmState.message} className={cn(
+        <div role="dialog" aria-modal="true" aria-label={prompt} className={cn(
           "relative bg-white w-full max-w-sm rounded-[2rem] shadow-2xl p-8 transform transition-all duration-300",
           modalVisible ? "scale-100 translate-y-0" : "scale-95 translate-y-4"
         )}>
           <div className="flex flex-col items-center text-center">
             <p className="text-neutral-900 font-medium leading-relaxed mb-8">
-              {confirmState.message}
+              {prompt}
             </p>
 
             <div className="flex flex-col w-full gap-3">

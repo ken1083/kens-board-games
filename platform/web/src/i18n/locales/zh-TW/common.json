@@ -45,5 +45,35 @@
     "open": "開啟聊天與規則",
     "dialog": "聊天與規則",
     "close": "關閉聊天與規則"
+  },
+  "gameNav": {
+    "inGame": "遊戲進行中",
+    "intel": "玩家資訊",
+    "memberCount": "房間成員 · {{count}}",
+    "restart": "重新開局",
+    "end": "結束遊戲",
+    "confirmRestart": "確定要重新開局嗎？目前的對局進度會遺失。",
+    "confirmEnd": "確定要結束遊戲嗎？",
+    "confirmLobby": "確定要返回大廳嗎？對局會繼續進行。",
+    "fixedPlayers": "固定 {{count}} 位玩家。觀戰者不計入玩家人數。",
+    "playerRange": "支援 {{min}}–{{max}} 位玩家。觀戰者不計入玩家人數。",
+    "modeFallback": "目前對局採用的規則模式。"
+  },
+  "roomPanel": {
+    "room": "房間",
+    "onlineCount": "{{online}}/{{total}} 在線上",
+    "drag": "拖曳以移動面板",
+    "close": "關閉房間面板",
+    "tabs": "房間面板分頁",
+    "loading": "正在載入房間成員…",
+    "players": "玩家",
+    "spectators": "觀戰者",
+    "noPlayers": "目前沒有玩家",
+    "noSpectators": "目前沒有觀戰者",
+    "on": "開",
+    "off": "關",
+    "shortcutPause": "快速鍵何時暫停",
+    "shortcutOverlays": "輸入文字、使用輸入法組字，或開啟選單或彈出視窗時，遊戲區的快速鍵會暫停。面板內仍可用鍵盤導覽及操作按鈕。",
+    "shortcutModifiers": "搭配 Ctrl、Alt 或 Meta 的按鍵組合不會觸發遊戲快速鍵。長按按鍵也不會重複觸發。"
   }
 }

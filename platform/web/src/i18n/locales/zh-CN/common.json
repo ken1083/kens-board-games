@@ -45,5 +45,35 @@
     "open": "打开聊天和规则",
     "dialog": "聊天和规则",
     "close": "关闭聊天和规则"
+  },
+  "gameNav": {
+    "inGame": "游戏进行中",
+    "intel": "玩家信息",
+    "memberCount": "成员 · {{count}}",
+    "restart": "重开一局",
+    "end": "终止游戏",
+    "confirmRestart": "确定重开一局吗？当前对局进度将丢失。",
+    "confirmEnd": "确定终止游戏吗？",
+    "confirmLobby": "确定返回大厅吗？对局会继续。",
+    "fixedPlayers": "固定 {{count}} 位玩家。观战者不计入玩家人数。",
+    "playerRange": "支持 {{min}}–{{max}} 位玩家。观战者不计入玩家人数。",
+    "modeFallback": "当前对局使用的规则模式。"
+  },
+  "roomPanel": {
+    "room": "房间",
+    "onlineCount": "{{online}}/{{total}} 在线",
+    "drag": "拖动以移动面板",
+    "close": "关闭房间面板",
+    "tabs": "房间面板页签",
+    "loading": "正在加载房间成员…",
+    "players": "玩家",
+    "spectators": "观战者",
+    "noPlayers": "暂无玩家",
+    "noSpectators": "暂无观战者",
+    "on": "开",
+    "off": "关",
+    "shortcutPause": "快捷键何时暂停",
+    "shortcutOverlays": "输入文字、使用输入法组字，或打开菜单或弹窗时，棋盘快捷键会暂停。面板内的导航和按键操作仍可使用。",
+    "shortcutModifiers": "Ctrl、Alt 或 Meta 组合键不会触发游戏快捷操作。按住按键也不会重复触发。"
   }
 }

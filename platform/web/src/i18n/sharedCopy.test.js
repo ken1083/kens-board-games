@@ -35,7 +35,7 @@ it('renders game navigation title, aria and copy parameters in English', () => {
     expect(markup).toContain('title="Copy room code"');
     expect(markup).toContain('aria-label="Copy room code ABCD"');
     expect(markup).toContain('Room settings');
-    expect(markup).toContain('Keyboard shortcuts');
+    expect(markup).toContain('Shortcuts');
     expect(markup).toContain('Back to lobby');
 });
 

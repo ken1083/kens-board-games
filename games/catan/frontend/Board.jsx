@@ -675,7 +675,7 @@ export default function Board({ gameDef, initialRoomData, initialGameState, onBa
                         onBackToLobby={onBackToLobby}
                         boardFirst
                         keyBindings={<KeyBindingsContent />}
-                        roomSettings={<RoomSettingsContent gameState={gameState} />}
+                        roomSettings={<RoomSettingsContent gameState={gameState} locale={locale} />}
                         desktopActions={<>
                             <button type="button" className="catan-portrait-hub min-h-11 min-w-11 p-2 items-center justify-center text-blue-600 bg-blue-50 hover:bg-blue-100 rounded-xl"
                                 data-game-hub-trigger="" aria-label={translate('common:gameHub.open', locale)} onClick={() => setMobileModalOpen(open => !open)}>

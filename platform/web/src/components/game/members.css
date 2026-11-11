@@ -156,6 +156,10 @@ body:has(.game-members-dialog[open]) {
     color: var(--members-muted);
 }
 
+.game-room-tabs button > svg {
+    flex: none;
+}
+
 .game-room-tabs button[aria-selected="true"] {
     background: color-mix(in srgb, var(--members-focus) 15%, transparent);
     color: var(--members-ink);

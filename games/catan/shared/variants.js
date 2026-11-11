@@ -216,9 +216,9 @@ export function validateVariantBag(bag) {
  * player-count default via resolveDefault). Missing keys fall back to defaults.
  * Returns [{ key, label, value, on? }] in table order.
  */
-export function describeVariants(settings = {}, playerCount = 4) {
+export function describeVariants(settings = {}, playerCount = 4, { definitions = CATAN_VARIANTS, onLabel = '开', offLabel = '关' } = {}) {
     const s = settings || {};
-    return CATAN_VARIANTS.map(v => {
+    return definitions.map(v => {
         const raw = s[v.key];
         if (v.type === 'enum') {
             const val = raw ?? v.default;
@@ -227,7 +227,7 @@ export function describeVariants(settings = {}, playerCount = 4) {
         }
         if (v.type === 'boolean') {
             const on = raw ?? v.default;
-            return { key: v.key, label: v.label, value: on ? '开' : '关', on };
+            return { key: v.key, label: v.label, value: on ? onLabel : offLabel, on };
         }
         // number
         let val = raw;

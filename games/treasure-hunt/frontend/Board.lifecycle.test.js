@@ -32,6 +32,7 @@ vi.mock('react', () => ({
     },
 }));
 vi.mock('react-router', () => ({ useParams: () => ({ roomId: 'ABCD' }) }));
+vi.mock('../../../platform/web/src/i18n/useCopy.js', () => ({ useCopy: () => key => key }));
 vi.mock('@services/socket', () => ({ socket: harness.socket }));
 vi.mock('../../../platform/web/src/hooks/useIdentity', () => ({ useIdentity: () => 'A' }));
 vi.mock('../../../platform/web/src/hooks/useGameState', () => ({

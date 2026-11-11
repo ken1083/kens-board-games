@@ -154,12 +154,16 @@ test('registered session modes appear in settings and not More, never from a gam
             }
             const panel = findAll(tree, node => node.type?.name === 'RoomPanel')[0];
             const rows = findAll(panel.props.roomSettings, node => node.type?.name === 'RoomSettingsList')[0].props.rows;
-            expect(rows.filter(row => row.key === 'mode').map(row => row.value)).toEqual(modes.length > 1 ? [mode] : []);
+            const modeName = { CLASSIC: '经典', TACTICS: '战术' }[mode];
+            expect(rows.filter(row => row.key === 'mode').map(row => row.value)).toEqual(modes.length > 1 ? [modeName] : []);
         }
     }
 });
 
-test.each(['CLASSIC', 'TACTICS'])('Battle Line %s settings explain the actual mode in a disclosure', mode => {
+test.each([
+    ['CLASSIC', '经典', '经典模式只使用 60 张部队牌。'],
+    ['TACTICS', '战术', '战术模式使用 60 张部队牌和 10 张战术牌。'],
+])('Battle Line %s settings explain the actual mode in a disclosure', (mode, name, description) => {
     harness.mode = mode;
     harness.roomTab = 'settings';
     const gameDef = getEnabledGames().find(game => game.id === 'battle-line');
@@ -167,8 +171,8 @@ test.each(['CLASSIC', 'TACTICS'])('Battle Line %s settings explain the actual mo
     const panel = findAll(tree, node => node.type?.name === 'RoomPanel')[0];
     const rows = findAll(panel.props.roomSettings, node => node.type?.name === 'RoomSettingsList')[0].props.rows;
     const setting = rows.find(row => row.key === 'mode');
-    expect(setting.value).toBe(mode);
-    expect(setting.description).toBe(gameDef.gamePlay.modeDescriptions[mode]);
+    expect(setting.value).toBe(name);
+    expect(setting.description).toContain(description);
 });
 
 test('optional game action appears immediately before the mobile hub button', () => {
@@ -223,7 +227,7 @@ test('settings show the current registered mode and unknown roster count stays u
     const panel = findAll(GameTopNav({ gameDef }), node => node.type?.name === 'RoomPanel')[0];
     const settings = findAll(panel.props.roomSettings, node => node.type?.name === 'RoomSettingsList')[0];
     expect(settings.props.rows[0].value).toBe('—');
-    expect(settings.props.rows[1]).toMatchObject({ key: 'mode', value: 'TACTICS' });
+    expect(settings.props.rows[1]).toMatchObject({ key: 'mode', value: '战术' });
 });
 
 function findAll(element, predicate, found = []) {
@@ -330,7 +334,7 @@ test('board-first mobile nav keeps Lobby in More for non-host players', () => {
     expect(findAll(menu, node => node.type === 'button')).toHaveLength(3);
 });
 
-test('More actions center labels in the space after their icons', () => {
+test('More actions align labels at the start of the column after their icons', () => {
     const tree = GameTopNav({
         gameDef: { name_ch: 'Game', name_en: 'Game' },
         roomId: 'ABCD',
@@ -343,9 +347,9 @@ test('More actions center labels in the space after their icons', () => {
 
     for (const option of options) {
         expect(option.props.className).toContain('grid-cols-[1rem_1fr]');
+        expect(option.props.className).toContain('text-left');
         const label = option.props.children.find(child => child?.type === 'span');
-        expect(label.props.className).toContain('justify-self-center');
-        expect(label.props.className).toContain('text-center');
+        expect(label.props.className ?? '').not.toMatch(/justify-self-center|text-center/);
     }
 });
 

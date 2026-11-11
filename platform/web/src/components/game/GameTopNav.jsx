@@ -1,5 +1,6 @@
 import { useContext, useEffect, useState } from 'react';
 import { useCopy } from '../../i18n/useCopy.js';
+import { getLocalizedGameName } from '../../i18n/gameCopy.js';
 import { Check, Copy, XCircle, Home, Keyboard, MessageSquare, MoreVertical, RotateCcw, Users, Settings } from 'lucide-react';
 import { useDialog } from '@core/contexts/DialogContext';
 import SettingsPanel from '../SettingsPanel.jsx';
@@ -35,7 +36,7 @@ function RoomCodeButton({ roomId }) {
 
     return (
         <button type="button" onClick={copy} title={t('room:copyCode')} aria-label={copied ? t('room:codeCopied') : t('room:copyCodeNamed', { roomCode: roomId })} className="min-h-11 w-full flex items-center gap-2 px-3 py-2 text-sm text-neutral-700 hover:bg-neutral-100 rounded-lg">
-            <span className="w-8 shrink-0 text-left text-xs text-neutral-500">房间</span>
+            <span className="w-8 shrink-0 text-left text-xs text-neutral-500">{t('roomPanel.room')}</span>
             <span className="flex-1 min-w-0 whitespace-nowrap text-left font-bold select-text">{roomId}</span>
             {copied ? <Check size={16} className="shrink-0 text-emerald-600" /> : <Copy size={16} className="shrink-0" />}
             <span className="sr-only" role="status">{copied ? t('common:copied') : ''}</span>
@@ -54,6 +55,7 @@ function positionMore(event) {
 export function GameTopNav({ gameDef, roomId: suppliedRoomId, isHost, onEndGame, onRestartGame, onBackToLobby, onToggleIntel, boardFirst, onOpenHub, actionsBeforeHub, desktopActions, roomSettings: suppliedRoomSettings, keyBindings }) {
     const t = useCopy();
     const { locale } = useLocale();
+    const gameName = getLocalizedGameName(gameDef, t) || t('gameNav.inGame');
     const settingsLabel = t('settings:panel.title');
     const { confirm } = useDialog();
     const session = useContext(GameNavigationContext);
@@ -63,14 +65,18 @@ export function GameTopNav({ gameDef, roomId: suppliedRoomId, isHost, onEndGame,
     const isRoomHost = members ? members.some(member => member.isHost && member.id === session.viewerId) : isHost;
     const roomId = session?.roomId ?? suppliedRoomId;
     const modes = gameDef?.gamePlay?.gameModes || [];
-    const gameModeLabel = modes.length > 1 && modes.includes(session?.mode) ? session.mode : null;
-    const modeDescription = gameDef?.gamePlay?.modeDescriptions?.[gameModeLabel];
+    const mode = modes.length > 1 && modes.includes(session?.mode) ? session.mode : null;
     const play = gameDef?.gamePlay;
     const roomSettings = play ? <>
         <RoomSettingsList rows={[
-            { key: 'players', label: '玩家人数', value: members ? `${members.filter(member => member.role === 'participant').length} 人` : '—',
-                description: `${play.minPlayers === play.maxPlayers ? `固定 ${play.maxPlayers}` : `支持 ${play.minPlayers}–${play.maxPlayers}`} 位玩家。观众不计入玩家人数。` },
-            ...(gameModeLabel ? [{ key: 'mode', label: '游戏模式', value: gameModeLabel, description: modeDescription || '当前对局使用的规则模式。' }] : []),
+            { key: 'players', label: t('room:configuration.playerCount'),
+                value: members ? t('room:configuration.playerCountOption', { count: members.filter(member => member.role === 'participant').length }) : '—',
+                description: play.minPlayers === play.maxPlayers
+                    ? t('gameNav.fixedPlayers', { count: play.maxPlayers })
+                    : t('gameNav.playerRange', { min: play.minPlayers, max: play.maxPlayers }) },
+            ...(mode ? [{ key: 'mode', label: t('room:configuration.mode'),
+                value: t(`games:${gameDef.id}.roomModes.${mode}`, { defaultValue: mode }),
+                description: t(`games:${gameDef.id}.modeDescriptions.${mode}`, { defaultValue: gameDef.gamePlay.modeDescriptions?.[mode] || t('gameNav.modeFallback') }) }] : []),
         ]} />
         {suppliedRoomSettings}
     </> : suppliedRoomSettings;
@@ -95,19 +101,19 @@ export function GameTopNav({ gameDef, roomId: suppliedRoomId, isHost, onEndGame,
     }, [hasRoomPanel, roomTab]);
 
     const handleEndGame = async () => {
-        if (await confirm("确定要终止游戏吗？")) {
+        if (await confirm({ key: 'common:gameNav.confirmEnd' })) {
             onEndGame && onEndGame();
         }
     };
 
     const handleRestartGame = async () => {
-        if (await confirm("确定要重开吗？当前游戏进度将丢失。")) {
+        if (await confirm({ key: 'common:gameNav.confirmRestart' })) {
             onRestartGame && onRestartGame();
         }
     };
 
     const handleHome = async () => {
-        if (await confirm("确定要回到大厅吗？（游戏不会停止）")) {
+        if (await confirm({ key: 'common:gameNav.confirmLobby' })) {
             onBackToLobby && onBackToLobby();
         }
     };
@@ -120,11 +126,8 @@ export function GameTopNav({ gameDef, roomId: suppliedRoomId, isHost, onEndGame,
                     <span className="text-2xl drop-shadow-sm shrink-0">{gameDef?.icon || '🎮'}</span>
                     <div className="min-w-0 flex flex-col truncate">
                         <h1 className="gl-bar-title text-sm font-black text-[#5D4037] leading-tight truncate">
-                            {gameDef?.name_ch || '游戏进行中'}
+                            {gameName}
                         </h1>
-                        <div className="gl-bar-sub font-black text-[#8d7c67]/60 tracking-widest uppercase text-[8px] flex items-center gap-1.5 truncate">
-                            <span className="min-w-0 truncate">{gameDef?.name_en || ''}</span>
-                        </div>
                     </div>
                 </div>
                 <div className="flex shrink-0 gap-2">
@@ -133,8 +136,8 @@ export function GameTopNav({ gameDef, roomId: suppliedRoomId, isHost, onEndGame,
                             type="button"
                             onClick={onToggleIntel}
                             className="min-h-11 min-w-11 p-2 flex items-center justify-center text-blue-600 bg-blue-50 hover:bg-blue-100 rounded-xl transition-all active:scale-95"
-                            title="玩家信息"
-                            aria-label="玩家信息"
+                            title={t('gameNav.intel')}
+                            aria-label={t('gameNav.intel')}
                         >
                             <Users size={18} />
                         </button>
@@ -171,10 +174,9 @@ export function GameTopNav({ gameDef, roomId: suppliedRoomId, isHost, onEndGame,
                     <div className="flex items-center gap-3">
                         <span className="text-3xl drop-shadow-sm">{gameDef?.icon || '🎮'}</span>
                         <div>
-                            <h1 className="gl-bar-title text-xl font-black text-[#5D4037] tracking-tight leading-none mt-3.5 mb-1">
-                                {gameDef?.name_ch || 'In Game'}
+                            <h1 className="gl-bar-title text-xl font-black text-[#5D4037] tracking-tight leading-none">
+                                {gameName}
                             </h1>
-                            <div className="text-[10px] text-[#8d7c67] font-black uppercase tracking-widest">{gameDef?.name_en || ''}</div>
                         </div>
                     </div>
                 </div>
@@ -189,15 +191,15 @@ export function GameTopNav({ gameDef, roomId: suppliedRoomId, isHost, onEndGame,
             <div id="game-more-menu" popover="auto" aria-label={t('common:navigation.more')} className="game-more-menu fixed z-[100] m-0 w-[10rem] max-w-[calc(100vw-2rem)] overflow-y-auto rounded-xl bg-white p-1 shadow-lg border border-neutral-200">
                 {roomId && <RoomCodeButton roomId={roomId} />}
                 {roomId && <hr className="my-1 border-neutral-200" />}
-                <button type="button" data-open-settings="" popoverTarget="game-more-menu" popoverTargetAction="hide" aria-haspopup="dialog" aria-keyshortcuts="S" title={locale === 'en' ? `${settingsLabel} (S)` : `${settingsLabel}（S）`} onClick={() => setSettingsOpen(true)} className="min-h-11 min-w-11 w-full grid grid-cols-[1rem_1fr] items-center gap-2 px-3 py-2 text-left text-sm text-neutral-700 hover:bg-neutral-100 rounded-lg"><Settings size={16} aria-hidden="true" /><span className="justify-self-center text-center">{settingsLabel}</span></button>
-                {members !== undefined && <button type="button" popoverTarget="game-more-menu" popoverTargetAction="hide" aria-haspopup="dialog" aria-keyshortcuts="O" title={t('room:openPanelShortcut')} onClick={() => setRoomTab('members')} className="min-h-11 min-w-11 w-full grid grid-cols-[1rem_1fr] items-center gap-2 px-3 py-2 text-left text-sm text-neutral-700 hover:bg-neutral-100 rounded-lg"><Users size={16} aria-hidden="true" /><span className="justify-self-center text-center">{members ? `成员 · ${members.length}` : t('room:members')}</span></button>}
-                {roomSettings && <button type="button" popoverTarget="game-more-menu" popoverTargetAction="hide" aria-haspopup="dialog" onClick={() => setRoomTab('settings')} className="min-h-11 min-w-11 w-full grid grid-cols-[1rem_1fr] items-center gap-2 px-3 py-2 text-left text-sm text-neutral-700 hover:bg-neutral-100 rounded-lg"><RoomSettingsIcon /><span className="justify-self-center text-center">{t('room:settings')}</span></button>}
-                {keyBindings && <button type="button" popoverTarget="game-more-menu" popoverTargetAction="hide" aria-haspopup="dialog" onClick={() => setRoomTab('keys')} className="min-h-11 min-w-11 w-full grid grid-cols-[1rem_1fr] items-center gap-2 px-3 py-2 text-left text-sm text-neutral-700 hover:bg-neutral-100 rounded-lg"><Keyboard size={16} aria-hidden="true" /><span className="justify-self-center text-center">{t('common:help.keyboard')}</span></button>}
+                <button type="button" data-open-settings="" popoverTarget="game-more-menu" popoverTargetAction="hide" aria-haspopup="dialog" aria-keyshortcuts="S" title={locale === 'en' ? `${settingsLabel} (S)` : `${settingsLabel}（S）`} onClick={() => setSettingsOpen(true)} className="min-h-11 min-w-11 w-full grid grid-cols-[1rem_1fr] items-center gap-2 px-3 py-2 text-left text-sm text-neutral-700 hover:bg-neutral-100 rounded-lg"><Settings size={16} aria-hidden="true" /><span>{settingsLabel}</span></button>
+                {members !== undefined && <button type="button" popoverTarget="game-more-menu" popoverTargetAction="hide" aria-haspopup="dialog" aria-keyshortcuts="O" title={t('room:openPanelShortcut')} onClick={() => setRoomTab('members')} className="min-h-11 min-w-11 w-full grid grid-cols-[1rem_1fr] items-center gap-2 px-3 py-2 text-left text-sm text-neutral-700 hover:bg-neutral-100 rounded-lg"><Users size={16} aria-hidden="true" /><span>{members ? t('gameNav.memberCount', { count: members.length }) : t('room:members')}</span></button>}
+                {roomSettings && <button type="button" popoverTarget="game-more-menu" popoverTargetAction="hide" aria-haspopup="dialog" onClick={() => setRoomTab('settings')} className="min-h-11 min-w-11 w-full grid grid-cols-[1rem_1fr] items-center gap-2 px-3 py-2 text-left text-sm text-neutral-700 hover:bg-neutral-100 rounded-lg"><RoomSettingsIcon /><span>{t('room:settings')}</span></button>}
+                {keyBindings && <button type="button" popoverTarget="game-more-menu" popoverTargetAction="hide" aria-haspopup="dialog" onClick={() => setRoomTab('keys')} className="min-h-11 min-w-11 w-full grid grid-cols-[1rem_1fr] items-center gap-2 px-3 py-2 text-left text-sm text-neutral-700 hover:bg-neutral-100 rounded-lg"><Keyboard size={16} aria-hidden="true" /><span>{t('common:help.keyboard')}</span></button>}
                 {isRoomHost && <>
-                    <button type="button" popoverTarget="game-more-menu" popoverTargetAction="hide" onClick={handleRestartGame} className="min-h-11 min-w-11 w-full grid grid-cols-[1rem_1fr] items-center gap-2 px-3 py-2 text-left text-sm text-emerald-600 hover:bg-emerald-50 rounded-lg"><RotateCcw size={16} /><span className="justify-self-center text-center">重开一局</span></button>
-                    <button type="button" popoverTarget="game-more-menu" popoverTargetAction="hide" onClick={handleEndGame} className="min-h-11 min-w-11 w-full grid grid-cols-[1rem_1fr] items-center gap-2 px-3 py-2 text-left text-sm text-red-500 hover:bg-red-50 rounded-lg"><XCircle size={16} /><span className="justify-self-center text-center">终止游戏</span></button>
+                    <button type="button" popoverTarget="game-more-menu" popoverTargetAction="hide" onClick={handleRestartGame} className="min-h-11 min-w-11 w-full grid grid-cols-[1rem_1fr] items-center gap-2 px-3 py-2 text-left text-sm text-emerald-600 hover:bg-emerald-50 rounded-lg"><RotateCcw size={16} /><span>{t('gameNav.restart')}</span></button>
+                    <button type="button" popoverTarget="game-more-menu" popoverTargetAction="hide" onClick={handleEndGame} className="min-h-11 min-w-11 w-full grid grid-cols-[1rem_1fr] items-center gap-2 px-3 py-2 text-left text-sm text-red-500 hover:bg-red-50 rounded-lg"><XCircle size={16} /><span>{t('gameNav.end')}</span></button>
                 </>}
-                <button type="button" popoverTarget="game-more-menu" popoverTargetAction="hide" onClick={handleHome} className="min-h-11 min-w-11 w-full grid grid-cols-[1rem_1fr] items-center gap-2 px-3 py-2 text-left text-sm text-[#8d7c67] hover:bg-[#f4ebd8] rounded-lg"><Home size={16} /><span className="justify-self-center text-center">{t('common:navigation.backToLobby')}</span></button>
+                <button type="button" popoverTarget="game-more-menu" popoverTargetAction="hide" onClick={handleHome} className="min-h-11 min-w-11 w-full grid grid-cols-[1rem_1fr] items-center gap-2 px-3 py-2 text-left text-sm text-[#8d7c67] hover:bg-[#f4ebd8] rounded-lg"><Home size={16} /><span>{t('common:navigation.backToLobby')}</span></button>
             </div>
             {roomTab && <RoomPanel members={members} viewerId={session?.viewerId} roomSettings={roomSettings} keyBindings={keyBindings} initialTab={roomTab} onClose={() => setRoomTab(null)} gameDef={gameDef} roomId={roomId} />}
             {settingsOpen && <SettingsPanel fixedGameTheme={!gameDef?.supportsTheme} onClose={() => setSettingsOpen(false)} />}

@@ -1,5 +1,10 @@
 import { translate } from './runtime.js';
 
+export function getLocalizedGameName(game, t) {
+    const name = game?.name_ch || game?.name_en;
+    return game?.id ? t(`games:${game.id}.name`, { defaultValue: name || '' }) : name;
+}
+
 export function getLocalizedGame(game, locale) {
     if (!game || !game.rules) return game;
     const name = translate(`games:${game.id}.name`, locale);

@@ -71,7 +71,7 @@ try {
     for (const game of ['catan', 'no-thanks']) {
         for (const [width, height] of [[320, 568], [390, 844], [568, 320], [1440, 900]]) {
             await page.setViewportSize({ width, height }); await open(game);
-            await panel.getByRole('tab', { name: '设置', exact: true }).click();
+            await panel.getByRole('tab', { name: '房间设置', exact: true }).click();
             const initial = await geometry();
             const firstRow = panel.locator(`[data-setting="${game === 'catan' ? 'map' : 'hiddenTokens'}"]`);
             const secondRow = panel.locator(`[data-setting="${game === 'catan' ? 'balancedDice' : 'cardScoreVisibility'}"]`);
@@ -101,7 +101,7 @@ try {
             assert.equal(await firstSummary.isVisible(), false);
             await body.focus(); await page.keyboard.press('Tab');
             assert.equal(await panel.getByRole('button', { name: '复制房间号 K7M4' }).evaluate(el => el === document.activeElement), true, 'hidden summaries do not trap focus');
-            await panel.getByRole('tab', { name: '设置', exact: true }).click();
+            await panel.getByRole('tab', { name: '房间设置', exact: true }).click();
             assert.equal(await first.evaluate(el => el.open), true);
             assert.equal(await second.evaluate(el => el.open), true, 'tab switch retains open state');
             await secondSummary.focus(); await page.keyboard.press('Enter');
@@ -155,7 +155,7 @@ try {
     await page.mouse.click(2, 2); await panel.waitFor({ state: 'hidden' });
     for (const density of ['empty', 'loading']) {
         await page.goto(`${base}/dev-ui/shared/room-panel?canvas=1&density=${density}`); await panel.waitFor();
-        assert.ok((await body.textContent()).includes(density === 'empty' ? '暂无玩家' : '正在获取房间成员'));
+        assert.ok((await body.textContent()).includes(density === 'empty' ? '暂无玩家' : '正在加载房间成员'));
     }
     await page.goto(`${base}/dev-ui/shared/room-panel`);
     const iframe = page.frameLocator('iframe'); await iframe.locator('.game-members-panel').waitFor();

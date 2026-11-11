@@ -1,5 +1,6 @@
 import { useLayoutEffect, useRef, useState } from 'react';
 import { useCopy } from '../../i18n/useCopy.js';
+import { getLocalizedGameName } from '../../i18n/gameCopy.js';
 import { Check, Copy, Eye, Keyboard, Users, X } from 'lucide-react';
 import { useDraggable } from '@hooks/useDraggable.js';
 import { copyText } from '../../lib/copyText.js';
@@ -15,7 +16,7 @@ export function RoomPanel({ gameDef, roomId, members, viewerId, roomSettings, ke
     const t = useCopy();
     const tabs = [
         members !== undefined && { id: 'members', label: t('room:members'), Icon: Users },
-        roomSettings && { id: 'settings', label: '设置', Icon: RoomSettingsIcon },
+        roomSettings && { id: 'settings', label: t('room:settings'), Icon: RoomSettingsIcon },
         keyBindings && { id: 'keys', label: t('common:help.keyboard'), Icon: Keyboard },
     ].filter(Boolean);
     const [selectedTab, setSelectedTab] = useState(initialTab);
@@ -55,7 +56,10 @@ export function RoomPanel({ gameDef, roomId, members, viewerId, roomSettings, ke
 
     const online = members?.filter(member => member.online).length ?? 0;
     const viewer = members?.find(member => member.id === viewerId);
-    const context = [gameDef?.name_en, viewer && t(viewer.role === 'spectator' ? 'room:spectator' : 'room:player'), members && `${online}/${members.length} 在线`].filter(Boolean).join(' · ');
+    const context = [
+        viewer && t(viewer.role === 'spectator' ? 'room:spectator' : 'room:player'),
+        members && t('roomPanel.onlineCount', { online, total: members.length }),
+    ].filter(Boolean).join(' · ');
     return <dialog ref={ref} className="game-members-dialog" aria-labelledby="game-members-title" aria-modal="true"
         onCancel={event => { event.preventDefault(); onClose(); }}
         onClick={event => { if (event.target === event.currentTarget) onClose(); }}
@@ -72,15 +76,15 @@ export function RoomPanel({ gameDef, roomId, members, viewerId, roomSettings, ke
         }}>
         <section ref={boxRef} className="game-members-panel" style={{ transform }}>
             <header className="game-members-header">
-                <div {...handleProps} className="game-members-drag-handle" style={handleStyle} title="拖拽移动"><h2 id="game-members-title" data-dialog-title tabIndex={-1}>{gameDef?.name_ch || '房间'}</h2></div>
+                <div {...handleProps} className="game-members-drag-handle" style={handleStyle} title={t('roomPanel.drag')}><h2 id="game-members-title" data-dialog-title tabIndex={-1}>{getLocalizedGameName(gameDef, t) || t('roomPanel.room')}</h2></div>
                 {roomId && <button className="game-room-code" type="button" aria-label={t('room:copyCodeNamed', { roomCode: roomId })} onClick={copy}>
                     <span>{roomId}</span>{copyStatus === 'success' ? <Check size={16} aria-hidden="true" /> : <Copy size={16} aria-hidden="true" />}
                 </button>}
-                <button className="game-room-close" type="button" aria-label="关闭房间面板" onClick={onClose}><X size={20} aria-hidden="true" /></button>
+                <button className="game-room-close" type="button" aria-label={t('roomPanel.close')} onClick={onClose}><X size={20} aria-hidden="true" /></button>
                 {context && <p className="game-room-context">{context}</p>}
                 <span className="game-room-copy-status" role="status">{copyStatus === 'success' ? t('common:copied') : copyStatus === 'error' ? t('room:copyFailedNamed', { roomCode: roomId }) : ''}</span>
             </header>
-            <div className="game-room-tabs" role="tablist" aria-label="房间内容" onKeyDown={event => {
+            <div className="game-room-tabs" role="tablist" aria-label={t('roomPanel.tabs')} onKeyDown={event => {
                 const index = tabs.findIndex(tab => tab.id === activeTab?.id);
                 const next = event.key === 'ArrowRight' ? (index + 1) % tabs.length
                     : event.key === 'ArrowLeft' ? (index + tabs.length - 1) % tabs.length
@@ -98,8 +102,8 @@ export function RoomPanel({ gameDef, roomId, members, viewerId, roomSettings, ke
                 {roomSettings && <div hidden={activeTab?.id !== 'settings'}>{roomSettings}</div>}
                 {keyBindings && <div hidden={activeTab?.id !== 'keys'}>{keyBindings}</div>}
                 {activeTab?.id === 'members' && <>
-                {!members ? <p role="status">正在获取房间成员…</p> : [
-                    ['participant', t('room:player'), Users], ['spectator', t('room:spectator'), Eye],
+                {!members ? <p role="status">{t('roomPanel.loading')}</p> : [
+                    ['participant', t('roomPanel.players'), Users], ['spectator', t('roomPanel.spectators'), Eye],
                 ].map(([role, label, Icon]) => {
                     const group = members.filter(member => member.role === role);
                     return <section key={role}>
@@ -109,11 +113,11 @@ export function RoomPanel({ gameDef, roomId, members, viewerId, roomSettings, ke
                             <div className="game-member-identity"><span className="game-member-name">{member.name}</span>
                                 {(member.id === viewerId || member.isHost) && <span className="game-member-tags">
                                     {member.id === viewerId && <span className="game-member-tag">{t('common:you')}</span>}
-                                    {member.isHost && <span className="game-member-tag is-host">房主</span>}
+                                    {member.isHost && <span className="game-member-tag is-host">{t('room:identity.host')}</span>}
                                 </span>}
                             </div>
-                            {!member.online && <span className="game-member-offline">离线</span>}
-                        </li>)}</ul> : <p className="game-members-empty">{role === 'spectator' ? '暂无观众' : '暂无玩家'}</p>}
+                            {!member.online && <span className="game-member-offline">{t('room:connection.offline')}</span>}
+                        </li>)}</ul> : <p className="game-members-empty">{t(role === 'spectator' ? 'roomPanel.noSpectators' : 'roomPanel.noPlayers')}</p>}
                     </section>;
                 })}
                 </>}
