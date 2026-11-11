@@ -24,5 +24,8 @@
     "@playwright/mcp": "0.0.79",
     "concurrently": "^9.2.5",
     "vitest": "^4.1.12"
+  },
+  "overrides": {
+    "minimatch@10": "11.0.8"
   }
 }
