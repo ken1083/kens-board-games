@@ -46,7 +46,7 @@ empty: rooms are lost when the service sleeps, restarts, or deploys.
 ## Troubleshooting And Recovery
 
 Read failures in **Service > Logs**. Confirm the Blueprint is using Node
-`22.22.0`, the build command is `npm ci && npm run build`, and the start
+`22.23.5`, the build command is `npm ci && npm run build`, and the start
 command is `npm start`.
 
 To retry a failed or stale deployment, use **Manual Deploy > Deploy latest
