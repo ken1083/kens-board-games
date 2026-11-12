@@ -127,18 +127,21 @@ TOML 默认值、项目指令和当前会话工具是不同层。用户当前的
 
 ### Node 版本
 
-本机有 Node `22.13.0` 和 `22.22.0`；当前默认 PATH 最初选到 `22.13.0`，不满足仓库要求。本轮测试明确使用 `22.22.0`，并新增 [`.node-version`](../.node-version)。日常终端应使用 fnm 或当前版本管理器选择 `22.22.0`，再检查 `node --version`；版本标记本身不会改变已运行进程的 PATH。本轮没有修改其他项目的系统 PATH 或全局默认版本。
+日常终端在仓库根目录运行 `fnm use`，让 fnm 读取 [`.node-version`](../.node-version)，再用
+`node --version` 确认。首次使用该版本时先运行 `fnm install`。
+已打开的终端需要重新执行 `fnm use` 才会更新当前进程的 PATH。
 
 2026-11-03 本机补充：PowerShell 7 的
 `C:/Users/User/Documents/PowerShell/Microsoft.PowerShell_profile.ps1` 原先缺失，
 已按用户要求创建并加入
 `fnm env --use-on-cd --shell powershell | Out-String | Invoke-Expression`。
-正常加载 profile 的新 PowerShell 进程在仓库目录实测选中 `22.22.0`；
+正常加载 profile 的新 PowerShell 进程在仓库目录实测选中了当时锁定的 `22.22.0`。
 旧 Windows PowerShell 的初始化文件保持原样。跳过 profile 的自动化命令仍可能
 继承旧 PATH，不能只凭文件存在认定已切换；先运行 `node --version`。
-本机 `fnm exec --using=22.22.0 node node_modules/vitest/vitest.mjs run` 可显式
-运行测试；调用 npm 时也可在当前进程 PATH 前置已安装的 22.22.0 目录，
-不修改系统 PATH。`fnm exec ... npm` 在本机曾无法找到 npm 启动程序。
+自动化命令可先用 `(Get-Content -Raw .node-version).Trim()` 读取锁定版本，再用
+`fnm exec --using=<版本> node node_modules/vitest/vitest.mjs run` 显式运行测试。
+调用 npm 时也可在当前进程 PATH 前置该版本的安装目录。
+`fnm exec ... npm` 在本机曾无法找到 npm 启动程序。
 
 ## 维护频率
 

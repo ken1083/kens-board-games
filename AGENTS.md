@@ -50,7 +50,7 @@ guides there; this file owns mandatory agent guardrails.
 
 ## Commands
 
-Use Node.js `>=22.22.0 <23`. Run commands from the repository root.
+Use Node.js `>=22.23.5 <23`. Run commands from the repository root.
 
 - Install: `npm install`
 - Production build: `npm run build`
