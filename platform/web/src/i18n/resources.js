@@ -4,23 +4,26 @@ import zh_CN_menu from './locales/zh-CN/menu.json' with { type: 'json' };
 import zh_CN_room from './locales/zh-CN/room.json' with { type: 'json' };
 import zh_CN_settings from './locales/zh-CN/settings.json' with { type: 'json' };
 import zh_CN_games from './locales/zh-CN/games.json' with { type: 'json' };
+import zh_CN_shortcuts from './locales/zh-CN/shortcuts.json' with { type: 'json' };
 import zh_TW_common from './locales/zh-TW/common.json' with { type: 'json' };
 import zh_TW_lobby from './locales/zh-TW/lobby.json' with { type: 'json' };
 import zh_TW_menu from './locales/zh-TW/menu.json' with { type: 'json' };
 import zh_TW_room from './locales/zh-TW/room.json' with { type: 'json' };
 import zh_TW_settings from './locales/zh-TW/settings.json' with { type: 'json' };
 import zh_TW_games from './locales/zh-TW/games.json' with { type: 'json' };
+import zh_TW_shortcuts from './locales/zh-TW/shortcuts.json' with { type: 'json' };
 import en_common from './locales/en/common.json' with { type: 'json' };
 import en_lobby from './locales/en/lobby.json' with { type: 'json' };
 import en_menu from './locales/en/menu.json' with { type: 'json' };
 import en_room from './locales/en/room.json' with { type: 'json' };
 import en_settings from './locales/en/settings.json' with { type: 'json' };
 import en_games from './locales/en/games.json' with { type: 'json' };
+import en_shortcuts from './locales/en/shortcuts.json' with { type: 'json' };
 
 export const resources = {
-    'zh-CN': { common: zh_CN_common, lobby: zh_CN_lobby, menu: zh_CN_menu, room: zh_CN_room, settings: zh_CN_settings, games: zh_CN_games },
-    'zh-TW': { common: zh_TW_common, lobby: zh_TW_lobby, menu: zh_TW_menu, room: zh_TW_room, settings: zh_TW_settings, games: zh_TW_games },
-    'en': { common: en_common, lobby: en_lobby, menu: en_menu, room: en_room, settings: en_settings, games: en_games },
+    'zh-CN': { common: zh_CN_common, lobby: zh_CN_lobby, menu: zh_CN_menu, room: zh_CN_room, settings: zh_CN_settings, games: zh_CN_games, shortcuts: zh_CN_shortcuts },
+    'zh-TW': { common: zh_TW_common, lobby: zh_TW_lobby, menu: zh_TW_menu, room: zh_TW_room, settings: zh_TW_settings, games: zh_TW_games, shortcuts: zh_TW_shortcuts },
+    'en': { common: en_common, lobby: en_lobby, menu: en_menu, room: en_room, settings: en_settings, games: en_games, shortcuts: en_shortcuts },
 };
 
 export const supportedLanguages = ['zh-CN', 'zh-TW', 'en'];

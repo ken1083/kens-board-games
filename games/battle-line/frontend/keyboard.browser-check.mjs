@@ -253,7 +253,7 @@ try {
         await page.keyboard.press('o');
         await panel.waitFor();
         await panel.getByRole('tab', { name: '快捷键', exact: true }).click();
-        assert.equal(await panel.locator('.game-keybindings-row').count(), 11);
+        assert.equal(await panel.locator('.game-keybindings-row').count(), 12);
         assert.doesNotMatch(await panel.innerText(), /选择仍需鼠标或触屏/);
         assert.ok(await panel.locator('.game-members-panel').evaluate(node => node.scrollWidth <= node.clientWidth + 1));
         await page.keyboard.press('Escape');

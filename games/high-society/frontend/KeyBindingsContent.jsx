@@ -1,31 +1,34 @@
 import { KeyBindingsList, KeyBindingsNotes } from '@/components/game/KeyBindingsList.jsx';
-
-const groups = [
-    ['竞拍', [
-        ['移动筹码焦点', [['←'], ['→']], '移动筹码焦点，不选筹码。'],
-        ['选择筹码', [['Space']], '选中或取消焦点筹码，不提交出价。'],
-        ['出价', [['Enter']], '提交已选筹码追加出价。焦点在筹码或退场按钮上时也一样。无法出价时不执行。'],
-        ['退场', [['P']], '拿回本轮出价并退出。逆向竞拍则拿走坏牌，立即结束本轮。'],
-        ['取消筹码选择', [['Esc']], '清除未提交的筹码选择，已提交的出价不能收回。'],
-    ]],
-    ['终局', [
-        ['查看本局排名', [['Enter']], '玩家和观众均可直接打开排名，无需先聚焦按钮。'],
-    ]],
-    ['导航与弹窗', [
-        ['打开房间面板', [['O']], '打开房间面板，默认显示成员。'],
-        ['导航控件', [['Tab'], ['Shift', 'Tab']], '下一个/上一个控件。弹窗内循环。'],
-        ['操作界面按钮', [['Enter'], ['Space']], '导航和弹窗保留原生操作。游戏按钮用 Space 激活，Enter 确认出价。'],
-        ['关闭弹窗或菜单', [['Esc']], '关闭当前弹窗或菜单，返回入口。'],
-    ]],
-];
+import { useCopy } from '@/i18n/useCopy.js';
 
 export function KeyBindingsContent() {
+    const t = useCopy('shortcuts');
+    const groups = [
+        [t('high-society.headings.auction'), [
+            [t('high-society.moveChipFocus.title'), [['←'], ['→']], t('high-society.moveChipFocus.detail')],
+            [t('high-society.selectChips.title'), [['Space']], t('high-society.selectChips.detail')],
+            [t('high-society.bid.title'), [['Enter']], t('high-society.bid.detail')],
+            [t('high-society.pass.title'), [['P']], t('high-society.pass.detail')],
+            [t('high-society.clearSelection.title'), [['Esc']], t('high-society.clearSelection.detail')],
+        ]],
+        [t('high-society.headings.gameEnd'), [
+            [t('shared.openRankings.title'), [['Enter']], t('shared.openRankings.detail')],
+        ]],
+        [t('high-society.headings.navigation'), [
+            [t('shared.openRoomPanel.title'), [['O']], t('shared.openRoomPanel.detail')],
+            [t('shared.openSettings.title'), [['S']], t('shared.openSettings.detail')],
+            [t('high-society.moveBetweenControls.title'), [['Tab'], ['Shift', 'Tab']], t('high-society.moveBetweenControls.detail')],
+            [t('high-society.activateInterfaceButton.title'), [['Enter'], ['Space']], t('high-society.activateInterfaceButton.detail')],
+            [t('shared.closeAuctionOverlay.title'), [['Esc']], t('shared.closeAuctionOverlay.detail')],
+        ]],
+    ];
+
     return <div className="game-room-keybindings">
         {groups.map(([title, rows]) => <section key={title} aria-label={title}>
             <h3>{title}</h3><KeyBindingsList rows={rows} />
         </section>)}
         <KeyBindingsNotes>
-            <li>Shift 组合不触发游戏动作。等待回合、观战、断线和提交中暂停竞拍快捷键。终局查看排名不受这些限制。</li>
+            <li>{t('high-society.notes.inactive')}</li>
         </KeyBindingsNotes>
     </div>;
 }

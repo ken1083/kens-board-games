@@ -37,15 +37,14 @@
 }
 
 .game-room-keybindings .game-keybindings-condition,
-.game-room-keybindings p,
 .game-room-keybindings .game-keybindings-notes li {
-    text-align: justify;
-    text-align-last: left;
+    text-align: start;
+    white-space: pre-line;
 }
 
 .game-keybindings-row .game-keybindings-keys {
     grid-area: keys;
-    align-self: center;
+    align-self: start;
 }
 
 .game-room-keybindings .game-keybindings-notes {

@@ -1,31 +1,34 @@
 import { KeyBindingsList, KeyBindingsNotes } from '../../../platform/web/src/components/game/KeyBindingsList.jsx';
+import { useCopy } from '../../../platform/web/src/i18n/useCopy.js';
 
 export function KeyBindingsContent() {
+    const t = useCopy('shortcuts');
     return <div className="game-room-keybindings">
-        <section aria-label="回合操作">
-            <h3>回合操作</h3>
+        <section aria-label={t('battle-line.headings.turn')}>
+            <h3>{t('battle-line.headings.turn')}</h3>
             <KeyBindingsList rows={[
-                ['确认当前操作', [['Enter']], '焦点在游戏选择控件、主操作按钮或页面普通内容时，执行当前可用的操作按钮，如确认部署、确认抽牌、确认申领、结束回合等，具体效果以按钮文字为准。'],
-                ['选择或取消预选', [['Space']], '焦点在手牌、旗帜、战术目标或弃牌堆上时，操作该选择控件，不同时确认提交。普通补牌时，可选择或取消牌库。'],
-                ['移动选择焦点', [['←'], ['→'], ['↑'], ['↓']], '在手牌、旗帜或牌库内移动焦点，不自动选择。选择场上战术目标时，← / → 切换战场，↑ / ↓ 切换同一战场内的牌；跳过不可选项，不循环。'],
-                ['Scout 抽牌数量', [['Space']], '焦点在牌库上时，增加该牌库的抽牌数量，沿用点击操作。组合选好后按 Enter 确认，不必移到主操作按钮。'],
-                ['取消当前预选', [['Esc']], '焦点在游戏操作区或页面空白处时，清除当前步骤尚未提交的选择。Scout 抽牌组合也会清空。已确认的抽牌或战术步骤不能撤回。'],
+                [t('battle-line.confirmAction.title'), [['Enter']], t('battle-line.confirmAction.detail')],
+                [t('battle-line.selectCardTargetOrDeck.title'), [['Space']], t('battle-line.selectCardTargetOrDeck.detail')],
+                [t('battle-line.moveSelectionFocus.title'), [['←'], ['→'], ['↑'], ['↓']], t('battle-line.moveSelectionFocus.detail')],
+                [t('battle-line.scoutDraw.title'), [['Space']], t('battle-line.scoutDraw.detail')],
+                [t('battle-line.clearSelection.title'), [['Esc']], t('battle-line.clearSelection.detail')],
             ]} />
         </section>
-        <section aria-label="界面导航">
-            <h3>界面导航</h3>
+        <section aria-label={t('battle-line.headings.navigation')}>
+            <h3>{t('battle-line.headings.navigation')}</h3>
             <KeyBindingsList rows={[
-                ['打开房间面板', [['O']], '游戏区域按 O 打开房间面板，默认显示成员。'],
-                ['移动到下一项', [['Tab']], 'Tab 移到下一个控件。房间面板打开时，只在面板内移动。'],
-                ['移动到上一项', [['Shift', 'Tab']], 'Shift + Tab 返回上一个控件。房间面板打开时，只在面板内移动。'],
-                ['操作聚焦的界面按钮', [['Enter'], ['Space']], '操作当前聚焦的界面导航按钮。例如焦点在总览开关上时，只切换总览，不会同时出牌。'],
-                ['切换面板标签', [['←'], ['→'], ['Home'], ['End']], '焦点在成员、设置或快捷键标签上时，← / → 切换相邻标签，Home / End 跳到首个 / 最后一个标签。'],
-                ['关闭面板或菜单', [['Esc']], '关闭房间面板或 More 菜单。已经提交的游戏动作不能撤回。'],
+                [t('shared.openRoomPanel.title'), [['O']], t('shared.openRoomPanel.detail')],
+                [t('shared.openSettings.title'), [['S']], t('shared.openSettings.detail')],
+                [t('battle-line.nextControl.title'), [['Tab']], t('battle-line.nextControl.detail')],
+                [t('battle-line.previousControl.title'), [['Shift', 'Tab']], t('battle-line.previousControl.detail')],
+                [t('battle-line.activateInterfaceButton.title'), [['Enter'], ['Space']], t('battle-line.activateInterfaceButton.detail')],
+                [t('shared.switchRoomTabs.title'), [['←'], ['→'], ['Home'], ['End']], t('shared.switchRoomTabs.detail')],
+                [t('battle-line.closeOverlay.title'), [['Esc']], t('battle-line.closeOverlay.detail')],
             ]} />
         </section>
         <KeyBindingsNotes>
-            <li>按住 Shift 时，游戏选择与确认快捷操作暂停。Shift + Tab 仍可导航。</li>
-            <li>等待回合、观战或终局时，游戏选择与确认暂停。按钮禁用时不能执行该操作。O 和房间面板导航仍可使用。</li>
+            <li>{t('battle-line.notes.shift')}</li>
+            <li>{t('battle-line.notes.inactive')}</li>
         </KeyBindingsNotes>
     </div>;
 }

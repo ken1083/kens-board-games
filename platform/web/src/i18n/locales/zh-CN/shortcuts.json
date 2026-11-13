@@ -1,0 +1,352 @@
+{
+  "treasure-hunt": {
+    "headings": {
+      "board": "棋盘操作",
+      "navigation": "界面导航"
+    },
+    "moveBetweenControls": {
+      "title": "在控件间移动",
+      "detail": "**Tab** 移到下一个控件，**Shift + Tab** 移到上一个。可选的棋盘格也在顺序内。"
+    },
+    "moveBoardFocus": {
+      "title": "移动棋盘焦点",
+      "detail": "从当前聚焦的棋盘格移到该方向的**下一个可选格**。只移动焦点，到达边缘后停止。"
+    },
+    "selectCell": {
+      "title": "选择棋盘格",
+      "detail": "把焦点移到**尚未选中的格子**，按 Enter 或 Space 选中。准备时选字母格，回合中选障碍位置或移动目的格。"
+    },
+    "confirmCell": {
+      "title": "确认已选格子",
+      "detail": "**Enter** 确认已选格子。确认按钮可用时，焦点可以在已选格子或确认按钮上，也可在未聚焦任何控件时按下。\n**Space** 在棋盘格上只选格。焦点在确认按钮上时，按 Space 也会确认。"
+    },
+    "clearChoice": {
+      "title": "清除尚未确认的选择",
+      "detail": "有待确认的选择时，按 Esc 清除。焦点可以在**棋盘格或确认按钮**上，也可在未聚焦任何控件时按下。\n**面板或菜单打开时**，Esc 先关闭它。已确认的配置、障碍或移动不能撤回。"
+    },
+    "notes": {
+      "shift": "Shift 组合不触发棋盘快捷操作。Shift + Tab 仍可移到上一个控件。",
+      "inactive": "等待别人配置、等待回合、观战或游戏结束时，棋盘快捷操作暂停。O 和面板导航仍可使用。"
+    }
+  },
+  "shared": {
+    "openRankings": {
+      "title": "查看排名",
+      "detail": "游戏结束后，玩家和观战者都可以在游戏区按 Enter 打开排名。"
+    },
+    "openRoomPanel": {
+      "title": "打开房间面板",
+      "detail": "在游戏区按 O 打开房间面板，显示成员标签页。"
+    },
+    "openSettings": {
+      "title": "打开个人设置",
+      "detail": "关闭菜单或弹窗后，在游戏区按 S 打开个人设置。"
+    },
+    "switchRoomTabs": {
+      "title": "切换房间面板标签页",
+      "detail": "焦点在标签上时，按 ← 或 → 切换标签页。Home 跳到第一页，End 跳到最后一页。"
+    },
+    "closeBoardOverlay": {
+      "title": "关闭面板或菜单",
+      "detail": "先关闭当前面板、菜单或排名，保留棋盘上的预选。"
+    },
+    "previousControlInDialog": {
+      "title": "移到上一个控件",
+      "detail": "将焦点移到上一个控件。在弹窗内，焦点会从第一个控件跳回最后一个。"
+    },
+    "closeAuctionOverlay": {
+      "title": "关闭弹窗或菜单",
+      "detail": "关闭当前弹窗或菜单，焦点回到打开它的控件。"
+    }
+  },
+  "marrakech": {
+    "headings": {
+      "turn": "回合操作",
+      "navigation": "界面导航"
+    },
+    "moveBetweenControls": {
+      "title": "在控件间移动",
+      "detail": "**Tab** 向前移动焦点，**Shift + Tab** 向后移动。可停在转向选项、行动按钮和可选格子。"
+    },
+    "moveSelectionFocus": {
+      "title": "移动选择焦点",
+      "detail": "**焦点在转向选项上时**，移到下一个可用选项。\n**焦点在棋盘格上时**，沿箭头方向移到下一个可选格。\n只移动焦点，到达边缘后停止。"
+    },
+    "selectDirectionOrCell": {
+      "title": "选择方向或地毯格",
+      "detail": "**Space** 选择方向，或切换地毯格的选中状态。\n**Enter** 可选中尚未选中的方向或格子。只选了一格时，焦点在该格上按 Enter 会取消选中。"
+    },
+    "runAction": {
+      "title": "执行当前行动",
+      "detail": "**确认方向。** 选好方向后，焦点留在该选项，再按 Enter。\n**铺地毯。** 选满两格后，在任一已选格上按 Enter。\n**执行其他行动。** 焦点在可用的行动按钮上，或没有控件获得焦点时，按 Enter 执行当前行动，例如掷骰或付款。"
+    },
+    "clearChoice": {
+      "title": "清除尚未确认的选择",
+      "detail": "按 Esc 清除未确认的方向或地毯格。焦点可以在**棋盘格或行动区**，也可在未聚焦任何控件时按下。\n**面板或菜单打开时**，Esc 先关闭它。已执行的转向、掷骰、付款和铺设不能撤回。"
+    },
+    "notes": {
+      "shift": "Shift 组合不触发游戏快捷操作。Shift + Tab 返回上一个控件。",
+      "inactive": "掷骰动画、等待回合、破产、观战或终局时暂停游戏快捷操作。O 和面板导航仍可使用。"
+    }
+  },
+  "battle-line": {
+    "headings": {
+      "turn": "回合操作",
+      "navigation": "界面导航"
+    },
+    "confirmAction": {
+      "title": "确认当前操作",
+      "detail": "**执行主按钮上的动作**，例如部署、抽牌、夺旗或结束回合。\n主按钮可用时，焦点可以在游戏选项或主按钮上，也可以在未聚焦任何控件时按下。"
+    },
+    "selectCardTargetOrDeck": {
+      "title": "选择手牌、目标或牌库",
+      "detail": "**手牌或目标。** 把焦点移到要选的牌、旗帜或弃牌堆，按 Space 选中。选中手牌后，再按一次可以取消。\n**普通补牌。** 在牌库上按 Space 选中，再按一次取消。"
+    },
+    "moveSelectionFocus": {
+      "title": "移动选择焦点",
+      "detail": "**手牌、旗帜或牌库。** 在同一组选项内移动焦点。\n**场上的战术目标。** 左右切换战场，上下切换同一战场内的牌。\n跳过不可选项，到达边缘后停止。"
+    },
+    "scoutDraw": {
+      "title": "打出 Scout 后分配抽牌张数",
+      "detail": "把焦点移到牌库，按 **Space** 增加从该牌库抽取的张数，以该牌库剩余张数为限。\n**选满 3 张后**，还能从另一個牌库调一张过来。例如部队牌 2 张、战术牌 1 张时，在战术牌库按 Space，变成部队牌 1 张、战术牌 2 张。\n选满 3 张后按 **Enter** 抽牌。两個牌库合计不足 3 张时，选完剩余的牌再确认。"
+    },
+    "clearSelection": {
+      "title": "取消当前预选",
+      "detail": "在游戏操作区或未聚焦控件时，清除**尚未提交的选择**，包括 Scout 的抽牌张数。\n已确认的抽牌或战术步骤不能撤回。"
+    },
+    "nextControl": {
+      "title": "移动到下一项",
+      "detail": "Tab 移到下一个控件。房间面板打开时，只在面板内移动。"
+    },
+    "previousControl": {
+      "title": "移动到上一项",
+      "detail": "Shift + Tab 返回上一个控件。房间面板打开时，只在面板内移动。"
+    },
+    "activateInterfaceButton": {
+      "title": "操作聚焦的界面按钮",
+      "detail": "操作当前聚焦的界面导航按钮。例如焦点在总览开关上时，只切换总览，不会同时出牌。"
+    },
+    "closeOverlay": {
+      "title": "关闭面板或菜单",
+      "detail": "关闭房间面板或「更多」菜单。已经提交的游戏动作不能撤回。"
+    },
+    "notes": {
+      "shift": "按住 Shift 时，游戏选择与确认快捷操作暂停。Shift + Tab 仍可导航。",
+      "inactive": "等待回合、观战或终局时，游戏选择与确认暂停。按钮禁用时不能执行该操作。O 和房间面板导航仍可使用。"
+    }
+  },
+  "for-sale": {
+    "headings": {
+      "buying": "买房",
+      "selling": "卖房",
+      "gameEnd": "终局",
+      "navigation": "导航与弹窗"
+    },
+    "raiseBid": {
+      "title": "加价",
+      "detail": "增加 $1,000，最多到可出价上限。"
+    },
+    "lowerBid": {
+      "title": "减价",
+      "detail": "每次减少 $1,000，出价仍须高于当前最高出价。"
+    },
+    "submitBid": {
+      "title": "提交出价",
+      "detail": "「Bid」按钮可用时，按 Enter **提交当前出价**。\n焦点在 +、- 或「Pass」按钮上时，也会提交出价。"
+    },
+    "pass": {
+      "title": "退出竞拍",
+      "detail": "退出本轮竞拍，取得目前价值最低的房产，并按规则退款。"
+    },
+    "moveHandFocus": {
+      "title": "移动手牌焦点",
+      "detail": "左右移动房产牌焦点，不会选牌或提交。"
+    },
+    "selectProperty": {
+      "title": "选择房产",
+      "detail": "选中焦点所在的房产，不会提交。"
+    },
+    "playProperty": {
+      "title": "提交房产",
+      "detail": "先用 Space 选牌，再按 Enter **提交已选房产**。\n即使焦点已移到另一张牌，提交的仍是原来选中的牌。"
+    },
+    "clearSelection": {
+      "title": "取消选牌",
+      "detail": "取消未提交的选牌。已提交的牌不能撤回。"
+    },
+    "nextControl": {
+      "title": "下一个控件",
+      "detail": "移动焦点，弹窗内循环。"
+    },
+    "activateInterfaceButton": {
+      "title": "操作界面按钮",
+      "detail": "**导航、菜单和弹窗。** Enter 或 Space 操作当前聚焦的按钮。\n**游戏操作。** Space 操作当前聚焦的控件。Enter 提交出价或房产，取决于当前阶段。"
+    },
+    "notes": {
+      "shift": "除了输入 + 或 _，搭配 Shift 的按键组合不触发游戏操作。",
+      "inactive": "快捷键遵守阶段、回合、金额与按钮的禁用状态。等待服务器或结算动画时暂停游戏操作。已提交房产后，本轮不能再选牌或提交。",
+      "sellingExample": "例如用 → 找到 18 号房产，按 Space 选中，再按 Enter 提交。"
+    }
+  },
+  "no-thanks": {
+    "headings": {
+      "turn": "回合操作",
+      "gameEnd": "终局",
+      "navigation": "导航与弹窗"
+    },
+    "pass": {
+      "title": "拒绝拿牌",
+      "detail": "**支付 1 枚筹码**，由下一位玩家决定是否拿牌。\n没有筹码时，必须拿牌。"
+    },
+    "take": {
+      "title": "拿牌",
+      "detail": "**拿走中央的牌和牌上的全部筹码**。翻开下一张牌后，仍由你决定是否拿牌。"
+    },
+    "nextControl": {
+      "title": "下一个控件",
+      "detail": "移动到下一个控件。"
+    },
+    "previousControl": {
+      "title": "上一个控件",
+      "detail": "返回上一个控件。"
+    },
+    "activateButton": {
+      "title": "操作聚焦的按钮",
+      "detail": "按 Enter 或 Space 操作当前聚焦的按钮。例如焦点在支付 1 枚筹码的按钮上时，按这两个键中的任一个都能拒绝拿牌。"
+    },
+    "closeOverlay": {
+      "title": "关闭弹窗或菜单",
+      "detail": "关闭当前弹窗或菜单。已经提交的拿牌或拒绝不能撤销。"
+    },
+    "notes": {
+      "inactive": "N / T 仅在轮到自己、按钮可用时触发。观战、终局、提交中和动作动画期间暂停。",
+      "shift": "Shift 组合不触发 N / T。Caps Lock 输入的 N / T 仍可使用。"
+    }
+  },
+  "high-society": {
+    "headings": {
+      "auction": "竞拍",
+      "gameEnd": "终局",
+      "navigation": "导航与弹窗"
+    },
+    "moveChipFocus": {
+      "title": "移动筹码焦点",
+      "detail": "移动筹码焦点，不选筹码。"
+    },
+    "selectChips": {
+      "title": "选择筹码",
+      "detail": "选中或取消焦点筹码，不提交出价。"
+    },
+    "bid": {
+      "title": "出价",
+      "detail": "可以出价时，按 Enter **将选中的筹码加到本轮出价**。\n焦点在筹码或拿回出价的按钮上时，也会提交出价。"
+    },
+    "pass": {
+      "title": "退场",
+      "detail": "**普通竞拍。** 拿回本轮出价并退场。\n**逆向竞拍。** 拿回本轮出价并拿走坏牌，本轮立即结束。"
+    },
+    "clearSelection": {
+      "title": "取消筹码选择",
+      "detail": "清除未提交的选择。这个快捷键不能收回已提交的出价。"
+    },
+    "moveBetweenControls": {
+      "title": "导航控件",
+      "detail": "移到下一个或上一个控件。焦点在弹窗内循环。"
+    },
+    "activateInterfaceButton": {
+      "title": "操作界面按钮",
+      "detail": "**导航和弹窗。** Enter 或 Space 操作当前聚焦的按钮。\n**游戏操作。** Space 操作当前聚焦的控件。Enter 提交出价。"
+    },
+    "notes": {
+      "inactive": "Shift 组合不触发游戏动作。等待回合、观战、断线和提交中暂停竞拍快捷键。终局查看排名不受这些限制。"
+    }
+  },
+  "catan": {
+    "headings": {
+      "turn": "回合操作",
+      "panels": "面板操作",
+      "escape": "Esc 的关闭方式",
+      "map": "地图操作"
+    },
+    "rollDice": {
+      "title": "掷骰",
+      "detail": "投掷骰子。"
+    },
+    "endTurn": {
+      "title": "结束回合",
+      "detail": "结束当前回合。"
+    },
+    "buildRoad": {
+      "title": "放置道路",
+      "detail": "开启道路放置，再按一次取消。"
+    },
+    "buildSettlement": {
+      "title": "放置村庄",
+      "detail": "开启村庄放置，再按一次取消。"
+    },
+    "upgradeCity": {
+      "title": "升级为城市",
+      "detail": "开启城市升级，再按一次取消。"
+    },
+    "buyDevelopmentCard": {
+      "title": "购买发展卡",
+      "detail": "支付 1 {{sheep}} + 1 {{wheat}} + 1 {{ore}} 购买一张发展卡。"
+    },
+    "playDevelopmentCard": {
+      "title": "使用发展卡",
+      "detail": "用 Tab 把焦点移到**可使用的发展卡**，再按 Enter 或 Space 使用。"
+    },
+    "openTrade": {
+      "title": "打开交易",
+      "detail": "打开交易面板。**收到交易方案时**，可以用此键打开回应弹窗。"
+    },
+    "openResults": {
+      "title": "查看战绩",
+      "detail": "游戏结束后，玩家和观战者都可以在游戏区直接按 Enter 打开战绩面板。"
+    },
+    "nextControl": {
+      "title": "下一个控件",
+      "detail": "按顺序移动焦点，弹窗内循环。部分灰色按钮仍可聚焦，查看不可用原因。"
+    },
+    "activateButton": {
+      "title": "操作聚焦按钮",
+      "detail": "与点击相同。标题、名字或表格不会提交。"
+    },
+    "closeDialog": {
+      "title": "关闭当前弹窗",
+      "detail": "关闭**最上层的弹窗**。\n等待服务器确认操作时，弹窗会保持打开。"
+    },
+    "viewOverflow": {
+      "title": "查看隐藏内容",
+      "detail": "先将焦点移到可滚动的姓名或表格，再用左右方向键查看。"
+    },
+    "closePendingAction": {
+      "title": "弃牌 · 偷牌 · 金矿",
+      "detail": "隐藏弹窗，**保留待完成的操作**。\n从回合区重新打开。"
+    },
+    "closeDevelopmentCardChoice": {
+      "title": "丰收 · 垄断",
+      "detail": "**清除尚未提交的选择**，保留发展卡。"
+    },
+    "closeTrade": {
+      "title": "交易",
+      "detail": "**清除尚未发送的选择**。已发送的方案和回应会保留。\n从交易按钮重新打开。"
+    },
+    "closeResults": {
+      "title": "终局",
+      "detail": "**隐藏统计**，保留结果。\n从「战绩」重新打开。"
+    },
+    "notes": {
+      "buildLimits": "建造与买卡快捷键遵守按钮的资源、库存及阶段限制。开局摆放与免费修路也需确认。",
+      "waitingForGold": "只要有玩家尚未领完金矿资源，其他游戏操作就会暂停。「等待中」无法跳过。"
+    },
+    "mapControls": {
+      "keyboard": "按 Tab 进入地图，用方向键移动焦点。按 Space 切换预选，按 Enter 确认。",
+      "build": "摆放与建造时，先点击合法位置预选，再点「确认放置」。Esc 清除预选并保留建造模式。",
+      "robber": "用键盘或拖动预选强盗的新位置，再确认放置。取消预选后仍须完成强盗阶段。",
+      "touch": "在触屏上用单指拖动地图，双指缩放或平移。",
+      "touchRobber": "地图外滚动页面，强盗手柄用单指拖动。",
+      "mouse": "鼠标拖动平移，滚轮缩放，双击地图复位。"
+    }
+  }
+}

@@ -16,11 +16,11 @@ export function KeyCaps({ bindings }) {
     </span>;
 }
 
-export function KeyBindingsList({ rows }) {
+export function KeyBindingsList({ rows, glyphLabels }) {
     return <dl className="game-keybindings-list">
         {rows.map(([action, bindings, condition]) => <div className="game-keybindings-row" key={action}>
             <dt>{action}</dt>
-            <dd className="game-keybindings-condition"><RulesText text={condition} /></dd>
+            <dd className="game-keybindings-condition"><RulesText text={condition} glyphLabels={glyphLabels} /></dd>
             <dd className="game-keybindings-keys"><KeyCaps bindings={bindings} /></dd>
         </div>)}
     </dl>;

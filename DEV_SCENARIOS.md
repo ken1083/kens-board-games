@@ -1,5 +1,13 @@
 # Dev Scenarios
 
+For the seven game shortcut panels, start the port 5190 preview and run
+`node platform/web/i18n-review/game-shortcuts/browser-check.mjs`. It opens
+More → Shortcuts in existing dev scenarios and checks all three locales, key
+combinations, Catan resource labels and narrow layouts. After the screenshots,
+it closes Shortcuts with Escape and verifies that S opens personal settings.
+The review gallery and catalog line numbers are written to
+`.browser-check/game-shortcuts-applied/index.html`.
+
 For the in-game More menu and room panel, start the port 5190 preview and run
 `node platform/web/i18n-review/game-room-panel/browser-check.mjs`. It checks
 all seven games, translated variant help, confirmations, and browser fixtures
