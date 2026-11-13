@@ -8,6 +8,7 @@
 | --- | --- |
 | [游戏开发指南](game-development.md) | 架构、注册、引擎与前端契约、安全、测试、交付清单 |
 | [UI/UX 规范](ui-ux.md) | 移动优先、导航与 More、布局、滚动、交互及视口验收 |
+| [界面文案规范](copy-style.md) | 三语用词、标点、共用词条和快捷键写法 |
 | [AGENTS.md](../AGENTS.md) | 代理必须遵守的规则；CLAUDE.md 引用同一入口 |
 | [Codex 开发流程与配置](agent-workflow.md) | skills 分工、MCP 选择、配置归属、维护与审计记录 |
 | [Learning partnership](learn/README.md) | 边开发边学习、练习约定、学习笔记与进度 |
