@@ -250,6 +250,7 @@ export function ChatPanel({ chatLog, currentPlayerId, chatContainerRef, onSendCh
                     aria-describedby={showLimit || sending || failed ? feedbackId : undefined}
                     aria-invalid={tooLong || undefined}
                     readOnly={sending}
+                    maxLength={1000}
                     value={chatInput}
                     onChange={(e) => setChatInput(e.target.value)}
                     onKeyDown={(e) => {

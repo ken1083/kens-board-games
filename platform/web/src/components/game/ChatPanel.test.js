@@ -3,6 +3,11 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { expect, it } from 'vitest';
 import { ChatPanel } from './ChatPanel.jsx';
 
+it('limits the editable draft to 1000 UTF-16 code units', () => {
+    const html = renderToStaticMarkup(createElement(ChatPanel, { chatLog: [] }));
+    expect(html).toMatch(/<textarea[^>]+maxlength="1000"/i);
+});
+
 it('labels spectator groups explicitly, including self, without treating legacy missing seats as spectators', () => {
     const html = renderToStaticMarkup(createElement(ChatPanel, {
         currentPlayerId: 'me', onSendChat: () => {},
