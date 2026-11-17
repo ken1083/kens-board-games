@@ -28,7 +28,7 @@ export function GameHub({
     const historyId = chatHistoryId(chatLog);
     const [lastSeenCount, setLastSeenCount] = useState(() => ({ historyId, value: messageCount }));
     const [chatDraft, setChatDraft] = useState('');
-    const [chatSendState, setChatSendState] = useState({ status: 'idle', error: '' });
+    const [chatSendState, setChatSendState] = useState({ status: 'idle' });
     const [chatDisplayPreferences, setChatDisplayPreferences] = useState({ filter: 'all', folded: false, expanded: [] });
     const chatSendRef = useRef(null);
     const mobileHubRef = useRef(null);
@@ -165,7 +165,7 @@ export function GameHub({
         setChatDraft(text);
         if (text !== chatSendRef.current?.text) {
             chatSendRef.current = null;
-            setChatSendState({ status: 'idle', error: '' });
+            setChatSendState({ status: 'idle' });
         }
     };
     const sendChat = async text => {
@@ -174,21 +174,21 @@ export function GameHub({
             : { text, requestId: `${Date.now()}-${Math.random().toString(36).slice(2)}` };
         chatSendRef.current = attempt;
         attempt.sending = true;
-        setChatSendState({ status: 'sending', error: '' });
+        setChatSendState({ status: 'sending' });
         let result;
         try {
             result = await onSendChat(text, attempt.requestId);
         } catch {
-            result = { success: false, error: '发送失败，请重试' };
+            result = { success: false, code: 'generic' };
         }
         attempt.sending = false;
         if (result?.success) {
             setChatDraft('');
             chatSendRef.current = null;
             chatScrollStateRef.current.following = true;
-            setChatSendState({ status: 'idle', error: '' });
+            setChatSendState({ status: 'idle' });
         } else {
-            setChatSendState({ status: 'error', error: result?.error || '发送失败，请重试' });
+            setChatSendState({ status: 'error', code: result?.code, error: result?.error });
         }
         return result;
     };

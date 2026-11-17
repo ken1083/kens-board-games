@@ -146,15 +146,15 @@ export function useGameState({
     }, [normalizedRoomId, gameId, onBackToLobby, onBackToRoom, setErrorMsg]);
 
     const sendChat = (text, requestId) => {
-        if (isPreviewMode()) return Promise.resolve({ success: false, error: '预览模式无法发送消息，请切换到 Live 模式' });
-        if (!socket.connected) return Promise.resolve({ success: false, error: '连接已断开，消息未发送；恢复连接后可重试' });
+        if (isPreviewMode()) return Promise.resolve({ success: false, code: 'preview' });
+        if (!socket.connected) return Promise.resolve({ success: false, code: 'offline' });
         return new Promise(resolve => {
             // Never buffer a failed chat for an unexpected send after reconnect.
             socket.volatile.timeout(SOCKET_ACK_TIMEOUT_MS).emit(CLIENT_EVENTS.CHAT_MESSAGE, { text, requestId }, (timeoutError, response) => {
                 resolve(timeoutError
-                    ? { success: false, error: '未能确认发送，请检查连接后重试' }
+                    ? { success: false, code: 'timeout' }
                     : response?.success ? { success: true }
-                        : { success: false, error: response?.error || '发送失败，请重试' });
+                        : { success: false, code: response?.code, error: response?.error });
             });
         });
     };

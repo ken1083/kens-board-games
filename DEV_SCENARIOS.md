@@ -1,5 +1,12 @@
 # Dev Scenarios
 
+For the shared chat copy, start the port 5190 preview and run
+`node platform/web/i18n-review/game-chat/browser-check.mjs`. It uses the
+production catalogs, existing game scenarios and local history and
+acknowledgement fixtures. It tests a real clipboard paste into the composer.
+Screenshots and JSON editing locations are written to
+`.browser-check/game-chat-applied/index.html`.
+
 For the seven game shortcut panels, start the port 5190 preview and run
 `node platform/web/i18n-review/game-shortcuts/browser-check.mjs`. It opens
 More → Shortcuts in existing dev scenarios and checks all three locales, key

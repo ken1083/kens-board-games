@@ -19,10 +19,10 @@ it('labels spectator groups explicitly, including self, without treating legacy 
             { sender: 'Legacy', text: '旧消息没有身份数据', time: 4 },
         ],
     }));
-    expect(html.match(/· 观战/g)).toHaveLength(2);
+    expect(html.match(/· 观战者/g)).toHaveLength(2);
     expect(html).toContain('· P2');
-    expect(html).toContain('Alex<span class="ml-1">· 观战');
-    expect(html).toContain('你<span class="ml-1">· 观战');
+    expect(html).toContain('Alex<span class="ml-1">· 观战者');
+    expect(html).toContain('你<span class="ml-1">· 观战者');
     expect(html).toContain('Legacy<time');
 });
 
@@ -109,15 +109,16 @@ it('shows the character limit only near the limit and blocks overlong messages w
     expect(markup('hello')).not.toContain('100 字符');
     expect(markup('😀'.repeat(90))).toContain('90 / 100 字符');
     const tooLong = markup('中'.repeat(101));
-    expect(tooLong).toContain('已超出 1 字符');
+    expect(tooLong).toContain('请删减 1 个字符后再发送。');
     expect(tooLong).toContain(`${'中'.repeat(101)}</textarea>`);
     expect(tooLong).toMatch(/<button[^>]*disabled=""[^>]*aria-label="发送消息"/);
 });
 
 it('shows sending and retry states next to the composer', () => {
     const markup = sendState => renderToStaticMarkup(createElement(ChatPanel, { chatLog: [], draft: '草稿', sendState, onSendChat: () => {} }));
-    expect(markup({ status: 'sending' })).toContain('发送中');
+    expect(markup({ status: 'sending' })).toContain('正在发送…');
     const failure = markup({ status: 'error', error: '网络断开，请重试' });
     expect(failure).toContain('网络断开，请重试');
     expect(failure).toContain('aria-label="重试发送消息"');
+    expect(markup({ status: 'error', code: 'message_too_long' })).toContain('消息最多 100 个字符');
 });

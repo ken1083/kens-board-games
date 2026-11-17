@@ -325,7 +325,7 @@ export function registerGameHandlers(ctx, socket, playerId) {
         const text = typeof payload === 'string' ? payload : payload?.text;
         const requestId = typeof payload === 'string' ? null : payload?.requestId;
         if (typeof payload !== 'string' && (typeof requestId !== 'string' || !requestId || requestId.length > 80)) {
-            reply({ success: false, error: '消息格式无效，请重新发送' });
+            reply({ success: false, code: 'invalid_request', error: '消息格式无效，请重新发送' });
             return;
         }
         if (typeof text !== 'string' || !text.trim()) {
@@ -333,22 +333,22 @@ export function registerGameHandlers(ctx, socket, playerId) {
                 event: 'chat.message', result: 'rejected', reason: 'invalid_or_empty',
                 gameType: session.gameType, roomId: session.roomId,
             });
-            reply({ success: false, error: '请输入消息内容' });
+            reply({ success: false, code: 'empty_message', error: '请输入消息内容' });
             return;
         }
         if (text.length > CHAT_MAX_CHARACTERS * 2 || Array.from(text).length > CHAT_MAX_CHARACTERS) {
-            reply({ success: false, error: `消息最多 ${CHAT_MAX_CHARACTERS} 字符，请缩短后发送` });
+            reply({ success: false, code: 'message_too_long', error: `消息最多 ${CHAT_MAX_CHARACTERS} 字符，请缩短后发送` });
             return;
         }
         const room = roomManager.getRoom(session.gameType, session.roomId);
         const p = room?.players.find(player => player.playerId === playerId);
         if (!p) {
-            reply({ success: false, error: '未连接到房间，请重新加入后发送' });
+            reply({ success: false, code: 'not_connected_to_room', error: '未连接到房间，请重新加入后发送' });
             return;
         }
         const previous = chatReceipts.get(room)?.get(playerId);
         if (requestId && previous?.requestId === requestId) {
-            reply(previous.text === text ? { success: true } : { success: false, error: '消息标识已使用，请重新发送' });
+            reply(previous.text === text ? { success: true } : { success: false, code: 'request_id_reused', error: '消息标识已使用，请重新发送' });
             return;
         }
         if (!chatSessionLimiter.allow(playerId)) {
@@ -360,7 +360,7 @@ export function registerGameHandlers(ctx, socket, playerId) {
                     limit: 10, windowMs: 10_000,
                 });
             }
-            reply({ success: false, error: '发送太频繁，请稍后重试' });
+            reply({ success: false, code: 'rate_limited', error: '发送太频繁，请稍后重试' });
             return;
         }
         const senderSeat = roomManager.getSeatedPlayers(room).findIndex(player => player.playerId === playerId);

@@ -11,11 +11,13 @@ const base = process.env.GAMEHUB_DEV_URL || 'http://localhost:5173';
 const output = process.env.GAMEHUB_OUTPUT_DIR || join(tmpdir(), 'gamehub-chat');
 await mkdir(output, { recursive: true });
 const browser = await chromium.launch({ channel: 'msedge', headless: true });
-const page = await browser.newPage();
+const page = await browser.newPage({ locale: 'zh-CN' });
 const results = [], errors = [];
 page.on('pageerror', error => errors.push(error.message));
 const scenarios = ['for-sale/opening-bid', 'no-thanks/fresh', 'catan/mid-game',
     'battle-line/dense-battlefield', 'marrakech/opening', 'treasure-hunt/opening', 'high-society/opening'];
+const mobileChatTab = page.locator('.gamehub-modal').getByRole('button', { name: /^聊天(?:\s*\d+)?$/ })
+    .and(page.locator('button:not([data-chat-filter])'));
 
 async function openHub() {
     await page.locator('.gl-hub').waitFor({ state: 'attached' });
@@ -87,7 +89,7 @@ try {
                     return style.borderLeftWidth === style.borderRightWidth && style.boxShadow === 'none';
                 })), 'system/private cards have an even border and no decorative shadow');
             assert.equal(await log.locator('[data-chat-message="restart"]').count(), 1);
-            assert.equal(await log.locator('.cp-meta').filter({ hasText: '观战' }).count(), 1);
+            assert.equal(await log.locator('.cp-meta').filter({ hasText: '观战者' }).count(), 1);
             assert.ok(await log.locator('[data-chat-divider]').count() >= 3);
             for (const label of await log.locator('[data-chat-divider] time').allTextContents()) {
                 assert.match(label, /^\d{2}\/\d{2}\/\d{4} · \d{2}:\d{2}$/);
@@ -122,7 +124,7 @@ try {
             if (await desktopRules.isVisible()) await desktopRules.click();
             else await page.getByRole('button', { name: '规则', exact: true }).click();
             if (await desktopChat.isVisible()) await desktopChat.click();
-            else await page.getByRole('button', { name: /^聊天/ }).click();
+            else await mobileChatTab.click();
             assert.equal(await filters.locator('[data-chat-filter="system"]').getAttribute('aria-pressed'), 'true');
             assert.equal(await foldedGroup.getAttribute('open'), '');
             await log.evaluate(node => { node.scrollTop = node.scrollHeight; node.dispatchEvent(new Event('scroll')); document.dispatchEvent(new Event('visibilitychange')); });
@@ -157,7 +159,7 @@ try {
                 await page.getByRole('button', { name: '规则', exact: true }).click();
                 await inject([{ isSystem: true, text: '规则页内的系统通知不增加未读数', time: time + 1802000 }]);
                 assert.equal(await page.locator('[data-hub-unread]').count(), 0);
-                await page.getByRole('button', { name: '聊天', exact: true }).click();
+                await mobileChatTab.click();
                 assert.equal(await input.inputValue(), '保留草稿');
             }
             if (scenario === scenarios[0] && width !== 568) {
@@ -240,7 +242,7 @@ try {
     assert.ok(Math.abs(recoveredOffset - savedAnchor.offset) <= 2, 'head eviction preserves visible message position');
     assert.equal(await recoveryLog.locator('[data-chat-entry]').count(), 500);
     await recover(1000, Array.from({ length: 500 }, (_, index) => historyEntry(index + 1000)));
-    await recoveryLog.getByText('较早记录已移出，仅保留近期房间消息', { exact: true }).waitFor();
+    await recoveryLog.getByText('只显示近期房间消息。较早的记录已移除。', { exact: true }).waitFor();
     assert.equal(await recoveryLog.evaluate(node => node.scrollTop), 0, 'expired anchor shows oldest retained record');
     results.push({ scenario: 'for-sale/opening-bid', mode: 'history-recovery-fixture', status: 'PASS' });
     await page.evaluate(() => localStorage.setItem('onlinegames.theme', 'light'));
@@ -320,7 +322,7 @@ try {
     await page.getByRole('button', { name: '关闭聊天和规则', exact: true }).click();
     await page.getByRole('button', { name: '更多操作', exact: true }).click();
     await page.getByRole('button', { name: '重开一局', exact: true }).click();
-    await page.getByRole('button', { name: 'Confirm', exact: true }).click();
+    await page.getByRole('button', { name: '确定', exact: true }).click();
     await openHub();
     await page.locator('[data-chat-message="restart"]').waitFor();
     assert.equal(await page.locator('[data-chat-message="self"]').filter({ hasText: '联机发送验证' }).count(), 1);
@@ -330,7 +332,9 @@ try {
     const liveRoomId = roomLabel.split(' ').at(-1);
     // Full navigation reloads the client and returns through the production room route.
     await page.goto(`${base}/for-sale/${liveRoomId}/play`);
-    await openHub();
+    // Other fixture seats disconnect on reload, so the offline notice can cover the opener.
+    await page.locator('[data-game-hub-trigger]:visible').press('Enter');
+    await page.locator('[data-chat-scroll]:visible').waitFor();
     await page.locator('[data-chat-message="self"]').filter({ hasText: '联机发送验证' }).waitFor();
     assert.equal(await page.locator('[data-chat-message="self"]').filter({ hasText: '联机发送验证' }).count(), 1);
     assert.equal(await page.locator('[data-chat-message="restart"]').count(), 1);
@@ -371,7 +375,7 @@ try {
     await page.mouse.wheel(0, 450);
     await page.waitForTimeout(200);
     assert.equal(await page.evaluate(() => scrollY), originalScroll, 'rules boundary cannot scroll background');
-    await page.getByRole('button', { name: '聊天', exact: true }).click();
+    await mobileChatTab.click();
     await page.getByRole('textbox', { name: '聊天消息' }).focus();
     await page.setViewportSize({ width: 390, height: 350 });
     assert.equal(await page.getByRole('button', { name: '收起聊天和规则', exact: true }).count(), 0);

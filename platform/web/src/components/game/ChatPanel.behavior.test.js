@@ -14,6 +14,10 @@ vi.mock('react', () => ({
     useEffect(effect) { hooks.effects.push(effect); },
 }));
 vi.mock('./InlineGlyph.jsx', () => ({ parseInlineTokens: text => text }));
+vi.mock('../../i18n/useCopy.js', async () => {
+    const { translate } = await import('../../i18n/runtime.js');
+    return { useCopy: namespace => (key, options) => translate(key.includes(':') ? key : namespace + ':' + key, 'zh-CN', options) };
+});
 vi.mock('lucide-react', () => ({ Send: () => null, LoaderCircle: () => null, RotateCcw: () => null, ChevronsDownUp: () => null, ChevronsUpDown: () => null }));
 import { ChatPanel } from './ChatPanel.jsx';
 

@@ -3,6 +3,7 @@ import { Send, LoaderCircle, RotateCcw, ChevronsDownUp, ChevronsUpDown } from 'l
 import { CHAT_MAX_CHARACTERS } from '@shared/constants';
 import { parseInlineTokens } from './InlineGlyph.jsx';
 import { chatHistoryId, latestChatCursor, unreadChatCount, chatDisplayEntries } from '../../lib/chat-history';
+import { useCopy } from '../../i18n/useCopy.js';
 
 const formatTime = time => Number.isFinite(time) ? new Date(time).toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit', hour12: false }) : '';
 
@@ -12,6 +13,7 @@ function ChatDate({ message }) {
 }
 
 export function ChatPanel({ chatLog, currentPlayerId, chatContainerRef, onSendChat, sendState = { status: 'idle' }, draft, onDraftChange, scrollStateRef, displayStateRef, displayPreferences, onDisplayChange, readCount, onRead, isVisible = true }) {
+    const t = useCopy('chat');
     const [localDraft, setLocalDraft] = useState('');
     const historyId = chatHistoryId(chatLog);
     const [localReadCount, setLocalReadCount] = useState(() => ({ historyId, value: latestChatCursor(chatLog) }));
@@ -34,12 +36,15 @@ export function ChatPanel({ chatLog, currentPlayerId, chatContainerRef, onSendCh
     const messageCount = latestChatCursor(chatLog);
     const latestMessageCount = useRef(messageCount);
     const unreadCount = unreadChatCount(chatLog, readCount ?? localReadCount);
-    const jumpLabel = filter === 'system' ? `${unreadCount} 条新聊天 · 查看 →` : `${unreadCount} 条新消息 ↓`;
+    const jumpLabel = t(filter === 'system' ? 'unreadChat' : 'unreadMessages', { count: unreadCount });
     const feedbackId = useId();
     const characterCount = Array.from(chatInput).length;
     const tooLong = characterCount > CHAT_MAX_CHARACTERS;
     const sending = sendState.status === 'sending';
     const failed = sendState.status === 'error';
+    const failureText = failed ? (sendState.code
+        ? t('errors.' + sendState.code, { limit: CHAT_MAX_CHARACTERS, defaultValue: sendState.error || t('errors.generic') })
+        : sendState.error || t('errors.generic')) : '';
     const showLimit = characterCount >= CHAT_MAX_CHARACTERS * 0.8;
 
     useLayoutEffect(() => {
@@ -168,7 +173,7 @@ export function ChatPanel({ chatLog, currentPlayerId, chatContainerRef, onSendCh
                     <div data-chat-message="restart" className="cp-meta border-y border-dashed border-neutral-300 py-3 text-center text-neutral-600 font-semibold"><RotateCcw size={14} className="inline mr-1.5" aria-hidden="true" />{msg.text}<time className="block mt-1 text-xs font-normal">{timeLabel}</time></div>
                 ) : msg.isSystem ? (
                     <div data-chat-message={msg.isPrivate ? 'private' : 'system'} className={`border rounded-xl p-2.5 ${msg.isPrivate ? 'bg-amber-50 border-amber-200 text-amber-800' : 'bg-blue-50 border-blue-200 text-blue-800'}`}>
-                        <div className={`flex items-start justify-between gap-2 text-xs font-bold mb-1 ${msg.isPrivate ? 'text-amber-700' : 'text-blue-600'}`}><span>{msg.isPrivate ? '🔒 仅你可见' : '系统记录'}</span><time className="shrink-0 font-normal">{timeLabel}</time></div>
+                        <div className={`flex items-start justify-between gap-2 text-xs font-bold mb-1 ${msg.isPrivate ? 'text-amber-700' : 'text-blue-600'}`}><span>{t(msg.isPrivate ? 'private' : 'system')}</span><time className="shrink-0 font-normal">{timeLabel}</time></div>
                         <div className={`min-w-0 leading-relaxed whitespace-pre-wrap ${msg.isPrivate ? 'text-amber-800' : 'text-blue-800'}`}>{parseInlineTokens(msg.text)}</div>
                     </div>
                 ) : (
@@ -177,7 +182,7 @@ export function ChatPanel({ chatLog, currentPlayerId, chatContainerRef, onSendCh
                             {!grouped && <span data-chat-avatar="" aria-hidden="true" className="cp-avatar w-8 h-8 flex items-center justify-center rounded-full border-[3px] text-neutral-700 font-bold" style={{ borderColor: msg.senderColor || '#64748b', '--cp-avatar-color': msg.senderColor || '#64748b' }}>{Array.from(msg.sender?.trim() || '?')[0].toLocaleUpperCase()}</span>}
                         </span>
                         <div className={`min-w-0 max-w-[calc(100%-2.5rem)] ${self ? 'items-end' : 'items-start'} flex flex-col`}>
-                            {!grouped && <div className={`cp-meta text-xs text-neutral-500 mb-1 ${self ? 'text-right' : ''}`}>{self ? '你' : msg.sender}{msg.senderSeat !== undefined && <span className="ml-1">· {msg.senderSeat === null ? '观战' : `P${msg.senderSeat + 1}`}</span>}<time className="ml-2">{timeLabel}</time></div>}
+                            {!grouped && <div className={`cp-meta text-xs text-neutral-500 mb-1 ${self ? 'text-right' : ''}`}>{self ? t('common:you') : msg.sender}{msg.senderSeat !== undefined && <span className="ml-1">· {msg.senderSeat === null ? t('spectator') : `P${msg.senderSeat + 1}`}</span>}<time className="ml-2">{timeLabel}</time></div>}
                             <div className={`border rounded-2xl p-2.5 shadow-sm ${self ? 'bg-blue-50 border-blue-100 text-blue-800 rounded-tr-sm' : 'bg-neutral-50 border-neutral-200 text-neutral-700 rounded-tl-sm'}`}><div className={`${self ? 'text-blue-800' : 'text-neutral-700'} leading-relaxed whitespace-pre-wrap`}>{msg.text}</div></div>
                         </div>
                     </div>
@@ -189,27 +194,27 @@ export function ChatPanel({ chatLog, currentPlayerId, chatContainerRef, onSendCh
     return (
         <div className="cp-root relative flex flex-col h-full min-h-0 min-w-0 bg-white/50 backdrop-blur-md" data-chat-unread={unreadCount || undefined}>
             <div className="cp-controls shrink-0 px-3 pt-2">
-                <div className="cp-filters flex gap-1 p-1 rounded-xl" role="group" aria-label="消息筛选">
-                    {[['all', '全部'], ['chat', '聊天'], ['system', '系统记录']].map(([value, label]) => (
+                <div className="cp-filters flex gap-1 p-1 rounded-xl" role="group" aria-label={t('filterLabel')}>
+                    {[['all', t('all')], ['chat', t('common:gameHub.chat')], ['system', t('system')]].map(([value, label]) => (
                         <button key={value} type="button" data-chat-filter={value} aria-pressed={filter === value} onClick={() => changeFilter(value)}
                             className="min-h-11 min-w-11 flex-1 rounded-lg text-xs font-semibold focus-visible:outline-2 focus-visible:outline-offset-2">{label}</button>
                     ))}
                 </div>
                 <div className="cp-filter-tools flex items-center justify-between gap-1">
-                    <span className="cp-meta cp-filter-count text-xs text-neutral-500">{visibleCount} / {chatLog.length} 条记录</span>
-                    {filter !== 'chat' && <button type="button" data-chat-fold-toggle="" aria-pressed={folded} aria-label={folded ? '逐条显示系统记录' : '收起连续系统记录'} title={folded ? '逐条显示系统记录' : '收起连续系统记录'}
+                    <span className="cp-meta cp-filter-count text-xs text-neutral-500">{t('recordCount', { visible: visibleCount, total: chatLog.length })}</span>
+                    {filter !== 'chat' && <button type="button" data-chat-fold-toggle="" aria-pressed={folded} aria-label={t(folded ? 'unfoldLabel' : 'foldLabel')} title={t(folded ? 'unfoldLabel' : 'foldLabel')}
                         onClick={() => { rememberScroll({ currentTarget: containerRef.current }); changeDisplay({ folded: !folded, expanded: [] }); }}
                         className="cp-fold-toggle min-h-11 min-w-11 text-xs inline-flex items-center justify-center gap-1">
                         <span className="cp-fold-icon">{folded ? <ChevronsUpDown size={16} /> : <ChevronsDownUp size={16} />}</span>
-                        <span className="cp-fold-label">{folded ? '逐条显示' : '收起连续记录'}</span>
+                        <span className="cp-fold-label">{t(folded ? 'unfold' : 'fold')}</span>
                     </button>}
                 </div>
             </div>
-            <div className="flex-1 min-h-0 overflow-y-auto mb-3 p-3" style={{ overflowAnchor: 'none', overscrollBehavior: 'contain' }} ref={containerRef} onScroll={rememberScroll} data-chat-scroll="" tabIndex={0} aria-label="聊天记录">
+            <div className="flex-1 min-h-0 overflow-y-auto mb-3 p-3" style={{ overflowAnchor: 'none', overscrollBehavior: 'contain' }} ref={containerRef} onScroll={rememberScroll} data-chat-scroll="" tabIndex={0} aria-label={t('history')}>
                 {visibleCount === 0 && (
-                    <div className="h-full flex items-center justify-center text-xs text-neutral-400 text-center">{chatLog.length ? '此筛选下暂无消息' : '暂无通讯'}</div>
+                    <div className="h-full flex items-center justify-center text-xs text-neutral-400 text-center">{t(chatLog.length ? 'filteredEmpty' : 'empty')}</div>
                 )}
-                {chatLog[0]?.historyTruncated && <p className="cp-meta text-center text-xs text-neutral-500 mb-3">较早记录已移出，仅保留近期房间消息</p>}
+                {chatLog[0]?.historyTruncated && <p className="cp-meta text-center text-xs text-neutral-500 mb-3">{t('truncated')}</p>}
                 {entries.map(({ indices, divider }) => {
                     if (indices.length === 1) return renderMessage(indices[0], divider);
                     const first = chatLog[indices[0]], last = chatLog[indices.at(-1)];
@@ -228,8 +233,8 @@ export function ChatPanel({ chatLog, currentPlayerId, chatContainerRef, onSendCh
                                 }}>
                                 <summary data-chat-entry={open ? undefined : key} className="cp-fold-summary min-h-11 p-3 flex items-center justify-between gap-2 cursor-pointer"
                                     onClick={() => rememberScroll({ currentTarget: containerRef.current })}>
-                                    <span className="min-w-0"><span className="block text-sm font-semibold">系统记录 · {indices.length} 条</span><time className="cp-meta block mt-1 text-xs text-neutral-500">{formatTime(first.time)}–{formatTime(last.time)}</time></span>
-                                    <span className="shrink-0 text-xs">{open ? '收起 ▴' : '展开 ▾'}</span>
+                                    <span className="min-w-0"><span className="block text-sm font-semibold">{t('grouped', { count: indices.length })}</span><time className="cp-meta block mt-1 text-xs text-neutral-500">{formatTime(first.time)}–{formatTime(last.time)}</time></span>
+                                    <span className="shrink-0 text-xs">{t(open ? 'collapse' : 'expand')}</span>
                                 </summary>
                                 <div className="px-2 pb-2">{indices.map(index => renderMessage(index))}</div>
                             </details>
@@ -246,7 +251,7 @@ export function ChatPanel({ chatLog, currentPlayerId, chatContainerRef, onSendCh
                 <div className="flex items-end gap-2 min-h-[46px]">
                 <textarea
                     ref={inputRef}
-                    aria-label="聊天消息"
+                    aria-label={t('composer')}
                     aria-describedby={showLimit || sending || failed ? feedbackId : undefined}
                     aria-invalid={tooLong || undefined}
                     readOnly={sending}
@@ -259,7 +264,7 @@ export function ChatPanel({ chatLog, currentPlayerId, chatContainerRef, onSendCh
                             sendChat(e);
                         }
                     }}
-                    placeholder="输入消息..."
+                    placeholder={t('placeholder')}
                     rows={1}
                     style={{ height: '44px', maxHeight: 'min(100px, 100%)', fontSize: '16px' }}
                     className="cp-input min-w-0 min-h-11 flex-1 px-3 py-2.5 bg-white border border-neutral-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500/20 shadow-sm resize-none overflow-y-auto"
@@ -267,7 +272,7 @@ export function ChatPanel({ chatLog, currentPlayerId, chatContainerRef, onSendCh
                 <button
                     onClick={sendChat}
                     disabled={!chatInput.trim() || tooLong || sending}
-                    aria-label={sending ? '发送中' : failed ? '重试发送消息' : '发送消息'}
+                    aria-label={t(sending ? 'sendingLabel' : failed ? 'retry' : 'send')}
                     className="min-h-11 min-w-11 p-2.5 inline-flex items-center justify-center bg-blue-600 text-white rounded-xl hover:bg-blue-700 shadow-sm transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
                 >
                     {sending ? <LoaderCircle size={18} className="animate-spin motion-reduce:animate-none" /> : failed ? <RotateCcw size={18} /> : <Send size={18} />}
@@ -275,9 +280,9 @@ export function ChatPanel({ chatLog, currentPlayerId, chatContainerRef, onSendCh
                 </div>
                 {(showLimit || sending || failed) && (
                     <div id={feedbackId} role="status" aria-live="polite" className="mt-2 space-y-1 text-xs leading-relaxed shrink-0">
-                        {showLimit && <p className={tooLong ? 'text-red-700' : 'text-neutral-500'}>{`${characterCount} / ${CHAT_MAX_CHARACTERS} 字符${tooLong ? ` · 已超出 ${characterCount - CHAT_MAX_CHARACTERS} 字符，请缩短后发送` : ''}`}</p>}
-                        {sending && <p className="text-neutral-500">发送中…</p>}
-                        {failed && <p className="text-red-700">{sendState.error} · 点击右侧按钮重试</p>}
+                        {showLimit && <p className={tooLong ? 'text-red-700' : 'text-neutral-500'}>{t('characterCount', { count: characterCount, limit: CHAT_MAX_CHARACTERS })}{tooLong && <> · {t('overLimit', { count: characterCount - CHAT_MAX_CHARACTERS })}</>}</p>}
+                        {sending && <p className="text-neutral-500">{t('sending')}</p>}
+                        {failed && <p className="text-red-700">{failureText}</p>}
                     </div>
                 )}
             </div>

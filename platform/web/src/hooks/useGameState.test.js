@@ -77,7 +77,7 @@ beforeEach(() => {
 test('chat remains unsent while disconnected and is never queued for reconnect', async () => {
     const { sendChat } = useGameState({ roomId: 'ABCD', gameId: 'for-sale', initialGameState: {} });
     harness.socket.emit.mockClear();
-    expect(await sendChat('断线草稿', 'send-1')).toEqual(expect.objectContaining({ success: false, error: expect.stringContaining('连接') }));
+    expect(await sendChat('断线草稿', 'send-1')).toEqual({ success: false, code: 'offline' });
     expect(harness.socket.emit).not.toHaveBeenCalled();
 });
 
@@ -89,7 +89,7 @@ test('chat waits for server acknowledgement and reports a timeout without claimi
     const [, payload, ack] = harness.socket.emit.mock.calls.find(([event]) => event === CLIENT_EVENTS.CHAT_MESSAGE);
     expect(payload).toEqual({ text: '待确认消息', requestId: 'send-1' });
     ack(new Error('timeout'));
-    expect(await sending).toEqual(expect.objectContaining({ success: false, error: expect.stringContaining('确认') }));
+    expect(await sending).toEqual({ success: false, code: 'timeout' });
     const retry = sendChat('待确认消息', 'send-1');
     const retryAck = harness.socket.emit.mock.calls.at(-1)[2];
     retryAck(null, { success: true });
