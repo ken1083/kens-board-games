@@ -59,6 +59,28 @@
     "playerRange": "Supports {{min}}–{{max}} players. Spectators are not counted.",
     "modeFallback": "The rule set for the current game."
   },
+  "gameFeedback": {
+    "bootstrapFailed": "Couldn’t open the site. Refresh the page to try again.",
+    "loading": "Loading game…",
+    "loadFailed": "Couldn’t load the game",
+    "loadBody": "Return to the lobby and open the game again.",
+    "unknown": "Game not found",
+    "unknownBody": "Return to the lobby to choose a game.",
+    "unavailable": "Game temporarily unavailable",
+    "unavailableBody": "Return to the lobby and choose another game.",
+    "offlinePlayers_one": "{{names}} is offline. Waiting for them to reconnect…",
+    "offlinePlayers_other": "{{names}} are offline. Waiting for them to reconnect…",
+    "dismissOffline": "Dismiss offline player notice",
+    "restoreTimeout": "Reconnecting to the game timed out. Check your connection.",
+    "errors": {
+      "invalid_action": "That action request was invalid. Try again.",
+      "spectator_action": "Spectators can’t take game actions.",
+      "action_expired": "Time for this action has expired. Check the current game state.",
+      "action_failed": "The game couldn’t process that action. Try again.",
+      "state_sync_failed": "Couldn’t sync the game state. Try again in a moment.",
+      "automatic_action_failed": "The automatic action failed when the timer ran out. Let the host know."
+    }
+  },
   "roomPanel": {
     "room": "Room",
     "onlineCount": "{{online}}/{{total}} online",

@@ -59,6 +59,27 @@
     "playerRange": "支持 {{min}}–{{max}} 位玩家。观战者不计入玩家人数。",
     "modeFallback": "当前对局使用的规则模式。"
   },
+  "gameFeedback": {
+    "bootstrapFailed": "暂时无法打开网站。请刷新页面重试。",
+    "loading": "正在加载游戏…",
+    "loadFailed": "游戏加载失败",
+    "loadBody": "请返回大厅，再进入游戏。",
+    "unknown": "找不到该游戏",
+    "unknownBody": "请返回大厅选择游戏。",
+    "unavailable": "游戏暂不可用",
+    "unavailableBody": "请返回大厅选择其他游戏。",
+    "offlinePlayers": "{{names}} 已掉线，等待重连…",
+    "dismissOffline": "关闭掉线提醒",
+    "restoreTimeout": "恢复对局超时。请检查网络连接。",
+    "errors": {
+      "invalid_action": "操作请求无效，请重试。",
+      "spectator_action": "观战时无法执行游戏操作。",
+      "action_expired": "这次操作已超时，请查看当前对局。",
+      "action_failed": "游戏未能处理这次操作，请重试。",
+      "state_sync_failed": "暂时无法同步对局状态，请稍后重试。",
+      "automatic_action_failed": "计时结束后的自动操作失败，请告知房主。"
+    }
+  },
   "roomPanel": {
     "room": "房间",
     "onlineCount": "{{online}}/{{total}} 在线",

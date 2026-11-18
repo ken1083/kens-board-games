@@ -10,7 +10,8 @@
  * 6. 顶部栏：[离开] [大厅]  ·  [ROOM CODE] [Settings]
  */
 
-import { useState, useEffect, useMemo, useRef, useCallback, useSyncExternalStore } from 'react';
+import { useState, useEffect, useMemo, useRef, useCallback } from 'react';
+import { useSocketConnected } from '@hooks/useSocketConnected';
 import { copyText } from '../lib/copyText';
 import { useCopy } from '../i18n/useCopy.js';
 import {
@@ -47,14 +48,7 @@ export default function Room() {
     const gameDef = getEnabledGames().find(g => g.id === gameId);
     const { showToast } = useDialog();
     const myPlayerId = useIdentity();
-    const isConnected = useSyncExternalStore(useCallback(notify => {
-        socket.on('connect', notify);
-        socket.on('disconnect', notify);
-        return () => {
-            socket.off('connect', notify);
-            socket.off('disconnect', notify);
-        };
-    }, []), () => socket.connected, () => false);
+    const isConnected = useSocketConnected();
 
     // ═══════════════════════════════════════════════════════════════════════════
     // 状态

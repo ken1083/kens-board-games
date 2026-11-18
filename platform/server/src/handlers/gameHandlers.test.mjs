@@ -47,7 +47,7 @@ it.each(GAME_REGISTRY.filter(game => game.enabled).map(game => game.id))(
         const dispatch = vi.spyOn(dispatcher, 'processGameAction');
         try {
             handlers[CLIENT_EVENTS.GAME_ACTION]({ type: 'BID', payload: { amount: 1 }, playerId: 'p0' });
-            expect(socket.emit).toHaveBeenCalledWith(SERVER_EVENTS.GAME_ERROR, '❌ 观战者不能执行游戏操作');
+            expect(socket.emit).toHaveBeenCalledWith(SERVER_EVENTS.GAME_ERROR, '❌ 观战者不能执行游戏操作', 'spectator_action');
             expect(dispatch).not.toHaveBeenCalled();
             expect(ctx.settleExpiredTimer).not.toHaveBeenCalled();
             expect(room.gameState).toEqual(before);

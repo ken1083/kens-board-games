@@ -39,7 +39,7 @@ it('answers a failed broadcast projection without sending state or throwing from
     const error = vi.spyOn(logger, 'error').mockImplementation(() => {});
     try {
         expect(() => ctx.emitPerPlayer(room, SERVER_EVENTS.GAME_STATE_UPDATED, view => view.gameState)).not.toThrow();
-        expect(emit).toHaveBeenCalledWith(SERVER_EVENTS.GAME_ERROR, '游戏状态暂时无法同步，请稍后重试');
+        expect(emit).toHaveBeenCalledWith(SERVER_EVENTS.GAME_ERROR, '游戏状态暂时无法同步，请稍后重试', 'state_sync_failed');
         expect(emit.mock.calls.some(([event]) => event === SERVER_EVENTS.GAME_STATE_UPDATED)).toBe(false);
         expect(JSON.stringify(emit.mock.calls)).not.toContain('PRIVATE');
     } finally { error.mockRestore(); }

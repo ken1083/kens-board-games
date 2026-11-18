@@ -17,6 +17,7 @@ import { useTabActive } from './hooks/useTabActive';
 import { I18nextProvider } from 'react-i18next';
 import { i18n } from './i18n/runtime.js';
 import { LocaleProvider } from './core/contexts/LocaleContext.jsx';
+import { getPreviewLocale } from './core/contexts/locale.js';
 import SettingsShortcut from './components/SettingsShortcut.jsx';
 
 import Lobby from './pages/Lobby';
@@ -62,9 +63,7 @@ function App() {
     return <Navigate to={{ pathname, search: location.search, hash: location.hash }} state={location.state} replace />;
   }
 
-  const previewParameters = import.meta.env.DEV ? new URLSearchParams(location.search) : null;
-  // Keep historical review links working while new tooling uses the generic name.
-  const initialLocale = previewParameters?.get('locale') || previewParameters?.get('p01locale') || undefined;
+  const initialLocale = import.meta.env.DEV ? getPreviewLocale(location.search) : undefined;
 
   return (
     <LocaleProvider initialLocale={initialLocale}>

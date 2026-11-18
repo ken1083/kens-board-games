@@ -46,7 +46,8 @@ test('withholds the cached board when the server rejects its engine', () => {
     harness.ids = [];
     const markup = renderToStaticMarkup(renderGame());
     expect(markup).not.toContain('mounted-board');
-    expect(markup).toContain('该游戏暂不可用，请返回大厅选择其他游戏');
+    expect(markup).toContain('游戏暂不可用');
+    expect(markup).toContain('请返回大厅选择其他游戏。');
     expect(markup).toContain('返回大厅');
 });
 

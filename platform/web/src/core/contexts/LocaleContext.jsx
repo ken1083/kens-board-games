@@ -1,19 +1,10 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
-import { LOCALE_STORAGE_KEY, normalizeLocale, resolveLocale } from './locale.js';
+import { LOCALE_STORAGE_KEY, normalizeLocale, readBrowserLocale, resolveLocale } from './locale.js';
 
 const LocaleContext = createContext({ locale: 'zh-CN', setLocale: () => {} });
 
-function readInitialLocale(initialLocale) {
-    const override = normalizeLocale(initialLocale);
-    if (override) return override;
-    if (typeof window === 'undefined') return 'en';
-    let saved;
-    try { saved = window.localStorage.getItem(LOCALE_STORAGE_KEY); } catch { /* Storage can be blocked. */ }
-    return resolveLocale(saved, window.navigator.languages ?? [window.navigator.language]);
-}
-
 export function LocaleProvider({ children, initialLocale }) {
-    const [locale, setLocaleState] = useState(() => readInitialLocale(initialLocale));
+    const [locale, setLocaleState] = useState(() => readBrowserLocale(initialLocale));
     const setLocale = useCallback(value => {
         const normalized = normalizeLocale(value);
         if (normalized) setLocaleState(normalized);

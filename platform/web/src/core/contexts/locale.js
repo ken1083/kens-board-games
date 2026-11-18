@@ -20,3 +20,17 @@ export function resolveLocale(saved, browserLanguages = []) {
     }
     return 'en';
 }
+
+export function getPreviewLocale(search) {
+    const params = new URLSearchParams(search);
+    return params.get('locale') || params.get('p01locale') || undefined;
+}
+
+export function readBrowserLocale(initialLocale) {
+    const override = normalizeLocale(initialLocale);
+    if (override) return override;
+    if (typeof window === 'undefined') return 'en';
+    let saved;
+    try { saved = window.localStorage.getItem(LOCALE_STORAGE_KEY); } catch { /* Storage can be blocked. */ }
+    return resolveLocale(saved, window.navigator.languages ?? [window.navigator.language]);
+}

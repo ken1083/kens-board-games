@@ -5,21 +5,12 @@ import { setPreviewMode } from '../core/services/socket';
 import GameMount from '../components/GameMount';
 import { getLazyGameComponent } from '../lib/lazyGameComponent';
 import { useRoom } from '../core/contexts/RoomContext';
+import { GameLoadError } from '../components/game/GameLoadFeedback';
 
-const ErrorScreen = ({ onBackToLobby, message = '该游戏暂时无法加载，请返回大厅重试' }) => (
-    <div className="min-h-screen flex items-center justify-center bg-neutral-100">
-        <div className="text-center" role="alert">
-            <h1 className="text-3xl font-bold text-neutral-900 mb-4">⚠️ 游戏加载失败</h1>
-            <p className="text-neutral-600 mb-6">{message}</p>
-            <button
-                onClick={onBackToLobby}
-                className="px-6 py-3 bg-blue-600 text-white rounded-xl font-bold hover:bg-blue-700"
-            >
-                返回大厅
-            </button>
-        </div>
-    </div>
-);
+function recoverFromLoadFailure() {
+    // A fresh document can retry an import rejected in this tab or after a deploy.
+    window.location.assign('/');
+}
 
 export default function Game() {
     const { gameId, roomId } = useParams();
@@ -35,7 +26,7 @@ export default function Game() {
     const initialGameState = location.state?.gameState;
     const initialRoomData = location.state?.room;
     const isPreview = !!location.state?.preview;
-    const isUnavailable = !isPreview && availableGameIds !== null && !availableGameIds.includes(gameId);
+    const isUnavailable = !!gameDef && !isPreview && availableGameIds !== null && !availableGameIds.includes(gameId);
 
     // Preview mode toggle (dev only): swallow all socket.emit calls so the server
     // never sees REJOIN_ROOM, GAME_ACTION, etc. from this preview session.
@@ -55,9 +46,10 @@ export default function Game() {
 
     // 1. 验证游戏定义是否存在
     if (!gameDef || isUnavailable) {
-        return <ErrorScreen
+        return <GameLoadError
             onBackToLobby={onBackToLobby}
-            message={isUnavailable ? '该游戏暂不可用，请返回大厅选择其他游戏' : undefined}
+            title={isUnavailable ? 'gameFeedback.unavailable' : 'gameFeedback.unknown'}
+            body={isUnavailable ? 'gameFeedback.unavailableBody' : 'gameFeedback.unknownBody'}
         />;
     }
 
@@ -73,6 +65,7 @@ export default function Game() {
             initialGameState={initialGameState}
             previewMode={isPreview}
             onBackToLobby={onBackToLobby}
+            onLoadErrorBack={recoverFromLoadFailure}
             onBackToRoom={onBackToRoom}
         />
     );

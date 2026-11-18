@@ -59,6 +59,27 @@
     "playerRange": "支援 {{min}}–{{max}} 位玩家。觀戰者不計入玩家人數。",
     "modeFallback": "目前對局採用的規則模式。"
   },
+  "gameFeedback": {
+    "bootstrapFailed": "暫時無法開啟網站。請重新整理頁面再試一次。",
+    "loading": "正在載入遊戲…",
+    "loadFailed": "無法載入遊戲",
+    "loadBody": "請回到大廳，再進入遊戲。",
+    "unknown": "找不到這款遊戲",
+    "unknownBody": "請回到大廳選擇遊戲。",
+    "unavailable": "遊戲暫時無法使用",
+    "unavailableBody": "請返回大廳選擇其他遊戲。",
+    "offlinePlayers": "{{names}} 已離線，正在等待重新連線…",
+    "dismissOffline": "關閉玩家離線提醒",
+    "restoreTimeout": "恢復對局逾時。請檢查網路連線。",
+    "errors": {
+      "invalid_action": "操作要求無效，請再試一次。",
+      "spectator_action": "觀戰時無法執行遊戲操作。",
+      "action_expired": "這次操作已逾時，請查看目前的對局。",
+      "action_failed": "遊戲無法處理這次操作，請再試一次。",
+      "state_sync_failed": "暫時無法同步對局狀態，請稍後再試。",
+      "automatic_action_failed": "時間到後，自動操作未完成。請通知房主。"
+    }
+  },
   "roomPanel": {
     "room": "房間",
     "onlineCount": "{{online}}/{{total}} 在線上",

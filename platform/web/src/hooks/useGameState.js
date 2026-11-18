@@ -7,9 +7,13 @@ import {
     isPreviewMode,
 } from '@services/socket';
 import { CLIENT_EVENTS, SERVER_EVENTS } from '@shared/events';
+import { GAME_ERROR_CODES } from '@shared/game-error-codes.js';
 import { mergeChatMessages } from '../lib/chat-history.js';
+import { useCopy } from '../i18n/useCopy.js';
+import { roomRequestFailure } from '../i18n/roomCopy.js';
 
 const mkSystemMsg = (text) => ({ sender: '系统', text, time: Date.now(), isSystem: true });
+const sharedErrorCodes = new Set(Object.values(GAME_ERROR_CODES));
 
 export function useGameState({
     roomId,
@@ -20,7 +24,8 @@ export function useGameState({
     onGameError,
 }) {
     const [gameState, setGameState] = useState(initialGameState);
-    const [errorMsg, setErrorMsgState] = useState('');
+    const t = useCopy();
+    const [errorMessage, setErrorMsgState] = useState('');
     const [errorEvent, setErrorEvent] = useState(null);
     const setErrorMsg = useCallback(message => {
         if (message) setErrorEvent(previous => ({
@@ -49,6 +54,7 @@ export function useGameState({
     useEffect(() => {
         let active = true;
         let errorTimer;
+        let rejoinAttempt = 0;
         const roomKey = `${gameId}:${normalizedRoomId}`;
         if (historyLoaded.current.roomKey !== roomKey) {
             if (historyLoaded.current.roomKey !== null) setChatLog([]);
@@ -73,11 +79,15 @@ export function useGameState({
             setErrorMsg('');
         };
 
-        const handleError = (msg) => {
-            notifyGameError(msg);
+        const displayError = message => {
             clearTimeout(errorTimer);
-            setErrorMsg(msg);
+            setErrorMsg(message);
             errorTimer = setTimeout(() => setErrorMsg(''), 4000);
+        };
+
+        const handleError = (message, code) => {
+            notifyGameError(message);
+            displayError(sharedErrorCodes.has(code) ? { key: `common:gameFeedback.errors.${code}` } : message);
         };
 
         const handleChat = (msgObj) => {
@@ -118,18 +128,21 @@ export function useGameState({
         socket.on(SERVER_EVENTS.FORCE_BACK_TO_ROOM, handleForceBack);
         socket.on(SERVER_EVENTS.REJOIN_FAILED, handleForceBack);
 
-        socket.timeout(SOCKET_ACK_TIMEOUT_MS).emit(
-            CLIENT_EVENTS.REJOIN_ROOM,
-            { roomId: normalizedRoomId, gameId },
-            (timeoutError, response) => {
-                if (!active) return;
+        const roomContext = { roomId: normalizedRoomId, gameId };
+        function requestRejoin() {
+            if (!active) return;
+            const attempt = ++rejoinAttempt;
+            socket.timeout(SOCKET_ACK_TIMEOUT_MS).emit(CLIENT_EVENTS.REJOIN_ROOM, roomContext, (timeoutError, response) => {
+                if (!active || attempt !== rejoinAttempt) return;
                 if (timeoutError) {
-                    setErrorMsg('连接服务器超时，请检查网络后重试');
-                } else if (response?.success) {
-                    setLastRoomContext({ roomId: normalizedRoomId, gameId });
+                    displayError({ key: 'common:gameFeedback.restoreTimeout' });
+                } else if (!response?.success) {
+                    displayError(roomRequestFailure(response, 'room:recovery.unavailable'));
                 }
-            },
-        );
+            });
+        }
+        setLastRoomContext(roomContext, requestRejoin);
+        if (socket.connected || isPreviewMode()) requestRejoin();
 
         return () => {
             active = false;
@@ -162,7 +175,7 @@ export function useGameState({
     return {
         gameState,
         setGameState,
-        errorMsg,
+        errorMsg: typeof errorMessage?.key === 'string' ? t(errorMessage.key, errorMessage.params) : errorMessage,
         errorEvent,
         setErrorMsg,
         chatLog,

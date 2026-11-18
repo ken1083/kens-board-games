@@ -3,6 +3,7 @@
 // ─────────────────────────────────────────────────────────────────────────
 
 import { CLIENT_EVENTS, SERVER_EVENTS } from '../../../../shared/events.js';
+import { GAME_ERROR_CODES } from '../../../../shared/game-error-codes.js';
 import { getGameViewer } from '../../../../shared/game-viewer.js';
 import { CHAT_MAX_CHARACTERS } from '../../../../shared/constants.js';
 import { getPlayerColor } from '../../../../shared/player-colors.js';
@@ -139,7 +140,7 @@ export function registerGameHandlers(ctx, socket, playerId) {
                 reason: 'invalid_payload',
                 durationMs: Math.round(performance.now() - startedAt),
             });
-            socket.emit(SERVER_EVENTS.GAME_ERROR, '❌ 无效的操作请求');
+            socket.emit(SERVER_EVENTS.GAME_ERROR, '❌ 无效的操作请求', GAME_ERROR_CODES.INVALID_ACTION);
             return;
         }
         const room = roomManager.getRoom(session.gameType, session.roomId);
@@ -161,13 +162,13 @@ export function registerGameHandlers(ctx, socket, playerId) {
                 reason: 'not_game_participant',
                 durationMs: Math.round(performance.now() - startedAt),
             });
-            socket.emit(SERVER_EVENTS.GAME_ERROR, '❌ 观战者不能执行游戏操作');
+            socket.emit(SERVER_EVENTS.GAME_ERROR, '❌ 观战者不能执行游戏操作', GAME_ERROR_CODES.SPECTATOR_ACTION);
             return;
         }
         const actionNowMs = Date.now();
         if (ctx.settleExpiredTimer(room, actionNowMs)) {
             ctx.counters.gameActions.rejected++;
-            socket.emit(SERVER_EVENTS.GAME_ERROR, '操作计时已结束，请重试');
+            socket.emit(SERVER_EVENTS.GAME_ERROR, '操作计时已结束，请重试', GAME_ERROR_CODES.ACTION_EXPIRED);
             return;
         }
         const wasComplete = Boolean(getGameCompletionReason(room.gameState));
@@ -239,7 +240,7 @@ export function registerGameHandlers(ctx, socket, playerId) {
                 gameType: session.gameType, roomId: session.roomId, actionType,
                 reason: 'engine_exception', durationMs: Math.round(performance.now() - startedAt), err,
             });
-            socket.emit(SERVER_EVENTS.GAME_ERROR, '❌ 操作失败：服务端处理时出错');
+            socket.emit(SERVER_EVENTS.GAME_ERROR, '❌ 操作失败：服务端处理时出错', GAME_ERROR_CODES.ACTION_FAILED);
         }
     }, { silent: true });
 

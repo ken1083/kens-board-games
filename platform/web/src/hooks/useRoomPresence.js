@@ -19,7 +19,7 @@ import { selectOfflineSeated } from '@/lib/presence';
  * @param {string} roomId  raw room id from the route (may be lower-case)
  * @returns {Array} seated offline players (see selectOfflineSeated)
  */
-export function useRoomPresence(roomId) {
+export function useRoomPresence(roomId, gameId) {
     const [players, setPlayers] = useState([]);
     const normalizedRoomId = roomId?.trim().toUpperCase();
 
@@ -27,12 +27,12 @@ export function useRoomPresence(roomId) {
         if (!normalizedRoomId) return undefined;
 
         const handleRoomUpdated = (room) => {
-            if (room?.id === normalizedRoomId) setPlayers(room.players || []);
+            if (room?.id === normalizedRoomId && room.gameType === gameId) setPlayers(room.players || []);
         };
 
         socket.on(SERVER_EVENTS.ROOM_UPDATED, handleRoomUpdated);
         return () => socket.off(SERVER_EVENTS.ROOM_UPDATED, handleRoomUpdated);
-    }, [normalizedRoomId]);
+    }, [normalizedRoomId, gameId]);
 
     return selectOfflineSeated(players);
 }

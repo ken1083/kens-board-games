@@ -6,6 +6,7 @@ const harness = vi.hoisted(() => ({
     cleanup: null,
     emitCallback: null,
     lastRoomContext: null,
+    rejoin: null,
     listeners: new Map(),
     setErrorMsg: vi.fn(),
     setErrorEvent: vi.fn(),
@@ -15,7 +16,8 @@ const harness = vi.hoisted(() => ({
         connect: vi.fn(() => {
             harness.socket.connected = true;
             if (harness.lastRoomContext) {
-                harness.socket.emit(CLIENT_EVENTS.REJOIN_ROOM, harness.lastRoomContext);
+                if (harness.rejoin) harness.rejoin();
+                else harness.socket.emit(CLIENT_EVENTS.REJOIN_ROOM, harness.lastRoomContext);
             }
         }),
         timeout: vi.fn(() => harness.socket),
@@ -45,16 +47,16 @@ vi.mock('react', () => ({
 
 vi.mock('@services/socket', () => ({
     isPreviewMode: () => false,
-    clearLastRoomContext: vi.fn(() => { harness.lastRoomContext = null; }),
-    setLastRoomContext: vi.fn(context => { harness.lastRoomContext = context; }),
+    clearLastRoomContext: vi.fn(() => { harness.lastRoomContext = null; harness.rejoin = null; }),
+    setLastRoomContext: vi.fn((context, rejoin) => { harness.lastRoomContext = context; harness.rejoin = rejoin; }),
     SOCKET_ACK_TIMEOUT_MS: 8_000,
     socket: harness.socket,
 }));
 
 vi.mock('../core/services/socket', () => ({
     isPreviewMode: () => false,
-    clearLastRoomContext: vi.fn(() => { harness.lastRoomContext = null; }),
-    setLastRoomContext: vi.fn(context => { harness.lastRoomContext = context; }),
+    clearLastRoomContext: vi.fn(() => { harness.lastRoomContext = null; harness.rejoin = null; }),
+    setLastRoomContext: vi.fn((context, rejoin) => { harness.lastRoomContext = context; harness.rejoin = rejoin; }),
     SOCKET_ACK_TIMEOUT_MS: 8_000,
     socket: harness.socket,
 }));
@@ -69,12 +71,14 @@ beforeEach(() => {
     harness.cleanup = null;
     harness.emitCallback = null;
     harness.lastRoomContext = null;
+    harness.rejoin = null;
     harness.listeners.clear();
-    harness.socket.connected = false;
+    harness.socket.connected = true;
     vi.clearAllMocks();
 });
 
 test('chat remains unsent while disconnected and is never queued for reconnect', async () => {
+    harness.socket.connected = false;
     const { sendChat } = useGameState({ roomId: 'ABCD', gameId: 'for-sale', initialGameState: {} });
     harness.socket.emit.mockClear();
     expect(await sendChat('断线草稿', 'send-1')).toEqual({ success: false, code: 'offline' });
@@ -178,7 +182,7 @@ test('initial history is quiet, reconnect recovery adds unseen chat once and sta
     expect(harness.socket.off).toHaveBeenCalledWith(SERVER_EVENTS.CHAT_HISTORY, history);
 });
 
-test('saves game room context only after a successful initial rejoin acknowledgement', () => {
+test('registers the game recovery callback before the initial acknowledgement', () => {
     const onBackToLobby = vi.fn();
     const onBackToRoom = vi.fn();
 
@@ -199,7 +203,8 @@ test('saves game room context only after a successful initial rejoin acknowledge
     );
     expect(harness.socket.connect).not.toHaveBeenCalled();
     expect(harness.emitCallback).toEqual(expect.any(Function));
-    expect(harness.lastRoomContext).toBeNull();
+    expect(harness.lastRoomContext).toEqual({ roomId: 'ABCD', gameId: 'marrakech' });
+    expect(harness.rejoin).toEqual(expect.any(Function));
 
     harness.emitCallback(null, { success: true });
     expect(harness.lastRoomContext).toEqual({ roomId: 'ABCD', gameId: 'marrakech' });
@@ -240,9 +245,9 @@ test('shows an error when initial rejoin acknowledgement times out', () => {
     harness.emitCallback(new Error('operation has timed out'));
 
     expect(harness.setErrorMsg).toHaveBeenCalledWith(
-        '连接服务器超时，请检查网络后重试',
+        { key: 'common:gameFeedback.restoreTimeout' },
     );
-    expect(harness.lastRoomContext).toBeNull();
+    expect(harness.lastRoomContext).toEqual({ roomId: 'ABCD', gameId: 'marrakech' });
 });
 
 test('retains each repeated server error event even when the inline error is cleared', () => {
@@ -268,7 +273,21 @@ test('retains each repeated server error event even when the inline error is cle
     expect(event).toEqual({ message: '非法操作', revision: 2 });
 });
 
-test('does not save game room context when the initial rejoin acknowledgement fails', () => {
+test('routes a shared error by code while still passing the legacy string to game callbacks', () => {
+    const onGameError = vi.fn();
+    useGameState({ roomId: 'ABCD', gameId: 'for-sale', initialGameState: {}, onGameError });
+    const handleError = harness.listeners.get(SERVER_EVENTS.GAME_ERROR);
+    const message = { key: 'common:gameFeedback.errors.action_expired' };
+    handleError('操作计时已结束，请重试', 'action_expired');
+    expect(onGameError).toHaveBeenCalledWith('操作计时已结束，请重试');
+    expect(harness.setErrorMsg).toHaveBeenCalledWith(message);
+    expect(harness.setErrorEvent.mock.lastCall[0](null)).toEqual({ message, revision: 1 });
+    handleError('Unknown fallback', 'new_error');
+    expect(harness.setErrorMsg).toHaveBeenLastCalledWith('Unknown fallback');
+    harness.cleanup();
+});
+
+test('shows an acknowledgement-only restore rejection and keeps recovery registered', () => {
     useGameState({
         roomId: 'ABCD',
         gameId: 'marrakech',
@@ -277,9 +296,26 @@ test('does not save game room context when the initial rejoin acknowledgement fa
         onBackToRoom: vi.fn(),
     });
 
-    harness.emitCallback(null, { success: false });
+    harness.emitCallback(null, { success: false, code: 'server_request_failed' });
 
-    expect(harness.lastRoomContext).toBeNull();
+    expect(harness.setErrorMsg).toHaveBeenCalledWith({ key: 'room:feedback.serverRequestFailed' });
+    expect(harness.lastRoomContext).toEqual({ roomId: 'ABCD', gameId: 'marrakech' });
+    harness.cleanup();
+});
+
+test('reconnects before the first restore acknowledgement and ignores the older attempt', () => {
+    useGameState({ roomId: 'ABCD', gameId: 'marrakech', initialGameState: {} });
+    const firstAck = harness.emitCallback;
+    harness.socket.connected = false;
+    harness.socket.connect();
+    expect(harness.socket.emit).toHaveBeenCalledTimes(2);
+    const secondAck = harness.emitCallback;
+    secondAck(null, { success: true });
+    harness.setErrorMsg.mockClear();
+    firstAck(new Error('old timeout'));
+    expect(harness.setErrorMsg).not.toHaveBeenCalled();
+    harness.cleanup();
+    expect(harness.rejoin).toBeNull();
 });
 
 test('ignores a successful initial rejoin acknowledgement after unmount', () => {
@@ -313,6 +349,7 @@ test('ignores a timed-out initial rejoin acknowledgement after unmount', () => {
 });
 
 test('a disconnected game route under RoomProvider emits exactly one initial rejoin', () => {
+    harness.socket.connected = false;
     useGameState({
         roomId: 'ABCD',
         gameId: 'marrakech',
