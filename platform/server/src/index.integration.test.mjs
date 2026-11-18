@@ -632,14 +632,26 @@ it('recovers bounded room chat across refresh/restart while filtering private re
     await emitAck(observer, CLIENT_EVENTS.REJOIN_ROOM, { roomId, gameId: 'battle-line' });
     expect((await publicSnapshot).messages.some(message => message.isPrivate)).toBe(false);
     const restarted = waitFor(refreshed, SERVER_EVENTS.GAME_STARTED);
+    const restartRecord = waitFor(observer, SERVER_EVENTS.NEW_CHAT_MESSAGE);
     refreshed.emit(CLIENT_EVENTS.RESTART_GAME);
     await restarted;
+    const restartMessage = await restartRecord;
+    expect(restartMessage).toMatchObject({
+        isSystem: true, systemType: 'restart', text: '房主重开了游戏。', message: { code: 'restart' },
+    });
+    const returnRecord = waitFor(observer, SERVER_EVENTS.NEW_CHAT_MESSAGE);
+    guest.emit(CLIENT_EVENTS.PLAYER_REJOINED);
+    const returnMessage = await returnRecord;
+    expect(returnMessage).toMatchObject({
+        isSystem: true, text: 'Guest 已重新进入游戏。',
+        message: { code: 'playerReentered', params: { playerName: 'Guest' } },
+    });
     const afterRestart = waitFor(refreshed, SERVER_EVENTS.CHAT_HISTORY);
     await emitAck(refreshed, CLIENT_EVENTS.REJOIN_ROOM, { roomId, gameId: 'battle-line' });
     const replay = await afterRestart;
     expect(replay.historyId).toBe(history.historyId);
     expect(replay.messages).toEqual(expect.arrayContaining(history.messages));
-    expect(replay.messages.some(message => message.systemType === 'restart')).toBe(true);
+    expect(replay.messages).toEqual(expect.arrayContaining([restartMessage, returnMessage]));
     for (let i = 0; i < 501; i++) appendChatMessage(room, { text: `system ${i}`, isSystem: true });
     const boundedSnapshot = waitFor(refreshed, SERVER_EVENTS.CHAT_HISTORY);
     await emitAck(refreshed, CLIENT_EVENTS.REJOIN_ROOM, { roomId, gameId: 'battle-line' });

@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { CHAT_HISTORY_LIMIT } from '../../../../shared/constants.js';
+import { readSystemChatMessage } from '../../../../shared/system-chat-message.js';
 
 // Transient room history stays outside serialized room/game state, especially private records.
 const histories = new WeakMap();
@@ -9,11 +10,13 @@ function historyFor(room) {
 }
 
 export function appendChatMessage(room, payload, recipientIds = null) {
-    if (!payload.text || (payload.isPrivate && !recipientIds?.length)) return null;
+    const { message: candidate, ...entry } = payload;
+    const descriptor = entry.isSystem ? readSystemChatMessage(candidate) : null;
+    if ((!entry.text && !descriptor) || (entry.isPrivate && !recipientIds?.length)) return null;
     const history = historyFor(room);
     const seq = ++history.seq;
-    const message = { ...payload, id: `${history.epoch}:${seq}`, historyId: history.epoch, seq, time: Date.now(), roomId: room.id, gameId: room.gameType };
-    history.entries.push({ message, recipientIds: payload.isPrivate ? [...recipientIds] : null });
+    const message = { ...entry, ...(descriptor && { message: descriptor }), id: `${history.epoch}:${seq}`, historyId: history.epoch, seq, time: Date.now(), roomId: room.id, gameId: room.gameType };
+    history.entries.push({ message, recipientIds: entry.isPrivate ? [...recipientIds] : null });
     if (history.entries.length > CHAT_HISTORY_LIMIT) history.entries.shift();
     return message;
 }

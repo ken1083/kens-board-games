@@ -4,6 +4,7 @@
 
 import { CLIENT_EVENTS, SERVER_EVENTS } from '../../../../shared/events.js';
 import { GAME_ERROR_CODES } from '../../../../shared/game-error-codes.js';
+import { SYSTEM_CHAT_CODES } from '../../../../shared/system-chat-message.js';
 import { getGameViewer } from '../../../../shared/game-viewer.js';
 import { CHAT_MAX_CHARACTERS } from '../../../../shared/constants.js';
 import { getPlayerColor } from '../../../../shared/player-colors.js';
@@ -260,7 +261,10 @@ export function registerGameHandlers(ctx, socket, playerId) {
                 });
                 return;
             }
-            sendSystemChat(`${session.gameType}:${session.roomId}`, '房主重开了游戏', { systemType: 'restart' });
+            sendSystemChat(`${session.gameType}:${session.roomId}`, '房主重开了游戏。', {
+                systemType: 'restart',
+                message: { code: SYSTEM_CHAT_CODES.RESTART },
+            });
             emitPerPlayer(room, SERVER_EVENTS.GAME_STARTED, view => ({
                 room: view,
                 gameState: view.gameState,
@@ -316,7 +320,9 @@ export function registerGameHandlers(ctx, socket, playerId) {
 
         const player = room.players.find(p => p.playerId === playerId);
         if (player) {
-            sendSystemChat(`${session.gameType}:${session.roomId}`, `${player.name} 已重新进入游戏`);
+            sendSystemChat(`${session.gameType}:${session.roomId}`, `${player.name} 已重新进入游戏。`, {
+                message: { code: SYSTEM_CHAT_CODES.PLAYER_REENTERED, params: { playerName: player.name } },
+            });
         }
     }, { silent: true });
 

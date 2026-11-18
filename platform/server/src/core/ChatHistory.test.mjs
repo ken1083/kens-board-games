@@ -1,6 +1,21 @@
 import { expect, it } from 'vitest';
 import { appendChatMessage, getChatHistory, recordStateMessage } from './ChatHistory.js';
 
+it('stores a validated system message outside room state and filters it for its original recipients', () => {
+    const room = { id: 'TEST', gameType: 'catan' };
+    const descriptor = { code: 'playerReentered', params: { playerName: 'Alex', unrelated: 'secret' } };
+    const record = appendChatMessage(room, { isSystem: true, isPrivate: true, message: descriptor }, ['a']);
+    descriptor.params.playerName = 'Later name';
+    expect(getChatHistory(room, 'a').messages).toEqual([expect.objectContaining({
+        id: record.id, message: { code: 'playerReentered', params: { playerName: 'Alex' } },
+    })]);
+    expect(getChatHistory(room, 'b').messages).toEqual([]);
+    expect(JSON.stringify(room)).not.toContain('Alex');
+    expect(appendChatMessage(room, { isSystem: true, message: { code: 'playerReentered' } })).toBeNull();
+    expect(appendChatMessage(room, { isSystem: true, text: 'Legacy', message: { code: 'futureCode' } }))
+        .toEqual(expect.not.objectContaining({ message: expect.anything() }));
+});
+
 it('bounds all message types to 500, preserves multiline entries, filters original private recipients and keeps sequence across restarts', () => {
     const room = { id: 'TEST', gameType: 'catan', gameState: { message: '开始' } };
     const first = recordStateMessage(room);

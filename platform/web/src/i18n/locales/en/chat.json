@@ -5,6 +5,10 @@
   "unreadMessages_other": "{{count}} new messages ↓",
   "private": "🔒 Only you can see this",
   "system": "System log",
+  "systemMessages": {
+    "restart": "The host restarted the game.",
+    "playerReentered": "{{playerName}} rejoined the game."
+  },
   "spectator": "Spectator",
   "filterLabel": "Filter messages",
   "all": "All",

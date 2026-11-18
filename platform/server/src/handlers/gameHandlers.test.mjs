@@ -61,8 +61,18 @@ it('still lets an unseated host restart a game with the seated players', () => {
     handlers[CLIENT_EVENTS.RESTART_GAME]();
     expect(room.gameState.players.map(player => player.id)).toEqual(['p0', 'p1', 'p2']);
     expect(ctx.emitPerPlayer).toHaveBeenCalledWith(room, SERVER_EVENTS.GAME_STARTED, expect.any(Function));
-    expect(ctx.sendSystemChat).toHaveBeenCalledWith('for-sale:TEST', '房主重开了游戏', { systemType: 'restart' });
+    expect(ctx.sendSystemChat).toHaveBeenCalledWith('for-sale:TEST', '房主重开了游戏。', {
+        systemType: 'restart', message: { code: 'restart' },
+    });
     expect(ctx.sendSystemChat.mock.invocationCallOrder[0]).toBeLessThan(ctx.emitPerPlayer.mock.invocationCallOrder[0]);
+});
+
+it('uses the room member name for a legacy player-reentered event', () => {
+    const { ctx, handlers } = harness('for-sale', 'p0');
+    handlers[CLIENT_EVENTS.PLAYER_REJOINED]({ playerName: 'Forged name' });
+    expect(ctx.sendSystemChat).toHaveBeenCalledExactlyOnceWith('for-sale:TEST', 'Player 0 已重新进入游戏。', {
+        message: { code: 'playerReentered', params: { playerName: 'Player 0' } },
+    });
 });
 
 it.each(['for-sale', 'battle-line'])('takes %s chat identity/color/seat only from the authenticated participant, never from the payload', gameId => {

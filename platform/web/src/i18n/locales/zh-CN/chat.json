@@ -3,6 +3,10 @@
   "unreadMessages": "{{count}} 条新消息 ↓",
   "private": "🔒 仅你可见",
   "system": "系统记录",
+  "systemMessages": {
+    "restart": "房主重开了游戏。",
+    "playerReentered": "{{playerName}} 已重新进入游戏。"
+  },
   "spectator": "观战者",
   "filterLabel": "消息筛选",
   "all": "全部",

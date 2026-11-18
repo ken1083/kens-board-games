@@ -1,6 +1,7 @@
 import { useState, useRef, useLayoutEffect, useId, useCallback } from 'react';
 import { Send, LoaderCircle, RotateCcw, ChevronsDownUp, ChevronsUpDown } from 'lucide-react';
 import { CHAT_MAX_CHARACTERS } from '@shared/constants';
+import { readSystemChatMessage } from '@shared/system-chat-message.js';
 import { parseInlineTokens } from './InlineGlyph.jsx';
 import { chatHistoryId, latestChatCursor, unreadChatCount, chatDisplayEntries } from '../../lib/chat-history';
 import { useCopy } from '../../i18n/useCopy.js';
@@ -166,15 +167,17 @@ export function ChatPanel({ chatLog, currentPlayerId, chatContainerRef, onSendCh
             && msg.time >= previous.time && msg.time - previous.time <= 5 * 60 * 1000;
         const self = Boolean(msg.senderId && msg.senderId === currentPlayerId);
         const restart = msg.isSystem && msg.systemType === 'restart' && !msg.isPrivate;
+        const descriptor = msg.isSystem ? readSystemChatMessage(msg.message) : null;
+        const localized = descriptor ? t(`systemMessages.${descriptor.code}`, descriptor.params) : null;
         return (
             <div key={msg.id ?? i} data-chat-entry={msg.id ?? i} className={`text-sm min-w-0 ${grouped ? 'mt-1' : 'mt-3'}`} style={{ overflowWrap: 'anywhere' }}>
                 {divider && <ChatDate message={msg} />}
                 {restart ? (
-                    <div data-chat-message="restart" className="cp-meta border-y border-dashed border-neutral-300 py-3 text-center text-neutral-600 font-semibold"><RotateCcw size={14} className="inline mr-1.5" aria-hidden="true" />{msg.text}<time className="block mt-1 text-xs font-normal">{timeLabel}</time></div>
+                    <div data-chat-message="restart" className="cp-meta border-y border-dashed border-neutral-300 py-3 text-center text-neutral-600 font-semibold"><RotateCcw size={14} className="inline mr-1.5" aria-hidden="true" />{localized ?? msg.text}<time className="block mt-1 text-xs font-normal">{timeLabel}</time></div>
                 ) : msg.isSystem ? (
                     <div data-chat-message={msg.isPrivate ? 'private' : 'system'} className={`border rounded-xl p-2.5 ${msg.isPrivate ? 'bg-amber-50 border-amber-200 text-amber-800' : 'bg-blue-50 border-blue-200 text-blue-800'}`}>
                         <div className={`flex items-start justify-between gap-2 text-xs font-bold mb-1 ${msg.isPrivate ? 'text-amber-700' : 'text-blue-600'}`}><span>{t(msg.isPrivate ? 'private' : 'system')}</span><time className="shrink-0 font-normal">{timeLabel}</time></div>
-                        <div className={`min-w-0 leading-relaxed whitespace-pre-wrap ${msg.isPrivate ? 'text-amber-800' : 'text-blue-800'}`}>{parseInlineTokens(msg.text)}</div>
+                        <div className={`min-w-0 leading-relaxed whitespace-pre-wrap ${msg.isPrivate ? 'text-amber-800' : 'text-blue-800'}`}>{localized ?? parseInlineTokens(msg.text)}</div>
                     </div>
                 ) : (
                     <div data-chat-message={self ? 'self' : 'peer'} className={`flex items-start gap-2 ${self ? 'flex-row-reverse' : ''}`}>
