@@ -111,6 +111,8 @@ All seven game boards pass their existing `currentPlayerId` through `GameLayout`
 
 System records use individual B cards with an even thin border and no shadow, without automatic folding; private cards retain the lock and “仅你可见”. `sendSystemChat` always marks broadcasts `isSystem: true`, including existing rejoin notices. Restart adds `systemType: 'restart'` and broadcasts the separator before the new game's state, retaining earlier room chat within the history limit.
 
+Platform restart and player-return entries include a message code and any named data alongside the Chinese fallback text. The client renders the same entry in the viewer's selected language. The legacy `PLAYER_REJOINED` handler supplies the return entry. The website's normal `REJOIN_ROOM` flow restores the room and its history.
+
 Chat group metadata labels spectators explicitly as `Alex · 观战` / `你 · 观战` when the trusted `senderSeat` is `null`; the neutral color is `#64748b`. Missing legacy seat data does not imply spectator identity. A seat/role change breaks grouping so a previous `P2` label cannot describe a later spectator message.
 
 Avatar rings keep the player color; interiors use the member-list treatment: 20% player color mixed with the light/dark base using native CSS `color-mix`. Initials keep contrasting theme text rather than sitting on plain white.

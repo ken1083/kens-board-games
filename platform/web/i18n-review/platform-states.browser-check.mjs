@@ -28,15 +28,15 @@ const scenes = [
     ['room-loading', '14 房间恢复等待', '拦截测试 socket 的 REJOIN_ROOM，不返回 ack；实际 loading 分支。'],
     ['room-error', '15 房间恢复失败', '同一真实恢复回调收到 timeout Error；重试及错误尚未全译。'],
     ['game-loading', '16 游戏模块加载', '延迟 No Thanks index 模块，请求恢复后确认棋盘能加载。'],
-    ['game-unavailable', '17 游戏无法加载页面', '未知游戏 play 路由的真实错误界面，尚未翻译。'],
+    ['game-unavailable', '17 找不到游戏', '未知游戏 play 路由的三语错误界面。'],
     ['capacity', '18 服务器容量提示', '注入实际 connect_error 响应格式，执行 RoomContext 的容量分支。'],
     ['inactive-tab', '19 标签页被替代', '注入 SESSION_TAKEOVER 执行实际停用覆盖层；尚未翻译。'],
-    ['startup-error', '20 启动失败', '/api/session 返回503；provider尚未挂载，三种偏好下都显示固定英文。'],
-    ['module-rejected', '21 模块请求失败', '中止 No Thanks 模块请求，记录实际错误处理结果；不伪造加载失败界面。'],
+    ['startup-error', '20 启动失败', '/api/session 返回 503，按启动前读取的语言显示。'],
+    ['module-rejected', '21 模块请求失败', '中止 No Thanks 模块请求，验证三语错误页。'],
 ];
 await mkdir(output, { recursive: true });
 const browser = await chromium.launch({ channel: 'chrome', headless: true });
-const result = { captures: [], expectedModuleErrors: [], gaps: [], roomPath: null, copyLanguageChecks: [], cleanup: 'not-needed' };
+const result = { captures: [], moduleFailureChecks: [], gaps: [], roomPath: null, copyLanguageChecks: [], cleanup: 'not-needed' };
 const unexpected = [];
 let seedContext;
 async function selectLocale(page, locale) {
@@ -175,7 +175,7 @@ try {
         await page.getByText('连接服务器超时，请检查网络后重试', { exact: true }).waitFor();
         await shot(page, 'room-error', locale);
         await page.goto(base + '/unknown-game/ABCD/play');
-        await page.getByRole('heading', { name: '⚠️ 游戏加载失败', exact: true }).waitFor();
+        await page.getByRole('heading', { name: translate('common:gameFeedback.unknown', locale), exact: true }).waitFor();
         await shot(page, 'game-unavailable', locale);
         await page.goto(base);
         await page.getByRole('heading', { name: translate('lobby:title', locale), exact: true }).waitFor();
@@ -196,10 +196,11 @@ try {
         const gate = new Promise(resolve => { release = resolve; });
         await loading.route('**/games/no-thanks/frontend/index.js*', async route => { await gate; await route.continue().catch(() => {}); });
         await loading.goto(base + '/dev/no-thanks/fresh?mode=view&seat=0', { waitUntil: 'domcontentloaded' });
-        await loading.getByText('游戏加载中...', { exact: true }).waitFor();
+        const loadingText = loading.getByText(translate('common:gameFeedback.loading', locale), { exact: true });
+        await loadingText.waitFor();
         await shot(loading, 'game-loading', locale);
         release();
-        await loading.getByText('游戏加载中...', { exact: true }).waitFor({ state: 'detached' });
+        await loadingText.waitFor({ state: 'detached' });
         await loadingContext.close();
 
         const badContext = await browser.newContext({ viewport: { width: 390, height: 844 } });
@@ -207,26 +208,21 @@ try {
         const bad = await badContext.newPage();
         await bad.route('**/api/session', route => route.fulfill({ status: 503, body: '{}' }));
         await bad.goto(base);
-        await bad.getByText('Unable to start the game. Please refresh.', { exact: true }).waitFor();
+        await bad.getByText(translate('common:gameFeedback.bootstrapFailed', locale), { exact: true }).waitFor();
         await shot(bad, 'startup-error', locale);
         await badContext.close();
 
         const failedContext = await browser.newContext({ viewport: { width: 390, height: 844 } });
         await failedContext.addInitScript(locale => localStorage.setItem('boardgames.locale', locale), locale);
         const failed = await failedContext.newPage();
-        const expected = [];
-        failed.on('pageerror', error => expected.push(error.message));
-        const rejected = failed.waitForEvent('pageerror');
+        failed.on('pageerror', error => unexpected.push(error.message));
         await failed.route('**/games/no-thanks/frontend/index.js*', route => route.abort('failed'));
         await failed.goto(base + '/dev/no-thanks/fresh?mode=view&seat=0', { waitUntil: 'domcontentloaded' });
-        await rejected;
-        await failed.waitForFunction(() => !document.querySelector('#root')?.textContent?.trim());
-        assert(expected.length > 0, 'module rejection is captured as runtime error');
+        await failed.getByRole('heading', { name: translate('common:gameFeedback.loadFailed', locale), exact: true }).waitFor();
         await shot(failed, 'module-rejected', locale);
-        result.expectedModuleErrors.push({ locale, errors: expected });
+        result.moduleFailureChecks.push(locale);
         await failedContext.close();
     }
-    result.gaps.push('Dynamic board import rejection empties the React root instead of showing the game failure UI; no error boundary observed.');
     assert.deepEqual(unexpected, []);
     await writeFile(`${output}/results.json`, JSON.stringify(result, null, 2));
     const gallery = `<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>平台状态 · 三语实际截图</title>

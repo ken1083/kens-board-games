@@ -1,5 +1,20 @@
 # Dev Scenarios
 
+For the shared restart and player-return messages, run
+`node platform/web/i18n-review/system-messages/browser-check.mjs` from the root.
+Set `GAME_FEEDBACK_DEV_URL` for a different frontend (default port 5192).
+The For Sale scenario checks locale switching on the same record, history
+deduplication, literal names and recipient-filtered private records. Review
+18 screenshots and catalog lines under `.browser-check/system-messages-applied/index.html`.
+
+For localized in-game loading, connection and operation feedback, run
+`node platform/web/i18n-review/game-feedback/browser-check.mjs` with the frontend
+and backend running. Set `GAME_FEEDBACK_DEV_URL` to the frontend URL (default
+`http://127.0.0.1:5192`). The check uses the existing For Sale opening scenario,
+the live game route, local ACK fixtures and a real Socket.IO transport reconnect.
+Review the 54 screenshots and catalog line numbers under
+`.browser-check/game-feedback-applied/index.html`.
+
 For the shared chat copy, start the port 5190 preview and run
 `node platform/web/i18n-review/game-chat/browser-check.mjs`. It uses the
 production catalogs, existing game scenarios and local history and
@@ -119,9 +134,9 @@ node/lifetime. finally leaves only this run's room through its own session/UI;
 cleanup failure preserves session state in the ignored output for recovery.
 The gallery includes current JSON source file/line references. Use ?locale=en
 or ?locale=zh-TW for current development links; ?p01locale is a legacy alias.
-The board-module request rejection currently leaves an empty React root; this
-is an observed open defect, not a passing failure-screen acceptance. Translation
-gaps and main-only states are listed in `docs/i18n-reviews/003-platform-followup.md`.
+The game feedback regression above verifies the localized failure screen for a
+rejected board module. Earlier translation gaps and main-only states are listed
+in `docs/i18n-reviews/003-platform-followup.md`.
 User review precedes permission to start an Astra low/medium omission audit.
 
 Shared settings (2026-11-03): open actual Lobby `/`, any GameMenu or waiting
