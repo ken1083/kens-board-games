@@ -257,34 +257,34 @@ export function ChatPanel({ chatLog, currentPlayerId, chatContainerRef, onSendCh
             )}
             <div className="p-4 pt-1 border-t border-neutral-100/60 min-h-0 flex flex-col">
                 <div className="flex items-end gap-2 min-h-[46px]">
-                <textarea
-                    ref={inputRef}
-                    aria-label={t('composer')}
-                    aria-describedby={showLimit || sending || failed ? feedbackId : undefined}
-                    aria-invalid={tooLong || undefined}
-                    readOnly={sending}
-                    maxLength={1000}
-                    value={chatInput}
-                    onChange={(e) => setChatInput(e.target.value)}
-                    onKeyDown={(e) => {
-                        if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent?.isComposing && !e.isComposing && e.keyCode !== 229 && !e.ctrlKey && !e.altKey && !e.metaKey) {
-                            e.preventDefault();
-                            sendChat(e);
-                        }
-                    }}
-                    placeholder={t('placeholder')}
-                    rows={1}
-                    style={{ height: '44px', maxHeight: 'min(100px, 100%)', fontSize: '16px' }}
-                    className="cp-input min-w-0 min-h-11 flex-1 px-3 py-2.5 bg-white border border-neutral-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500/20 shadow-sm resize-none overflow-y-auto"
-                />
-                <button
-                    onClick={sendChat}
-                    disabled={!chatInput.trim() || tooLong || sending}
-                    aria-label={t(sending ? 'sendingLabel' : failed ? 'retry' : 'send')}
-                    className="min-h-11 min-w-11 p-2.5 inline-flex items-center justify-center bg-blue-600 text-white rounded-xl hover:bg-blue-700 shadow-sm transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
-                >
-                    {sending ? <LoaderCircle size={18} className="animate-spin motion-reduce:animate-none" /> : failed ? <RotateCcw size={18} /> : <Send size={18} />}
-                </button>
+                    <textarea
+                        ref={inputRef}
+                        aria-label={t('composer')}
+                        aria-describedby={showLimit || sending || failed ? feedbackId : undefined}
+                        aria-invalid={tooLong || undefined}
+                        readOnly={sending}
+                        maxLength={1000}
+                        value={chatInput}
+                        onChange={(e) => setChatInput(e.target.value)}
+                        onKeyDown={(e) => {
+                            if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent?.isComposing && !e.isComposing && e.keyCode !== 229 && !e.ctrlKey && !e.altKey && !e.metaKey) {
+                                e.preventDefault();
+                                sendChat(e);
+                            }
+                        }}
+                        placeholder={t('placeholder')}
+                        rows={1}
+                        style={{ height: '44px', maxHeight: 'min(100px, 100%)', fontSize: '16px' }}
+                        className="cp-input min-w-0 min-h-11 flex-1 px-3 py-2.5 bg-white border border-neutral-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500/20 shadow-sm resize-none overflow-y-auto"
+                    />
+                    <button
+                        onClick={sendChat}
+                        disabled={!chatInput.trim() || tooLong || sending}
+                        aria-label={t(sending ? 'sendingLabel' : failed ? 'retry' : 'send')}
+                        className="min-h-11 min-w-11 p-2.5 inline-flex items-center justify-center bg-blue-600 text-white rounded-xl hover:bg-blue-700 shadow-sm transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                    >
+                        {sending ? <LoaderCircle size={18} className="animate-spin motion-reduce:animate-none" /> : failed ? <RotateCcw size={18} /> : <Send size={18} />}
+                    </button>
                 </div>
                 {(showLimit || sending || failed) && (
                     <div id={feedbackId} role="status" aria-live="polite" className="mt-2 space-y-1 text-xs leading-relaxed shrink-0">
