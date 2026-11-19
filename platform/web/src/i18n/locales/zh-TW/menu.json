@@ -1,9 +1,11 @@
 {
   "nickname": {
-    "placeholder": "不填則隨機生成"
+    "placeholder": "例如 Mira",
+    "hint": "不填則隨機生成"
   },
   "roomCode": {
-    "placeholder": "不填則建立新房間",
+    "placeholder": "例如 A0B8",
+    "hint": "不填則建立新房間",
     "incomplete": "請輸入 4 位房間代碼（字母或數字，例如 A0B8）",
     "invalid": "房間代碼必須為 4 位，只能使用字母或數字（A–Z、0–9，例如 A0B8）",
     "willCreate": "若房間不存在，會使用這組代碼建立新房間。"

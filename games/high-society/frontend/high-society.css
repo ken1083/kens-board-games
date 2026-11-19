@@ -3,7 +3,7 @@
     --hsm-line: #d9d4c7; --hsm-gold: #876337; --hsm-accent: #203f50; --hsm-accent-text: #fffaf0;
     --hsm-green: #39745c; --hsm-red: #9a4548; --hsm-nav: 68px;
     min-height: 100dvh; background: var(--hsm-bg); color: var(--hsm-ink);
-    font-family: 'Segoe UI', 'Microsoft YaHei', sans-serif; font-variant-numeric: tabular-nums;
+    font-family: var(--font-ui); font-variant-numeric: tabular-nums;
 }
 .hsm-shell[data-theme="dark"] {
     --hsm-bg: #101d29; --hsm-panel: #192a38; --hsm-ink: #f2ebdd; --hsm-muted: #b2bfca;

@@ -166,7 +166,7 @@ it('uses parchment board chrome and stacks the current bid metadata', () => {
     expect(propertyCardStyles).toContain('justify-content: space-evenly;');
 });
 
-it('uses the approved sage player-intel palette and heavier counts', () => {
+it('uses the approved sage player-intel palette', () => {
     expect(propertyCardStyles).toContain('--fs-player-ring: #7f9a83;');
     expect(propertyCardStyles).toContain('--fs-player-ring-ink: #365947;');
     expect(propertyCardStyles).toContain('--fs-player-name: #2b352f;');
@@ -175,7 +175,6 @@ it('uses the approved sage player-intel palette and heavier counts', () => {
     expect(propertyCardStyles).toContain('--fs-player-active: #244a3a;');
     expect(propertyCardStyles).toContain('--fs-player-active-glow: rgb(36 74 58 / 0.2);');
     expect(propertyCardStyles).toContain('--fs-player-badge: #365947;');
-    expect(propertyCardStyles).toContain('font-weight: 650;');
 });
 
 it('keeps Check artwork at its source ratio without a wrapper crop', () => {

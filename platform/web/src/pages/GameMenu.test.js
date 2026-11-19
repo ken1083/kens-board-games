@@ -120,6 +120,45 @@ beforeEach(() => {
 });
 afterEach(() => vi.unstubAllGlobals());
 
+test('connects each responsive input to its own visible hint outside the label', () => {
+    harness.locale = 'en';
+    const tree = renderMenu();
+    const forms = findAll(tree, node => node.type === 'form');
+    const hintIds = [];
+    expect(forms).toHaveLength(2);
+    for (const form of forms) {
+        const inputs = findAll(form, node => node.type === 'input');
+        expect(inputs.map(input => input.props.placeholder)).toEqual(['e.g. Mira', 'e.g. A0B8']);
+        inputs.forEach((input, index) => {
+            const hintId = input.props['aria-describedby'];
+            expect(hintId).toBeTruthy();
+            hintIds.push(hintId);
+            const hints = findAll(form, node => node.props?.id === hintId);
+            expect(hints).toHaveLength(1);
+            expect(hints[0].props.children).toBe(index === 0
+                ? 'Random nickname if blank' : 'Create a new room if blank');
+            const label = findAll(form, node => node.type === 'label'
+                && findAll(node, child => child === input).length > 0);
+            expect(label).toHaveLength(1);
+            expect(findAll(label[0], node => node.props?.id === hintId)).toHaveLength(0);
+        });
+    }
+    expect(new Set(hintIds).size).toBe(4);
+});
+
+test('associates each Traditional Chinese room-code input with its blank-field hint', () => {
+    harness.locale = 'zh-TW';
+    const tree = renderMenu();
+    const inputs = findAll(tree, node => node.type === 'input' && node.props.maxLength === 4);
+    expect(inputs).toHaveLength(2);
+    for (const input of inputs) {
+        const hintId = input.props['aria-describedby'];
+        const hints = findAll(tree, node => node.props?.id === hintId);
+        expect(hints).toHaveLength(1);
+        expect(hints[0].props.children).toBe('不填則建立新房間');
+    }
+});
+
 test.each([[null], [[]]])('does not submit an unavailable or pending game: %s', ids => {
     harness.availableGameIds = ids;
     const tree = renderMenu();

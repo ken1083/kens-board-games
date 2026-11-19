@@ -16,6 +16,7 @@ import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import { BrowserRouter } from 'react-router'
 import './index.css'  // 全局样式：Tailwind CSS + 自定义class
+import './typography.css'
 import App from './App.jsx'  // 核心应用路由器组件
 import { setPlayerId } from './hooks/useIdentity.js'
 import { getPreviewLocale, readBrowserLocale } from './core/contexts/locale.js'

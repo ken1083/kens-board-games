@@ -1,9 +1,11 @@
 {
   "nickname": {
-    "placeholder": "Random nickname if blank"
+    "placeholder": "e.g. Mira",
+    "hint": "Random nickname if blank"
   },
   "roomCode": {
-    "placeholder": "Create a new room if blank",
+    "placeholder": "e.g. A0B8",
+    "hint": "Create a new room if blank",
     "incomplete": "Enter a 4-character room code (letters or numbers, e.g. A0B8)",
     "invalid": "Room codes must contain exactly 4 characters: A–Z or 0–9 (e.g. A0B8).",
     "willCreate": "A new room with this code will be created if it does not exist."

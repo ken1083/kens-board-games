@@ -431,7 +431,7 @@ export default function Room() {
                             aria-label={t('room:copyCodeNamed', { roomCode: room.id })}
                             className="room-nav-code h-9 flex items-center gap-1.5 bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 px-3 rounded-xl shadow-sm hover:shadow-md transition-shadow"
                         >
-                            <span className="room-nav-code-text text-base font-black text-blue-600 dark:text-blue-400 tracking-widest">{room.id}</span>
+                            <span className="room-nav-code-text text-base font-bold text-blue-600 dark:text-blue-400 tracking-widest">{room.id}</span>
                             <span className="text-neutral-400 dark:text-neutral-500">
                                 {copied ? <Check size={13} className="text-emerald-500" /> : <Copy size={13} />}
                             </span>
@@ -502,7 +502,7 @@ export default function Room() {
                                     {isMe && (
                                         <span className="text-[9px] font-extrabold px-1.5 py-0.5 rounded bg-blue-100 text-blue-700 dark:bg-blue-950/60 dark:text-blue-400">{t('common:you')}</span>
                                     )}
-                                    {!seat.online && <span className="text-[10px] font-bold text-neutral-600 dark:text-neutral-300 flex items-center gap-1">
+                                    {!seat.online && <span className="text-xs leading-[1.4] font-bold text-neutral-600 dark:text-neutral-300 flex items-center gap-1">
                                         <WifiOff size={11} aria-hidden="true" /><span>{t('room:connection.offline')}</span>
                                     </span>}
                                 </div>
@@ -595,7 +595,7 @@ export default function Room() {
                 {/* 观战玩家列表 (其他观战的人) */}
                 {spectators.length > 0 && (spectators.some(p => p.playerId !== myPlayerId) || (isMeHost && !isSeated)) && (
                     <div className="bg-white/60 dark:bg-neutral-900/60 rounded-xl p-3 border border-neutral-200 dark:border-zinc-500 mb-4">
-                        <div className="text-[10px] font-bold text-neutral-400 dark:text-neutral-300 uppercase tracking-widest mb-2 flex items-center gap-1.5">
+                        <div className="text-xs leading-[1.4] font-bold text-neutral-400 dark:text-neutral-300 uppercase tracking-widest mb-2 flex items-center gap-1.5">
                             <Eye size={11} /> {t('room:spectators.summary', { count: spectators.length })}
                         </div>
                         <div className="flex flex-wrap gap-2">
@@ -623,9 +623,9 @@ export default function Room() {
                     <div className="px-4 py-3 border-b border-neutral-100 dark:border-neutral-800 flex items-center justify-between">
                         <div className="flex items-center gap-1.5">
                             <Settings2 size={13} className="text-neutral-400 dark:text-neutral-500" />
-                            <span className="text-[10px] font-bold text-neutral-400 dark:text-neutral-300 uppercase tracking-widest">{t('room:settings')}</span>
+                            <span className="text-xs leading-[1.4] font-bold text-neutral-400 dark:text-neutral-300 uppercase tracking-widest">{t('room:settings')}</span>
                         </div>
-                        <span className="text-[10px] font-semibold text-neutral-400 dark:text-neutral-300">
+                        <span className="text-xs leading-[1.4] font-semibold text-neutral-400 dark:text-neutral-300">
                             {t('room:configuration.seatSummary', { seated: seatedCount, capacity: maxSeats, online: seatedCount - offlineSeats.length })}
                         </span>
                     </div>
@@ -698,7 +698,7 @@ export default function Room() {
                     isSeated ? (
                         <button
                             onClick={() => navigate(`/${gameId}/${roomId}/play`, { state: { gameState: room.gameState, room } })}
-                            className="w-full py-3.5 rounded-2xl font-black text-base flex items-center justify-center gap-2 bg-blue-600 hover:bg-blue-700 dark:bg-blue-500 dark:hover:bg-blue-600 text-white shadow-lg shadow-blue-500/30 animate-pulse"
+                            className="w-full py-3.5 rounded-2xl font-bold text-base flex items-center justify-center gap-2 bg-blue-600 hover:bg-blue-700 dark:bg-blue-500 dark:hover:bg-blue-600 text-white shadow-lg shadow-blue-500/30 animate-pulse"
                         >
                             <Play size={18} className="fill-white" />{t('room:actions.returnToGame')}</button>
                     ) : (
@@ -715,7 +715,7 @@ export default function Room() {
                             onClick={handleStartGame}
                             disabled={!canStart}
                             className={cn(
-                                "w-full py-3.5 rounded-2xl font-black text-base flex items-center justify-center gap-2 transition-all",
+                                "w-full py-3.5 rounded-2xl font-bold text-base flex items-center justify-center gap-2 transition-all",
                                 canStart
                                     ? "bg-emerald-500 hover:bg-emerald-600 text-white shadow-lg shadow-emerald-500/30"
                                     : "bg-neutral-200 text-neutral-400 dark:bg-neutral-800 dark:text-neutral-600 cursor-not-allowed"

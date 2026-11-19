@@ -146,7 +146,7 @@ export default function GameMenu() {
     // 复用渲染：表单 + 规则（在两种布局中复用）
     // ═══════════════════════════════════════════════════════════════════════════
 
-    const FormSection = (
+    const renderFormSection = (idSuffix) => (
         <form onSubmit={handleJoin} className="space-y-5">
             {!isAvailable && (
                 <p role="status" className="text-sm font-semibold text-amber-700 dark:text-amber-400">
@@ -154,42 +154,54 @@ export default function GameMenu() {
                 </p>
             )}
             {/* 玩家昵称 */}
-            <label className="block space-y-2">
-                <span className="text-sm font-semibold text-neutral-700 dark:text-neutral-300 ml-1 block">{t('room:nickname')}</span>
-                <span className="relative block">
-                    <User aria-hidden="true" className="absolute left-3 top-1/2 -translate-y-1/2 text-neutral-400 dark:text-neutral-500" size={16} />
-                    <input
-                        type="text"
-                        maxLength={15}
-                        value={name}
-                        disabled={isLoading}
-                        onChange={(e) => setName(e.target.value)}
-                        placeholder={t('menu:nickname.placeholder')}
-                        className="w-full pl-10 pr-4 py-3 bg-neutral-50 dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500/30 focus:border-blue-500 transition-all font-medium text-sm text-neutral-900 dark:text-neutral-100 placeholder:text-neutral-400 dark:placeholder:text-neutral-600"
-                    />
-                </span>
-            </label>
-
-            {/* 房间号 */}
-            <div className="space-y-2">
+            <div>
                 <label className="block space-y-2">
-                    <span className="text-sm font-semibold text-neutral-700 dark:text-neutral-300 ml-1 block">{t('room:code')}</span>
+                    <span className="text-sm font-semibold text-neutral-700 dark:text-neutral-300 ml-1 block">{t('room:nickname')}</span>
                     <span className="relative block">
-                        <Hash aria-hidden="true" className="absolute left-3 top-1/2 -translate-y-1/2 text-neutral-400 dark:text-neutral-500" size={16} />
+                        <User aria-hidden="true" className="absolute left-3 top-1/2 -translate-y-1/2 text-neutral-400 dark:text-neutral-500" size={16} />
                         <input
                             type="text"
-                            maxLength={4}
-                            value={roomCode}
+                            maxLength={15}
+                            value={name}
                             disabled={isLoading}
-                            onChange={(e) => {
-                                const filtered = e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, '');
-                                setRoomCode(filtered);
-                            }}
-                            placeholder={t('menu:roomCode.placeholder')}
-                            className="w-full pl-10 pr-4 py-3 bg-neutral-50 dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500/30 focus:border-blue-500 transition-all font-medium text-sm text-neutral-900 dark:text-neutral-100 placeholder:text-neutral-400 dark:placeholder:text-neutral-600"
+                            onChange={(e) => setName(e.target.value)}
+                            placeholder={t('menu:nickname.placeholder')}
+                            aria-describedby={`menu-nickname-hint-${idSuffix}`}
+                            className="w-full pl-10 pr-4 py-3 bg-neutral-50 dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500/30 focus:border-blue-500 transition-all font-normal text-base leading-normal text-neutral-900 dark:text-neutral-100 placeholder:text-neutral-400 dark:placeholder:text-neutral-600"
                         />
                     </span>
                 </label>
+                <p id={`menu-nickname-hint-${idSuffix}`} className="mt-1.5 mx-1 text-[13px] font-normal leading-normal text-slate-500 dark:text-neutral-400 [overflow-wrap:anywhere]">
+                    {t('menu:nickname.hint')}
+                </p>
+            </div>
+
+            {/* 房间号 */}
+            <div className="space-y-2">
+                <div>
+                    <label className="block space-y-2">
+                        <span className="text-sm font-semibold text-neutral-700 dark:text-neutral-300 ml-1 block">{t('room:code')}</span>
+                        <span className="relative block">
+                            <Hash aria-hidden="true" className="absolute left-3 top-1/2 -translate-y-1/2 text-neutral-400 dark:text-neutral-500" size={16} />
+                            <input
+                                type="text"
+                                maxLength={4}
+                                value={roomCode}
+                                disabled={isLoading}
+                                onChange={(e) => {
+                                    const filtered = e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, '');
+                                    setRoomCode(filtered);
+                                }}
+                                placeholder={t('menu:roomCode.placeholder')}
+                                aria-describedby={`menu-room-code-hint-${idSuffix}`}
+                                className="w-full pl-10 pr-4 py-3 bg-neutral-50 dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500/30 focus:border-blue-500 transition-all font-normal text-base leading-normal text-neutral-900 dark:text-neutral-100 placeholder:text-neutral-400 dark:placeholder:text-neutral-600"
+                            />
+                        </span>
+                    </label>
+                    <p id={`menu-room-code-hint-${idSuffix}`} className="mt-1.5 mx-1 text-[13px] font-normal leading-normal text-slate-500 dark:text-neutral-400 [overflow-wrap:anywhere]">
+                        {t('menu:roomCode.hint')}
+                    </p>
+                </div>
                 {roomCode.length > 0 && (
                     <div className={cn(
                         "text-xs font-semibold ml-1",
@@ -199,7 +211,7 @@ export default function GameMenu() {
                     </div>
                 )}
                 {roomCode.length === 4 && (
-                    <p className="text-xs text-neutral-500 dark:text-neutral-400 ml-1 leading-relaxed">
+                    <p className="text-[13px] text-neutral-500 dark:text-neutral-400 ml-1 leading-normal">
                         {t('menu:roomCode.willCreate')}
                     </p>
                 )}
@@ -244,7 +256,7 @@ export default function GameMenu() {
                                                     {t(room.status === 'playing' ? 'menu:savedRooms.playing' : 'menu:savedRooms.waiting')}
                                                 </span>
                                             </span>
-                                            <span className="shrink-0 bg-blue-600 dark:bg-blue-500 text-white px-2.5 py-1 rounded-md text-xs flex items-center" aria-hidden="true">
+                                            <span className="shrink-0 bg-blue-600 dark:bg-blue-500 text-white px-2.5 py-1 rounded-md text-[13px] leading-normal flex items-center" aria-hidden="true">
                                                 <ArrowRight size={14} />
                                             </span>
                                         </button>
@@ -312,7 +324,7 @@ export default function GameMenu() {
                     </header>
 
                     {/* <h2 className="text-center text-lg font-bold text-neutral-900 dark:text-neutral-100 mb-4">房间通行证</h2> */}
-                    {FormSection}
+                    {renderFormSection('desktop')}
                 </div>
 
                 {/* 右栏：规则 */}
@@ -385,7 +397,7 @@ export default function GameMenu() {
 
                     {tab === 'join' ? (
                         <div className="bg-white dark:bg-neutral-900 rounded-2xl p-5 border border-neutral-200 dark:border-neutral-800">
-                            {FormSection}
+                            {renderFormSection('mobile')}
                         </div>
                     ) : (
                         RulesSection

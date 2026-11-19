@@ -7,9 +7,10 @@ import { GAME_REGISTRY } from '../../../../shared/game-registry.js';
 
 test('bundled resources are ready synchronously and fixed-language lookups remain independent', () => {
     expect(i18n.isInitialized).toBe(true);
-    expect(translate('menu:nickname.placeholder', 'en')).toBe('Random nickname if blank');
-    expect(translate('menu:nickname.placeholder', 'zh-TW')).toBe('不填則隨機生成');
-    expect(translate('menu:nickname.placeholder', 'en')).toBe('Random nickname if blank');
+    expect(translate('menu:nickname.hint', 'en')).toBe('Random nickname if blank');
+    expect(translate('menu:nickname.hint', 'zh-TW')).toBe('不填則隨機生成');
+    expect(translate('menu:nickname.hint', 'en')).toBe('Random nickname if blank');
+    expect(translate('menu:nickname.placeholder', 'en')).toBe('e.g. Mira');
     expect(translate('common:missing.testKey', 'en')).toBe('missing.testKey');
 });
 

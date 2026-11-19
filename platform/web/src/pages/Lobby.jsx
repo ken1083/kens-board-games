@@ -79,7 +79,7 @@ export default function Lobby() {
                                             )}
                                         </div>
                                         {locale !== 'en' && <p className="text-sm font-medium text-neutral-500 dark:text-neutral-400">{game.name_en}</p>}
-                                        <p className="text-xs sm:text-sm text-neutral-600 dark:text-neutral-500 mt-1 leading-snug">{game.description}</p>
+                                        <p className="text-sm text-neutral-600 dark:text-neutral-500 mt-1 leading-normal">{game.description}</p>
                                     </div>
                                 </div>
 
