@@ -20,9 +20,21 @@ const plugin = {
         ] };
     },
 };
+const boardStates = {
+    name: 'for-sale-review-states', enforce: 'post',
+    transform(code, id) {
+        if (!id.replaceAll('\\', '/').split('?')[0].endsWith('/games/for-sale/frontend/Board.jsx')) return;
+        const pending = /if \(!previewMode\)\s*setActionPending\(true\);/;
+        const missing = /if\s*\(!displayGameState\s*\|\|\s*viewerRole\s*===\s*["']pending["']\)\s*\{/;
+        if (!pending.test(code) || !missing.test(code)) throw new Error('For Sale review-state guards need updating');
+        return { code: 'const __forSaleReviewState = new URLSearchParams(location.search).get("boardReviewState");\n' + code
+            .replace(pending, 'if (!previewMode || __forSaleReviewState === "pending") setActionPending(true);')
+            .replace(missing, 'if (__forSaleReviewState === "loading" || !displayGameState || viewerRole === "pending") {'), map: null };
+    },
+};
 const server = await createServer({
     root: root + 'platform/web', configFile: root + 'platform/web/vite.config.js',
-    cacheDir: root + '.browser-check/typography-applied-vite-cache', plugins: [plugin],
+    cacheDir: root + '.browser-check/typography-applied-vite-cache', plugins: [plugin, boardStates],
     server: { host: '127.0.0.1', port: 5194, strictPort: true,
         fs: { allow: [root] }, proxy: { '/api': 'http://127.0.0.1:3192', '/socket.io': { target: 'http://127.0.0.1:3192', ws: true } } },
 });

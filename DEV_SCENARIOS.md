@@ -1,5 +1,16 @@
 # Dev Scenarios
 
+For the applied For Sale board copy, use the port5194 server below and run
+`node platform/web/i18n-review/for-sale/browser-check.mjs` from the root.
+The gallery is `/@fs/D:/OnlineGames/.worktrees/bilingual-i18n/.browser-check/for-sale-applied/index.html`.
+It uses production game dictionaries in thirteen existing states, checks locale
+retention and ranks, and includes source lines and normal scenario links.
+Pending and missing-data links use the isolated server's explicit
+`boardReviewState=pending` / `boardReviewState=loading` fixtures. They force
+those states without replacing copy and can be resized directly. Normal routes
+and the production build do not include these overrides. The old candidate-only
+board transformer/generator is retired.
+
 For the approved review-copy follow-ups (2026-11-19), use the same server below
 and run `node platform/web/i18n-review/typography/browser-review-applied.mjs`.
 The current gallery is `/@fs/D:/OnlineGames/.worktrees/bilingual-i18n/.browser-check/typography-review-applied/index.html`.

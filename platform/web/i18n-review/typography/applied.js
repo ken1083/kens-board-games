@@ -1,4 +1,4 @@
-// Opens existing production panels for review links. No visual or copy overrides.
+// Opens existing panels and explicit review states without replacing copy.
 import { translate } from '../../src/i18n/runtime.js';
 
 const query = new URLSearchParams(location.search);
@@ -38,3 +38,14 @@ openPanel().catch(error => {
     document.documentElement.dataset.typePanelError = error.message;
     console.error(error);
 });
+
+async function openBoardState() {
+    const state = query.get('boardReviewState');
+    if (state === 'pending') {
+        (await waitFor(() => document.querySelector('[data-fs-action="bid"]:not(:disabled)'))).click();
+    } else if (state === 'loading') {
+        await waitFor(() => document.querySelector('.fs-loading-card'));
+    } else return;
+    document.documentElement.dataset.boardReviewStateReady = state;
+}
+openBoardState().catch(error => console.error(error));
