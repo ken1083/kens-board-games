@@ -14,7 +14,7 @@ page.on('pageerror', error => errors.push(error.message));
 const requests = () => page.evaluate(() => window.fsKeys.requests);
 const blur = () => page.evaluate(() => document.activeElement.blur());
 async function open(scenario, mode = 'live', seat = 0) {
-    await page.goto(`${base}/dev/for-sale/${scenario}?mode=${mode}&seat=${seat}`);
+    await page.goto(`${base}/dev/for-sale/${scenario}?mode=${mode}&seat=${seat}&locale=zh-CN`);
     await page.locator('.fs-shell').waitFor();
     await page.evaluate(async ({ CLIENT_EVENTS, SERVER_EVENTS }) => {
         const { socket } = await import('/src/core/services/socket.js');
@@ -124,7 +124,7 @@ try {
             await open('game-over', 'view', seat);
             const ranking = page.locator('.fs-modal-backdrop[open]');
             await ranking.waitFor();
-            await ranking.getByRole('button', { name: 'Close rankings', exact: true }).focus();
+            await ranking.getByRole('button', { name: '关闭排名', exact: true }).focus();
             await page.keyboard.press('Enter');
             await ranking.waitFor({ state: 'hidden' });
             await blur();
@@ -132,7 +132,7 @@ try {
             assert.equal(await ranking.count(), 0);
             await page.keyboard.press('Enter'); await ranking.waitFor();
             await page.keyboard.press('Escape');
-            const reopen = page.getByRole('button', { name: 'View Rankings', exact: true });
+            const reopen = page.getByRole('button', { name: '查看排名', exact: true });
             for (const key of ['Enter', 'Space']) {
                 await reopen.focus(); await page.keyboard.press(key); await ranking.waitFor();
                 await page.keyboard.press('Escape');

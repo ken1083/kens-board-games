@@ -1,0 +1,84 @@
+{
+  "cards": {
+    "hiddenProperty": "Hidden submitted property",
+    "property": "Property {{value}}",
+    "compactProperties": " P · ",
+    "compactChecks": " C",
+    "propertyCount_one": "Property",
+    "propertyCount_other": "Properties",
+    "checkCount_one": "Check",
+    "checkCount_other": "Checks"
+  },
+  "players": {
+    "passed": "Passed",
+    "bidAmount": "Bid {{amount}}",
+    "waiting": "Waiting",
+    "submitted": "Submitted",
+    "choosing": "Choosing",
+    "finished": "Finished",
+    "players": "Players",
+    "you": "YOU",
+    "unknownPlayer": "Unknown"
+  },
+  "offer": {
+    "noBids": "No bids yet",
+    "highestBidStatus": "Highest bid {{amount}} by {{name}}",
+    "propertiesInPlay": "Properties for sale",
+    "checksInPlay": "Checks in play",
+    "buyingPhase": "Buying phase",
+    "sellingPhase": "Selling phase",
+    "remaining": "Deck · {{count}}",
+    "highestBid": "Highest bid",
+    "propertiesPlayed": "Properties played",
+    "playedProperty": "{{name}} played Property {{value}}.",
+    "hiddenSubmission": "{{name}} submitted a hidden property.",
+    "notSubmitted": "{{name}} has not submitted a property.",
+    "yourTurn": "Your turn",
+    "playerTurn": "{{name}}’s turn",
+    "chooseSecretly": "Choose a property in secret",
+    "waitingForPlayers": "Waiting for the other players",
+    "othersChoosing": "Players are choosing properties in secret",
+    "currentBidder": "the current bidder"
+  },
+  "controls": {
+    "bidControl": "Bid amount",
+    "decrease": "Decrease bid",
+    "increase": "Increase bid",
+    "serverPending": "Waiting for server...",
+    "waitingFor": "Waiting for {{name}}...",
+    "cannotRaise": "You cannot raise this bid. Pass to take the lowest property.",
+    "validBid": "Valid bid: {{min}} to {{max}}",
+    "bid": "Bid",
+    "pass": "Pass",
+    "submittedProperty": "Property {{value}} submitted.",
+    "selectProperty": "Select one property.",
+    "selectedProperty": "Property {{value}} selected.",
+    "playCard": "Play Card",
+    "yourPlay": "Your play"
+  },
+  "rankings": {
+    "gameOver": "Game over",
+    "rankings": "Final Rankings",
+    "closeRankings": "Close rankings",
+    "rankingTable": "Final rankings table",
+    "rank": "Rank",
+    "player": "Player",
+    "bills": "Bills",
+    "total": "Total",
+    "winner": "Winner",
+    "viewRankings": "View Rankings"
+  },
+  "hand": {
+    "handActions": "Your properties and actions",
+    "spectatingRegion": "Spectating",
+    "yourHand": "Your hand",
+    "checksLower": "checks",
+    "emptyHand": "No properties in hand.",
+    "spectating": "You are spectating.",
+    "billCount_one": "bill",
+    "billCount_other": "bills"
+  },
+  "board": {
+    "loading": "Setting the table..."
+  }
+}

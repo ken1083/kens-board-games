@@ -1,0 +1,84 @@
+{
+  "cards": {
+    "hiddenProperty": "已提交的暗置房产",
+    "property": "房产 {{value}}",
+    "compactProperties": " 房 · ",
+    "compactChecks": " 票",
+    "propertyCount_one": "房产",
+    "propertyCount_other": "房产",
+    "checkCount_one": "支票",
+    "checkCount_other": "支票"
+  },
+  "players": {
+    "passed": "已退出",
+    "bidAmount": "已出价 {{amount}}",
+    "waiting": "等待中",
+    "submitted": "已提交",
+    "choosing": "选择中",
+    "finished": "已结束",
+    "players": "玩家",
+    "you": "你",
+    "unknownPlayer": "未知玩家"
+  },
+  "offer": {
+    "noBids": "尚无人出价",
+    "highestBidStatus": "最高出价 {{amount}}，出价者 {{name}}",
+    "propertiesInPlay": "待拍卖的房产",
+    "checksInPlay": "本轮支票",
+    "buyingPhase": "购买阶段",
+    "sellingPhase": "出售阶段",
+    "remaining": "牌库 · {{count}}",
+    "highestBid": "最高出价",
+    "propertiesPlayed": "已提交的房产",
+    "playedProperty": "{{name}} 已打出房产 {{value}}。",
+    "hiddenSubmission": "{{name}} 已提交一张暗置房产。",
+    "notSubmitted": "{{name}} 尚未提交房产。",
+    "yourTurn": "轮到你了",
+    "playerTurn": "轮到 {{name}}",
+    "chooseSecretly": "秘密选择一张房产",
+    "waitingForPlayers": "等待其他玩家",
+    "othersChoosing": "玩家正在秘密选择房产",
+    "currentBidder": "当前出价的玩家"
+  },
+  "controls": {
+    "bidControl": "总出价",
+    "decrease": "降低出价",
+    "increase": "提高出价",
+    "serverPending": "等待服务器确认…",
+    "waitingFor": "等待 {{name}}…",
+    "cannotRaise": "你无法继续加价，请退出并取得编号最低的房产。",
+    "validBid": "总出价范围为 {{min}} 至 {{max}}。",
+    "bid": "加价",
+    "pass": "退出",
+    "submittedProperty": "已提交房产 {{value}}。",
+    "selectProperty": "请选择一张房产。",
+    "selectedProperty": "已选中房产 {{value}}。",
+    "playCard": "提交房产",
+    "yourPlay": "你的操作"
+  },
+  "rankings": {
+    "gameOver": "游戏结束",
+    "rankings": "最终排名",
+    "closeRankings": "关闭排名",
+    "rankingTable": "最终排名表",
+    "rank": "名次",
+    "player": "玩家",
+    "bills": "现金",
+    "total": "总财富",
+    "winner": "获胜者",
+    "viewRankings": "查看排名"
+  },
+  "hand": {
+    "handActions": "你的房产和操作",
+    "spectatingRegion": "观战区",
+    "yourHand": "你的资产",
+    "checksLower": "支票",
+    "emptyHand": "你目前没有房产。",
+    "spectating": "你正在观战。",
+    "billCount_one": "现金",
+    "billCount_other": "现金"
+  },
+  "board": {
+    "loading": "正在准备牌桌…"
+  }
+}

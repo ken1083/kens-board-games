@@ -1,0 +1,84 @@
+{
+  "cards": {
+    "hiddenProperty": "已蓋放的房產牌",
+    "property": "房產 {{value}}",
+    "compactProperties": " 房 · ",
+    "compactChecks": " 票",
+    "propertyCount_one": "房產",
+    "propertyCount_other": "房產",
+    "checkCount_one": "支票",
+    "checkCount_other": "支票"
+  },
+  "players": {
+    "passed": "已退出",
+    "bidAmount": "已出價 {{amount}}",
+    "waiting": "等待中",
+    "submitted": "已提交",
+    "choosing": "選擇中",
+    "finished": "已結束",
+    "players": "玩家",
+    "you": "你",
+    "unknownPlayer": "未知玩家"
+  },
+  "offer": {
+    "noBids": "尚無人出價",
+    "highestBidStatus": "最高出價 {{amount}}，出價者 {{name}}",
+    "propertiesInPlay": "待競標的房產",
+    "checksInPlay": "本輪支票",
+    "buyingPhase": "購買階段",
+    "sellingPhase": "出售階段",
+    "remaining": "牌庫 · {{count}}",
+    "highestBid": "最高出價",
+    "propertiesPlayed": "已提交的房產",
+    "playedProperty": "{{name}} 已打出房產 {{value}}。",
+    "hiddenSubmission": "{{name}} 已蓋放一張房產牌。",
+    "notSubmitted": "{{name}} 尚未提交房產。",
+    "yourTurn": "輪到你了",
+    "playerTurn": "輪到 {{name}}",
+    "chooseSecretly": "秘密選擇一張房產",
+    "waitingForPlayers": "等待其他玩家",
+    "othersChoosing": "玩家正在秘密選擇房產",
+    "currentBidder": "目前出價的玩家"
+  },
+  "controls": {
+    "bidControl": "總出價",
+    "decrease": "降低出價",
+    "increase": "提高出價",
+    "serverPending": "等待伺服器確認…",
+    "waitingFor": "等待 {{name}}…",
+    "cannotRaise": "你無法繼續加價，請退出並取得編號最低的房產。",
+    "validBid": "總出價範圍為 {{min}} 至 {{max}}。",
+    "bid": "加價",
+    "pass": "退出",
+    "submittedProperty": "已提交房產 {{value}}。",
+    "selectProperty": "請選擇一張房產。",
+    "selectedProperty": "已選取房產 {{value}}。",
+    "playCard": "提交房產",
+    "yourPlay": "你的操作"
+  },
+  "rankings": {
+    "gameOver": "遊戲結束",
+    "rankings": "最終排名",
+    "closeRankings": "關閉排名",
+    "rankingTable": "最終排名表",
+    "rank": "名次",
+    "player": "玩家",
+    "bills": "現金",
+    "total": "總財富",
+    "winner": "贏家",
+    "viewRankings": "查看排名"
+  },
+  "hand": {
+    "handActions": "你的房產與操作",
+    "spectatingRegion": "觀戰區",
+    "yourHand": "你的資產",
+    "checksLower": "支票",
+    "emptyHand": "你目前沒有房產。",
+    "spectating": "你正在觀戰。",
+    "billCount_one": "現金",
+    "billCount_other": "現金"
+  },
+  "board": {
+    "loading": "正在準備牌桌…"
+  }
+}

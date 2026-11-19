@@ -1,6 +1,22 @@
 import { createElement } from 'react';
 import { readFileSync } from 'node:fs';
-import { renderToStaticMarkup } from 'react-dom/server';
+import { renderToStaticMarkup as renderMarkup } from 'react-dom/server';
+import { LocaleProvider } from '../../../platform/web/src/core/contexts/LocaleContext.jsx';
+
+function renderToStaticMarkup(element, locale = 'en') {
+    return renderMarkup(createElement(LocaleProvider, { initialLocale: locale }, element));
+}
+
+// Render inside React so the real locale hook runs, while retaining callback checks.
+function renderStepper(props) {
+    let element;
+    function StepperProbe() {
+        element = BidStepper(props);
+        return element;
+    }
+    renderToStaticMarkup(createElement(StepperProbe));
+    return element;
+}
 import { beforeEach, expect, it, vi } from 'vitest';
 import { PHASES } from '../shared/constants.js';
 
@@ -28,6 +44,16 @@ vi.mock('../../../platform/web/src/components/game/GameErrorBanner', () => ({ Ga
 import Board, { BidStepper, OfferArea, PropertyCard, SellingPlayStrip } from './Board.jsx';
 
 const propertyCardStyles = readFileSync(new URL('./for-sale.css', import.meta.url), 'utf8');
+
+it('labels a hidden Traditional Chinese property without exposing its value', () => {
+    const html = renderToStaticMarkup(createElement(PropertyCard, {
+        value: 18, hidden: true, onClick: vi.fn(),
+    }), 'zh-TW');
+    expect(html).toContain('aria-label="已蓋放的房產牌"');
+    expect(html).not.toContain('fs-property-value');
+    expect(html).not.toContain('房產 18');
+    expect(html).not.toContain('<button');
+});
 
 function playerArticle(html, name) {
     return (html.match(/<article[^>]*>[\s\S]*?<\/article>/g) ?? [])
@@ -74,9 +100,9 @@ it.each([PHASES.BUYING, PHASES.SELLING, PHASES.GAME_OVER])('renders the public %
     expect(html).not.toContain('Setting the table');
     expect(html).toContain('Ken');
     const spectatorDock = html.match(/<section class="fs-dock"[^>]*>([\s\S]*?)<\/section>/)?.[1];
-    expect(spectatorDock).toContain('role="status">You are spectating</p>');
+    expect(spectatorDock).toContain('role="status">You are spectating.</p>');
     if (phase !== PHASES.GAME_OVER) {
-        expect(spectatorDock).toBe('<p class="fs-spectator-message" role="status">You are spectating</p>');
+        expect(spectatorDock).toBe('<p class="fs-spectator-message" role="status">You are spectating.</p>');
     }
     expect(html).not.toContain('fs-spectator-status');
     expect(html).not.toContain('Your hand');
@@ -196,18 +222,18 @@ it('keeps Check artwork at its source ratio without a wrapper crop', () => {
 });
 
 it('preserves clickable Property card semantics and hides submitted values', () => {
-    const card = PropertyCard({ value: 3, selected: true, disabled: true, onClick: vi.fn() });
-    const hidden = renderToStaticMarkup(PropertyCard({ value: 30, hidden: true }));
+    const card = renderToStaticMarkup(createElement(PropertyCard, { value: 3, selected: true, disabled: true, onClick: vi.fn() }));
+    const hidden = renderToStaticMarkup(createElement(PropertyCard, { value: 30, hidden: true }));
 
-    expect(card.props['aria-pressed']).toBe(true);
-    expect(card.props.disabled).toBe(true);
+    expect(card).toContain('aria-pressed="true"');
+    expect(card).toContain('disabled=""');
     expect(hidden).toContain('aria-label="Hidden submitted property"');
     expect(hidden).not.toContain('fs-property-value');
     expect(hidden).not.toContain('30');
 });
 
 it('renders the selected watercolor artwork on hidden Property cards', () => {
-    const hidden = renderToStaticMarkup(PropertyCard({ value: 30, hidden: true }));
+    const hidden = renderToStaticMarkup(createElement(PropertyCard, { value: 30, hidden: true }));
 
     expect(hidden).toContain('property-back.webp');
     expect(hidden).toContain('class="fs-property-back-art"');
@@ -302,12 +328,12 @@ it('removes the Phase Banner and Previous Sale section', () => {
 
 it('renders contextual phase guidance in the Offer Area', () => {
     const myTurn = renderToStaticMarkup(createElement(Board, props));
-    expect(myTurn).toContain('>Your turn to bid</strong>');
+    expect(myTurn).toContain('>Your turn</strong>');
     expect(myTurn).not.toContain('>Properties for sale</strong>');
 
     harness.gameState.currentPlayerIndex = 1;
     const otherTurn = renderToStaticMarkup(createElement(Board, props));
-    expect(otherTurn).toContain('>Mira is bidding</strong>');
+    expect(otherTurn).toContain('>Mira’s turn</strong>');
 
     harness.gameState = {
         ...harness.gameState,
@@ -330,7 +356,7 @@ it('shows the current bid below the Buying offer and omits it during Selling', (
     html = renderToStaticMarkup(createElement(Board, props));
     expect(html).toContain('class="fs-current-bid-label">Highest bid</span>');
     expect(html).toContain('class="fs-current-bid-amount">$1,000</strong>');
-    expect(html).toContain('class="fs-current-bidder">by Mira</span>');
+    expect(html).toContain('class="fs-current-bidder">Mira</span>');
 
     harness.gameState.players[1].bid = 5;
     harness.gameState.highestBid = 5;
@@ -368,7 +394,7 @@ it('renders buying player rings with every active bid and passed precedence', ()
     expect(alexandria).toContain('aria-hidden="true">A</span>');
     expect(alexandria).toContain('class="fs-player-you">YOU</span>');
     expect(alexandria).toContain('Alexandria Montgomery');
-    expect(alexandria).toContain('>Bidding · Bid $3,000<');
+    expect(alexandria).toContain('>Bid $3,000<');
     expect(mira).toContain('>Bid $5,000<');
     expect(jon).toContain('>Bid $7,000<');
 
@@ -424,9 +450,9 @@ it('renders the selling played strip with redaction-safe labels and stable ids',
     const html = renderToStaticMarkup(createElement(Board, props));
 
     expect(html).toContain('aria-label="Properties played"');
-    expect(html).toContain('aria-label="Ken played Property 18"');
-    expect(html).toContain('aria-label="Mira submitted a hidden property"');
-    expect(html).toContain('aria-label="Jon has not submitted a property"');
+    expect(html).toContain('aria-label="Ken played Property 18."');
+    expect(html).toContain('aria-label="Mira submitted a hidden property."');
+    expect(html).toContain('aria-label="Jon has not submitted a property."');
     expect(html).not.toContain('class="fs-submitted-card"');
     expect(html.match(/aria-label="Property 18"/g)).toHaveLength(1);
     expect(html).toContain('Property 18 submitted');
@@ -462,9 +488,9 @@ it('renders resolved sale properties in the played strip', () => {
         ],
     }));
 
-    expect(html).toContain('aria-label="Mira played Property 3"');
-    expect(html).toContain('aria-label="Ken played Property 18"');
-    expect(html).toContain('aria-label="Jon played Property 30"');
+    expect(html).toContain('aria-label="Mira played Property 3."');
+    expect(html).toContain('aria-label="Ken played Property 18."');
+    expect(html).toContain('aria-label="Jon played Property 30."');
 });
 
 it('keeps a flying check source in place while hiding it', () => {
@@ -506,7 +532,7 @@ it('keeps a flying property source in place while hiding it', () => {
 
 it('steps the bid down and up without MIN or MAX controls', () => {
     const changes = [];
-    const stepper = BidStepper({
+    const stepper = renderStepper({
         value: 6,
         min: 4,
         max: 18,
@@ -524,8 +550,8 @@ it('steps the bid down and up without MIN or MAX controls', () => {
 });
 
 it('disables BidStepper boundary controls', () => {
-    const atMinimum = BidStepper({ value: 4, min: 4, max: 18, disabled: false, onChange: vi.fn() });
-    const atMaximum = BidStepper({ value: 18, min: 4, max: 18, disabled: false, onChange: vi.fn() });
+    const atMinimum = renderStepper({ value: 4, min: 4, max: 18, disabled: false, onChange: vi.fn() });
+    const atMaximum = renderStepper({ value: 18, min: 4, max: 18, disabled: false, onChange: vi.fn() });
 
     expect(atMinimum.props.children[0].props.disabled).toBe(true);
     expect(atMaximum.props.children[2].props.disabled).toBe(true);
@@ -616,4 +642,112 @@ it('opens an authoritative ranking dialog at Game Over', () => {
     expect(html).toContain('class="fs-ranking-center">Bills</th>');
     expect(html).toContain('class="fs-ranking-center">Total</th>');
     expect(propertyCardStyles).toMatch(/\.fs-ranking-center\s*\{[^}]*text-align:\s*center;/);
+});
+
+
+it.each([
+    ['en', 'Your turn', 'Deck · 27', 'Bid', 'Your hand'],
+    ['zh-CN', '轮到你了', '牌库 · 27', '加价', '你的资产'],
+    ['zh-TW', '輪到你了', '牌庫 · 27', '加價', '你的資產'],
+])('renders approved buying copy in %s', (locale, heading, deck, bid, hand) => {
+    const html = renderToStaticMarkup(createElement(Board, props), locale);
+    expect(html).toContain(heading);
+    expect(html).toContain(deck);
+    expect(html).toContain(`>${bid}</button>`);
+    expect(html).toContain(hand);
+    expect(html).not.toContain('>Bidding<');
+});
+
+it('uses English singular and plural asset labels', () => {
+    harness.gameState.players[0].bills = 1;
+    harness.gameState.players[0].properties = [18];
+    harness.gameState.players[0].checks = [3];
+    harness.gameState.players[1].propertyCount = 2;
+    harness.gameState.players[1].checkCount = 0;
+    let html = renderToStaticMarkup(createElement(Board, props));
+    expect(playerArticle(html, 'Ken')).toContain('1 Property · 1 Check');
+    expect(playerArticle(html, 'Mira')).toContain('2 Properties · 0 Checks');
+    expect(html).toContain('class="fs-hand-bills">bill</span>');
+    harness.gameState.players[0].bills = 2;
+    html = renderToStaticMarkup(createElement(Board, props));
+    expect(html).toContain('class="fs-hand-bills">bills</span>');
+});
+
+it.each([
+    ['en', 'Your turn'],
+    ['zh-CN', '轮到你了'],
+    ['zh-TW', '輪到你了'],
+])('keeps turn guidance valid when only passing is legal in %s', (locale, heading) => {
+    harness.gameState.players[0].bills = 0;
+    const html = renderToStaticMarkup(createElement(Board, props), locale);
+    expect(html).toContain(`>${heading}</strong>`);
+    expect(html).toMatch(/data-fs-action="bid"[^>]*disabled=""/);
+    expect(html).not.toMatch(/data-fs-action="pass"[^>]*disabled/);
+});
+
+it.each([
+    ['en', 'Waiting for the other players'],
+    ['zh-CN', '等待其他玩家'],
+    ['zh-TW', '等待其他玩家'],
+])('waits after submitting instead of requesting another choice in %s', (locale, heading) => {
+    harness.gameState.phase = PHASES.SELLING;
+    harness.gameState.currentPlayerIndex = null;
+    harness.gameState.checksInPlay = [2, 8, 15];
+    harness.gameState.players[0].properties = [3];
+    harness.gameState.players[0].playedProperty = 18;
+    const html = renderToStaticMarkup(createElement(Board, props), locale);
+    expect(html).toContain(`>${heading}</strong>`);
+    expect(html).toMatch(/data-fs-action="play"[^>]*disabled=""/);
+});
+
+it.each(['en', 'zh-CN', 'zh-TW'])('keeps interpolated player names literal in %s', locale => {
+    harness.gameState.currentPlayerIndex = 1;
+    harness.gameState.highestBid = 3;
+    harness.gameState.players[1].bid = 3;
+    harness.gameState.players[1].name = '{{name}} <Mira> & $t(controls.bid)';
+    const html = renderToStaticMarkup(createElement(Board, props), locale);
+    expect(html).toContain('{{name}} &lt;Mira&gt; &amp; $t(controls.bid)');
+    expect(html).not.toContain('>by {{name}}');
+    expect(html).toContain('aria-label="' + ({en: 'Highest bid $3,000 by ', 'zh-CN': '最高出价 $3,000，出价者 ', 'zh-TW': '最高出價 $3,000，出價者 '})[locale] + '{{name}}');
+});
+
+it.each([
+    ['en', 'Choose a property in secret', 'Select one property.', 'Play Card', 'Submitted'],
+    ['zh-CN', '秘密选择一张房产', '请选择一张房产。', '提交房产', '已提交'],
+    ['zh-TW', '秘密選擇一張房產', '請選擇一張房產。', '提交房產', '已提交'],
+])('renders secret selling controls in %s', (locale, heading, instruction, action, submitted) => {
+    harness.gameState.phase = PHASES.SELLING;
+    harness.gameState.players[0].properties = [18];
+    harness.gameState.players[0].playedProperty = null;
+    harness.gameState.players[1].hasPlayedProperty = true;
+    const html = renderToStaticMarkup(createElement(Board, props), locale);
+    expect(html).toContain(heading);
+    expect(html).toContain(instruction);
+    expect(html).toContain(`>${action}</button>`);
+    expect(playerArticle(html, 'Mira')).toContain(`>${submitted}</p>`);
+    const hiddenSlot = (html.match(/<article class="fs-played-holder"[\s\S]*?<\/article>/g) ?? [])
+        .find(article => article.includes('Mira'));
+    expect(hiddenSlot).toContain('fs-property-back');
+    expect(hiddenSlot).not.toContain('fs-property-value');
+});
+
+it.each([
+    ['en', 'Final Rankings', 'Winner', 'You are spectating', 'Setting the table...'],
+    ['zh-CN', '最终排名', '获胜者', '你正在观战。', '正在准备牌桌…'],
+    ['zh-TW', '最終排名', '贏家', '你正在觀戰。', '正在準備牌桌…'],
+])('renders tied rankings, spectator and loading copy in %s', (locale, title, winner, spectator, loading) => {
+    harness.viewerId = 'spectator';
+    harness.gameState.phase = PHASES.GAME_OVER;
+    harness.gameState.winnerIds = ['p1', 'p2'];
+    harness.gameState.finalScores = ['p1', 'p2'].map((playerId, index) => ({
+        playerId, name: index === 0 ? 'Ken' : 'Mira', checkTotal: 52, bills: 6, total: 58,
+    }));
+    let html = renderToStaticMarkup(createElement(Board, props), locale);
+    expect(html).toContain(title);
+    expect(html.match(new RegExp(`class="fs-winner">${winner}`, 'g'))).toHaveLength(2);
+    expect(html.match(/class="fs-ranking-center">1<\/td>/g)).toHaveLength(2);
+    expect(html).toContain(spectator);
+    harness.gameState = null;
+    html = renderToStaticMarkup(createElement(Board, props), locale);
+    expect(html).toContain(loading);
 });

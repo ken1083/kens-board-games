@@ -159,9 +159,12 @@
 }
 
 .fs-player-you {
-    top: -2px;
-    left: -5px;
-    padding: 3px 5px;
+    top: 20%;
+    left: 20%;
+    transform: translate(-50%, -50%);
+    min-width: 20px;
+    min-height: 16px;
+    padding: 2px 4px;
     border-radius: 7px;
     font-size: 0.6rem;
 }

@@ -7,14 +7,17 @@
 - Previous phase committed as `b4e6e48` (shared feedback and recovery),
   `32a6147` (system records) and `075fd96` (combined review and documentation).
   Verification passed 2,886 tests, lint, build and browser checks.
-- Current For Sale work is a preview for user review. The production board
-  and full rulebook are at their pre-migration versions. The full phase covers
+- The reviewed For Sale board words are now applied through production i18next
+  resources. Current scope and verification are in `020-for-sale-board-applied.md`.
+  Game-generated records, rule errors and the full rulebook remain deferred.
+  The full phase covers
   UI, accessibility, nine player-facing errors, nine public record categories,
   six rules chapters, locale switching and privacy/history regressions.
-- Draft catalog and generator are in `platform/web/i18n-review/for-sale/`.
-  Open `http://127.0.0.1:5192/@fs/D:/OnlineGames/.worktrees/bilingual-i18n/.browser-check/for-sale-draft/index.html`.
-  The latest gallery has 68 copy entries, 39 state screenshots and nine
-  additional viewport screenshots, with scenario links and source lines.
+- The approved original review fixture remains in
+  `platform/web/i18n-review/for-sale/copy-draft.json`. Production strings live in
+  `platform/web/src/i18n/locales/<locale>/for-sale.json`. Active browser checks
+  are in `platform/web/i18n-review/for-sale/browser-check.mjs`, without copy
+  transformations. Historical snapshots remain under `.browser-check/for-sale-draft`.
 - User requested the self badge stay anchored to the ring, buying statuses
   omit Bidding, deck count use “牌库 · N / 牌庫 · N / Deck · N”, bidder text
   omit the prefix while keeping its original 16px / 750 styling, and navigation
@@ -25,19 +28,21 @@
   These are applied to production React/CSS. The current applied scenes and
   verification are in `018-typography-applied.md`. Historical candidate
   screenshots remain under `.browser-check/typography-preview`.
-  For Sale board copy, records, errors and full rules remain in this phase's
-  subsequent language steps.
+  For Sale board copy is now applied. Records, errors and full rules remain
+  in this phase's subsequent language steps.
 - User requires copy review before application, screenshots plus file/line
   for each string, scenario links after application, and permission before the
   two Astra reviewers (omissions and language quality). Full system sentences
   use Chinese `。` or English `.`. Preserve user edits and avoid semicolons.
-- The user requested logical commits on 2026-11-19. For Sale's board-copy
-  migration is the next implementation step, followed by records/errors and rules.
+- The typography/menu stage is committed as 865a990, 7bab702 and d8b0668.
+  For Sale's board-copy migration is now applied and awaiting visual review,
+  followed by records/errors and rules.
   Obsolete typography candidate generators are retired. Historical images remain
   available, and applied browser checks remain in the typography directory.
 
-This phase covers the complete For Sale experience. The current step prepares
-copy for review. Production game code and rules retain their current wording.
+This phase covers the complete For Sale experience. Board UI application is
+the current step, awaiting applied visual review. The records, errors and rules
+still retain their source wording.
 
 ## Review and implementation order
 
@@ -59,7 +64,7 @@ copy for review. Production game code and rules retain their current wording.
    spectator views. Run tests, lint, build and browser checks. After the user's
    visual review, ask before starting the omission and copy reviewers.
 
-## Source map
+## Original source map before board migration
 
 | Surface | Current source |
 | --- | --- |
@@ -91,7 +96,7 @@ revealed, selling-round results, and final winner or tied winners. The two
 initialization diagnostics are distinct from the nine player-facing action
 errors.
 
-## Board terminology proposal
+## Reviewed board terminology
 
 | Concept | zh-CN | zh-TW | en |
 | --- | --- | --- | --- |
@@ -102,17 +107,16 @@ errors.
 | Pass | 退出 | 退出 | Pass |
 | Play Card | 提交房产 | 提交房產 | Play Card |
 
-The current Simplified Chinese rulebook calls Bills “账单”. The draft proposes
-“现金” for the displayed spending balance. Each Bill still represents $1,000.
-The terminology needs user approval before application or changes to the rules.
-The preview also proposes “你的资产 / 你的資產” for the personal area, which
-contains cash, property cards and checks.
+The still-unmigrated Simplified Chinese rulebook calls Bills “账单”. The approved
+board uses “现金 / 現金” for the spending balance. Each Bill still represents
+$1,000. The personal area uses “你的资产 / 你的資產”, covering cash, property
+cards and checks. The full rules will align these terms in their later review.
 
 Board copy and its literal English source are listed in
-`platform/web/i18n-review/for-sale/copy-draft.json`. The browser draft generates
-screenshots and source line references under `.browser-check/for-sale-draft`.
-It renders the real For Sale components with preview-only translations.
-The updated draft includes 68 board copy entries and 39 screenshots across
+`platform/web/i18n-review/for-sale/copy-draft.json`. Historical draft screenshots
+and original line references are under `.browser-check/for-sale-draft`.
+The candidate-only transformer and generator were retired after application.
+The original review included 68 board copy entries and 39 screenshots across
 13 states. Each entry has draft-language lines and current source locations.
 Each state links to its real scenario with language and seat parameters.
 Special states include instructions for selecting a card, closing rankings,
@@ -135,7 +139,7 @@ requires initial state before mounting the board. A normal initialized For Sale
 state includes players. This scene is a defensive fallback preview, and does
 not represent the usual module-download or reconnect flow.
 
-## Typography discussion
+## Historical typography discussion, superseded by 018 and 019
 
 The user chose native system fonts and lightweight loading, with a consistent
 hierarchy across English, Simplified Chinese and Traditional Chinese. This

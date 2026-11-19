@@ -3,6 +3,7 @@ import { X } from 'lucide-react';
 import { useParams } from 'react-router';
 import { socket } from '@services/socket';
 import { CLIENT_EVENTS, SERVER_EVENTS } from '@shared/events';
+import { useCopy } from '../../../platform/web/src/i18n/useCopy.js';
 import { useIdentity } from '../../../platform/web/src/hooks/useIdentity';
 import { useGameState } from '../../../platform/web/src/hooks/useGameState';
 import { getGameViewer } from '../../../shared/game-viewer.js';
@@ -46,9 +47,10 @@ export function PropertyCard({
     onClick,
     id,
 }) {
+    const t = useCopy('for-sale');
     if (hidden) {
         return (
-            <div className="fs-property fs-property-back" aria-label="Hidden submitted property" id={id}>
+            <div className="fs-property fs-property-back" aria-label={t('cards.hiddenProperty')} id={id}>
                 <img className="fs-property-back-art" src={propertyBackArt} alt="" draggable="false" />
             </div>
         );
@@ -67,7 +69,7 @@ export function PropertyCard({
         return (
             <div
                 className={`fs-property${sourceHidden ? ' is-flight-source' : ''}`}
-                aria-label={`Property ${value}`}
+                aria-label={t('cards.property', { value })}
                 id={id}
                 aria-hidden={sourceHidden || undefined}
             >
@@ -80,7 +82,7 @@ export function PropertyCard({
         <button
             type="button"
             className={`fs-property fs-property-button${selected ? ' is-selected' : ''}`}
-            aria-label={`Property ${value}`}
+            aria-label={t('cards.property', { value })}
             id={id}
             aria-pressed={selected}
             disabled={disabled}
@@ -106,24 +108,22 @@ function CheckCard({ value, id, sourceHidden = false }) {
     );
 }
 
-function playerStatus(player, gameState, submitted) {
+function playerStatus(player, gameState, submitted, t) {
     if (gameState.phase === PHASES.BUYING) {
-        if (gameState.passedSeatIndexes?.includes(player.seatIndex)) return 'Passed';
-        if (gameState.currentPlayerIndex === player.seatIndex) {
-            return player.bid > 0 ? `Bidding · Bid ${formatMoney(player.bid)}` : 'Bidding';
-        }
-        if (player.bid > 0) return `Bid ${formatMoney(player.bid)}`;
-        return 'Waiting';
+        if (gameState.passedSeatIndexes?.includes(player.seatIndex)) return t('players.passed');
+        if (player.bid > 0) return t('players.bidAmount', { amount: formatMoney(player.bid) });
+        return t('players.waiting');
     }
     if (gameState.phase === PHASES.SELLING) {
-        return submitted ? 'Submitted' : 'Choosing';
+        return t(submitted ? 'players.submitted' : 'players.choosing');
     }
-    return 'Finished';
+    return t('players.finished');
 }
 
 function PlayerStrip({ players, meId, gameState }) {
+    const t = useCopy('for-sale');
     return (
-        <section className="fs-players" aria-label="Players">
+        <section className="fs-players" aria-label={t('players.players')}>
             {players.map(player => {
                 const isSelf = player.id === meId;
                 const isCurrent = gameState.phase === PHASES.BUYING
@@ -140,16 +140,16 @@ function PlayerStrip({ players, meId, gameState }) {
                     >
                         <div className="fs-player-ring-wrap">
                             <span className="fs-player-ring" id={`fs-player-${player.id}`} aria-hidden="true">{initial}</span>
-                            {isSelf && <span className="fs-player-you">YOU</span>}
+                            {isSelf && <span className="fs-player-you">{t('players.you')}</span>}
                         </div>
                         <strong className="fs-player-name">{player.name}</strong>
                         <p className="fs-player-counts">
                             <span className="fs-player-counts-full">
-                                {propertyCount} {propertyCount === 1 ? 'Property' : 'Properties'} · {checkCount} {checkCount === 1 ? 'Check' : 'Checks'}
+                                {propertyCount} {t('cards.propertyCount', { count: propertyCount })} · {checkCount} {t('cards.checkCount', { count: checkCount })}
                             </span>
-                            <span className="fs-player-counts-compact" aria-hidden="true">{propertyCount} P · {checkCount} C</span>
+                            <span className="fs-player-counts-compact" aria-hidden="true">{propertyCount}{t('cards.compactProperties')}{checkCount}{t('cards.compactChecks')}</span>
                         </p>
-                        <p className="fs-player-status">{playerStatus(player, gameState, submitted)}</p>
+                        <p className="fs-player-status">{playerStatus(player, gameState, submitted, t)}</p>
                     </article>
                 );
             })}
@@ -163,6 +163,7 @@ export function OfferArea({
     hiddenPropertyValues = [],
     hiddenCheckIndexes = [],
 }) {
+    const t = useCopy('for-sale');
     const isBuying = gameState.phase === PHASES.BUYING;
     const values = isBuying ? gameState.propertiesInPlay ?? [] : gameState.checksInPlay ?? [];
     const remaining = isBuying ? gameState.propertyDeckRemaining : gameState.checkDeckRemaining;
@@ -170,14 +171,14 @@ export function OfferArea({
     const highestBidder = gameState.players.find(player => player.bid === highestBid);
     const bidAmountLabel = formatMoney(highestBid);
     const bidStatusLabel = highestBid === 0
-        ? 'No bids yet'
-        : `Highest bid ${bidAmountLabel} by ${highestBidder?.name ?? 'Unknown'}`;
+        ? t('offer.noBids')
+        : t('offer.highestBidStatus', { amount: bidAmountLabel, name: highestBidder?.name ?? t('players.unknownPlayer') });
     return (
-        <section className="fs-offer" aria-label={isBuying ? 'Properties for sale' : 'Checks in play'}>
+        <section className="fs-offer" aria-label={t(isBuying ? 'offer.propertiesInPlay' : 'offer.checksInPlay')}>
             <div className="fs-section-heading">
-                <span>{isBuying ? 'Buying phase' : 'Selling phase'}</span>
+                <span>{t(isBuying ? 'offer.buyingPhase' : 'offer.sellingPhase')}</span>
                 <strong>{heading}</strong>
-                <small>{remaining ?? 0} left in deck</small>
+                <small>{t('offer.remaining', { count: remaining ?? 0 })}</small>
             </div>
             <div className="fs-cards">
                 {values.map((value, index) => isBuying
@@ -201,13 +202,13 @@ export function OfferArea({
             {isBuying && (
                 <p className="fs-current-bid" aria-live="polite" aria-label={bidStatusLabel}>
                     {highestBid === 0 ? (
-                        <span className="fs-current-bid-empty">No bids yet</span>
+                        <span className="fs-current-bid-empty">{t('offer.noBids')}</span>
                     ) : (
                         <>
-                            <span className="fs-current-bid-label">Highest bid</span>
+                            <span className="fs-current-bid-label">{t('offer.highestBid')}</span>
                             <strong className="fs-current-bid-amount">{bidAmountLabel}</strong>
                             <span className="fs-current-bid-separator" aria-hidden="true">·</span>
-                            <span className="fs-current-bidder">by {highestBidder?.name ?? 'Unknown'}</span>
+                            <span className="fs-current-bidder">{highestBidder?.name ?? t('players.unknownPlayer')}</span>
                         </>
                     )}
                 </p>
@@ -217,20 +218,21 @@ export function OfferArea({
 }
 
 export function SellingPlayStrip({ players, meId, resolutionAwards = null, activePlayerId = null }) {
+    const t = useCopy('for-sale');
     const resolved = new Map((resolutionAwards ?? []).map(award => [award.playerId, award.property]));
 
     return (
-        <section className="fs-played" aria-label="Properties played">
+        <section className="fs-played" aria-label={t('offer.propertiesPlayed')}>
             <div className="fs-played-holders">
                 {players.map(player => {
                     const property = resolved.get(player.id) ?? (player.id === meId ? player.playedProperty : null);
                     const submitted = property !== null || (player.id !== meId && player.hasPlayedProperty);
                     const active = player.id === activePlayerId;
                     const holderLabel = property !== null
-                        ? `${player.name} played Property ${property}`
+                        ? t('offer.playedProperty', { name: player.name, value: property })
                         : submitted
-                            ? `${player.name} submitted a hidden property`
-                            : `${player.name} has not submitted a property`;
+                            ? t('offer.hiddenSubmission', { name: player.name })
+                            : t('offer.notSubmitted', { name: player.name });
 
                     return (
                         <article
@@ -253,12 +255,13 @@ export function SellingPlayStrip({ players, meId, resolutionAwards = null, activ
 }
 
 export function BidStepper({ value, min, max, disabled, onChange }) {
+    const t = useCopy('for-sale');
     return (
-        <div className="fs-stepper" aria-label="Bid amount">
+        <div className="fs-stepper" aria-label={t('controls.bidControl')}>
             <button
                 type="button"
                 data-fs-action="decrease"
-                aria-label="Decrease bid"
+                aria-label={t('controls.decrease')}
                 disabled={disabled || value <= min}
                 onClick={() => onChange(value - 1)}
             >
@@ -268,7 +271,7 @@ export function BidStepper({ value, min, max, disabled, onChange }) {
             <button
                 type="button"
                 data-fs-action="increase"
-                aria-label="Increase bid"
+                aria-label={t('controls.increase')}
                 disabled={disabled || value >= max}
                 onClick={() => onChange(value + 1)}
             >
@@ -279,14 +282,15 @@ export function BidStepper({ value, min, max, disabled, onChange }) {
 }
 
 function BuyingControls({ bidAmount, limits, disabled, pending, waitingFor, onChange, onBid, onPass }) {
+    const t = useCopy('for-sale');
     const canBid = !disabled && limits.max >= limits.min
         && bidAmount >= limits.min && bidAmount <= limits.max;
     return (
         <>
             <p className="fs-play-status" aria-live="polite">
-                {pending ? 'Waiting for server...' : waitingFor ? `Waiting for ${waitingFor}...` : limits.max < limits.min
-                    ? 'You cannot raise this bid. Pass to take the lowest property.'
-                    : `Valid bid: ${formatMoney(limits.min)} to ${formatMoney(limits.max)}`}
+                {pending ? t('controls.serverPending') : waitingFor ? t('controls.waitingFor', { name: waitingFor }) : limits.max < limits.min
+                    ? t('controls.cannotRaise')
+                    : t('controls.validBid', { min: formatMoney(limits.min), max: formatMoney(limits.max) })}
             </p>
             <div className="fs-action-content">
                 <BidStepper
@@ -298,10 +302,10 @@ function BuyingControls({ bidAmount, limits, disabled, pending, waitingFor, onCh
                 />
                 <div className="fs-action-buttons">
                     <button type="button" data-fs-action="bid" className="fs-action fs-action-primary" disabled={!canBid} onClick={onBid}>
-                        Bid
+                        {t('controls.bid')}
                     </button>
                     <button type="button" data-fs-action="pass" className="fs-action fs-action-secondary" disabled={disabled} onClick={onPass}>
-                        Pass
+                        {t('controls.pass')}
                     </button>
                 </div>
             </div>
@@ -310,11 +314,12 @@ function BuyingControls({ bidAmount, limits, disabled, pending, waitingFor, onCh
 }
 
 function SellingControls({ selectedProperty, disabled, pending, submitted, onPlay }) {
+    const t = useCopy('for-sale');
     const status = submitted !== null
-        ? `Property ${submitted} submitted`
-        : pending ? 'Waiting for server...'
-            : selectedProperty === null ? 'Select one property.'
-                : `Property ${selectedProperty} selected.`;
+        ? t('controls.submittedProperty', { value: submitted })
+        : pending ? t('controls.serverPending')
+            : selectedProperty === null ? t('controls.selectProperty')
+                : t('controls.selectedProperty', { value: selectedProperty });
     return (
         <>
             <p className="fs-play-status" aria-live="polite">{status}</p>
@@ -326,7 +331,7 @@ function SellingControls({ selectedProperty, disabled, pending, submitted, onPla
                     disabled={disabled || submitted !== null || selectedProperty === null}
                     onClick={onPlay}
                 >
-                    Play Card
+                    {t('controls.playCard')}
                 </button>
             </div>
         </>
@@ -334,28 +339,29 @@ function SellingControls({ selectedProperty, disabled, pending, submitted, onPla
 }
 
 function RankingModal({ finalScores, winnerIds, onClose }) {
+    const t = useCopy('for-sale');
     const winners = new Set(winnerIds ?? []);
     return (
         <RankingDialog className="fs-modal-backdrop" titleId="fs-ranking-title" onClose={onClose} returnFocusSelector=".fs-rankings-button">
             <section className="fs-ranking">
                 <header>
                     <div>
-                        <span>Game over</span>
-                        <h2 id="fs-ranking-title" className='fs-ranking-title' data-dialog-title tabIndex={-1}>Final Rankings</h2>
+                        <span>{t('rankings.gameOver')}</span>
+                        <h2 id="fs-ranking-title" className='fs-ranking-title' data-dialog-title tabIndex={-1}>{t('rankings.rankings')}</h2>
                     </div>
-                    <button type="button" autoFocus onClick={onClose} aria-label="Close rankings">
+                    <button type="button" autoFocus onClick={onClose} aria-label={t('rankings.closeRankings')}>
                         <X size={20} aria-hidden="true" />
                     </button>
                 </header>
-                <div className="fs-ranking-scroll" tabIndex={0} role="region" aria-label="Final rankings table">
+                <div className="fs-ranking-scroll" tabIndex={0} role="region" aria-label={t('rankings.rankingTable')}>
                     <table>
                         <thead>
                             <tr>
-                                <th className="fs-ranking-center">Rank</th>
-                                <th>Player</th>
-                                <th className="fs-ranking-center">Checks</th>
-                                <th className="fs-ranking-center">Bills</th>
-                                <th className="fs-ranking-center">Total</th>
+                                <th className="fs-ranking-center">{t('rankings.rank')}</th>
+                                <th>{t('rankings.player')}</th>
+                                <th className="fs-ranking-center">{t('cards.checkCount', { count: 2 })}</th>
+                                <th className="fs-ranking-center">{t('rankings.bills')}</th>
+                                <th className="fs-ranking-center">{t('rankings.total')}</th>
                             </tr>
                         </thead>
                         <tbody>
@@ -364,7 +370,7 @@ function RankingModal({ finalScores, winnerIds, onClose }) {
                                     <td className="fs-ranking-center">{row.rank}</td>
                                     <th scope="row">
                                         {row.name}
-                                        {winners.has(row.playerId) && <span className="fs-winner">Winner</span>}
+                                        {winners.has(row.playerId) && <span className="fs-winner">{t('rankings.winner')}</span>}
                                     </th>
                                     <td className="fs-ranking-center">{formatMoney(row.checkTotal)}</td>
                                     <td className="fs-ranking-center">{formatMoney(row.bills)}</td>
@@ -387,6 +393,7 @@ export default function ForSaleBoard({
     onBackToRoom,
     previewMode = false,
 }) {
+    const t = useCopy('for-sale');
     const { roomId: routeRoomId } = useParams();
     const roomId = routeRoomId ?? initialRoomData?.id;
     const meId = useIdentity();
@@ -637,7 +644,7 @@ export default function ForSaleBoard({
         return (
             <div className="fs-loading" aria-live="polite">
                 <div className="fs-loading-card" />
-                <p>Setting the table...</p>
+                <p>{t('board.loading')}</p>
             </div>
         );
     }
@@ -647,8 +654,9 @@ export default function ForSaleBoard({
     const submittedProperty = me?.playedProperty ?? null;
     const checkTotal = (me?.checks ?? []).reduce((sum, value) => sum + value, 0);
     const offerHeading = displayGameState.phase === PHASES.BUYING
-        ? isMyTurn ? 'Your turn to bid' : `${currentPlayer?.name ?? 'Player'} is bidding`
-        : me ? 'Choose a property in secret' : 'Players are choosing properties in secret';
+        ? isMyTurn ? t('offer.yourTurn') : t('offer.playerTurn', { name: currentPlayer?.name ?? t('rankings.player') })
+        : !me ? t('offer.othersChoosing')
+            : t(submittedProperty !== null ? 'offer.waitingForPlayers' : 'offer.chooseSecretly');
 
     const sendAction = (type, payload = {}) => {
         if (viewerRole !== 'participant' || pendingRef.current || presentationActiveRef.current) return;
@@ -702,16 +710,16 @@ export default function ForSaleBoard({
                             />
                         )}
 
-                        <section className="fs-dock" aria-label={me ? 'Your properties and actions' : 'Spectating'}>
+                        <section className="fs-dock" aria-label={t(me ? 'hand.handActions' : 'hand.spectatingRegion')}>
                             {me ? <>
                             <div className="fs-hand-heading">
-                                <span className="fs-hand-label">Your hand</span>
+                                <span className="fs-hand-label">{t('hand.yourHand')}</span>
                                 <div className="fs-hand-meta">
                                     <strong className="fs-hand-value fs-hand-bills">{formatMoney(me.bills)}</strong>
-                                    <span className="fs-hand-bills">{me.bills === 1 ? 'bill' : 'bills'}</span>
+                                    <span className="fs-hand-bills">{t('hand.billCount', { count: me.bills })}</span>
                                     <span className="fs-hand-separator" aria-hidden="true">·</span>
                                     <strong className="fs-hand-value fs-hand-checks">{formatMoney(checkTotal)}</strong>
-                                    <span className="fs-hand-checks">checks</span>
+                                    <span className="fs-hand-checks">{t('hand.checksLower')}</span>
                                 </div>
                             </div>
                             <div className="fs-hand">
@@ -733,20 +741,20 @@ export default function ForSaleBoard({
                                     <CheckCard key={`${check}-${index}`} value={check} />
                                 ))}
                                 {(me.properties?.length ?? 0) === 0 && submittedProperty === null && (
-                                    <p className="fs-empty-hand">No properties in hand.</p>
+                                    <p className="fs-empty-hand">{t('hand.emptyHand')}</p>
                                 )}
                             </div>
 
-                            </> : <p className={`fs-spectator-message${isGameOver ? ' is-game-over' : ''}`} role="status">You are spectating</p>}
+                            </> : <p className={`fs-spectator-message${isGameOver ? ' is-game-over' : ''}`} role="status">{t('hand.spectating')}</p>}
                             {(me || isGameOver) && <div className="fs-controls">
-                                {me && <div className="fs-play-heading">Your play</div>}
+                                {me && <div className="fs-play-heading">{t('controls.yourPlay')}</div>}
                                 {displayGameState.phase === PHASES.BUYING && (
                                     <BuyingControls
                                         bidAmount={bidAmount}
                                         limits={bidLimits}
                                         disabled={pending || presentationActive || !isMyTurn}
                                         pending={pending}
-                                        waitingFor={isMyTurn ? null : currentPlayer?.name ?? 'the current bidder'}
+                                        waitingFor={isMyTurn ? null : currentPlayer?.name ?? t('offer.currentBidder')}
                                         onChange={setBidAmount}
                                         onBid={() => sendAction(ACTIONS.BID, { amount: bidAmount })}
                                         onPass={() => sendAction(ACTIONS.PASS)}
@@ -768,7 +776,7 @@ export default function ForSaleBoard({
                                         className="fs-action fs-action-primary fs-rankings-button"
                                         onClick={() => setRankingsOpen(true)}
                                     >
-                                        View Rankings
+                                        {t('rankings.viewRankings')}
                                     </button>
                                 )}
                             </div>}
