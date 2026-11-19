@@ -1,5 +1,23 @@
 # Dev Scenarios
 
+For the approved review-copy follow-ups (2026-11-19), use the same server below
+and run `node platform/web/i18n-review/typography/browser-review-applied.mjs`.
+The current gallery is `/@fs/D:/OnlineGames/.worktrees/bilingual-i18n/.browser-check/typography-review-applied/index.html`.
+It captures five cases in three languages, checks 300px count summaries, tests
+Tab / Shift+Tab focus wrapping, and indexes exact production JSON source lines.
+
+For the applied typography and menu hints, start the regular backend on
+port 3192, then run `node platform/web/i18n-review/typography/start.mjs`.
+It serves an isolated frontend on port 5194. Run
+`node platform/web/i18n-review/typography/browser-applied.mjs` for production
+screens at 390px and 1440px in three languages, plus 300px / 320px checks.
+The gallery is `/@fs/D:/OnlineGames/.worktrees/bilingual-i18n/.browser-check/typography-applied/index.html`.
+Each scene links to its live page. Only Room data uses the existing local
+`roomScene` fixture. Font styles, menu hints and examples come from production
+React/CSS and catalogs. No candidate CSS or For Sale copy transformation is
+loaded. Historical before/after images remain under `typography-preview`.
+Game-specific copy still awaiting its language phase retains its source text.
+
 For the shared restart and player-return messages, run
 `node platform/web/i18n-review/system-messages/browser-check.mjs` from the root.
 Set `GAME_FEEDBACK_DEV_URL` for a different frontend (default port 5192).

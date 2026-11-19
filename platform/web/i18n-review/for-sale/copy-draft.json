@@ -1,0 +1,344 @@
+{
+  "hiddenProperty": {
+    "en": "Hidden submitted property",
+    "zh-CN": "已提交的暗置房产",
+    "zh-TW": "已提交的蓋牌房產"
+  },
+  "property": {
+    "en": "Property {{0}}",
+    "zh-CN": "房产 {{0}}",
+    "zh-TW": "房產 {{0}}"
+  },
+  "passed": {
+    "en": "Passed",
+    "zh-CN": "已退出",
+    "zh-TW": "已退出"
+  },
+  "bidAmount": {
+    "en": "Bid {{0}}",
+    "zh-CN": "已出价 {{0}}",
+    "zh-TW": "已出價 {{0}}"
+  },
+  "waiting": {
+    "en": "Waiting",
+    "zh-CN": "等待中",
+    "zh-TW": "等待中"
+  },
+  "submitted": {
+    "en": "Submitted",
+    "zh-CN": "已提交",
+    "zh-TW": "已提交"
+  },
+  "choosing": {
+    "en": "Choosing",
+    "zh-CN": "选择中",
+    "zh-TW": "選擇中"
+  },
+  "finished": {
+    "en": "Finished",
+    "zh-CN": "已结束",
+    "zh-TW": "已結束"
+  },
+  "players": {
+    "en": "Players",
+    "zh-CN": "玩家",
+    "zh-TW": "玩家"
+  },
+  "you": {
+    "en": "YOU",
+    "zh-CN": "你",
+    "zh-TW": "你"
+  },
+  "propertySingular": {
+    "en": "Property",
+    "zh-CN": "房产",
+    "zh-TW": "房產"
+  },
+  "propertyPlural": {
+    "en": "Properties",
+    "zh-CN": "房产",
+    "zh-TW": "房產"
+  },
+  "checkSingular": {
+    "en": "Check",
+    "zh-CN": "支票",
+    "zh-TW": "支票"
+  },
+  "checkPlural": {
+    "en": "Checks",
+    "zh-CN": "支票",
+    "zh-TW": "支票"
+  },
+  "compactProperties": {
+    "en": " P · ",
+    "zh-CN": " 房 · ",
+    "zh-TW": " 房 · "
+  },
+  "compactChecks": {
+    "en": " C",
+    "zh-CN": " 票",
+    "zh-TW": " 票"
+  },
+  "noBids": {
+    "en": "No bids yet",
+    "zh-CN": "尚无人出价",
+    "zh-TW": "尚無人出價"
+  },
+  "highestBidStatus": {
+    "en": "Highest bid {{0}} by {{1}}",
+    "zh-CN": "最高出价 {{0}}，出价者 {{1}}",
+    "zh-TW": "最高出價 {{0}}，出價者 {{1}}"
+  },
+  "unknownPlayer": {
+    "en": "Unknown",
+    "zh-CN": "未知玩家",
+    "zh-TW": "未知玩家"
+  },
+  "propertiesInPlay": {
+    "en": "Properties for sale",
+    "zh-CN": "待拍卖的房产",
+    "zh-TW": "待競標的房產"
+  },
+  "checksInPlay": {
+    "en": "Checks in play",
+    "zh-CN": "本轮支票",
+    "zh-TW": "本輪支票"
+  },
+  "buyingPhase": {
+    "en": "Buying phase",
+    "zh-CN": "购买阶段",
+    "zh-TW": "購買階段"
+  },
+  "sellingPhase": {
+    "en": "Selling phase",
+    "zh-CN": "出售阶段",
+    "zh-TW": "出售階段"
+  },
+  "remaining": {
+    "source": " left in deck",
+    "en": "Deck · {{0}}",
+    "zh-CN": "牌库 · {{0}}",
+    "zh-TW": "牌庫 · {{0}}"
+  },
+  "highestBid": {
+    "en": "Highest bid",
+    "zh-CN": "最高出价",
+    "zh-TW": "最高出價"
+  },
+  "bidderPrefix": {
+    "source": "by ",
+    "en": "",
+    "zh-CN": "",
+    "zh-TW": ""
+  },
+  "propertiesPlayed": {
+    "en": "Properties played",
+    "zh-CN": "已提交的房产",
+    "zh-TW": "已提交的房產"
+  },
+  "playedProperty": {
+    "en": "{{0}} played Property {{1}}",
+    "zh-CN": "{{0}} 已打出房产 {{1}}。",
+    "zh-TW": "{{0}} 已打出房產 {{1}}。"
+  },
+  "hiddenSubmission": {
+    "en": "{{0}} submitted a hidden property",
+    "zh-CN": "{{0}} 已提交一张暗置房产。",
+    "zh-TW": "{{0}} 已提交一張蓋牌房產。"
+  },
+  "notSubmitted": {
+    "en": "{{0}} has not submitted a property",
+    "zh-CN": "{{0}} 尚未提交房产。",
+    "zh-TW": "{{0}} 尚未提交房產。"
+  },
+  "bidControl": {
+    "en": "Bid amount",
+    "zh-CN": "总出价",
+    "zh-TW": "總出價"
+  },
+  "decrease": {
+    "en": "Decrease bid",
+    "zh-CN": "降低出价",
+    "zh-TW": "降低出價"
+  },
+  "increase": {
+    "en": "Increase bid",
+    "zh-CN": "提高出价",
+    "zh-TW": "提高出價"
+  },
+  "serverPending": {
+    "en": "Waiting for server...",
+    "zh-CN": "等待服务器确认…",
+    "zh-TW": "等待伺服器確認…"
+  },
+  "waitingFor": {
+    "en": "Waiting for {{0}}...",
+    "zh-CN": "等待 {{0}}…",
+    "zh-TW": "等待 {{0}}…"
+  },
+  "cannotRaise": {
+    "en": "You cannot raise this bid. Pass to take the lowest property.",
+    "zh-CN": "你无法继续加价，请退出并取得编号最低的房产。",
+    "zh-TW": "你無法繼續加價，請退出並取得編號最低的房產。"
+  },
+  "validBid": {
+    "en": "Valid bid: {{0}} to {{1}}",
+    "zh-CN": "总出价范围为 {{0}} 至 {{1}}。",
+    "zh-TW": "總出價範圍為 {{0}} 至 {{1}}。"
+  },
+  "bid": {
+    "en": "Bid",
+    "zh-CN": "加价",
+    "zh-TW": "加價"
+  },
+  "pass": {
+    "en": "Pass",
+    "zh-CN": "退出",
+    "zh-TW": "退出"
+  },
+  "submittedProperty": {
+    "en": "Property {{0}} submitted",
+    "zh-CN": "已提交房产 {{0}}。",
+    "zh-TW": "已提交房產 {{0}}。"
+  },
+  "selectProperty": {
+    "en": "Select one property.",
+    "zh-CN": "请选择一张房产。",
+    "zh-TW": "請選擇一張房產。"
+  },
+  "selectedProperty": {
+    "en": "Property {{0}} selected.",
+    "zh-CN": "已选中房产 {{0}}。",
+    "zh-TW": "已選取房產 {{0}}。"
+  },
+  "playCard": {
+    "en": "Play Card",
+    "zh-CN": "提交房产",
+    "zh-TW": "提交房產"
+  },
+  "gameOver": {
+    "en": "Game over",
+    "zh-CN": "游戏结束",
+    "zh-TW": "遊戲結束"
+  },
+  "rankings": {
+    "en": "Final Rankings",
+    "zh-CN": "最终排名",
+    "zh-TW": "最終排名"
+  },
+  "closeRankings": {
+    "en": "Close rankings",
+    "zh-CN": "关闭排名",
+    "zh-TW": "關閉排名"
+  },
+  "rankingTable": {
+    "en": "Final rankings table",
+    "zh-CN": "最终排名表",
+    "zh-TW": "最終排名表"
+  },
+  "rank": {
+    "en": "Rank",
+    "zh-CN": "名次",
+    "zh-TW": "名次"
+  },
+  "player": {
+    "en": "Player",
+    "zh-CN": "玩家",
+    "zh-TW": "玩家"
+  },
+  "bills": {
+    "en": "Bills",
+    "zh-CN": "现金",
+    "zh-TW": "現金"
+  },
+  "total": {
+    "en": "Total",
+    "zh-CN": "总财富",
+    "zh-TW": "總財富"
+  },
+  "winner": {
+    "en": "Winner",
+    "zh-CN": "获胜者",
+    "zh-TW": "贏家"
+  },
+  "loading": {
+    "en": "Setting the table...",
+    "zh-CN": "正在准备牌桌…",
+    "zh-TW": "正在準備牌桌…"
+  },
+  "yourTurn": {
+    "en": "Your turn to bid",
+    "zh-CN": "轮到你出价",
+    "zh-TW": "輪到你出價"
+  },
+  "playerBidding": {
+    "en": "{{0}} is bidding",
+    "zh-CN": "{{0}} 正在出价",
+    "zh-TW": "{{0}} 正在出價"
+  },
+  "chooseSecretly": {
+    "en": "Choose a property in secret",
+    "zh-CN": "秘密选择一张房产",
+    "zh-TW": "秘密選擇一張房產"
+  },
+  "othersChoosing": {
+    "en": "Players are choosing properties in secret",
+    "zh-CN": "玩家正在秘密选择房产",
+    "zh-TW": "玩家正在秘密選擇房產"
+  },
+  "handActions": {
+    "en": "Your properties and actions",
+    "zh-CN": "你的房产和操作",
+    "zh-TW": "你的房產與操作"
+  },
+  "spectatingRegion": {
+    "en": "Spectating",
+    "zh-CN": "观战区",
+    "zh-TW": "觀戰區"
+  },
+  "yourHand": {
+    "en": "Your hand",
+    "zh-CN": "你的资产",
+    "zh-TW": "你的資產"
+  },
+  "bill": {
+    "en": "bill",
+    "zh-CN": "现金",
+    "zh-TW": "現金"
+  },
+  "billsLower": {
+    "en": "bills",
+    "zh-CN": "现金",
+    "zh-TW": "現金"
+  },
+  "checksLower": {
+    "en": "checks",
+    "zh-CN": "支票",
+    "zh-TW": "支票"
+  },
+  "emptyHand": {
+    "en": "No properties in hand.",
+    "zh-CN": "你目前没有房产。",
+    "zh-TW": "你目前沒有房產。"
+  },
+  "spectating": {
+    "en": "You are spectating",
+    "zh-CN": "你正在观战。",
+    "zh-TW": "你正在觀戰。"
+  },
+  "yourPlay": {
+    "en": "Your play",
+    "zh-CN": "你的操作",
+    "zh-TW": "你的操作"
+  },
+  "currentBidder": {
+    "en": "the current bidder",
+    "zh-CN": "当前出价的玩家",
+    "zh-TW": "目前出價的玩家"
+  },
+  "viewRankings": {
+    "en": "View Rankings",
+    "zh-CN": "查看排名",
+    "zh-TW": "查看排名"
+  }
+}
