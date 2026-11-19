@@ -1,3 +1,5 @@
+import { readForSaleRecord } from '../games/for-sale/shared/feedback.js';
+
 export const SYSTEM_CHAT_CODES = Object.freeze({
     RESTART: 'restart',
     PLAYER_REENTERED: 'playerReentered',
@@ -11,5 +13,5 @@ export function readSystemChatMessage(value) {
             return { code: SYSTEM_CHAT_CODES.PLAYER_REENTERED, params: { playerName: name } };
         }
     }
-    return null;
+    return readForSaleRecord(value);
 }

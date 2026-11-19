@@ -5,6 +5,7 @@ export { PLAYER_COLORS };
 export const PLAYER_LIMITS = { MIN: 3, MAX: 6 };
 export const INITIAL_BILLS = { 3: 28, 4: 21, 5: 16, 6: 14 };
 export const REMOVED_CARD_COUNTS = { 3: 0, 4: 2, 5: 0, 6: 0 };
+export const CHECK_VALUES = Object.freeze([0, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15]);
 
 export const PHASES = {
     BUYING: 'BUYING',

@@ -1,4 +1,5 @@
 import {
+    CHECK_VALUES,
     INITIAL_BILLS,
     PLAYER_COLORS,
     REMOVED_CARD_COUNTS,
@@ -32,10 +33,7 @@ export function buildDecks(playerCount, rng = Math.random) {
         Array.from({ length: 30 }, (_, index) => index + 1),
         rng,
     );
-    const checkDeck = shuffle([
-        0, 0, 2, 2, 3, 3, 4, 4, 5, 5, 6, 6, 7, 7, 8, 8,
-        9, 9, 10, 10, 11, 11, 12, 12, 13, 13, 14, 14, 15, 15,
-    ], rng);
+    const checkDeck = shuffle(CHECK_VALUES.flatMap(value => [value, value]), rng);
     const removeCount = REMOVED_CARD_COUNTS[playerCount];
     propertyDeck.splice(0, removeCount);
     checkDeck.splice(0, removeCount);

@@ -42,7 +42,7 @@ describe('For Sale buying', () => {
         revealProperties(game);
         expect(game.propertiesInPlay).toEqual([1, 10, 20]);
         expect(game.propertyDeck).toEqual([2, 11, 21]);
-        expect(game.log.at(-1)).toBe('Houses revealed: 1, 10, 20.');
+        expect(game.log.at(-1).text).toBe('Houses revealed: 1, 10, 20.');
     });
 
     it('treats amount as a total bid and deducts only the increase', () => {
@@ -50,7 +50,7 @@ describe('For Sale buying', () => {
         revealProperties(game);
         expect(handleBid(game, game.players[0], 1)).toEqual({ success: true });
         expect(game.players[0]).toMatchObject({ bills: 9, bid: 1 });
-        expect(game.log.at(-1)).toBe('A bid $1,000.');
+        expect(game.log.at(-1).text).toBe('A bid $1,000.');
         game.currentPlayerIndex = 0;
         game.highestBid = 5;
         expect(handleBid(game, game.players[0], 6)).toEqual({ success: true });
@@ -115,10 +115,10 @@ describe('For Sale buying', () => {
         expect(game.starterIndex).toBe(0);
         expect(game.currentPlayerIndex).toBe(0);
         expect(game.propertiesInPlay).toEqual([2, 11, 21]);
-        expect(game.log).toContain(
+        expect(game.log.map(entry => entry.text)).toContain(
             'B passed and took House 1. Refunded $0 and paid $0 to the bank.',
         );
-        expect(game.log).toContain(
+        expect(game.log.map(entry => entry.text)).toContain(
             'A won House 20 and paid $3,000 to the bank.',
         );
         expect(game.resolutionId).toBe(2);

@@ -1,6 +1,16 @@
 import { expect, it } from 'vitest';
 import { appendChatMessage, getChatHistory, recordStateMessage } from './ChatHistory.js';
 
+it('keeps typed public record identity and sanitized parameters across repeated history reads', () => {
+    const room = { id: 'TEST', gameType: 'for-sale' };
+    const saved = appendChatMessage(room, { isSystem: true, text: 'Legacy fallback', message: {
+        code: 'forSaleBidPlaced', params: { name: 'Ken', amount: 3, privateHand: [18] },
+    } });
+    expect(saved.message).toEqual({ code: 'forSaleBidPlaced', params: { name: 'Ken', amount: 3 } });
+    expect(getChatHistory(room, 'Ken').messages).toEqual([saved]);
+    expect(getChatHistory(room, 'spectator').messages[0].id).toBe(saved.id);
+});
+
 it('stores a validated system message outside room state and filters it for its original recipients', () => {
     const room = { id: 'TEST', gameType: 'catan' };
     const descriptor = { code: 'playerReentered', params: { playerName: 'Alex', unrelated: 'secret' } };

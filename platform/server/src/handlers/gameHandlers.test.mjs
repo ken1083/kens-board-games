@@ -67,6 +67,28 @@ it('still lets an unseated host restart a game with the seated players', () => {
     expect(ctx.sendSystemChat.mock.invocationCallOrder[0]).toBeLessThan(ctx.emitPerPlayer.mock.invocationCallOrder[0]);
 });
 
+it('forwards a For Sale engine rejection code with its legacy text', () => {
+    const { room, socket, handlers } = harness('for-sale', 'p0');
+    room.gameState.currentPlayerIndex = 0;
+    const before = structuredClone(room.gameState);
+    handlers[CLIENT_EVENTS.GAME_ACTION]({ type: 'BID', payload: { amount: 0 } });
+    expect(socket.emit).toHaveBeenCalledWith(SERVER_EVENTS.GAME_ERROR,
+        'Bid must be a positive whole number of Bills', 'for_sale_invalid_bid');
+    expect(room.gameState).toEqual(before);
+});
+
+it('adds initial public records after the restart separator and once on start', () => {
+    const { room, ctx, handlers } = harness('for-sale');
+    handlers[CLIENT_EVENTS.RESTART_GAME]();
+    expect(ctx.sendSystemChat.mock.calls.map(([, , metadata]) => metadata.message.code))
+        .toEqual(['restart', 'forSaleGameStarted', 'forSalePropertiesRevealed']);
+    room.status = 'lobby';
+    ctx.sendSystemChat.mockClear();
+    handlers[CLIENT_EVENTS.START_GAME]({}, () => {});
+    expect(ctx.sendSystemChat.mock.calls.map(([, , metadata]) => metadata.message.code))
+        .toEqual(['forSaleGameStarted', 'forSalePropertiesRevealed']);
+});
+
 it('uses the room member name for a legacy player-reentered event', () => {
     const { ctx, handlers } = harness('for-sale', 'p0');
     handlers[CLIENT_EVENTS.PLAYER_REJOINED]({ playerName: 'Forged name' });

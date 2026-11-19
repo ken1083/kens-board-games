@@ -21,6 +21,7 @@ import { createFixedWindowLimiter } from '../middlewares/security.js';
 import { MAX_LIVE_SOCKETS } from '../resourceLimits.js';
 import { expireTimer, cancelTimer } from '../../../../shared/gameTimer.js';
 import { appendChatMessage, getChatHistory, recordStateMessage } from '../core/ChatHistory.js';
+import { sendGameChatMessages } from '../utils/gameChatMessages.js';
 
 /** Own authenticated sessions, per-player broadcasts and authoritative timer scheduling. */
 export function createHandlerContext({ io, roomManager, gameDispatcher, counters, onRoomsMutated = null }) {
@@ -241,11 +242,7 @@ export function createHandlerContext({ io, roomManager, gameDispatcher, counters
             emitPerPlayer(room, SERVER_EVENTS.GAME_ERROR, () => '计时器自动操作失败，请联系房主', null, GAME_ERROR_CODES.AUTOMATIC_ACTION_FAILED);
             return true;
         }
-        if (res && Array.isArray(res.chatMessages)) {
-            for (const text of res.chatMessages) {
-                sendSystemChat(roomKey, text, { isSystem: true });
-            }
-        }
+        sendGameChatMessages(sendSystemChat, room, res?.chatMessages);
         sendPrivateSystemMessages(room, res?.privateMessages);
         /** Publish the new timer and game state through the existing privacy projection. */
         emitPerPlayer(room, SERVER_EVENTS.GAME_STATE_UPDATED, view => ({

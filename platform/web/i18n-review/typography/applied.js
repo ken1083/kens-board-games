@@ -49,3 +49,5 @@ async function openBoardState() {
     document.documentElement.dataset.boardReviewStateReady = state;
 }
 openBoardState().catch(error => console.error(error));
+
+if (query.has('feedbackScene')) import('../for-sale-feedback/applied.js');

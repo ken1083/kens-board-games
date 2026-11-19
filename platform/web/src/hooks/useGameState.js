@@ -8,6 +8,7 @@ import {
 } from '@services/socket';
 import { CLIENT_EVENTS, SERVER_EVENTS } from '@shared/events';
 import { GAME_ERROR_CODES } from '@shared/game-error-codes.js';
+import { FOR_SALE_ERROR_KEYS } from '../../../../games/for-sale/shared/feedback.js';
 import { mergeChatMessages } from '../lib/chat-history.js';
 import { useCopy } from '../i18n/useCopy.js';
 import { roomRequestFailure } from '../i18n/roomCopy.js';
@@ -87,7 +88,9 @@ export function useGameState({
 
         const handleError = (message, code) => {
             notifyGameError(message);
-            displayError(sharedErrorCodes.has(code) ? { key: `common:gameFeedback.errors.${code}` } : message);
+            const gameErrorKey = gameId === 'for-sale' && typeof code === 'string' && Object.hasOwn(FOR_SALE_ERROR_KEYS, code) ? FOR_SALE_ERROR_KEYS[code] : null;
+            displayError(sharedErrorCodes.has(code) ? { key: `common:gameFeedback.errors.${code}` }
+                : gameErrorKey ? { key: `for-sale:${gameErrorKey}` } : message);
         };
 
         const handleChat = (msgObj) => {

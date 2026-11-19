@@ -78,6 +78,30 @@
     "billCount_one": "bill",
     "billCount_other": "bills"
   },
+  "errors": {
+    "invalidAction": "Invalid game action.",
+    "wrongPhase": "This action is not available in the current phase.",
+    "notYourTurn": "It is not your turn.",
+    "invalidBid": "Bid a positive amount in multiples of $1,000.",
+    "bidNotHigher": "Your bid must be higher than the current highest bid.",
+    "notEnoughBills": "You do not have enough bills for this bid.",
+    "alreadyPlayed": "You have already submitted a property this round.",
+    "propertyNotOwned": "You do not own this property.",
+    "gameOver": "The game has ended. You cannot take further actions."
+  },
+  "records": {
+    "gameStarted": "The game has started.",
+    "propertiesRevealed": "Properties this round: {{properties}}.",
+    "bidPlaced": "{{name}} bid {{amount}}.",
+    "playerPassed": "{{name}} passed and took Property {{property}}, receiving a refund of {{refund}} and paying {{paid}} to the bank.",
+    "propertyWon": "{{name}} won Property {{property}} and paid {{paid}} to the bank.",
+    "sellingStarted": "The buying phase is complete. The selling phase has started.",
+    "checksRevealed": "Checks this round: {{checks}}.",
+    "saleResults": "Selling round results\n{{rows}}",
+    "saleResult": "{{name}} sold Property {{property}} and received a check for {{amount}}.",
+    "winner": "Game over. {{name}} wins.",
+    "tiedWinners": "Game over. {{names}} tie for the win."
+  },
   "board": {
     "loading": "Setting the table..."
   }

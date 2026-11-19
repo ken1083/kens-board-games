@@ -273,6 +273,19 @@ test('retains each repeated server error event even when the inline error is cle
     expect(event).toEqual({ message: '非法操作', revision: 2 });
 });
 
+test('keeps For Sale error descriptors scoped to their game and unknown codes as legacy text', () => {
+    useGameState({ roomId: 'ABCD', gameId: 'for-sale', initialGameState: {} });
+    harness.listeners.get(SERVER_EVENTS.GAME_ERROR)('Legacy turn error', 'for_sale_not_your_turn');
+    expect(harness.setErrorMsg).toHaveBeenLastCalledWith({ key: 'for-sale:errors.notYourTurn' });
+    harness.listeners.get(SERVER_EVENTS.GAME_ERROR)('Unknown fallback', 'for_sale_future_error');
+    expect(harness.setErrorMsg).toHaveBeenLastCalledWith('Unknown fallback');
+    harness.cleanup();
+    useGameState({ roomId: 'ABCD', gameId: 'marrakech', initialGameState: {} });
+    harness.listeners.get(SERVER_EVENTS.GAME_ERROR)('Other game fallback', 'for_sale_not_your_turn');
+    expect(harness.setErrorMsg).toHaveBeenLastCalledWith('Other game fallback');
+    harness.cleanup();
+});
+
 test('routes a shared error by code while still passing the legacy string to game callbacks', () => {
     const onGameError = vi.fn();
     useGameState({ roomId: 'ABCD', gameId: 'for-sale', initialGameState: {}, onGameError });

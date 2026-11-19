@@ -78,6 +78,30 @@
     "billCount_one": "现金",
     "billCount_other": "现金"
   },
+  "errors": {
+    "invalidAction": "无效的游戏操作。",
+    "wrongPhase": "当前阶段无法执行此操作。",
+    "notYourTurn": "还没轮到你。",
+    "invalidBid": "出价必须是 $1,000 的正整数倍。",
+    "bidNotHigher": "出价必须高于当前最高出价。",
+    "notEnoughBills": "现金不足，无法提交此出价。",
+    "alreadyPlayed": "你本轮已经提交过房产。",
+    "propertyNotOwned": "你没有这张房产牌。",
+    "gameOver": "对局已结束，无法继续操作。"
+  },
+  "records": {
+    "gameStarted": "游戏开始。",
+    "propertiesRevealed": "本轮房产：{{properties}}。",
+    "bidPlaced": "{{name}} 出价 {{amount}}。",
+    "playerPassed": "{{name}} 退出竞拍，取得 {{property}} 号房产。收回 {{refund}}，向银行支付 {{paid}}。",
+    "propertyWon": "{{name}} 赢得 {{property}} 号房产，向银行支付 {{paid}}。",
+    "sellingStarted": "购买阶段结束，开始出售房产。",
+    "checksRevealed": "本轮支票：{{checks}}。",
+    "saleResults": "本轮出售结果\n{{rows}}",
+    "saleResult": "{{name}} 出售 {{property}} 号房产，获得 {{amount}} 支票。",
+    "winner": "对局结束，{{name}} 获胜。",
+    "tiedWinners": "对局结束，{{names}} 并列获胜。"
+  },
   "board": {
     "loading": "正在准备牌桌…"
   }

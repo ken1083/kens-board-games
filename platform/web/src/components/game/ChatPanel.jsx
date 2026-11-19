@@ -5,6 +5,8 @@ import { readSystemChatMessage } from '@shared/system-chat-message.js';
 import { parseInlineTokens } from './InlineGlyph.jsx';
 import { chatHistoryId, latestChatCursor, unreadChatCount, chatDisplayEntries } from '../../lib/chat-history';
 import { useCopy } from '../../i18n/useCopy.js';
+import { useLocale } from '../../core/contexts/LocaleContext.jsx';
+import { renderForSaleRecord } from '../../i18n/forSaleCopy.js';
 
 const formatTime = time => Number.isFinite(time) ? new Date(time).toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit', hour12: false }) : '';
 
@@ -15,6 +17,8 @@ function ChatDate({ message }) {
 
 export function ChatPanel({ chatLog, currentPlayerId, chatContainerRef, onSendChat, sendState = { status: 'idle' }, draft, onDraftChange, scrollStateRef, displayStateRef, displayPreferences, onDisplayChange, readCount, onRead, isVisible = true }) {
     const t = useCopy('chat');
+    const gameCopy = useCopy('for-sale');
+    const { locale } = useLocale();
     const [localDraft, setLocalDraft] = useState('');
     const historyId = chatHistoryId(chatLog);
     const [localReadCount, setLocalReadCount] = useState(() => ({ historyId, value: latestChatCursor(chatLog) }));
@@ -168,7 +172,8 @@ export function ChatPanel({ chatLog, currentPlayerId, chatContainerRef, onSendCh
         const self = Boolean(msg.senderId && msg.senderId === currentPlayerId);
         const restart = msg.isSystem && msg.systemType === 'restart' && !msg.isPrivate;
         const descriptor = msg.isSystem ? readSystemChatMessage(msg.message) : null;
-        const localized = descriptor ? t(`systemMessages.${descriptor.code}`, descriptor.params) : null;
+        const localized = descriptor ? renderForSaleRecord(descriptor, gameCopy, locale)
+            ?? t(`systemMessages.${descriptor.code}`, descriptor.params) : null;
         return (
             <div key={msg.id ?? i} data-chat-entry={msg.id ?? i} className={`text-sm min-w-0 ${grouped ? 'mt-1' : 'mt-3'}`} style={{ overflowWrap: 'anywhere' }}>
                 {divider && <ChatDate message={msg} />}
@@ -177,7 +182,7 @@ export function ChatPanel({ chatLog, currentPlayerId, chatContainerRef, onSendCh
                 ) : msg.isSystem ? (
                     <div data-chat-message={msg.isPrivate ? 'private' : 'system'} className={`border rounded-xl p-2.5 ${msg.isPrivate ? 'bg-amber-50 border-amber-200 text-amber-800' : 'bg-blue-50 border-blue-200 text-blue-800'}`}>
                         <div className={`flex items-start justify-between gap-2 text-xs font-bold mb-1 ${msg.isPrivate ? 'text-amber-700' : 'text-blue-600'}`}><span>{t(msg.isPrivate ? 'private' : 'system')}</span><time className="shrink-0 font-normal">{timeLabel}</time></div>
-                        <div className={`min-w-0 leading-relaxed whitespace-pre-wrap ${msg.isPrivate ? 'text-amber-800' : 'text-blue-800'}`}>{localized ?? parseInlineTokens(msg.text)}</div>
+                        <div className={`min-w-0 leading-relaxed whitespace-pre-wrap ${msg.isPrivate ? 'text-amber-800' : 'text-blue-800'}`}>{localized ?? (msg.gameId === 'for-sale' ? msg.text : parseInlineTokens(msg.text))}</div>
                     </div>
                 ) : (
                     <div data-chat-message={self ? 'self' : 'peer'} className={`flex items-start gap-2 ${self ? 'flex-row-reverse' : ''}`}>

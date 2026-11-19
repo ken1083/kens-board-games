@@ -2,10 +2,39 @@ import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { expect, it } from 'vitest';
 import { ChatPanel } from './ChatPanel.jsx';
+import { LocaleProvider } from '../../core/contexts/LocaleContext.jsx';
+
+it.each([
+    ['en', 'Lee {{amount}} &lt;Ken&gt; bid $3,000.'],
+    ['zh-CN', 'Lee {{amount}} &lt;Ken&gt; 出价 $3,000。'],
+    ['zh-TW', 'Lee {{amount}} &lt;Ken&gt; 出價 $3,000。'],
+])('renders a typed public record in %s while leaving old history unchanged', (locale, expected) => {
+    const html = renderToStaticMarkup(createElement(LocaleProvider, { initialLocale: locale },
+        createElement(ChatPanel, { chatLog: [
+            { id: 'legacy', isSystem: true, text: 'Old string history' },
+            { id: 'typed', isSystem: true, text: 'English compatibility fallback', message: {
+                code: 'forSaleBidPlaced', params: { name: 'Lee {{amount}} <Ken>', amount: 3 },
+            } },
+        ] })));
+    expect(html).toContain(expected);
+    expect(html).toContain('Old string history');
+    expect(html).not.toContain('English compatibility fallback');
+});
 
 it('limits the editable draft to 1000 UTF-16 code units', () => {
     const html = renderToStaticMarkup(createElement(ChatPanel, { chatLog: [] }));
     expect(html).toMatch(/<textarea[^>]+maxlength="1000"/i);
+});
+
+it('keeps For Sale fallback names literal while still rendering Catan resource glyphs', () => {
+    const html = renderToStaticMarkup(createElement(ChatPanel, { chatLog: [
+        { id: 'legacy', gameId: 'for-sale', isSystem: true, text: 'Lee{{wood}} bid $3,000.' },
+        { id: 'unknown', gameId: 'for-sale', isSystem: true, text: 'June{{wood}} bid $4,000.', message: { code: 'futureRecord' } },
+        { id: 'catan', gameId: 'catan', isSystem: true, text: 'Catan resource: {{wood}}' },
+    ] }));
+    expect(html).toContain('Lee{{wood}} bid $3,000.');
+    expect(html).toContain('June{{wood}} bid $4,000.');
+    expect(html).not.toContain('Catan resource: {{wood}}');
 });
 
 it('labels spectator groups explicitly, including self, without treating legacy missing seats as spectators', () => {
