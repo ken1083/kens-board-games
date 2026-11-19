@@ -104,5 +104,100 @@
   },
   "board": {
     "loading": "Setting the table..."
+  },
+  "rules": {
+    "brief": "A two-phase auction game for 3–6 players. Bid for properties, then secretly choose which ones to sell for checks. The player with the most wealth wins.",
+    "rulebookLabel": "IELLO 2020 rulebook (English)",
+    "source": "For Sale was designed by Stefan Dorra and first published in 1997. This project's rules are based on the IELLO 2020 English rulebook.",
+    "chapters": {
+      "cards": {
+        "label": "Cards",
+        "title": "Properties, checks and bills",
+        "body": "Properties determine your rank when selling. Bills pay for properties, and checks count toward your final wealth.",
+        "list": [
+          "**Properties:** 30 cards, numbered 1–30, with one of each number. Higher numbers rank higher when selling.",
+          "**Checks:** 30 cards worth $0 or $2,000–$15,000 in $1,000 steps, with two of each value. There are no $1,000 checks. A $0 check adds nothing to your wealth.",
+          "**Bills:** Each bill is worth $1,000 and is used to buy properties. Unspent bills count toward your final wealth."
+        ]
+      },
+      "setup": {
+        "label": "Setup",
+        "title": "Prepare the cash and decks",
+        "body": "Shuffle the property and check decks separately. Randomly choose the starting player for the first buying round. Give each player bills according to the player count:",
+        "list": [
+          "**3 players:** $28,000 each. Play 10 buying rounds and 10 selling rounds.",
+          "**4 players:** $21,000 each. Play 7 buying rounds and 7 selling rounds.",
+          "**5 players:** $16,000 each. Play 6 buying rounds and 6 selling rounds.",
+          "**6 players:** $14,000 each. Play 5 buying rounds and 5 selling rounds."
+        ],
+        "note": "In a **4-player game only**, remove two cards from each shuffled deck without revealing them. Use all cards at other player counts."
+      },
+      "buying": {
+        "label": "Buying",
+        "title": "Bid openly for properties",
+        "body": "Each round, reveal one property per player. Players who have not passed take turns in seat order to choose Bid or Pass. Everyone receives one property by the end of the round.",
+        "list": [
+          "**Bid:** Bid at least $1,000 in $1,000 steps. Your **total bid must exceed the current highest bid** and cannot exceed your existing bid plus your remaining bills.",
+          "**Pass:** Take the lowest-numbered property still on the table. Receive **half your bid back, rounded down to the nearest $1,000**, and pay the rest to the bank. Passing without having bid gets you the lowest property for free.",
+          "When only one player has not passed, that player pays their full bid, takes the last and highest-numbered property, and starts the next round. If they have not bid, they take it for free.",
+          "Once all properties have been distributed, the buying phase ends and the selling phase begins."
+        ],
+        "callouts": [
+          {
+            "note": "Enter your **total bid for this round**. You only pay the increase over your previous bid.",
+            "examples": [
+              "You have already bid $2,000 this round, and the highest bid is $4,000. Raising your total bid to $5,000 costs another $3,000."
+            ]
+          },
+          {
+            "note": {
+              "list": [
+                "After passing, **you cannot bid again this round**.",
+                "If you cannot make a legal raise on your turn, you must **choose Pass yourself**. The game does not reveal why you passed."
+              ]
+            },
+            "examples": [
+              "If you pass after bidding $3,000 this round, you receive $1,000 back and pay $2,000 to the bank."
+            ]
+          }
+        ]
+      },
+      "selling": {
+        "label": "Selling",
+        "title": "Submit properties in secret",
+        "body": "Each round, reveal one check per player. All players choose one property from their own hand in secret and submit it to receive a check.",
+        "list": [
+          "Reveal the submitted properties only after everyone has submitted. Match properties to checks **from highest to lowest**. The highest property gets the highest check, the next highest gets the next highest check, and so on. Everyone receives one check.",
+          "Sold properties leave the game and cannot be used again. Keep your checks until the end of the game. They cannot be used as bills to bid. Once checks are distributed, begin the next round. Continue until all properties have been sold and all checks distributed."
+        ],
+        "note": "**Once you submit a property, you cannot change it this round.**",
+        "examples": [
+          "Three players submit Properties 8, 20 and 28. The checks are $0, $12,000 and $13,000. Property 8 gets $0, Property 20 gets $12,000, and Property 28 gets $13,000."
+        ]
+      },
+      "scoring": {
+        "label": "Scoring",
+        "title": "The wealthiest player wins",
+        "body": "**Final wealth = total check value + remaining cash.** The player with the most wealth wins. If players tie for the highest wealth, the one with more cash left wins. If they are still tied, they share the win.",
+        "examples": [
+          "A and B tie for the highest final wealth. A has $3,000 in bills left, and B has $5,000. B wins. If their remaining cash is also equal, they share the win."
+        ]
+      },
+      "visibility": {
+        "label": "Visibility",
+        "title": "What everyone can see",
+        "list": [
+          "**Private during play:** Only you can see your remaining bills, properties in hand and collected checks. Other players see your property and check counts.",
+          "**Always public:** Properties and checks on the table, each player's bid, property acquisitions and resolved selling results.",
+          "**Selling submissions:** Other players and spectators can only see whether you have submitted. The submitted properties are revealed together once everyone has submitted.",
+          "**Game over:** Everyone, including spectators, can see each player's bills, card values and final wealth. Deck order and removed cards are never revealed.",
+          "**Spectators:** Can view the public table, chat, rules and results. They cannot bid, pass or submit properties."
+        ],
+        "note": "Other players can still track your assets from public auction and sale records.",
+        "examples": [
+          "A submits Property 20 while B is still choosing. B and spectators can see that A has submitted, but cannot see that it is Property 20. All submitted properties are revealed together once everyone has submitted."
+        ]
+      }
+    }
   }
 }

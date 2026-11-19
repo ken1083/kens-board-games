@@ -51,7 +51,8 @@ test('locale resources retain approved game names, descriptions and translated b
             expect(resources[locale].games[id].name).toBe(locales[locale].name);
             expect(resources[locale].games[id].description).toBe(locales[locale].description);
         }
-        for (const locale of ['zh-TW', 'en']) expect(resources[locale].games[id].brief).toBe(data.briefs[id][locale]);
+        // For Sale's full-rule batch supersedes its historical brief in this table.
+        if (id !== 'for-sale') for (const locale of ['zh-TW', 'en']) expect(resources[locale].games[id].brief).toBe(data.briefs[id][locale]);
     }
 });
 
@@ -85,4 +86,8 @@ test('copy references identify editable rows and real source positions', async (
     expect(sources.some(item => item.id === 'M12.one')).toBe(true);
     expect(sources.some(item => item.id === 'M04.layout')).toBe(true);
     expect(hint.edit.file).toBe('platform/web/src/i18n/locales/zh-CN/menu.json');
+    const brief = sources.find(item => item.id === 'brief-for-sale');
+    expect(brief.edit.file).toBe('platform/web/src/i18n/locales/zh-CN/for-sale.json');
+    expect(brief.edits).toHaveLength(2);
+    expect(readFileSync(brief.edit.absolute, 'utf8').split(/\r?\n/)[brief.edit.line - 1]).toContain('"brief":');
 });

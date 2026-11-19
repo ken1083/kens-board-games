@@ -16,7 +16,8 @@ export function getLocalizedGame(game, locale) {
         rules: {
             ...game.rules,
             // Rule glyphs use {{wood}} syntax and must remain literal for RulesText.
-            brief: locale === 'zh-CN' ? game.rules.brief : translate(`games:${game.id}.brief`, locale, { skipInterpolation: true }),
+            brief: game.id === 'for-sale' ? translate('for-sale:rules.brief', locale, { skipInterpolation: true })
+                : locale === 'zh-CN' ? game.rules.brief : translate(`games:${game.id}.brief`, locale, { skipInterpolation: true }),
         },
     };
 }
@@ -26,6 +27,16 @@ export function getGlyphLabels(locale) {
 }
 
 export function localizeGameRules(gameId, rules, locale) {
+    if (gameId === 'for-sale' && rules?.sections) {
+        const copy = translate('for-sale:rules', locale, { returnObjects: true, skipInterpolation: true });
+        return {
+            ...rules,
+            brief: copy.brief,
+            source: copy.source,
+            rulebook: { ...rules.rulebook, label: copy.rulebookLabel },
+            sections: rules.sections.map(section => ({ ...section, ...copy.chapters[section.id] })),
+        };
+    }
     if (gameId !== 'catan' || !rules?.sections) return rules;
 
     const copy = translate('games:catan.rules', locale, { returnObjects: true, skipInterpolation: true });

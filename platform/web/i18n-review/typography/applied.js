@@ -51,3 +51,4 @@ async function openBoardState() {
 openBoardState().catch(error => console.error(error));
 
 if (query.has('feedbackScene')) import('../for-sale-feedback/applied.js');
+if (query.has('rulesChapter')) import('../for-sale-rules/open.js');

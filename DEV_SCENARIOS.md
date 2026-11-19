@@ -1,5 +1,39 @@
 # Dev Scenarios
 
+For applied full For Sale rules, use the port5194 review server below. Run
+`node platform/web/i18n-review/for-sale-rules/browser-check.mjs`,
+`node platform/web/i18n-review/for-sale-rules/browser-state.mjs`, then
+`node platform/web/i18n-review/for-sale-rules/gallery.mjs` from the worktree root.
+The gallery is `/@fs/D:/OnlineGames/.worktrees/bilingual-i18n/.browser-check/for-sale-rules-applied/index.html`.
+It uses four columns: one before screenshot, then zh-CN / zh-TW / en, splitting
+long sections into overlapping screenshots. For the 2026-11-20 follow-up,
+set `FOR_SALE_RULES_BEFORE_DIR=.browser-check/for-sale-rules-review-20261120/previous-applied`
+when generating the gallery to use this round's saved current baseline.
+The default remains the initial shared Chinese baseline.
+Each link adds `rulesChapter=<intro|cards|setup|buying|selling|scoring|visibility|source>`
+to `/for-sale?locale=en` or `/dev/for-sale/full-hand?mode=view&seat=0&locale=en`.
+The review-only helper opens the existing reader and selects that chapter. It
+does not replace text or CSS. Resize those links to inspect the real layout.
+Checks cover six chapters, PDF response, directory/selection retention, scroll
+not resetting to the top, hand selection, and 300px / 1440px widths. Before
+screenshots live in `.browser-check/for-sale-rules-before`. `--before` is only
+for capturing the original checkout before implementation, not reconstructing it.
+Scope and limits: `docs/i18n-reviews/024-for-sale-rules-applied.md`.
+
+For applied For Sale errors and public records, use the existing isolated
+port5194 review server and run
+`node platform/web/i18n-review/for-sale-feedback/browser-applied.mjs`, then
+`node platform/web/i18n-review/for-sale-feedback/browser-live.mjs`.
+The current gallery is `/@fs/D:/OnlineGames/.worktrees/bilingual-i18n/.browser-check/for-sale-feedback-applied/index.html`.
+Links add `feedbackScene=<id>` to existing frozen view scenarios. Errors come
+from the real engine and records use validated descriptors, with production
+copy and components. These inbound fixtures do not claim actual background
+actions. The Live check separately verifies real rejection/bid/history delivery
+and uses an explicit dev seed before testing final-submission resolution.
+Before screenshots remain under `.browser-check/for-sale-feedback-draft`.
+The old draft renderer is retired. Scope and verification:
+`docs/i18n-reviews/023-for-sale-feedback-applied.md`.
+
 For the applied For Sale board copy, use the port5194 server below and run
 `node platform/web/i18n-review/for-sale/browser-check.mjs` from the root.
 The gallery is `/@fs/D:/OnlineGames/.worktrees/bilingual-i18n/.browser-check/for-sale-applied/index.html`.

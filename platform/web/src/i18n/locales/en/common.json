@@ -25,7 +25,7 @@
   "copyFailed": "Copy failed. Please copy it manually",
   "rules": {
     "contents": "Contents",
-    "pdf": "Original rulebook (PDF)",
+    "pdf": "Rulebook (PDF)",
     "pdfNote": "If the rulebook differs from these rules, follow the rules on this site.",
     "note": "Note",
     "example": "Example",

@@ -134,6 +134,11 @@ T4 用 For Sale 做完整纵向试点：它同时覆盖英文操作、中文规�
 
 ### T4 — For Sale 完整纵向试点
 
+**实施结果：** For Sale 三语试点已完成。实际实现使用共用 i18next 词典，
+棋盘、公共记录与错误、完整规则分批交付。验收结果和最终修订见
+[For Sale 合审记录](../../i18n-reviews/025-for-sale-combined-review.md)。
+下面保留当时的实施草案供参考。下一批为 T5 Treasure Hunt。
+
 **Files：** games/for-sale/frontend/{Board,KeyBindingsContent}.jsx、model.js、for-sale.css、卡面渲染组件；backend/{engine,buying,selling}.js；shared/{constants,rules}.js、gameSpec.json；Create locales 三文件与 rules.en.js、rules.zh-TW.js。
 
 - [ ] Create `games/for-sale/frontend/i18n.test.js` 与 `games/for-sale/backend/i18n.test.js`：竞拍、退出、出售、结算及非法出价均产生正确描述符；切换中保留出价/选中房产；先失败再实现。

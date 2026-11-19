@@ -214,8 +214,7 @@
   },
   "for-sale": {
     "name": "For Sale",
-    "description": "An auction strategy game for 3–6 players",
-    "brief": "A two-phase auction game for 3–6 players: first bid for properties, then secretly sell them for cheques. The player with the most wealth at the end wins."
+    "description": "An auction strategy game for 3–6 players"
   },
   "glyphs": {
     "wood": "Wood",

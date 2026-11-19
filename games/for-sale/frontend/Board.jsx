@@ -1,9 +1,11 @@
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { X } from 'lucide-react';
 import { useParams } from 'react-router';
 import { socket } from '@services/socket';
 import { CLIENT_EVENTS, SERVER_EVENTS } from '@shared/events';
 import { useCopy } from '../../../platform/web/src/i18n/useCopy.js';
+import { useLocale } from '../../../platform/web/src/core/contexts/LocaleContext.jsx';
+import { localizeGameRules } from '../../../platform/web/src/i18n/gameCopy.js';
 import { useIdentity } from '../../../platform/web/src/hooks/useIdentity';
 import { useGameState } from '../../../platform/web/src/hooks/useGameState';
 import { getGameViewer } from '../../../shared/game-viewer.js';
@@ -394,6 +396,8 @@ export default function ForSaleBoard({
     previewMode = false,
 }) {
     const t = useCopy('for-sale');
+    const { locale } = useLocale();
+    const localizedRules = useMemo(() => localizeGameRules(gameDef.id, gameDef.rules, locale), [gameDef.id, gameDef.rules, locale]);
     const { roomId: routeRoomId } = useParams();
     const roomId = routeRoomId ?? initialRoomData?.id;
     const meId = useIdentity();
@@ -794,8 +798,8 @@ export default function ForSaleBoard({
                     chatContainerRef={chatContainerRef}
                     onSendChat={sendChat}
                     rules={{
-                        ...gameDef.rules,
-                        rulebook: { ...gameDef.rules.rulebook, href: rulebookUrl },
+                        ...localizedRules,
+                        rulebook: { ...localizedRules.rulebook, href: rulebookUrl },
                     }}
                     isMobileModalOpen={mobileModalOpen}
                     setMobileModalOpen={setMobileModalOpen}

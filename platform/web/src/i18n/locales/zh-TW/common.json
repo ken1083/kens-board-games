@@ -25,7 +25,7 @@
   "copyFailed": "複製失敗，請手動複製",
   "rules": {
     "contents": "規則目錄",
-    "pdf": "原版規則書（PDF）",
+    "pdf": "規則書（PDF）",
     "pdfNote": "若規則書與本站說明不同，以本站說明為準。",
     "note": "注意",
     "example": "範例",
