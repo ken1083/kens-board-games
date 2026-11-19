@@ -33,7 +33,7 @@
   "configuration": {
     "lockedDuringGame": "游戏进行中不能修改房间设置",
     "hostOnlyError": "只有房主能修改房间设置",
-    "seatSummary": "{{seated}}/{{capacity}} 就座 · 在线 {{online}} 人",
+    "seatSummary": "{{seated}}/{{capacity}} 已入座 · 其中 {{online}} 人在线",
     "hostOnlyHint": "可查看选项，仅房主可修改",
     "lockedHint": "游戏进行中不可修改",
     "playerCount": "玩家人数",
@@ -106,7 +106,7 @@
   "settings": "房间设置",
   "members": "成员",
   "player": "玩家",
-  "spectator": "观众",
+  "spectator": "观战者",
   "spectating": "观战中",
   "copyCode": "复制房间号",
   "leaveShort": "离开",

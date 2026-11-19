@@ -11,7 +11,7 @@ test('members show participant and observer groups, presence and independent sel
     ] }));
     expect(html).toContain('1/2 在线');
     expect(html).toContain('玩家');
-    expect(html).toContain('观众');
+    expect(html).toContain('观战者');
     expect(html).toContain('&lt;Ken&gt;');
     expect(html).toContain('>你</span>');
     expect(html).toContain('>房主</span>');
@@ -40,7 +40,7 @@ test('room header shows the game name, room copying and viewer role', () => {
         members: [{ id: 'observer', name: 'Ken', role: 'spectator', online: true }],
     }));
     expect(html).toContain('tabindex="-1">卡坦岛</h2>');
-    expect(html).toContain('观众 · 1/1 在线');
+    expect(html).toContain('观战者 · 1/1 在线');
     expect(html).toContain('aria-label="复制房间号 ABCD"');
 });
 
@@ -48,7 +48,7 @@ test('missing room metadata does not invent a code or viewer role', () => {
     const html = renderToStaticMarkup(createElement(RoomPanel, { members: null }));
     expect(html).not.toContain('复制房间号');
     expect(html).not.toContain(' · 玩家');
-    expect(html).not.toContain(' · 观众');
+    expect(html).not.toContain(' · 观战者');
 });
 
 test('room panel only offers provided content and opens the requested tab', () => {

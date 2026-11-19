@@ -1449,7 +1449,7 @@
       "key": "room:feedback.seatsRequired",
       "zhCN": "需要 {{required}} 人就座（当前 {{count}} 人）",
       "zhTW": "需要 {{required}} 人入座（目前 {{count}} 人）",
-      "en": "{{required}} seats must be filled (currently {{count}} seated).",
+      "en": "{{required}} seats must be filled (currently {{count}} seated)",
       "sources": [
         {
           "file": "platform/server/src/handlers/gameHandlers.js",

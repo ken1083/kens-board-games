@@ -35,7 +35,7 @@ test('variant copy keeps enum values and picks the warning from the shared thres
 test('Room errors retain numeric parameters and translate at render time', () => {
     const fallback = 'room:actions.startFailed';
     const message = roomRequestFailure({ code: 'seats_required', params: { required: 4, count: 2 }, error: 'legacy' }, fallback);
-    expect(renderRoomMessage(message, i18n.getFixedT('en'), 'en')).toBe('4 seats must be filled (currently 2 seated).');
+    expect(renderRoomMessage(message, i18n.getFixedT('en'), 'en')).toBe('4 seats must be filled (currently 2 seated)');
     expect(renderRoomMessage(message, i18n.getFixedT('zh-TW'), 'zh-TW')).toBe('需要 4 人入座（目前 2 人）');
     expect(roomRequestFailure({ code: 'unknown', error: 'Legacy refusal' }, fallback)).toBe('Legacy refusal');
     expect(roomRequestFailure(undefined, fallback)).toEqual({ key: fallback });

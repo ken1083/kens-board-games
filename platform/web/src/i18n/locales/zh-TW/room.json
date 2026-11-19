@@ -33,7 +33,7 @@
   "configuration": {
     "lockedDuringGame": "遊戲進行中無法修改房間設定",
     "hostOnlyError": "只有房主能修改房間設定",
-    "seatSummary": "{{seated}}/{{capacity}} 已入座 · {{online}} 人在線",
+    "seatSummary": "{{seated}}/{{capacity}} 已入座 · 其中 {{online}} 人在線上",
     "hostOnlyHint": "可查看選項，僅房主可修改",
     "lockedHint": "遊戲進行中無法修改",
     "playerCount": "玩家人數",

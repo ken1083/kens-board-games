@@ -29,7 +29,7 @@ test('observer is present in a normal roster and loading remains distinct from e
     expect(normal.match(/class="game-member-row/g)).toHaveLength(3);
     expect(normal).toContain('观战者<span>1</span>');
     expect(normal.match(/>你<\/span>/g)).toHaveLength(1);
-    expect(normal).toContain('观众 · 2/3 在线');
+    expect(normal).toContain('观战者 · 2/3 在线');
     expect(render('game=battle-line&density=normal')).toContain('玩家 · 2/2 在线');
     expect(render('density=loading')).toContain('正在加载房间成员');
     expect(render('density=empty')).toContain('暂无玩家');

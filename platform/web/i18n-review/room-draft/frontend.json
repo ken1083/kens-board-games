@@ -429,8 +429,8 @@
     },
     {
       "key": "room:settings.seatSummary",
-      "zhCN": "{{seated}}/{{capacity}} 就座 · 在线 {{online}} 人",
-      "zhTW": "{{seated}}/{{capacity}} 已入座 · {{online}} 人在線",
+      "zhCN": "{{seated}}/{{capacity}} 已入座 · 其中 {{online}} 人在线",
+      "zhTW": "{{seated}}/{{capacity}} 已入座 · 其中 {{online}} 人在線上",
       "en": "{{seated}}/{{capacity}} seated · {{online}} online",
       "sources": [
         {
@@ -659,7 +659,7 @@
       "key": "room:seats.required",
       "zhCN": "需要 {{count}} 人就座（当前 {{seated}} 人）",
       "zhTW": "需要 {{count}} 人入座（目前 {{seated}} 人）",
-      "en": "{{count}} players must be seated (currently {{seated}}).",
+      "en": "{{count}} players must be seated (currently {{seated}})",
       "sources": [
         {
           "file": "platform/web/src/pages/Room.jsx",
@@ -672,8 +672,8 @@
         "count",
         "seated"
       ],
-      "en_one": "{{count}} player must be seated (currently {{seated}}).",
-      "en_other": "{{count}} players must be seated (currently {{seated}}).",
+      "en_one": "{{count}} player must be seated (currently {{seated}})",
+      "en_other": "{{count}} players must be seated (currently {{seated}})",
       "notes": "count=maxSeats, seated=seatedCount. Not a count of all room members."
     },
     {

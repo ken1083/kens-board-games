@@ -18,9 +18,9 @@
     "empty": "Empty seat",
     "spectatingHint": "You are spectating — select an empty seat above to join.",
     "leave": "Leave seat (spectate)",
-    "required": "{{count}} players must be seated (currently {{seated}}).",
-    "required_one": "{{count}} player must be seated (currently {{seated}}).",
-    "required_other": "{{count}} players must be seated (currently {{seated}})."
+    "required": "{{count}} players must be seated (currently {{seated}})",
+    "required_one": "{{count}} player must be seated (currently {{seated}})",
+    "required_other": "{{count}} players must be seated (currently {{seated}})"
   },
   "actions": {
     "startFailed": "Could not start the game.",
@@ -107,7 +107,7 @@
     "notConnectedToRoom": "You are not connected to a room. Please rejoin.",
     "hostOnlyStart": "Only the host can start the game.",
     "gameAlreadyPlaying": "The game is already in progress.",
-    "seatsRequired": "{{required}} seats must be filled (currently {{count}} seated)."
+    "seatsRequired": "{{required}} seats must be filled (currently {{count}} seated)"
   },
   "nickname": "Nickname",
   "code": "Room code",
