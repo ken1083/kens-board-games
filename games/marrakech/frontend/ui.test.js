@@ -9,7 +9,8 @@ vi.mock('lucide-react', () => ({
     Layers: 'layers-icon',
     Trophy: 'trophy-icon',
 }));
-vi.mock('react', () => ({
+vi.mock('react', async importOriginal => ({
+    ...await importOriginal(),
     default: { useId: () => 'dice' },
     useEffect: (effect, deps) => {
         const index = reactHarness.effectIndex++;
@@ -38,7 +39,7 @@ vi.mock('react', () => ({
 }));
 vi.mock('@services/socket', () => ({ socket: { emit: socketHarness.emit } }));
 
-import { PlayerIntel } from './components/PlayerIntel.jsx';
+import { PlayerIntel as renderIntel } from './components/PlayerIntel.jsx';
 import { GridBoard, isRugCellSelectable } from './components/GridBoard.jsx';
 import { PlayerAction } from './components/PlayerAction.jsx';
 import { Dice } from './components/Dice.jsx';
@@ -46,6 +47,10 @@ import { scenarios } from './devScenarios.js';
 import { normalizeScenarioOptions } from '../../../platform/web/src/lib/dev/devRegistry.js';
 import { CLIENT_EVENTS } from '@shared/events';
 import { DIRECTIONS } from '../shared/constants.js';
+import { translate } from '../../../platform/web/src/i18n/runtime.js';
+
+const marrakechCopy = locale => (key, options) => translate(key.includes(':') ? key : `marrakech:${key}`, locale, options);
+const PlayerIntel = props => renderIntel({ t: marrakechCopy('en'), ...props });
 
 beforeEach(() => {
     reactHarness.effectIndex = 0;
@@ -256,17 +261,17 @@ test('compact Intel reuses desktop resource icons, paired rug SVGs, and the NEXT
     const currentRing = findAll(current, node => node.props?.className === 'marrakech-player-ring')[0];
     const bankrupt = findAll(tree, node => node.props?.['data-bankrupt'] === 'true')[0];
     const bankruptBadge = findAll(bankrupt, node => node.props?.['data-bankrupt-badge'] === true)[0];
-    const dirhams = findAll(tree, node => node.props?.['aria-label'] === '20 Dirhams')[0];
+    const dirhams = findAll(tree, node => node.props?.['aria-label'] === '20 dirhams')[0];
     const rugs = findAll(current, node => node.props?.['data-rug-color']);
     const rugCounts = rugs.map(rug => findAll(rug, node => node.type === 'strong')[0]?.props.children);
     const rugSurfaces = rugs.map(rug => findAll(rug, node => node.props?.className === 'marrakech-rug-surface')[0]);
     const rugHalves = rugs.map(rug => findAll(rug, node => node.props?.style?.backgroundImage));
     const next = findAll(current, node => node.props?.['data-rug-next'] === true)[0];
 
-    expect(text).toContain('YOU');
+    expect(text).toContain('You');
     expect(text).not.toContain('HOST');
-    expect(text).toContain('CURRENT TURN');
-    expect(text).toContain('BANKRUPT');
+    expect(text).toContain('Current turn');
+    expect(text).toContain('Bankrupt');
     expect(text).not.toContain('Dirhams:');
     expect(text).not.toContain('Rugs:');
     expect(text).not.toContain('Rug pile:');
@@ -278,6 +283,7 @@ test('compact Intel reuses desktop resource icons, paired rug SVGs, and the NEXT
     expect(dirhams.props.title).toBe('Dirhams');
     expect(textContent(dirhams)).toContain('🪙');
     expect(rugs).toHaveLength(2);
+    expect(rugs.map(rug => rug.props['aria-label'])).toEqual(['5 red rugs left', '2 blue rugs left']);
     expect(rugSurfaces.every(Boolean)).toBe(true);
     expect(rugCounts).toEqual([5, 2]);
     expect(rugHalves.map(halves => halves.map(half => half.props.style.transform)))
@@ -287,7 +293,7 @@ test('compact Intel reuses desktop resource icons, paired rug SVGs, and the NEXT
         ]);
     expect(rugHalves.map(halves => halves[0].props.style.backgroundImage))
         .toEqual([expect.stringContaining('rug-crimson'), expect.stringContaining('rug-navy')]);
-    expect(next.props.children).toBe('NEXT');
+    expect(next.props.children).toBe('Next');
 });
 
 test('full Intel keeps per-color counts derived from public counts and the current rug', () => {
@@ -355,7 +361,7 @@ test('full Intel keeps bankrupt player details readable and overlays one centere
     expect(name.props.className).not.toContain('line-through');
     expect(badge.props.className).toContain('marrakech-intel-badge');
     expect(badge.props.className).toContain('marrakech-desktop-bankrupt-badge');
-    expect(badge.props.children).toBe('BANKRUPT');
+    expect(badge.props.children).toBe('Bankrupt');
 });
 
 test('compact Intel displays a final score only after game over', () => {
@@ -365,6 +371,8 @@ test('compact Intel displays a final score only after game over', () => {
 
     expect(textContent(playing)).not.toContain('Final score:');
     expect(textContent(complete)).toContain('Final score: 22');
+    expect(textContent(complete)).not.toContain('Current turn');
+    expect(findAll(complete, node => node.props?.['data-current-turn'] === 'true')).toHaveLength(0);
 });
 
 test('compact Intel never reads private rug inventory', () => {
@@ -459,6 +467,7 @@ test('rug-cell affordance rejects fully covering one existing rug', () => {
 
 function gridTree(overrides = {}) {
     return GridBoard({
+        t: marrakechCopy('en'),
         gameState: rugGameState(),
         playerId: '1',
         isMyTurn: true,
@@ -523,10 +532,7 @@ test('Marrakech grid exposes legal cells as semantic, focused buttons', () => {
 
     expect(tree.props['data-board']).toBe('marrakech');
     expect(validCell).toMatchObject({ type: 'button', props: { type: 'button', disabled: false, 'aria-pressed': false } });
-    expect(validCell.props['aria-label']).toContain('row 3, column 2');
-    expect(validCell.props['aria-label']).toContain('empty');
-    expect(validCell.props['aria-label']).toContain('adjacent to Assam');
-    expect(validCell.props['aria-label']).toContain('not selected');
+    expect(validCell.props['aria-label']).toBe('Row 4, column 3, Empty, Adjacent to Assam, Not selected');
     expect(validCell.props.className).toContain('focus-visible:ring');
     expect(validCell.props.className).toContain('cursor-pointer');
     expect(isolatedCell.props.disabled).toBe(true);
@@ -534,16 +540,22 @@ test('Marrakech grid exposes legal cells as semantic, focused buttons', () => {
 });
 
 test('Marrakech grid keeps selected cells pressed and labels covered ownership', () => {
-    const gameState = rugGameState();
+    const gameState = rugGameState({ players: [{ id: 'B', name: 'Rook' }] });
     gameState.board[3][1] = { id: 'opponent-rug', ownerId: 'B', color: '#007aff' };
     const tree = gridTree({ gameState, inGameSelection: [{ r: 3, c: 2 }, { r: 3, c: 1 }] });
     const selectedCell = findAll(tree, node => node.props?.['data-marrakech-cell'] === '3-1')[0];
     const otherCell = findAll(tree, node => node.props?.['data-marrakech-cell'] === '5-5')[0];
 
     expect(selectedCell.props).toMatchObject({ disabled: false, 'aria-pressed': true });
-    expect(selectedCell.props['aria-label']).toContain('occupied by player B');
-    expect(selectedCell.props['aria-label']).toContain('selected');
+    expect(selectedCell.props['aria-label']).toContain('Rook’s rug');
+    expect(selectedCell.props['aria-label']).toContain('Selected');
     expect(otherCell.props.disabled).toBe(true);
+});
+
+test('Marrakech cell announcements count from one without changing board indices', () => {
+    const tree = gridTree();
+    const firstCell = findAll(tree, node => node.props?.['data-marrakech-cell'] === '0-0')[0];
+    expect(firstCell.props['aria-label']).toMatch(/^Row 1, column 1,/);
 });
 
 test('Marrakech grid has only the 49 board-cell buttons, including during Assam turns', () => {
@@ -560,7 +572,7 @@ test('Marrakech grid remains renderable while Assam state is unavailable', () =>
     const tree = gridTree({ gameState: rugGameState({ assam: null }) });
     const cell = findAll(tree, node => node.props?.['data-marrakech-cell'] === '3-2')[0];
 
-    expect(cell.props['aria-label']).toContain('Assam position unavailable');
+    expect(cell.props['aria-label']).toContain('Assam’s position is unavailable');
 });
 
 function actionTree(overrides = {}) {
@@ -571,6 +583,7 @@ function actionTree(overrides = {}) {
     reactHarness.refIndex = 0;
     reactHarness.stateIndex = 0;
     const props = {
+        t: marrakechCopy('zh-CN'),
         gameState: {
             assam: { direction: 0 },
             diceRollSeq: 0,
@@ -606,36 +619,36 @@ test('Marrakech action dock keeps the turn, phase, die, and action regions visib
 
     expect(tree.props).toMatchObject({ 'aria-live': 'polite', 'data-action-dock': 'marrakech' });
     expect(tree.props.className).toContain('bg-[#fffaf2]');
-    expect(textContent(turnRow)).toContain('Player 1 的回合');
+    expect(textContent(turnRow)).toContain('你的回合');
     expect(textContent(turnRow)).not.toContain('当前地毯');
-    expect(rug.props['aria-label']).toBe('当前地毯：#ff3b30');
+    expect(rug.props['aria-label']).toBe('当前地毯：红色');
     expect(rugHalves.map(half => half.props.style.transform)).toEqual(['rotate(-90deg)', 'rotate(90deg)']);
-    expect(compass.props['aria-label']).toBe('预计面向西方');
+    expect(compass.props['aria-label']).toBe('预览：阿萨姆面向西方');
     expect(findAll(compass, node => node.type === 'svg')[0].props.style.transform).toBe('rotate(270deg)');
     expect(turnRow.props.children.at(-1)).toBe(compass);
     expect(phaseRegion).toBeDefined();
-    expect(textContent(dieRegion)).toContain('最近点数');
+    expect(textContent(dieRegion)).toContain('上次点数');
     expect(findAll(actionRegion, node => node.type === 'button')).toHaveLength(4);
 });
 
 test('Marrakech action dock keeps the current player and disabled phase action visible to waiting participants', () => {
     const { tree } = actionTree({
-        gameState: { phase: 'PAY_TAX', latestDiceRoll: 4, message: 'Player 2 must pay 4 Dirhams' },
+        gameState: { phase: 'PAY_TAX', latestDiceRoll: 4, pendingTax: { amount: 4, receiverId: '1' } },
         currentPlayer: players[1],
         isMyTurn: false,
     });
     const buttons = findAll(tree, node => node.type === 'button');
 
     expect(textContent(tree)).toContain('Player 2 的回合');
-    expect(textContent(tree)).toContain('Player 2 must pay 4 Dirhams');
-    expect(textContent(tree)).toContain('最近点数');
+    expect(textContent(tree)).toContain('Player 2 需要向 Player 1 支付 4 迪拉姆。');
+    expect(textContent(tree)).toContain('上次点数');
     expect(buttons).toHaveLength(1);
     expect(buttons[0].props.disabled).toBe(true);
 });
 
 test.each(['MOVE_ASSAM_TURN', 'MOVE_ASSAM_ROLL', 'PAY_TAX', 'PLACE_RUG'])('Marrakech spectators get only a status in the %s action dock', phase => {
     const { tree } = actionTree({ playerId: 'spectator', isMyTurn: false, gameState: { phase } });
-    expect(textContent(tree)).toBe('You are spectating');
+    expect(textContent(tree)).toBe('你正在观战。');
     expect(findAll(tree, node => node.props?.role === 'status')).toHaveLength(1);
     expect(findAll(tree, node => node.type === 'button')).toHaveLength(0);
     expect(findAll(tree, node => node.props?.['data-dock-row'] === 'turn')).toHaveLength(0);
@@ -647,7 +660,7 @@ test('Marrakech spectators keep the ranking trigger inside the finished action d
         playerId: 'spectator', isMyTurn: false, onOpenRankings,
         gameState: { phase: 'GAME_OVER' },
     });
-    expect(textContent(tree)).toContain('You are spectating');
+    expect(textContent(tree)).toContain('你正在观战。');
     const buttons = findAll(tree, node => node.type === 'button');
     expect(buttons).toHaveLength(1);
     expect(buttons[0].props.id).toBe('marrakech-ranking-trigger');
@@ -685,17 +698,38 @@ test('Marrakech direction confirmation stays visible but disabled before a choic
     expect(textContent(confirm)).toContain('确认方向');
 });
 
-test('Marrakech payment action keeps the server message and emits no payload', () => {
+test('Marrakech confirms the selected direction before moving to the next step', () => {
+    const { tree } = actionTree({ t: marrakechCopy('en'), tempAssamDir: 3 });
+    expect(textContent(tree)).toContain('Direction selected. Confirm to continue.');
+});
+
+test('Marrakech payment action uses the server amount and emits no payload', () => {
     const { tree } = actionTree({
-        gameState: { phase: 'PAY_TAX', message: 'Pay 5\nServer-confirmed amount' },
+        gameState: { phase: 'PAY_TAX', pendingTax: { amount: 5, receiverId: '2' } },
     });
     const button = findAll(tree, node => node.type === 'button')[0];
 
-    expect(textContent(tree)).toContain('Pay 5');
-    expect(textContent(tree)).toContain('Server-confirmed amount');
+    expect(textContent(button)).toBe('支付 5');
+    expect(textContent(tree)).toContain('你需要向 Player 2 支付 5 迪拉姆。');
     expect(button.props.className).toContain('min-h-11');
     button.props.onClick();
     expect(socketHarness.emit).toHaveBeenCalledWith(CLIENT_EVENTS.GAME_ACTION, { type: 'CONFIRM_PAYMENT' });
+});
+
+test('Marrakech payment keeps the same amount and action across languages', () => {
+    const gameState = { phase: 'PAY_TAX', pendingTax: { amount: 5, receiverId: '2' } };
+    for (const [locale, label] of [['zh-TW', '支付 5'], ['en', 'Pay 5']]) {
+        const { tree } = actionTree({ gameState, t: marrakechCopy(locale) });
+        const button = findAll(tree, node => node.type === 'button')[0];
+        expect(textContent(button)).toBe(label);
+        expect(button.props.disabled).toBe(false);
+        button.props.onClick();
+    }
+
+    expect(socketHarness.emit.mock.calls).toEqual([
+        [CLIENT_EVENTS.GAME_ACTION, { type: 'CONFIRM_PAYMENT' }],
+        [CLIENT_EVENTS.GAME_ACTION, { type: 'CONFIRM_PAYMENT' }],
+    ]);
 });
 
 test('Marrakech rug action retains zero, one, and two-cell states before confirming the selected order', () => {
@@ -755,8 +789,8 @@ test('Marrakech action panel shows one final-score row per player', () => {
     expect(scoreHeading.props.className).toContain('text-center');
     expect(scoreList.props.className).toContain('text-left');
     expect(scoreRows.map(textContent)).toEqual([
-        'Player 1：21 分（13 迪拉姆 + 8 地毯格）',
-        'Player 2：28 分（20 迪拉姆 + 8 地毯格）',
+        'Player 1：21 分（13 迪拉姆 + 8 格地毯）',
+        'Player 2：28 分（20 迪拉姆 + 8 格地毯）',
     ]);
     expect(scoreRows[0].props.className).not.toContain('text-amber-900');
     expect(scoreRows[1].props.className).toContain('font-black');
@@ -844,7 +878,7 @@ test('Marrakech reduced-motion CSS removes the dice tumble without hiding roll f
 });
 
 test('interactive Dice is an accessible disabled button while display Dice remains inert', () => {
-    const interactive = Dice({ value: 4, isRolling: true, onClick: vi.fn() });
+    const interactive = Dice({ t: marrakechCopy('en'), value: 4, isRolling: true, onClick: vi.fn() });
     const displayOnly = Dice({ value: 2, isRolling: false });
 
     expect(interactive).toMatchObject({ type: 'button', props: { type: 'button', disabled: true } });

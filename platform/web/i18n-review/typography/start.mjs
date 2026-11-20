@@ -32,10 +32,20 @@ const boardStates = {
             .replace(missing, 'if (__forSaleReviewState === "loading" || !displayGameState || viewerRole === "pending") {'), map: null };
     },
 };
+const marrakechLoading = {
+    name: 'marrakech-review-loading', enforce: 'post',
+    transform(code, id) {
+        if (!id.replaceAll('\\', '/').split('?')[0].endsWith('/games/marrakech/frontend/Board.jsx')) return;
+        const guard = /if\s*\(!gameState\)\s*\{/;
+        if (!guard.test(code)) throw new Error('Marrakech review loading guard needs updating');
+        return { code: code.replace(guard, 'if (!gameState || (location.pathname.startsWith("/dev/marrakech/") && new URLSearchParams(location.search).get("marrakechReview") === "loading")) {'), map: null };
+    },
+};
+const port = Number(process.env.I18N_REVIEW_PORT || 5194);
 const server = await createServer({
     root: root + 'platform/web', configFile: root + 'platform/web/vite.config.js',
-    cacheDir: root + '.browser-check/typography-applied-vite-cache', plugins: [plugin, boardStates],
-    server: { host: '127.0.0.1', port: 5194, strictPort: true,
+    cacheDir: root + '.browser-check/typography-applied-vite-cache-' + port, plugins: [plugin, boardStates, marrakechLoading],
+    server: { host: '127.0.0.1', port, strictPort: true,
         fs: { allow: [root] }, proxy: { '/api': 'http://127.0.0.1:3192', '/socket.io': { target: 'http://127.0.0.1:3192', ws: true } } },
 });
 await server.listen();

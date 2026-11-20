@@ -1,5 +1,24 @@
 # Dev Scenarios
 
+For the Marrakech board copy, start the existing review backend on 3192.
+Set `I18N_REVIEW_PORT=5197` when running
+`node platform/web/i18n-review/typography/start.mjs`, then run
+`node platform/web/i18n-review/marrakech/browser-check.mjs` from the repository root.
+The gallery lives at `.browser-check/marrakech-board-applied/index.html` and
+links to each locale and scene. Capture the baseline on the previous revision
+with `--before` and the same review scripts. The loading and invalid-data
+cases simulate the board's existing fallback paths in the review server.
+Direction checks cover 300px through 1440px, including the 1279px / 1280px
+boundary, and verify that the die sits left of the hint, the compact buttons
+span their own row, and all three localized labels fit on one line.
+The same gallery covers the 15-character nickname at 300px, 320px, and
+640px, per-color inventory at mobile and desktop widths, bankruptcy scores
+on mobile, and single-unit score breakdowns. The grid and inventory cards
+list the accessible names read from the rendered UI.
+The long-name check also verifies the turn label ellipsis and the full rug
+and compass widths. The ranking check verifies a separate line for scoring
+and bankruptcy at every captured width.
+
 For the revised Treasure Hunt rule wording, use
 `node platform/web/i18n-review/for-sale-rules/browser-check.mjs --treasure-hunt-style`
 and `node platform/web/i18n-review/for-sale-rules/gallery.mjs --treasure-hunt-style`.
@@ -1823,7 +1842,7 @@ Run `node games/marrakech/frontend/copy-keyboard.browser-check.mjs` against the
 existing dev server (default 5191; override with `MARRAKECH_DEV_URL`). It uses
 `opening`, `ready-to-roll`, `payment-phase`, `mid-game-bankrupt` and `game-over`
 at 300×650, 568×320 and 1440×900, as a participant and spectator. Check the five
-rule chapters, notes/examples, settings' 2–4-player description, eight keyboard
+rule chapters, notes/examples, settings' 2–4-player description, ten keyboard
 rows and the local PDF in both GameMenu and the in-game reader.
 
 The script separates focus from selection, confirms directions and complete

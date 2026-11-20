@@ -11,7 +11,8 @@ const harness = vi.hoisted(() => ({
     socket: { emit: vi.fn() },
 }));
 
-vi.mock('react', () => ({
+vi.mock('react', async importOriginal => ({
+    ...await importOriginal(),
     useEffect: (effect, deps) => {
         const index = harness.effectIndex++;
         const previous = harness.effectDeps[index];
@@ -31,7 +32,10 @@ vi.mock('react', () => ({
     },
 }));
 vi.mock('react-router', () => ({ useParams: () => ({ roomId: 'ABCD' }) }));
-vi.mock('../../../platform/web/src/i18n/useCopy.js', () => ({ useCopy: () => key => key }));
+vi.mock('../../../platform/web/src/i18n/useCopy.js', async () => {
+    const { translate } = await import('../../../platform/web/src/i18n/runtime.js');
+    return { useCopy: namespace => key => translate(key.includes(':') ? key : `${namespace}:${key}`, 'zh-CN') };
+});
 vi.mock('@services/socket', () => ({ socket: harness.socket }));
 vi.mock('../../../platform/web/src/hooks/useIdentity', () => ({ useIdentity: () => 'A' }));
 vi.mock('../../../platform/web/src/hooks/useGameState', () => ({
@@ -189,6 +193,7 @@ test('opens an authoritative Marrakech ranking dialog at game over', () => {
     const tree = renderBoard();
     const rankingModal = findAll(tree, node => node.type === RankingModal)[0];
     const dialog = findAll(RankingModal(rankingModal.props), node => node.type === RankingDialog)[0];
+    const description = findAll(dialog, node => node.props?.id === 'marrakech-ranking-description')[0];
     const closeButton = findAll(dialog, node => node.props?.['aria-label'] === '关闭排名')[0];
     const columnHeaders = findAll(dialog, node => node.type === 'th' && node.props?.scope === 'col');
     const playerName = findAll(dialog, node => node.props?.children === 'A very long Marrakech player name')[0];
@@ -199,9 +204,16 @@ test('opens an authoritative Marrakech ranking dialog at game over', () => {
     const bankruptBadge = findAll(bankruptRow, node => node.props?.children === '破产')[0];
     const bankruptCells = findAll(bankruptRow, node => node.type === 'td');
 
-    expect(dialog.props).toMatchObject({ titleId: 'marrakech-ranking-title', returnFocusSelector: '#marrakech-ranking-trigger' });
+    expect(dialog.props).toMatchObject({
+        titleId: 'marrakech-ranking-title',
+        descriptionId: 'marrakech-ranking-description',
+        returnFocusSelector: '#marrakech-ranking-trigger',
+    });
     expect(textContent(dialog)).toContain('终局排名');
-    expect(textContent(dialog)).toContain('最终分数 = 迪拉姆 + 地毯格');
+    expect(findAll(description, node => node.type === 'p').map(textContent)).toEqual([
+        '最终得分 = 迪拉姆 + 可见地毯格数。',
+        '破产玩家得 0 分，不参与排名。',
+    ]);
     expect(columnHeaders.map(textContent)).toEqual(['排名', '玩家', '总分', '迪拉姆', '地毯格']);
     expect(findAll(closeButton, node => node.type === 'svg')).toHaveLength(1);
     expect(playerName.props.className).toContain('overflow-x-auto');
@@ -210,11 +222,11 @@ test('opens an authoritative Marrakech ranking dialog at game over', () => {
     expect(rugHalves).toHaveLength(2);
     expect(textContent(dialog)).toContain('Rook');
     expect(textContent(dialog)).toContain('破产');
-    for (const badgeClass of ['rounded-md', 'px-2', 'py-1', 'text-[10px]', 'text-white']) {
+    for (const badgeClass of ['rounded-md', 'sm:px-2', 'sm:py-1', 'text-[10px]', 'text-white']) {
         expect(winnerBadge.props.className).toContain(badgeClass);
         expect(bankruptBadge.props.className).toContain(badgeClass);
     }
-    expect(bankruptCells.map(textContent)).toEqual(['—', '-', '0', '1']);
+    expect(bankruptCells.map(textContent)).toEqual(['—', '0', '0', '1']);
     expect(findAll(dialog, node => node.props?.['data-winner'] === 'true')).toHaveLength(1);
 });
 

@@ -10,7 +10,7 @@ import { cn } from '@utils/utils';
  * - Carved-in pips with depth
  * - Subtle ambient shadow
  */
-export function Dice({ value, isRolling, onClick, size = 'large', className }) {
+export function Dice({ t, value, isRolling, onClick, size = 'large', className }) {
   const isSmall = size === 'small';
   const diceValue = value || 1;
   const filterId = React.useId().replace(/:/g, "");
@@ -118,7 +118,7 @@ export function Dice({ value, isRolling, onClick, size = 'large', className }) {
     type: 'button',
     disabled: isRolling,
     onClick,
-    'aria-label': isRolling ? 'Rolling dice' : `Roll dice showing ${diceValue}`,
+    'aria-label': isRolling ? t('action.rolling') : t('action.rollDieShowing', { value: diceValue }),
   } : {};
 
   return (

@@ -17,7 +17,7 @@ const panel = page.locator('.game-members-dialog');
 const pdf = 'GIGAMIC_MARRAKESH_RULES_EN.pdf';
 
 async function load(scenario, seat = '0') {
-    await page.goto(`${base}/dev/marrakech/${scenario}?mode=view&seat=${seat}`);
+    await page.goto(`${base}/dev/marrakech/${scenario}?mode=view&seat=${seat}&locale=zh-CN`);
     await page.locator('[data-board="marrakech"]').waitFor();
 }
 async function openRules() {
@@ -103,7 +103,7 @@ try {
                 await panel.locator('summary').click();
                 assert.match(await panel.innerText(), /支持 2–4 位玩家/);
                 await panel.getByRole('tab', { name: '快捷键', exact: true }).click();
-                assert.equal(await panel.locator('.game-keybindings-row').count(), 8);
+                assert.equal(await panel.locator('.game-keybindings-row').count(), 10);
                 assert.ok(await panel.locator('.game-members-panel').evaluate(node => node.scrollWidth <= node.clientWidth + 1));
                 if (scenario === 'opening' && seat === '0') await page.screenshot({ path: join(tmpdir(), `marrakech-keys-${width}.png`) });
                 await page.keyboard.press('Escape');
@@ -165,7 +165,7 @@ try {
         await confirm.waitFor();
         assert.equal(paidState.players[0].dirhams, 28);
 
-        await page.goto(`${base}/marrakech`);
+        await page.goto(`${base}/marrakech?locale=zh-CN`);
         await page.locator('.gm-rules').first().waitFor({ state: 'attached' });
         const rulesTab = page.getByRole('button', { name: '游戏规则', exact: true });
         if (await rulesTab.isVisible()) await rulesTab.click();
