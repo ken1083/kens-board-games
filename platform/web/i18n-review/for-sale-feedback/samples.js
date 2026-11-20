@@ -6,6 +6,8 @@ const params = {
     'properties-revealed': { properties: [3, 18, 30] },
     'bid-placed': { name: 'Ken', amount: 3 },
     'player-passed': { name: 'Ken', property: 3, refund: 1, paid: 2 },
+    'player-passed-free': { name: 'Ken', property: 3, refund: 0, paid: 0 },
+    'player-passed-paid': { name: 'Ken', property: 3, refund: 0, paid: 1 },
     'property-won': { name: 'Mira', property: 30, paid: 5 },
     'checks-revealed': { checks: [2, 8, 15] },
     'sale-results': { rows: [
@@ -13,6 +15,7 @@ const params = {
         { name: 'Ken', property: 18, amount: 8 },
         { name: 'Jon', property: 30, amount: 15 },
     ] },
+    'sale-zero-check': { rows: [{ name: 'Ken', property: 3, amount: 0 }] },
     winner: { name: 'Ken' },
     'tied-winners': { names: ['Lee、Jr', 'June'] },
 };

@@ -6,7 +6,12 @@ import { socket } from '../../src/core/services/socket.js';
 import { translate } from '../../src/i18n/runtime.js';
 
 const query = new URLSearchParams(location.search);
-const entry = draft.entries.find(item => item.id === query.get('feedbackScene'));
+const followupEntries = [
+    { id: 'player-passed-free', kind: 'record', key: 'records.playerPassed' },
+    { id: 'player-passed-paid', kind: 'record', key: 'records.playerPassed' },
+    { id: 'sale-zero-check', kind: 'record', key: 'records.saleResults' },
+];
+const entry = [...draft.entries, ...followupEntries].find(item => item.id === query.get('feedbackScene'));
 const locale = query.get('locale') || 'en';
 const visible = node => node?.getClientRects().length;
 async function waitFor(find) {

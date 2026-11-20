@@ -94,11 +94,12 @@
     "propertiesRevealed": "本輪房產：{{properties}}。",
     "bidPlaced": "{{name}} 出價 {{amount}}。",
     "playerPassed": "{{name}} 退出競標，取得 {{property}} 號房產。收回 {{refund}}，向銀行支付 {{paid}}。",
+    "playerPassedFree": "{{name}} 退出競標，免費取得 {{property}} 號房產。",
     "propertyWon": "{{name}} 贏得 {{property}} 號房產，向銀行支付 {{paid}}。",
     "sellingStarted": "購買階段結束，開始出售房產。",
     "checksRevealed": "本輪支票：{{checks}}。",
     "saleResults": "本輪出售結果\n{{rows}}",
-    "saleResult": "{{name}} 賣出 {{property}} 號房產，獲得 {{amount}} 支票。",
+    "saleResult": "{{name}} 賣出 {{property}} 號房產，收到一張面額為 {{amount}} 的支票。",
     "winner": "對局結束，{{name}} 獲勝。",
     "tiedWinners": "對局結束，{{names}} 並列獲勝。"
   },
