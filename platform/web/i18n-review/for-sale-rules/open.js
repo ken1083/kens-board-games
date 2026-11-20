@@ -1,5 +1,6 @@
 // Open an existing reader/chapter for resizable review links, without replacing content.
-import { rules } from '../../../../games/for-sale/shared/rules.js';
+import { rules as forSaleRules } from '../../../../games/for-sale/shared/rules.js';
+import { rules as treasureHuntRules } from '../../../../games/treasure-hunt/shared/rules.js';
 import { translate } from '../../src/i18n/runtime.js';
 
 const query = new URLSearchParams(location.search);
@@ -18,12 +19,14 @@ async function waitFor(find) {
 }
 async function open() {
     const game = location.pathname.startsWith('/dev/');
+    const treasure = location.pathname === '/treasure-hunt' || location.pathname.startsWith('/dev/treasure-hunt/');
+    const rules = treasure ? treasureHuntRules : forSaleRules;
     if (!game) {
         await waitFor(() => document.querySelector('.gm-rules') || button('menu:tabs.rules'));
         button('menu:tabs.rules')?.click();
     } else {
-        await waitFor(() => document.querySelector('.fs-shell'));
-        const desktop = button('common:gameHub.switchRules');
+        await waitFor(() => document.querySelector(treasure ? '.th-board' : '.fs-shell'));
+        const desktop = button('common:gameHub.switchRules') || button('common:gameHub.openRules');
         if (desktop) desktop.click();
         else {
             (await waitFor(() => [...document.querySelectorAll('[data-game-hub-trigger]')].find(visible))).click();

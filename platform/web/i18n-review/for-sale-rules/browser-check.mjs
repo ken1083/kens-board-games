@@ -5,15 +5,18 @@ import { chromium } from 'playwright';
 import { translate } from '../../src/i18n/runtime.js';
 
 const before = process.argv.includes('--before');
+const treasure = process.argv.includes('--treasure-hunt');
+const game = treasure ? 'treasure-hunt' : 'for-sale';
 const phase = before ? 'before' : 'applied';
-const output = `.browser-check/for-sale-rules-${phase}`;
-const base = process.env.FOR_SALE_DEV_URL || 'http://127.0.0.1:5194';
+const output = `.browser-check/${game}-rules-${phase}`;
+const base = (treasure ? process.env.TREASURE_HUNT_DEV_URL : process.env.FOR_SALE_DEV_URL) || 'http://127.0.0.1:5194';
 const locales = before ? ['zh-CN'] : ['zh-CN', 'zh-TW', 'en'];
-const chapters = ['cards', 'setup', 'buying', 'selling', 'scoring', 'visibility'];
+const chapters = treasure ? ['board', 'setup', 'place-obstacle', 'move', 'find-treasure', 'deadlock']
+    : ['cards', 'setup', 'buying', 'selling', 'scoring', 'visibility'];
 const captures = [], checks = [], errors = [], sources = [];
 const { parseExpression } = createRequire(import.meta.url)('@babel/parser');
-const url = (surface, locale) => surface === 'menu' ? `${base}/for-sale?locale=${locale}`
-    : `${base}/dev/for-sale/full-hand?mode=view&seat=0&locale=${locale}&capture=1`;
+const url = (surface, locale) => surface === 'menu' ? `${base}/${game}?locale=${locale}`
+    : `${base}/dev/${game}/${treasure ? 'playing' : 'full-hand'}?mode=view&seat=0&locale=${locale}&capture=1`;
 const text = (key, locale) => translate(key, locale);
 
 async function openReader(page, surface, locale) {
@@ -22,13 +25,16 @@ async function openReader(page, surface, locale) {
         if (await tab.isVisible()) await tab.click();
         return page.locator('.gm-rules:visible').first();
     }
-    const desktop = page.getByRole('button', { name: text('common:gameHub.switchRules', locale), exact: true });
+    const reader = page.locator('.rp-root:visible').first();
+    if (await reader.isVisible()) return reader;
+    const desktop = page.getByRole('button', { name: text('common:gameHub.switchRules', locale), exact: true })
+        .or(page.getByRole('button', { name: text('common:gameHub.openRules', locale), exact: true }));
     if (await desktop.isVisible()) await desktop.click();
     else {
         if (!await page.locator('.gamehub-modal').isVisible()) await page.locator('[data-game-hub-trigger]:visible').click();
         await page.getByRole('button', { name: text('common:gameHub.rulesTab', locale), exact: true }).click();
     }
-    return page.locator('.rp-root:visible');
+    return reader;
 }
 async function scroll(page, reader, value) {
     await reader.evaluate((node, target) => {
@@ -70,13 +76,15 @@ try {
         const page = await context.newPage();
         page.on('pageerror', error => errors.push({ locale, surface, message: error.message }));
         await page.goto(url(surface, locale));
-        if (surface === 'game') await page.locator('.fs-property-button').first().waitFor();
+        if (surface === 'game') await page.locator(treasure ? '.th-board' : '.fs-property-button').first().waitFor();
         const reader = await openReader(page, surface, locale);
         await reader.waitFor();
         await page.addStyleTag({ content: '*,*::before,*::after{transition:none!important;animation:none!important}' });
-        assert.equal(await reader.locator('.rr-section').count(), 6);
-        const book = reader.locator('.rr-rulebook');
-        assert.ok((await page.request.get(new URL(await book.getAttribute('href'), base).href)).ok());
+        assert.equal(await reader.locator('.rr-section').count(), chapters.length);
+        if (!treasure) {
+            const book = reader.locator('.rr-rulebook');
+            assert.ok((await page.request.get(new URL(await book.getAttribute('href'), base).href)).ok());
+        }
         async function shot(id, part = 0) {
             assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1));
             const png = `${surface}-${id}-${locale}-${part}.png`;
@@ -85,7 +93,9 @@ try {
         }
         await scroll(page, reader, 0);
         await shot('intro');
-        for (let index = 0; index < 6; index++) {
+        for (let index = 0; index < chapters.length; index++) {
+            if (!before) assert.equal(await reader.locator('.rr-section h2').nth(index).innerText(),
+                translate(`${game}:rules.chapters.${chapters[index]}.title`, locale));
             const positions = await chapterPositions(reader.locator('.rr-section').nth(index));
             for (let part = 0; part < positions.length; part++) {
                 await scroll(page, reader, positions[part]);
@@ -97,7 +107,7 @@ try {
         if (!before) {
             await scroll(page, reader, 0);
             await reader.locator('.rr-directory summary').click();
-            assert.equal(await reader.locator('.rr-directory nav button').count(), 6);
+            assert.equal(await reader.locator('.rr-directory nav button').count(), chapters.length);
             await reader.locator('.rr-directory nav button').nth(2).click();
             assert.equal(await reader.locator('.rr-section').nth(2).getAttribute('data-selected'), 'true');
             const next = locales[(locales.indexOf(locale) + 1) % locales.length];
@@ -106,7 +116,7 @@ try {
             await page.waitForFunction(value => document.documentElement.lang === value, next);
             assert.ok(await old.evaluate(node => node.isConnected));
             assert.equal(await reader.locator('.rr-section').nth(2).getAttribute('data-selected'), 'true');
-            const nextTitle = translate('for-sale:rules.chapters.buying.title', next);
+            const nextTitle = translate(`${game}:rules.chapters.${chapters[2]}.title`, next);
             assert.equal(await reader.locator('.rr-section h2').nth(2).innerText(), nextTitle);
             checks.push({ surface, locale, next, selectedChapterPreserved: true });
             for (const width of [300, 1440]) {
@@ -124,7 +134,7 @@ try {
 } finally { await browser.close(); }
 assert.deepEqual(errors, []);
 if (!before) for (const locale of locales) {
-    const file = `platform/web/src/i18n/locales/${locale}/for-sale.json`;
+    const file = `platform/web/src/i18n/locales/${locale}/${game}.json`;
     function visit(node, prefix = '') {
         for (const property of node.properties) {
             const key = prefix ? `${prefix}.${property.key.value}` : property.key.value;
@@ -137,12 +147,13 @@ if (!before) for (const locale of locales) {
         }
     }
     visit(parseExpression(await readFile(file, 'utf8')));
+    if (treasure) continue;
     const commonFile = `platform/web/src/i18n/locales/${locale}/common.json`;
     const common = parseExpression(await readFile(commonFile, 'utf8'));
     const ruleKeys = common.properties.find(property => property.key.value === 'rules').value;
     const pdf = ruleKeys.properties.find(property => property.key.value === 'pdf');
     sources.push({ locale, file: commonFile, line: pdf.loc.start.line, key: 'common:rules.pdf', value: pdf.value.value });
 }
-if (!before) assert.equal(sources.length, 150);
+if (!before && !treasure) assert.equal(sources.length, 150);
 await writeFile(`${output}/results.json`, JSON.stringify({ captures, checks, errors, sources }, null, 2));
 console.log(JSON.stringify({ phase, screenshots: captures.length + checks.filter(check => check.png).length, checks: checks.length, errors }));

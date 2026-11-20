@@ -51,8 +51,14 @@ test('locale resources retain approved game names, descriptions and translated b
             expect(resources[locale].games[id].name).toBe(locales[locale].name);
             expect(resources[locale].games[id].description).toBe(locales[locale].description);
         }
-        // For Sale's full-rule batch supersedes its historical brief in this table.
-        if (id !== 'for-sale') for (const locale of ['zh-TW', 'en']) expect(resources[locale].games[id].brief).toBe(data.briefs[id][locale]);
+        if (resources.en[id]?.rules?.chapters) {
+            const game = GAME_REGISTRY.find(item => item.id === id);
+            for (const locale of supportedLanguages) {
+                expect(getLocalizedGame(game, locale).rules.brief).toBe(resources[locale][id].rules.brief);
+            }
+        } else {
+            for (const locale of ['zh-TW', 'en']) expect(resources[locale].games[id].brief).toBe(data.briefs[id][locale]);
+        }
     }
 });
 
@@ -86,8 +92,10 @@ test('copy references identify editable rows and real source positions', async (
     expect(sources.some(item => item.id === 'M12.one')).toBe(true);
     expect(sources.some(item => item.id === 'M04.layout')).toBe(true);
     expect(hint.edit.file).toBe('platform/web/src/i18n/locales/zh-CN/menu.json');
-    const brief = sources.find(item => item.id === 'brief-for-sale');
-    expect(brief.edit.file).toBe('platform/web/src/i18n/locales/zh-CN/for-sale.json');
-    expect(brief.edits).toHaveLength(2);
-    expect(readFileSync(brief.edit.absolute, 'utf8').split(/\r?\n/)[brief.edit.line - 1]).toContain('"brief":');
+    for (const id of ['for-sale', 'treasure-hunt']) {
+        const brief = sources.find(item => item.id === 'brief-' + id);
+        expect(brief.edit.file).toBe('platform/web/src/i18n/locales/zh-CN/' + id + '.json');
+        expect(brief.edits).toHaveLength(2);
+        expect(readFileSync(brief.edit.absolute, 'utf8').split(/\r?\n/)[brief.edit.line - 1]).toContain('"brief":');
+    }
 });

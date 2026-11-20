@@ -1,5 +1,12 @@
 # Dev Scenarios
 
+For full Treasure Hunt rules, run
+`node platform/web/i18n-review/for-sale-rules/browser-check.mjs --treasure-hunt`
+and `node platform/web/i18n-review/for-sale-rules/gallery.mjs --treasure-hunt`
+against the 5194 review server. The gallery lives at
+`.browser-check/treasure-hunt-rules-applied/index.html`. It covers the menu and
+the `playing` View scenario, with adjustable links to every chapter.
+
 For Treasure Hunt errors and public records, run
 `node platform/web/i18n-review/treasure-hunt/browser-feedback.mjs` with the
 5194 review server. Open `.browser-check/treasure-hunt-feedback-applied/index.html`

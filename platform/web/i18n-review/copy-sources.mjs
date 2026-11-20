@@ -60,8 +60,8 @@ export async function collectCopySources() {
         for (const locale of supportedLanguages) for (const field of ['name', 'description']) edits.push(await jsonLocation(locale, 'games:' + id + '.' + field));
         result.push({ id: 'game-' + id, text: 'games:' + id + ' · ' + edits.map(item => item.value).join(' / '),
             edit: edits[0], edits: edits.slice(1), uses: [...await locations(lobbyFile, 'game.name_ch'), ...await locations(menuFile, 'gameDef.name_ch')] });
-        if (id === 'for-sale') {
-            await record('brief-' + id, 'for-sale:rules.brief', await locations(menuFile, '<RulesText text={rules.brief}'));
+        if (resources.en[id]?.rules?.chapters) {
+            await record('brief-' + id, id + ':rules.brief', await locations(menuFile, '<RulesText text={rules.brief}'));
             continue;
         }
         const briefEdits = await Promise.all(['zh-TW', 'en'].map(locale => jsonLocation(locale, 'games:' + id + '.brief')));

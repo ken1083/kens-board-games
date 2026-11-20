@@ -1,0 +1,30 @@
+# Treasure Hunt complete rules
+
+The menu and in-game reader now share the brief, six rule chapters, and
+source credit in Simplified Chinese, Traditional Chinese, and English.
+The same chapter IDs, order, icons and ordered lists are used in each
+language. The localized brief also supplies the game metadata.
+
+The rules cover the board, secret setup, obstacle placement, movement,
+reaching treasure, and deadlock scoring. The Simplified Chinese draft was
+used as the source. The revisions make clear that another turn begins only
+if play continues, overlapping treasure cells can still count for the player
+whose treasure is there, and turn order breaks a tie for the fewest steps.
+The setup examples keep the same player assignments and private markers.
+
+The English source credit uses the show's English title from
+[MangoTV](https://w.mgtv.com/b/648886/21521284.html?lang=en).
+
+[Four-column comparison](http://127.0.0.1:5194/@fs/D:/OnlineGames/.worktrees/bilingual-i18n/.browser-check/treasure-hunt-rules-applied/index.html)
+includes both readers, exact source lines, and live links for adjustable
+viewports. Before captures show the existing Simplified Chinese reader.
+
+Chrome captured 27 before screenshots and 97 applied screenshots. The
+applied run covered 300px and 1440px layouts, with six in-place locale
+switches retaining the selected chapter. The review links to 135 editable
+locale entries. A separate check opened the deadlock chapter directly from
+both readers at 300px, 390px, and 1440px.
+
+All 2,940 tests passed, including the chapter identity exercise. Frontend
+lint and the production build passed. The For Sale desktop chapter links
+and PDF also passed a browser check after extending the shared helper.

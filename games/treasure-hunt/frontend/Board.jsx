@@ -6,6 +6,7 @@ import { getGameViewer } from '@shared/game-viewer.js';
 import { useIdentity } from '../../../platform/web/src/hooks/useIdentity';
 import { useLocale } from '../../../platform/web/src/core/contexts/LocaleContext.jsx';
 import { useCopy } from '../../../platform/web/src/i18n/useCopy.js';
+import { localizeGameRules } from '../../../platform/web/src/i18n/gameCopy.js';
 import { rules } from '../shared/rules';
 import { THEME } from './theme';
 import { handleTreasureHuntKeyDown } from './keyboard-controls';
@@ -156,7 +157,7 @@ export default function TreasureHuntBoard({ gameDef, initialRoomData, initialGam
             currentPlayerId={playerId}
             chatContainerRef={chatContainerRef}
             onSendChat={sendChat}
-            rules={rules}
+            rules={localizeGameRules('treasure-hunt', rules, locale)}
             keyBindings={<KeyBindingsContent />}
             themeThemeBg={THEME.bg}
             theme="treasure-hunt"

@@ -1,8 +1,9 @@
 # 规则面板格式与示例
 
 GameMenu 和局内规则共用 `RulesContent`，正文由 `RulesText` 处理。未迁移游戏的数据来自
-各游戏的 `shared/rules.js`。For Sale 的该文件只保留稳定章节 ID、图标和原版 PDF 文件，
-三语正文位于 `for-sale.json` 的 `rules` 下，由 `localizeGameRules` 组合后交给同一渲染器。
+各游戏的 `shared/rules.js`。For Sale 和寻宝之战在这里保留稳定章节 ID、图标和
+对应的 PDF 或编号列表设置。三语正文分别位于 `for-sale.json` 和 `treasure-hunt.json`
+的 `rules` 下，由 `localizeGameRules` 组合后交给同一渲染器。
 
 打开开发预览 [/dev-ui/rules/formats](http://localhost:5185/dev-ui/rules/formats)，可逐项查看下面 14 种格式的代码和**实际渲染效果**。也可从规则原型的「格式示例」进入。端口以当前开发服务器为准；此页不进入生产构建。
 

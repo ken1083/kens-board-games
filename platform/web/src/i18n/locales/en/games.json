@@ -1,8 +1,7 @@
 {
   "treasure-hunt": {
     "name": "Treasure Hunt",
-    "description": "A turn-based strategy board game for 2–3 players",
-    "brief": "For 2–3 players on a 9×9 board. The previous player secretly assigns your starting point and treasure location: you know where to start, but not where your treasure is. Take turns placing obstacles and moving your piece. The first player to find their own treasure wins."
+    "description": "A turn-based strategy board game for 2–3 players"
   },
   "marrakech": {
     "name": "Marrakech",
