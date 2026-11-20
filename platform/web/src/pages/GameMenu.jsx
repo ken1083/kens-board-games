@@ -315,9 +315,8 @@ export default function GameMenu() {
                     </div>
 
                     <header className="mb-8 text-center">
-                        <div className="text-5xl mb-3">{gameDef.icon}</div>
+                        <div aria-hidden="true" className="text-5xl mb-3">{gameDef.icon}</div>
                         <h1 className="text-2xl font-bold text-neutral-900 dark:text-neutral-50">{gameDef.name_ch}</h1>
-                        {locale !== 'en' && <p className="text-base font-medium text-neutral-500 dark:text-neutral-400 mb-1">{gameDef.name_en}</p>}
                         {rules?.brief && (
                             <p className="text-sm text-neutral-600 dark:text-neutral-300 leading-relaxed text-left mt-3"><RulesText text={rules.brief} glyphLabels={getGlyphLabels(locale)} /></p>
                         )}
@@ -355,11 +354,10 @@ export default function GameMenu() {
 
                     {/* 游戏头部 */}
                     <div className="flex items-center gap-4 py-2 mb-2">
-                        <span className="text-4xl">{gameDef.icon}</span>
-                        <div className="min-w-0">
-                            <h1 className="text-xl font-bold text-neutral-900 dark:text-neutral-50">{gameDef.name_ch}</h1>
-                            {locale !== 'en' && <p className="text-sm text-neutral-500 dark:text-neutral-400 font-medium">{gameDef.name_en}</p>}
-                        </div>
+                        <span aria-hidden="true" className="shrink-0 text-4xl leading-none">
+                            <span className="relative -top-1">{gameDef.icon}</span>
+                        </span>
+                        <h1 className="min-w-0 text-xl font-bold text-neutral-900 dark:text-neutral-50">{gameDef.name_ch}</h1>
                     </div><div>
                         {rules?.brief && (
                             <p className="text-sm text-neutral-600 dark:text-neutral-300 leading-relaxed mb-5"><RulesText text={rules.brief} glyphLabels={getGlyphLabels(locale)} /></p>

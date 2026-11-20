@@ -28,3 +28,8 @@ both readers at 300px, 390px, and 1440px.
 All 2,940 tests passed, including the chapter identity exercise. Frontend
 lint and the production build passed. The For Sale desktop chapter links
 and PDF also passed a browser check after extending the shared helper.
+
+The [menu heading follow-up](http://127.0.0.1:5194/@fs/D:/OnlineGames/.worktrees/bilingual-i18n/.browser-check/game-menu-heading/index.html)
+shows Treasure Hunt and For Sale at mobile and desktop widths. GameMenu
+now shows one localized heading. The mobile emoji has a small vertical
+offset for visual alignment with the title.

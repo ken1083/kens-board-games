@@ -43,7 +43,8 @@ const codes = ['PV41', 'PV42', 'PV43'];
 await mkdir(output, { recursive: true });
 const text = (key, locale, params) => formatApprovedCopy(data, key, locale, params);
 function sceneSourceIds(scene) {
-    const shared = ['game.englishSubtitle', ...sources.filter(item => item.id.startsWith('P02:')).map(item => item.id)];
+    const shared = [scene.startsWith('lobby') ? 'game.englishSubtitle' : 'game.menuTitle',
+        ...sources.filter(item => item.id.startsWith('P02:')).map(item => item.id)];
     if (scene.startsWith('lobby')) return [...shared, 'L01', 'L02', 'L03', 'P01:platform:lobby.title', 'P01:platform:lobby.subtitle', ...sources.filter(item => item.id.startsWith('game-')).map(item => item.id)];
     const gameId = scene.startsWith('game-') ? scene.slice(5) : 'for-sale';
     if (gameId === 'catan') shared.push(...locales.map(locale => 'glyphLabels.' + locale));
@@ -215,7 +216,7 @@ try {
             await page.goto(base + '/' + game.id);
             await page.locator('form:visible button[type="submit"]:enabled').waitFor();
             assert.equal(await page.locator('h1:visible').innerText(), data.games[game.id][locale].name);
-            assert.equal((await page.locator('p:visible').allTextContents()).includes(game.name_en), locale !== 'en');
+            assert.equal((await page.locator('p:visible').allTextContents()).includes(game.name_en), false);
             if (locale === 'zh-CN' && !game.rules.brief.includes('{{')) assert((await page.locator('p:visible').allTextContents()).includes(game.rules.brief), 'current simplified brief is used');
             if (game.id === 'catan') {
                 const glyphs = page.locator('p:visible').filter({ has: page.locator('svg[role="img"]') }).first().locator('svg[role="img"]');

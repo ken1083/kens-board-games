@@ -120,6 +120,17 @@ beforeEach(() => {
 });
 afterEach(() => vi.unstubAllGlobals());
 
+test.each([
+    ['zh-CN', '地产达人'],
+    ['zh-TW', '地產達人'],
+])('renders only the localized game title in both menu layouts for %s', (locale, title) => {
+    harness.locale = locale;
+    const menu = renderMenu();
+
+    expect(findAll(menu, node => node.type === 'h1').map(node => node.props.children)).toEqual([title, title]);
+    expect(findAll(menu, node => node.type === 'p' && node.props.children === 'For Sale')).toHaveLength(0);
+});
+
 test('connects each responsive input to its own visible hint outside the label', () => {
     harness.locale = 'en';
     const tree = renderMenu();

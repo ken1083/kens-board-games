@@ -1,5 +1,10 @@
 # Dev Scenarios
 
+Run `node platform/web/i18n-review/game-menu-heading.browser-check.mjs` against
+the 5194 review server for the For Sale and Treasure Hunt menu title checks.
+The script verifies all three languages at 320px, 390px, and 1440px and
+generates `.browser-check/game-menu-heading/index.html` from the saved baseline.
+
 For full Treasure Hunt rules, run
 `node platform/web/i18n-review/for-sale-rules/browser-check.mjs --treasure-hunt`
 and `node platform/web/i18n-review/for-sale-rules/gallery.mjs --treasure-hunt`

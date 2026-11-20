@@ -79,9 +79,12 @@ export async function collectCopySources() {
     for (const locale of supportedLanguages) await record('P02:languageNames.' + locale, 'settings:languageNames.' + locale);
     const [layout] = await locations(menuFile, 'role="alert"');
     result.push({ id: 'M04.layout', text: '校验错误框左对齐', edit: layout, uses: [] });
-    const subtitles = [...await locations(lobbyFile, "locale !== 'en'"), ...await locations(menuFile, "locale !== 'en'")];
-    result.push({ id: 'game.englishSubtitle', text: '英文隐藏重复游戏名副标题；简体/繁体保留英文副标题',
+    const subtitles = await locations(lobbyFile, "locale !== 'en'");
+    result.push({ id: 'game.englishSubtitle', text: '大厅卡片的中文界面显示英文副标题',
         edit: subtitles[0], edits: subtitles.slice(1), uses: [] });
+    const titles = await locations(menuFile, '>{gameDef.name_ch}</h1>');
+    result.push({ id: 'game.menuTitle', text: '游戏菜单只显示当前语言的游戏名称',
+        edit: titles[0], edits: titles.slice(1), uses: [] });
     const [rejection] = await locations('platform/server/src/handlers/roomHandlers.js', '请求过于频繁，请稍后再试');
     result.push({ id: 'deferred.serverRejection', text: '请求过于频繁，请稍后再试（原始服务端消息，后续公共反馈批次迁移）',
         edit: rejection, uses: await locations(menuFile, 'setError(res.error') });
