@@ -1,0 +1,85 @@
+{
+  "board": {
+    "errorTitle": "Game error",
+    "invalidState": "The game received invalid board data."
+  },
+  "action": {
+    "spectating": "You are spectating.",
+    "unknownPlayer": "Unknown player",
+    "chooseTreasure": "Select a letter cell for <player/>’s treasure.",
+    "chooseStart": "Select a letter cell for <player/>’s starting point.",
+    "setupWaiting": "You set {{name}}’s starting point to {{letter}}. Waiting for the other players to finish setup…",
+    "chooseObstacle": "{{name}}, choose a cell for an obstacle.",
+    "chooseMove": "{{name}}, choose a cell to move to.",
+    "waitForTurn": "Waiting for {{name}} to play…",
+    "confirmTreasure": "Confirm treasure: {{letter}}",
+    "confirmStart": "Confirm start: {{letter}}",
+    "confirmObstacle": "Place obstacle at [{{row}},{{column}}]",
+    "confirmMove": "Move to [{{row}},{{column}}]"
+  },
+  "intel": {
+    "label": "Player information",
+    "playerColor": "{{name}}’s player color",
+    "you": "YOU",
+    "setupProgress": "Setup: {{count}}/2",
+    "start": "Start: {{value}}",
+    "target": "Treasure: {{value}}",
+    "position": "Now: {{value}}"
+  },
+  "cell": {
+    "coordinate": "Board cell [{{row}},{{column}}]",
+    "letter": "Letter {{letter}}",
+    "occupants": "Players: {{names}}",
+    "treasure": "{{name}}’s treasure",
+    "previewTreasure": "Selected treasure cell",
+    "confirmedTreasure": "{{name}}’s confirmed treasure cell",
+    "permanentObstacle": "Permanent obstacle",
+    "placedObstacle": "Player-placed obstacle",
+    "selected": "Selected",
+    "separator": ", "
+  },
+  "rankings": {
+    "open": "View rankings",
+    "title": "Final rankings",
+    "description": "Ranked by the fewest steps to each player’s treasure. Ties follow turn order, starting with the player who just moved.",
+    "close": "Close rankings",
+    "rank": "Rank",
+    "player": "Player",
+    "distance": "Steps left",
+    "playerName": "Player name: {{name}}. Scroll horizontally.",
+    "steps_one": "{{count}} step",
+    "steps_other": "{{count}} steps"
+  },
+  "errors": {
+    "gameOver": "The game is over.",
+    "invalidPhase": "You can’t do that in this phase.",
+    "notParticipant": "You’re not a player in this game.",
+    "treasureLetter": "Please choose a lettered cell at the edge of the board for the treasure.",
+    "startLetter": "Please choose a lettered cell at the edge of the board for the starting point.",
+    "sameCell": "The starting point and treasure must be in different cells.",
+    "setupComplete": "You’ve already finished setup.",
+    "noSelection": "Please select a cell before confirming.",
+    "notYourTurn": "It’s not your turn yet.",
+    "placeFirst": "Please place an obstacle first.",
+    "placeOutOfBounds": "Please place the obstacle within the board.",
+    "placeEmpty": "Please choose a blank cell for the obstacle.",
+    "placeOccupied": "A player’s piece is already on that cell.",
+    "moveFirst": "You’ve already placed an obstacle this turn. Please move your piece next.",
+    "moveOutOfBounds": "Please choose a destination cell on the board.",
+    "moveAdjacent": "You can only move one cell at a time, including diagonally.",
+    "moveBlocked": "You can’t move onto an obstacle."
+  },
+  "records": {
+    "setupStarted": "Setup has begun. Each player chooses a treasure cell, then a starting cell, for the next player in seating order.",
+    "treasureConfirmed": "{{name}} confirmed {{target}}’s treasure location.",
+    "setupFinished": "{{name}} finished setup and is waiting for the other players.",
+    "gameStarted": "Everyone is ready. It’s {{name}}’s turn to place the first obstacle.",
+    "deadGate": "An obstacle at [{{row}},{{column}}] would cut off a player’s last path to their treasure. No obstacle was placed. {{name}}’s turn ends. {{next}} plays next.",
+    "obstaclePlaced": "{{name}} placed an obstacle at [{{row}},{{column}}]. It’s their turn to move one cell.",
+    "playerMoved": "{{name}} moved to [{{row}},{{column}}]. {{next}} plays next.",
+    "foundTreasure": "{{name}} found their treasure at {{letter}} and wins.",
+    "deadlock": "Deadlock. No more obstacles can be placed. {{name}} wins. Steps left to each player’s treasure:\n{{distances}}",
+    "distance_one": "{{name}} · {{count}} step",
+    "distance_other": "{{name}} · {{count}} steps"
+  }
+}

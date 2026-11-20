@@ -4,6 +4,8 @@ import { socket } from '@services/socket';
 import { CLIENT_EVENTS } from '@shared/events';
 import { getGameViewer } from '@shared/game-viewer.js';
 import { useIdentity } from '../../../platform/web/src/hooks/useIdentity';
+import { useLocale } from '../../../platform/web/src/core/contexts/LocaleContext.jsx';
+import { useCopy } from '../../../platform/web/src/i18n/useCopy.js';
 import { rules } from '../shared/rules';
 import { THEME } from './theme';
 import { handleTreasureHuntKeyDown } from './keyboard-controls';
@@ -19,6 +21,8 @@ import { PlayerAction } from './components/PlayerAction';
 import { WinnerLeaderboard } from './components/WinnerLeaderboard';
 
 export default function TreasureHuntBoard({ gameDef, initialRoomData, initialGameState, onBackToLobby, onBackToRoom }) {
+    const t = useCopy('treasure-hunt');
+    const { locale } = useLocale();
     const { roomId } = useParams();
     const playerId = useIdentity();
     const isHost = initialRoomData?.hostId === playerId;
@@ -72,7 +76,7 @@ export default function TreasureHuntBoard({ gameDef, initialRoomData, initialGam
         return (
             <div className="min-h-screen flex items-center justify-center bg-neutral-100">
                 <div className="text-center p-8 bg-white rounded-2xl shadow-lg">
-                    <p className="text-2xl font-bold text-neutral-900">⏳ Loading game...</p>
+                    <p className="text-2xl font-bold text-neutral-900" role="status">⏳ {t('common:gameFeedback.loading')}</p>
                 </div>
             </div>
         );
@@ -82,10 +86,10 @@ export default function TreasureHuntBoard({ gameDef, initialRoomData, initialGam
         return (
             <div className="min-h-screen flex items-center justify-center bg-neutral-100">
                 <div className="text-center p-8 bg-white rounded-2xl shadow-lg">
-                    <p className="text-2xl font-bold text-red-600">❌ Game Error</p>
-                    <p className="mt-2 text-neutral-600">Invalid game state received</p>
-                    <button onClick={onBackToLobby} className="mt-4 px-6 py-3 bg-blue-600 text-white rounded-xl font-bold hover:bg-blue-700">
-                        Back to Lobby
+                    <p className="text-2xl font-bold text-red-600">❌ {t('board.errorTitle')}</p>
+                    <p className="mt-2 text-neutral-600" role="alert">{t('board.invalidState')}</p>
+                    <button type="button" onClick={onBackToLobby} className="mt-4 px-6 py-3 bg-blue-600 text-white rounded-xl font-bold hover:bg-blue-700">
+                        {t('common:navigation.backToLobby')}
                     </button>
                 </div>
             </div>
@@ -128,6 +132,7 @@ export default function TreasureHuntBoard({ gameDef, initialRoomData, initialGam
 
     const playerAction = (
         <PlayerAction
+            t={t}
             gameState={gameState}
             playerId={playerId}
             isSetupPhase={isSetupPhase}
@@ -158,7 +163,8 @@ export default function TreasureHuntBoard({ gameDef, initialRoomData, initialGam
             
             // Slots for Treasure Hunt specifically
             intelSlot={
-                <PlayerIntel 
+                <PlayerIntel
+                    t={t}
                     gameState={gameState} 
                     playerId={playerId} 
                     isSetupPhase={isSetupPhase} 
@@ -166,6 +172,7 @@ export default function TreasureHuntBoard({ gameDef, initialRoomData, initialGam
             }
             compactIntelSlot={
                 <PlayerIntel
+                    t={t}
                     gameState={gameState}
                     playerId={playerId}
                     isSetupPhase={isSetupPhase}
@@ -175,7 +182,9 @@ export default function TreasureHuntBoard({ gameDef, initialRoomData, initialGam
             
             boardSlot={
                 <>
-                    <GridBoard 
+                    <GridBoard
+                        t={t}
+                        locale={locale}
                         gameState={gameState} 
                         playerId={playerId} 
                         isSetupPhase={isSetupPhase} 
@@ -184,6 +193,7 @@ export default function TreasureHuntBoard({ gameDef, initialRoomData, initialGam
                         onCellClick={handleCellClick} 
                     />
                     <WinnerLeaderboard
+                        t={t}
                         gameState={gameState}
                         open={winnerLeaderboardOpen}
                         modalOnly
@@ -197,6 +207,7 @@ export default function TreasureHuntBoard({ gameDef, initialRoomData, initialGam
                 gameState.winner ? <div className="w-full max-w-[550px] flex flex-col items-center gap-3">
                     {getGameViewer(gameState, playerId).role === 'spectator' && playerAction}
                     <WinnerLeaderboard
+                        t={t}
                         gameState={gameState}
                         open={winnerLeaderboardOpen}
                         triggerOnly

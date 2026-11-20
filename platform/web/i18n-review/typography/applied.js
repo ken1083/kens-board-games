@@ -52,3 +52,6 @@ openBoardState().catch(error => console.error(error));
 
 if (query.has('feedbackScene')) import('../for-sale-feedback/applied.js');
 if (query.has('rulesChapter')) import('../for-sale-rules/open.js');
+if (query.has('treasureBoardScene')) import('../treasure-hunt/open.js');
+if (query.has('treasureFeedback')) import('../treasure-hunt/open-feedback.js');
+if (query.has('treasureReview')) import('../treasure-hunt/open-review.js');

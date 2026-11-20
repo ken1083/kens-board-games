@@ -1,4 +1,5 @@
 import { readForSaleRecord } from '../games/for-sale/shared/feedback.js';
+import { readTreasureHuntRecord } from '../games/treasure-hunt/shared/feedback.js';
 
 export const SYSTEM_CHAT_CODES = Object.freeze({
     RESTART: 'restart',
@@ -13,5 +14,5 @@ export function readSystemChatMessage(value) {
             return { code: SYSTEM_CHAT_CODES.PLAYER_REENTERED, params: { playerName: name } };
         }
     }
-    return readForSaleRecord(value);
+    return readForSaleRecord(value) ?? readTreasureHuntRecord(value);
 }

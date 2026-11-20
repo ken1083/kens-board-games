@@ -28,6 +28,7 @@
  */
 
 import { cn } from '@utils/utils';
+import { formatRoomNames } from '../../../platform/web/src/i18n/roomCopy.js';
 import { THEME } from './theme';
 
 export function isCellSelectable({ r, c, value, gameState, isSetupPhase, isMyTurn, isGameOver }) {
@@ -49,6 +50,8 @@ export function isCellSelectable({ r, c, value, gameState, isSetupPhase, isMyTur
 }
 
 export default function Cell({
+    t,
+    locale,
     // 坐标
     r,
     c,
@@ -74,7 +77,8 @@ export default function Cell({
     // 允许该格子显示为目标的拥有者ID
     visibleTargetId,
     setupTargetPos,
-    setupTargetColor
+    setupTargetColor,
+    setupTargetName,
 }) {
     // ═══════════════════════════════════════════════════════════════════════════════
     // 根据格子content确定样式和显示内容
@@ -84,6 +88,7 @@ export default function Cell({
 
     let content = '';          // 格子内显示的文本（如字母A）
     let cellStyle = THEME.cell;  // 格子的CSS类名
+    let obstacleLabel;
 
     if (isLabel) {
         // 坐标轴标签区 (Row 0 or Col 0)
@@ -123,9 +128,11 @@ export default function Cell({
     } else if (value === 'X') {
         // 永久障碍
         cellStyle = THEME.perm;
+        obstacleLabel = t('cell.permanentObstacle');
     } else if (value === 'x') {
         // 临时障碍
         cellStyle = THEME.obst;
+        obstacleLabel = t('cell.placedObstacle');
     }
 
     // ═══════════════════════════════════════════════════════════════════════════════
@@ -152,6 +159,7 @@ export default function Cell({
     // Check if this cell is currently the one pre-selected by the player
     const isTempSelected = myTempSelection && myTempSelection.r === r && myTempSelection.c === c;
     const isSetupTarget = setupTargetPos && setupTargetPos.r === r && setupTargetPos.c === c;
+    const confirmedTreasureLabel = isSetupTarget && setupTargetName ? t('cell.confirmedTreasure', { name: setupTargetName }) : null;
 
     // 检测是否为最新放置的障碍
     const isLatestBlock = gameState.latestBlock
@@ -169,12 +177,14 @@ export default function Cell({
             : null;
 
     const accessibleName = [
-        `棋盘格 [${r},${c}]`,
-        content ? `字母 ${content}` : null,
-        occupants.length ? `玩家 ${occupants.map(player => player.name).join('、')}` : null,
-        ...visibleTreasures.map(player => `${player.name} 的宝藏点`),
-        isTempSelected ? '已选中' : null,
-    ].filter(Boolean).join('，');
+        t('cell.coordinate', { row: r, column: c }),
+        content ? t('cell.letter', { letter: content }) : null,
+        obstacleLabel,
+        occupants.length ? t('cell.occupants', { names: formatRoomNames(occupants.map(player => player.name), locale) }) : null,
+        ...visibleTreasures.map(player => t('cell.treasure', { name: player.name })),
+        confirmedTreasureLabel,
+        isTempSelected ? t('cell.selected') : null,
+    ].filter(Boolean).join(t('cell.separator'));
 
     // ═══════════════════════════════════════════════════════════════════════════════
     // JSX渲染
@@ -217,7 +227,7 @@ export default function Cell({
                     <div
                         className="absolute top-0.5 right-0.5 w-1.5 h-1.5 sm:top-1 sm:right-1 sm:w-2.5 sm:h-2.5 z-10 rounded-full border-[1.5px] sm:border-2 border-white shadow-[0_0_8px_rgba(0,0,0,0.5)]"
                         style={{ backgroundColor: visibleTreasures[0]?.color || setupTargetColor }}
-                        title={visibleTreasures[0] ? `${visibleTreasures[0].name}的藏宝点` : '预选藏宝点'}
+                        title={visibleTreasures[0] ? t('cell.treasure', { name: visibleTreasures[0].name }) : confirmedTreasureLabel ?? t('cell.previewTreasure')}
                     ></div>
                 )
             }

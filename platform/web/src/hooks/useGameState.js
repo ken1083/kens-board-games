@@ -9,12 +9,18 @@ import {
 import { CLIENT_EVENTS, SERVER_EVENTS } from '@shared/events';
 import { GAME_ERROR_CODES } from '@shared/game-error-codes.js';
 import { FOR_SALE_ERROR_KEYS } from '../../../../games/for-sale/shared/feedback.js';
+import { readTreasureHuntStateRecord, TREASURE_HUNT_ERROR_KEYS } from '../../../../games/treasure-hunt/shared/feedback.js';
 import { mergeChatMessages } from '../lib/chat-history.js';
 import { useCopy } from '../i18n/useCopy.js';
 import { roomRequestFailure } from '../i18n/roomCopy.js';
 
-const mkSystemMsg = (text) => ({ sender: '系统', text, time: Date.now(), isSystem: true });
 const sharedErrorCodes = new Set(Object.values(GAME_ERROR_CODES));
+
+function previewStateMessage(state, gameId) {
+    const text = state?.message;
+    const message = gameId === 'treasure-hunt' ? readTreasureHuntStateRecord(state) : null;
+    return text || message ? { sender: '系统', text, time: Date.now(), isSystem: true, gameId, message } : null;
+}
 
 export function useGameState({
     roomId,
@@ -38,9 +44,10 @@ export function useGameState({
     const notifyGameError = useEffectEvent(msg => onGameError?.(msg));
     // Live state hints arrive as server-owned chat records. Only frozen preview
     // scenarios synthesize them locally; replaying a state must not duplicate chat.
-    const [chatLog, setChatLog] = useState(() =>
-        isPreviewMode() && initialGameState?.message ? mergeChatMessages([], [mkSystemMsg(initialGameState.message)]) : []
-    );
+    const [chatLog, setChatLog] = useState(() => {
+        const message = isPreviewMode() ? previewStateMessage(initialGameState, gameId) : null;
+        return message ? mergeChatMessages([], [message]) : [];
+    });
     const historyLoaded = useRef({ roomKey: null, historyId: null });
 
     // We separate the generic selection to be handled by the game component,
@@ -63,19 +70,20 @@ export function useGameState({
         }
 
         // Frozen scenarios do not have a server history.
-        const appendStateMessage = (msg) => {
-            if (!isPreviewMode() || !msg) return;
+        const appendStateMessage = (state) => {
+            const message = isPreviewMode() ? previewStateMessage(state, gameId) : null;
+            if (!message) return;
             setChatLog(prev => {
                 const lastMsg = prev[prev.length - 1];
-                if (lastMsg && lastMsg.isSystem && lastMsg.text === msg) return prev;
-                return mergeChatMessages(prev, [mkSystemMsg(msg)]);
+                if (lastMsg?.isSystem && lastMsg.text === message.text) return prev;
+                return mergeChatMessages(prev, [message]);
             });
         };
 
         const handleUpdate = (state) => {
             if (state.roomId && state.roomId !== normalizedRoomId) return;
             setGameState(state);
-            appendStateMessage(state?.message);
+            appendStateMessage(state);
             clearTimeout(errorTimer);
             setErrorMsg('');
         };
@@ -89,8 +97,10 @@ export function useGameState({
         const handleError = (message, code) => {
             notifyGameError(message);
             const gameErrorKey = gameId === 'for-sale' && typeof code === 'string' && Object.hasOwn(FOR_SALE_ERROR_KEYS, code) ? FOR_SALE_ERROR_KEYS[code] : null;
+            const treasureErrorKey = gameId === 'treasure-hunt' && typeof code === 'string' && Object.hasOwn(TREASURE_HUNT_ERROR_KEYS, code) ? TREASURE_HUNT_ERROR_KEYS[code] : null;
             displayError(sharedErrorCodes.has(code) ? { key: `common:gameFeedback.errors.${code}` }
-                : gameErrorKey ? { key: `for-sale:${gameErrorKey}` } : message);
+                : gameErrorKey ? { key: `for-sale:${gameErrorKey}` }
+                    : treasureErrorKey ? { key: treasureErrorKey } : message);
         };
 
         const handleChat = (msgObj) => {
@@ -109,7 +119,7 @@ export function useGameState({
         const handleGameRestart = ({ gameState: newState, roomId: incomingRoomId }) => {
             if (incomingRoomId && incomingRoomId !== normalizedRoomId) return;
             setGameState(newState);
-            appendStateMessage(newState?.message);
+            appendStateMessage(newState);
             clearTimeout(errorTimer);
             setErrorMsg('');
         };

@@ -1,6 +1,9 @@
 import zh_TW_for_sale from './locales/zh-TW/for-sale.json' with { type: 'json' };
 import zh_CN_for_sale from './locales/zh-CN/for-sale.json' with { type: 'json' };
 import en_for_sale from './locales/en/for-sale.json' with { type: 'json' };
+import zh_CN_treasure_hunt from './locales/zh-CN/treasure-hunt.json' with { type: 'json' };
+import zh_TW_treasure_hunt from './locales/zh-TW/treasure-hunt.json' with { type: 'json' };
+import en_treasure_hunt from './locales/en/treasure-hunt.json' with { type: 'json' };
 import zh_CN_common from './locales/zh-CN/common.json' with { type: 'json' };
 import zh_CN_lobby from './locales/zh-CN/lobby.json' with { type: 'json' };
 import zh_CN_menu from './locales/zh-CN/menu.json' with { type: 'json' };
@@ -27,9 +30,9 @@ import en_shortcuts from './locales/en/shortcuts.json' with { type: 'json' };
 import en_chat from './locales/en/chat.json' with { type: 'json' };
 
 export const resources = {
-    'zh-CN': { common: zh_CN_common, lobby: zh_CN_lobby, menu: zh_CN_menu, room: zh_CN_room, settings: zh_CN_settings, games: zh_CN_games, shortcuts: zh_CN_shortcuts, chat: zh_CN_chat, 'for-sale': zh_CN_for_sale },
-    'zh-TW': { common: zh_TW_common, lobby: zh_TW_lobby, menu: zh_TW_menu, room: zh_TW_room, settings: zh_TW_settings, games: zh_TW_games, shortcuts: zh_TW_shortcuts, chat: zh_TW_chat, 'for-sale': zh_TW_for_sale },
-    'en': { common: en_common, lobby: en_lobby, menu: en_menu, room: en_room, settings: en_settings, games: en_games, shortcuts: en_shortcuts, chat: en_chat, 'for-sale': en_for_sale },
+    'zh-CN': { common: zh_CN_common, lobby: zh_CN_lobby, menu: zh_CN_menu, room: zh_CN_room, settings: zh_CN_settings, games: zh_CN_games, shortcuts: zh_CN_shortcuts, chat: zh_CN_chat, 'for-sale': zh_CN_for_sale, 'treasure-hunt': zh_CN_treasure_hunt },
+    'zh-TW': { common: zh_TW_common, lobby: zh_TW_lobby, menu: zh_TW_menu, room: zh_TW_room, settings: zh_TW_settings, games: zh_TW_games, shortcuts: zh_TW_shortcuts, chat: zh_TW_chat, 'for-sale': zh_TW_for_sale, 'treasure-hunt': zh_TW_treasure_hunt },
+    'en': { common: en_common, lobby: en_lobby, menu: en_menu, room: en_room, settings: en_settings, games: en_games, shortcuts: en_shortcuts, chat: en_chat, 'for-sale': en_for_sale, 'treasure-hunt': en_treasure_hunt },
 };
 
 export const supportedLanguages = ['zh-CN', 'zh-TW', 'en'];

@@ -10,7 +10,7 @@ export function createTranslationInstance() {
         fallbackLng: 'en',
         supportedLngs: supportedLanguages,
         load: 'currentOnly',
-        ns: ['common', 'lobby', 'menu', 'room', 'settings', 'games', 'shortcuts', 'chat', 'for-sale'],
+        ns: ['common', 'lobby', 'menu', 'room', 'settings', 'games', 'shortcuts', 'chat', 'for-sale', 'treasure-hunt'],
         defaultNS: 'common',
         initAsync: false,
         returnNull: false,

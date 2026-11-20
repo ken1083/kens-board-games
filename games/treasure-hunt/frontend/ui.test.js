@@ -5,15 +5,21 @@ const harness = vi.hoisted(() => ({ socket: { emit: vi.fn() } }));
 vi.mock('@services/socket', () => ({ socket: harness.socket }));
 vi.mock('@utils/utils', () => ({ cn: (...classes) => classes.filter(Boolean).join(' ') }));
 
-import { PlayerIntel } from './components/PlayerIntel.jsx';
+import { PlayerIntel as renderIntel } from './components/PlayerIntel.jsx';
 import { GridBoard } from './components/GridBoard.jsx';
-import Cell, { isCellSelectable } from './Cell.jsx';
-import { PlayerAction } from './components/PlayerAction.jsx';
+import renderCell, { isCellSelectable } from './Cell.jsx';
+import { PlayerAction as renderAction } from './components/PlayerAction.jsx';
 import { THEME } from './theme';
 import { socket } from '@services/socket';
 import { CLIENT_EVENTS } from '@shared/events';
 import { rankPlayers, stepsToTreasure } from './components/WinnerLeaderboard.jsx';
 import engine from '../backend/engine.js';
+import { translate } from '../../../platform/web/src/i18n/runtime.js';
+
+const treasureCopy = locale => (key, options) => translate(`treasure-hunt:${key}`, locale, options);
+const Cell = props => renderCell({ t: treasureCopy('zh-CN'), locale: 'zh-CN', ...props });
+const PlayerAction = props => renderAction({ t: treasureCopy('zh-CN'), ...props });
+const PlayerIntel = props => renderIntel({ t: treasureCopy('zh-CN'), ...props });
 
 function findAll(element, predicate, found = []) {
     if (element == null || typeof element !== 'object') return found;
@@ -82,7 +88,7 @@ test('completed setup keeps the confirmed next-player start visible in the waiti
         isMyTurn: false,
     });
     expect(textContent(tree)).toContain('已为 Rook 确认出发点 G');
-    expect(textContent(tree)).toContain('等待其他玩家完成配置');
+    expect(textContent(tree)).toContain('等待其他玩家完成准备');
     expect(findAll(tree, node => node.type === 'button')).toHaveLength(0);
 });
 
@@ -98,7 +104,7 @@ test.each(['SETUP_POSITIONS', 'PLACE_X', 'MOVE', 'GAME_OVER'])('spectators get o
         isMyTurn: false,
         currentPlayer: { id: 'A', name: 'Atlas' },
     });
-    expect(textContent(tree)).toBe('You are spectating');
+    expect(textContent(tree)).toBe('你正在观战。');
     expect(findAll(tree, node => node.props?.role === 'status')).toHaveLength(1);
     expect(findAll(tree, node => node.type === 'button')).toHaveLength(0);
 });
@@ -144,7 +150,7 @@ test('compact play intel keeps redacted targets hidden and coordinates unchanged
     const text = textContent(tree);
     expect(text).toContain('[2,4]');
     expect(text).toContain('[6,7]');
-    expect(text).toContain('终点：?');
+    expect(text).toContain('藏宝点：?');
 });
 
 test('compact three-player intel keeps every maximum-length player name on one scrollable line', () => {
@@ -194,10 +200,10 @@ test('compact Intel uses a clean parent and a 2x2 setup details grid', () => {
     const details = findAll(tree, node => node.props?.className?.includes('th-player-details'))[0];
     expect(details.props.className).toContain('justify-center');
     expect(details.props.className).toContain('text-center');
-    expect(textContent(details)).toContain('配置：1/2');
+    expect(textContent(details)).toContain('准备：1/2');
 });
 
-test('compact Intel keeps YOU on the ring and leaves host identity to the room panel', () => {
+test('compact Intel anchors the localized self badge to the ring', () => {
     const tree = PlayerIntel({
         gameState: { players: [{ id: 'A', name: 'Atlas', color: '#2563eb' }], playerConfigCount: { A: 0 } },
         playerId: 'A',
@@ -209,9 +215,10 @@ test('compact Intel keeps YOU on the ring and leaves host identity to the room p
     const ring = findAll(tree, node => node.props?.className?.includes('th-player-ring'))[0];
     const you = findAll(ring, node => node.props?.className?.includes('th-ring-badge-you'))[0];
     expect(you.props.className).toContain('-top-1');
-    expect(you.props.className).toContain('-left-3.5');
+    expect(you.props.className).toContain('left-0');
+    expect(you.props.className).toContain('-translate-x-1/2');
     expect(you.props.className).not.toContain('-bottom-1');
-    expect(textContent(ring)).toContain('YOU');
+    expect(textContent(ring)).toContain('你');
     expect(textContent(ring)).not.toContain('HOST');
 });
 
@@ -233,7 +240,7 @@ test('compact game Intel uses a split destination row and full-width current row
     expect(spans[2].props.className).toContain('col-span-2');
     expect(spans[2].props.className).toContain('justify-self-start');
     expect(textContent(details)).toContain('起点：F');
-    expect(textContent(details)).toContain('终点：H');
+    expect(textContent(details)).toContain('藏宝点：H');
     expect(textContent(details)).toContain('当前：[2,4]');
 });
 
@@ -251,8 +258,8 @@ test('compact Intel keeps the card-free shape and uses a single-character hidden
     const player = findAll(tree, node => node.props?.className?.includes('th-intel-player'))[0];
     expect(player.props.className).not.toContain('border');
     expect(player.props.className).not.toContain('bg-');
-    expect(textContent(tree)).toContain('终点：?');
-    expect(textContent(tree)).not.toContain('终点：???');
+    expect(textContent(tree)).toContain('藏宝点：?');
+    expect(textContent(tree)).not.toContain('藏宝点：???');
 });
 
 test('full setup intel keeps every maximum-length player name on one scrollable line', () => {
@@ -425,12 +432,17 @@ test('a cell accessible name includes visible occupants and visible treasure', (
         visibleTargetId: 'B',
     });
 
-    expect(tree.props['aria-label']).toContain('玩家 Atlas、Rook');
-    expect(tree.props['aria-label']).toContain('Rook 的宝藏点');
+    expect(tree.props['aria-label']).toContain('玩家 Atlas 和 Rook');
+    expect(tree.props['aria-label']).toContain('Rook 的藏宝点');
 });
 
-test('a selected interactive cell exposes pressed state and names the selection', () => {
+test.each([
+    ['zh-CN', '棋盘格 [4,4]，已选中'],
+    ['zh-TW', '棋盤格 [4,4]，已選取'],
+])('a selected interactive cell preserves its coordinates and names the selection in %s', (locale, accessibleName) => {
     const tree = Cell({
+        t: treasureCopy(locale),
+        locale,
         r: 4,
         c: 4,
         value: '',
@@ -442,7 +454,9 @@ test('a selected interactive cell exposes pressed state and names the selection'
     });
 
     expect(tree.props['aria-pressed']).toBe(true);
-    expect(tree.props['aria-label']).toContain('已选中');
+    expect(tree.props['data-r']).toBe(4);
+    expect(tree.props['data-c']).toBe(4);
+    expect(tree.props['aria-label']).toBe(accessibleName);
 });
 
 test('a redacted empty cell accessible name does not infer hidden opponent treasure', () => {
@@ -467,7 +481,7 @@ test('a redacted empty cell accessible name does not infer hidden opponent treas
     expect(tree.props['aria-label']).toBe('棋盘格 [3,3]');
     expect(tree.props['aria-label']).not.toContain('Rook');
     expect(tree.props['aria-label']).not.toContain('H');
-    expect(tree.props['aria-label']).not.toContain('宝藏点');
+    expect(tree.props['aria-label']).not.toContain('藏宝点');
 });
 
 test('setup temporary selection uses the deep brown treatment without a gold ring', () => {

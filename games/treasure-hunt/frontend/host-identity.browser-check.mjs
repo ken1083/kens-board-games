@@ -13,12 +13,14 @@ try {
         for (const [width, height] of [[320, 568], [568, 320], [1440, 900]]) {
             for (const seat of ['0', '1', 'spectator']) {
                 await page.setViewportSize({ width, height });
-                await page.goto(`${base}/dev/treasure-hunt/${scenario}?mode=view&seat=${seat}`);
+                await page.goto(`${base}/dev/treasure-hunt/${scenario}?mode=view&seat=${seat}&locale=zh-CN`);
                 const more = page.locator('button[aria-label="更多操作"]:visible');
                 await more.waitFor();
                 assert.equal(await page.getByText('HOST', { exact: true }).count(), 0, 'host badges leave the game page');
                 const hasYou = seat !== 'spectator' && (scenario === 'playing' || width < 1280);
-                assert.equal(await page.getByText('YOU', { exact: true }).filter({ visible: true }).count(), Number(hasYou), 'existing self identity remains');
+                const badges = page.locator('[data-treasure-you]:visible');
+                assert.equal(await badges.count(), Number(hasYou), 'localized self identity remains');
+                if (hasYou) assert.equal(await badges.innerText(), '你');
                 if (scenario === 'playing' && seat === '0' && width !== 568) {
                     await page.screenshot({ path: join(tmpdir(), `treasure-hunt-host-${width}.png`) });
                 }

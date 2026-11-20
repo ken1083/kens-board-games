@@ -11,6 +11,17 @@ it('keeps typed public record identity and sanitized parameters across repeated 
     expect(getChatHistory(room, 'spectator').messages[0].id).toBe(saved.id);
 });
 
+it('captures only public Treasure Hunt record fields and does not append a repeated state', () => {
+    const room = { id: 'TEST', gameType: 'treasure-hunt', gameState: {
+        message: 'Alice 已确认 Bob 的藏宝点。',
+        messageDescriptor: { code: 'treasureHuntTreasureConfirmed', params: { name: 'Alice', target: 'Bob', letter: 'H', row: 9 } },
+    } };
+    const record = recordStateMessage(room);
+    expect(record.message).toEqual({ code: 'treasureHuntTreasureConfirmed', params: { name: 'Alice', target: 'Bob' } });
+    expect(recordStateMessage(room)).toBeNull();
+    expect(getChatHistory(room, 'spectator').messages).toEqual([record]);
+});
+
 it('stores a validated system message outside room state and filters it for its original recipients', () => {
     const room = { id: 'TEST', gameType: 'catan' };
     const descriptor = { code: 'playerReentered', params: { playerName: 'Alex', unrelated: 'secret' } };

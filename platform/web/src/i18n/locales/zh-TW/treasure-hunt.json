@@ -1,0 +1,83 @@
+{
+  "board": {
+    "errorTitle": "遊戲發生錯誤",
+    "invalidState": "收到的棋局資料無效。"
+  },
+  "action": {
+    "spectating": "你正在觀戰。",
+    "unknownPlayer": "不明玩家",
+    "chooseTreasure": "選一個字母格當作 <player/> 的藏寶點。",
+    "chooseStart": "選一個字母格當作 <player/> 的出發點。",
+    "setupWaiting": "已將 {{name}} 的出發點設為 {{letter}}。正在等其他玩家完成準備…",
+    "chooseObstacle": "{{name}}，選擇要放置障礙的格子。",
+    "chooseMove": "{{name}}，選擇要移動到哪一格。",
+    "waitForTurn": "正在等 {{name}} 行動…",
+    "confirmTreasure": "確認選擇 {{letter}} 為藏寶點",
+    "confirmStart": "確認選擇 {{letter}} 為出發點",
+    "confirmObstacle": "確認在 [{{row}},{{column}}] 放置障礙",
+    "confirmMove": "確認移動到 [{{row}},{{column}}]"
+  },
+  "intel": {
+    "label": "玩家資訊",
+    "playerColor": "{{name}} 的玩家配色",
+    "you": "你",
+    "setupProgress": "準備：{{count}}/2",
+    "start": "起點：{{value}}",
+    "target": "藏寶點：{{value}}",
+    "position": "目前：{{value}}"
+  },
+  "cell": {
+    "coordinate": "棋盤格 [{{row}},{{column}}]",
+    "letter": "字母 {{letter}}",
+    "occupants": "玩家 {{names}}",
+    "treasure": "{{name}} 的藏寶點",
+    "previewTreasure": "預選的藏寶點",
+    "confirmedTreasure": "{{name}} 的藏寶點（已確認）",
+    "permanentObstacle": "固定障礙",
+    "placedObstacle": "玩家放置的障礙",
+    "selected": "已選取",
+    "separator": "，"
+  },
+  "rankings": {
+    "open": "查看排行榜",
+    "title": "尋寶排行榜",
+    "description": "依各玩家到自己藏寶點的最短步數排名。步數相同時，從剛移動的玩家開始，依回合順序排名。",
+    "close": "關閉排行榜",
+    "rank": "名次",
+    "player": "玩家",
+    "distance": "剩餘步數",
+    "playerName": "玩家名稱：{{name}}，可左右捲動",
+    "steps": "{{count}} 步"
+  },
+  "errors": {
+    "gameOver": "遊戲已結束，無法繼續操作。",
+    "invalidPhase": "目前階段無法執行這個動作。",
+    "notParticipant": "你不是這場遊戲的玩家。",
+    "treasureLetter": "請在棋盤邊緣選一個字母格作為藏寶點。",
+    "startLetter": "請在棋盤邊緣選一個字母格作為出發點。",
+    "sameCell": "出發點和藏寶點不能是同一格。",
+    "setupComplete": "你已完成準備。",
+    "noSelection": "請先選一格再確認。",
+    "notYourTurn": "還沒輪到你。",
+    "placeFirst": "請先放置一個障礙。",
+    "placeOutOfBounds": "請將障礙放在棋盤內。",
+    "placeEmpty": "請選一個空白格放置障礙。",
+    "placeOccupied": "這格已有棋子，無法放置障礙。",
+    "moveFirst": "現在該移動棋子了。",
+    "moveOutOfBounds": "請選擇棋盤內的目標格。",
+    "moveAdjacent": "只能移到相鄰的一格。",
+    "moveBlocked": "不能移到有障礙的格子。"
+  },
+  "records": {
+    "setupStarted": "準備階段開始。每位玩家替座位順序中的下一位玩家選點，先選藏寶點，再選出發點。",
+    "treasureConfirmed": "{{name}} 已確認 {{target}} 的藏寶點。",
+    "setupFinished": "{{name}} 已完成準備，正在等其他玩家。",
+    "gameStarted": "所有玩家都準備好了。輪到 {{name}} 放置第一個障礙。",
+    "deadGate": "觸發死門。在 [{{row}},{{column}}] 放置障礙會封死某位玩家通往藏寶點的所有路線。障礙未放置，{{name}} 的回合結束。輪到 {{next}}。",
+    "obstaclePlaced": "{{name}} 在 [{{row}},{{column}}] 放置了障礙，接下來要移動一格。",
+    "playerMoved": "{{name}} 移到 [{{row}},{{column}}]。輪到 {{next}}。",
+    "foundTreasure": "{{name}} 在 {{letter}} 找到寶藏並獲勝。",
+    "deadlock": "觸發死鎖，已無處可放置障礙。{{name}} 獲勝。各玩家離藏寶點的剩餘步數：\n{{distances}}",
+    "distance": "{{name}} · {{count}} 步"
+  }
+}

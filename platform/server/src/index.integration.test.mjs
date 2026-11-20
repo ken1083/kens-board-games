@@ -1576,6 +1576,40 @@ describe('E2E happy path', () => {
 // C6 regression — Treasure Hunt target redaction at the wire
 // ═════════════════════════════════════════════════════════════════════════
 describe('C6: Treasure Hunt targetPos / setupTempSelection redaction at the wire', () => {
+    it('sends a coded setup rejection and a public confirmation with no secret location', async () => {
+        const [alice, bob, observer] = await Promise.all([
+            connect('treasure-alice'), connect('treasure-bob'), connect('treasure-observer'),
+        ]);
+        const { room: created } = await joinRoom(alice, { roomId: null, playerName: 'Alice', gameType: 'treasure-hunt' });
+        const roomId = created.id;
+        await joinRoom(bob, { roomId, playerName: 'Bob', gameType: 'treasure-hunt' });
+        await joinRoom(observer, { roomId, playerName: 'Observer', gameType: 'treasure-hunt' });
+        await setMaxPlayers(alice, 2);
+        await seatAll([alice, bob]);
+        expect(await emitAck(alice, CLIENT_EVENTS.START_GAME, {})).toMatchObject({ success: true });
+
+        const observedErrors = vi.fn();
+        alice.on(SERVER_EVENTS.GAME_ERROR, observedErrors);
+        const rejection = waitFor(alice, SERVER_EVENTS.GAME_ERROR);
+        alice.emit(CLIENT_EVENTS.GAME_ACTION, { type: 'CONFIRM_SETUP_SELECTION', payload: {} });
+        await rejection;
+        expect(observedErrors).toHaveBeenCalledWith(expect.any(String), 'treasure_hunt_no_selection');
+        alice.off(SERVER_EVENTS.GAME_ERROR, observedErrors);
+
+        const preview = waitFor(observer, SERVER_EVENTS.GAME_STATE_UPDATED);
+        alice.emit(CLIENT_EVENTS.GAME_ACTION, { type: 'SETUP_TARGET', payload: { r: 1, c: 1 } });
+        await preview;
+        const publicRecord = waitFor(observer, SERVER_EVENTS.NEW_CHAT_MESSAGE);
+        const publicState = waitFor(observer, SERVER_EVENTS.GAME_STATE_UPDATED);
+        alice.emit(CLIENT_EVENTS.GAME_ACTION, { type: 'CONFIRM_SETUP_SELECTION', payload: {} });
+
+        const expected = { code: 'treasureHuntTreasureConfirmed', params: { name: 'Alice', target: 'Bob' } };
+        expect((await publicRecord).message).toEqual(expected);
+        const state = await publicState;
+        expect(state.messageDescriptor).toEqual(expected);
+        expect(state.players.find(player => player.name === 'Bob')).toMatchObject({ targetName: '?', targetPos: null });
+    });
+
     it('GAME_STARTED for TH: setupTempSelection only contains the viewer\'s own key', async () => {
         const [a, b] = await Promise.all([connect('pA'), connect('pB')]);
 
