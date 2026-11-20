@@ -1,5 +1,11 @@
 # Dev Scenarios
 
+For the revised Treasure Hunt rule wording, use
+`node platform/web/i18n-review/for-sale-rules/browser-check.mjs --treasure-hunt-style`
+and `node platform/web/i18n-review/for-sale-rules/gallery.mjs --treasure-hunt-style`.
+The gallery is `.browser-check/treasure-hunt-rules-style-applied/index.html`.
+The baseline shows the prior published Simplified Chinese rules in both readers.
+
 Run `node platform/web/i18n-review/game-menu-heading.browser-check.mjs` against
 the 5194 review server for the For Sale and Treasure Hunt menu title checks.
 The script verifies all three languages at 320px, 390px, and 1440px and

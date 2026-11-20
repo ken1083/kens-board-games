@@ -83,88 +83,78 @@
     "distance_other": "{{name}} · {{count}} steps"
   },
   "rules": {
-    "brief": "A treasure hunt for 2–3 players on a 9×9 board. The previous player in seating order secretly chooses your starting point and treasure cell. You know where to start and have to work out where your treasure is. Take turns placing obstacles and moving your piece. The first player to reach their own treasure wins.",
+    "brief": "A treasure hunt for 2–3 players on a 9×9 board. At the start, you know where your piece begins, and only the player who chose your treasure knows where it is. On your turn, place an obstacle and then move one cell. The first player to reach their own treasure wins.",
     "source": "Inspired by the game of the same name from MangoTV’s Game of Cubes: The New Utopia. These rules describe the version played on this site.",
     "chapters": {
       "board": {
         "label": "Board",
         "title": "Read the board",
         "list": [
-          "The board has **9 × 9 playable cells**. The numbers around it mark rows and columns.",
-          "The **eight lettered cells from A to H** are along the edge. They can be starting points or treasure cells, and you can move through them.",
-          "The board starts with **12 permanent obstacles**. Pieces cannot enter a cell with a permanent or player-placed obstacle."
+          "The board is **9×9 cells**. The numbers outside the board show the row and column coordinates.",
+          "Use the **lettered cells A–H** along the edge for starting points and treasure cells. You can also move onto them during play.",
+          "The board starts with **12 permanent obstacles**. Obstacles placed during play also stay on the board. Pieces can’t enter a cell with either type of obstacle."
         ]
       },
       "setup": {
         "label": "Setup",
-        "title": "Secretly choose cells for the next player",
-        "body": "Each player sets up the next player in seating order. The last player sets up the first. Everyone makes their choices **at the same time**.",
+        "title": "Choose two cells for the next player",
+        "body": "Choose cells for the next player in seating order. The last player chooses for the first. Everyone can start choosing at the same time.",
         "list": [
-          "Choose a lettered cell for the next player’s **treasure** and confirm it.",
-          "Choose a different lettered cell for their **starting point** and confirm it.",
-          "Wait for the other players to finish setup.",
-          "Once everyone is ready, reveal the starting points and put the pieces on the board. The first player in seating order takes the first turn."
+          "Choose a lettered cell for the next player’s **treasure**, then confirm.",
+          "Choose a different lettered cell for that player’s **starting point**, then confirm.",
+          "Once everyone has confirmed both choices, the pieces appear at their starting points for everyone to see. The first player in seating order takes the first turn, and play continues in that order."
         ],
         "note": {
           "list": [
-            "A player’s starting point and treasure must be **on different cells**. Different players may use the same cell.",
-            "During the game, you can only see the treasure cell you picked for the next player. Spectators cannot see any treasure cells.",
-            "You can change a selection before confirming it. Until setup is complete, each starting point is visible only to the player who chose it."
+            "You can change a selection before confirming it. Once confirmed, it’s final. Different players can use the same lettered cell.",
+            "Until setup is complete, each **starting point** is visible only to the player who chose it. Everyone can see the starting points when play begins.",
+            "Until the game ends, each **treasure cell** is visible only to the player who chose it. You can’t see your own treasure cell, and spectators can’t see anyone’s. All treasure cells are revealed at the end."
           ]
         },
         "examples": [
-          "Alice picks the cells for Bob, Bob picks for Charlie, and Charlie picks for Alice. All three choose at the same time. Starting points are revealed and pieces appear when everyone finishes.",
-          "Alice puts Bob’s treasure at H and his starting point at A. Only Alice sees a dot at H in Bob’s piece color. In the same way, only Bob sees Charlie’s treasure marker, and only Charlie sees Alice’s."
+          "Alice, Bob, and Charlie are seated in that order. Alice chooses for Bob, Bob chooses for Charlie, and Charlie chooses for Alice. If Alice picks A as Bob’s starting point and H as his treasure cell, everyone sees Bob start at A. Only Alice sees the marker at H in Bob’s piece color."
         ]
       },
       "place-obstacle": {
         "label": "Place an obstacle",
-        "title": "Start your turn by placing an obstacle",
-        "body": "Choose a **blank cell with no piece on it** and confirm. Lettered cells, cells with an obstacle, and cells occupied by a piece are unavailable.",
-        "list": [
-          "After placement, **every player** must still have a path to their treasure.",
-          "If the obstacle would cut off any player’s last path to their treasure, it triggers a “dead gate.” **The obstacle stays off the board, you skip your move, and your turn ends.**",
-          "If the placement is legal, the obstacle stays on the board and you move your piece."
-        ],
-        "note": "The game also checks your own path. If a cell cannot hold an obstacle, the game rejects the placement. Only cutting off a player’s last path ends your turn early.",
-        "examples": [
-          "You try to block another player’s last path. The game detects a dead gate when you confirm. The cell stays blank, your piece stays put, and the next player takes their turn."
-        ]
+        "title": "Step 1 · Place an obstacle",
+        "body": "Choose a **blank cell with no piece on it**, then confirm the placement. You can’t place an obstacle on a lettered cell or a cell with an obstacle or a piece. If you select one of those cells, pick another.",
+        "note": "If the obstacle would cut off any player’s last path to their treasure, including your own, it triggers a **dead gate**. The obstacle isn’t placed. Your piece stays where it is, and the next player takes their turn."
       },
       "move": {
         "label": "Move",
-        "title": "Move one cell after placing an obstacle",
-        "body": "Choose an adjacent cell and confirm the move. You can move one cell up, down, left, right or diagonally, for **eight possible directions**. You cannot stay put, enter an obstacle, or leave the board. If the game continues, the next player takes their turn.",
-        "note": {
-          "list": [
-            "You can move onto a lettered cell or share a cell with another piece.",
-            "For diagonal moves, the game checks only the destination cell. You can move between two obstacles as long as your destination has no obstacle."
-          ]
-        },
+        "title": "Step 2 · Move one cell",
+        "body": "Once the obstacle is in place, choose an adjacent cell and confirm your move. You can move up, down, left, right, or diagonally.",
+        "list": [
+          "Your destination must be on the board and free of obstacles.",
+          "You can move onto a lettered cell or share a cell with another piece.",
+          "For a diagonal move, only the destination matters. Obstacles in the two cells on either side don’t block the move."
+        ],
         "examples": [
-          "From [5,5], you can move to [4,4], [4,5], [4,6], [5,4], [5,6], [6,4], [6,5] or [6,6] if that cell has no obstacle. You cannot jump to [5,7]."
+          "Your piece is at [5,5]. Even if there are obstacles at [4,5] and [5,4], you can move diagonally to [4,4] as long as [4,4] has no obstacle."
         ]
       },
       "find-treasure": {
         "label": "Find your treasure",
-        "title": "Reach your own treasure to win",
-        "body": "After each legal move, the game checks whether you reached your own treasure cell. **The first player to reach their own treasure wins.** A cell that holds only someone else’s treasure does not trigger a win.",
-        "note": "Use the board and other players’ moves to work out where your treasure is. Everyone’s treasure cell is revealed at the end.",
-        "examples": [
-          "If H is your treasure cell, you win as soon as you confirm a move to H. If you move to another lettered cell, the game goes on to check for a deadlock."
-        ]
+        "title": "Which cell do you need to reach?",
+        "body": "**You win as soon as you reach your own treasure cell.** The same cell can hold someone else’s treasure too. Reaching a cell that holds only another player’s treasure doesn’t win you the game."
       },
       "deadlock": {
         "label": "Deadlock scoring",
-        "title": "When no obstacle can be placed, the player with the fewest steps wins",
-        "body": "**After each move**, if no one has reached their treasure, the game checks for a legal obstacle placement. If there is none, the game ends in a deadlock.",
+        "title": "Who wins when no obstacle can be placed?",
+        "body": "**After a move**, if you didn’t reach your treasure and there’s no cell left where an obstacle can legally be placed, the game ends in a **deadlock**.",
         "list": [
-          "Count each player’s steps along the shortest remaining path to their own treasure. A diagonal move counts as one step. **The player with the fewest steps wins.**",
-          "If players tie for the fewest steps, check turn order **starting with the player who just moved**. The first tied player in that order wins."
+          "Find the shortest route from each player’s current cell to their own treasure. A diagonal move counts as one step. **The player with the fewest steps left wins.**",
+          "If players tie for the fewest steps, go through the turn order **starting with the player who just moved**. The first tied player in that order wins."
         ],
-        "note": "The game checks for a deadlock after the move, once the placement and move are both complete. A dead gate ends the current turn. A deadlock ends the game.",
+        "note": {
+          "list": [
+            "The board may still have blank cells in a deadlock. For example, some may be occupied by pieces, while placing an obstacle on any other blank cell would trigger a dead gate. That leaves no legal placement.",
+            "A dead gate ends only the current turn. The game checks for deadlock after a move. A deadlock ends the game."
+          ]
+        },
         "examples": [
-          "Player A just moved, and the turn order is A → B → C. If they have 3, 2 and 2 steps left respectively, B wins. If all three have 2 steps left, A wins."
+          "Alice just moved, and the turn order is Alice → Bob → Charlie. Alice has 3 steps left. Bob and Charlie both have 2. Starting from Alice, Bob comes first among the tied players, so Bob wins. If all three had 2 steps left, Alice would win because the comparison starts with her."
         ]
       }
     }

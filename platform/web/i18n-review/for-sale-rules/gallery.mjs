@@ -1,12 +1,14 @@
 import { readFile, writeFile } from 'node:fs/promises';
 import { relative } from 'node:path';
 
-const treasure = process.argv.includes('--treasure-hunt');
+const style = process.argv.includes('--treasure-hunt-style');
+const treasure = style || process.argv.includes('--treasure-hunt');
 const game = treasure ? 'treasure-hunt' : 'for-sale';
 const name = treasure ? '寻宝之战' : 'For Sale';
-const output = `.browser-check/${game}-rules-applied`;
+const review = `${game}-rules${style ? '-style' : ''}`;
+const output = `.browser-check/${review}-applied`;
 const beforeDirectory = (treasure ? process.env.TREASURE_HUNT_RULES_BEFORE_DIR : process.env.FOR_SALE_RULES_BEFORE_DIR)
-    || `.browser-check/${game}-rules-before`;
+    || `.browser-check/${review}-before`;
 const before = JSON.parse(await readFile(`${beforeDirectory}/results.json`, 'utf8'));
 const beforePrefix = relative(output, beforeDirectory).replaceAll('\\', '/') + '/';
 const after = JSON.parse(await readFile(`${output}/results.json`, 'utf8'));

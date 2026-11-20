@@ -5,10 +5,11 @@ import { chromium } from 'playwright';
 import { translate } from '../../src/i18n/runtime.js';
 
 const before = process.argv.includes('--before');
-const treasure = process.argv.includes('--treasure-hunt');
+const style = process.argv.includes('--treasure-hunt-style');
+const treasure = style || process.argv.includes('--treasure-hunt');
 const game = treasure ? 'treasure-hunt' : 'for-sale';
 const phase = before ? 'before' : 'applied';
-const output = `.browser-check/${game}-rules-${phase}`;
+const output = `.browser-check/${game}-rules${style ? '-style' : ''}-${phase}`;
 const base = (treasure ? process.env.TREASURE_HUNT_DEV_URL : process.env.FOR_SALE_DEV_URL) || 'http://127.0.0.1:5194';
 const locales = before ? ['zh-CN'] : ['zh-CN', 'zh-TW', 'en'];
 const chapters = treasure ? ['board', 'setup', 'place-obstacle', 'move', 'find-treasure', 'deadlock']
@@ -22,8 +23,10 @@ const text = (key, locale) => translate(key, locale);
 async function openReader(page, surface, locale) {
     if (surface === 'menu') {
         const tab = page.getByRole('button', { name: text('menu:tabs.rules', locale), exact: true });
+        const reader = page.locator('.gm-rules:visible').first();
+        await tab.or(reader).first().waitFor();
         if (await tab.isVisible()) await tab.click();
-        return page.locator('.gm-rules:visible').first();
+        return reader;
     }
     const reader = page.locator('.rp-root:visible').first();
     if (await reader.isVisible()) return reader;
@@ -81,6 +84,13 @@ try {
         await reader.waitFor();
         await page.addStyleTag({ content: '*,*::before,*::after{transition:none!important;animation:none!important}' });
         assert.equal(await reader.locator('.rr-section').count(), chapters.length);
+        if (style && !before) {
+            const setup = reader.locator('.rr-section').nth(1);
+            assert.equal(await setup.locator('.rr-note li').count(), 3);
+            await setup.getByText(text('treasure-hunt:rules.chapters.setup.list.2', locale), { exact: true }).waitFor();
+            assert.equal(await reader.locator('.rr-section').nth(3).locator('.rr-example').count(), 1);
+            assert.equal(await reader.locator('.rr-section').nth(5).locator('.rr-note li').count(), 2);
+        }
         if (!treasure) {
             const book = reader.locator('.rr-rulebook');
             assert.ok((await page.request.get(new URL(await book.getAttribute('href'), base).href)).ok());

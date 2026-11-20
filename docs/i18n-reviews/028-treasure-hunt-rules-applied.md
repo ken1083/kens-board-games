@@ -33,3 +33,20 @@ The [menu heading follow-up](http://127.0.0.1:5194/@fs/D:/OnlineGames/.worktrees
 shows Treasure Hunt and For Sale at mobile and desktop widths. GameMenu
 now shows one localized heading. The mobile emoji has a small vertical
 offset for visual alignment with the title.
+
+## Rule clarity revision
+
+The user approved the [Simplified Chinese draft](029-treasure-hunt-rules-style-draft.md).
+The revised rules teach the turn before detailing its actions. The setup,
+diagonal movement, and deadlock examples help readers decide what happens
+in those situations. Notes can restate an important restriction or outcome.
+The principle is recorded in the [copy guide](../copy-style.md#游戏规则).
+
+The revised brief, six chapters, and credits are in the three
+`treasure-hunt.json` catalogs. The [four-column comparison](http://127.0.0.1:5194/@fs/D:/OnlineGames/.worktrees/bilingual-i18n/.browser-check/treasure-hunt-rules-style-applied/index.html)
+shows the previous Simplified Chinese text and the three applied languages
+in the actual menu and in-game readers.
+
+Chrome captured 27 baseline and 85 applied screenshots. The readers
+retained the selected chapter after a locale change. All 2,942 tests,
+frontend lint, and production build passed.
