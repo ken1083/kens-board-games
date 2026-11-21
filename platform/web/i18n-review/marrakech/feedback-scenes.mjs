@@ -100,9 +100,33 @@ export const scenes = [
     }, 'game-over', 2),
 ];
 
+export const bankruptcyFixScenes = [
+    record('finalTurnBankruptcy', '最后一轮 · 破产后立即结算', 'gameEnded', source => {
+        const state = start(source);
+        const [alice, bob, charlie] = state.players;
+        state.players.forEach((player, index) => useLastRug(player, index === 2 ? 1 : 0));
+        alice.dirhams = 50;
+        bob.dirhams = 39;
+        charlie.dirhams = 1;
+        state.turnIndex = 2;
+        addRug(state, alice, 'rent-a', [[2, 3], [2, 4]]);
+        addRug(state, alice, 'rent-b', [[1, 3], [1, 4]]);
+        take(source, state, 'TURN_ASSAM', { direction: DIRECTIONS.UP }, charlie.id);
+        take(source, state, 'ROLL_DICE', undefined, charlie.id);
+        take(source, state, 'CONFIRM_PAYMENT', undefined, charlie.id);
+        return state;
+    }),
+    error('noRugAvailable', '零库存 · 拒绝铺毯', source => {
+        const state = rolled(source);
+        useLastRug(state.players[0], 0);
+        const result = place(source, state, 2, 2, 2, 1);
+        return { ...result, state: source.getStateForPlayer(state, '0') };
+    }, 'mid-game-bankrupt'),
+];
+
 export function feedbackSample(scene, source = engine) {
     const result = scene.sample(source);
-    if (scene.kind === 'error' && result.error) return result;
+    if (scene.kind === 'error' && (result.error || result.state)) return result;
     if (scene.kind === 'record' && result.message) {
         const { message: text, messageDescriptor: message, ...state } = source.getStateForPlayer(result, '0');
         return { text, message, state };

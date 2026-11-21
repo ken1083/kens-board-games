@@ -109,6 +109,7 @@
     "paymentFirst": "請先確認支付。",
     "noPayment": "目前沒有款項需要支付。",
     "rugFirst": "請先鋪一張地毯。",
+    "noRugAvailable": "目前沒有可以鋪的地毯。",
     "rugOutOfBounds": "請在棋盤內選擇地毯要覆蓋的兩格。",
     "rugNotAdjacent": "請選擇兩個共邊的格子。",
     "rugOnAssam": "地毯不能鋪在阿薩姆所在的格子。",

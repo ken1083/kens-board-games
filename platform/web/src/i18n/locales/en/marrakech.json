@@ -112,6 +112,7 @@
     "paymentFirst": "Please confirm the payment first.",
     "noPayment": "There’s no payment to confirm.",
     "rugFirst": "Please place a rug first.",
+    "noRugAvailable": "No rug is available to place.",
     "rugOutOfBounds": "Please choose two rug cells on the board.",
     "rugNotAdjacent": "Please choose two cells that share an edge.",
     "rugOnAssam": "A rug can’t cover Assam’s cell.",

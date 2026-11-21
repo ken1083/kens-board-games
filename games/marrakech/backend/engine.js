@@ -260,12 +260,14 @@ class Marrakech {
     }
 
     proceedToPlaceRugOrNextTurn(gameState, currentPlayer) {
-        // 检查是否有玩家因破产而出局，导致只剩一人
         const activePlayers = gameState.players.filter(p => !p.isBankrupt);
         const bankruptcy = gameState.messageDescriptor?.code === R.bankrupt ? gameState.messageDescriptor : undefined;
         const paymentText = bankruptcy ? gameState.message : '';
-        if (activePlayers.length === 1) {
-            this.calculateFinalScoresAndWin(gameState, { lastPlayerStanding: true, lastAction: bankruptcy });
+        const lastPlayerStanding = activePlayers.length === 1;
+        const allActiveRugsPlaced = currentPlayer.isBankrupt
+            && activePlayers.every(player => player.rugsRemaining === 0);
+        if (lastPlayerStanding || allActiveRugsPlaced) {
+            this.calculateFinalScoresAndWin(gameState, { lastPlayerStanding, lastAction: bankruptcy });
             if (paymentText) gameState.message = `${paymentText} ${gameState.message}`;
             return;
         }
@@ -286,6 +288,9 @@ class Marrakech {
 
     handlePlaceRug(gameState, action, currentPlayer) {
         if (action.type !== 'PLACE_RUG') return { error: "当前应该铺设地毯", code: E.rugFirst };
+        if (!Number.isInteger(currentPlayer.rugsRemaining) || currentPlayer.rugsRemaining <= 0 || !currentPlayer.currentRugColor) {
+            return { error: '当前没有可铺设的地毯。', code: E.noRugAvailable };
+        }
 
         const { rugC1, rugC2 } = action.payload;
 

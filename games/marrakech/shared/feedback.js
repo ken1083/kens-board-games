@@ -10,6 +10,7 @@ export const MARRAKECH_ERROR_CODES = Object.freeze({
     paymentFirst: 'marrakech_payment_first',
     noPayment: 'marrakech_no_payment',
     rugFirst: 'marrakech_rug_first',
+    noRugAvailable: 'marrakech_no_rug_available',
     rugOutOfBounds: 'marrakech_rug_out_of_bounds',
     rugNotAdjacent: 'marrakech_rug_not_adjacent',
     rugOnAssam: 'marrakech_rug_on_assam',

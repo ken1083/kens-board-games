@@ -27,6 +27,13 @@ reads the engine from commit `1fda22e` for the previous text. The gallery at
 and the translation file lines. It includes 300px checks for a bankruptcy
 record and a tied result, with live language switching on both.
 
+For the final-turn bankruptcy and empty inventory regressions, run the same
+script with `--bankruptcy-fix --before`, followed by `--bankruptcy-fix`.
+The first run reads the pre-fix engine at `bbe50d9`. The gallery at
+`.browser-check/marrakech-bankruptcy-fix-applied/index.html` compares the old
+turn handoff with immediate scoring and shows the localized rejection when the
+player has no rug to place. The final record includes the partial payment.
+
 For the revised Treasure Hunt rule wording, use
 `node platform/web/i18n-review/for-sale-rules/browser-check.mjs --treasure-hunt-style`
 and `node platform/web/i18n-review/for-sale-rules/gallery.mjs --treasure-hunt-style`.

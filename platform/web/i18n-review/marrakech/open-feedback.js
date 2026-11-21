@@ -1,9 +1,9 @@
 import { SERVER_EVENTS } from '../../../../shared/events.js';
 import { socket } from '../../src/core/services/socket.js';
-import { alignReviewState, feedbackSample, scenes } from './feedback-scenes.mjs';
+import { alignReviewState, bankruptcyFixScenes, feedbackSample, scenes } from './feedback-scenes.mjs';
 
 const query = new URLSearchParams(location.search);
-const scene = scenes.find(item => item.id === query.get('marrakechFeedback'));
+const scene = [...scenes, ...bankruptcyFixScenes].find(item => item.id === query.get('marrakechFeedback'));
 const visible = node => node?.getClientRects().length > 0;
 
 async function waitFor(find) {
@@ -21,12 +21,23 @@ async function open() {
         && socket.listeners(SERVER_EVENTS.GAME_STATE_UPDATED).length);
     let sample = feedbackSample(scene);
     if (query.has('legacyFeedback')) {
-        const path = new URL('../../../../.browser-check/marrakech-feedback-before/samples.json', import.meta.url);
+        const folder = bankruptcyFixScenes.includes(scene) ? 'marrakech-bankruptcy-fix-before' : 'marrakech-feedback-before';
+        const path = new URL(`../../../../.browser-check/${folder}/samples.json`, import.meta.url);
         const response = await fetch(path);
         if (!response.ok) throw new Error('The previous Marrakech messages are unavailable.');
         sample = (await response.json())[scene.id];
     }
-    if (scene.kind === 'error') {
+    const seed = window.__dev.getState();
+    if (sample.state) {
+        const state = alignReviewState(sample.state, seed);
+        await waitFor(() => {
+            if ([...document.querySelectorAll('.marrakech-player-name, .marrakech-desktop-player-name')]
+                .some(node => node.textContent.trim() === state.players[0].name)) return true;
+            window.__dev.inject(SERVER_EVENTS.GAME_STATE_UPDATED, state);
+            return false;
+        });
+    }
+    if (scene.kind === 'error' && sample.error) {
         if (scene.scenario.startsWith('game-over')) {
             (await waitFor(() => document.querySelector('dialog[open] button'))).click();
         }
@@ -36,15 +47,7 @@ async function open() {
         });
         listeners.forEach(listener => listener(sample.error, sample.code));
         await waitFor(() => document.querySelector('[data-toast-type="error"]'));
-    } else {
-        const seed = window.__dev.getState();
-        const state = alignReviewState(sample.state, seed);
-        await waitFor(() => {
-            if ([...document.querySelectorAll('.marrakech-player-name, .marrakech-desktop-player-name')]
-                .some(node => node.textContent.trim() === state.players[0].name)) return true;
-            window.__dev.inject(SERVER_EVENTS.GAME_STATE_UPDATED, state);
-            return false;
-        });
+    } else if (scene.kind === 'record') {
         const chat = () => visible(document.querySelector('.cp-root [data-chat-scroll]'));
         await waitFor(() => {
             const close = document.querySelector('dialog[open] button');
