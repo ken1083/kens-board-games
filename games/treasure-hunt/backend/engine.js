@@ -92,7 +92,7 @@ class TreasureHunt {
             playerConfigCount: {},                             // 追踪每个玩家的配置进度：{socketId: 0|1|2}
             setupTempSelection: {},                            // 追踪setup阶段每个玩家的预选位置：{socketId: {r, c, step}}
             winner: null,                                      // 赢家：目前没有
-            message: `⏳ 准备阶段开始！所有玩家同时为"下一个玩家"选择：先选【藏宝点】，再选【出发点】。`,
+            message: '准备阶段开始。',
             messageDescriptor: { code: TREASURE_HUNT_RECORD_CODES.setupStarted },
         };
     }
@@ -476,7 +476,7 @@ class TreasureHunt {
             // 清除预选
             gameState.setupTempSelection[socketId] = null;
 
-            setRecord(gameState, `${executor.name} 已确认 ${targetPlayer.name} 的藏宝点。现在请选择出发点！`,
+            setRecord(gameState, `${executor.name} 已确认 ${targetPlayer.name} 的藏宝点。`,
                 'treasureConfirmed', { name: executor.name, target: targetPlayer.name });
             return { success: true };
         }
@@ -509,7 +509,7 @@ class TreasureHunt {
                 gameState.phase = 'PLACE_X';
                 gameState.turnIndex = 0;
                 const name = gameState.players[gameState.turnIndex].name;
-                setRecord(gameState, `准备完毕！正式开始！请 ${name} 在空白格子放置一个路障 X！`, 'gameStarted', { name });
+                setRecord(gameState, `所有玩家已准备就绪。${name} 先行动。`, 'gameStarted', { name });
             } else {
                 // 未完成：计算还有谁还在配置
                 setRecord(gameState, `${executor.name} 已完成配置。等待中...`, 'setupFinished', { name: executor.name });
@@ -561,7 +561,7 @@ class TreasureHunt {
             gameState.turnIndex = (gameState.turnIndex + 1) % gameState.players.length;
             gameState.phase = 'PLACE_X';
             const next = gameState.players[gameState.turnIndex].name;
-            setRecord(gameState, `${currentPlayer.name} 试图封死 (${r},${c}) 触发了天谴，他前进的权利被夺走了！现在请 ${next} 行动。`,
+            setRecord(gameState, `触发死门。在 [${r},${c}] 放置障碍会封死某位玩家通往藏宝点的所有路线。障碍未放置，${currentPlayer.name} 的回合结束。轮到 ${next}。`,
                 'deadGate', { name: currentPlayer.name, row: r, column: c, next });
             return { success: true };
         }
@@ -574,7 +574,7 @@ class TreasureHunt {
 
         // 放置成功，进入移动阶段
         gameState.phase = 'MOVE';
-        setRecord(gameState, `障碍已成功放置在 (${r}, ${c})！请 ${currentPlayer.name} 前进一格！`,
+        setRecord(gameState, `${currentPlayer.name} 在 [${r},${c}] 放置了障碍。`,
             'obstaclePlaced', { name: currentPlayer.name, row: r, column: c });
         return { success: true };
     }

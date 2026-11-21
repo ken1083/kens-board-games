@@ -69,12 +69,12 @@
     "moveBlocked": "不能移动到有障碍的格子。"
   },
   "records": {
-    "setupStarted": "准备阶段开始。每位玩家为座位顺序中的下一位玩家先选藏宝点，再选出发点。",
+    "setupStarted": "准备阶段开始。",
     "treasureConfirmed": "{{name}} 已确认 {{target}} 的藏宝点。",
     "setupFinished": "{{name}} 已完成准备，等待其他玩家。",
-    "gameStarted": "所有玩家已准备就绪。轮到 {{name}} 放置第一个障碍。",
+    "gameStarted": "所有玩家已准备就绪。{{name}} 先行动。",
     "deadGate": "触发死门。在 [{{row}},{{column}}] 放置障碍会封死某位玩家通往藏宝点的所有路线。障碍未放置，{{name}} 的回合结束。轮到 {{next}}。",
-    "obstaclePlaced": "{{name}} 在 [{{row}},{{column}}] 放置了障碍，下一步要移动一格。",
+    "obstaclePlaced": "{{name}} 在 [{{row}},{{column}}] 放置了障碍。",
     "playerMoved": "{{name}} 移动到 [{{row}},{{column}}]。轮到 {{next}}。",
     "foundTreasure": "{{name}} 在 {{letter}} 找到宝藏并获胜。",
     "deadlock": "触发死锁，已无处可放置障碍。{{name}} 获胜。各玩家离藏宝点的剩余步数：\n{{distances}}",

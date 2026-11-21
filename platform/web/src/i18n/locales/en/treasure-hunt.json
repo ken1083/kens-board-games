@@ -70,12 +70,12 @@
     "moveBlocked": "You can’t move onto an obstacle."
   },
   "records": {
-    "setupStarted": "Setup has begun. Each player chooses a treasure cell, then a starting cell, for the next player in seating order.",
+    "setupStarted": "Setup has begun.",
     "treasureConfirmed": "{{name}} confirmed {{target}}’s treasure location.",
     "setupFinished": "{{name}} finished setup and is waiting for the other players.",
-    "gameStarted": "Everyone is ready. It’s {{name}}’s turn to place the first obstacle.",
+    "gameStarted": "Everyone is ready. {{name}} goes first.",
     "deadGate": "An obstacle at [{{row}},{{column}}] would cut off a player’s last path to their treasure. No obstacle was placed. {{name}}’s turn ends. {{next}} plays next.",
-    "obstaclePlaced": "{{name}} placed an obstacle at [{{row}},{{column}}]. It’s their turn to move one cell.",
+    "obstaclePlaced": "{{name}} placed an obstacle at [{{row}},{{column}}].",
     "playerMoved": "{{name}} moved to [{{row}},{{column}}]. {{next}} plays next.",
     "foundTreasure": "{{name}} found their treasure at {{letter}} and wins.",
     "deadlock": "Deadlock. No more obstacles can be placed. {{name}} wins. Steps left to each player’s treasure:\n{{distances}}",
