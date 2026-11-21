@@ -57,3 +57,6 @@ if (query.has('treasureFeedback')) import('../treasure-hunt/open-feedback.js');
 if (query.has('treasureReview')) import('../treasure-hunt/open-review.js');
 if (query.has('marrakechReview')) import('../marrakech/open.js');
 if (query.has('marrakechFeedback')) import('../marrakech/open-feedback.js');
+if (location.pathname.startsWith('/dev/no-thanks/') && (query.has('noThanksReview') || query.get('capture') === '1')) {
+    import('../no-thanks/open.js');
+}

@@ -154,10 +154,10 @@ export function RunGroup({ run, cardWidth = 40 }) {
 }
 
 // A full hand = all runs, wrapping.
-export function PlayerHand({ cards, cardWidth = 40 }) {
+export function PlayerHand({ cards, cardWidth = 40, emptyLabel = '— 暂无手牌 —' }) {
     const runs = computeRuns(cards);
     if (runs.length === 0) {
-        return <span style={{ color: '#3f4e4a', fontSize: 13 }}>— 暂无手牌 —</span>;
+        return <span style={{ color: '#3f4e4a', fontSize: 13 }}>{emptyLabel}</span>;
     }
     return (
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10, alignItems: 'flex-start' }}>

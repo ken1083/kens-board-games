@@ -7,6 +7,9 @@ import en_treasure_hunt from './locales/en/treasure-hunt.json' with { type: 'jso
 import zh_CN_marrakech from './locales/zh-CN/marrakech.json' with { type: 'json' };
 import zh_TW_marrakech from './locales/zh-TW/marrakech.json' with { type: 'json' };
 import en_marrakech from './locales/en/marrakech.json' with { type: 'json' };
+import zh_CN_no_thanks from './locales/zh-CN/no-thanks.json' with { type: 'json' };
+import zh_TW_no_thanks from './locales/zh-TW/no-thanks.json' with { type: 'json' };
+import en_no_thanks from './locales/en/no-thanks.json' with { type: 'json' };
 import zh_CN_common from './locales/zh-CN/common.json' with { type: 'json' };
 import zh_CN_lobby from './locales/zh-CN/lobby.json' with { type: 'json' };
 import zh_CN_menu from './locales/zh-CN/menu.json' with { type: 'json' };
@@ -33,9 +36,9 @@ import en_shortcuts from './locales/en/shortcuts.json' with { type: 'json' };
 import en_chat from './locales/en/chat.json' with { type: 'json' };
 
 export const resources = {
-    'zh-CN': { common: zh_CN_common, lobby: zh_CN_lobby, menu: zh_CN_menu, room: zh_CN_room, settings: zh_CN_settings, games: zh_CN_games, shortcuts: zh_CN_shortcuts, chat: zh_CN_chat, 'for-sale': zh_CN_for_sale, 'treasure-hunt': zh_CN_treasure_hunt, marrakech: zh_CN_marrakech },
-    'zh-TW': { common: zh_TW_common, lobby: zh_TW_lobby, menu: zh_TW_menu, room: zh_TW_room, settings: zh_TW_settings, games: zh_TW_games, shortcuts: zh_TW_shortcuts, chat: zh_TW_chat, 'for-sale': zh_TW_for_sale, 'treasure-hunt': zh_TW_treasure_hunt, marrakech: zh_TW_marrakech },
-    'en': { common: en_common, lobby: en_lobby, menu: en_menu, room: en_room, settings: en_settings, games: en_games, shortcuts: en_shortcuts, chat: en_chat, 'for-sale': en_for_sale, 'treasure-hunt': en_treasure_hunt, marrakech: en_marrakech },
+    'zh-CN': { common: zh_CN_common, lobby: zh_CN_lobby, menu: zh_CN_menu, room: zh_CN_room, settings: zh_CN_settings, games: zh_CN_games, shortcuts: zh_CN_shortcuts, chat: zh_CN_chat, 'for-sale': zh_CN_for_sale, 'treasure-hunt': zh_CN_treasure_hunt, marrakech: zh_CN_marrakech, 'no-thanks': zh_CN_no_thanks },
+    'zh-TW': { common: zh_TW_common, lobby: zh_TW_lobby, menu: zh_TW_menu, room: zh_TW_room, settings: zh_TW_settings, games: zh_TW_games, shortcuts: zh_TW_shortcuts, chat: zh_TW_chat, 'for-sale': zh_TW_for_sale, 'treasure-hunt': zh_TW_treasure_hunt, marrakech: zh_TW_marrakech, 'no-thanks': zh_TW_no_thanks },
+    'en': { common: en_common, lobby: en_lobby, menu: en_menu, room: en_room, settings: en_settings, games: en_games, shortcuts: en_shortcuts, chat: en_chat, 'for-sale': en_for_sale, 'treasure-hunt': en_treasure_hunt, marrakech: en_marrakech, 'no-thanks': en_no_thanks },
 };
 
 export const supportedLanguages = ['zh-CN', 'zh-TW', 'en'];

@@ -17,7 +17,7 @@ try {
         for (const seat of [0, 'spectator']) {
             const page = await browser.newPage({ viewport: { width, height } });
             page.on('pageerror', error => errors.push(error.message));
-            await page.goto(`${base}/dev/no-thanks/fresh?mode=view&seat=${seat}`);
+            await page.goto(`${base}/dev/no-thanks/fresh?mode=view&seat=${seat}&locale=zh-CN`);
             await page.locator('.nt-controls').waitFor();
             for (const hand of await page.locator('.nt-handrow > div:has(> span)').all()) {
                 const box = await hand.boundingBox();
@@ -27,14 +27,14 @@ try {
             }
             if (seat === 'spectator') {
                 const status = page.locator('.nt-spectator');
-                assert.equal((await status.innerText()).trim(), 'You are spectating');
+                assert.equal((await status.innerText()).trim(), '你正在观战');
                 assert.equal(await status.locator('svg, p').count(), 0, 'spectator row has only its plain status text');
                 assert.equal(await page.locator('.nt-dock, .nt-btn').count(), 0, 'spectator status replaces the action buttons');
                 const box = await status.boundingBox();
                 const text = await status.locator('span').boundingBox();
                 assert.ok(Math.abs(box.x + box.width / 2 - text.x - text.width / 2) < 1 && Math.abs(box.y + box.height / 2 - text.y - text.height / 2) < 1, 'spectator text centers in the action row');
                 const currentName = await page.evaluate(() => window.__dev.getState().players[window.__dev.getState().currentPlayerIndex].name);
-                assert.equal(await page.locator('.nt-hint').innerText(), `${currentName} 的回合`, 'spectator turn text stays unchanged');
+                assert.equal(await page.locator('.nt-hint').innerText(), `${currentName} 的回合`, 'spectators see whose turn it is');
                 const turn = await page.locator('.nt-hint').boundingBox();
                 assert.ok(turn.y >= box.y + box.height, 'turn status remains below the replacement action row');
             }
@@ -165,15 +165,15 @@ try {
 
     const resizePage = await browser.newPage({ viewport: { width: 1280, height: 900 } });
     resizePage.on('pageerror', error => errors.push(error.message));
-    await resizePage.goto(`${base}/dev/no-thanks/layout-7-long?mode=view&seat=2`);
+    await resizePage.goto(`${base}/dev/no-thanks/layout-7-long?mode=view&seat=2&locale=zh-CN`);
     await resizePage.locator('.nt-shell[data-nt-layout="stack"]').waitFor();
-    await resizePage.getByPlaceholder('输入消息...').filter({ visible: true }).fill('保留横屏草稿');
+    await resizePage.getByPlaceholder('输入消息…').filter({ visible: true }).fill('保留横屏草稿');
     await resizePage.getByRole('button', { name: '收起游戏中心', exact: true }).click();
     await resizePage.locator('.nt-shell[data-nt-layout="split"]').waitFor();
     assert.equal(await resizePage.locator('#nt-hand-2').count(), 1, 'Hub collapse does not duplicate the own collection');
     await resizePage.getByRole('button', { name: '展开游戏中心', exact: true }).click();
     await resizePage.locator('.nt-shell[data-nt-layout="stack"]').waitFor();
-    assert.equal(await resizePage.getByPlaceholder('输入消息...').filter({ visible: true }).inputValue(), '保留横屏草稿');
+    assert.equal(await resizePage.getByPlaceholder('输入消息…').filter({ visible: true }).inputValue(), '保留横屏草稿');
     await resizePage.close();
 
     const lab = await browser.newPage({ viewport: { width: 1280, height: 900 } });
@@ -189,7 +189,7 @@ try {
     await lab.frameLocator('iframe').locator('.nt-shell').waitFor();
     assert.equal(await lab.frameLocator('iframe').locator('.nt-seat').count(), 3);
     await lab.getByRole('combobox', { name: '视角', exact: true }).selectOption('spectator');
-    await lab.frameLocator('iframe').getByText('You are spectating', { exact: true }).waitFor();
+    await lab.frameLocator('iframe').locator('.nt-spectator').waitFor();
     await lab.getByRole('combobox', { name: '视角', exact: true }).selectOption('player');
     await lab.getByRole('combobox', { name: '布局策略', exact: true }).selectOption('split');
     await lab.frameLocator('iframe').locator('.nt-shell[data-nt-layout="split"]').waitFor();

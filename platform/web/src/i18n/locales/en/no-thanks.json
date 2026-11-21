@@ -1,0 +1,58 @@
+{
+  "table": {
+    "label": "Public table",
+    "deck": "{{count}} left",
+    "deckLabel_one": "{{count}} card left in the deck",
+    "deckLabel_other": "{{count}} cards left in the deck",
+    "currentCard": "Current card: {{card}}",
+    "emptyCard": "No card to take",
+    "noTokens": "No tokens",
+    "tokens_one": "{{count}} token on the card",
+    "tokens_other": "{{count}} tokens on the card"
+  },
+  "player": {
+    "yourCards": "Your collected cards",
+    "cards": "Cards collected by {{name}}",
+    "empty": "No cards yet",
+    "cardScore": "Card pts",
+    "totalScore": "Total",
+    "tokensLabel_one": "{{count}} token",
+    "tokensLabel_other": "{{count}} tokens",
+    "tokensHidden": "Token count hidden",
+    "cardScoreLabel": "Card score: {{score}}",
+    "cardScoreHidden": "Card score hidden",
+    "totalScoreLabel": "Total score: {{score}}",
+    "totalScoreUnavailable": "Total score unavailable"
+  },
+  "turn": {
+    "label": "Turn controls",
+    "yours": "Your turn",
+    "other": "{{name}}’s turn",
+    "pending": "{{turn}} · Submitting…",
+    "noTokens": "{{turn}} · No tokens left. Take the card.",
+    "pass": "No thanks · <cost>Pay 1<token/></cost>",
+    "passLabel": "No thanks · Pay 1 token",
+    "take": "Take {{card}}",
+    "takeLabel": "Take {{card}}",
+    "takeWithTokens_one": "Take {{card}} and {{count}} token",
+    "takeWithTokens_other": "Take {{card}} and {{count}} tokens",
+    "spectatorLabel": "Spectator status",
+    "spectating": "You are spectating"
+  },
+  "results": {
+    "gameOver": "Game over",
+    "winner": "{{names}} wins",
+    "sharedWinner": "{{names}} tie for the win",
+    "title": "Game rankings",
+    "view": "View rankings",
+    "close": "Close rankings",
+    "subtitle": "Lowest score wins",
+    "note": "Your final score is your card score minus your tokens. Players tied for the lowest score share the win.",
+    "points_one": "{{count}} point",
+    "points_other": "{{count}} points"
+  },
+  "feedback": {
+    "offline": "You’re disconnected. Your action was not sent. Try again after reconnecting.",
+    "timeout": "Couldn’t confirm your action. Check the table before trying again."
+  }
+}

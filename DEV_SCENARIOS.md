@@ -1340,6 +1340,25 @@ The production Board uses fixed seat order including self in both stack/split la
 
 Run `node games/no-thanks/frontend/layout.browser-check.mjs` with optional `NO_THANKS_DEV_URL`. It checks 3–7 players on phone/desktop in player and spectator views, 300px and responsive boundaries around 960/1280px, reachable final players above the mobile dock, waiting controls and absent taunt buttons, light/dark theme icon centering, Hub rules/collapse, and closing/reopening a tied ranking. It injects a real engine's terminal spectator projection while Hub is open to verify that ranking replaces the mobile Hub and retains Tab/Escape/focus behavior. The existing replay-motion frames verify chip flights and a take flight into the own dock. The shared Hub remains at one React position as layouts resize. Also run `actions.browser-check.mjs` for Live submission/timeout/disconnect and reduced-motion replay regression; View alone does not prove network behavior. Screenshots belong in ignored `.browser-check/`. Physical-device and multi-browser checks remain separate.
 
+For three-language board review, run `node platform/web/i18n-review/no-thanks/browser-check.mjs`
+against the i18n review server (port 5197 by default). The script captures the
+public and hidden score views, a zero-token turn, spectator and ranking views,
+and Live submission feedback in all three languages. For example,
+`/dev/no-thanks/no-chips?mode=view&seat=0&locale=en&capture=1` shows the disabled
+pass button and the current player's instruction. The review server also
+accepts `noThanksReview=pending`, `timeout`, or `disconnected` on the Live
+`decision-guard` scenario. The first two drop the local submission so the
+real pending and timeout UI appears. After eight seconds the pending view
+becomes the timeout view.
+
+The player rail shares one information column and one collected-card column
+when there is room for both. Card groups wrap within the card column and
+keep the same left edge for every seat. When the rail stacks, every seat
+places its cards under its player information. Check `layout-7-long` at
+844×390 and 568×320, and `layout-many-runs` at 470×844 for a multi-row
+collection. The chip icon in player information shows the count directly.
+Check `mid-runs` for the hidden count and `mid-runs-public` for the visible one.
+
 ### Shared room-panel mockup (candidate design, 2026-10-09)
 
 2026-10-10: preview reuses production `RoomPanel` and `RoomSettingsList`.

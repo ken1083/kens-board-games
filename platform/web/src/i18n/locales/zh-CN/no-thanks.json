@@ -1,0 +1,53 @@
+{
+  "table": {
+    "label": "公共牌桌",
+    "deck": "剩 {{count}} 张",
+    "deckLabel": "牌堆剩余 {{count}} 张牌",
+    "currentCard": "当前牌：{{card}}",
+    "emptyCard": "没有待拿的牌",
+    "noTokens": "无筹码",
+    "tokens": "牌上有 {{count}} 枚筹码"
+  },
+  "player": {
+    "yourCards": "你收集的牌",
+    "cards": "{{name}} 收集的牌",
+    "empty": "暂无收集的牌",
+    "cardScore": "牌",
+    "totalScore": "分",
+    "tokensLabel": "筹码：{{count}} 枚",
+    "tokensHidden": "筹码数量隐藏",
+    "cardScoreLabel": "牌分：{{score}}",
+    "cardScoreHidden": "牌分隐藏",
+    "totalScoreLabel": "总分：{{score}}",
+    "totalScoreUnavailable": "总分不可见"
+  },
+  "turn": {
+    "label": "回合操作",
+    "yours": "你的回合",
+    "other": "{{name}} 的回合",
+    "pending": "{{turn}} · 提交中…",
+    "noTokens": "{{turn}} · 没有筹码，只能拿牌",
+    "pass": "拒绝 · <cost>付 1<token/></cost>",
+    "passLabel": "拒绝 · 付 1 枚筹码",
+    "take": "拿走 {{card}}",
+    "takeLabel": "拿走 {{card}} 号牌",
+    "takeWithTokens": "拿走 {{card}} 号牌和 {{count}} 枚筹码",
+    "spectatorLabel": "观战状态",
+    "spectating": "你正在观战"
+  },
+  "results": {
+    "gameOver": "游戏结束",
+    "winner": "{{names}} 获胜",
+    "sharedWinner": "{{names}} 并列获胜",
+    "title": "本局排名",
+    "view": "查看本局排名",
+    "close": "关闭排名",
+    "subtitle": "分数最低者获胜",
+    "note": "最终得分等于牌分减去筹码数。最低分相同的玩家并列获胜。",
+    "points": "{{count}} 分"
+  },
+  "feedback": {
+    "offline": "连接已断开。操作未发送，请在重连后重试。",
+    "timeout": "未能确认操作。请查看当前牌桌后重试。"
+  }
+}

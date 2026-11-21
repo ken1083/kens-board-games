@@ -12,15 +12,29 @@ async function open(scenario, width, height, seat = 0) {
     await page?.close();
     page = await browser.newPage({ viewport: { width, height } });
     page.on('pageerror', error => errors.push(error.message));
-    await page.goto(`${base}/dev/no-thanks/${scenario}?mode=view&seat=${seat}`);
-    await page.locator('.nt-shell, .nt-root').waitFor();
+    await page.goto(`${base}/dev/no-thanks/${scenario}?mode=view&seat=${seat}&locale=zh-CN`);
+    try {
+        await page.locator('.nt-shell, .nt-root').waitFor();
+    } catch (error) {
+        throw new Error(`${scenario}, seat ${seat}, ${width}×${height}: ${await page.locator('body').innerText()}`, { cause: error });
+    }
 }
-async function checkThemeCenter() {
-    const button = page.getByRole('button', { name: 'Toggle theme', exact: true }).filter({ visible: true });
-    const box = await button.boundingBox();
-    const icon = await button.locator('svg').boundingBox();
-    assert.ok(Math.abs(box.x + box.width / 2 - icon.x - icon.width / 2) < 0.6, 'theme icon horizontally centered');
-    assert.ok(Math.abs(box.y + box.height / 2 - icon.y - icon.height / 2) < 0.6, 'theme icon vertically centered');
+async function checkThemeCenter(toggle = false) {
+    await page.keyboard.press('s');
+    const button = page.locator('.settings-panel').getByRole('switch');
+    await button.waitFor();
+    if (toggle) await button.click();
+    const aligned = await button.evaluate(async element => {
+        const thumb = element.querySelector('.settings-theme__thumb');
+        await Promise.all(thumb.getAnimations().map(animation => animation.finished));
+        const selected = element.getAttribute('aria-checked') === 'true' ? 'moon' : 'sun';
+        const box = thumb.getBoundingClientRect();
+        const icon = element.querySelector(`[data-theme-icon="${selected}"]`).getBoundingClientRect();
+        return Math.abs(box.x + box.width / 2 - icon.x - icon.width / 2) <= 1
+            && Math.abs(box.y + box.height / 2 - icon.y - icon.height / 2) <= 1;
+    });
+    assert.equal(aligned, true, 'selected theme icon centers on the switch thumb');
+    await page.keyboard.press('Escape');
 }
 async function checkChrome(width) {
     const desktop = width >= 1280;
@@ -62,7 +76,7 @@ async function checkPhoneLayout(width, height, spectator = false) {
     const gameWidth = await page.locator('.nt-main').evaluate(element => element.clientWidth);
     const wide = gameWidth >= 600;
     const large = gameWidth > 1000;
-    const narrow = gameWidth < 390;
+    const seatsStacked = await page.locator('.nt-shell').getAttribute('data-nt-seats-stacked') === 'true';
     const table = await page.locator('.nt-stage').boundingBox();
     assert.ok(table.height <= (large ? 260 : wide ? 215 : 185), `portrait public table stays compact at ${width}×${height}: ${table.height}`);
     assert.equal(await page.locator('.nt-turn, .nt-section-label').count(), 0, 'no redundant turn/intel headings');
@@ -76,7 +90,8 @@ async function checkPhoneLayout(width, height, spectator = false) {
     assert.ok(Math.abs(deckCard.width - currentCard.width) < 1 && Math.abs(deckCard.height - currentCard.height) < 1, 'deck and current card have the same visible size');
     assert.equal(await page.locator('.nt-avatar').count(), await page.locator('[id^="nt-hand-"]').count(), 'avatar ring for every player including self');
     assert.equal(await page.locator('.nt-personal').evaluate(element => getComputedStyle(element).display), 'contents', 'only the action strip has a positioning wrapper on portrait');
-    assert.equal(await page.locator('.nt-seats').evaluate(element => getComputedStyle(element).gridTemplateColumns.split(' ').length), 1, 'one portrait player column');
+    assert.equal(await page.locator('.nt-seats').evaluate(element => getComputedStyle(element).gridTemplateColumns.split(' ').length),
+        seatsStacked ? 1 : 2, 'the rail shares its player and card columns across seats');
     const count = Number(await page.locator('.nt-shell').getAttribute('data-player-count'));
     assert.deepEqual(await page.locator('.nt-rail [id^="nt-hand-"]').evaluateAll(elements => elements.map(element => element.id)), Array.from({ length: count }, (_, index) => `nt-hand-${index}`), 'same fixed seat order, including self and spectator');
     assert.equal(await page.locator('.nt-own-hand').count(), 0, 'no separate portrait own collection');
@@ -106,14 +121,14 @@ async function checkPhoneLayout(width, height, spectator = false) {
         const stats = await header.locator('.nt-stats').boundingBox();
         const roles = header.locator('.nt-roles');
         if (await roles.count()) {
-            assert.equal(await header.locator('.nt-identity .nt-roles').textContent(), 'YOU');
+            assert.equal(await header.locator('.nt-identity .nt-roles').textContent(), '你');
             const roleBox = await roles.boundingBox();
-            assert.ok(roleBox.y >= name.y + name.height - 1, 'YOU is the second identity row');
-            assert.ok(Math.abs(roleBox.x + roleBox.width / 2 - name.x - name.width / 2) < 1, 'YOU aligns with the name');
+            assert.ok(roleBox.y >= name.y + name.height - 1, 'self label is the second identity row');
+            assert.ok(Math.abs(roleBox.x + roleBox.width / 2 - name.x - name.width / 2) < 1, 'self label aligns with the name');
         } else {
             assert.ok(Math.abs(name.y + name.height / 2 - avatar.y - avatar.height / 2) < 1, 'other names vertically center beside the avatar');
         }
-        if (narrow) {
+        if (seatsStacked) {
             assert.ok(numbers.x >= identity.x + identity.width && Math.abs(numbers.y + numbers.height / 2 - identity.y - identity.height / 2) < 1, 'narrow metrics sit to the right of the identity');
             const hand = await header.locator('..').locator('.nt-handrow').boundingBox();
             assert.ok(hand.y >= identity.y + identity.height, 'narrow collected cards occupy the next row');
@@ -134,7 +149,7 @@ async function checkPhoneLayout(width, height, spectator = false) {
         return;
     }
     const selfSeat = page.locator('.nt-seat').filter({ has: page.locator('.nt-roles') });
-    assert.equal(await selfSeat.locator('.nt-roles').textContent(), 'YOU');
+    assert.equal(await selfSeat.locator('.nt-roles').textContent(), '你');
     assert.equal(await page.locator('.nt-dock').count(), 0, 'portrait controls do not duplicate the self seat');
     assert.equal(await selfSeat.getAttribute('aria-current'), await page.locator('.nt-controls .nt-btn.primary').isEnabled() ? 'true' : null);
     assert.match(await page.locator('.nt-hint').textContent(), /的回合/);
@@ -171,8 +186,7 @@ try {
     await checkThemeCenter();
     await checkPhoneLayout(390, 844);
     await checkBoardContrast();
-    await page.getByRole('button', { name: 'Toggle theme' }).filter({ visible: true }).click();
-    await checkThemeCenter();
+    await checkThemeCenter(true);
     await checkBoardContrast();
     assert.equal(await page.locator('.nt-dock #nt-hand-0').count(), 0, 'own cards leave the portrait dock');
     assert.equal(await page.locator('.nt-rail #nt-hand-0').count(), 1, 'own cards use the fixed portrait seat');
@@ -198,7 +212,7 @@ try {
                 assert.equal(await page.locator('[id^="nt-hand-"]').count(), count, 'one animation target per player');
                 assert.equal(await page.locator('#nt-hand-1 svg').count(), 7, 'three-run dense hand is present at each player count');
                 if (seat === 'spectator') {
-                    assert.equal(await page.getByText('You are spectating', { exact: true }).count(), 1);
+                    assert.equal(await page.getByText('你正在观战', { exact: true }).count(), 1);
                     assert.equal(await page.locator('.nt-btn, .nt-speak, .nt-own-hand').count(), 0);
                 } else {
                     assert.equal(await page.locator('.nt-rail #nt-hand-0').count(), 1);
@@ -244,7 +258,7 @@ try {
         await open('layout-7', width, height, 1);
         await checkPhoneLayout(width, height);
         assert.equal(await page.locator('.nt-seat:has(.nt-roles) [id^="nt-hand-"] svg').count(), 7, 'dense hand also works in the own seat');
-        assert.equal(await page.locator('.nt-seat .nt-roles').textContent(), 'YOU', 'non-host self does not inherit HOST');
+        assert.equal(await page.locator('.nt-seat .nt-roles').textContent(), '你', 'non-host self does not inherit HOST');
         assert.equal(await page.locator('.nt-seat[aria-current="true"]').count(), 1, 'waiting player sees the current opponent border');
         assert.equal(await page.locator('.nt-playerhead').filter({ hasText: 'HOST' }).count(), 0, 'HOST is absent from all player headers');
     }
@@ -321,23 +335,23 @@ try {
     }
     await open('layout-7-long', 1279, 1600, 2);
     await page.getByRole('button', { name: '打开聊天和规则', exact: true }).click();
-    await page.getByPlaceholder('输入消息...').filter({ visible: true }).fill('跨 orientation 的草稿');
+    await page.getByPlaceholder('输入消息…').filter({ visible: true }).fill('跨 orientation 的草稿');
     await page.setViewportSize({ width: 1280, height: 1600 });
     await page.getByRole('dialog', { name: '聊天和规则', exact: true }).waitFor({ state: 'detached' });
     await checkChrome(1280);
-    assert.equal(await page.getByPlaceholder('输入消息...').filter({ visible: true }).inputValue(), '跨 orientation 的草稿', 'portrait desktop transition retains the draft');
+    assert.equal(await page.getByPlaceholder('输入消息…').filter({ visible: true }).inputValue(), '跨 orientation 的草稿', 'portrait desktop transition retains the draft');
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.locator('.nt-rail #nt-hand-2').waitFor();
     assert.equal(await page.getByRole('dialog', { name: '聊天和规则', exact: true }).count(), 0, 'Hub modal closes when entering landscape desktop');
-    assert.equal(await page.getByPlaceholder('输入消息...').filter({ visible: true }).inputValue(), '跨 orientation 的草稿');
+    assert.equal(await page.getByPlaceholder('输入消息…').filter({ visible: true }).inputValue(), '跨 orientation 的草稿');
     await page.setViewportSize({ width: 1280, height: 1600 });
     await page.locator('.nt-rail #nt-hand-2').waitFor();
     assert.equal(await page.locator('#nt-hand-2').count(), 1, 'orientation changes preserve one own animation target');
     await checkChrome(1280);
-    assert.equal(await page.getByPlaceholder('输入消息...').filter({ visible: true }).inputValue(), '跨 orientation 的草稿');
+    assert.equal(await page.getByPlaceholder('输入消息…').filter({ visible: true }).inputValue(), '跨 orientation 的草稿');
     await page.setViewportSize({ width: 1279, height: 1600 });
     await page.getByRole('button', { name: '打开聊天和规则', exact: true }).click();
-    assert.equal(await page.getByPlaceholder('输入消息...').filter({ visible: true }).inputValue(), '跨 orientation 的草稿');
+    assert.equal(await page.getByPlaceholder('输入消息…').filter({ visible: true }).inputValue(), '跨 orientation 的草稿');
     await page.keyboard.press('Escape');
     for (const [width, height] of [[390, 844], [768, 1024], [1280, 1600]]) {
       for (const seat of [0, 'spectator']) {
@@ -351,7 +365,7 @@ try {
         await page.getByRole('dialog', { name: '本局排名', exact: true }).waitFor();
         await page.keyboard.press('Escape');
         assert.equal(await page.getByRole('dialog', { name: '本局排名', exact: true }).count(), 0);
-        if (seat === 'spectator') assert.equal(await page.getByText('You are spectating', { exact: true }).count(), 1);
+        if (seat === 'spectator') assert.equal(await page.getByText('你正在观战', { exact: true }).count(), 1);
         await checkChrome(width);
         const dock = await page.locator('.nt-dock').boundingBox();
         assert.ok(dock.y >= 0 && dock.y + dock.height <= height + 1, 'terminal status and ranking entry are initially reachable');

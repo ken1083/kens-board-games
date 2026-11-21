@@ -10,7 +10,7 @@ page.on('pageerror', error => errors.push(error.message));
 const takeButton = () => page.locator('.nt-btn.primary');
 
 async function open(scenario, mode = 'view', seat = 0) {
-    await page.goto(`${base}/dev/no-thanks/${scenario}?mode=${mode}&seat=${seat}`);
+    await page.goto(`${base}/dev/no-thanks/${scenario}?mode=${mode}&seat=${seat}&locale=zh-CN`);
     await page.locator('.nt-root, .nt-shell').waitFor();
 }
 
