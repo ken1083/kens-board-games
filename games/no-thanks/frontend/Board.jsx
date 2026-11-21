@@ -123,7 +123,9 @@ function PlayerHeader({ player, seatIndex, isSelf = false, t }) {
             {isSelf && <span className="nt-roles">{t('common:you')}</span>}
         </div>
         <div className="nt-numbers">
-            <span className="nt-chipline" id={`nt-chips-${seatIndex}`} aria-hidden="true"><ChipIcon size={18} />{chipText(player.chips)}</span>
+            <span className="nt-chipline" id={`nt-chips-${seatIndex}`} aria-hidden="true">
+                <ChipIcon size={18} /><span>{chipText(player.chips)}</span>
+            </span>
             <span className="sr-only">{isNum(player.chips) ? t('player.tokensLabel', { count: player.chips }) : t('player.tokensHidden')}</span>
             <span className="nt-stats">
                 <span className={`nt-stat${isNum(player.cardScore) ? '' : ' dim'}`} aria-hidden="true">{t('player.cardScore')} <b>{player.cardScore}</b></span>

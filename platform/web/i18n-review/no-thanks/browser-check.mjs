@@ -59,6 +59,10 @@ async function checkCopy(page, scene, locale) {
             hands.map(hand => hand.getBoundingClientRect().left));
         assert.ok(edges.every(edge => Math.abs(edge - edges[0]) <= 1),
             'all seven card groups share a left edge at 844×390');
+        const fields = await page.locator('.nt-numbers').evaluateAll(rows => rows.map(row =>
+            Array.from(row.querySelectorAll('.nt-chipline, .nt-stat'), field => field.getBoundingClientRect().left)));
+        assert.ok(fields.every(row => row.every((left, i) => Math.abs(left - fields[0][i]) <= 1)),
+            'tokens, card score and total each start at the same position across seats');
     }
     if (scene.id === 'hidden' || scene.id === 'public') {
         const opponent = page.locator('.nt-seat').nth(1);
@@ -120,6 +124,12 @@ async function capture(scene, locale) {
             style: 'details[class~="group/dev"] { visibility: hidden }',
         });
 
+        if (scene.id === 'ranking' && locale === 'en') {
+            await page.setViewportSize({ width: 320, height: 568 });
+            const close = page.getByRole('button', { name: translate('no-thanks:results.close', locale) });
+            const target = await close.boundingBox();
+            assert.ok(target.width >= 44 && target.height >= 44, 'compact rankings keep a 44px close target');
+        }
         if (scene.id === 'waiting' && locale === 'zh-CN') {
             const hint = page.locator('.nt-hint');
             const before = await hint.innerText();

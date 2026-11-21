@@ -490,11 +490,13 @@
 }
 
 .nt-ranking {
+  display: grid;
+  gap: 12px;
   color: var(--nt-ink);
   background: var(--nt-bar-bg);
   border: 1px solid var(--nt-line);
   border-radius: 20px;
-  padding: 24px;
+  padding: 18px;
   width: min(480px, calc(100vw - 32px));
   max-height: calc(100dvh - 32px);
   overflow: auto;
@@ -510,12 +512,13 @@
   display: flex;
   justify-content: space-between;
   align-items: center;
-  gap: 16px
+  gap: 10px
 }
 
 .nt-ranking h2 {
   font-family: 'Fraunces', serif;
-  font-size: 26px
+  font-size: 22px;
+  line-height: 1.25
 }
 
 .nt-ranking header button {
@@ -530,9 +533,18 @@
 
 .nt-ranking p,
 .nt-gosub {
-  color: var(--nt-muted);
+  color: var(--nt-muted)
+}
+
+.nt-ranking p {
+  font-size: 13px;
+  line-height: 1.45;
+  margin: 0
+}
+
+.nt-gosub {
   font-size: 12px;
-  margin: 16px 0
+  margin: 0 0 6px
 }
 
 .nt-gorow {
@@ -540,10 +552,14 @@
   justify-content: space-between;
   align-items: center;
   gap: 12px;
-  padding: 12px 10px;
-  margin-bottom: 6px;
+  padding: 8px 10px;
+  margin-bottom: 4px;
   border-radius: 10px;
-  font-size: 13px
+  font-size: 14px
+}
+
+.nt-gorow:last-child {
+  margin-bottom: 0
 }
 
 .nt-gorow>span:first-child {
@@ -557,7 +573,7 @@
 
 .nt-gorow .pts {
   white-space: nowrap;
-  font-size: 19px;
+  font-size: 17px;
   font-variant-numeric: tabular-nums;
   color: var(--nt-gold)
 }
@@ -789,7 +805,18 @@
   grid-column: 1 / -1;
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 6px;
+  text-align: left;
+}
+
+/* Two token digits, three score digits or two digits with a minus sign. */
+.nt-numbers .nt-chipline > span {
+  min-inline-size: 2ch;
+}
+
+.nt-numbers .nt-stat b {
+  display: inline-block;
+  min-inline-size: 3ch;
 }
 
 .nt-shell .nt-playerhead .nt-stats {
@@ -797,7 +824,7 @@
   gap: 6px;
   margin: 0;
   line-height: 18px;
-  justify-content: flex-end
+  justify-content: flex-start
 }
 
 .nt-dock-head .nt-playerhead {

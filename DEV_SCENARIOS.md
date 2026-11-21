@@ -1356,8 +1356,16 @@ when there is room for both. Card groups wrap within the card column and
 keep the same left edge for every seat. When the rail stacks, every seat
 places its cards under its player information. Check `layout-7-long` at
 844×390 and 568×320, and `layout-many-runs` at 470×844 for a multi-row
-collection. The chip icon in player information shows the count directly.
-Check `mid-runs` for the hidden count and `mid-runs-public` for the visible one.
+collection. In player information, token, card score and total each begin
+at the same position across seats. Values start next to their label or
+icon. For example, `layout-7-long` includes a negative total and a single-digit
+card score. Check `mid-runs` for the hidden count and `mid-runs-public` for the
+visible one.
+
+No Thanks rankings use a compact summary and score list. At 320×568,
+`tied-game-over` shows the score explanation, tied winners and a 44×44px
+close target. At 568×320, `game-over?mode=view&seat=spectator&players=7`
+checks that the panel scrolls to its last row.
 
 ### Shared room-panel mockup (candidate design, 2026-10-09)
 
