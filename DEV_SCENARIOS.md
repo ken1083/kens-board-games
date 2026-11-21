@@ -15,8 +15,9 @@ The same gallery covers the 15-character nickname at 300px, 320px, and
 640px, per-color inventory at mobile and desktop widths, bankruptcy scores
 on mobile, and single-unit score breakdowns. The grid and inventory cards
 list the accessible names read from the rendered UI.
-The long-name check also verifies the turn label ellipsis and the full rug
-and compass widths. The ranking check verifies a separate line for scoring
+The turn label fits short text and has a 128px maximum. The long-name check
+verifies the ellipsis and the full rug and compass widths.
+The ranking check verifies a separate line for scoring
 and bankruptcy at every captured width.
 
 For Marrakech errors and public records, use the same review server and run

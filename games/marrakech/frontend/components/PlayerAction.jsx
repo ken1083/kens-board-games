@@ -357,7 +357,7 @@ export function PlayerAction({ t, gameState, playerId, isMyTurn, currentPlayer, 
             ) : <>
             <div className="pointer-events-none absolute inset-0 -z-10 opacity-[0.08] mix-blend-multiply bg-[url('data:image/svg+xml,%3Csvg viewBox=%220 0 200 200%22 xmlns=%22http://www.w3.org/2000/svg%22%3E%3Cfilter id=%22n%22%3E%3CfeTurbulence type=%22fractalNoise%22 baseFrequency=%220.3%22 numOctaves=%222%22/%3E%3C/filter%3E%3Crect width=%22100%25%22 height=%22100%25 filter=%22url(%23n)%22/%3E%3C/svg%3E')]" aria-hidden="true" />
             <div className="flex min-w-0 items-center gap-3 border-b border-amber-900/10 px-3 pb-3 pt-3 sm:px-4" data-dock-row="turn">
-                <span className="w-32 min-w-0 truncate text-sm font-black text-stone-900" title={turnLabel}>{turnLabel}</span>
+                <span className="min-w-0 max-w-32 truncate text-sm font-black text-stone-900" title={turnLabel}>{turnLabel}</span>
                 <span className="shrink-0 text-stone-300" aria-hidden="true">|</span>
                 {renderRugPreview(t, currentPlayer)}
                 {renderAssamCompass(t, gameState.assam, tempAssamDir)}

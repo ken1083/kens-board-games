@@ -43,7 +43,14 @@ async function checkCopy(page, scene, t) {
     }[scene.id];
     if (key) await action.getByText(t(key), { exact: true }).waitFor();
     if (scene.id === 'direction') {
-        await action.getByText(t('action.yourTurn'), { exact: true }).waitFor();
+        const turnLabel = action.locator('[data-dock-row="turn"]').getByText(t('action.yourTurn'), { exact: true });
+        const { textWidth, labelWidth } = await turnLabel.evaluate(node => {
+            const range = document.createRange();
+            range.selectNodeContents(node);
+            return { textWidth: range.getBoundingClientRect().width, labelWidth: node.getBoundingClientRect().width };
+        });
+        assert.ok(Math.abs(labelWidth - textWidth) <= 1,
+            `Short turn label must fit its text (${labelWidth}px vs ${textWidth}px): ${page.url()} at ${page.viewportSize().width}px`);
         const buttons = action.locator('[data-marrakech-direction]');
         assert.deepEqual(await buttons.allTextContents(),
             ['left', 'forward', 'right'].map(direction => t(`action.${direction}`)));
