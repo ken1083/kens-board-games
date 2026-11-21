@@ -19,6 +19,14 @@ The long-name check also verifies the turn label ellipsis and the full rug
 and compass widths. The ranking check verifies a separate line for scoring
 and bankruptcy at every captured width.
 
+For Marrakech errors and public records, use the same review server and run
+`node platform/web/i18n-review/marrakech/browser-feedback.mjs --before` followed by
+`node platform/web/i18n-review/marrakech/browser-feedback.mjs`. The first run
+reads the engine from commit `1fda22e` for the previous text. The gallery at
+`.browser-check/marrakech-feedback-applied/index.html` links to the 25 scenarios
+and the translation file lines. It includes 300px checks for a bankruptcy
+record and a tied result, with live language switching on both.
+
 For the revised Treasure Hunt rule wording, use
 `node platform/web/i18n-review/for-sale-rules/browser-check.mjs --treasure-hunt-style`
 and `node platform/web/i18n-review/for-sale-rules/gallery.mjs --treasure-hunt-style`.

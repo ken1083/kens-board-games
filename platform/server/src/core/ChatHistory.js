@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { CHAT_HISTORY_LIMIT } from '../../../../shared/constants.js';
 import { readSystemChatMessage } from '../../../../shared/system-chat-message.js';
 import { readTreasureHuntStateRecord } from '../../../../games/treasure-hunt/shared/feedback.js';
+import { readMarrakechStateRecord } from '../../../../games/marrakech/shared/feedback.js';
 
 // Transient room history stays outside serialized room/game state, especially private records.
 const histories = new WeakMap();
@@ -36,11 +37,13 @@ export function recordStateMessage(room) {
     const history = historyFor(room);
     const state = room.gameState;
     const text = state?.message;
-    const descriptor = room.gameType === 'treasure-hunt' ? state?.messageDescriptor : undefined;
+    const reader = room.gameType === 'treasure-hunt' ? readTreasureHuntStateRecord
+        : room.gameType === 'marrakech' ? readMarrakechStateRecord : null;
+    const descriptor = reader ? state?.messageDescriptor : undefined;
     if (history.state === state && history.stateText === text && history.stateDescriptor === descriptor) return null;
     history.state = state;
     history.stateText = text;
     history.stateDescriptor = descriptor;
-    const message = descriptor ? readTreasureHuntStateRecord(state) : null;
+    const message = descriptor ? reader(state) : null;
     return text || message ? appendChatMessage(room, { sender: '系统', text, isSystem: true, message }) : null;
 }

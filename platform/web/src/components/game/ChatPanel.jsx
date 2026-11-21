@@ -8,6 +8,7 @@ import { useCopy } from '../../i18n/useCopy.js';
 import { useLocale } from '../../core/contexts/LocaleContext.jsx';
 import { renderForSaleRecord } from '../../i18n/forSaleCopy.js';
 import { renderTreasureHuntRecord } from '../../i18n/treasureHuntCopy.js';
+import { renderMarrakechRecord } from '../../i18n/marrakechCopy.js';
 
 const formatTime = time => Number.isFinite(time) ? new Date(time).toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit', hour12: false }) : '';
 
@@ -173,9 +174,10 @@ export function ChatPanel({ chatLog, currentPlayerId, chatContainerRef, onSendCh
         const self = Boolean(msg.senderId && msg.senderId === currentPlayerId);
         const restart = msg.isSystem && msg.systemType === 'restart' && !msg.isPrivate;
         const descriptor = msg.isSystem ? readSystemChatMessage(msg.message) : null;
-        const literalGameRecord = msg.gameId === 'for-sale' || msg.gameId === 'treasure-hunt';
+        const literalGameRecord = msg.gameId === 'for-sale' || msg.gameId === 'treasure-hunt' || msg.gameId === 'marrakech';
         const localized = descriptor ? renderForSaleRecord(descriptor, gameCopy, locale)
             ?? renderTreasureHuntRecord(descriptor, t)
+            ?? renderMarrakechRecord(descriptor, t, locale)
             ?? t(`systemMessages.${descriptor.code}`, descriptor.params) : null;
         return (
             <div key={msg.id ?? i} data-chat-entry={msg.id ?? i} className={`text-sm min-w-0 ${grouped ? 'mt-1' : 'mt-3'}`} style={{ overflowWrap: 'anywhere' }}>

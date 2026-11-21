@@ -1,4 +1,5 @@
 import { expect, it } from 'vitest';
+import { GAME_PHASES } from '../../../../games/marrakech/shared/constants.js';
 import { appendChatMessage, getChatHistory, recordStateMessage } from './ChatHistory.js';
 
 it('keeps typed public record identity and sanitized parameters across repeated history reads', () => {
@@ -18,6 +19,29 @@ it('captures only public Treasure Hunt record fields and does not append a repea
     } };
     const record = recordStateMessage(room);
     expect(record.message).toEqual({ code: 'treasureHuntTreasureConfirmed', params: { name: 'Alice', target: 'Bob' } });
+    expect(recordStateMessage(room)).toBeNull();
+    expect(getChatHistory(room, 'spectator').messages).toEqual([record]);
+});
+
+it('keeps a terminal Marrakech record and its public last action for spectators', () => {
+    const room = { id: 'TEST', gameType: 'marrakech', gameState: {
+        phase: GAME_PHASES.GAME_OVER,
+        message: 'Alice 支付了 1 迪拉姆并破产。Bob 获胜。',
+        messageDescriptor: { code: 'marrakechGameEnded', params: {
+            winners: ['Bob'], lastPlayerStanding: true,
+            scores: [{ name: 'Bob', points: 34, dirhams: 31, rugCells: 3, rugInventory: ['yellow'] }],
+            lastAction: { code: 'marrakechBankrupt', params: {
+                name: 'Alice', recipient: 'Bob', amount: 1, rugInventory: ['red'],
+            } },
+        } },
+    } };
+    const record = recordStateMessage(room);
+    expect(record.text).toBe(room.gameState.message);
+    expect(record.message.params).toEqual({
+        winners: ['Bob'], lastPlayerStanding: true,
+        scores: [{ name: 'Bob', points: 34, dirhams: 31, rugCells: 3 }],
+        lastAction: { code: 'marrakechBankrupt', params: { name: 'Alice', recipient: 'Bob', amount: 1 } },
+    });
     expect(recordStateMessage(room)).toBeNull();
     expect(getChatHistory(room, 'spectator').messages).toEqual([record]);
 });

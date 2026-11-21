@@ -181,6 +181,21 @@ describe('initializeGame basics', () => {
     });
 });
 
+it('records the amount actually paid and the next player when payment causes bankruptcy', () => {
+    const state = engine.initializeGame(mockPlayers3P());
+    const [payer, receiver] = state.players;
+    state.phase = GAME_PHASES.PAY_TAX;
+    state.pendingTax = { amount: 4, receiverId: receiver.id };
+    payer.dirhams = 1;
+
+    expect(engine.processAction(state, payer.id, { type: 'CONFIRM_PAYMENT' })).toEqual({ success: true });
+    expect(receiver.dirhams).toBe(INITIAL_DIRHAMS + 1);
+    expect(state.messageDescriptor).toMatchObject({
+        code: 'marrakechBankrupt',
+        params: { name: 'Alice', recipient: 'Bob', amount: 1, next: 'Bob' },
+    });
+});
+
 describe('final rankings', () => {
     it('publishes authoritative competition ranks and keeps bankrupt players last', () => {
         const board = Array.from({ length: 7 }, () => Array(7).fill(null));

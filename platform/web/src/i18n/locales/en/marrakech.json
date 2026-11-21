@@ -101,5 +101,36 @@
     "rugCellCount_one": "{{count}} rug cell",
     "rugCellCount_other": "{{count}} rug cells",
     "bankruptRow": "{{name}}: 0 (bankrupt)"
+  },
+  "errors": {
+    "gameOver": "The game is over.",
+    "notYourTurn": "It’s not your turn yet.",
+    "invalidPhase": "This action is unavailable in the current phase.",
+    "directionFirst": "Please choose and confirm Assam’s direction first.",
+    "invalidDirection": "Please choose Left, Straight, or Right.",
+    "rollFirst": "Please roll the die first.",
+    "paymentFirst": "Please confirm the payment first.",
+    "noPayment": "There’s no payment to confirm.",
+    "rugFirst": "Please place a rug first.",
+    "rugOutOfBounds": "Please choose two rug cells on the board.",
+    "rugNotAdjacent": "Please choose two cells that share an edge.",
+    "rugOnAssam": "A rug can’t cover Assam’s cell.",
+    "rugNotNearAssam": "Please choose two cells. At least one must share an edge with Assam’s cell.",
+    "rugFullyCovers": "A rug can’t completely cover an existing rug."
+  },
+  "records": {
+    "gameStarted": "The game has begun. {{name}} goes first.",
+    "directionConfirmed": "{{name}} set Assam to face {{direction}}.",
+    "rolled": "{{name}} rolled a {{steps}}.",
+    "paymentDue": "{{name}} rolled a {{steps}} and landed on {{recipient}}’s rug. {{name}} needs to pay {{fee}}.",
+    "paid": "{{name}} paid {{recipient}} {{amount}}.",
+    "bankrupt": "{{name}} paid {{recipient}} {{amount}} and went bankrupt. {{name}}’s rugs are now neutral.",
+    "bankruptUnpaid": "{{name}} had no dirhams to pay {{recipient}} and went bankrupt. {{name}}’s rugs are now neutral.",
+    "rugPlaced": "{{name}} placed a rug at [{{row1}},{{column1}}] and [{{row2}},{{column2}}].",
+    "nextTurn": "It’s now {{next}}’s turn.",
+    "gameEnded": "{{name}} wins.",
+    "sharedWin": "{{names}} tie for the win.",
+    "allOthersBankrupt": "All other players went bankrupt.",
+    "scoreTitle": "Final scores:"
   }
 }

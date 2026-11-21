@@ -98,5 +98,36 @@
     "scoreRow": "{{name}}：{{points}} 分（{{dirhams}} + {{rugCells}}）",
     "rugCellCount": "{{count}} 格地毯",
     "bankruptRow": "{{name}}：0 分（破產）"
+  },
+  "errors": {
+    "gameOver": "這場遊戲已結束。",
+    "notYourTurn": "還沒輪到你。",
+    "invalidPhase": "目前的遊戲階段無法執行此操作。",
+    "directionFirst": "請先選擇並確認阿薩姆的朝向。",
+    "invalidDirection": "請選擇左轉、維持朝向或右轉。",
+    "rollFirst": "請先擲骰。",
+    "paymentFirst": "請先確認支付。",
+    "noPayment": "目前沒有款項需要支付。",
+    "rugFirst": "請先鋪一張地毯。",
+    "rugOutOfBounds": "請在棋盤內選擇地毯要覆蓋的兩格。",
+    "rugNotAdjacent": "請選擇兩個共邊的格子。",
+    "rugOnAssam": "地毯不能鋪在阿薩姆所在的格子。",
+    "rugNotNearAssam": "請選兩格，其中至少一格須與阿薩姆所在的格子共邊。",
+    "rugFullyCovers": "地毯不能完全蓋住同一張已鋪好的地毯。"
+  },
+  "records": {
+    "gameStarted": "遊戲開始。由 {{name}} 先行動。",
+    "directionConfirmed": "{{name}} 已確認阿薩姆朝{{direction}}。",
+    "rolled": "{{name}} 擲出 {{steps}} 點。",
+    "paymentDue": "{{name}} 擲出 {{steps}} 點，阿薩姆停在 {{recipient}} 的地毯上。{{name}} 需要付 {{fee}}。",
+    "paid": "{{name}} 付了 {{amount}} 給 {{recipient}}。",
+    "bankrupt": "{{name}} 付給 {{recipient}} {{amount}}，因為無法付清而破產。{{name}} 的地毯成為中立地毯。",
+    "bankruptUnpaid": "{{name}} 沒有迪拉姆可以付給 {{recipient}}，已經破產。{{name}} 的地毯成為中立地毯。",
+    "rugPlaced": "{{name}} 在 [{{row1}},{{column1}}] 和 [{{row2}},{{column2}}] 鋪了一張地毯。",
+    "nextTurn": "接下來是 {{next}} 的回合。",
+    "gameEnded": "{{name}} 獲勝。",
+    "sharedWin": "{{names}} 並列獲勝。",
+    "allOthersBankrupt": "其他玩家都已破產。",
+    "scoreTitle": "最終得分："
   }
 }

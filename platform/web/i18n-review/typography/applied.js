@@ -56,3 +56,4 @@ if (query.has('treasureBoardScene')) import('../treasure-hunt/open.js');
 if (query.has('treasureFeedback')) import('../treasure-hunt/open-feedback.js');
 if (query.has('treasureReview')) import('../treasure-hunt/open-review.js');
 if (query.has('marrakechReview')) import('../marrakech/open.js');
+if (query.has('marrakechFeedback')) import('../marrakech/open-feedback.js');

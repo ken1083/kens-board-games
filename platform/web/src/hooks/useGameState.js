@@ -10,6 +10,7 @@ import { CLIENT_EVENTS, SERVER_EVENTS } from '@shared/events';
 import { GAME_ERROR_CODES } from '@shared/game-error-codes.js';
 import { FOR_SALE_ERROR_KEYS } from '../../../../games/for-sale/shared/feedback.js';
 import { readTreasureHuntStateRecord, TREASURE_HUNT_ERROR_KEYS } from '../../../../games/treasure-hunt/shared/feedback.js';
+import { readMarrakechStateRecord, MARRAKECH_ERROR_KEYS } from '../../../../games/marrakech/shared/feedback.js';
 import { mergeChatMessages } from '../lib/chat-history.js';
 import { useCopy } from '../i18n/useCopy.js';
 import { roomRequestFailure } from '../i18n/roomCopy.js';
@@ -18,7 +19,8 @@ const sharedErrorCodes = new Set(Object.values(GAME_ERROR_CODES));
 
 function previewStateMessage(state, gameId) {
     const text = state?.message;
-    const message = gameId === 'treasure-hunt' ? readTreasureHuntStateRecord(state) : null;
+    const message = gameId === 'treasure-hunt' ? readTreasureHuntStateRecord(state)
+        : gameId === 'marrakech' ? readMarrakechStateRecord(state) : null;
     return text || message ? { sender: '系统', text, time: Date.now(), isSystem: true, gameId, message } : null;
 }
 
@@ -98,9 +100,11 @@ export function useGameState({
             notifyGameError(message);
             const gameErrorKey = gameId === 'for-sale' && typeof code === 'string' && Object.hasOwn(FOR_SALE_ERROR_KEYS, code) ? FOR_SALE_ERROR_KEYS[code] : null;
             const treasureErrorKey = gameId === 'treasure-hunt' && typeof code === 'string' && Object.hasOwn(TREASURE_HUNT_ERROR_KEYS, code) ? TREASURE_HUNT_ERROR_KEYS[code] : null;
+            const marrakechErrorKey = gameId === 'marrakech' && typeof code === 'string' && Object.hasOwn(MARRAKECH_ERROR_KEYS, code) ? MARRAKECH_ERROR_KEYS[code] : null;
+            const translatedGameError = treasureErrorKey ?? marrakechErrorKey;
             displayError(sharedErrorCodes.has(code) ? { key: `common:gameFeedback.errors.${code}` }
                 : gameErrorKey ? { key: `for-sale:${gameErrorKey}` }
-                    : treasureErrorKey ? { key: treasureErrorKey } : message);
+                    : translatedGameError ? { key: translatedGameError } : message);
         };
 
         const handleChat = (msgObj) => {
