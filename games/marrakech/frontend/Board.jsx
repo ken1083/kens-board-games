@@ -4,7 +4,9 @@ import { socket } from '@services/socket';
 import { CLIENT_EVENTS } from '@shared/events';
 import { getGameViewer } from '@shared/game-viewer.js';
 import { useIdentity } from '../../../platform/web/src/hooks/useIdentity';
+import { useLocale } from '../../../platform/web/src/core/contexts/LocaleContext.jsx';
 import { useCopy } from '../../../platform/web/src/i18n/useCopy.js';
+import { localizeGameRules } from '../../../platform/web/src/i18n/gameCopy.js';
 import { rules } from '../shared/rules';
 import rulebookUrl from '../GIGAMIC_MARRAKESH_RULES_EN.pdf?url';
 import { GAME_PHASES } from '../shared/constants';
@@ -25,6 +27,7 @@ export default function MarrakechBoard({ gameDef, initialRoomData, initialGameSt
     const { roomId } = useParams();
     const playerId = useIdentity();
     const t = useCopy('marrakech');
+    const { locale } = useLocale();
     const isHost = initialRoomData?.hostId === playerId;
 
     const {
@@ -133,6 +136,7 @@ export default function MarrakechBoard({ gameDef, initialRoomData, initialGameSt
         });
     };
 
+    const localizedRules = localizeGameRules('marrakech', rules, locale);
     const layout = (
         <GameLayout
             gameDef={gameDef}
@@ -146,7 +150,7 @@ export default function MarrakechBoard({ gameDef, initialRoomData, initialGameSt
             currentPlayerId={playerId}
             chatContainerRef={chatContainerRef}
             onSendChat={sendChat}
-            rules={{ ...rules, rulebook: { ...rules.rulebook, href: rulebookUrl } }}
+            rules={{ ...localizedRules, rulebook: { ...localizedRules.rulebook, href: rulebookUrl } }}
             keyBindings={<KeyBindingsContent />}
             themeThemeBg={THEME.bg}
             

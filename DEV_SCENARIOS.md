@@ -35,6 +35,15 @@ The first run reads the pre-fix engine at `bbe50d9`. The gallery at
 turn handoff with immediate scoring and shows the localized rejection when the
 player has no rug to place. The final record includes the partial payment.
 
+For the full Marrakech rules, use the same 5197 review server and run
+`node platform/web/i18n-review/for-sale-rules/browser-check.mjs --marrakech`
+then `node platform/web/i18n-review/for-sale-rules/gallery.mjs --marrakech`.
+Capture the prior Simplified Chinese baseline with `--before` on the previous
+revision. The gallery at `.browser-check/marrakech-rules-applied/index.html`
+links to the menu and in-game `opening` View scene by chapter. It checks the
+PDF in each locale, keeps the selected chapter when switching languages,
+and includes 300px and 1440px views.
+
 For the revised Treasure Hunt rule wording, use
 `node platform/web/i18n-review/for-sale-rules/browser-check.mjs --treasure-hunt-style`
 and `node platform/web/i18n-review/for-sale-rules/gallery.mjs --treasure-hunt-style`.

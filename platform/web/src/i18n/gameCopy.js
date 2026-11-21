@@ -1,6 +1,6 @@
 import { translate } from './runtime.js';
 
-const fullRuleCatalogs = new Set(['for-sale', 'treasure-hunt']);
+const fullRuleCatalogs = new Set(['for-sale', 'treasure-hunt', 'marrakech']);
 
 export function getLocalizedGameName(game, t) {
     const name = game?.name_ch || game?.name_en;

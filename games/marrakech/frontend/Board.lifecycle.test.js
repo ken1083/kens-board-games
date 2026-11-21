@@ -32,6 +32,7 @@ vi.mock('react', async importOriginal => ({
     },
 }));
 vi.mock('react-router', () => ({ useParams: () => ({ roomId: 'ABCD' }) }));
+vi.mock('../../../platform/web/src/core/contexts/LocaleContext.jsx', () => ({ useLocale: () => ({ locale: 'zh-CN' }) }));
 vi.mock('../../../platform/web/src/i18n/useCopy.js', async () => {
     const { translate } = await import('../../../platform/web/src/i18n/runtime.js');
     return { useCopy: namespace => key => translate(key.includes(':') ? key : `${namespace}:${key}`, 'zh-CN') };

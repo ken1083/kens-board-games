@@ -5,8 +5,7 @@
   },
   "marrakech": {
     "name": "Marrakech",
-    "description": "A turn-based strategy board game for 2–4 players",
-    "brief": "For 2–4 players in the market of Marrakesh. Each turn, choose Assam's direction, roll to move, pay any fees due, and lay a rug. At the end, the player with the highest combined total of coins and visible rug squares wins."
+    "description": "A turn-based strategy board game for 2–4 players"
   },
   "battle-line": {
     "roomModes": {

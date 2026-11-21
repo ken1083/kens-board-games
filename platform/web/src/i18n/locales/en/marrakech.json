@@ -133,5 +133,94 @@
     "sharedWin": "{{names}} tie for the win.",
     "allOthersBankrupt": "All other players went bankrupt.",
     "scoreTitle": "Final scores:"
+  },
+  "rules": {
+    "brief": "In Marrakech, 2–4 players lay rugs and collect fees in the city’s market. On your turn, choose Assam’s direction, roll to move him, pay any fee you owe, and lay a rug. At the end, add your remaining dirhams to the number of your visible rug cells. The highest total wins.",
+    "rulebookLabel": "Gigamic rulebook (English)",
+    "source": "Marrakech was designed by Dominique Ehrhard. These rules describe the version played on this site and draw on Gigamic’s English rulebook.",
+    "chapters": {
+      "setup": {
+        "label": "Setup",
+        "title": "Set up the board and rugs",
+        "body": "Use the **7×7 board**. Place Assam in the center, facing up. The first player in seat order goes first. Everyone starts with **30 dirhams**. The number of rugs depends on the player count.",
+        "list": [
+          "**2 players** · Each player gets **24 rugs**, 12 in each of two colors. Shuffle the two colors together and use the rugs in that order.",
+          "**3 players** · Each player gets **15 rugs** in one color.",
+          "**4 players** · Each player gets **12 rugs** in one color."
+        ],
+        "note": {
+          "list": [
+            "In a 2-player game, the shuffled order determines the color of your current rug. You can’t choose its color.",
+            "The board marks the color the active player will place this turn. It shows each player’s remaining rugs by color. The order of future rugs is hidden.",
+            "Each rug covers two cells."
+          ]
+        }
+      },
+      "movement": {
+        "label": "Turn · Step 1",
+        "title": "Move Assam",
+        "body": "Everyone shares the same Assam piece. On your turn, choose and confirm his direction, then roll the die. The game moves Assam according to the roll.",
+        "list": [
+          "Keep Assam facing the same way or turn him **90°** to the left or right. You can’t turn him **180°**.",
+          "The die faces are **1, 2, 2, 3, 3, and 4**. Assam moves that many steps. You can’t change his direction during the move.",
+          "If the next step would take Assam off the board, he follows the marked edge path back onto the board and faces the way the path leads. **Following the path counts as 1 step.** There are no extra cells on the path. Assam uses any remaining steps in his new direction."
+        ],
+        "examples": [
+          "If Assam moves up from the top-right corner, the edge path brings him back to the same cell facing left. That uses 1 step. With 1 step remaining, he moves one cell to the left."
+        ]
+      },
+      "payment": {
+        "label": "Turn · Step 2",
+        "title": "Pay for landing on an opponent’s rug",
+        "body": "Check only the **cell where Assam stops**. If he lands on a rug owned by an opponent who isn’t bankrupt, pay that opponent.",
+        "list": [
+          "Start at the cell where Assam stops. Count that cell and the rest of its connected group of the same color (use the color visible on top of each cell). Cells connect along shared edges. **Pay 1 dirham per cell.**",
+          "You owe nothing if Assam stops on an empty cell, on your own rug, or on a bankrupt player’s neutral rug.",
+          "If you don’t have enough to pay, give the opponent all your remaining dirhams and go bankrupt. You skip placing a rug and take no more turns. Your placed rugs stay on the board and become neutral."
+        ],
+        "callouts": [
+          { "note": "If you have exactly enough to pay, you still place a rug with 0 dirhams left. You go bankrupt only if you can’t pay in full." },
+          {
+            "examples": [
+              "Assam lands on an opponent’s blue rug in an area of 5 connected blue cells. If you have 5 dirhams, pay 5 and place a rug. If you have only 3, pay those 3 and go bankrupt."
+            ]
+          },
+          { "note": "In a 2-player game, count each color separately even if the same player owns both colors." },
+          {
+            "examples": [
+              "Alice has a red rug and a blue rug side by side, each with 2 visible cells (no other blue cells share an edge with the blue rug). If Assam stops on the blue rug during Bob’s turn, only the 2 connected blue cells count. Bob pays 2 dirhams."
+            ]
+          }
+        ]
+      },
+      "placement": {
+        "label": "Turn · Step 3",
+        "title": "Place a rug",
+        "body": "Choose two cells on the board that share an edge and place a **1×2 rug** over them. At least one of those cells must share an edge with Assam’s cell. Neither cell can be the one Assam is standing on.",
+        "list": [
+          "You may cover two empty cells or one empty cell and one rug cell.",
+          "You may cover one half of each of **two different rugs**, even if they’re the same color.",
+          "You can’t cover both halves of **the same existing rug** in one move. This includes your own rugs."
+        ],
+        "note": "You can change or clear your selection before confirming. Once you confirm, the placement is final. If the game continues, play passes to the next player who isn’t bankrupt.",
+        "examples": [
+          "Two neighboring red cells may be covered together if one belongs to rug R1 and the other to R2. If both belong to R1, you can’t cover them together. The other placement rules still apply."
+        ]
+      },
+      "scoring": {
+        "label": "Winning",
+        "title": "Game end and scoring",
+        "body": "The game ends when all players who are still in play have placed their last rug, or when only one player is left in play. **Final score = dirhams left + your visible rug cells**. Each visible half of a rug counts as one cell.",
+        "list": [
+          "**The highest score wins**.",
+          "Among players tied on score, the one with the most dirhams wins.",
+          "Players tied on both score and dirhams share the win.",
+          "Bankrupt players score 0 and are unranked."
+        ],
+        "examples": [
+          "With 18 dirhams and 7 visible rug cells, you score 25. An opponent also scores 25 but has only 15 dirhams. You win the tie."
+        ]
+      }
+    }
   }
 }

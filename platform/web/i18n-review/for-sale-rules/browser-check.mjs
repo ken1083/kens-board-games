@@ -7,17 +7,22 @@ import { translate } from '../../src/i18n/runtime.js';
 const before = process.argv.includes('--before');
 const style = process.argv.includes('--treasure-hunt-style');
 const treasure = style || process.argv.includes('--treasure-hunt');
-const game = treasure ? 'treasure-hunt' : 'for-sale';
+const marrakech = process.argv.includes('--marrakech');
+const game = marrakech ? 'marrakech' : treasure ? 'treasure-hunt' : 'for-sale';
+const scenario = marrakech ? 'opening' : treasure ? 'playing' : 'full-hand';
+const board = marrakech ? '[data-board="marrakech"]' : treasure ? '.th-board' : '.fs-property-button';
 const phase = before ? 'before' : 'applied';
 const output = `.browser-check/${game}-rules${style ? '-style' : ''}-${phase}`;
-const base = (treasure ? process.env.TREASURE_HUNT_DEV_URL : process.env.FOR_SALE_DEV_URL) || 'http://127.0.0.1:5194';
+const base = marrakech ? (process.env.MARRAKECH_DEV_URL || 'http://127.0.0.1:5197')
+    : (treasure ? process.env.TREASURE_HUNT_DEV_URL : process.env.FOR_SALE_DEV_URL) || 'http://127.0.0.1:5194';
 const locales = before ? ['zh-CN'] : ['zh-CN', 'zh-TW', 'en'];
-const chapters = treasure ? ['board', 'setup', 'place-obstacle', 'move', 'find-treasure', 'deadlock']
+const chapters = marrakech ? ['setup', 'movement', 'payment', 'placement', 'scoring']
+    : treasure ? ['board', 'setup', 'place-obstacle', 'move', 'find-treasure', 'deadlock']
     : ['cards', 'setup', 'buying', 'selling', 'scoring', 'visibility'];
 const captures = [], checks = [], errors = [], sources = [];
 const { parseExpression } = createRequire(import.meta.url)('@babel/parser');
 const url = (surface, locale) => surface === 'menu' ? `${base}/${game}?locale=${locale}`
-    : `${base}/dev/${game}/${treasure ? 'playing' : 'full-hand'}?mode=view&seat=0&locale=${locale}&capture=1`;
+    : `${base}/dev/${game}/${scenario}?mode=view&seat=0&locale=${locale}&capture=1`;
 const text = (key, locale) => translate(key, locale);
 
 async function openReader(page, surface, locale) {
@@ -79,7 +84,7 @@ try {
         const page = await context.newPage();
         page.on('pageerror', error => errors.push({ locale, surface, message: error.message }));
         await page.goto(url(surface, locale));
-        if (surface === 'game') await page.locator(treasure ? '.th-board' : '.fs-property-button').first().waitFor();
+        if (surface === 'game') await page.locator(board).first().waitFor();
         const reader = await openReader(page, surface, locale);
         await reader.waitFor();
         await page.addStyleTag({ content: '*,*::before,*::after{transition:none!important;animation:none!important}' });
@@ -93,7 +98,18 @@ try {
         }
         if (!treasure) {
             const book = reader.locator('.rr-rulebook');
-            assert.ok((await page.request.get(new URL(await book.getAttribute('href'), base).href)).ok());
+            const bookHref = await book.getAttribute('href');
+            const response = await page.request.get(new URL(bookHref, base).href);
+            assert.ok(response.ok());
+            if (marrakech && !before) {
+                assert.match(bookHref, /GIGAMIC_MARRAKESH_RULES_EN\.pdf(?:\?|$)/);
+                assert.equal((await response.body()).subarray(0, 5).toString(), '%PDF-');
+                assert.equal(await book.locator('.rr-rulebook-label').first().innerText(), text('marrakech:rules.rulebookLabel', locale));
+                const payment = reader.locator('.rr-section').nth(chapters.indexOf('payment'));
+                assert.equal(await payment.locator('.rr-note').count(), 2);
+                assert.equal(await payment.locator('.rr-example').count(), 2);
+                await payment.getByText(text('marrakech:rules.chapters.payment.callouts.0.note', locale), { exact: true }).waitFor();
+            }
         }
         async function shot(id, part = 0) {
             assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1));
@@ -134,7 +150,8 @@ try {
                 const resized = await openReader(page, surface, next);
                 await scroll(page, resized, 0);
                 assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1));
-                const png = `${surface}-width-${width}-${locale}.png`;
+                assert.equal(await page.locator('html').getAttribute('lang'), next);
+                const png = `${surface}-width-${width}-${next}.png`;
                 await page.screenshot({ path: `${output}/${png}`, animations: 'disabled' });
                 checks.push({ surface, locale: next, width, png });
             }
@@ -163,7 +180,11 @@ if (!before) for (const locale of locales) {
     const ruleKeys = common.properties.find(property => property.key.value === 'rules').value;
     const pdf = ruleKeys.properties.find(property => property.key.value === 'pdf');
     sources.push({ locale, file: commonFile, line: pdf.loc.start.line, key: 'common:rules.pdf', value: pdf.value.value });
+    if (marrakech) {
+        const note = ruleKeys.properties.find(property => property.key.value === 'pdfNote');
+        sources.push({ locale, file: commonFile, line: note.loc.start.line, key: 'common:rules.pdfNote', value: note.value.value });
+    }
 }
-if (!before && !treasure) assert.equal(sources.length, 150);
+if (!before && game === 'for-sale') assert.equal(sources.length, 150);
 await writeFile(`${output}/results.json`, JSON.stringify({ captures, checks, errors, sources }, null, 2));
 console.log(JSON.stringify({ phase, screenshots: captures.length + checks.filter(check => check.png).length, checks: checks.length, errors }));
