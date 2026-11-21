@@ -80,9 +80,9 @@ review page 使用真实组件展示三语修改前后对照，并标明文件�
   `Please select a cell before confirming.`。只需说明原因或当前状态时，
   用简短陈述句，例如 `It’s not your turn yet.`。需要先解释原因时，
   接着给出具体可行的下一步。例如 `You’ve already placed an obstacle this turn. Please move your piece next.`
-- 公开对局记录写清谁做了什么、结果如何，以及有需要时谁接着行动。用所有玩家和
-  观战者都能理解的主语。把已发生的动作和接下来该做的动作分开写，例如
-  `Alice placed an obstacle. It’s their turn to move.`
+- 公开对局记录以第三人称写清事件及其结果，例如「Alice 掷出 3 点。」
+  常规的下一步由棋盘操作区提示。保留有回看价值的状态变化，例如掷骰产生的应付款、
+  阶段切换、首位行动者，以及死门或破产后轮到谁。操作区可用「请」或 `Please`。
 - 记录只写当时已公开的信息。准备阶段可以记「Alice 已确认 Bob 的藏宝点」，
   所选字母和坐标继续隐藏。死门改变回合，所以记录说明障碍未放置、当前回合结束、
   轮到谁行动。
