@@ -331,6 +331,15 @@ test('reconnects before the first restore acknowledgement and ignores the older 
     expect(harness.rejoin).toBeNull();
 });
 
+test('leaves a dropped restore acknowledgement to the shared disconnect notice', () => {
+    useGameState({ roomId: 'ABCD', gameId: 'high-society', initialGameState: {} });
+    const acknowledge = harness.emitCallback;
+    harness.socket.connected = false;
+    acknowledge(new Error('socket has been disconnected'));
+    expect(harness.setErrorMsg).not.toHaveBeenCalled();
+    harness.cleanup();
+});
+
 test('ignores a successful initial rejoin acknowledgement after unmount', () => {
     useGameState({
         roomId: 'ABCD',

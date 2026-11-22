@@ -5,6 +5,8 @@
   },
   "connection": {
     "reconnecting": "Connection lost. Reconnecting…",
+    "lost": "Connection lost.",
+    "reconnect": "Reconnect",
     "offline": "Offline",
     "offlineSeatWarning": "Offline players: {{names}}. Their seats are reserved. Decide whether to wait for reconnection before starting.",
     "offlineSeatWarning_one": "{{names}} is offline. Their seat is reserved. Decide whether to wait for reconnection before starting.",

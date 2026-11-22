@@ -5,6 +5,8 @@
   },
   "connection": {
     "reconnecting": "连接已断开，正在重连…",
+    "lost": "连接已断开。",
+    "reconnect": "重新连接",
     "offline": "离线",
     "offlineSeatWarning": "{{names}} 已离线，座位保留。开始前请确认是否等待重连。"
   },

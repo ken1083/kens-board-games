@@ -150,7 +150,7 @@ export function useGameState({
             if (!active) return;
             const attempt = ++rejoinAttempt;
             socket.timeout(SOCKET_ACK_TIMEOUT_MS).emit(CLIENT_EVENTS.REJOIN_ROOM, roomContext, (timeoutError, response) => {
-                if (!active || attempt !== rejoinAttempt) return;
+                if (!active || attempt !== rejoinAttempt || !socket.connected) return;
                 if (timeoutError) {
                     displayError({ key: 'common:gameFeedback.restoreTimeout' });
                 } else if (!response?.success) {

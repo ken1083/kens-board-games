@@ -1,7 +1,8 @@
 import { useState } from 'react';
 import { WifiOff, X } from 'lucide-react';
 import { useRoomPresence } from '@hooks/useRoomPresence';
-import { useSocketConnected } from '@hooks/useSocketConnected';
+import { useSocketConnectionStatus } from '@hooks/useSocketConnected';
+import { isInactiveTabActive, socket } from '@services/socket';
 import PersistentNotice from '../PersistentNotice';
 import { useLocale } from '../../core/contexts/LocaleContext.jsx';
 import { formatRoomNames } from '../../i18n/roomCopy.js';
@@ -17,20 +18,34 @@ import { useCopy } from '../../i18n/useCopy.js';
  */
 export default function OfflinePlayersBanner({ roomId, gameId, viewerId, previewMode } = {}) {
     const offline = useRoomPresence(roomId, gameId).filter(player => player.playerId !== viewerId);
-    const connected = useSocketConnected();
-    const t = useCopy();
-    const reconnecting = !previewMode && !connected;
+    const connection = useSocketConnectionStatus();
+    const disconnected = !previewMode && connection !== 'connected';
+    const onReconnect = connection === 'disconnected' ? retryConnection : undefined;
 
     // Ordinary room updates and roster reordering must not undo a dismissal.
     const rosterKey = JSON.stringify([roomId, ...offline.map(player => player.playerId).sort()]);
-    if (!reconnecting && offline.length === 0) return null;
+    if (!disconnected && offline.length === 0) return null;
     return (
         <>
-            {reconnecting && <ConnectionNotice message={t('room:connection.reconnecting')} />}
+            {disconnected && <RoomReconnectNotice onReconnect={onReconnect} />}
             {offline.length > 0 &&
-                <OfflinePlayersNotice key={rosterKey} names={offline.map(player => player.name)} hidden={reconnecting} />}
+                <OfflinePlayersNotice key={rosterKey} names={offline.map(player => player.name)} hidden={disconnected} />}
         </>
     );
+}
+
+function retryConnection() {
+    if (!socket.active && !isInactiveTabActive()) socket.connect();
+}
+
+export function RoomReconnectNotice({ onReconnect }) {
+    const t = useCopy('room');
+    return <ConnectionNotice message={t(onReconnect ? 'connection.lost' : 'connection.reconnecting')}>
+        {onReconnect && <button type="button" onClick={onReconnect}
+            className="min-h-11 shrink-0 rounded-lg px-2 underline hover:bg-black/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-600">
+            {t('connection.reconnect')}
+        </button>}
+    </ConnectionNotice>;
 }
 
 export function OfflinePlayersNotice({ names, hidden }) {
@@ -42,12 +57,13 @@ export function OfflinePlayersNotice({ names, hidden }) {
     return <ConnectionNotice message={message} onDismiss={() => setDismissed(true)} dismissLabel={t('gameFeedback.dismissOffline')} />;
 }
 
-function ConnectionNotice({ message, onDismiss, dismissLabel }) {
+function ConnectionNotice({ message, onDismiss, dismissLabel, children }) {
     return (
         <PersistentNotice>
             <div data-offline-notice className="flex items-center gap-2 px-3 py-2 rounded-2xl bg-amber-50/95 dark:bg-amber-950/90 border border-amber-300 dark:border-amber-800 text-amber-800 dark:text-amber-200 text-sm font-semibold shadow-lg backdrop-blur-md">
                 <WifiOff size={20} className="shrink-0" aria-hidden="true" />
                 <span role="status" className="min-w-0 flex-1 [overflow-wrap:anywhere]">{message}</span>
+                {children}
                 {onDismiss && <button type="button" aria-label={dismissLabel} onClick={onDismiss}
                     className="flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-full hover:bg-black/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-600">
                     <X size={16} aria-hidden="true" />

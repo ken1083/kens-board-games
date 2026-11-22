@@ -3,7 +3,8 @@ import OfflinePlayersBanner from './OfflinePlayersBanner';
 
 const roster = vi.hoisted(() => ({ players: [] }));
 vi.mock('@hooks/useRoomPresence', () => ({ useRoomPresence: () => roster.players }));
-vi.mock('@hooks/useSocketConnected', () => ({ useSocketConnected: () => true }));
+const connection = vi.hoisted(() => ({ status: 'connected' }));
+vi.mock('@hooks/useSocketConnected', () => ({ useSocketConnectionStatus: () => connection.status }));
 vi.mock('../../i18n/useCopy.js', () => ({ useCopy: () => key => key }));
 
 test('dismissal identity survives roster reordering and renaming but resets for different offline players', () => {
@@ -17,4 +18,13 @@ test('dismissal identity survives roster reordering and renaming but resets for 
     expect(key()).not.toBe(firstKey);
     roster.players = [];
     expect(render()).toBeNull();
+});
+
+test('offers a manual retry only after automatic reconnection stops', () => {
+    const notice = () => OfflinePlayersBanner({ roomId: 'ABCD', gameId: 'high-society' }).props.children[0];
+    connection.status = 'reconnecting';
+    expect(notice().props.onReconnect).toBeUndefined();
+    connection.status = 'disconnected';
+    expect(notice().props.onReconnect).toBeTypeOf('function');
+    connection.status = 'connected';
 });
