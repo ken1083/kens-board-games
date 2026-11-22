@@ -51,8 +51,28 @@
     "points_one": "{{count}} point",
     "points_other": "{{count}} points"
   },
+  "errors": {
+    "gameOver": "The game has ended.",
+    "invalidAction": "Unrecognized action.",
+    "notYourTurn": "It’s not your turn yet.",
+    "noCurrentCard": "There’s no card to take right now.",
+    "staleAction": "Your action didn’t take effect. Please check the current card and choose again.",
+    "outOfChips": "You can’t pass without a token. Please take the card."
+  },
+  "records": {
+    "started": "The game has started. {{name}} goes first.",
+    "passed_one": "🙅 {{name}} passed on card {{card}} and added 1 token. The card now has {{count}} token.",
+    "passed_other": "🙅 {{name}} passed on card {{card}} and added 1 token. The card now has {{count}} tokens.",
+    "took": "🫳 {{name}} took card {{card}}.",
+    "tookWithTokens_one": "🫳 {{name}} took card {{card}} and its {{count}} token.",
+    "tookWithTokens_other": "🫳 {{name}} took card {{card}} and its {{count}} tokens.",
+    "revealed": "Card {{card}} was revealed.",
+    "cardGlyph": "Number card",
+    "won": "🏁 The deck is empty. {{names}} wins with {{points}}.",
+    "tied": "🏁 The deck is empty. {{names}} tie for the win with {{points}}."
+  },
   "feedback": {
-    "offline": "You’re disconnected. Your action was not sent. Try again after reconnecting.",
+    "offline": "You’re disconnected. Your action was not sent. Please try again after reconnecting.",
     "timeout": "Couldn’t confirm your action. Check the table before trying again."
   }
 }

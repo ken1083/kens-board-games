@@ -449,17 +449,6 @@
   color: var(--nt-gold)
 }
 
-.nt-error {
-  grid-column: 1 / -1;
-  margin-top: 10px;
-  padding: 10px 12px;
-  border-radius: 8px;
-  background: #7f1d1d;
-  color: #fee2e2;
-  font-size: 13px;
-  overflow-wrap: anywhere
-}
-
 .nt-results-trigger {
   width: 100%;
   margin-top: 12px
@@ -1044,10 +1033,6 @@
 .nt-hint {
   font-size: var(--nt-hint-size);
   line-height: var(--nt-hint-line)
-}
-
-.nt-error {
-  margin-top: 0
 }
 
 .nt-shell[data-nt-seats-stacked="true"] .nt-seats {

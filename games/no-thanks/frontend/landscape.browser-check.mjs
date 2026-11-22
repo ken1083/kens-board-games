@@ -97,8 +97,9 @@ try {
                     const { socket } = await import('/src/core/services/socket.js');
                     socket.emitEvent([event, '连接已断开，请重试。']);
                 }, SERVER_EVENTS.GAME_ERROR);
-                await page.getByRole('alert').waitFor();
-                const alert = await page.getByRole('alert').boundingBox();
+                const toast = page.locator('[data-toast-type="error"]').filter({ hasText: '连接已断开，请重试。' });
+                await toast.waitFor();
+                const alert = await toast.boundingBox();
                 assert.ok(alert.y >= 0 && alert.y + alert.height <= height + 1, 'error feedback stays reachable');
             } else assert.equal(await page.locator('.nt-btn').count(), 0, 'spectators have no actions');
             if (seat === 'spectator' && mode === 'split') {

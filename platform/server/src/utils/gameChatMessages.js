@@ -1,10 +1,12 @@
 import { readForSaleRecord } from '../../../../games/for-sale/shared/feedback.js';
+import { readNoThanksRecord } from '../../../../games/no-thanks/shared/feedback.js';
 import { readHighSocietyRecord } from '../../../../games/high-society/shared/feedback.js';
 
 export function sendGameChatMessages(sendSystemChat, room, entries, { initial = false } = {}) {
     if (!Array.isArray(entries)) return;
     const readRecord = room.gameType === 'for-sale' ? readForSaleRecord
-        : room.gameType === 'high-society' ? readHighSocietyRecord : null;
+        : room.gameType === 'no-thanks' ? readNoThanksRecord
+            : room.gameType === 'high-society' ? readHighSocietyRecord : null;
     for (const entry of entries) {
         const message = readRecord?.(entry?.message);
         if (initial && !message) continue;

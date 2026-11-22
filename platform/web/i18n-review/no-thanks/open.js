@@ -39,14 +39,20 @@ async function open() {
         if (state === 'disconnected') {
             button.click();
         } else {
-            // Room startup can deliver a final state packet just after mounting.
+            await document.fonts.ready;
+            // A late startup packet can unlock the button before capture.
+            let disabledSince = null;
             await waitFor(() => {
-                if (button.disabled) return button;
-                button.click();
-                return null;
+                if (!button.disabled) {
+                    disabledSince = null;
+                    button.click();
+                    return null;
+                }
+                disabledSince ??= performance.now();
+                return performance.now() - disabledSince >= 160 && button;
             });
         }
-        if (state !== 'pending') await waitFor(() => document.querySelector('.nt-error'));
+        if (state !== 'pending') await waitFor(() => document.querySelector('[data-toast-type="error"]'));
     }
     document.documentElement.dataset.noThanksReviewReady = state;
 }

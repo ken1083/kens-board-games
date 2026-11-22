@@ -35,11 +35,11 @@ export function cardColors(v) {
 const CARD_RATIO = 1.4; // 200 × 280 viewBox
 
 // ─── Number card (face) — value-graded, Fraunces numerals, gold tick ─────────
-export function NumberCard({ value, width = 40, style }) {
+export function NumberCard({ value, width = 40, style, decorative = false }) {
     const gid = useId();
     const c = cardColors(value);
     return (
-        <svg width={width} height={width * CARD_RATIO} viewBox="0 0 200 280"
+        <svg width={width} height={width * CARD_RATIO} viewBox="0 0 200 280" aria-hidden={decorative || undefined}
              xmlns="http://www.w3.org/2000/svg"
              style={{ display: 'block', borderRadius: width * 0.11,
                       filter: 'drop-shadow(0 6px 12px rgba(0,0,0,.4))', ...style }}>
@@ -143,10 +143,10 @@ export function RunGroup({ run, cardWidth = 40 }) {
     return (
         <div style={{ display: 'flex' }}>
             {run.map((card, ci) => (
-                <div key={card}
+                <div key={card} role="img" aria-label={String(card)}
                      style={{ width: cardWidth, flex: '0 0 auto',
                               marginLeft: ci === 0 ? 0 : -cardWidth * 0.625 }}>
-                    <NumberCard value={card} width={cardWidth} style={{ width: '100%', height: 'auto' }} />
+                    <NumberCard value={card} width={cardWidth} style={{ width: '100%', height: 'auto' }} decorative />
                 </div>
             ))}
         </div>

@@ -196,9 +196,10 @@ try {
         const { socket } = await import('/src/core/services/socket.js');
         socket.emitEvent([event, '观战连接测试错误']);
     }, SERVER_EVENTS.GAME_ERROR);
-    await page.getByRole('alert').waitFor();
-    assert.equal(await page.getByRole('alert').count(), 1, 'spectators retain connection/host error feedback without action buttons');
-    assert.equal(await page.getByRole('alert').textContent(), '观战连接测试错误');
+    const spectatorError = page.locator('[data-toast-type="error"]');
+    await spectatorError.waitFor();
+    assert.equal(await spectatorError.count(), 1, 'spectators and players share the toast component');
+    assert.equal(await spectatorError.locator('p').textContent(), '观战连接测试错误');
 
     for (const count of [3, 4, 5, 6, 7]) {
         for (const [width, height] of [[390, 844], [768, 1024], [1024, 1366], [1280, 1600], [1440, 900]]) {

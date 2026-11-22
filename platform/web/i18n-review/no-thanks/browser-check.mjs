@@ -12,7 +12,7 @@ const cases = [
     { id: 'public', scenario: 'mid-runs-public', title: '中局 · 公开筹码和分数' },
     { id: 'pot', scenario: 'big-pot', title: '牌上有筹码 · 拿牌按钮' },
     { id: 'no-chips', scenario: 'no-chips', title: '零筹码 · 必须拿牌', viewport: [300, 650] },
-    { id: 'waiting', scenario: 'layout-7-long', title: '七人横屏 · 长昵称和分数', seat: 1, viewport: [844, 390] },
+    { id: 'waiting', scenario: 'layout-7-long', title: '七人横屏 · 等待长昵称玩家', seat: 0, viewport: [844, 390] },
     { id: 'spectator', scenario: 'layout-7', title: '观战中 · 当前回合', seat: 'spectator' },
     { id: 'winner', scenario: 'game-over', title: '终局 · 单独获胜', state: 'summary', viewport: [1440, 900] },
     { id: 'tie', scenario: 'tied-game-over', title: '终局 · 并列获胜', state: 'summary' },
@@ -54,6 +54,19 @@ async function checkCopy(page, scene, locale) {
         assert.equal(await page.locator('.nt-handrow').first().innerText(), t('player.empty'));
         assert.equal(await pass.getAttribute('aria-label'), t('turn.passLabel'));
     }
+    if (scene.id === 'pot') {
+        const hand = page.locator('.nt-handrow').first();
+        assert.equal(await hand.getByRole('img').count(), 4);
+        for (const value of [7, 8, 9, 20]) {
+            assert.equal(await hand.getByRole('img', { name: String(value), exact: true }).count(), 1,
+                'each collected card has one accessible name');
+        }
+    }
+    if (scene.id === 'waiting') {
+        const name = await page.locator('.nt-seat[aria-current="true"] .nt-who').innerText();
+        assert.equal(await hint.innerText(), t('turn.other', { name }));
+        assert.ok(await pass.isDisabled() && await take.isDisabled());
+    }
     if (scene.id === 'waiting' && locale === 'en') {
         const edges = await page.locator('.nt-handrow').evaluateAll(hands =>
             hands.map(hand => hand.getBoundingClientRect().left));
@@ -89,6 +102,12 @@ async function checkCopy(page, scene, locale) {
         assert.equal(await page.getByRole('button', { name: t('results.view') }).count(), 1);
         assert.equal(await page.getByRole('img', { name: t('table.emptyCard') }).count(), 1);
     }
+    if (scene.id === 'winner') {
+        const names = await page.locator('.nt-seat').nth(2).locator('.nt-who').innerText();
+        const points = t('results.points', { count: 19 });
+        assert.ok((await page.locator('[data-chat-message="system"]:visible').innerText())
+            .includes(t('records.won', { names, points })));
+    }
     if (scene.id === 'ranking') {
         const dialog = page.getByRole('dialog', { name: t('results.title') });
         assert.equal(await dialog.isVisible(), true);
@@ -100,7 +119,7 @@ async function checkCopy(page, scene, locale) {
     }
     if (scene.id === 'timeout' || scene.id === 'disconnected') {
         assert.equal(await take.isEnabled(), true);
-        assert.equal(await page.locator('.nt-error').innerText(), t(scene.id === 'timeout' ? 'feedback.timeout' : 'feedback.offline'));
+        assert.equal(await page.locator('[data-toast-type="error"] p').innerText(), t(scene.id === 'timeout' ? 'feedback.timeout' : 'feedback.offline'));
     }
 }
 
@@ -138,7 +157,7 @@ async function capture(scene, locale) {
             await page.locator('.settings-panel select').selectOption('en');
             await page.keyboard.press('Escape');
             await page.waitForFunction(previous => document.querySelector('.nt-hint')?.textContent !== previous, before);
-            assert.equal(await hint.innerText(), 'Your turn');
+            await checkCopy(page, scene, 'en');
             assert.equal(await page.locator('#nt-center-card svg text').first().textContent(), card);
             await checkGeometry(page, 'same-viewport switch');
         }

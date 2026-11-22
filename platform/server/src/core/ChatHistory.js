@@ -3,6 +3,7 @@ import { CHAT_HISTORY_LIMIT } from '../../../../shared/constants.js';
 import { readSystemChatMessage } from '../../../../shared/system-chat-message.js';
 import { readTreasureHuntStateRecord } from '../../../../games/treasure-hunt/shared/feedback.js';
 import { readMarrakechStateRecord } from '../../../../games/marrakech/shared/feedback.js';
+import { NO_THANKS_RECORD_CODES, readNoThanksStateRecord } from '../../../../games/no-thanks/shared/feedback.js';
 
 // Transient room history stays outside serialized room/game state, especially private records.
 const histories = new WeakMap();
@@ -38,12 +39,15 @@ export function recordStateMessage(room) {
     const state = room.gameState;
     const text = state?.message;
     const reader = room.gameType === 'treasure-hunt' ? readTreasureHuntStateRecord
-        : room.gameType === 'marrakech' ? readMarrakechStateRecord : null;
+        : room.gameType === 'marrakech' ? readMarrakechStateRecord
+            : room.gameType === 'no-thanks' ? readNoThanksStateRecord : null;
     const descriptor = reader ? state?.messageDescriptor : undefined;
     if (history.state === state && history.stateText === text && history.stateDescriptor === descriptor) return null;
     history.state = state;
     history.stateText = text;
     history.stateDescriptor = descriptor;
     const message = descriptor ? reader(state) : null;
+    // No Thanks action results publish their own records before broadcasting the state.
+    if (room.gameType === 'no-thanks' && message && message.code !== NO_THANKS_RECORD_CODES.started) return null;
     return text || message ? appendChatMessage(room, { sender: '系统', text, isSystem: true, message }) : null;
 }

@@ -46,8 +46,26 @@
     "note": "最终得分等于牌分减去筹码数。最低分相同的玩家并列获胜。",
     "points": "{{count}} 分"
   },
+  "errors": {
+    "gameOver": "游戏已结束。",
+    "invalidAction": "无法识别这个操作。",
+    "notYourTurn": "还没轮到你。",
+    "noCurrentCard": "当前没有可拿的牌。",
+    "staleAction": "这次操作未生效。请查看桌中央的牌，再选一次。",
+    "outOfChips": "你没有筹码，不能拒绝。请拿牌。"
+  },
+  "records": {
+    "started": "游戏开始，{{name}} 率先行动。",
+    "passed": "🙅 {{name}} 拒绝拿走 {{card}} 号牌，放上 1 枚筹码。牌上现有 {{count}} 枚筹码。",
+    "took": "🫳 {{name}} 拿走了 {{card}} 号牌。",
+    "tookWithTokens": "🫳 {{name}} 拿走了 {{card}} 号牌和牌上的 {{count}} 枚筹码。",
+    "revealed": "翻出了 {{card}} 号牌。",
+    "cardGlyph": "数字牌",
+    "won": "🏁 牌堆已空，游戏结束。{{names}} 以 {{points}}获胜。",
+    "tied": "🏁 牌堆已空，游戏结束。{{names}} 以 {{points}}并列获胜。"
+  },
   "feedback": {
-    "offline": "连接已断开。操作未发送，请在重连后重试。",
+    "offline": "连接已断开，操作未发送。请在重新连接后重试。",
     "timeout": "未能确认操作。请查看当前牌桌后重试。"
   }
 }

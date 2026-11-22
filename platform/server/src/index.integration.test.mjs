@@ -7,6 +7,7 @@ import { GAME_REGISTRY } from '../../../shared/game-registry.js';
 import { getGameViewer } from '../../../shared/game-viewer.js';
 import { CLIENT_EVENTS, SERVER_EVENTS } from '../../../shared/events.js';
 import { appendChatMessage } from './core/ChatHistory.js';
+import { NO_THANKS_ERROR_CODES, NO_THANKS_RECORD_CODES } from '../../../games/no-thanks/shared/feedback.js';
 
 vi.mock('./resourceLimits.js', async (importOriginal) => ({
     ...await importOriginal(),
@@ -1318,6 +1319,8 @@ it.each([false, true])('No Thanks logs completion once per round through real so
 
 it('No Thanks rejects duplicate takes and old-round requests through real sockets', async () => {
     const host = await connect('nt-observer-host');
+    const records = [];
+    host.on(SERVER_EVENTS.NEW_CHAT_MESSAGE, entry => records.push(entry.message?.code));
     const created = await joinRoom(host, { roomId: null, playerName: 'Observer host', gameType: 'no-thanks' });
     const roomId = created.room.id;
     await setMaxPlayers(host, 3);
@@ -1341,6 +1344,9 @@ it('No Thanks rejects duplicate takes and old-round requests through real socket
     actor.emit(CLIENT_EVENTS.GAME_ACTION, request);
     const afterTake = await updated;
     expect(await rejected).toContain('牌桌已更新');
+    expect(records).toEqual([
+        NO_THANKS_RECORD_CODES.started, NO_THANKS_RECORD_CODES.took, NO_THANKS_RECORD_CODES.revealed,
+    ]);
     expect(room.gameState.players[actorIndex].cards).toEqual([initial.currentCard]);
     expect(room.gameState.deck).toHaveLength(22);
     expect(afterTake.players.every(p => p.chips === '?')).toBe(true);
@@ -1359,8 +1365,11 @@ it('No Thanks rejects duplicate takes and old-round requests through real socket
     const current = clients[newRound.currentPlayerIndex];
     const before = structuredClone(room.gameState);
     const oldRoundError = waitFor(current, SERVER_EVENTS.GAME_ERROR);
+    const oldRoundCode = vi.fn();
+    current.once(SERVER_EVENTS.GAME_ERROR, oldRoundCode);
     current.emit(CLIENT_EVENTS.GAME_ACTION, request);
     expect(await oldRoundError).toContain('牌桌已更新');
+    expect(oldRoundCode).toHaveBeenCalledWith(expect.any(String), NO_THANKS_ERROR_CODES.STALE_ACTION);
     expect(room.gameState).toEqual(before);
 });
 

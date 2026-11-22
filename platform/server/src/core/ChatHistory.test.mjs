@@ -1,6 +1,26 @@
 import { expect, it } from 'vitest';
 import { GAME_PHASES } from '../../../../games/marrakech/shared/constants.js';
+import noThanks from '../../../../games/no-thanks/backend/engine.js';
+import { ACTIONS } from '../../../../games/no-thanks/shared/constants.js';
+import { NO_THANKS_RECORD_CODES as R } from '../../../../games/no-thanks/shared/feedback.js';
+import { sendGameChatMessages } from '../utils/gameChatMessages.js';
 import { appendChatMessage, getChatHistory, recordStateMessage } from './ChatHistory.js';
+
+it('keeps one No Thanks start and one record per public event after a card is taken', () => {
+    const gameState = noThanks.initializeGame(['Ada', 'June', 'Lee'].map(name => ({ playerId: name, name })), {}, { rng: () => 0 });
+    const room = { id: 'TEST', gameType: 'no-thanks', gameState };
+    expect(recordStateMessage(room).message.code).toBe(R.started);
+    expect(recordStateMessage(room)).toBeNull();
+
+    const actor = gameState.players[gameState.currentPlayerIndex];
+    const action = { type: ACTIONS.TAKE_CARD, payload: { roundId: gameState.roundId, actionSeq: gameState.actionSeq } };
+    const { chatMessages } = noThanks.processAction(gameState, actor.id, action);
+    sendGameChatMessages((_roomKey, text, options) => appendChatMessage(room, { text, ...options }), room, chatMessages);
+
+    expect(recordStateMessage(room)).toBeNull();
+    expect(getChatHistory(room, 'spectator').messages.map(entry => entry.message.code))
+        .toEqual([R.started, R.took, R.revealed]);
+});
 
 it('keeps typed public record identity and sanitized parameters across repeated history reads', () => {
     const room = { id: 'TEST', gameType: 'for-sale' };

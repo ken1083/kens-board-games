@@ -9,6 +9,15 @@ import { createRoundDeck, drawTopCard } from './deck.js';
 import { buildFinalScores, getWinnerIds, refreshPlayerScores } from './scoring.js';
 import { getPublicState } from './visibility.js';
 import { defaultVariants } from '../shared/variants.js';
+import { NO_THANKS_ERROR_CODES, NO_THANKS_RECORD_CODES as R } from '../shared/feedback.js';
+
+const reject = id => ({ error: ERRORS[id], code: NO_THANKS_ERROR_CODES[id] });
+const record = (code, params, text) => ({ text, message: { code, params } });
+
+function saveStateRecord(gameState, entry) {
+    gameState.message = entry.text;
+    gameState.messageDescriptor = entry.message;
+}
 
 class NoThanksEngine {
     initializeGame(players, roomData = {}, { rng = Math.random } = {}) {
@@ -43,7 +52,6 @@ class NoThanksEngine {
             winnerId: null,
             winnerIds: [],
             finalScores: null,
-            message: '游戏开始。请选择拿牌或拒绝。',
             // Authoritative "what just happened" record for client animations.
             // seq increments per action; kind ∈ deal|pass|take. All fields are
             // public info (current card, pot, actor), so it survives redaction.
@@ -53,24 +61,26 @@ class NoThanksEngine {
 
         gameState.currentCard = drawTopCard(gameState);
         gameState.lastAction = { seq: 1, kind: 'deal', actor: null, card: gameState.currentCard };
+        const { name } = gameState.players[startPlayerIndex];
+        saveStateRecord(gameState, record(R.started, { name }, `游戏开始，${name} 率先行动。`));
         return gameState;
     }
 
     processAction(gameState, playerId, action) {
         if (gameState.phase === GAME_PHASES.GAME_OVER) {
-            return { error: ERRORS.GAME_OVER };
+            return reject('GAME_OVER');
         }
         if (!action || typeof action.type !== 'string') {
-            return { error: ERRORS.INVALID_ACTION };
+            return reject('INVALID_ACTION');
         }
 
         const currentPlayer = gameState.players[gameState.currentPlayerIndex];
         if (!currentPlayer || currentPlayer.id !== playerId) {
-            return { error: ERRORS.NOT_YOUR_TURN };
+            return reject('NOT_YOUR_TURN');
         }
 
         if (gameState.currentCard == null) {
-            return { error: ERRORS.NO_CURRENT_CARD };
+            return reject('NO_CURRENT_CARD');
         }
 
         const payload = action.payload;
@@ -78,7 +88,7 @@ class NoThanksEngine {
             || !Number.isSafeInteger(payload.actionSeq)
             || payload.actionSeq !== (gameState.actionSeq ?? 0)
             || payload.roundId !== (gameState.roundId ?? null)) {
-            return { error: ERRORS.STALE_ACTION };
+            return reject('STALE_ACTION');
         }
 
         switch (action.type) {
@@ -87,7 +97,7 @@ class NoThanksEngine {
             case ACTIONS.TAKE_CARD:
                 return this.handleTake(gameState, currentPlayer);
             default:
-                return { error: ERRORS.INVALID_ACTION };
+                return reject('INVALID_ACTION');
         }
     }
 
@@ -105,7 +115,7 @@ class NoThanksEngine {
 
     handlePass(gameState, currentPlayer) {
         if (currentPlayer.chips <= 0) {
-            return { error: ERRORS.OUT_OF_CHIPS };
+            return reject('OUT_OF_CHIPS');
         }
 
         const card = gameState.currentCard;
@@ -114,18 +124,15 @@ class NoThanksEngine {
         this.advanceTurn(gameState);
         refreshPlayerScores(gameState.players);
 
-        const nextPlayer = gameState.players[gameState.currentPlayerIndex];
-        gameState.message = `${currentPlayer.name} 拒绝拿走 ${card}。轮到 ${nextPlayer.name}。`;
+        const { name } = currentPlayer;
+        const count = gameState.currentCardChips;
+        const entry = record(R.passed, { name, card, count },
+            `🙅 ${name} 拒绝拿走 ${card} 号牌，放上 1 枚筹码。牌上现有 ${count} 枚筹码。`);
+        saveStateRecord(gameState, entry);
         const passSeq = (gameState.actionSeq ?? 0) + 1;
         gameState.actionSeq = passSeq;
         gameState.lastAction = { seq: passSeq, kind: 'pass', actor: currentPlayer.id, card };
-        return {
-            success: true,
-            chatMessages: [
-                `🙅 ${currentPlayer.name} 拒绝拿走 ${card} 并放下 1 个筹码`
-                + `（牌上现有 ${gameState.currentCardChips} 个筹码）。`,
-            ],
-        };
+        return { success: true, chatMessages: [entry] };
     }
 
     handleTake(gameState, currentPlayer) {
@@ -136,8 +143,10 @@ class NoThanksEngine {
         currentPlayer.chips += takenChips;
         gameState.currentCardChips = 0;
 
-        const chipSuffix = takenChips > 0 ? ` 和 ${takenChips} 个筹码` : '';
-        const takeMessage = `🫳 ${currentPlayer.name} 拿走了 ${takenCard}${chipSuffix}。`;
+        const { name } = currentPlayer;
+        const chipSuffix = takenChips > 0 ? `和 ${takenChips} 枚筹码` : '';
+        const taken = record(R.took, { name, card: takenCard, count: takenChips },
+            `🫳 ${name} 拿走了 ${takenCard} 号牌${chipSuffix}。`);
 
         const nextCard = drawTopCard(gameState);
         const takeSeq = (gameState.actionSeq ?? 0) + 1;
@@ -147,22 +156,21 @@ class NoThanksEngine {
             card: takenCard, chipsGained: takenChips, nextCard,
         };
         if (nextCard == null) {
-            const overMessages = this.finishGame(gameState, currentPlayer, takenCard, takenChips);
-            return { success: true, chatMessages: [takeMessage, ...overMessages] };
+            return { success: true, chatMessages: [taken, this.finishGame(gameState)] };
         }
 
         gameState.currentCard = nextCard;
         refreshPlayerScores(gameState.players);
-        gameState.message = `${currentPlayer.name} 拿走了 ${takenCard}${chipSuffix}。请继续决定下一张牌。`;
-        const flipMessage = `{{card}} 翻开新牌 ${nextCard}。`;
-        return { success: true, chatMessages: [takeMessage, flipMessage] };
+        saveStateRecord(gameState, taken);
+        const revealed = record(R.revealed, { card: nextCard }, `翻出了 ${nextCard} 号牌。`);
+        return { success: true, chatMessages: [taken, revealed] };
     }
 
     advanceTurn(gameState) {
         gameState.currentPlayerIndex = (gameState.currentPlayerIndex + 1) % gameState.players.length;
     }
 
-    finishGame(gameState, currentPlayer, takenCard, takenChips) {
+    finishGame(gameState) {
         gameState.phase = GAME_PHASES.GAME_OVER;
         gameState.currentCard = null;
         gameState.currentCardChips = 0;
@@ -175,16 +183,15 @@ class NoThanksEngine {
         gameState.winnerIds = winnerIds;
         gameState.winnerId = winnerIds[0] || null;
 
-        const winnerNames = finalScores
+        const names = finalScores
             .filter(row => winnerIds.includes(row.playerId))
-            .map(row => row.name)
-            .join('、');
-
-        const chipSuffix = takenChips > 0 ? ` 和 ${takenChips} 个筹码` : '';
-        gameState.message = `${currentPlayer.name} 拿走了 ${takenCard}${chipSuffix}。`
-            + `游戏结束，获胜者：${winnerNames}。`;
-
-        return [`🏁 牌库已空，游戏结束！获胜者：${winnerNames}。`];
+            .map(row => row.name);
+        const score = finalScores[0].score;
+        const winners = names.length > 1 ? `${names.slice(0, -1).join('、')} 和 ${names.at(-1)}` : names[0];
+        const outcome = names.length > 1 ? '并列获胜' : '获胜';
+        const entry = record(R.ended, { names, score }, `🏁 牌堆已空，游戏结束。${winners} 以 ${score} 分${outcome}。`);
+        saveStateRecord(gameState, entry);
+        return entry;
     }
 }
 

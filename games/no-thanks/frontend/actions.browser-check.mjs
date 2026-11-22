@@ -8,6 +8,7 @@ const page = await browser.newPage();
 const errors = [];
 page.on('pageerror', error => errors.push(error.message));
 const takeButton = () => page.locator('.nt-btn.primary');
+const errorToast = text => page.locator('[data-toast-type="error"]').filter({ hasText: text });
 
 async function open(scenario, mode = 'view', seat = 0) {
     await page.goto(`${base}/dev/no-thanks/${scenario}?mode=${mode}&seat=${seat}&locale=zh-CN`);
@@ -55,14 +56,16 @@ try {
                 window.ntCheck.socket.emitEvent([window.ntCheck.SERVER_EVENTS.GAME_ERROR, message]);
             }, text);
             await showError('计时错误 A');
-            await page.waitForFunction(() => document.querySelector('.nt-error')?.textContent === '计时错误 A');
+            const first = errorToast('计时错误 A');
+            await first.waitFor();
             await page.waitForTimeout(3000);
             await showError('计时错误 B');
-            await page.waitForFunction(() => document.querySelector('.nt-error')?.textContent === '计时错误 B');
-            await page.waitForTimeout(1200);
-            assert.equal(await page.locator('.nt-error').innerText(), '计时错误 B', 'the old timer must not dismiss the newer error');
-            await page.waitForFunction(() => !document.querySelector('.nt-error'), null, { timeout: 3500 });
-            console.log('new server errors restart the four-second dismissal window');
+            const second = errorToast('计时错误 B');
+            await second.waitFor();
+            await first.waitFor({ state: 'detached', timeout: 3500 });
+            assert.equal(await second.isVisible(), true, 'a newer error has its own dismissal deadline');
+            await second.waitFor({ state: 'detached', timeout: 4500 });
+            console.log('game errors use the independent shared toast dismissal deadlines');
         }
 
         // An error and a lost response must each release the controls for a new decision.
@@ -73,10 +76,10 @@ try {
         await page.waitForFunction(() => !document.querySelector('.nt-btn.primary').disabled);
         await takeButton().click();
         await page.waitForFunction(() => !document.querySelector('.nt-btn.primary').disabled, null, { timeout: 10000 });
-        assert.ok((await page.locator('body').innerText()).includes('未能确认操作'));
+        await errorToast('未能确认操作').waitFor();
         await page.evaluate(() => window.ntCheck.socket.disconnect());
         await takeButton().click();
-        assert.ok((await page.locator('body').innerText()).includes('连接已断开'));
+        await errorToast('连接已断开').waitFor();
 
         await open('no-chips', 'live');
         await observeSocket();

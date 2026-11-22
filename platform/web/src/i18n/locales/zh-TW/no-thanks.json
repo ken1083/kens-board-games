@@ -46,8 +46,26 @@
     "note": "牌分扣掉籌碼數就是最終得分。最低分並列時，這些玩家一同獲勝。",
     "points": "{{count}} 分"
   },
+  "errors": {
+    "gameOver": "遊戲已結束。",
+    "invalidAction": "無法辨識這項操作。",
+    "notYourTurn": "還沒輪到你。",
+    "noCurrentCard": "目前沒有可以拿的牌。",
+    "staleAction": "這次操作未生效。請確認桌中央的牌，再選一次。",
+    "outOfChips": "你沒有籌碼，無法拒絕。請拿牌。"
+  },
+  "records": {
+    "started": "遊戲開始，由 {{name}} 先行。",
+    "passed": "🙅 {{name}} 拒絕拿取 {{card}} 號牌，並放上 1 枚籌碼。牌上現在有 {{count}} 枚籌碼。",
+    "took": "🫳 {{name}} 拿走了 {{card}} 號牌。",
+    "tookWithTokens": "🫳 {{name}} 拿走了 {{card}} 號牌和牌上的 {{count}} 枚籌碼。",
+    "revealed": "翻開了 {{card}} 號牌。",
+    "cardGlyph": "數字牌",
+    "won": "🏁 牌堆已抽完，遊戲結束。{{names}} 以 {{points}}獲勝。",
+    "tied": "🏁 牌堆已抽完，遊戲結束。{{names}} 以 {{points}}並列獲勝。"
+  },
   "feedback": {
-    "offline": "連線已中斷，操作未送出。重新連線後請再試一次。",
+    "offline": "連線已中斷，操作未送出。請在重新連線後再試一次。",
     "timeout": "無法確認操作是否成功。請先查看目前的牌桌，再試一次。"
   }
 }

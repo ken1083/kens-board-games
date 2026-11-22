@@ -11,6 +11,7 @@ import { useLocale } from '@core/contexts/LocaleContext.jsx';
 import { GameNavigationContext } from '@core/contexts/GameNavigationContext';
 import { getPlayerColor } from '@shared/player-colors';
 import { GameTopNav } from '@/components/game/GameTopNav';
+import { GameErrorBanner } from '@/components/game/GameErrorBanner';
 import { RoomSettingsList } from '@/components/game/RoomSettingsList';
 import { useCopy } from '@/i18n/useCopy.js';
 import { formatRoomNames, localizeRoomVariant } from '@/i18n/roomCopy.js';
@@ -256,7 +257,7 @@ export default function NoThanksBoard({ gameDef, initialRoomData, initialGameSta
     const pendingRef = useRef(false);
     const actionTimerRef = useRef(null);
 
-    const { gameState, errorMsg, setErrorMsg, chatLog, chatContainerRef, sendChat } = useGameState({
+    const { gameState, errorEvent, setErrorMsg, chatLog, chatContainerRef, sendChat } = useGameState({
         roomId, gameId: gameDef.id, initialGameState, onBackToLobby, onBackToRoom,
     });
     const hasGameState = Boolean(gameState);
@@ -407,7 +408,6 @@ export default function NoThanksBoard({ gameDef, initialRoomData, initialGameSta
         }
         pendingRef.current = true;
         setActionPending(true);
-        setErrorMsg('');
         actionTimerRef.current = setTimeout(() => {
             pendingRef.current = false;
             setActionPending(false);
@@ -426,6 +426,7 @@ export default function NoThanksBoard({ gameDef, initialRoomData, initialGameSta
 
     return (
         <>
+            <GameErrorBanner errorEvent={errorEvent} />
             <div className="nt-shell" data-chrome={chromeAttr} data-nt-theme={ntTheme} data-player-count={players.length}
                 data-nt-stack-height={layout.stackHeight} data-nt-stack-fits={layout.stackFits}
                 data-nt-players-and-dock-fits={layout.playersAndDockFits}
@@ -456,7 +457,6 @@ export default function NoThanksBoard({ gameDef, initialRoomData, initialGameSta
                         <div className="nt-personal">
                             {isGameOver && <section className="nt-dock" aria-label={t(selfPlayer ? 'results.title' : 'turn.spectatorLabel')}>
                                 {!selfPlayer && <div className="nt-spectator" role="status"><span>{t('turn.spectating')}</span></div>}
-                                {errorMsg && <div className="nt-error" role="alert">{errorMsg}</div>}
                                 <button className="nt-results-trigger" onClick={() => setRankingsOpen(true)}><Trophy size={18} />{t('results.view')}</button>
                             </section>}
                             {!isGameOver && <section className="nt-controls" aria-label={t(selfPlayer ? 'turn.label' : 'turn.spectatorLabel')}>
@@ -475,7 +475,6 @@ export default function NoThanksBoard({ gameDef, initialRoomData, initialGameSta
                                 <div className={`nt-hint${selfPlayer ? '' : ' nt-spectator-turn'}`} role="status">
                                     {turnHint(gameState, playerId, t, actionPending)}
                                 </div>
-                                {errorMsg && <div className="nt-error" role="alert">{errorMsg}</div>}
                             </section>}
                         </div>
                         </div>

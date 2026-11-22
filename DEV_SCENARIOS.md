@@ -1359,16 +1359,31 @@ accepts `noThanksReview=pending`, `timeout`, or `disconnected` on the Live
 real pending and timeout UI appears. After eight seconds the pending view
 becomes the timeout view.
 
+Run `node platform/web/i18n-review/no-thanks/browser-check-feedback.mjs`
+for the error and public-record comparison. The review server accepts
+`noThanksFeedback` on the documented View scenarios. For example, open
+`/dev/no-thanks/tie-last-card?mode=view&seat=spectator&locale=zh-TW&noThanksFeedback=tied&capture=1`
+to inspect the two winners, their exact nicknames and their shared score.
+The fixtures run the real engine and feed public output to chat and the
+shared game-error toast. The game-over error preview closes the native
+ranking dialog first so the toast can be dismissed. The Socket.IO
+integration test covers the live record order and verifies that a stale
+action carries its error code.
+
 The player rail shares one information column and one collected-card column
 when there is room for both. Card groups wrap within the card column and
 keep the same left edge for every seat. When the rail stacks, every seat
-places its cards under its player information. Check `layout-7-long` at
+places its cards under its player information. Check `layout-7-long` with
+`seat=0` for the waiting player and `seat=1` for the current player at
 844×390 and 568×320, and `layout-many-runs` at 470×844 for a multi-row
 collection. In player information, token, card score and total each begin
 at the same position across seats. Values start next to their label or
 icon. For example, `layout-7-long` includes a negative total and a single-digit
 card score. Check `mid-runs` for the hidden count and `mid-runs-public` for the
 visible one.
+The localized board check also verifies four distinct accessible card names
+in `big-pot` and checks that `game-over` shows the localized engine result
+in the desktop chat panel.
 
 No Thanks rankings use a compact summary and score list. At 320×568,
 `tied-game-over` shows the score explanation, tied winners and a 44×44px

@@ -11,6 +11,7 @@ import { GAME_ERROR_CODES } from '@shared/game-error-codes.js';
 import { FOR_SALE_ERROR_KEYS } from '../../../../games/for-sale/shared/feedback.js';
 import { readTreasureHuntStateRecord, TREASURE_HUNT_ERROR_KEYS } from '../../../../games/treasure-hunt/shared/feedback.js';
 import { readMarrakechStateRecord, MARRAKECH_ERROR_KEYS } from '../../../../games/marrakech/shared/feedback.js';
+import { readNoThanksStateRecord, NO_THANKS_ERROR_KEYS } from '../../../../games/no-thanks/shared/feedback.js';
 import { HIGH_SOCIETY_ERROR_KEYS } from '../../../../games/high-society/shared/feedback.js';
 import { mergeChatMessages } from '../lib/chat-history.js';
 import { useCopy } from '../i18n/useCopy.js';
@@ -21,7 +22,8 @@ const sharedErrorCodes = new Set(Object.values(GAME_ERROR_CODES));
 function previewStateMessage(state, gameId) {
     const text = state?.message;
     const message = gameId === 'treasure-hunt' ? readTreasureHuntStateRecord(state)
-        : gameId === 'marrakech' ? readMarrakechStateRecord(state) : null;
+        : gameId === 'marrakech' ? readMarrakechStateRecord(state)
+            : gameId === 'no-thanks' ? readNoThanksStateRecord(state) : null;
     return text || message ? { sender: '系统', text, time: Date.now(), isSystem: true, gameId, message } : null;
 }
 
@@ -102,8 +104,9 @@ export function useGameState({
             const gameErrorKey = gameId === 'for-sale' && typeof code === 'string' && Object.hasOwn(FOR_SALE_ERROR_KEYS, code) ? FOR_SALE_ERROR_KEYS[code] : null;
             const treasureErrorKey = gameId === 'treasure-hunt' && typeof code === 'string' && Object.hasOwn(TREASURE_HUNT_ERROR_KEYS, code) ? TREASURE_HUNT_ERROR_KEYS[code] : null;
             const marrakechErrorKey = gameId === 'marrakech' && typeof code === 'string' && Object.hasOwn(MARRAKECH_ERROR_KEYS, code) ? MARRAKECH_ERROR_KEYS[code] : null;
+            const noThanksErrorKey = gameId === 'no-thanks' && typeof code === 'string' && Object.hasOwn(NO_THANKS_ERROR_KEYS, code) ? NO_THANKS_ERROR_KEYS[code] : null;
             const highSocietyErrorKey = gameId === 'high-society' && typeof code === 'string' && Object.hasOwn(HIGH_SOCIETY_ERROR_KEYS, code) ? HIGH_SOCIETY_ERROR_KEYS[code] : null;
-            const translatedGameError = treasureErrorKey ?? marrakechErrorKey ?? highSocietyErrorKey;
+            const translatedGameError = treasureErrorKey ?? marrakechErrorKey ?? noThanksErrorKey ?? highSocietyErrorKey;
             displayError(sharedErrorCodes.has(code) ? { key: `common:gameFeedback.errors.${code}` }
                 : gameErrorKey ? { key: `for-sale:${gameErrorKey}` }
                     : translatedGameError ? { key: translatedGameError } : message);
