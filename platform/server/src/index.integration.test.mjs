@@ -1057,6 +1057,44 @@ describe('C1: GAME_STARTED redacts opponent hand and deck contents', () => {
 // H4 regression — engine exceptions don't kill the socket
 // ═════════════════════════════════════════════════════════════════════════
 describe('spectator lifecycle', () => {
+    it('sends High Society public record descriptors and only reports an action rejection to its actor', async () => {
+        const observer = await connect('hs-copy-observer');
+        const created = await joinRoom(observer, { roomId: null, playerName: 'Observer', gameType: 'high-society' });
+        const roomId = created.room.id;
+        await setMaxPlayers(observer, 3);
+        const players = [];
+        for (let seat = 0; seat < 3; seat++) {
+            const player = await connect(`hs-copy-${seat}`);
+            await joinRoom(player, { roomId, playerName: `Player ${seat}`, gameType: 'high-society' });
+            players.push(player);
+        }
+        await seatAll(players);
+        const started = waitFor(observer, SERVER_EVENTS.GAME_STARTED);
+        const initialRecord = waitFor(observer, SERVER_EVENTS.NEW_CHAT_MESSAGE);
+        expect(await emitAck(observer, CLIENT_EVENTS.START_GAME, {})).toEqual({ success: true });
+        const { gameState } = await started;
+        expect(await initialRecord).toMatchObject({ message: { code: 'highSociety.started', params: {} } });
+
+        const actor = players[gameState.active];
+        const rejection = vi.fn();
+        const observerError = vi.fn();
+        actor.on(SERVER_EVENTS.GAME_ERROR, rejection);
+        observer.on(SERVER_EVENTS.GAME_ERROR, observerError);
+        try {
+            actor.emit(CLIENT_EVENTS.GAME_ACTION, { type: 'BID', payload: { cards: [1, 2], actionSeq: 99 } });
+            await vi.waitFor(() => expect(rejection).toHaveBeenCalledWith(expect.any(String), 'high_society_stale_action'));
+            const bid = waitFor(observer, SERVER_EVENTS.NEW_CHAT_MESSAGE);
+            actor.emit(CLIENT_EVENTS.GAME_ACTION, { type: 'BID', payload: { cards: [1, 2], actionSeq: gameState.actionSeq } });
+            expect((await bid).message).toEqual({
+                code: 'highSociety.bid', params: { name: `Player ${gameState.active}`, amount: 3 },
+            });
+            expect(observerError).not.toHaveBeenCalled();
+        } finally {
+            actor.off(SERVER_EVENTS.GAME_ERROR, rejection);
+            observer.off(SERVER_EVENTS.GAME_ERROR, observerError);
+        }
+    });
+
     it('For Sale sends no secret submissions in spectator packets, reconnect payloads or system chat', async () => {
         const host = await connect('fs-privacy-observer');
         const created = await joinRoom(host, { roomId: null, playerName: 'Observer', gameType: 'for-sale' });

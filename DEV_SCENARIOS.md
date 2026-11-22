@@ -479,6 +479,14 @@ mockup 默认显示已应用版本，A 版保留为开发参考；正式场景�
 480–767px 轮次：实际拍品/文字间距 10–18px，最高出价标签/金额可自然同行，矮横屏玩家行约 72–74px。使用 480×844、600×844、667×375、767×390 检查上述场景及 `faux-pas-lowest`、`three-green`；此前逐像素检查 320–800px 的 481 个宽度，无人为尺寸跳变，内容不足仍允许自然换行。
 
 High Society 终局排名：`/dev/high-society/ended-five-player?mode=view&seat=0`；改为 `seat=spectator` 检查观众共用排名。
+
+High Society 三语反馈使用 [文案预览服务](platform/web/i18n-review/typography/start.mjs)。
+例：`/dev/high-society/normal-win?mode=view&seat=0&locale=en&highSocietyFeedback=normal-auction`，
+或将场景改为 `opening`、反馈改为 `stale-action` 查看共享错误 toast。
+`node platform/web/i18n-review/high-society/browser-check.mjs` 生成三语截图、场景链接和文案行号。
+其中超时场景使用 Live 模式，拦截一次操作以触发真实的客户端确认超时。
+`opening?mode=live&seat=0&highSocietyFeedback=reconnecting` 模拟自动重连期间的单条提示。
+将反馈参数改为 `offline` 可查看手动重连按钮，点击后检查共享横幅消失和操作恢复。
 另有 `ended-winner`、`ended-poorest-tie`、`ended-tied-winners`、`ended-all-cast-out`，覆盖高分逐出、并列最穷、并列获胜和无人获胜。
 进入终局自动打开，关闭按钮／Escape／遮罩关闭后可从「查看本局排名」重开，焦点返回入口；短横屏检查正文滚动。
 `/dev/high-society/three-green?mode=live&seat=0` 选择筹码 4 并出价，机器人退场后翻出第四张绿牌，可验证 Live 自动弹出。

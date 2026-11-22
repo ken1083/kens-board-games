@@ -11,6 +11,7 @@ import { GAME_ERROR_CODES } from '@shared/game-error-codes.js';
 import { FOR_SALE_ERROR_KEYS } from '../../../../games/for-sale/shared/feedback.js';
 import { readTreasureHuntStateRecord, TREASURE_HUNT_ERROR_KEYS } from '../../../../games/treasure-hunt/shared/feedback.js';
 import { readMarrakechStateRecord, MARRAKECH_ERROR_KEYS } from '../../../../games/marrakech/shared/feedback.js';
+import { HIGH_SOCIETY_ERROR_KEYS } from '../../../../games/high-society/shared/feedback.js';
 import { mergeChatMessages } from '../lib/chat-history.js';
 import { useCopy } from '../i18n/useCopy.js';
 import { roomRequestFailure } from '../i18n/roomCopy.js';
@@ -101,7 +102,8 @@ export function useGameState({
             const gameErrorKey = gameId === 'for-sale' && typeof code === 'string' && Object.hasOwn(FOR_SALE_ERROR_KEYS, code) ? FOR_SALE_ERROR_KEYS[code] : null;
             const treasureErrorKey = gameId === 'treasure-hunt' && typeof code === 'string' && Object.hasOwn(TREASURE_HUNT_ERROR_KEYS, code) ? TREASURE_HUNT_ERROR_KEYS[code] : null;
             const marrakechErrorKey = gameId === 'marrakech' && typeof code === 'string' && Object.hasOwn(MARRAKECH_ERROR_KEYS, code) ? MARRAKECH_ERROR_KEYS[code] : null;
-            const translatedGameError = treasureErrorKey ?? marrakechErrorKey;
+            const highSocietyErrorKey = gameId === 'high-society' && typeof code === 'string' && Object.hasOwn(HIGH_SOCIETY_ERROR_KEYS, code) ? HIGH_SOCIETY_ERROR_KEYS[code] : null;
+            const translatedGameError = treasureErrorKey ?? marrakechErrorKey ?? highSocietyErrorKey;
             displayError(sharedErrorCodes.has(code) ? { key: `common:gameFeedback.errors.${code}` }
                 : gameErrorKey ? { key: `for-sale:${gameErrorKey}` }
                     : translatedGameError ? { key: translatedGameError } : message);

@@ -4,7 +4,9 @@ import { socket, isPreviewMode, SOCKET_ACK_TIMEOUT_MS } from '@services/socket';
 import { CLIENT_EVENTS, SERVER_EVENTS } from '@shared/events';
 import { useIdentity } from '@hooks/useIdentity';
 import { useGameState } from '@hooks/useGameState';
+import { GameErrorBanner } from '@/components/game/GameErrorBanner';
 import { ACTIONS, PHASES } from '../shared/constants.js';
+import { highSocietyPreviewLog } from '../shared/feedback.js';
 import { HighSocietyTable } from './HighSocietyTable.jsx';
 
 export default function HighSocietyBoard({ gameDef, initialRoomData, initialGameState, onBackToLobby, onBackToRoom }) {
@@ -22,7 +24,7 @@ export default function HighSocietyBoard({ gameDef, initialRoomData, initialGame
         pendingRef.current = false;
         setPending(false);
     };
-    const { gameState, errorMsg, setErrorMsg, chatLog, chatContainerRef, sendChat } = useGameState({
+    const { gameState, errorEvent, setErrorMsg, chatLog, chatContainerRef, sendChat } = useGameState({
         roomId, gameId: gameDef.id, initialGameState, onBackToLobby, onBackToRoom,
         onGameError: releasePending,
     });
@@ -49,9 +51,8 @@ export default function HighSocietyBoard({ gameDef, initialRoomData, initialGame
         };
     }, [roomId, preview]);
 
-    if (!gameState) return <main className="hsm-shell grid place-items-center" role="status">正在载入牌局…</main>;
-    const me = gameState.players.find(player => player.id === viewerId);
-    const selected = draft.seq === gameState.actionSeq ? draft.cards : [];
+    const me = gameState?.players.find(player => player.id === viewerId);
+    const selected = draft.seq === gameState?.actionSeq ? draft.cards : [];
     const myTurn = me && gameState.players[gameState.active]?.id === viewerId && gameState.phase !== PHASES.ENDED;
     const canAct = myTurn && connected && !pending;
     const editDraft = change => {
@@ -63,13 +64,12 @@ export default function HighSocietyBoard({ gameDef, initialRoomData, initialGame
         if (type === ACTIONS.BID && (gameState.phase !== PHASES.AUCTION || !payload.cards?.length
             || [...me.bid, ...payload.cards].reduce((total, value) => total + value, 0) <= gameState.highBid)) return;
         if (type === ACTIONS.PASS && gameState.phase !== PHASES.AUCTION) return;
-        setErrorMsg('');
         if (!preview) {
             pendingRef.current = true;
             setPending(true);
             timeoutRef.current = setTimeout(() => {
                 releasePending();
-                setErrorMsg('未能确认操作，请检查连接后重试。');
+                setErrorMsg({ key: 'high-society:feedback.timeout' });
             }, SOCKET_ACK_TIMEOUT_MS);
         }
         // Never queue a stale bid to be sent automatically after reconnect.
@@ -77,17 +77,19 @@ export default function HighSocietyBoard({ gameDef, initialRoomData, initialGame
             type, payload: { ...payload, actionSeq: gameState.actionSeq },
         });
     };
-    const previewLog = preview ? gameState.log.map((text, index) => ({
-        id: `auction-${index}`, isSystem: true, text,
-    })) : [];
+    const previewLog = preview && gameState ? highSocietyPreviewLog(gameState.log) : [];
 
-    return <HighSocietyTable gameDef={gameDef} view={gameState} viewerId={viewerId} roomId={roomId}
-        isHost={initialRoomData?.hostId === viewerId} connected={connected} pending={pending}
-        selected={selected} error={errorMsg}
-        onToggleMoney={value => editDraft({ cards: selected.includes(value) ? selected.filter(card => card !== value) : [...selected, value] })}
-        onClearSelection={() => editDraft({ cards: [] })}
-        submit={submit} onReconnect={() => socket.connect()}
-        onEndGame={() => socket.emit(CLIENT_EVENTS.END_GAME)}
-        onRestartGame={() => socket.emit(CLIENT_EVENTS.RESTART_GAME)} onBackToLobby={onBackToLobby}
-        chatLog={preview ? [...previewLog, ...chatLog] : chatLog} chatContainerRef={chatContainerRef} onSendChat={sendChat} />;
+    return <>
+        <GameErrorBanner errorEvent={errorEvent} />
+        {gameState ? <HighSocietyTable gameDef={gameDef} view={gameState} viewerId={viewerId} roomId={roomId}
+            isHost={initialRoomData?.hostId === viewerId} connected={connected} pending={pending}
+            selected={selected}
+            onToggleMoney={value => editDraft({ cards: selected.includes(value) ? selected.filter(card => card !== value) : [...selected, value] })}
+            onClearSelection={() => editDraft({ cards: [] })}
+            submit={submit}
+            onEndGame={() => socket.emit(CLIENT_EVENTS.END_GAME)}
+            onRestartGame={() => socket.emit(CLIENT_EVENTS.RESTART_GAME)} onBackToLobby={onBackToLobby}
+            chatLog={preview ? [...previewLog, ...chatLog] : chatLog} chatContainerRef={chatContainerRef} onSendChat={sendChat} />
+            : <main className="hsm-shell grid place-items-center" role="status">正在载入牌局…</main>}
+    </>;
 }

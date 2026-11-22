@@ -121,7 +121,7 @@ try {
         }
         const offline = await open(viewport, 'opening');
         await offline.evaluate(() => window.keyboardSocket.disconnect());
-        await offline.locator('.hsm-offline').waitFor();
+        await offline.locator('[data-offline-notice]').getByRole('button').waitFor();
         await offline.keyboard.press('p'); await offline.keyboard.press('Enter');
         assert.equal(await count(offline), 0);
         await offline.close();

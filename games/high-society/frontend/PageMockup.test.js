@@ -1,11 +1,13 @@
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { ThemeProvider } from '@core/contexts/ThemeContext';
 import { DialogProvider } from '@core/contexts/DialogContext';
 import { MockupTable } from './PageMockup.jsx';
 import { createPageMockupState } from './PageMockupState.js';
 import engine from '../backend/engine.js';
+
+vi.mock('@/components/PersistentNotice', () => ({ default: ({ children }) => children }));
 
 const render = props => renderToStaticMarkup(createElement(ThemeProvider, null,
     createElement(DialogProvider, null, createElement(MockupTable, props))));
@@ -95,7 +97,8 @@ describe('High Society page preview', () => {
 
     it('retains the last view but disables game actions while disconnected', () => {
         const html = render({ scene: 'disconnected' });
-        expect(html).toContain('连接已断开，暂不能操作');
+        expect(html).toContain('连接已断开。');
+        expect(html).toContain('重新连接');
         expect(html).toMatch(/class="hsm-button hsm-button-pass" disabled=""/);
     });
 

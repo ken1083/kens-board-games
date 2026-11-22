@@ -50,13 +50,13 @@ describe('handleBid (NORMAL)', () => {
         const s = baseState([lux(5)]); revealNext(s);
         handleBid(s, s.players[0], [10]);
         const res = handleBid(s, s.players[1], [8]);
-        expect(res).toEqual({ error: expect.any(String) });
+        expect(res).toEqual({ error: expect.any(String), code: 'high_society_bid_not_higher' });
         expect(s.highBid).toBe(10);
     });
     it('rejects bidding money not in hand', () => {
         const s = baseState([lux(5)]); revealNext(s);
         const res = handleBid(s, s.players[0], [5, 5]); // money has no duplicate 5
-        expect(res).toEqual({ error: expect.any(String) });
+        expect(res).toEqual({ error: expect.any(String), code: 'high_society_card_not_in_hand' });
     });
 });
 
@@ -95,7 +95,7 @@ describe('public auction history', () => {
         expect(handleBid(s, s.players[1], [1])).toHaveProperty('error');
         expect(s.log).toEqual(beforeRejectedBid);
         handlePass(s, s.players[1]);
-        expect(s.log).toEqual([
+        expect(s.log.map(entry => entry.text)).toEqual([
             'A 出价至 $10,000。', 'B 出价至 $12,000。', 'C 退场，拿回 $0。',
             'A 出价至 $14,000。', 'B 退场，拿回 $12,000。', 'A 支付 $14,000。', 'A 获得奢侈品 5。',
         ]);
@@ -109,7 +109,7 @@ describe('public auction history', () => {
         handleBid(s, s.players[1], [12]);
         handleBid(s, s.players[2], [15]);
         handlePass(s, s.players[0]);
-        expect(s.log).toEqual([
+        expect(s.log.map(entry => entry.text)).toEqual([
             'A 出价至 $10,000。', 'B 出价至 $12,000。', 'C 出价至 $15,000。',
             'A 退场，拿回 $10,000。', 'B 支付 $12,000。', 'C 支付 $15,000。', 'A 获得过气。',
         ]);

@@ -1,5 +1,5 @@
 import { useContext, useEffect, useRef, useState } from 'react';
-import { ArrowUpRight, Check, Crown, Eye, WifiOff } from 'lucide-react';
+import { ArrowUpRight, Check, Crown, Eye } from 'lucide-react';
 import { getPlayerColor } from '@shared/player-colors';
 import { GameNavigationContext } from '@core/contexts/GameNavigationContext';
 import { useTheme } from '@core/contexts/ThemeContext';
@@ -49,7 +49,7 @@ function PlayerRow({ player, active, viewerId, passed, ended, winner, legacyLayo
 
 export function HighSocietyTable({
     gameDef, view, viewerId, roomId, isHost, connected = true, pending = false,
-    selected, error, onToggleMoney, onClearSelection, submit, onReconnect,
+    selected, onToggleMoney, onClearSelection, submit,
     onRestartGame, onEndGame, onBackToLobby, chatLog, chatContainerRef, onSendChat, legacyLayout = false,
 }) {
     const { theme } = useTheme();
@@ -90,7 +90,6 @@ export function HighSocietyTable({
                     keyBindings={<KeyBindingsContent />}
                     />
                 <main className="hsm-stage">
-                    {!connected && <div className="hsm-offline" role="alert"><WifiOff size={18} />连接已断开，暂不能操作。{onReconnect && <button onClick={onReconnect}>重新连接</button>}</div>}
                     <div className="hsm-table-layout">
                         <section className="hsm-public" aria-label="公开拍卖区">
                             <div className="hsm-auction">
@@ -121,7 +120,6 @@ export function HighSocietyTable({
                                 </div>
                             </>}
                             {ended && <div className="hsm-results"><h3><Crown size={19} />{view.allCastOut ? '所有人并列最穷，无胜者' : `胜者：${view.players.filter(p => view.winnerIds.includes(p.id)).map(p => p.name).join('、')}`}</h3><button ref={rankingsTriggerRef} type="button" className="hsm-button hsm-button-primary hsm-rankings-trigger" onClick={() => setRankingsOpen(true)}>查看本局排名</button></div>}
-                            {error && <p className="hsm-error" role="alert">{error}</p>}
                         </aside>
                     </div>
                 </main>

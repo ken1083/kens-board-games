@@ -60,3 +60,6 @@ if (query.has('marrakechFeedback')) import('../marrakech/open-feedback.js');
 if (location.pathname.startsWith('/dev/no-thanks/') && (query.has('noThanksReview') || query.get('capture') === '1')) {
     import('../no-thanks/open.js');
 }
+if (location.pathname.startsWith('/dev/high-society/') && query.has('highSocietyFeedback')) {
+    import('../high-society/open-feedback.js');
+}

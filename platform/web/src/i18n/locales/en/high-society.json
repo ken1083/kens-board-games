@@ -1,0 +1,31 @@
+{
+  "errors": {
+    "gameOver": "The game has ended.",
+    "invalidAction": "This action isn’t recognized.",
+    "wrongPhase": "This action isn’t available in the current phase.",
+    "notYourTurn": "It’s not your turn.",
+    "staleAction": "The table has changed. Check the current auction before trying again.",
+    "cardNotInHand": "You don’t have all the selected money cards.",
+    "bidNotHigher": "Your bid must be higher than the current highest bid."
+  },
+  "feedback": {
+    "timeout": "Couldn’t confirm your action. Check the table before trying again."
+  },
+  "records": {
+    "started": "The game has begun.",
+    "bid": "{{name}} bid {{money}}.",
+    "passed": "{{name}} passed and took back {{money}}.",
+    "passedNoRefund": "{{name}} passed.",
+    "tookDisgrace": "{{name}} bowed out of the reverse auction and took back {{money}}.",
+    "tookDisgraceNoRefund": "{{name}} bowed out of the reverse auction.",
+    "paid": "{{name}} paid {{money}}.",
+    "wonLuxury": "{{name}} won the Luxury card worth {{value}}.",
+    "wonPrestige": "{{name}} won a Prestige card (×2).",
+    "tookPasse": "{{name}} took the Passé card.",
+    "tookScandale": "{{name}} took the Scandale card.",
+    "fauxPasDiscarded": "{{name}} took Faux Pas and discarded the Luxury card worth {{value}}.",
+    "fauxPasPending": "{{name}} took Faux Pas. Their next Luxury card will be discarded.",
+    "fauxPasVoided": "{{name}} won the Luxury card worth {{value}}, which was discarded because of Faux Pas.",
+    "fourthGreen": "The fourth green card was revealed. The game ended."
+  }
+}

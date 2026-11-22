@@ -1,0 +1,31 @@
+{
+  "errors": {
+    "gameOver": "对局已结束。",
+    "invalidAction": "无法识别这项操作。",
+    "wrongPhase": "当前阶段无法执行这项操作。",
+    "notYourTurn": "还没轮到你。",
+    "staleAction": "牌桌已更新，请查看当前竞拍后再试。",
+    "cardNotInHand": "这次出价包含你手上没有的钱牌。",
+    "bidNotHigher": "你的出价必须高于当前最高出价。"
+  },
+  "feedback": {
+    "timeout": "未能确认你的操作，请查看当前牌桌后再试。"
+  },
+  "records": {
+    "started": "对局开始。",
+    "bid": "{{name}} 出价 {{money}}。",
+    "passed": "{{name}} 退场，拿回 {{money}}。",
+    "passedNoRefund": "{{name}} 退场。",
+    "tookDisgrace": "{{name}} 退出逆向竞拍，拿回 {{money}}。",
+    "tookDisgraceNoRefund": "{{name}} 退出逆向竞拍。",
+    "paid": "{{name}} 支付了 {{money}}。",
+    "wonLuxury": "{{name}} 赢得面值为 {{value}} 的奢侈品。",
+    "wonPrestige": "{{name}} 赢得一张声望牌（×2）。",
+    "tookPasse": "{{name}} 拿到过气牌。",
+    "tookScandale": "{{name}} 拿到丑闻牌。",
+    "fauxPasDiscarded": "{{name}} 拿到失礼牌，弃掉了面值为 {{value}} 的奢侈品。",
+    "fauxPasPending": "{{name}} 拿到失礼牌。其下一张获得的奢侈品将作废。",
+    "fauxPasVoided": "{{name}} 赢得面值为 {{value}} 的奢侈品，这张牌因失礼作废。",
+    "fourthGreen": "第四张绿牌已翻开，对局结束。"
+  }
+}

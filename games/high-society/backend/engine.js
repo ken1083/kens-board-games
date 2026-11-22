@@ -2,6 +2,7 @@ import { PHASES, ACTIONS, ERRORS, PLAYER_LIMITS } from '../shared/constants.js';
 import { buildStatusDeck, shuffle, makePlayer } from './deck.js';
 import { revealNext, handleBid, handlePass } from './auction.js';
 import { getPublicState } from './visibility.js';
+import { highSocietyLogEntry, rejectHighSocietyAction } from '../shared/feedback.js';
 
 class HighSocietyEngine {
     initializeGame(players, roomData = {}, { rng = Math.random } = {}) {
@@ -24,28 +25,28 @@ class HighSocietyEngine {
             passed: [],
             winnerIds: null,
             allCastOut: false,
-            log: ['牌局开始。'],
+            log: [highSocietyLogEntry('牌局开始。', 'started')],
         };
         revealNext(gameState); // 自动翻第一张身份牌
         return gameState;
     }
 
     processAction(gameState, playerId, action) {
-        if (gameState.phase === PHASES.ENDED) return { error: ERRORS.GAME_OVER };
-        if (!action || typeof action.type !== 'string') return { error: ERRORS.INVALID_ACTION };
+        if (gameState.phase === PHASES.ENDED) return rejectHighSocietyAction('GAME_OVER');
+        if (!action || typeof action.type !== 'string') return rejectHighSocietyAction('INVALID_ACTION');
         if (gameState.phase !== PHASES.AUCTION) {
-            return { error: ERRORS.WRONG_PHASE };
+            return rejectHighSocietyAction('WRONG_PHASE');
         }
 
         const player = gameState.players[gameState.active];
-        if (!player || player.id !== playerId) return { error: ERRORS.NOT_YOUR_TURN };
+        if (!player || player.id !== playerId) return rejectHighSocietyAction('NOT_YOUR_TURN');
 
         const payload = action.payload ?? {};
         // Required optimistic concurrency token: a duplicate cannot become an
         // action in the next auction, even when the same player starts it.
         const actionSeq = gameState.actionSeq ?? 0;
         if (!Number.isInteger(payload.actionSeq) || payload.actionSeq !== actionSeq) {
-            return { error: ERRORS.STALE_ACTION };
+            return rejectHighSocietyAction('STALE_ACTION');
         }
         const logStart = gameState.log.length;
         let result;
@@ -57,7 +58,7 @@ class HighSocietyEngine {
                 result = handlePass(gameState, player);
                 break;
             default:
-                return { error: ERRORS.INVALID_ACTION };
+                return rejectHighSocietyAction('INVALID_ACTION');
         }
         if (result.success) {
             gameState.actionSeq = actionSeq + 1;
