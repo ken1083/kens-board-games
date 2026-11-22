@@ -2,6 +2,7 @@
 import { rules as forSaleRules } from '../../../../games/for-sale/shared/rules.js';
 import { rules as treasureHuntRules } from '../../../../games/treasure-hunt/shared/rules.js';
 import { rules as marrakechRules } from '../../../../games/marrakech/shared/rules.js';
+import { rules as noThanksRules } from '../../../../games/no-thanks/shared/rules.js';
 import { translate } from '../../src/i18n/runtime.js';
 
 const query = new URLSearchParams(location.search);
@@ -22,12 +23,13 @@ async function open() {
     const game = location.pathname.startsWith('/dev/');
     const treasure = location.pathname === '/treasure-hunt' || location.pathname.startsWith('/dev/treasure-hunt/');
     const marrakech = location.pathname === '/marrakech' || location.pathname.startsWith('/dev/marrakech/');
-    const rules = marrakech ? marrakechRules : treasure ? treasureHuntRules : forSaleRules;
+    const noThanks = location.pathname === '/no-thanks' || location.pathname.startsWith('/dev/no-thanks/');
+    const rules = noThanks ? noThanksRules : marrakech ? marrakechRules : treasure ? treasureHuntRules : forSaleRules;
     if (!game) {
         await waitFor(() => document.querySelector('.gm-rules') || button('menu:tabs.rules'));
         button('menu:tabs.rules')?.click();
     } else {
-        await waitFor(() => document.querySelector(marrakech ? '[data-board="marrakech"]' : treasure ? '.th-board' : '.fs-shell'));
+        await waitFor(() => document.querySelector(noThanks ? '.nt-shell' : marrakech ? '[data-board="marrakech"]' : treasure ? '.th-board' : '.fs-shell'));
         const desktop = button('common:gameHub.switchRules') || button('common:gameHub.openRules');
         if (desktop) desktop.click();
         else {

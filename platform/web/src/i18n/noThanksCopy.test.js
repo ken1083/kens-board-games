@@ -1,5 +1,7 @@
 import { expect, it } from 'vitest';
 import { NO_THANKS_RECORD_CODES as R, readNoThanksRecord } from '../../../../games/no-thanks/shared/feedback.js';
+import { rules } from '../../../../games/no-thanks/shared/rules.js';
+import { localizeGameRules } from './gameCopy.js';
 import { readLegacyNoThanksReveal, renderNoThanksRecord } from './noThanksCopy.js';
 import { translate } from './runtime.js';
 
@@ -21,4 +23,14 @@ it('renders zero, one and several tokens while keeping nickname text literal', (
 it('preserves the legacy reveal icon without interpreting a nickname as a glyph', () => {
     expect(readLegacyNoThanksReveal('{{card}} 翻开新牌 14。')).toBe('翻开新牌 14。');
     expect(readLegacyNoThanksReveal('🫳 Lee {{card}} 拿走了 13。')).toBeNull();
+});
+
+it('describes scoring after the last card is taken in both languages', () => {
+    const english = localizeGameRules('no-thanks', rules, 'en').sections.find(chapter => chapter.id === 'end');
+    const traditionalChinese = localizeGameRules('no-thanks', rules, 'zh-TW').sections.find(chapter => chapter.id === 'end');
+
+    expect(english?.title).toBe('The last card');
+    expect(english?.body).toBe('The game ends and scoring begins when someone takes the last card.');
+    expect(traditionalChinese?.title).toBe('最後一張牌');
+    expect(traditionalChinese?.body).toBe('有人拿走最後一張牌時，遊戲就結束並結算分數。');
 });

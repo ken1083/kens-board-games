@@ -74,5 +74,98 @@
   "feedback": {
     "offline": "You’re disconnected. Your action was not sent. Please try again after reconnecting.",
     "timeout": "Couldn’t confirm your action. Check the table before trying again."
+  },
+  "rules": {
+    "brief": "A card game for 3–7 players. On your turn, take the number card in the middle or pay 1 token to pass. The lowest final score wins.",
+    "rulebookLabel": "AMIGO 2024 rulebook (English)",
+    "source": "No Thanks! was designed by Thorsten Gimmler. Oliver Freudenreich illustrated the 2024 edition published by AMIGO.",
+    "chapters": {
+      "goal": {
+        "label": "Goal",
+        "title": "Aim for the lowest total",
+        "body": "At the end of the game, score the cards you’ve collected and subtract your remaining tokens. The player with the **lowest total** wins."
+      },
+      "setup": {
+        "label": "Setup",
+        "title": "Prepare the deck and tokens",
+        "body": "Shuffle the 33 number cards (3 to 35), then set 9 aside at random without looking at them. The remaining 24 cards form the deck.",
+        "list": [
+          "3–5 players: 11 tokens each.",
+          "6 players: 9 tokens each.",
+          "7 players: 7 tokens each."
+        ],
+        "note": "The game picks a random starting player and reveals the top card in the middle of the table. Passing moves play to the next seat."
+      },
+      "turn": {
+        "label": "Turn",
+        "title": "Take the card or pay to pass",
+        "body": "On your turn, choose what to do with the face-up card in the middle.",
+        "list": [
+          "**Pass:** Put 1 token on the card. The card stays on the table for the next player.",
+          "**Take:** Collect the card and all tokens on it. If any cards remain in the deck, the next one is revealed and you decide again whether to take it or pass."
+        ],
+        "note": "**If you’re out of tokens, you must take the card.**",
+        "examples": [
+          "The 12 has 3 tokens on it. A pays 1 token to pass, so B faces the same 12, now with 4 tokens. B has no tokens and must take the 12 and its 4 tokens. The 14 is revealed next, and B decides whether to take it or pass."
+        ]
+      },
+      "end": {
+        "label": "Game end",
+        "title": "The last card",
+        "body": "The game ends and scoring begins when someone takes the last card."
+      },
+      "scoring": {
+        "label": "Scoring",
+        "title": "Count the lowest card in each run",
+        "body": "Sort the cards you’ve collected in number order. A card on its own scores its face value. In a run of consecutive cards, **only the lowest card scores**. Subtract 1 point for each token you have left.",
+        "note": "**Final score = card score − remaining tokens.** Your final score can be negative.",
+        "examples": [
+          "21, 22 and 23 form one run and score **21 points**.",
+          "8 is on its own, and 10 and 11 form a run. The card score is **8 + 10 = 18 points**.",
+          "13, 15 and 16 score 28 points. Add the 14 to form one run from 13 to 16, and the card score drops to **13 points**."
+        ]
+      },
+      "ties": {
+        "label": "Ties",
+        "title": "Players tied for lowest share the win",
+        "body": "The final score determines the winner. If several players tie for the lowest score, they all win.",
+        "examples": [
+          "A has a card score of 8 and 3 tokens left. B has a card score of 10 and 5 tokens left. Both finish with 5 points. If 5 is the lowest score, they share the win."
+        ]
+      },
+      "visibility": {
+        "label": "Room settings",
+        "title": "Who can see tokens and scores",
+        "body": "The host can adjust these settings before the game starts. They control what’s visible. Scoring works the same way in every room.",
+        "list": [
+          {
+            "text": "**Hide tokens** (on by default)",
+            "list": [
+              "On: Each player can see their own token count. For everyone else, that count shows as “?”.",
+              "Off: Every player’s token count is public."
+            ]
+          },
+          {
+            "text": "**Card scores** (hidden by default)",
+            "list": [
+              "Public: Everyone can see each player’s card score.",
+              "Only your own: Each player can see their own card score. For everyone else, that score shows as “?”.",
+              "Hidden: Every card score shows “?”, including your own."
+            ]
+          }
+        ],
+        "note": {
+          "list": [
+            "Everyone can see collected cards, the face-up card in the middle and the tokens on it. You can work out card scores yourself even when the game hides the calculated scores.",
+            "A player’s total appears only if you can see both their card score and their token count. Otherwise, it shows “-”.",
+            "When the game ends, all players and spectators can see everyone’s card score, token count and final score. The deck order and the 9 cards set aside stay hidden.",
+            "Spectators can view the public table, chat and rules. Only players can take a card or pass."
+          ]
+        },
+        "examples": [
+          "A has a card score of 13 and 5 tokens. With card scores public and tokens hidden, A can see their total of **8**. Other players and spectators see A’s card score of **13**, token count **?** and total **-**."
+        ]
+      }
+    }
   }
 }

@@ -1,4 +1,4 @@
-import { useState, useRef, useEffect, useCallback, useContext } from 'react';
+import { useState, useRef, useEffect, useCallback, useContext, useMemo } from 'react';
 import { useParams } from 'react-router';
 import { Trophy, X } from 'lucide-react';
 import { Trans } from 'react-i18next';
@@ -14,6 +14,7 @@ import { GameTopNav } from '@/components/game/GameTopNav';
 import { GameErrorBanner } from '@/components/game/GameErrorBanner';
 import { RoomSettingsList } from '@/components/game/RoomSettingsList';
 import { useCopy } from '@/i18n/useCopy.js';
+import { localizeGameRules } from '@/i18n/gameCopy.js';
 import { formatRoomNames, localizeRoomVariant } from '@/i18n/roomCopy.js';
 import { GameHub } from '@/components/game/GameHub';
 import { NumberCard, CardBack, ChipIcon, PlayerHand } from './assets.jsx';
@@ -234,6 +235,9 @@ export default function NoThanksBoard({ gameDef, initialRoomData, initialGameSta
     const playerId = useIdentity();
     const t = useCopy('no-thanks');
     const { locale } = useLocale();
+    const localizedRules = useMemo(() => localizeGameRules(gameDef.id, {
+        ...rules, rulebook: { ...rules.rulebook, href: rulebookUrl },
+    }, locale), [gameDef.id, locale]);
     const isHost = initialRoomData?.hostId === playerId;
     const mainRef = useRef(null);
     const previewLayout = import.meta.env.DEV && typeof window !== 'undefined' && isPreviewMode()
@@ -483,7 +487,7 @@ export default function NoThanksBoard({ gameDef, initialRoomData, initialGameSta
                 <div className={`nt-hub ${isHubCollapsed ? 'collapsed' : ''}`}>
                     <GameHub boardFirst
                         chatLog={chatLog} currentPlayerId={playerId} chatContainerRef={chatContainerRef} onSendChat={sendChat}
-                        rules={{ ...rules, rulebook: { ...rules.rulebook, href: rulebookUrl } }}
+                        rules={localizedRules}
                         isMobileModalOpen={hubOpen} setMobileModalOpen={setHubOpen}
                         isCollapsed={isHubCollapsed} setIsCollapsed={setIsHubCollapsed} showMobileTrigger={false} />
                 </div>

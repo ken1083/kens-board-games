@@ -8,15 +8,18 @@ const before = process.argv.includes('--before');
 const style = process.argv.includes('--treasure-hunt-style');
 const treasure = style || process.argv.includes('--treasure-hunt');
 const marrakech = process.argv.includes('--marrakech');
-const game = marrakech ? 'marrakech' : treasure ? 'treasure-hunt' : 'for-sale';
-const scenario = marrakech ? 'opening' : treasure ? 'playing' : 'full-hand';
-const board = marrakech ? '[data-board="marrakech"]' : treasure ? '.th-board' : '.fs-property-button';
+const noThanks = process.argv.includes('--no-thanks');
+const game = noThanks ? 'no-thanks' : marrakech ? 'marrakech' : treasure ? 'treasure-hunt' : 'for-sale';
+const scenario = noThanks ? 'fresh' : marrakech ? 'opening' : treasure ? 'playing' : 'full-hand';
+const board = noThanks ? '.nt-shell' : marrakech ? '[data-board="marrakech"]' : treasure ? '.th-board' : '.fs-property-button';
 const phase = before ? 'before' : 'applied';
 const output = `.browser-check/${game}-rules${style ? '-style' : ''}-${phase}`;
-const base = marrakech ? (process.env.MARRAKECH_DEV_URL || 'http://127.0.0.1:5197')
+const base = noThanks ? (process.env.NO_THANKS_DEV_URL || 'http://127.0.0.1:5197')
+    : marrakech ? (process.env.MARRAKECH_DEV_URL || 'http://127.0.0.1:5197')
     : (treasure ? process.env.TREASURE_HUNT_DEV_URL : process.env.FOR_SALE_DEV_URL) || 'http://127.0.0.1:5194';
 const locales = before ? ['zh-CN'] : ['zh-CN', 'zh-TW', 'en'];
-const chapters = marrakech ? ['setup', 'movement', 'payment', 'placement', 'scoring']
+const chapters = noThanks ? ['goal', 'setup', 'turn', 'end', 'scoring', 'ties', 'visibility']
+    : marrakech ? ['setup', 'movement', 'payment', 'placement', 'scoring']
     : treasure ? ['board', 'setup', 'place-obstacle', 'move', 'find-treasure', 'deadlock']
     : ['cards', 'setup', 'buying', 'selling', 'scoring', 'visibility'];
 const captures = [], checks = [], errors = [], sources = [];
@@ -101,6 +104,11 @@ try {
             const bookHref = await book.getAttribute('href');
             const response = await page.request.get(new URL(bookHref, base).href);
             assert.ok(response.ok());
+            if (noThanks && !before) {
+                assert.match(bookHref, /02455-GB-AmigoRule\.pdf(?:\?|$)/);
+                assert.equal((await response.body()).subarray(0, 5).toString(), '%PDF-');
+                assert.equal(await book.locator('.rr-rulebook-label').first().innerText(), text('no-thanks:rules.rulebookLabel', locale));
+            }
             if (marrakech && !before) {
                 assert.match(bookHref, /GIGAMIC_MARRAKESH_RULES_EN\.pdf(?:\?|$)/);
                 assert.equal((await response.body()).subarray(0, 5).toString(), '%PDF-');
@@ -180,7 +188,7 @@ if (!before) for (const locale of locales) {
     const ruleKeys = common.properties.find(property => property.key.value === 'rules').value;
     const pdf = ruleKeys.properties.find(property => property.key.value === 'pdf');
     sources.push({ locale, file: commonFile, line: pdf.loc.start.line, key: 'common:rules.pdf', value: pdf.value.value });
-    if (marrakech) {
+    if (marrakech || noThanks) {
         const note = ruleKeys.properties.find(property => property.key.value === 'pdfNote');
         sources.push({ locale, file: commonFile, line: note.loc.start.line, key: 'common:rules.pdfNote', value: note.value.value });
     }

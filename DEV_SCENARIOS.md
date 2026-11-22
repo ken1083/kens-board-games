@@ -1370,6 +1370,13 @@ ranking dialog first so the toast can be dismissed. The Socket.IO
 integration test covers the live record order and verifies that a stale
 action carries its error code.
 
+Run `node platform/web/i18n-review/for-sale-rules/browser-check.mjs --no-thanks`
+to check all seven rules chapters, the PDF and language changes in both
+the menu and the in-game reader. On the i18n review server, open
+`/dev/no-thanks/fresh?mode=view&seat=0&locale=zh-TW&rulesChapter=end&capture=1`
+to jump to the end-of-game chapter. The corresponding menu link is
+`/no-thanks?locale=zh-TW&rulesChapter=end`.
+
 The player rail shares one information column and one collected-card column
 when there is room for both. Card groups wrap within the card column and
 keep the same left edge for every seat. When the rail stacks, every seat
