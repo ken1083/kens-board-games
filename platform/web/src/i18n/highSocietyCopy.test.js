@@ -23,3 +23,25 @@ it('formats a validated bid with a literal nickname and the same currency amount
         }
     }
 });
+
+it('distinguishes zero and positive payments with the same record code', () => {
+    const t = (key, params) => translate(key, 'en', params);
+    const renderPayment = amount => renderHighSocietyRecord(readSystemChatMessage({
+        code: 'highSociety.paid',
+        params: { name: 'Cordelia', amount },
+    }), t);
+
+    expect(renderPayment(0)).toBe('Cordelia paid nothing.');
+    expect(renderPayment(3)).toBe('Cordelia paid $3,000.');
+});
+
+it('renders the amount and won Luxury card together', () => {
+    const t = (key, params) => translate(key, 'en', params);
+    const renderAward = amount => renderHighSocietyRecord(readSystemChatMessage({
+        code: 'highSociety.luxuryWon',
+        params: { name: 'Alice', amount, value: 8 },
+    }), t);
+
+    expect(renderAward(0)).toBe('Alice won the Luxury card worth 8 for free.');
+    expect(renderAward(8)).toBe('Alice paid $8,000 and won the Luxury card worth 8.');
+});

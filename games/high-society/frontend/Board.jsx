@@ -5,11 +5,13 @@ import { CLIENT_EVENTS, SERVER_EVENTS } from '@shared/events';
 import { useIdentity } from '@hooks/useIdentity';
 import { useGameState } from '@hooks/useGameState';
 import { GameErrorBanner } from '@/components/game/GameErrorBanner';
+import { useCopy } from '@/i18n/useCopy.js';
 import { ACTIONS, PHASES } from '../shared/constants.js';
 import { highSocietyPreviewLog } from '../shared/feedback.js';
 import { HighSocietyTable } from './HighSocietyTable.jsx';
 
 export default function HighSocietyBoard({ gameDef, initialRoomData, initialGameState, onBackToLobby, onBackToRoom }) {
+    const t = useCopy();
     const { roomId: routeRoomId } = useParams();
     const roomId = (routeRoomId ?? initialRoomData?.id)?.toUpperCase();
     const viewerId = useIdentity();
@@ -90,6 +92,6 @@ export default function HighSocietyBoard({ gameDef, initialRoomData, initialGame
             onEndGame={() => socket.emit(CLIENT_EVENTS.END_GAME)}
             onRestartGame={() => socket.emit(CLIENT_EVENTS.RESTART_GAME)} onBackToLobby={onBackToLobby}
             chatLog={preview ? [...previewLog, ...chatLog] : chatLog} chatContainerRef={chatContainerRef} onSendChat={sendChat} />
-            : <main className="hsm-shell grid place-items-center" role="status">正在载入牌局…</main>}
+            : <main className="hsm-shell grid place-items-center" role="status">{t('gameFeedback.loading')}</main>}
     </>;
 }

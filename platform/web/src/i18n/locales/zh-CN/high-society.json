@@ -4,28 +4,168 @@
     "invalidAction": "无法识别这项操作。",
     "wrongPhase": "当前阶段无法执行这项操作。",
     "notYourTurn": "还没轮到你。",
-    "staleAction": "牌桌已更新，请查看当前竞拍后再试。",
-    "cardNotInHand": "这次出价包含你手上没有的钱牌。",
+    "staleAction": "牌桌已更新。请查看当前竞拍后再试。",
+    "cardNotInHand": "所选筹码中，有些不在你手上。请重新选择。",
     "bidNotHigher": "你的出价必须高于当前最高出价。"
   },
   "feedback": {
-    "timeout": "未能确认你的操作，请查看当前牌桌后再试。"
+    "timeout": "未能确认你的操作。请先查看牌桌，确认操作是否生效。"
   },
   "records": {
     "started": "对局开始。",
-    "bid": "{{name}} 出价 {{money}}。",
+    "bid": "{{name}} 的总出价为 {{money}}。",
     "passed": "{{name}} 退场，拿回 {{money}}。",
     "passedNoRefund": "{{name}} 退场。",
-    "tookDisgrace": "{{name}} 退出逆向竞拍，拿回 {{money}}。",
-    "tookDisgraceNoRefund": "{{name}} 退出逆向竞拍。",
+    "tookDisgrace": "{{name}} 在逆向竞拍中退场，拿回 {{money}}。",
+    "tookDisgraceNoRefund": "{{name}} 在逆向竞拍中退场。",
     "paid": "{{name}} 支付了 {{money}}。",
+    "paidZero": "{{name}} 无需支付筹码。",
     "wonLuxury": "{{name}} 赢得面值为 {{value}} 的奢侈品。",
     "wonPrestige": "{{name}} 赢得一张声望牌（×2）。",
     "tookPasse": "{{name}} 拿到过气牌。",
     "tookScandale": "{{name}} 拿到丑闻牌。",
-    "fauxPasDiscarded": "{{name}} 拿到失礼牌，弃掉了面值为 {{value}} 的奢侈品。",
-    "fauxPasPending": "{{name}} 拿到失礼牌。其下一张获得的奢侈品将作废。",
-    "fauxPasVoided": "{{name}} 赢得面值为 {{value}} 的奢侈品，这张牌因失礼作废。",
+    "fauxPasDiscarded": "{{name}} 拿到失礼牌，面值为 {{value}} 的奢侈品被自动弃掉。",
+    "fauxPasPending": "{{name}} 拿到失礼牌，下一张拿到的奢侈品会被弃掉。",
+    "fauxPasVoided": "{{name}} 赢得面值为 {{value}} 的奢侈品，但这张牌因失礼被弃掉。",
+    "luxuryWon": "{{name}} 支付 {{money}}，赢得面值为 {{value}} 的奢侈品。",
+    "luxuryWonFree": "{{name}} 免费赢得面值为 {{value}} 的奢侈品。",
+    "prestigeWon": "{{name}} 支付 {{money}}，赢得一张声望牌（×2）。",
+    "prestigeWonFree": "{{name}} 免费赢得一张声望牌（×2）。",
+    "luxuryDiscarded": "{{name}} 支付 {{money}}，赢得面值为 {{value}} 的奢侈品。这张牌因失礼被弃掉。",
+    "luxuryDiscardedFree": "{{name}} 免费赢得面值为 {{value}} 的奢侈品。这张牌因失礼被弃掉。",
+    "luxuryDiscardedByFauxPas": "{{name}} 刚赢得的奢侈品（面值 {{value}}）因失礼被弃掉。",
+    "passeTaken": "{{name}} 退场，拿回 {{money}} 并拿到过气牌。",
+    "passeTakenNoRefund": "{{name}} 退场，拿到过气牌。",
+    "scandaleTaken": "{{name}} 退场，拿回 {{money}} 并拿到丑闻牌。",
+    "scandaleTakenNoRefund": "{{name}} 退场，拿到丑闻牌。",
+    "fauxPasTakenDiscarded": "{{name}} 退场，拿回 {{money}} 并拿到失礼牌。面值为 {{value}} 的奢侈品被自动弃掉。",
+    "fauxPasTakenDiscardedNoRefund": "{{name}} 退场，拿到失礼牌。面值为 {{value}} 的奢侈品被自动弃掉。",
+    "fauxPasTakenPending": "{{name}} 退场，拿回 {{money}} 并拿到失礼牌。下一张拿到的奢侈品会被弃掉。",
+    "fauxPasTakenPendingNoRefund": "{{name}} 退场，拿到失礼牌。下一张拿到的奢侈品会被弃掉。",
     "fourthGreen": "第四张绿牌已翻开，对局结束。"
+  },
+  "table": {
+    "public": "公开拍卖区",
+    "players": "公开玩家信息",
+    "deck": "牌库剩余 {{count}} 张",
+    "greens": "绿牌 {{count}} / 4",
+    "greenEnd": "第四张绿牌翻开时立即结束",
+    "nextGreen": "再出绿牌即结束",
+    "nextGreenTitle": "再翻一张绿牌，游戏立即结束",
+    "ended": "第四张绿牌已翻开，不再竞拍。",
+    "highest": "当前最高出价",
+    "noBid": "尚无人出价",
+    "bidder": "出价者 · {{name}}",
+    "finalOrder": "先逐出现金最少的玩家",
+    "private": "你的操作区",
+    "spectator": "观战区"
+  },
+  "player": {
+    "acting": "正在决定",
+    "passed": "已退场",
+    "waiting": "等待中",
+    "castOut": "已逐出",
+    "winner": "胜者",
+    "survived": "幸存者",
+    "cash": "现金",
+    "cashLabel": "剩余现金",
+    "bid": "出价",
+    "bidLabel": "本轮出价",
+    "collection": "{{name}} 的公开身份牌",
+    "empty": "尚无身份牌",
+    "fauxPasPending": "失礼 · 下一张奢侈品作废",
+    "publicBid": "{{name}} 的公开出价筹码",
+    "refunded": "已退款",
+    "noBid": "尚未出价"
+  },
+  "turn": {
+    "yours": "轮到你了",
+    "other": "等待 {{name}}",
+    "spectating": "观战中",
+    "ended": "本局已经结束",
+    "waiting": "等待其他玩家",
+    "passed": "你已退场",
+    "deciding": "{{name}} 正在决定。",
+    "pending": "等待服务器确认…",
+    "reverse": "先退场拿坏牌，其他人付款。"
+  },
+  "wallet": {
+    "balance": "你还有 <amount>${{cash}}</amount> · {{count}} 枚可用筹码",
+    "committed": "已出 ${{amount}}",
+    "label": "自己的筹码",
+    "empty": "暂无可用筹码",
+    "select": "选择筹码 {{value}}",
+    "minimum": "出价须高于 ${{amount}}",
+    "remaining": "若支付，余 ${{amount}}",
+    "help": "点选筹码 · 不找零",
+    "bid": "出价 · ${{amount}}",
+    "pick": "请选择筹码",
+    "pass": "退场 · 拿回 ${{amount}}"
+  },
+  "cards": {
+    "none": "拍卖结束",
+    "LUXURY": {
+      "name": "奢侈品",
+      "effect": "身价 +{{value}}"
+    },
+    "PRESTIGE": {
+      "name": "声望",
+      "effect": "最终身价翻倍"
+    },
+    "FAUX_PAS": {
+      "name": "失礼",
+      "effect": "自动弃掉最低价值奢侈品",
+      "assetEffect": "自动弃掉自己面值最低的奢侈品。如果没有奢侈品，下一张拿到的奢侈品会被弃掉。"
+    },
+    "PASSE": {
+      "name": "过气",
+      "effect": "奢侈品总分减 5，再计算倍率",
+      "assetEffect": "奢侈品总分减 5"
+    },
+    "SCANDALE": {
+      "name": "丑闻",
+      "effect": "最终身价减半"
+    },
+    "luxuryNames": [
+      "香槟",
+      "香水",
+      "珍珠",
+      "怀表",
+      "礼服",
+      "座驾",
+      "游艇",
+      "宅邸",
+      "珍藏",
+      "庄园"
+    ]
+  },
+  "ranking": {
+    "title": "本局排名",
+    "open": "查看本局排名",
+    "close": "关闭排名",
+    "details": "本局排名详情",
+    "noWinner": "所有人并列最穷，无胜者",
+    "winner": "胜者：{{names}}",
+    "winners": "并列胜者：{{names}}",
+    "summary": "剩余现金最少的玩家（${{cash}}）先被逐出。其余玩家按身价排名，同身价时依次比较剩余现金和最高单张奢侈品。",
+    "rank": "排名",
+    "player": "玩家",
+    "score": "身价",
+    "cash": "现金",
+    "highest": "最高单张 · {{value}}",
+    "noLuxury": "没有奢侈品"
+  },
+  "assets": {
+    "disgraceCategory": "耻辱牌",
+    "luxury": "奢侈品 {{value}}，{{name}}",
+    "special": "{{name}}，{{effect}}",
+    "greenLabel": "{{label}}，绿牌",
+    "green": "绿牌",
+    "money": "钱牌 {{value}} 金",
+    "moneyUnit": "金",
+    "chip": "筹码 {{value}}",
+    "chipBack": "筹码背面",
+    "moneyBack": "钱牌牌背",
+    "statusBack": "身份牌牌背"
   }
 }

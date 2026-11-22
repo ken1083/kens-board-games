@@ -117,7 +117,7 @@ async function readCopy(locale, namespace, include = () => true) {
     return entries;
 }
 const reviewColumns = await Promise.all(locales.map(async ([locale]) => new Map([
-    ...await readCopy(locale, 'high-society'),
+    ...await readCopy(locale, 'high-society', key => /^(errors|feedback|records)\./.test(key)),
     ...await readCopy(locale, 'room', key => ['connection.reconnecting', 'connection.lost', 'connection.reconnect'].includes(key)),
 ])));
 

@@ -90,7 +90,7 @@ describe('High Society page preview', () => {
         expect(render({ scene: 'waiting' })).not.toContain('class="hsm-waiting"');
         expect(render({ scene: 'empty' })).toContain('0 枚可用筹码');
         const ended = render({ scene: 'ended', role: 'spectator' });
-        expect(ended).toContain('最低现金 $103,000');
+        expect(ended).toContain('剩余现金最少的玩家（$103,000）');
         expect(ended).toContain('观战中');
         expect(ended).toContain('胜者：Vivienne');
     });

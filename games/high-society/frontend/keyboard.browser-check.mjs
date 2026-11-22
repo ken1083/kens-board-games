@@ -1,8 +1,11 @@
 import assert from 'node:assert/strict';
 import { chromium } from 'playwright';
 import { fileURLToPath } from 'node:url';
+import { translate } from '../../../platform/web/src/i18n/runtime.js';
 
 const base = process.env.HIGH_SOCIETY_DEV_URL || 'http://localhost:5173';
+const locale = 'zh-CN';
+const t = (key, params) => translate(key, locale, params);
 const shared = '/@fs/' + fileURLToPath(new URL('../../../shared/', import.meta.url)).replaceAll('\\', '/');
 const browser = await chromium.launch({ channel: 'msedge', headless: true });
 const errors = [];
@@ -30,7 +33,7 @@ async function open(viewport, scenario, mode = 'live', seat = '0') {
             for (const args of window.heldActions.splice(0)) emit(...args);
         };
     }, shared);
-    await page.goto(`${base}/dev/high-society/${scenario}?mode=${mode}&seat=${seat}`);
+    await page.goto(`${base}/dev/high-society/${scenario}?mode=${mode}&seat=${seat}&locale=${locale}`);
     await page.locator('.hsm-shell').waitFor();
     if (mode === 'live') await page.waitForFunction(() => window.keyboardState?.phase);
     return page;
@@ -40,8 +43,8 @@ const blur = page => page.evaluate(() => document.activeElement?.blur());
 try {
     for (const viewport of [{ width: 320, height: 568 }, { width: 1440, height: 900 }]) {
         const page = await open(viewport, 'committed-bid');
-        const three = page.getByRole('button', { name: '选择筹码 3', exact: true });
-        const four = page.getByRole('button', { name: '选择筹码 4', exact: true });
+        const three = page.getByRole('button', { name: t('high-society:wallet.select', { value: 3 }), exact: true });
+        const four = page.getByRole('button', { name: t('high-society:wallet.select', { value: 4 }), exact: true });
         const pass = page.locator('[data-hs-action="pass"]');
         await blur(page);
         await page.keyboard.press('ArrowRight');
@@ -62,8 +65,8 @@ try {
         await page.keyboard.press('o');
         const panel = page.locator('dialog.game-members-dialog[open]');
         await panel.waitFor();
-        await panel.getByRole('tab', { name: '快捷键', exact: true }).click();
-        await panel.getByText('清除未提交的筹码选择，已提交的出价不能收回。', { exact: true }).waitFor();
+        await panel.getByRole('tab', { name: t('common:help.keyboard'), exact: true }).click();
+        await panel.getByText(t('shortcuts:high-society.clearSelection.detail'), { exact: true }).waitFor();
         await page.keyboard.press('p');
         assert.equal(await count(page), 0);
         await page.screenshot({ path: `.browser-check/high-society-keybindings-${viewport.width}.png` });
@@ -135,7 +138,7 @@ try {
             await blur(p); await p.keyboard.press('Enter');
             await p.locator('dialog.hsm-ranking[open]').waitFor();
             await p.keyboard.press('Escape');
-            await p.getByRole('button', { name: '查看本局排名', exact: true }).focus();
+            await p.getByRole('button', { name: t('high-society:ranking.open'), exact: true }).focus();
             await p.keyboard.press('Space');
             await p.locator('dialog.hsm-ranking[open]').waitFor();
             assert.equal(await count(p), 0);

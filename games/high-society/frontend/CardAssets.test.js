@@ -18,7 +18,7 @@ describe('High Society proposed card assets', () => {
                 expect(/\bhsa-compact(?: |")/.test(html)).toBe(compact);
                 if (card.type === 'LUXURY') expect(html).toContain(`奢侈品 ${card.value}`);
                 if (card.disgrace === 'FAUX_PAS') {
-                    expect(html).toContain('弃一张奢侈品');
+                    expect(html).toContain('自动弃掉自己面值最低的奢侈品。如果没有奢侈品，下一张拿到的奢侈品会被弃掉。');
                     expect(html).not.toContain('−1');
                 }
                 if (card.disgrace === 'SCANDALE') {

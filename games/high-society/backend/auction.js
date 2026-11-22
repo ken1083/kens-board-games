@@ -21,16 +21,6 @@ function nextActiveIndex(s, fromIdx) {
     return fromIdx;
 }
 
-export function describeCard(card) {
-    if (!card) return '';
-    if (card.type === CARD_TYPES.LUXURY) return `奢侈品 ${card.value}`;
-    if (card.type === CARD_TYPES.PRESTIGE) return '声望 ×2';
-    if (card.disgrace === DISGRACES.FAUX_PAS) return '失礼';
-    if (card.disgrace === DISGRACES.PASSE) return '过气';
-    if (card.disgrace === DISGRACES.SCANDALE) return '丑闻';
-    return '?';
-}
-
 // 翻下一张牌；空堆或第 4 张绿牌 -> 结束。
 export function revealNext(s) {
     if (s.deck.length === 0) return endGame(s);
@@ -50,8 +40,16 @@ export function revealNext(s) {
     return s;
 }
 
-// Faux Pas / 普通获得牌。
-export function awardCard(s, player, card) {
+// amount 是正常竞拍赢家的付款，或逆向竞拍退场者的退款，单位为千元。
+export function awardCard(s, player, card, amount = 0) {
+    const money = `$${formatAmount(amount)}`;
+    const isReverse = card.type === CARD_TYPES.DISGRACE;
+    const lead = isReverse
+        ? amount === 0 ? '退场，' : `退场，拿回 ${money} 并`
+        : amount === 0 ? '免费' : `支付 ${money}，`;
+    const record = (key, result, details) => {
+        s.log.push(highSocietyLogEntry(`${player.name} ${lead}${result}`, key, { name: player.name, amount, ...details }));
+    };
     if (card.type === CARD_TYPES.DISGRACE && card.disgrace === DISGRACES.FAUX_PAS) {
         const hasLux = player.tableau.some(c => c.type === CARD_TYPES.LUXURY);
         if (hasLux) {
@@ -60,12 +58,10 @@ export function awardCard(s, player, card) {
             const removed = player.tableau.splice(lowIdx, 1)[0];
             s.discard.push({ status: removed.id });
             s.discard.push({ status: card.id });
-            s.log.push(highSocietyLogEntry(`${player.name} 拿到失礼，弃掉奢侈品 ${removed.value}。`,
-                'fauxPasDiscarded', { name: player.name, value: removed.value }));
+            record('fauxPasTakenDiscarded', `拿到失礼牌。面值为 ${removed.value} 的奢侈品被自动弃掉。`, { value: removed.value });
         } else {
             player.pendingFauxPas = true;
-            s.log.push(highSocietyLogEntry(`${player.name} 拿到失礼 —— 下一张奢侈品将作废。`,
-                'fauxPasPending', { name: player.name }));
+            record('fauxPasTakenPending', '拿到失礼牌。下一张拿到的奢侈品会被弃掉。');
         }
         return;
     }
@@ -73,44 +69,52 @@ export function awardCard(s, player, card) {
         player.pendingFauxPas = false;
         s.discard.push({ status: card.id });
         s.discard.push({ status: 'fauxpas' });
-        s.log.push(highSocietyLogEntry(`${player.name} 获得奢侈品 ${card.value}，但被失礼作废。`,
-            'fauxPasVoided', { name: player.name, value: card.value }));
+        if (amount === 0) {
+            record('luxuryDiscarded', `赢得面值为 ${card.value} 的奢侈品。这张牌因失礼被弃掉。`, { value: card.value });
+        } else {
+            record('luxuryWon', `赢得面值为 ${card.value} 的奢侈品。`, { value: card.value });
+            s.log.push(highSocietyLogEntry(`${player.name} 刚赢得的奢侈品（面值 ${card.value}）因失礼被弃掉。`,
+                'luxuryDiscardedByFauxPas', { name: player.name, value: card.value }));
+        }
         return;
     }
     player.tableau.push(card);
-    const key = card.type === CARD_TYPES.LUXURY ? 'wonLuxury'
-        : card.type === CARD_TYPES.PRESTIGE ? 'wonPrestige'
-            : card.disgrace === DISGRACES.PASSE ? 'tookPasse' : 'tookScandale';
-    const params = card.type === CARD_TYPES.LUXURY ? { name: player.name, value: card.value } : { name: player.name };
-    s.log.push(highSocietyLogEntry(`${player.name} 获得${describeCard(card)}。`, key, params));
-}
-
-function logPayment(s, player) {
-    const amount = bidTotal(player);
-    s.log.push(highSocietyLogEntry(`${player.name} 支付 $${formatAmount(amount)}。`, 'paid', { name: player.name, amount }));
+    if (card.type === CARD_TYPES.LUXURY) {
+        record('luxuryWon', `赢得面值为 ${card.value} 的奢侈品。`, { value: card.value });
+    } else if (card.type === CARD_TYPES.PRESTIGE) {
+        record('prestigeWon', '赢得一张声望牌（×2）。');
+    } else if (card.disgrace === DISGRACES.PASSE) {
+        record('passeTaken', '拿到过气牌。');
+    } else {
+        record('scandaleTaken', '拿到丑闻牌。');
+    }
 }
 
 function resolveNormalWin(s, winnerId) {
     const w = s.players[winnerId];
-    logPayment(s, w);
+    const amount = bidTotal(w);
     s.discard.push(...w.bid.map(v => ({ owner: winnerId, v })));
     w.bid = [];
-    awardCard(s, w, s.current);
+    awardCard(s, w, s.current, amount);
     s.starter = winnerId; s.current = null; s.mode = null;
     return revealNext(s);
 }
 
 function resolveReverseTake(s, takerId) {
     const t = s.players[takerId];
+    const refund = bidTotal(t);
+    const payments = [];
     t.money.push(...t.bid); t.bid = [];
     s.players.forEach(p => {
         if (p.seatIndex !== takerId && p.bid.length) {
-            logPayment(s, p);
+            const amount = bidTotal(p);
+            payments.push(highSocietyLogEntry(`${p.name} 支付 $${formatAmount(amount)}。`, 'paid', { name: p.name, amount }));
             s.discard.push(...p.bid.map(v => ({ owner: p.seatIndex, v })));
             p.bid = [];
         }
     });
-    awardCard(s, t, s.current);
+    awardCard(s, t, s.current, refund);
+    s.log.push(...payments);
     s.starter = takerId; s.current = null; s.mode = null;
     return revealNext(s);
 }
@@ -137,10 +141,9 @@ export function handleBid(s, player, cards) {
 
 // 鞠躬退场 / 拿坏牌。
 export function handlePass(s, player) {
-    const amount = bidTotal(player);
-    s.log.push(highSocietyLogEntry(`${player.name} 退场，拿回 $${formatAmount(amount)}。`,
-        s.mode === MODES.NORMAL ? 'passed' : 'tookDisgrace', { name: player.name, amount }));
     if (s.mode === MODES.NORMAL) {
+        const amount = bidTotal(player);
+        s.log.push(highSocietyLogEntry(`${player.name} 退场，拿回 $${formatAmount(amount)}。`, 'passed', { name: player.name, amount }));
         player.money.push(...player.bid); player.bid = [];
         s.passed.push(player.seatIndex);
         const remaining = activePlayersInRound(s);

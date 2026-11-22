@@ -37,6 +37,14 @@ const schemas = {
     fauxPasDiscarded: { name, value },
     fauxPasPending: { name },
     fauxPasVoided: { name, value },
+    luxuryWon: { name, amount, value },
+    prestigeWon: { name, amount },
+    luxuryDiscarded: { name, amount, value },
+    luxuryDiscardedByFauxPas: { name, value },
+    passeTaken: { name, amount },
+    scandaleTaken: { name, amount },
+    fauxPasTakenDiscarded: { name, amount, value },
+    fauxPasTakenPending: { name, amount },
     fourthGreen: {},
 };
 

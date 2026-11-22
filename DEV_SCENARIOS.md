@@ -483,11 +483,17 @@ High Society 终局排名：`/dev/high-society/ended-five-player?mode=view&seat=
 High Society 三语反馈使用 [文案预览服务](platform/web/i18n-review/typography/start.mjs)。
 例：`/dev/high-society/normal-win?mode=view&seat=0&locale=en&highSocietyFeedback=normal-auction`，
 或将场景改为 `opening`、反馈改为 `stale-action` 查看共享错误 toast。
+普通结算检查赢家的付款与得牌合在一条。`reverse-passe?mode=view&seat=0&locale=en&highSocietyFeedback=passe`
+显示退场者拿到过气牌并取回 $4,000，同时记录另外两位各自的 $6,000 和 $8,000 付款。
 `node platform/web/i18n-review/high-society/browser-check.mjs` 生成三语截图、场景链接和文案行号。
 其中超时场景使用 Live 模式，拦截一次操作以触发真实的客户端确认超时。
 `opening?mode=live&seat=0&highSocietyFeedback=reconnecting` 模拟自动重连期间的单条提示。
 将反馈参数改为 `offline` 可查看手动重连按钮，点击后检查共享横幅消失和操作恢复。
 另有 `ended-winner`、`ended-poorest-tie`、`ended-tied-winners`、`ended-all-cast-out`，覆盖高分逐出、并列最穷、并列获胜和无人获胜。
+棋盘三语可用 `committed-bid?mode=view&seat=0&locale=en` 选择一枚筹码后切换语言，核对筹码选择和出价金额。
+用 `mixed-normal?mode=view&seat=spectator&locale=zh-TW` 检查观战者只看到公开牌桌。
+用三种逆向竞拍场景查看卡面与效果，用 `ended-tie-highest-luxury` 检查英文和繁中的排名列及同分说明。
+用 `/dev/high-society/ended-tie-no-luxury?mode=view&seat=0&locale=en` 检查身价与现金都相同、只有一方有奢侈品时的排名。无奢侈品一方显示 `No Luxury cards`。
 进入终局自动打开，关闭按钮／Escape／遮罩关闭后可从「查看本局排名」重开，焦点返回入口；短横屏检查正文滚动。
 `/dev/high-society/three-green?mode=live&seat=0` 选择筹码 4 并出价，机器人退场后翻出第四张绿牌，可验证 Live 自动弹出。
 
@@ -2016,7 +2022,7 @@ the table below is a navigation aid, not a browser-verification status table.
 | Battle Line | `fresh-tactics` · `endgame-winner` · `scout-two-cards-left` · `scout-nine-cards` · `scout-eight-cards` · `dense-battlefield` · `redeploy-long-status` |
 | Catan | `mid-game` · `discard` · `waiting-discard` · `panel-workbench` · `resource-shortage` · `resource-last-card` · `resource-last-card-half-hidden` · `resource-last-card-hidden` · `resource-workbench-public` · `resource-workbench-half-hidden` · `resource-workbench-hidden` · `plenty-shortage-{public,half-hidden,hidden}` · `plenty-last-card-{public,half-hidden,hidden}` · `city-upgrade` · `end-game` · `asset-gallery` · `road-building-low-stock` · `roll-production` · `timer-long-name` · `knight-victory-stat` · `malaysia-map` · `pond-map` |
 | No Thanks | `fresh` · `mid-runs` · `mid-runs-public` · `big-pot` · `game-over` · `replay-motion` · `decision-guard` · `no-chips` · `bridge-runs` · `tie-last-card` · `tied-game-over` · `layout-3` … `layout-7` · `layout-7-long` |
-| High Society | 29 个：正常/逆向出价、长出价组合、失礼自动弃最低及 1/6/7 张结算、五人完整与混合/拥挤牌桌、两种空钱包、三绿及终局现金/最高单张破平手；[完整列表](games/high-society/README.md#开发场景)。`opening`、`faux-pas-one/many`、`five-player-tableau`、两种 `mixed` 及 `three-green` 支持 Live。 |
+| High Society | 30 个：正常/逆向出价、长出价组合、失礼自动弃最低及 1/6/7 张结算、五人完整与混合/拥挤牌桌、两种空钱包、三绿及终局现金/最高单张破平手；[完整列表](games/high-society/README.md#开发场景)。`opening`、`faux-pas-one/many`、`five-player-tableau`、两种 `mixed` 及 `three-green` 支持 Live。 |
 | For Sale | `opening-bid` · `full-hand` · `six-player-selling` · `4-player-buying` · `5-player-buying` · `6-player-buying` · `manual-pass` · `resolution-motion` · `buying-turn` · `selling-partial` · `game-over` |
 | Marrakech | `opening` · `game-over` · `player-intel-2p-bankrupt` · `player-intel-3p-bankrupt` · `player-intel-4p-bankrupt` · `dice-roll-animation` · `game-over-winner-bankrupt` · `mid-game-bankrupt` · `payment-phase` |
 | Treasure Hunt | `opening` |

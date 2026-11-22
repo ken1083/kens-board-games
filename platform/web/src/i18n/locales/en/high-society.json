@@ -4,28 +4,170 @@
     "invalidAction": "This action isn’t recognized.",
     "wrongPhase": "This action isn’t available in the current phase.",
     "notYourTurn": "It’s not your turn.",
-    "staleAction": "The table has changed. Check the current auction before trying again.",
-    "cardNotInHand": "You don’t have all the selected money cards.",
+    "staleAction": "The table has changed. Please check the current auction before trying again.",
+    "cardNotInHand": "You don’t have all the selected chips. Please select your chips again.",
     "bidNotHigher": "Your bid must be higher than the current highest bid."
   },
   "feedback": {
-    "timeout": "Couldn’t confirm your action. Check the table before trying again."
+    "timeout": "Couldn’t confirm your action. Please check the table to see if it went through."
   },
   "records": {
     "started": "The game has begun.",
-    "bid": "{{name}} bid {{money}}.",
+    "bid": "{{name}} bid a total of {{money}}.",
     "passed": "{{name}} passed and took back {{money}}.",
     "passedNoRefund": "{{name}} passed.",
-    "tookDisgrace": "{{name}} bowed out of the reverse auction and took back {{money}}.",
-    "tookDisgraceNoRefund": "{{name}} bowed out of the reverse auction.",
+    "tookDisgrace": "{{name}} passed in the reverse auction and took back {{money}}.",
+    "tookDisgraceNoRefund": "{{name}} passed in the reverse auction.",
     "paid": "{{name}} paid {{money}}.",
+    "paidZero": "{{name}} paid nothing.",
     "wonLuxury": "{{name}} won the Luxury card worth {{value}}.",
     "wonPrestige": "{{name}} won a Prestige card (×2).",
     "tookPasse": "{{name}} took the Passé card.",
     "tookScandale": "{{name}} took the Scandale card.",
-    "fauxPasDiscarded": "{{name}} took Faux Pas and discarded the Luxury card worth {{value}}.",
+    "fauxPasDiscarded": "{{name}} took Faux Pas. Their Luxury card worth {{value}} was automatically discarded.",
     "fauxPasPending": "{{name}} took Faux Pas. Their next Luxury card will be discarded.",
     "fauxPasVoided": "{{name}} won the Luxury card worth {{value}}, which was discarded because of Faux Pas.",
+    "luxuryWon": "{{name}} paid {{money}} and won the Luxury card worth {{value}}.",
+    "luxuryWonFree": "{{name}} won the Luxury card worth {{value}} for free.",
+    "prestigeWon": "{{name}} paid {{money}} and won a Prestige card (×2).",
+    "prestigeWonFree": "{{name}} won a Prestige card (×2) for free.",
+    "luxuryDiscarded": "{{name}} paid {{money}} for the Luxury card worth {{value}}. The card was discarded because of Faux Pas.",
+    "luxuryDiscardedFree": "{{name}} won the Luxury card worth {{value}} for free. The card was discarded because of Faux Pas.",
+    "luxuryDiscardedByFauxPas": "{{name}}’s newly won Luxury card worth {{value}} was discarded because of Faux Pas.",
+    "passeTaken": "{{name}} passed, took the Passé card, and got {{money}} back.",
+    "passeTakenNoRefund": "{{name}} passed and took the Passé card.",
+    "scandaleTaken": "{{name}} passed, took the Scandale card, and got {{money}} back.",
+    "scandaleTakenNoRefund": "{{name}} passed and took the Scandale card.",
+    "fauxPasTakenDiscarded": "{{name}} passed, took Faux Pas, and got {{money}} back. Their Luxury card worth {{value}} was automatically discarded.",
+    "fauxPasTakenDiscardedNoRefund": "{{name}} passed and took Faux Pas. Their Luxury card worth {{value}} was automatically discarded.",
+    "fauxPasTakenPending": "{{name}} passed, took Faux Pas, and got {{money}} back. Their next Luxury card will be discarded.",
+    "fauxPasTakenPendingNoRefund": "{{name}} passed and took Faux Pas. Their next Luxury card will be discarded.",
     "fourthGreen": "The fourth green card was revealed. The game ended."
+  },
+  "table": {
+    "public": "Public auction",
+    "players": "Public player information",
+    "deck_one": "{{count}} card left in deck",
+    "deck_other": "{{count}} cards left in deck",
+    "greens": "Green cards {{count}} / 4",
+    "greenEnd": "The game ends when the fourth green card is revealed",
+    "nextGreen": "Next green card ends the game",
+    "nextGreenTitle": "The next green card ends the game immediately",
+    "ended": "The fourth green card was revealed. Bidding is over.",
+    "highest": "Highest bid",
+    "noBid": "No bids yet",
+    "bidder": "Bidder · {{name}}",
+    "finalOrder": "Players with the least cash are eliminated first",
+    "private": "Your actions",
+    "spectator": "Spectator area"
+  },
+  "player": {
+    "acting": "Deciding",
+    "passed": "Passed",
+    "waiting": "Waiting",
+    "castOut": "Eliminated",
+    "winner": "Winner",
+    "survived": "Qualified",
+    "cash": "Cash",
+    "cashLabel": "Cash remaining",
+    "bid": "Bid",
+    "bidLabel": "Bid this auction",
+    "collection": "{{name}}’s public status cards",
+    "empty": "No status cards yet",
+    "fauxPasPending": "Faux Pas · Next Luxury card discarded",
+    "publicBid": "{{name}}’s public bid chips",
+    "refunded": "Refunded",
+    "noBid": "No bid yet"
+  },
+  "turn": {
+    "yours": "Your turn",
+    "other": "Waiting for {{name}}",
+    "spectating": "Spectating",
+    "ended": "The game has ended",
+    "waiting": "Waiting for other players",
+    "passed": "You passed",
+    "deciding": "{{name}} is deciding.",
+    "pending": "Waiting for confirmation…",
+    "reverse": "First to pass takes the card. Everyone else pays their bid."
+  },
+  "wallet": {
+    "balance_one": "<amount>${{cash}}</amount> left · {{count}} chip available",
+    "balance_other": "<amount>${{cash}}</amount> left · {{count}} chips available",
+    "committed": "Already bid ${{amount}}",
+    "label": "Your chips",
+    "empty": "No chips available",
+    "select": "Select chip {{value}}",
+    "minimum": "Bid must exceed ${{amount}}",
+    "remaining": "Cash left if you pay: ${{amount}}",
+    "help": "Select chips · No change",
+    "bid": "Bid · ${{amount}}",
+    "pick": "Select chips",
+    "pass": "Pass · Get ${{amount}} back"
+  },
+  "cards": {
+    "none": "Auction over",
+    "LUXURY": {
+      "name": "Luxury",
+      "effect": "Status +{{value}}"
+    },
+    "PRESTIGE": {
+      "name": "Prestige",
+      "effect": "Doubles your final status"
+    },
+    "FAUX_PAS": {
+      "name": "Faux Pas",
+      "effect": "Discard your lowest-value Luxury card",
+      "assetEffect": "Your lowest-value Luxury card is discarded automatically. If you have none, the next Luxury card you win is discarded."
+    },
+    "PASSE": {
+      "name": "Passé",
+      "effect": "Subtract 5 from Luxury points before applying multipliers",
+      "assetEffect": "Subtract 5 from Luxury points"
+    },
+    "SCANDALE": {
+      "name": "Scandale",
+      "effect": "Halves your final status"
+    },
+    "luxuryNames": [
+      "Champagne",
+      "Parfum",
+      "Pearls",
+      "Timepiece",
+      "Couture",
+      "Roadster",
+      "Yacht",
+      "Residence",
+      "Collection",
+      "Estate"
+    ]
+  },
+  "ranking": {
+    "title": "Game rankings",
+    "open": "View rankings",
+    "close": "Close rankings",
+    "details": "Ranking details",
+    "noWinner": "Everyone tied for least cash. No winner.",
+    "winner": "Winner: {{names}}",
+    "winners": "Joint winners: {{names}}",
+    "summary": "Players with the least cash (${{cash}}) are eliminated first. Rank the rest by status, then break ties by cash remaining and highest-value Luxury card, in that order.",
+    "rank": "Rank",
+    "player": "Player",
+    "score": "Status",
+    "cash": "Cash",
+    "highest": "Highest card · {{value}}",
+    "noLuxury": "No Luxury cards"
+  },
+  "assets": {
+    "disgraceCategory": "Disgrace",
+    "luxury": "Luxury {{value}}, {{name}}",
+    "special": "{{name}}, {{effect}}",
+    "greenLabel": "{{label}}, green card",
+    "green": "Green",
+    "money": "Money card, {{value}} thousand",
+    "moneyUnit": "K",
+    "chip": "Chip {{value}}",
+    "chipBack": "Hidden chip",
+    "moneyBack": "Money card back",
+    "statusBack": "Status card back"
   }
 }

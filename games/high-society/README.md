@@ -65,7 +65,7 @@ Dock 钱包/动作的 flex 基准宽度为 524px/320px：足以容纳完整 11 �
 
 ## 开发场景
 
-使用 `/dev/high-society/<id>?mode=view&seat=0`。`seat=1` 可检查对手等待/隐私视角；有动作的场景支持 Animate。以下共 29 个场景，均从真实 engine 重放生成。
+使用 `/dev/high-society/<id>?mode=view&seat=0`。`seat=1` 可检查对手等待/隐私视角；有动作的场景支持 Animate。以下共 30 个场景，均从真实 engine 重放生成。
 
 | 场景 | 覆盖 |
 | --- | --- |
@@ -91,6 +91,7 @@ Dock 钱包/动作的 flex 基准宽度为 524px/320px：足以容纳完整 11 �
 | `ended-five-player` | 五人长姓名、四名幸存者并列胜出；检查排名表格与长胜者摘要 |
 | `ended-tie-cash` | 幸存者身价同为 1；Augustus 的 $81,000 胜过 Vivienne 的 $58,000，现金优先于最高单张 |
 | `ended-tie-highest-luxury` | 幸存者身价同为 6、现金同为 $74,000；Cordelia 最高单张 3 胜过 Vivienne 的 2 |
+| `ended-tie-no-luxury` | 幸存者身价同为 0、现金同为 $106,000。Cordelia 的最高单张是 5，Augustus 没有奢侈品 |
 
 Live 的被动机器人只退场，便于人工检查操作；不是游戏 AI。
 
