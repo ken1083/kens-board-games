@@ -297,7 +297,10 @@ export default function GameMenu() {
 
     return (
         <div className="min-h-screen bg-neutral-100 dark:bg-neutral-950 font-sans transition-colors"
-            onKeyDown={event => handleRuleEscape(event, event.currentTarget, setSelectedRuleChapter)}>
+            onKeyDown={event => {
+                if (event.target.closest?.('dialog[open]')) return;
+                handleRuleEscape(event, event.currentTarget, setSelectedRuleChapter);
+            }}>
             {/* ── 桌面布局 (lg+)：左右两栏 ── */}
             <div className="hidden lg:flex lg:flex-row lg:h-screen max-w-[1400px] mx-auto">
                 {/* 左栏：返回 + 游戏信息 + 表单 */}
