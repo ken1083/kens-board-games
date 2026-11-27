@@ -494,6 +494,9 @@ High Society 三语反馈使用 [文案预览服务](platform/web/i18n-review/ty
 用 `mixed-normal?mode=view&seat=spectator&locale=zh-TW` 检查观战者只看到公开牌桌。
 用三种逆向竞拍场景查看卡面与效果，用 `ended-tie-highest-luxury` 检查英文和繁中的排名列及同分说明。
 用 `/dev/high-society/ended-tie-no-luxury?mode=view&seat=0&locale=en` 检查身价与现金都相同、只有一方有奢侈品时的排名。无奢侈品一方显示 `No Luxury cards`。
+
+High Society 三语规则用 `/high-society?locale=zh-TW` 打开菜单规则，或用 `/dev/high-society/opening?mode=view&seat=0&locale=en` 打开局内规则。两个入口共用七章和同一 Osprey PDF。用 `node platform/web/i18n-review/for-sale-rules/browser-check.mjs --high-society` 与同目录的 `gallery.mjs --high-society` 核对章节、切换语言和三语截图。
+菜单选中规则章节后，按 `S` 打开设置并切换语言。第一次 `Esc` 应关闭设置并保留章节。回到规则后再按 `Esc`，应清除章节选中状态。
 进入终局自动打开，关闭按钮／Escape／遮罩关闭后可从「查看本局排名」重开，焦点返回入口；短横屏检查正文滚动。
 `/dev/high-society/three-green?mode=live&seat=0` 选择筹码 4 并出价，机器人退场后翻出第四张绿牌，可验证 Live 自动弹出。
 

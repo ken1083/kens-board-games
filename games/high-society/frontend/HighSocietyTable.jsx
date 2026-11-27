@@ -1,4 +1,4 @@
-import { useContext, useEffect, useRef, useState } from 'react';
+import { useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { ArrowUpRight, Check, Crown, Eye } from 'lucide-react';
 import { Trans } from 'react-i18next';
 import { getPlayerColor } from '@shared/player-colors';
@@ -7,6 +7,7 @@ import { useLocale } from '@core/contexts/LocaleContext.jsx';
 import { useTheme } from '@core/contexts/ThemeContext';
 import { GameTopNav } from '@/components/game/GameTopNav';
 import { GameHub } from '@/components/game/GameHub';
+import { localizeGameRules } from '@/i18n/gameCopy.js';
 import { useCopy } from '@/i18n/useCopy.js';
 import { formatRoomNames } from '@/i18n/roomCopy.js';
 import { useRankingShortcut } from '@hooks/useRankingShortcut';
@@ -56,6 +57,7 @@ export function HighSocietyTable({
     const { theme } = useTheme();
     const { locale } = useLocale();
     const t = useCopy('high-society');
+    const rules = useMemo(() => localizeGameRules(gameDef.id, gameDef.rules, locale), [gameDef.id, gameDef.rules, locale]);
     const [hubOpen, setHubOpen] = useState(false);
     const [hubCollapsed, setHubCollapsed] = useState(true);
     const me = view.players.find(player => player.id === viewerId);
@@ -148,7 +150,7 @@ export function HighSocietyTable({
                     </div>
                 </main>
             </div>
-            <div className="hsm-hub"><GameHub boardFirst showMobileTrigger={false} chatLog={chatLog} currentPlayerId={viewerId} chatContainerRef={chatContainerRef} onSendChat={onSendChat} rules={gameDef.rules} isMobileModalOpen={hubOpen} setMobileModalOpen={setHubOpen} isCollapsed={hubCollapsed} setIsCollapsed={setHubCollapsed} /></div>
+            <div className="hsm-hub"><GameHub boardFirst showMobileTrigger={false} chatLog={chatLog} currentPlayerId={viewerId} chatContainerRef={chatContainerRef} onSendChat={onSendChat} rules={rules} isMobileModalOpen={hubOpen} setMobileModalOpen={setHubOpen} isCollapsed={hubCollapsed} setIsCollapsed={setHubCollapsed} /></div>
             {ended && rankingsOpen && <RankingModal view={view} onClose={() => setRankingsOpen(false)} returnFocusRef={rankingsTriggerRef} />}
         </div>
     );

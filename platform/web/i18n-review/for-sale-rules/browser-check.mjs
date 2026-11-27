@@ -9,16 +9,19 @@ const style = process.argv.includes('--treasure-hunt-style');
 const treasure = style || process.argv.includes('--treasure-hunt');
 const marrakech = process.argv.includes('--marrakech');
 const noThanks = process.argv.includes('--no-thanks');
-const game = noThanks ? 'no-thanks' : marrakech ? 'marrakech' : treasure ? 'treasure-hunt' : 'for-sale';
-const scenario = noThanks ? 'fresh' : marrakech ? 'opening' : treasure ? 'playing' : 'full-hand';
-const board = noThanks ? '.nt-shell' : marrakech ? '[data-board="marrakech"]' : treasure ? '.th-board' : '.fs-property-button';
+const highSociety = process.argv.includes('--high-society');
+const game = highSociety ? 'high-society' : noThanks ? 'no-thanks' : marrakech ? 'marrakech' : treasure ? 'treasure-hunt' : 'for-sale';
+const scenario = highSociety ? 'opening' : noThanks ? 'fresh' : marrakech ? 'opening' : treasure ? 'playing' : 'full-hand';
+const board = highSociety ? '.hsm-shell' : noThanks ? '.nt-shell' : marrakech ? '[data-board="marrakech"]' : treasure ? '.th-board' : '.fs-property-button';
 const phase = before ? 'before' : 'applied';
 const output = `.browser-check/${game}-rules${style ? '-style' : ''}-${phase}`;
-const base = noThanks ? (process.env.NO_THANKS_DEV_URL || 'http://127.0.0.1:5197')
+const base = highSociety ? (process.env.HIGH_SOCIETY_DEV_URL || 'http://127.0.0.1:5201')
+    : noThanks ? (process.env.NO_THANKS_DEV_URL || 'http://127.0.0.1:5197')
     : marrakech ? (process.env.MARRAKECH_DEV_URL || 'http://127.0.0.1:5197')
     : (treasure ? process.env.TREASURE_HUNT_DEV_URL : process.env.FOR_SALE_DEV_URL) || 'http://127.0.0.1:5194';
 const locales = before ? ['zh-CN'] : ['zh-CN', 'zh-TW', 'en'];
-const chapters = noThanks ? ['goal', 'setup', 'turn', 'end', 'scoring', 'ties', 'visibility']
+const chapters = highSociety ? [...(before ? [] : ['goal']), 'setup', 'normal-auction', 'reverse-auction', 'special-cards', 'end', 'scoring']
+    : noThanks ? ['goal', 'setup', 'turn', 'end', 'scoring', 'ties', 'visibility']
     : marrakech ? ['setup', 'movement', 'payment', 'placement', 'scoring']
     : treasure ? ['board', 'setup', 'place-obstacle', 'move', 'find-treasure', 'deadlock']
     : ['cards', 'setup', 'buying', 'selling', 'scoring', 'visibility'];
@@ -79,6 +82,27 @@ async function chapterPositions(section) {
         return positions;
     });
 }
+async function checkChipDenominations(reader) {
+    const item = reader.locator('.rr-section').nth(chapters.indexOf('setup')).locator('.rr-list > li').first();
+    const { values, split } = await item.evaluate(element => {
+        const nodes = document.createTreeWalker(element, NodeFilter.SHOW_TEXT);
+        const values = [];
+        const split = [];
+        while (nodes.nextNode()) {
+            const node = nodes.currentNode;
+            for (const match of node.data.matchAll(/\$\d+(?:,\d{3})+/g)) {
+                values.push(match[0]);
+                const range = document.createRange();
+                range.setStart(node, match.index);
+                range.setEnd(node, match.index + match[0].length);
+                if (range.getClientRects().length > 1) split.push(match[0]);
+            }
+        }
+        return { values, split };
+    });
+    assert.equal(values.length, 12, 'The total and all 11 denominations are shown');
+    assert.deepEqual(split, [], 'Each currency amount fits on one line');
+}
 await mkdir(output, { recursive: true });
 const browser = await chromium.launch({ channel: 'chrome', headless: true });
 try {
@@ -102,8 +126,18 @@ try {
         if (!treasure) {
             const book = reader.locator('.rr-rulebook');
             const bookHref = await book.getAttribute('href');
-            const response = await page.request.get(new URL(bookHref, base).href);
-            assert.ok(response.ok());
+            const response = highSociety ? null : await page.request.get(new URL(bookHref, base).href);
+            if (highSociety) {
+                assert.equal(bookHref, 'https://www.ospreypublishing.com/media/1fohbutt/hisoc_rulebook_for_web.pdf');
+                if (!before) {
+                    assert.equal(await book.locator('.rr-rulebook-label').first().innerText(), text('high-society:rules.rulebookLabel', locale));
+                    assert.equal(await reader.locator('.rr-source p').innerText(), text('high-society:rules.source', locale));
+                    const scoring = reader.locator('.rr-section').nth(chapters.indexOf('scoring'));
+                    assert.equal(await scoring.locator('ol.rr-list').count(), 3);
+                    assert.equal(await scoring.locator('.rr-example').count(), 3);
+                    await checkChipDenominations(reader);
+                }
+            } else assert.ok(response.ok());
             if (noThanks && !before) {
                 assert.match(bookHref, /02455-GB-AmigoRule\.pdf(?:\?|$)/);
                 assert.equal((await response.body()).subarray(0, 5).toString(), '%PDF-');
@@ -159,9 +193,27 @@ try {
                 await scroll(page, resized, 0);
                 assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1));
                 assert.equal(await page.locator('html').getAttribute('lang'), next);
+                if (highSociety) await checkChipDenominations(resized);
                 const png = `${surface}-width-${width}-${next}.png`;
                 await page.screenshot({ path: `${output}/${png}`, animations: 'disabled' });
                 checks.push({ surface, locale: next, width, png });
+                if (highSociety && surface === 'menu' && width === 1440) {
+                    await resized.locator('.rr-directory summary').click();
+                    const scoringIndex = chapters.indexOf('scoring');
+                    await resized.locator('.rr-directory nav button').nth(scoringIndex).click();
+                    const scoring = resized.locator('.rr-section').nth(scoringIndex);
+                    await page.keyboard.press('s');
+                    const settings = page.locator('dialog.settings-panel[open]');
+                    await settings.getByRole('combobox').selectOption(locale);
+                    await page.waitForFunction(value => document.documentElement.lang === value, locale);
+                    await page.keyboard.press('Escape');
+                    await settings.waitFor({ state: 'hidden' });
+                    assert.equal(await scoring.getAttribute('data-selected'), 'true');
+                    await scoring.focus();
+                    await page.keyboard.press('Escape');
+                    assert.equal(await scoring.getAttribute('data-selected'), 'false');
+                    checks.push({ surface, locale, settingsEscapePreservedChapter: true });
+                }
             }
         }
         await context.close();
@@ -181,14 +233,16 @@ if (!before) for (const locale of locales) {
             else if (key.startsWith('rules.')) sources.push({ locale, file, line: property.loc.start.line, key, value: property.value.value });
         }
     }
-    visit(parseExpression(await readFile(file, 'utf8')));
+    const catalog = parseExpression(await readFile(file, 'utf8'));
+    if (highSociety) visit(catalog.properties.find(property => property.key.value === 'rules').value, 'rules');
+    else visit(catalog);
     if (treasure) continue;
     const commonFile = `platform/web/src/i18n/locales/${locale}/common.json`;
     const common = parseExpression(await readFile(commonFile, 'utf8'));
     const ruleKeys = common.properties.find(property => property.key.value === 'rules').value;
     const pdf = ruleKeys.properties.find(property => property.key.value === 'pdf');
     sources.push({ locale, file: commonFile, line: pdf.loc.start.line, key: 'common:rules.pdf', value: pdf.value.value });
-    if (marrakech || noThanks) {
+    if (marrakech || noThanks || highSociety) {
         const note = ruleKeys.properties.find(property => property.key.value === 'pdfNote');
         sources.push({ locale, file: commonFile, line: note.loc.start.line, key: 'common:rules.pdfNote', value: note.value.value });
     }

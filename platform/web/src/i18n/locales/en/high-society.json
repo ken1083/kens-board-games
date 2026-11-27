@@ -157,6 +157,116 @@
     "highest": "Highest card · {{value}}",
     "noLuxury": "No Luxury cards"
   },
+  "rules": {
+    "brief": "An auction game for 3–5 players. Bid for Luxury and Prestige cards, and keep some cash in reserve. Players with the least cash are eliminated before the others compare status.",
+    "rulebookLabel": "Osprey Games 2018 rulebook (English)",
+    "source": "High Society was designed by Reiner Knizia and first published by Ravensburger in 1995. Medusa Dollmaker illustrated the 2018 Osprey Games edition.",
+    "chapters": {
+      "goal": {
+        "label": "Goal",
+        "title": "Build your status and keep cash in reserve",
+        "body": "Winning cards can raise your status, but overspending can cost you the game. At the end, eliminate the players with the least cash. The remaining player with the highest status wins.",
+        "list": [
+          "Bid to win Luxury and Prestige cards.",
+          "Bid to avoid taking Disgrace cards."
+        ]
+      },
+      "setup": {
+        "label": "Setup",
+        "title": "Chips, deck and starting player",
+        "list": [
+          "Each player starts with **11 chips totaling $106,000**. The denominations are $1,000, $2,000, $3,000, $4,000, $6,000, $8,000, $10,000, $12,000, $15,000, $20,000 and $25,000.",
+          "Shuffle the 16 status cards: 10 Luxury cards worth 1–10, 3 Prestige cards, and one each of Faux Pas, Passé and Scandale.",
+          "Reveal one card each round. Players act in seat order. The game picks a starting player at random for the first round. After that, **whoever took the previous card acts first**."
+        ],
+        "note": "Everyone can see the status cards you’ve collected. The denominations and number of chips left in your hand are private. The final rankings show how much cash each player has left."
+      },
+      "normal-auction": {
+        "label": "Normal auction",
+        "title": "The last player in wins the card",
+        "body": "When a Luxury or Prestige card is revealed, choose Bid or Pass on your turn.",
+        "list": [
+          "**Bid.** Add chips from your hand to any chips you’ve already bid. Your **total bid must exceed the current highest bid**. Chips already on the table stay there until you pass or the auction ends.",
+          "**Pass.** Take back all chips you bid this round. Your seat is skipped for the rest of the round.",
+          "**Settle the auction.** The last player still in takes the card and pays their full bid. If that player hasn’t bid this round, they take the card for free."
+        ],
+        "note": "During bidding, everyone can see the chip denominations on the table and each player’s total bid. After settlement, payment entries show each payer’s total. If you can’t raise the bid, you must pass.",
+        "examples": [
+          "Alice has bid $6,000. Bob bids $8,000 and Charlie passes. On Alice’s next turn, adding $4,000 brings her total to $10,000. Adding just $2,000 would tie the highest bid, which isn’t allowed.",
+          "Bob then passes and takes back $8,000. Alice pays $10,000 and wins the card."
+        ]
+      },
+      "reverse-auction": {
+        "label": "Reverse auction",
+        "title": "The first player to pass takes the card",
+        "body": "When Faux Pas, Passé or Scandale is revealed, you bid to avoid taking it.",
+        "list": [
+          "**Bid.** Add chips to your bid as usual. Your total must still exceed the current highest bid.",
+          "**Pass.** The first player to pass takes the card and gets back any chips they bid. The round ends immediately.",
+          "**Other players pay.** Everyone else pays their own bid. Players who haven’t bid pay nothing."
+        ],
+        "examples": [
+          "Alice bids $6,000, Bob bids $8,000 and Charlie bids $10,000. When play comes back to Alice, she passes, takes the Disgrace card and gets her $6,000 back. Bob pays $8,000 and Charlie pays $10,000."
+        ]
+      },
+      "special-cards": {
+        "label": "Special cards",
+        "title": "Effects of Prestige and Disgrace cards",
+        "list": [
+          "**Prestige (×2).** Double your status once for each Prestige card you hold.",
+          "**Faux Pas.** When you take this card, your lowest-value Luxury card is discarded automatically. If you have none, the next Luxury card you win is discarded.",
+          "**Passé (−5).** Subtract 5 from the sum of your Luxury values before applying any multipliers.",
+          "**Scandale (×½).** Halve your status after applying all Prestige multipliers."
+        ],
+        "note": "Faux Pas affects one Luxury card. The Faux Pas card is discarded along with that Luxury card. You keep any Prestige cards you win while waiting for Faux Pas to take effect.",
+        "examples": [
+          "Alice has Luxury cards worth 3, 7 and 9 and a Prestige card. She takes Faux Pas, so the game automatically discards the 3. She keeps the other cards.",
+          "Bob takes Faux Pas without any Luxury cards. He wins a Prestige card first, then wins a Luxury card with an $8,000 bid. He still pays $8,000, and that Luxury card is discarded. He keeps any Luxury cards he wins after that."
+        ]
+      },
+      "end": {
+        "label": "End",
+        "title": "The fourth green card ends the game",
+        "body": "The three Prestige cards and Scandale are green. **The game ends as soon as the fourth green card is revealed.** That card is never auctioned and doesn’t count toward anyone’s status.",
+        "examples": [
+          "Two Prestige cards and Scandale have already appeared. Reveal the last Prestige card and go straight to scoring. That card doesn’t double anyone’s status."
+        ]
+      },
+      "scoring": {
+        "label": "Scoring",
+        "title": "Check cash first, then compare status",
+        "ordered": true,
+        "list": [
+          "**Eliminate the player with the least cash remaining.** If several players share that minimum, eliminate all of them. If everyone has the same amount of cash, nobody wins.",
+          {
+            "text": "**Compare the remaining players’ status.** The highest status wins. Calculate it in this order:",
+            "ordered": true,
+            "list": [
+              "Add up the values of your Luxury cards.",
+              "Subtract 5 if you have Passé.",
+              "Multiply by 2 for each Prestige card.",
+              "Divide by 2 if you have Scandale."
+            ]
+          },
+          {
+            "text": "**If status is tied**, break the tie in this order:",
+            "ordered": true,
+            "list": [
+              "The player with more cash left wins.",
+              "Compare each tied player’s highest-value Luxury card. Use 0 for any player with no Luxury cards.",
+              "Players who are still tied share the win."
+            ]
+          }
+        ],
+        "note": "Status can be negative or fractional. For example, 3 − 5 = −2, and 5 ÷ 2 = 2.5.",
+        "examples": [
+          "Alice has 50 status and $5,000 left. Bob has 20 status and $10,000. Charlie has 15 status and $15,000. Alice has the least cash and is eliminated. Bob has the highest status of the players still in, so he wins.",
+          "With Luxury cards worth 8 and 4, Passé, two Prestige cards and Scandale, your status is **(8 + 4 − 5) × 2 × 2 ÷ 2 = 14**.",
+          "Alice and Bob both have 10 status, and Charlie is already eliminated. Alice wins on cash if she has $3,000 to Bob’s $2,000. If cash is tied too, Alice’s Luxury cards of 7 and 3 beat Bob’s 5, 4 and 1 because her 7 is the highest single card."
+        ]
+      }
+    }
+  },
   "assets": {
     "disgraceCategory": "Disgrace",
     "luxury": "Luxury {{value}}, {{name}}",
