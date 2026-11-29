@@ -1,7 +1,7 @@
 # Battle Line 棋盘与局内反馈
 
-2026-11-28，本工作树的棋盘、卡面、错误提示与对局记录已接入三语，待用户合看。
-完整规则另批处理。
+棋盘、卡面、错误提示与对局记录已完成三语验收。完整规则另批接入，见
+[Battle Line 规则与操作](../../games/battle-line/README.md)。
 
 ## 记录边界
 
@@ -16,15 +16,13 @@
 
 ## 对照与验证
 
-- [棋盘和卡面](http://127.0.0.1:5204/@fs/D:/OnlineGames/.worktrees/bilingual-i18n/.browser-check/battle-line-board/index.html)
-  保留原来的 21 组对照，另加布局与操作选择状态。新增场景将状态、按钮文案和启用条件与
-  三语截图并排，场景链接会自动复现对应的选择。
-- [对局记录和错误提示](http://127.0.0.1:5203/@fs/D:/OnlineGames/.worktrees/bilingual-i18n/.browser-check/battle-line-feedback/index.html)
-  有 23 组记录场景、30 组错误提示，以及三语词条文件和行号。改前记录来自分支原引擎运行
-  同一组操作，错误画面通过棋盘操作或在预览中模拟 Socket 入站事件触发。
-- 现有 `mud-claim.browser-check.mjs` 验证申领结果及士气牌说明。
-  `exhaustion.browser-check.mjs` 用两位玩家与一位观战者验证公开结算顺序、重新加入后的
-  历史以及私人记录的接收人。
+- 棋盘和卡面核对了 21 组基础状态以及后续的布局与选择状态。复查入口见
+  [开发场景](../../DEV_SCENARIOS.md)和[操作区布局验收脚本](../../games/battle-line/frontend/deck-centering.browser-check.mjs)。
+- 对局记录核对了 23 组场景，错误提示核对了 30 组场景。文案可在
+  [三语词典目录](../../platform/web/src/i18n/locales)下各语言的 `battle-line.json` 中找到。
+- [申领脚本](../../games/battle-line/frontend/mud-claim.browser-check.mjs)验证申领结果及士气牌说明。
+  [耗尽和平局脚本](../../games/battle-line/frontend/exhaustion.browser-check.mjs)用两位玩家与一位观战者
+  核对公开平局记录、重新加入后的历史以及私人提示的接收人。
 
 ## 用户检查后的棋盘调整
 
@@ -44,13 +42,14 @@
 
 ## 终局结果与旗帜分析
 
-- [终局三语对照](http://127.0.0.1:5206/@fs/D:/OnlineGames/.worktrees/bilingual-i18n/.browser-check/battle-line-result/index.html)包含旧横幅、三语弹窗、可调整视口的场景链接和文案文件行号。
-- 总览显示获胜条件和九面旗的归属。新对局由引擎附上触发胜利的旗号。逐旗分析使用棋盘的公开卡牌，能区分战场阵型比较、提前申领和牌耗尽结算。旧存档只有终局棋盘时，按能从棋盘核实的信息展示。
+- 结果弹窗采用 Maple 浅木色。三种结局和分析验收点见[开发场景](../../DEV_SCENARIOS.md)。
+- 总览显示获胜条件和九面旗的归属。新对局由引擎附上触发胜利的旗号。逐旗分析使用棋盘的公开卡牌，展示阵型比较和主动申领的依据，也兼容旧局的逐旗结算记录。旧存档只有终局棋盘时，按能从棋盘核实的信息展示。
+- 双方手牌和牌库都空、最后一个动作已完成且无人获胜时，直接判平局，未决旗帜保持未决。
 - 玩家和观战者共用结果弹窗。关闭后能继续查看棋盘，并从操作区按钮或 Enter 重开。
 
 ## 双人审查后的调整
 
-- [前后截图](http://127.0.0.1:5208/@fs/D:/OnlineGames/.worktrees/bilingual-i18n/.browser-check/battle-line-review-fixes/index.html)包含原战场已满、Scout 单张边界和放回第二张、自动结算、旗帜读屏名称和终局快捷键。每组提供场景链接与词条行号。
+- 双人审查核对了原战场已满、Scout 单张边界和放回第二张、自动夺旗、旗帜读屏名称与终局快捷键。
 - 重新部署优先说明目标是原战场。入选旗帜和入选部署战场分别显示对应的提示。缩略图和桌面读屏用实际夺旗者昵称与环境效果。
-- Scout 单张计数使用英文单数。归还提示保留步骤编号。英文牌耗尽记录说明系统开始结算，和实际事件触发时机一致。
+- Scout 单张计数使用英文单数。归还提示保留步骤编号。
 - 旗帜计数和失败记录说明还有几次失败会停用主动申领。最后一次失败显示已无法主动申领。成功申领不会扣减计数。
