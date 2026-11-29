@@ -181,6 +181,7 @@ export const scenarios = [
             state.phase = 'FINISHED';
             state.isDraw = true;
             state.message = '游戏结束：无人达到五面旗帜或连续三面旗帜的胜利条件，本局为和局。';
+            state.messageDescriptor = { code: 'battleLine.draw', params: {} };
             return state;
         } },
     },

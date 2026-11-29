@@ -12,6 +12,7 @@ import { renderTreasureHuntRecord } from '../../i18n/treasureHuntCopy.js';
 import { renderMarrakechRecord } from '../../i18n/marrakechCopy.js';
 import { readLegacyNoThanksReveal, renderNoThanksRecord } from '../../i18n/noThanksCopy.js';
 import { renderHighSocietyRecord } from '../../i18n/highSocietyCopy.js';
+import { renderBattleLineRecord } from '../../i18n/battleLineCopy.js';
 
 const formatTime = time => Number.isFinite(time) ? new Date(time).toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit', hour12: false }) : '';
 
@@ -179,12 +180,13 @@ export function ChatPanel({ chatLog, currentPlayerId, chatContainerRef, onSendCh
         const descriptor = msg.isSystem ? readSystemChatMessage(msg.message) : null;
         const legacyNoThanksReveal = msg.isSystem && msg.gameId === 'no-thanks' && !descriptor
             ? readLegacyNoThanksReveal(msg.text) : null;
-        const literalGameRecord = msg.gameId === 'for-sale' || msg.gameId === 'treasure-hunt' || msg.gameId === 'marrakech' || msg.gameId === 'no-thanks' || msg.gameId === 'high-society';
+        const literalGameRecord = msg.gameId === 'for-sale' || msg.gameId === 'treasure-hunt' || msg.gameId === 'marrakech' || msg.gameId === 'no-thanks' || msg.gameId === 'high-society' || msg.gameId === 'battle-line';
         const localized = descriptor ? renderForSaleRecord(descriptor, gameCopy, locale)
             ?? renderTreasureHuntRecord(descriptor, t)
             ?? renderMarrakechRecord(descriptor, t, locale)
             ?? renderNoThanksRecord(descriptor, t, locale)
             ?? renderHighSocietyRecord(descriptor, t)
+            ?? renderBattleLineRecord(descriptor, t, locale)
             ?? t(`systemMessages.${descriptor.code}`, descriptor.params) : null;
         return (
             <div key={msg.id ?? i} data-chat-entry={msg.id ?? i} className={`text-sm min-w-0 ${grouped ? 'mt-1' : 'mt-3'}`} style={{ overflowWrap: 'anywhere' }}>

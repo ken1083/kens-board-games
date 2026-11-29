@@ -3,8 +3,20 @@ import { Card, CardSlot } from './Card';
 import { Flag } from './Flag';
 import { FLAG_STATUS, GAME_CONFIG } from '@games/battle-line/shared/constants';
 import { Swords, Trash } from 'lucide-react';
+import { useCopy } from '@/i18n/useCopy.js';
+import { getBattleLineCardName } from '../cardCopy.js';
 
-function FlagMiniMap({ flags, player1Id, playerId, opponentId, onJump, showOverview, discardCount, playerName = '我方', opponentName = '对方' }) {
+function flagCopy(flag, players, t) {
+    const owner = players[flag.claimedBy];
+    const claim = flag.status !== FLAG_STATUS.UNCLAIMED && owner
+        ? t('battlefield.claimedBy', { name: owner.name })
+        : t('battlefield.unclaimed');
+    const environment = flag.environment === 'FOG' || flag.environment === 'MUD' ? t(`tactics.${flag.environment}`) : '';
+    return { claim, environment };
+}
+
+function FlagMiniMap({ flags, players, player1Id, playerId, opponentId, onJump, showOverview, discardCount, playerName, opponentName, t }) {
+    const discardLabel = t('battlefield.discardOverview', { count: discardCount });
     return (
         <div id="bl-flag-overview" hidden={!showOverview} className="bl-flag-minimap md:hidden w-full px-2 mb-2 z-30">
             <div className="flex items-stretch justify-between gap-1 px-2 py-2 rounded-xl bg-black/15 border border-[#7b5c3d]/40 shadow-inner">
@@ -15,8 +27,9 @@ function FlagMiniMap({ flags, player1Id, playerId, opponentId, onJump, showOverv
                     const claimColor = !isUnclaimed
                         ? (flag.claimedBy === player1Id ? '#b13a3a' : '#3a5ab1')
                         : '#6b645c';
-                    const environment = flag.environment === 'FOG' ? '迷雾 Fog' : flag.environment === 'MUD' ? '泥泞 Mud' : '';
-                    const label = `旗帜 ${idx + 1}，${opponentName} ${oppCount} 张，${playerName} ${myCount} 张，${isUnclaimed ? '未占领' : `${flag.claimedBy === playerId ? playerName : opponentName}已占领`}${environment ? `，${environment}` : ''}`;
+                    const { claim, environment } = flagCopy(flag, players, t);
+                    const overview = t('battlefield.flagOverview', { number: idx + 1, opponent: opponentName, oppCount, player: playerName, myCount, claim });
+                    const label = environment ? t('battlefield.flagWithEnvironment', { overview, environment }) : overview;
                     return (
                         <button
                             key={idx}
@@ -42,8 +55,8 @@ function FlagMiniMap({ flags, player1Id, playerId, opponentId, onJump, showOverv
                 <button
                     type="button"
                     onClick={() => onJump(flags.length)}
-                    aria-label={`查看弃牌堆，${discardCount}张牌`}
-                    title={`弃牌堆：${discardCount}张`}
+                    aria-label={discardLabel}
+                    title={discardLabel}
                     className="flex-1 min-w-0 flex flex-col items-center justify-center gap-1 py-1 rounded-md hover:bg-white/5 active:scale-95 text-[#2d1e1a]"
                 >
                     <Trash size={14} aria-hidden="true" />
@@ -54,7 +67,7 @@ function FlagMiniMap({ flags, player1Id, playerId, opponentId, onJump, showOverv
     );
 }
 
-function PlayerBadge({ player, isCurrentTurn, isTacticsMode }) {
+function PlayerBadge({ player, isCurrentTurn, isTacticsMode, t }) {
     const totalChances = GAME_CONFIG.CLAIM_CHANCES || 3;
     const chances = player.claimChances;
 
@@ -78,7 +91,7 @@ function PlayerBadge({ player, isCurrentTurn, isTacticsMode }) {
 
             {/* Central Badge */}
             <div className={`
-                bl-badge-content relative flex items-center gap-3 md:gap-6 px-3 md:px-8
+                bl-badge-content relative flex min-w-0 items-center gap-3 md:gap-6 px-3 md:px-8
                 transition-all duration-700 z-10
                 ${isCurrentTurn ? 'scale-105' : 'scale-100'}
             `}>
@@ -89,22 +102,24 @@ function PlayerBadge({ player, isCurrentTurn, isTacticsMode }) {
                 />
 
                 {/* Player Name */}
-                <div className="flex flex-col items-center">
+                <div className="min-w-0">
                     <span
-                        className="bl-player-name text-[14px] font-black tracking-[0.2em] title-font uppercase text-white drop-shadow-[0_2px_4px_rgba(0,0,0,0.5)]"
+                        title={player.name}
+                        className="bl-player-name block truncate text-[14px] font-black tracking-[0.2em] title-font uppercase text-white drop-shadow-[0_2px_4px_rgba(0,0,0,0.5)]"
                     >
                         {player.name}
                     </span>
                 </div>
 
                 {/* Vertical Divider */}
-                <div className="bl-badge-divider w-[2px] h-8 bg-gradient-to-b from-transparent via-white/20 to-transparent" />
+                <div className="bl-badge-divider shrink-0 w-[2px] h-8 bg-gradient-to-b from-transparent via-white/20 to-transparent" />
 
                 {/* Claim Chances (Pips) */}
-                <div className="bl-claim-pips flex items-center gap-2 md:gap-3">
+                <div className="bl-claim-pips flex shrink-0 items-center gap-2 md:gap-3" role="img" aria-label={t('battlefield.claimChances', { count: chances })} title={t('battlefield.claimChances', { count: chances })}>
                     {Array.from({ length: totalChances }).map((_, i) => (
                         <div key={i} className="relative group/pip">
                             <Swords
+                                aria-hidden="true"
                                 size={14}
                                 className={`transition-all duration-500 ${i < chances ? 'scale-110 drop-shadow-[0_0_8px_currentColor]' : 'opacity-100 scale-100 grayscale'}`}
                                 fill={i < chances ? player.color : 'rgba(255,255,255,1)'}
@@ -122,10 +137,10 @@ function PlayerBadge({ player, isCurrentTurn, isTacticsMode }) {
                 {isTacticsMode && player.tacticsPlayed !== undefined && (
                     <>
                         {/* Vertical Divider */}
-                        <div className="bl-badge-divider w-[2px] h-8 bg-gradient-to-b from-transparent via-white/20 to-transparent" />
+                        <div className="bl-badge-divider shrink-0 w-[2px] h-8 bg-gradient-to-b from-transparent via-white/20 to-transparent" />
 
-                        <div className="flex flex-col items-center px-2 py-[2px]" style={{ color: player.color }}>
-                            <div className="bl-tactics-label text-[9px] font-bold uppercase tracking-widest leading-none mb-1 shadow-sm">Tactics</div>
+                        <div className="flex shrink-0 flex-col items-center px-2 py-[2px]" style={{ color: player.color }} role="img" aria-label={t('battlefield.tacticsPlayedCount', { count: player.tacticsPlayed })} title={t('battlefield.tacticsPlayedCount', { count: player.tacticsPlayed })}>
+                            <div className="bl-tactics-label text-[9px] font-bold uppercase tracking-widest leading-none mb-1 shadow-sm">{t('battlefield.tacticsPlayed')}</div>
                             <div className="bl-tactics-count text-[12px] font-extrabold drop-shadow-[0_0_8px_rgba(98,41,159,0.4)] leading-none">
                                 {player.tacticsPlayed}
                             </div>
@@ -173,6 +188,7 @@ export function Battlefield({
     deserterPendingTarget,
     traitorPendingSource
 }) {
+    const t = useCopy('battle-line');
     const me = gameState.players[playerId];
     const opponent = gameState.players[opponentId];
     const isMyTurn = gameState.turn === viewerId && viewerId === playerId;
@@ -207,6 +223,7 @@ export function Battlefield({
             <div className="z-20 w-full px-4 mb-1">
                 <PlayerBadge
                     player={opponent}
+                    t={t}
                     isCurrentTurn={gameState.turn === opponentId}
                     isTacticsMode={isTacticsMode}
                 />
@@ -214,13 +231,15 @@ export function Battlefield({
 
             {/* Mobile-only flag mini-map for whole-line overview + quick jump */}
             <FlagMiniMap
+                t={t}
                 discardCount={discardPile.length}
                 showOverview={showOverview}
                 flags={gameState.flags}
+                players={gameState.players}
                 player1Id={player1Id}
                 playerId={playerId}
-                playerName={viewerId === playerId ? '我方' : me.name}
-                opponentName={viewerId === playerId ? '对方' : opponent.name}
+                playerName={viewerId === playerId ? t('battlefield.mySide') : me.name}
+                opponentName={viewerId === playerId ? t('battlefield.otherSide') : opponent.name}
                 opponentId={opponentId}
                 onJump={handleJumpToLane}
             />
@@ -232,6 +251,9 @@ export function Battlefield({
                 className="w-full flex md:grid md:grid-cols-10 gap-1 px-2 relative z-10 overflow-x-auto md:overflow-visible snap-x snap-mandatory md:snap-none scroll-smooth scrollbar-thin"
             >
                 {gameState.flags.map((flag, idx) => {
+                    const { claim, environment } = flagCopy(flag, gameState.players, t);
+                    const flagStatus = t('battlefield.flagStatus', { flag: t('battlefield.flag', { number: idx + 1 }), claim });
+                    const flagLabel = environment ? t('battlefield.flagWithEnvironment', { overview: flagStatus, environment }) : flagStatus;
                     const myCards = flag.cards[playerId] || [];
                     const opponentCards = flag.cards[opponentId] || [];
 
@@ -285,7 +307,7 @@ export function Battlefield({
                                                     data-bl-lane={idx}
                                                     data-bl-row={slotIdx}
                                                     tabIndex={isSelectableTarget ? -1 : undefined}
-                                                    aria-label={isSelectableTarget ? `对方战场 ${idx + 1}：${card.name || `${card.suit} ${card.value}`}` : undefined}
+                                                    aria-label={isSelectableTarget ? t('battlefield.opponentCard', { lane: idx + 1, card: getBattleLineCardName(card, t) }) : undefined}
                                                     aria-pressed={isSelectableTarget ? Boolean(isSelectedTarget) : undefined}
                                                     onClick={(e) => {
                                                         if (isSelectableTarget) {
@@ -351,6 +373,7 @@ export function Battlefield({
                                 )}
                                 <Flag
                                     index={idx}
+                                    accessibleName={flagLabel}
                                     status={flag.status}
                                     claimedBy={flag.claimedBy}
                                     player1Id={Object.keys(gameState.players)[0]}
@@ -414,7 +437,7 @@ export function Battlefield({
                                                     data-bl-lane={idx}
                                                     data-bl-row={slotIdx}
                                                     tabIndex={isSelectableSource ? -1 : undefined}
-                                                    aria-label={isSelectableSource ? `己方战场 ${idx + 1}：${card.name || `${card.suit} ${card.value}`}` : undefined}
+                                                    aria-label={isSelectableSource ? t('battlefield.myCard', { lane: idx + 1, card: getBattleLineCardName(card, t) }) : undefined}
                                                     aria-pressed={isSelectableSource ? Boolean(isSelectedSource) : undefined}
                                                     onClick={(e) => {
                                                         if (isSelectableSource) {
@@ -447,7 +470,7 @@ export function Battlefield({
                 {/* Discard Pile (10th column) */}
                 <div
                     className={`
-                        bl-discard-pile flex flex-col items-center gap-4 relative py-3 px-1
+                        bl-discard-pile flex flex-col items-center gap-2 relative py-3 px-1
                         shrink-0 snap-center min-w-[88px] md:min-w-0 md:shrink
                         transition-all duration-500 rounded-2xl
                         border-2 border-dashed
@@ -461,7 +484,7 @@ export function Battlefield({
                     onClick={() => onSelectForDiscard()}
                 >
                     <button type="button" className="bl-key-control relative group z-20 flex flex-col items-center gap-1"
-                        data-bl-group="discard" tabIndex={0} aria-label="选择弃牌堆" aria-pressed={Boolean(isDiscardSelected)}
+                        data-bl-group="discard" tabIndex={0} aria-label={t('battlefield.chooseDiscard')} aria-pressed={Boolean(isDiscardSelected)}
                         disabled={!canAct || !(gameState.subPhase === 'PLAYING' || (guileAction?.type === 'REDEPLOY' && choosingDestination))}
                         onClick={event => { event.stopPropagation(); onSelectForDiscard(); }}>
                         <div className={`
@@ -471,18 +494,20 @@ export function Battlefield({
                         `}>
                             <Trash size={20} className={isDiscardSelected ? 'text-stone-600' : 'text-[#7b5c3d]'} />
                         </div>
-                        <span className="text-[13px] font-bold uppercase tracking-widest title-font text-[#7b5c3d] my-1 opacity-80">弃牌堆</span>
+                        <span className="bl-discard-label font-bold uppercase title-font text-[#7b5c3d] opacity-80">{t('battlefield.discard')}</span>
                     </button>
 
-                    <div className="bl-discard-scroll flex flex-col items-center bl-zone justify-start overflow-visible" tabIndex={0} role="region" aria-label="弃牌堆卡牌">
-                        {discardPile.map((card, slotIdx) => (
-                            <div
-                                key={slotIdx}
-                                className="relative bl-stack-slot bl-stack-my hover:z-[25]"
-                            >
-                                <Card card={card} />
-                            </div>
-                        ))}
+                    <div className="relative min-h-0 w-full flex-1">
+                        <div className="bl-discard-scroll flex flex-col items-center bl-zone justify-start" tabIndex={0} role="region" aria-label={t('battlefield.discardCards')}>
+                            {discardPile.map((card, slotIdx) => (
+                                <div
+                                    key={slotIdx}
+                                    className="relative bl-stack-slot bl-stack-my hover:z-[25]"
+                                >
+                                    <Card card={card} />
+                                </div>
+                            ))}
+                        </div>
                     </div>
                 </div>
             </div>
@@ -491,6 +516,7 @@ export function Battlefield({
             <div className="z-20 w-full px-4 mt-2">
                 <PlayerBadge
                     player={me}
+                    t={t}
                     isCurrentTurn={gameState.turn === playerId}
                     isTacticsMode={isTacticsMode}
                 />

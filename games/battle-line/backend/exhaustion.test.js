@@ -43,11 +43,14 @@ describe('empty hands and exhausted decks — shared by every mode', () => {
         state.players.B.hand.push(state.discardPile.splice(0, 1)[0]);
         const result = engine.processAction(state, 'B', { type: 'END_TURN' });
         expect(state).toMatchObject({ phase: 'PLAYING', subPhase: 'CLAIMING', turn: 'A' });
-        expect(result.privateMessages).toEqual([{ playerIds: ['A'], text: 'A 手牌已空且牌库也已空，因此进入申领阶段。' }]);
+        expect(result.privateMessages).toEqual([{
+            playerIds: ['A'], text: 'A 手牌已空且牌库也已空，因此进入申领阶段。',
+            message: { code: 'battleLine.emptyHand', params: {} },
+        }]);
         for (const viewer of ['A', 'B', null]) {
             expect(JSON.stringify(engine.getStateForPlayer(state, viewer))).not.toContain('手牌已空且牌库也已空');
         }
-        expect(result.chatMessages).toBeUndefined();
+        expect(result.chatMessages.map(entry => entry.message.code)).toEqual(['battleLine.turnStarted']);
     });
 
     for (const mode of ['CLASSIC', 'TACTICS']) {
@@ -58,8 +61,11 @@ describe('empty hands and exhausted decks — shared by every mode', () => {
                 const result = engine.processAction(state, 'A', { type: 'END_TURN' });
                 expect(result.success).toBe(true);
                 expect(result.privateMessages).toBeUndefined();
-                expect(result.chatMessages[0]).toBe('双方手牌与牌库均已耗尽，开始自动结算未决旗帜。');
-                expect(result.chatMessages.join(' ')).toContain('旗帜 9');
+                const codes = result.chatMessages.map(entry => entry.message.code);
+                expect(codes).toEqual(outcome === 'draw'
+                    ? ['battleLine.exhaustion', 'battleLine.exhaustedNeitherFull', 'battleLine.draw']
+                    : ['battleLine.exhaustion', 'battleLine.exhaustedPartial', 'battleLine.won']);
+                expect(result.chatMessages[1].message.params.lane).toBe(9);
                 expect(state.flags.slice(0, 8)).toEqual(lockedFlags);
                 expect(state.phase).toBe('FINISHED');
                 expect(state.players.A.claimChances).toBe(0);
@@ -69,7 +75,7 @@ describe('empty hands and exhausted decks — shared by every mode', () => {
                     expect(state.isDraw).toBe(true);
                     expect(state.message).toBe('游戏结束：无人达到五面旗帜或连续三面旗帜的胜利条件，本局为和局。');
                     expect(state.flags[8].claimedBy).toBeNull();
-                    expect(result.chatMessages.join(' ')).toContain('双方均未满员');
+                    expect(result.chatMessages[1].text).toContain('双方均未满员');
                 } else {
                     expect(state.winner).toBe(outcome);
                     expect(state.players[outcome].claimedCount).toBe(5);
@@ -90,8 +96,10 @@ describe('empty hands and exhausted decks — shared by every mode', () => {
         const result = engine.processAction(state, 'A', { type: 'DISCARD_CARD', payload: { cardIndex: 0 } });
         expect(result.success).toBe(true);
         expect(state).toMatchObject({ phase: 'FINISHED', winner: 'A' });
-        expect(result.chatMessages.join(' ')).toContain('4 张');
-        expect(result.chatMessages.join(' ')).toContain('3 张');
+        expect(result.chatMessages.map(entry => entry.message.code)).toEqual([
+            'battleLine.discarded', 'battleLine.exhaustion', 'battleLine.exhaustedPartial', 'battleLine.won',
+        ]);
+        expect(result.chatMessages[2].message.params).toMatchObject({ full: 4, partial: 3 });
     });
 
     it('uses existing formation comparison and completion order when both sides are full', () => {
@@ -112,7 +120,7 @@ describe('empty hands and exhausted decks — shared by every mode', () => {
             const result = engine.processAction(state, 'A', { type: 'END_TURN' });
             expect(result.success).toBe(true);
             expect(state.phase).toBe('PLAYING');
-            expect(result.chatMessages).toBeUndefined();
+            expect(result.chatMessages.map(entry => entry.message.code)).toEqual(['battleLine.turnStarted']);
         }
     });
 

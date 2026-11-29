@@ -13,7 +13,7 @@ try {
     for (const [width, height] of [[300, 650], [1440, 900]]) {
         await page.setViewportSize({ width, height });
         for (const guile of ['REDEPLOY', 'TRAITOR']) for (const seat of ['0', '1', 'spectator']) {
-            await page.goto(`${base}/dev/battle-line/tactics-lab?mode=view&seat=${seat}`);
+            await page.goto(`${base}/dev/battle-line/tactics-lab?mode=view&seat=${seat}&locale=zh-CN`);
             await page.locator('.hand-slot-inner, .bl-spectator-dock').waitFor();
             const ids = await page.evaluate(() => Object.keys(window.__dev.getState().players));
             const state = winningGuileState(ids, guile), [A] = ids;
@@ -38,8 +38,9 @@ try {
                 };
                 window.__dev.inject(event, state);
             }, { event: SERVER_EVENTS.GAME_STATE_UPDATED, actionEvent: CLIENT_EVENTS.GAME_ACTION, state: engine.getStateForPlayer(state, viewer) });
-            await page.getByRole('status', { name: '对局胜者', exact: true }).waitFor();
-            assert.ok((await page.getByRole('status', { name: '对局胜者', exact: true }).innerText()).includes('A 赢得了战争'));
+            const banner = page.getByRole('status', { name: '对局胜者', exact: true });
+            await banner.waitFor();
+            assert.match(await banner.innerText(), /A 获胜/);
             assert.equal(await page.locator('[data-bl-group]:enabled').count(), 0);
             if (seat !== 'spectator') assert.equal(await page.locator('[data-bl-confirm]').isDisabled(), true);
             await page.locator('body').click({ position: { x: 1, y: 1 } });

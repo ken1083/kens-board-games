@@ -22,6 +22,7 @@ import { MAX_LIVE_SOCKETS } from '../resourceLimits.js';
 import { expireTimer, cancelTimer } from '../../../../shared/gameTimer.js';
 import { appendChatMessage, getChatHistory, recordStateMessage } from '../core/ChatHistory.js';
 import { sendGameChatMessages } from '../utils/gameChatMessages.js';
+import { BATTLE_LINE_PRIVATE_RECORD, readBattleLineRecord } from '../../../../games/battle-line/shared/feedback.js';
 
 /** Own authenticated sessions, per-player broadcasts and authoritative timer scheduling. */
 export function createHandlerContext({ io, roomManager, gameDispatcher, counters, onRoomsMutated = null }) {
@@ -201,10 +202,13 @@ export function createHandlerContext({ io, roomManager, gameDispatcher, counters
         if (!Array.isArray(messages)) return;
         for (const message of messages) {
             const targets = new Set(message.playerIds || []);
-            if (targets.size === 0 || !message.text) continue;
+            const descriptor = room.gameType === 'battle-line' && message.message?.code === BATTLE_LINE_PRIVATE_RECORD
+                ? readBattleLineRecord(message.message) : null;
+            if (targets.size === 0 || (!message.text && !descriptor)) continue;
             sendChatMessage(room, {
                 sender: '系统', text: message.text, time: Date.now(),
                 isSystem: true, isPrivate: true,
+                ...(descriptor && { message: descriptor }),
             }, [...targets]);
         }
     }

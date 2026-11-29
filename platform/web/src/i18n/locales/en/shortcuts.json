@@ -107,12 +107,12 @@
       "detail": "**Hand cards, flags or decks.** Move focus within the current group.\n**Tactics targets.** Left and Right move between battlefields. Up and Down move between cards on the same battlefield.\nFocus skips unavailable choices and stops at the edge."
     },
     "scoutDraw": {
-      "title": "Set draw counts after playing Scout",
+      "title": "Set draw counts after playing {{scout}}",
       "detail": "Focus a deck and press **Space** to add one card from it, up to the number of cards left in that deck.\n**Once you’ve selected 3 cards**, you can shift one from the other deck. For example, with 2 troop cards and 1 tactics card selected, press Space on the tactics deck to switch to 1 troop card and 2 tactics cards.\nPress **Enter** to draw once you’ve selected 3 cards. If fewer than 3 remain across both decks, select all the remaining cards before confirming."
     },
     "clearSelection": {
       "title": "Clear the current selection",
-      "detail": "Clear **unsubmitted choices**, including Scout draw counts, from the game area or with no control focused.\nConfirmed draws and tactics steps stay in effect."
+      "detail": "Clear **unsubmitted choices**, including {{scout}} draw counts, from the game area or with no control focused.\nConfirmed draws and tactics steps stay in effect."
     },
     "nextControl": {
       "title": "Next control",

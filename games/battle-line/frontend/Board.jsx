@@ -7,9 +7,11 @@ import { useIdentity } from '@hooks/useIdentity';
 import { useGameState } from '@hooks/useGameState';
 import { getGameViewer } from '@shared/game-viewer.js';
 import { GameLayout } from '@/components/game/GameLayout';
+import { useCopy } from '@/i18n/useCopy.js';
 import { ACTION_TYPES, FLAG_STATUS, TROOP_SUITS, TACTICS_TYPES, GAME_CONFIG } from '@games/battle-line/shared/constants';
 import { Battlefield } from './components/Battlefield';
 import { Card } from './components/Card';
+import { getBattleLineCardName } from './cardCopy.js';
 import { HandScroll } from './components/HandScroll';
 import { battleLineOverlayOpen, focusBattleLineControl, handleBattleLineKeyDown, syncBattleLineTabStops } from './keyboard-controls.js';
 import { KeyBindingsContent } from './KeyBindingsContent';
@@ -25,6 +27,7 @@ import { PLAYER_COLORS } from '@shared/constants';
  */
 
 export default function BattleLineBoard({ gameDef, initialRoomData, initialGameState, onBackToLobby, onBackToRoom }) {
+    const t = useCopy('battle-line');
     const { roomId } = useParams();
     const playerId = useIdentity();
     const isHost = initialRoomData?.hostId === playerId;
@@ -126,6 +129,10 @@ export default function BattleLineBoard({ gameDef, initialRoomData, initialGameS
     const opponentId = gameState?.players ? Object.keys(gameState.players).find(id => id !== boardPlayerId) : null;
     const selectedCard = selectedCardIdx !== null ? myPlayer?.hand?.[selectedCardIdx] : null;
     const isGuileSelected = selectedCard?.type === TACTICS_TYPES.GUILE;
+    const isScoutDrawing = scoutAction?.step === 'DRAWING';
+    const scoutDrawTarget = Math.min(3, (gameState?.troopDeck?.length ?? 0) + (gameState?.tacticsDeck?.length ?? 0));
+    const troopDeckSelected = selectedDeck === 'TROOP' || (isScoutDrawing && scoutDrawCounts.troop > 0);
+    const tacticsDeckSelected = selectedDeck === 'TACTICS' || (isScoutDrawing && scoutDrawCounts.tactics > 0);
 
     // --- Core Action Handlers (Moved up for scoping) ---
 
@@ -201,7 +208,7 @@ export default function BattleLineBoard({ gameDef, initialRoomData, initialGameS
     const confirmDraw = () => {
         if (!isDrawingPhase) return;
         if (!selectedDeck) {
-            setErrorMsg('请先选择一个牌库（部队牌或技能牌）进行抽牌。');
+            setErrorMsg({ key: 'battle-line:localErrors.chooseDeck' });
             return;
         }
         socket.emit(CLIENT_EVENTS.GAME_ACTION, {
@@ -270,7 +277,7 @@ export default function BattleLineBoard({ gameDef, initialRoomData, initialGameS
         if (!canAct) return;
 
         if (scoutAction?.step === 'DRAWING') {
-            if (scoutDrawCounts.troop + scoutDrawCounts.tactics < Math.min(3, (gameState.troopDeck?.length || 0) + (gameState.tacticsDeck?.length || 0))) return;
+            if (scoutDrawCounts.troop + scoutDrawCounts.tactics < scoutDrawTarget) return;
             confirmScoutDraw();
         } else if (scoutAction?.step === 'RETURNING_FIRST' || scoutAction?.step === 'RETURNING_SECOND') {
             if (scoutReturnIdx === null) return;
@@ -309,84 +316,106 @@ export default function BattleLineBoard({ gameDef, initialRoomData, initialGameS
     };
 
     const getStatusText = () => {
-        if (gameState.phase === 'FINISHED') return gameState.isDraw ? '游戏结束 · 和局' : '游戏已结束';
+        if (gameState.phase === 'FINISHED') return t(gameState.isDraw ? 'status.finishedDraw' : 'status.finished');
 
         if (scoutAction?.step === 'DRAWING') {
-            return `抽${scoutDrawCounts.troop}张部队卡+${scoutDrawCounts.tactics}张技能卡`;
+            return t('status.scoutDraw', {
+                ...scoutDrawCounts,
+                target: scoutDrawTarget,
+                count: scoutDrawTarget,
+            });
         }
 
         if (scoutAction?.step === 'RETURNING_FIRST' || scoutAction?.step === 'RETURNING_SECOND') {
-            const ordinal = scoutAction.step === 'RETURNING_FIRST' ? '第 1 张' : '第 2 张';
-            if (scoutReturnIdx !== null) {
-                const card = myPlayer?.hand?.[scoutReturnIdx];
-                if (card) {
-                    const cardName = card.suit ? `${card.suit} ${card.value}` : card.name;
-                    return `${ordinal}：${cardName}`;
-                }
-            }
-            return `从手牌中选择${ordinal}放回牌库顶`;
+            const step = scoutAction.step === 'RETURNING_FIRST' ? 1 : 2;
+            const card = myPlayer?.hand?.[scoutReturnIdx];
+            return card
+                ? t('status.scoutSelected', { step, card: getBattleLineCardName(card, t) })
+                : t('status.scoutReturn', { step });
         }
 
         if (redeployAction?.step === 'SELECT_SOURCE') {
             if (pendingRedeploySource) {
                 const card = gameState.flags[pendingRedeploySource.flagIndex].cards[playerId][pendingRedeploySource.cardIndex];
-                const cardName = card.suit ? `${card.suit} ${card.value}` : card.name;
-                return `重新部署 ${cardName}`;
+                return t('status.redeploySelected', { card: getBattleLineCardName(card, t) });
             }
-            return '请选择战场上的一张己方卡牌';
+            return t('status.redeploySource');
         }
 
         if (redeployAction?.step === 'SELECT_DESTINATION') {
             if (redeployTarget) {
-                return redeployTarget.type === 'DISCARD' ? '你已选择弃牌堆' : `你已选择战场 ${redeployTarget.index + 1}`;
+                return redeployTarget.type === 'DISCARD'
+                    ? t('status.selectedDiscard')
+                    : t('status.selectedLane', { lane: redeployTarget.index + 1 });
             }
-            const cardName = redeployAction.source.card.suit ? `${redeployAction.source.card.suit} ${redeployAction.source.card.value}` : redeployAction.source.card.name;
-            return `已选: ${cardName}。请选择目标。`;
+            return t('status.redeployDestination', { card: getBattleLineCardName(redeployAction.source.card, t) });
         }
 
         if (deserterAction?.step === 'SELECT_TARGET') {
             if (pendingDeserterTarget) {
                 const card = gameState.flags[pendingDeserterTarget.flagIndex].cards[opponentId][pendingDeserterTarget.cardIndex];
-                const cardName = card.suit ? `${card.suit} ${card.value}` : card.name;
-                return `已选: ${cardName}`;
+                return t('status.deserterSelected', { card: getBattleLineCardName(card, t) });
             }
-            return '选择对方场上的卡牌进行弃置';
+            return t('status.deserterSource');
         }
 
         if (traitorAction?.step === 'SELECT_SOURCE') {
             if (pendingTraitorSource) {
                 const card = gameState.flags[pendingTraitorSource.flagIndex].cards[opponentId][pendingTraitorSource.cardIndex];
-                const cardName = card.suit ? `${card.suit} ${card.value}` : card.name;
-                return `策反: ${cardName}`;
+                return t('status.traitorSelected', { card: getBattleLineCardName(card, t) });
             }
-            return '选择对方场上的一张部队卡';
+            return t('status.traitorSource');
         }
 
         if (traitorAction?.step === 'SELECT_DESTINATION') {
             if (traitorTarget) {
-                return `已选择战场 ${traitorTarget.index + 1}`;
+                return t('status.selectedLane', { lane: traitorTarget.index + 1 });
             }
-            const cardName = traitorAction.source.card.suit ? `${traitorAction.source.card.suit} ${traitorAction.source.card.value}` : traitorAction.source.card.name;
-            return `已选 ${cardName}\n请选择放置目标`;
+            return t('status.traitorDestination', { card: getBattleLineCardName(traitorAction.source.card, t) });
         }
 
-        if (!isMyTurn) return '轮到对方行动';
+        if (!isMyTurn) return t('status.opponentTurn');
 
-        if (claimingFlagIdx !== null) return `你已选择战场 ${claimingFlagIdx + 1}`;
-        if (isDiscardSelected) return '你已选择弃牌堆';
-        if (isGuileSelected) return `已选择诡计牌: ${selectedCard?.name}`;
+        if (claimingFlagIdx !== null) return t('status.selectedFlag', { number: claimingFlagIdx + 1 });
+        if (isDiscardSelected) return t('status.selectedDiscard');
+        if (isGuileSelected) return t('status.selectedCard', { card: getBattleLineCardName(selectedCard, t) });
 
-        if (gameState.subPhase === 'CLAIMING') return '选择旗帜进行申领，或结束回合';
+        if (gameState.subPhase === 'CLAIMING') return t('status.claim');
 
         if (gameState.subPhase === 'DRAWING') {
-            if (selectedDeck === 'TROOP') return '你已选择部队牌库';
-            if (selectedDeck === 'TACTICS') return '你已选择技能牌库';
-            return '请选择一个牌库补牌';
+            if (selectedDeck === 'TROOP') return t('status.selectedTroopDeck');
+            if (selectedDeck === 'TACTICS') return t('status.selectedTacticsDeck');
+            return t('status.draw');
         }
 
-        if (selectedFlagIdx !== null && selectedCardIdx !== null) return `你已选择战场 ${selectedFlagIdx + 1}`;
+        if (selectedFlagIdx !== null) return t('status.selectedLane', { lane: selectedFlagIdx + 1 });
+        if (selectedCard) return t('status.selectedCard', { card: getBattleLineCardName(selectedCard, t) });
 
-        return '请选择卡牌和战场进行摆放';
+        return t('status.play');
+    };
+
+    const getMainAction = () => {
+        if (gameState.phase === 'FINISHED') return ['status.finished', false];
+        if (!canAct) return ['action.choose', false];
+        if (redeployAction?.step === 'SELECT_SOURCE') return ['action.confirmSelection', pendingRedeploySource !== null];
+        if (deserterAction?.step === 'SELECT_TARGET') return ['action.confirmDiscard', pendingDeserterTarget !== null];
+        if (redeployAction?.step === 'SELECT_DESTINATION') {
+            if (!redeployTarget) return ['action.choose', false];
+            return [redeployTarget.type === 'DISCARD' ? 'action.confirmDiscard' : 'action.confirmDeploy', true];
+        }
+        if (traitorAction?.step === 'SELECT_SOURCE') return ['action.confirmTraitor', pendingTraitorSource !== null];
+        if (traitorAction?.step === 'SELECT_DESTINATION') return ['action.confirmDeploy', Boolean(traitorTarget)];
+        if (claimingFlagIdx !== null) return ['action.confirmClaim', true];
+        if (scoutAction?.step === 'RETURNING_FIRST' || scoutAction?.step === 'RETURNING_SECOND') {
+            return ['action.confirmReturn', scoutReturnIdx !== null];
+        }
+        if (isScoutDrawing) return ['action.confirmDraw', scoutDrawCounts.troop + scoutDrawCounts.tactics >= scoutDrawTarget];
+        if (gameState.subPhase === 'DRAWING') return ['action.confirmDraw', Boolean(selectedDeck)];
+        if (gameState.subPhase === 'CLAIMING') return ['action.endTurn', true];
+        if (!selectedCard) return ['action.choose', false];
+        if (isDiscardSelected) return ['action.confirmDiscard', true];
+        if (isGuileSelected) return ['action.confirmTactic', true];
+        return selectedFlagIdx !== null ? ['action.confirmDeploy', true] : ['action.choose', false];
     };
 
     useEffect(() => {
@@ -445,11 +474,13 @@ export default function BattleLineBoard({ gameDef, initialRoomData, initialGameS
             <div className="min-h-screen bg-[#fdfaf6] flex items-center justify-center">
                 <div className="animate-pulse flex flex-col items-center">
                     <div className="w-16 h-16 border-4 border-appleBlue border-t-transparent rounded-full animate-spin mb-4" />
-                    <p className="text-neutral-500 font-bold uppercase tracking-widest text-sm">Loading...</p>
+                    <p role="status" className="text-neutral-500 font-bold uppercase tracking-widest text-sm">{t('common:gameFeedback.loading')}</p>
                 </div>
             </div>
         );
     }
+
+    const [actionKey, mainActionEnabled] = getMainAction();
 
     // --- Action Handlers ---
     const handleDraw = (deckType) => {
@@ -495,34 +526,35 @@ export default function BattleLineBoard({ gameDef, initialRoomData, initialGameS
     const handleSelectForPlacement = (idx) => {
         if (!canAct) return;
         if (redeployAction?.step === 'SELECT_DESTINATION') {
+            if (idx === redeployAction.source.flagIndex) {
+                setErrorMsg({ key: 'battle-line:errors.sameLane' });
+                return;
+            }
+
             if (gameState.flags[idx].status !== FLAG_STATUS.UNCLAIMED) {
-                setErrorMsg('目标旗帜必须是未完成的。');
+                setErrorMsg({ key: 'battle-line:errors.claimedFlag' });
                 return;
             }
 
             const limit = gameState.flags[idx].environment === 'MUD' ? GAME_CONFIG.CARDS_PER_FLAG_MUD : GAME_CONFIG.CARDS_PER_FLAG;
             if (gameState.flags[idx].cards[playerId].length >= limit) {
-                setErrorMsg('目标旗帜已满。');
+                setErrorMsg({ key: 'battle-line:errors.fullLane' });
                 return;
             }
 
-            if (idx === redeployAction.source.flagIndex) {
-                setErrorMsg('目标旗帜不能与源旗帜相同。');
-                return;
-            }
             setRedeployTarget({ type: 'FLAG', index: idx });
             return;
         }
 
         if (traitorAction?.step === 'SELECT_DESTINATION') {
             if (gameState.flags[idx].status !== FLAG_STATUS.UNCLAIMED) {
-                setErrorMsg('目标旗帜必须是未完成的。');
+                setErrorMsg({ key: 'battle-line:errors.claimedFlag' });
                 return;
             }
 
             const limit = gameState.flags[idx].environment === 'MUD' ? GAME_CONFIG.CARDS_PER_FLAG_MUD : GAME_CONFIG.CARDS_PER_FLAG;
             if (gameState.flags[idx].cards[playerId].length >= limit) {
-                setErrorMsg('目标旗帜已满。');
+                setErrorMsg({ key: 'battle-line:errors.fullLane' });
                 return;
             }
 
@@ -735,8 +767,8 @@ export default function BattleLineBoard({ gameDef, initialRoomData, initialGameS
                         <button
                             type="button"
                             className="bl-overview-toggle min-h-11 min-w-11 p-2 items-center justify-center text-neutral-600 bg-neutral-100 hover:bg-neutral-200 rounded-xl"
-                            aria-label={showOverview ? '隐藏战场总览' : '显示战场总览'}
-                            title={showOverview ? '隐藏战场总览' : '显示战场总览'}
+                            aria-label={t(showOverview ? 'battlefield.hideOverview' : 'battlefield.showOverview')}
+                            title={t(showOverview ? 'battlefield.hideOverview' : 'battlefield.showOverview')}
                             aria-expanded={showOverview}
                             aria-controls="bl-flag-overview"
                             onClick={() => setShowOverview(show => !show)}
@@ -746,8 +778,8 @@ export default function BattleLineBoard({ gameDef, initialRoomData, initialGameS
                         <button
                             type="button"
                             className="bl-dock-side-toggle min-h-11 min-w-11 p-2 items-center justify-center text-neutral-600 bg-neutral-100 hover:bg-neutral-200 rounded-xl"
-                            aria-label={dockSide === 'right' ? '将操作栏移到左侧' : '将操作栏移到右侧'}
-                            title={dockSide === 'right' ? '将操作栏移到左侧' : '将操作栏移到右侧'}
+                            aria-label={t(dockSide === 'right' ? 'battlefield.moveDockLeft' : 'battlefield.moveDockRight')}
+                            title={t(dockSide === 'right' ? 'battlefield.moveDockLeft' : 'battlefield.moveDockRight')}
                             onClick={() => setDockSide(side => side === 'right' ? 'left' : 'right')}
                         >
                             <ArrowLeftRight size={18} aria-hidden="true" />
@@ -757,23 +789,23 @@ export default function BattleLineBoard({ gameDef, initialRoomData, initialGameS
                 hideIntel={true}
 
                 boardSlot={
-                    <div ref={boardRef} data-bl-scroll className="w-full h-full flex flex-col items-center gap-6 animate-fade-in overflow-y-auto relative z-10">
+                    <div ref={boardRef} data-bl-scroll className="bl-board-scroll w-full h-full flex flex-col items-center gap-6 animate-fade-in overflow-y-auto relative z-10">
                         <div className="bg-texture" />
                         {/* Game outcome banner */}
                         {gameState.phase === 'FINISHED' && (
                             <div className="w-full flex items-center justify-center animate-in fade-in slide-in-from-top-6 duration-1000 shrink-0">
-                                <div role="status" aria-label={gameState.isDraw ? '和局' : '对局胜者'} className="flex flex-col items-center gap-2 px-8 py-5 rounded-[24px] border border-[#e8c070]/20 bg-[#1c1a18]/80 shadow-[0_10px_40px_rgba(0,0,0,0.5)] backdrop-blur-lg relative overflow-hidden">
+                                <div role="status" aria-label={t(gameState.isDraw ? 'result.draw' : 'result.winnerLabel')} className="flex min-w-0 max-w-full flex-col items-center gap-2 px-4 sm:px-8 py-5 rounded-[24px] border border-[#e8c070]/20 bg-[#1c1a18]/80 shadow-[0_10px_40px_rgba(0,0,0,0.5)] backdrop-blur-lg relative overflow-hidden">
                                     <div className="absolute inset-0 bg-[radial-gradient(circle_at_50%_0%,rgba(232,192,112,0.1),transparent)]" />
-                                    <div className="flex items-center">
-                                        <div style={{ fontSize: '18px' }}>⚔️</div>
-                                        <div className="w-12 h-[1px] bg-gradient-to-r from-transparent to-[#e8c070]/30" />
-                                        <div className="text-[15px] text-[#e6d8c5] title-font uppercase tracking-[0.3em] font-bold">
-                                            {gameState.isDraw ? '和局' : `${gameState.players[gameState.winner]?.name} 赢得了战争`}
+                                    <div className="flex min-w-0 items-center">
+                                        <div aria-hidden="true" className="shrink-0 text-[18px]">⚔️</div>
+                                        <div className="w-4 sm:w-12 h-[1px] bg-gradient-to-r from-transparent to-[#e8c070]/30" />
+                                        <div className="min-w-0 text-center [overflow-wrap:anywhere] text-[15px] text-[#e6d8c5] title-font uppercase tracking-[0.3em] font-bold">
+                                            {gameState.isDraw ? t('result.draw') : t('result.winner', { name: gameState.players[gameState.winner]?.name })}
                                         </div>
-                                        <div className="w-12 h-[1px] bg-gradient-to-l from-transparent to-[#e8c070]/30" />
-                                        <div style={{ fontSize: '18px' }}>⚔️</div>
+                                        <div className="w-4 sm:w-12 h-[1px] bg-gradient-to-l from-transparent to-[#e8c070]/30" />
+                                        <div aria-hidden="true" className="shrink-0 text-[18px]">⚔️</div>
                                     </div>
-                                    {gameState.isDraw && <p className="relative text-center text-xs text-[#e6d8c5]">双方牌已耗尽，无人达到胜利条件。</p>}
+                                    {gameState.isDraw && <p className="relative text-center text-xs text-[#e6d8c5]">{t('result.drawDescription')}</p>}
                                 </div>
                             </div>
                         )}
@@ -811,44 +843,44 @@ export default function BattleLineBoard({ gameDef, initialRoomData, initialGameS
                         <div className="bl-spectator-dock w-full max-w-7xl mx-auto grid grid-cols-[auto_minmax(0,1fr)] items-center gap-3 rounded-t-[24px] px-3 py-3 wine-text font-bold" style={{ containerType: 'inline-size' }}>
                             <div className="flex items-center gap-2">
                                 {[
-                                    { label: '部队牌库', back: cardBack, count: gameState.troopDeck?.length ?? 0 },
-                                    ...(isTacticsMode ? [{ label: '技能牌库', back: tacticsCardBack, count: gameState.tacticsDeck?.length ?? 0 }] : []),
+                                    { type: 'troop', back: cardBack, count: gameState.troopDeck?.length ?? 0 },
+                                    ...(isTacticsMode ? [{ type: 'tactics', back: tacticsCardBack, count: gameState.tacticsDeck?.length ?? 0 }] : []),
                                 ].map(deck => (
-                                    <div key={deck.label} className="flex flex-col items-center gap-1 text-xs" aria-label={`${deck.label}：${deck.count}`}>
-                                        <img src={deck.back} alt={deck.label} className="aspect-[76/106] object-contain" style={{ width: 'clamp(24px, 14cqw, 56px)' }} />
-                                        <span>{deck.count}</span>
+                                    <div key={deck.type} className="flex flex-col items-center gap-1 text-xs" role="img" aria-label={t(`decks.${deck.type}Count`, { count: deck.count })}>
+                                        <img src={deck.back} alt="" className="aspect-[76/106] object-contain" style={{ width: 'clamp(24px, 14cqw, 56px)' }} />
+                                        <span aria-hidden="true">{deck.count}</span>
                                     </div>
                                 ))}
                             </div>
-                            <p className="min-w-0 text-center [overflow-wrap:anywhere]" style={{ fontSize: 'clamp(12px, 5cqw, 16px)' }} role="status">You are spectating</p>
+                            <p className="min-w-0 text-center [overflow-wrap:anywhere]" style={{ fontSize: 'clamp(12px, 5cqw, 16px)' }} role="status">{t('status.spectating')}</p>
                         </div>
                     ) : <div ref={actionsRef} className="w-full max-w-7xl mx-auto flex flex-col md:flex-row md:items-center gap-3 md:gap-0 px-3 md:px-12 py-3 translate-y-5 action-slot-container rounded-t-[40px]">
                         {/* Deck (Left on desktop, top-row on mobile alongside action button) */}
-                        <div className="md:flex-1 flex justify-center order-2 md:order-none">
-                            <div className="flex items-center mr-2 md:mr-6 gap-2 md:gap-0">
+                        <div className="bl-deck-section md:flex-1 flex justify-center order-2 md:order-none">
+                            <div className="bl-deck-group flex items-center gap-2 md:gap-0">
                                 <div className="flex flex-col items-center gap-1 md:gap-3 w-16 md:w-28">
                                     <button
                                         type="button"
                                         data-bl-group="decks"
                                         tabIndex={0}
                                         disabled={!canAct || !(isDrawingPhase || scoutAction?.step === 'DRAWING') || !gameState.troopDeck?.length}
-                                        aria-label={scoutAction?.step === 'DRAWING' ? `Scout 部队牌库：已选 ${scoutDrawCounts.troop} 张` : '选择部队牌库'}
-                                        aria-pressed={selectedDeck === 'TROOP'}
+                                        aria-label={scoutAction?.step === 'DRAWING' ? t('decks.troopScout', { count: scoutDrawCounts.troop }) : t(isDrawingPhase ? 'decks.troopChoose' : 'decks.troop')}
+                                        aria-pressed={troopDeckSelected}
                                         style={{ width: 'var(--card-w)', height: 'var(--card-h)' }}
-                                        className={`bl-key-control group relative mt-1 md:mt-3 transition-all duration-500 ${((isDrawingPhase || scoutAction?.step === 'DRAWING') && gameState.troopDeck?.length > 0) ? (selectedDeck === 'TROOP' ? 'cursor-pointer scale-110 ring-4 ring-amber-400 ring-offset-4 ring-offset-[#a67c52] rounded-lg shadow-[0_0_20px_rgba(251,191,36,1)] brightness-125' : 'cursor-pointer scale-105 ring-2 ring-amber-400/50 ring-offset-2 ring-offset-[#a67c52] rounded-lg shadow-[0_0_15px_rgba(251,191,36,0.6)] animate-pulse') : 'cursor-help hover:scale-105'}`}
+                                        className={`bl-key-control group relative mt-1 md:mt-3 transition-all duration-500 ${((isDrawingPhase || scoutAction?.step === 'DRAWING') && gameState.troopDeck?.length > 0) ? (troopDeckSelected ? 'cursor-pointer scale-110 ring-4 ring-amber-400 ring-offset-4 ring-offset-[#a67c52] rounded-lg shadow-[0_0_20px_rgba(251,191,36,1)] brightness-125' : 'cursor-pointer scale-105 ring-2 ring-amber-400/50 ring-offset-2 ring-offset-[#a67c52] rounded-lg shadow-[0_0_15px_rgba(251,191,36,0.6)] animate-pulse') : 'cursor-help hover:scale-105'}`}
                                         onClick={() => handleDraw('TROOP')}
                                     >
                                         <img
                                             src={cardBack}
-                                            alt="Troop Deck"
+                                            alt=""
                                             className="w-full h-full object-contain brightness-[1.02] contrast-[1.05] drop-shadow-[0_15px_30px_rgba(0,0,0,0.6)]"
                                         />
-                                        <div className="absolute -top-[35px] left-1/2 -translate-x-1/2 bg-[#5d4037] text-[#e8c070] text-[9px] text-bold px-4 py-2 rounded-xl opacity-0 group-hover:opacity-100 transition-all duration-300 whitespace-nowrap shadow-xl border border-[#7b5c3d] uppercase tracking-[0.2em] title-font z-50">
-                                            {isDrawingPhase ? (selectedDeck === 'TROOP' ? '已选择' : '点击选择部队牌库') : 'Troop Deck'}
+                                        <div className="bl-deck-hint absolute -top-[35px] left-1/2 -translate-x-1/2 bg-[#5d4037] text-[#e8c070] text-[9px] text-bold px-4 py-2 rounded-xl opacity-0 group-hover:opacity-100 transition-all duration-300 whitespace-nowrap shadow-xl border border-[#7b5c3d] uppercase tracking-[0.2em] title-font z-50">
+                                            {(isDrawingPhase || isScoutDrawing) ? t(troopDeckSelected ? 'decks.selected' : 'decks.troopChoose') : t('decks.troop')}
                                         </div>
                                     </button>
                                     <div className="wine-text text-[10px] md:text-[15px] title-font uppercase tracking-[0.15em] md:tracking-[0.2em] font-bold">
-                                        {gameState.deck !== undefined ? gameState.deck.length : (gameState.troopDeck?.length || 0)}<span className="bl-deck-count-suffix"> LEFT</span>
+                                        {gameState.deck !== undefined ? gameState.deck.length : (gameState.troopDeck?.length || 0)}<span className="bl-deck-count-suffix">{t('decks.leftSuffix')}</span>
                                     </div>
                                 </div>
                                 {isTacticsMode && (
@@ -858,23 +890,23 @@ export default function BattleLineBoard({ gameDef, initialRoomData, initialGameS
                                             data-bl-group="decks"
                                             tabIndex={-1}
                                             disabled={!canAct || !(isDrawingPhase || scoutAction?.step === 'DRAWING') || !gameState.tacticsDeck?.length}
-                                            aria-label={scoutAction?.step === 'DRAWING' ? `Scout 战术牌库：已选 ${scoutDrawCounts.tactics} 张` : '选择战术牌库'}
-                                            aria-pressed={selectedDeck === 'TACTICS'}
+                                            aria-label={scoutAction?.step === 'DRAWING' ? t('decks.tacticsScout', { count: scoutDrawCounts.tactics }) : t(isDrawingPhase ? 'decks.tacticsChoose' : 'decks.tactics')}
+                                            aria-pressed={tacticsDeckSelected}
                                             style={{ width: 'var(--card-w)', height: 'var(--card-h)' }}
-                                            className={`bl-key-control group relative mt-1 md:mt-3 transition-all duration-500 ${((isDrawingPhase || scoutAction?.step === 'DRAWING') && gameState.tacticsDeck?.length > 0) ? (selectedDeck === 'TACTICS' ? 'cursor-pointer scale-110 ring-4 ring-purple-500 ring-offset-4 ring-offset-[#a67c52] rounded-lg shadow-[0_0_20px_rgba(168,85,247,1)] brightness-125' : 'cursor-pointer scale-105 ring-2 ring-purple-500/50 ring-offset-2 ring-offset-[#a67c52] rounded-lg shadow-[0_0_15px_rgba(168,85,247,0.6)] animate-pulse') : 'cursor-help hover:scale-105'}`}
+                                            className={`bl-key-control group relative mt-1 md:mt-3 transition-all duration-500 ${((isDrawingPhase || scoutAction?.step === 'DRAWING') && gameState.tacticsDeck?.length > 0) ? (tacticsDeckSelected ? 'cursor-pointer scale-110 ring-4 ring-purple-500 ring-offset-4 ring-offset-[#a67c52] rounded-lg shadow-[0_0_20px_rgba(168,85,247,1)] brightness-125' : 'cursor-pointer scale-105 ring-2 ring-purple-500/50 ring-offset-2 ring-offset-[#a67c52] rounded-lg shadow-[0_0_15px_rgba(168,85,247,0.6)] animate-pulse') : 'cursor-help hover:scale-105'}`}
                                             onClick={() => handleDraw('TACTICS')}
                                         >
                                             <img
                                                 src={tacticsCardBack}
-                                                alt="Tactics Deck"
+                                                alt=""
                                                 className="w-full h-full object-contain brightness-[1.02] contrast-[1.05] drop-shadow-[0_15px_30px_rgba(0,0,0,0.6)]"
                                             />
-                                            <div className="absolute -top-[35px] left-1/2 -translate-x-1/2 bg-[#36173d] text-[#e8c070] text-[9px] text-bold px-4 py-2 rounded-xl opacity-0 group-hover:opacity-100 transition-all duration-300 whitespace-nowrap shadow-xl border border-[#5c2e5c] uppercase tracking-[0.2em] title-font z-50">
-                                                {isDrawingPhase ? (selectedDeck === 'TACTICS' ? '已选择' : '点击选择技能牌库') : 'Tactics Deck'}
+                                            <div className="bl-deck-hint absolute -top-[35px] left-1/2 -translate-x-1/2 bg-[#36173d] text-[#e8c070] text-[9px] text-bold px-4 py-2 rounded-xl opacity-0 group-hover:opacity-100 transition-all duration-300 whitespace-nowrap shadow-xl border border-[#5c2e5c] uppercase tracking-[0.2em] title-font z-50">
+                                                {(isDrawingPhase || isScoutDrawing) ? t(tacticsDeckSelected ? 'decks.selected' : 'decks.tacticsChoose') : t('decks.tactics')}
                                             </div>
                                         </button>
                                         <div className="text-[#a080b0] text-[10px] md:text-[15px] title-font uppercase tracking-[0.15em] md:tracking-[0.2em] font-bold drop-shadow-md">
-                                            {gameState.tacticsDeck ? gameState.tacticsDeck.length : 10}<span className="bl-deck-count-suffix"> LEFT</span>
+                                            {gameState.tacticsDeck ? gameState.tacticsDeck.length : 10}<span className="bl-deck-count-suffix">{t('decks.leftSuffix')}</span>
                                         </div>
                                     </div>
                                 )}
@@ -915,59 +947,19 @@ export default function BattleLineBoard({ gameDef, initialRoomData, initialGameS
                                 <button
                                     ref={mainActionRef}
                                     data-bl-confirm
-                                    disabled={!canAct ||
-                                        (gameState.subPhase === 'PLAYING' && (selectedCardIdx === null || (selectedFlagIdx === null && !isDiscardSelected && !isGuileSelected))) ||
-                                        (scoutAction?.step === 'DRAWING' &&
-                                            scoutDrawCounts.troop + scoutDrawCounts.tactics < Math.min(3, (gameState.troopDeck?.length || 0) + (gameState.tacticsDeck?.length || 0))) ||
-                                        ((scoutAction?.step === 'RETURNING_FIRST' || scoutAction?.step === 'RETURNING_SECOND') && scoutReturnIdx === null) ||
-                                        (redeployAction?.step === 'SELECT_SOURCE' && pendingRedeploySource === null) ||
-                                        (deserterAction?.step === 'SELECT_TARGET' && pendingDeserterTarget === null) ||
-                                        (redeployAction?.step === 'SELECT_DESTINATION' && !redeployTarget) ||
-                                        (traitorAction?.step === 'SELECT_SOURCE' && pendingTraitorSource === null) ||
-                                        (traitorAction?.step === 'SELECT_DESTINATION' && !traitorTarget)}
+                                    disabled={!mainActionEnabled}
                                     onClick={handleMainAction}
                                     className={`w-full py-3.5 rounded-xl font-bold title-font text-[16px] uppercase tracking-[0.2em] transition-all
-                                        ${(redeployAction?.step === 'SELECT_DESTINATION' || (redeployAction?.step === 'SELECT_SOURCE' && pendingRedeploySource) || traitorAction?.step === 'SELECT_DESTINATION' || (traitorAction?.step === 'SELECT_SOURCE' && pendingTraitorSource)) ? 'mt-0' : 'mt-6'}
-                                        ${(!canAct || (gameState.subPhase === 'PLAYING' && (selectedCardIdx === null || (selectedFlagIdx === null && !isDiscardSelected && !isGuileSelected))) || (scoutAction?.step === 'DRAWING' && scoutDrawCounts.troop + scoutDrawCounts.tactics < Math.min(3, (gameState.troopDeck?.length || 0) + (gameState.tacticsDeck?.length || 0))) || ((scoutAction?.step === 'RETURNING_FIRST' || scoutAction?.step === 'RETURNING_SECOND') && scoutReturnIdx === null) || (redeployAction?.step === 'SELECT_SOURCE' && pendingRedeploySource === null) || (deserterAction?.step === 'SELECT_TARGET' && pendingDeserterTarget === null) || (redeployAction?.step === 'SELECT_DESTINATION' && !redeployTarget) || (traitorAction?.step === 'SELECT_SOURCE' && pendingTraitorSource === null) || (traitorAction?.step === 'SELECT_DESTINATION' && !traitorTarget))
+                                        ${!mainActionEnabled
                                             ? 'bg-black/40 text-white/20 border border-white/5 cursor-not-allowed text-opacity-20'
                                             : 'bg-[#f0d090] text-[#2d1e1a] shadow-[0_4px_20px_rgba(0,0,0,0.4)] border border-[#b8860b] hover:bg-[#ffdf9f] hover:scale-105 active:scale-95'
                                         }`}
                                 >
-                                    {redeployAction?.step === 'SELECT_SOURCE'
-                                        ? pendingRedeploySource ? '确认选择' : '请选择卡牌'
-                                        : deserterAction?.step === 'SELECT_TARGET'
-                                            ? pendingDeserterTarget ? '确认弃置' : '请选择卡牌'
-                                            : redeployAction?.step === 'SELECT_DESTINATION'
-                                                ? redeployTarget?.type === 'DISCARD' ? '确认丢弃' : '确认部署'
-                                                : traitorAction?.step === 'SELECT_SOURCE'
-                                                    ? pendingTraitorSource ? '确认策反' : '请选择部队牌'
-                                                    : traitorAction?.step === 'SELECT_DESTINATION'
-                                                        ? traitorTarget ? '确认部署' : '请选择战场'
-                                                        : claimingFlagIdx !== null
-                                                            ? '确认申领'
-                                                            : isDiscardSelected
-                                                                ? '确认弃牌'
-                                                                : gameState.phase === 'FINISHED'
-                                                                    ? '游戏已结束'
-                                                                    : scoutAction?.step === 'DRAWING'
-                                                                        ? '确认抽卡'
-                                                                        : scoutAction?.step === 'RETURNING_FIRST'
-                                                                            ? scoutReturnIdx !== null ? '确认放回（1/2）' : '请选择第 1 张'
-                                                                            : scoutAction?.step === 'RETURNING_SECOND'
-                                                                                ? scoutReturnIdx !== null ? '确认放回（2/2）' : '请选择第 2 张'
-                                                                                : gameState.subPhase === 'CLAIMING'
-                                                                                    ? '结束回合'
-                                                                                    : gameState.subPhase === 'DRAWING'
-                                                                                        ? '确认抽牌'
-                                                                                        : (selectedCardIdx !== null && myPlayer?.hand?.[selectedCardIdx]?.type === TACTICS_TYPES.GUILE)
-                                                                                            ? '确认使用'
-                                                                                            : '确认摆放'}
+                                    {t(actionKey)}
                                 </button>
 
-                                <div className="bl-action-guidance text-[12px] font-bold uppercase tracking-[0.12em] wine-text title-font min-h-[3em] text-center leading-relaxed max-w-[280px]">
-                                    {getStatusText().split('\n').map((line, index) => (
-                                        <div key={index}>{line}</div>
-                                    ))}
+                                <div className="bl-action-guidance text-[12px] font-bold uppercase tracking-[0.12em] wine-text title-font w-full [overflow-wrap:anywhere] text-center leading-relaxed max-w-[280px]">
+                                    {getStatusText()}
                                 </div>
                             </div>
                         </div>

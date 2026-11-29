@@ -9,16 +9,16 @@ test('an actionable card is a named native button and a display card is not', ()
     const html = renderToStaticMarkup(React.createElement(Card, { card, onClick: () => {}, isSelected: true }));
     expect(html).toMatch(/^<button /);
     expect(html).toContain('type="button"');
-    expect(html).toContain('aria-label="Black 3"');
+    expect(html).toContain('aria-label="黑色 3"');
     expect(html).toContain('aria-pressed="true"');
     expect(renderToStaticMarkup(React.createElement(Card, { card }))).not.toContain('<button');
 });
 
 test('unavailable hand cards cannot activate through native keyboard controls', () => {
-    const html = renderToStaticMarkup(React.createElement(Card, { card: { name: 'SCOUT', type: 'GUILE' }, onClick: () => {}, disabled: true }));
+    const html = renderToStaticMarkup(React.createElement(Card, { card: { id: 'SCOUT', type: 'GUILE' }, onClick: () => {}, disabled: true }));
     expect(html).toMatch(/^<button /);
     expect(html).toContain('disabled=""');
-    expect(html).toContain('aria-label="SCOUT"');
+    expect(html).toContain('aria-label="侦察"');
 });
 
 test('a flag exposes its number and selected state to keyboard users', () => {

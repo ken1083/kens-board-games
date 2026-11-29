@@ -650,6 +650,15 @@ retain one card row in Grid and phone Flex layouts; the existing Scout-nine
 replay checks that local arrow-key scrolling reveals the ninth card. No phantom
 card or keyboard stop is added.
 
+Battle Line dock follow-up (2026-11-28): run
+`node games/battle-line/frontend/deck-centering.browser-check.mjs` with
+`BATTLE_LINE_DEV_URL` set to the preview origin. The Classic single deck should
+stay within 1px of the center of its section across the portrait, side-dock and
+desktop checks. In short viewports, the playfield and side-dock hand scroll
+independently. The main action and its guidance size their own row and stay
+visible together. For the short-phone example, open
+`/dev/battle-line/scout-nine-cards?mode=view&seat=0&locale=en` at 300×650 and 533×300.
+
 Mud claim fixtures (2026-10-14):
 
 - `/dev/battle-line/mud-claim-blocked?mode=live&seat=0`: select flag 1 and confirm.

@@ -5,7 +5,7 @@ import { LocaleProvider } from '../../../platform/web/src/core/contexts/LocaleCo
 import { KeyBindingsContent } from './KeyBindingsContent.jsx';
 
 test.each([
-    ['zh-CN', ['执行主按钮上的动作', '抽牌、夺旗或结束回合', '总览开关', '输入法组字', '打出 Scout 后分配抽牌张数', '普通补牌', '取消当前预选']],
+    ['zh-CN', ['执行主按钮上的动作', '抽牌、夺旗或结束回合', '总览开关', '输入法组字', '打出「侦察」后分配抽牌张数', '普通补牌', '取消当前预选']],
     ['en', ['Run the action shown on the main button', 'drawing, claiming a flag or ending your turn', 'overview toggle', 'use an input method', 'Set draw counts after playing Scout', 'Normal draw', 'Clear the current selection']],
 ])('the guide covers gameplay and navigation in %s', (locale, phrases) => {
     const html = renderToStaticMarkup(createElement(LocaleProvider, { initialLocale: locale }, createElement(KeyBindingsContent)));

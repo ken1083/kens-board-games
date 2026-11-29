@@ -3,6 +3,8 @@ import { useCopy } from '../../../platform/web/src/i18n/useCopy.js';
 
 export function KeyBindingsContent() {
     const t = useCopy('shortcuts');
+    const cardCopy = useCopy('battle-line');
+    const scout = cardCopy('tactics.SCOUT');
     return <div className="game-room-keybindings">
         <section aria-label={t('battle-line.headings.turn')}>
             <h3>{t('battle-line.headings.turn')}</h3>
@@ -10,8 +12,8 @@ export function KeyBindingsContent() {
                 [t('battle-line.confirmAction.title'), [['Enter']], t('battle-line.confirmAction.detail')],
                 [t('battle-line.selectCardTargetOrDeck.title'), [['Space']], t('battle-line.selectCardTargetOrDeck.detail')],
                 [t('battle-line.moveSelectionFocus.title'), [['←'], ['→'], ['↑'], ['↓']], t('battle-line.moveSelectionFocus.detail')],
-                [t('battle-line.scoutDraw.title'), [['Space']], t('battle-line.scoutDraw.detail')],
-                [t('battle-line.clearSelection.title'), [['Esc']], t('battle-line.clearSelection.detail')],
+                [t('battle-line.scoutDraw.title', { scout }), [['Space']], t('battle-line.scoutDraw.detail')],
+                [t('battle-line.clearSelection.title'), [['Esc']], t('battle-line.clearSelection.detail', { scout })],
             ]} />
         </section>
         <section aria-label={t('battle-line.headings.navigation')}>

@@ -19,7 +19,7 @@ test.each([['exhaustion-win-a', 'A'], ['exhaustion-win-b', 'B'], ['exhaustion-dr
     expect(engine.canPlayerPlay(state, 'A')).toBe(false);
     const result = engine.processAction(state, 'A', { type: 'DISCARD_CARD', payload: { cardIndex: 0 } });
     expect(result.success).toBe(true);
-    expect(result.chatMessages[0]).toContain('双方手牌与牌库均已耗尽');
+    expect(result.chatMessages.slice(0, 2).map(entry => entry.message.code)).toEqual(['battleLine.discarded', 'battleLine.exhaustion']);
     expect(state.phase).toBe('FINISHED');
     expect(state.winner).toBe(winner);
     expect(Boolean(state.isDraw)).toBe(winner === null);

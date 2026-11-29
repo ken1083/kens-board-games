@@ -40,9 +40,18 @@ button.bl-key-control {
     background: #d3e0e5;
 }
 
+[data-chrome="battle-line"][data-layout="board-first"] {
+    height: 100dvh;
+}
+
+[data-chrome="battle-line"][data-layout="board-first"] > .gl-col {
+    min-height: 0;
+}
+
 [data-chrome="battle-line"][data-layout="board-first"] .gl-game-stage {
     grid-template-areas: "board" "action";
     grid-template-rows: minmax(0, 1fr) auto;
+    min-height: 0;
     align-content: stretch;
     gap: 0.75rem;
     overflow: visible;
@@ -59,6 +68,16 @@ button.bl-key-control {
 [data-chrome="battle-line"] .gl-board-slot>div {
     scrollbar-width: none;
     overscroll-behavior: contain;
+}
+
+[data-chrome="battle-line"] .gl-board-slot > .bl-board-scroll {
+    height: 100%;
+    justify-content: safe center;
+    overflow: hidden auto;
+}
+
+[data-chrome="battle-line"] .bl-deck-section {
+    justify-content: center;
 }
 
 [data-chrome="battle-line"] .gl-board-slot>div::-webkit-scrollbar,
@@ -121,7 +140,6 @@ button.bl-key-control {
         height: 100%;
         justify-content: safe center;
         gap: 4px !important;
-        overflow: visible !important;
     }
 
     [data-chrome="battle-line"] [class*="group/battlefield"] {
@@ -142,7 +160,6 @@ button.bl-key-control {
 /* Portrait structure remains provisional; reuse the established game theme. */
 @media (max-width: 1279.98px) and (orientation: portrait) {
     [data-chrome="battle-line"][data-layout="board-first"] .gl-game-stage {
-        grid-template-rows: minmax(auto, 1fr) auto;
         align-content: stretch;
         gap: 8px;
         padding: 8px max(8px, env(safe-area-inset-right)) max(8px, env(safe-area-inset-bottom)) max(8px, env(safe-area-inset-left));
@@ -290,7 +307,6 @@ button.bl-key-control {
         --card-w: 30px;
         --card-h: 42px;
         align-items: center !important;
-        justify-content: flex-start !important;
     }
 
     [data-chrome="battle-line"] .action-slot-container> :nth-child(3) {
@@ -311,12 +327,6 @@ button.bl-key-control {
         --my-card-y: -6px;
         --my-card-hover-y: -8px;
         --my-card-hover-active-y: -10px;
-    }
-
-    /* Consume spare height above the dock; grow the page when the board needs it. */
-    [data-chrome="battle-line"][data-layout="board-first"] .gl-game-stage {
-        grid-template-rows: minmax(auto, 1fr) auto;
-        align-content: stretch;
     }
 
     [data-chrome="battle-line"]>.gl-col>.gl-bar {
@@ -488,9 +498,24 @@ button.bl-key-control {
         height: calc(var(--card-zone-h) + var(--my-extra-cards) * var(--card-stack-gap));
     }
 
+    [data-chrome="battle-line"] .bl-discard-pile {
+        container-type: inline-size;
+    }
+
+    [data-chrome="battle-line"] .bl-discard-label {
+        display: grid;
+        place-content: center;
+        height: 2.3em;
+        font-size: clamp(10px, 14cqi, 13px);
+        line-height: 1.15;
+        letter-spacing: clamp(0px, 0.8cqi, 0.1em);
+        text-align: center;
+        white-space: pre-line;
+    }
+
     [data-chrome="battle-line"] .bl-discard-scroll {
         position: absolute;
-        inset: 92px 0 16px;
+        inset: 0;
         height: auto;
         overflow: hidden auto !important;
         overscroll-behavior-y: contain;
@@ -509,12 +534,6 @@ button.bl-key-control {
     [data-chrome="battle-line"][data-layout="board-first"] .gl-game-stage {
         gap: 8px;
         padding: 8px 16px 0;
-    }
-
-    [data-chrome="battle-line"] .gl-board-slot>div {
-        height: auto;
-        justify-content: safe center;
-        overflow: visible !important;
     }
 
     [data-chrome="battle-line"] [class*="group/battlefield"],
@@ -609,12 +628,6 @@ button.bl-key-control {
         max-width: 100%;
         transition-property: opacity;
         gap: 6px !important;
-    }
-
-    [data-chrome="battle-line"] .action-slot-container> :nth-child(3)>div> :last-child {
-        position: absolute;
-        top: calc(100% + 6px);
-        width: 100%;
     }
 
     [data-chrome="battle-line"] .action-slot-container> :nth-child(3) button {
@@ -934,6 +947,11 @@ button.bl-key-control {
         order: -1;
     }
 
+    [data-chrome="battle-line"] .bl-discard-pile {
+        flex: 0 0 78px;
+        min-width: 0;
+    }
+
     [data-chrome="battle-line"] .action-slot-container {
         grid-template-areas: "hand hand hand" "decks guidance action";
         --phone-guidance-size: 11px;
@@ -1001,6 +1019,30 @@ button.bl-key-control {
         line-height: 1.4 !important;
         letter-spacing: 0;
         overflow-wrap: anywhere;
+    }
+}
+
+@media (max-width: 359.98px) and (orientation: portrait) {
+    [data-chrome="battle-line"] .bl-player-badge {
+        gap: 6px;
+    }
+
+    [data-chrome="battle-line"] .bl-badge-content {
+        gap: 8px;
+        padding-inline: 6px;
+    }
+
+    [data-chrome="battle-line"] .bl-player-name {
+        letter-spacing: 0.12em;
+    }
+
+    [data-chrome="battle-line"] .bl-claim-pips {
+        gap: 6px;
+    }
+
+    [data-chrome="battle-line"] .action-slot-container {
+        grid-template-areas: "hand hand" "guidance guidance" "decks action";
+        grid-template-columns: 96px minmax(0, 1fr);
     }
 }
 
@@ -1103,7 +1145,7 @@ button.bl-key-control {
 
     [data-chrome="battle-line"] .gl-action-slot {
         position: relative;
-        min-height: max(216px, calc(100dvh - 84px));
+        min-height: 0;
         align-self: stretch;
     }
 
@@ -1138,7 +1180,9 @@ button.bl-key-control {
         bottom: auto;
         left: 0;
         transform: none;
-        width: 100px;
+        width: max-content;
+        max-width: 100px;
+        text-align: center;
         white-space: normal;
         padding: 6px 8px;
         font-size: 11px;

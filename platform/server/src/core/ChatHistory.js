@@ -4,6 +4,7 @@ import { readSystemChatMessage } from '../../../../shared/system-chat-message.js
 import { readTreasureHuntStateRecord } from '../../../../games/treasure-hunt/shared/feedback.js';
 import { readMarrakechStateRecord } from '../../../../games/marrakech/shared/feedback.js';
 import { NO_THANKS_RECORD_CODES, readNoThanksStateRecord } from '../../../../games/no-thanks/shared/feedback.js';
+import { BATTLE_LINE_PRIVATE_RECORD, readPublicBattleLineRecord } from '../../../../games/battle-line/shared/feedback.js';
 
 // Transient room history stays outside serialized room/game state, especially private records.
 const histories = new WeakMap();
@@ -15,6 +16,7 @@ function historyFor(room) {
 export function appendChatMessage(room, payload, recipientIds = null) {
     const { message: candidate, ...entry } = payload;
     const descriptor = entry.isSystem ? readSystemChatMessage(candidate) : null;
+    if (descriptor?.code === BATTLE_LINE_PRIVATE_RECORD && !entry.isPrivate) return null;
     if ((!entry.text && !descriptor) || (entry.isPrivate && !recipientIds?.length)) return null;
     const history = historyFor(room);
     const seq = ++history.seq;
@@ -40,7 +42,8 @@ export function recordStateMessage(room) {
     const text = state?.message;
     const reader = room.gameType === 'treasure-hunt' ? readTreasureHuntStateRecord
         : room.gameType === 'marrakech' ? readMarrakechStateRecord
-            : room.gameType === 'no-thanks' ? readNoThanksStateRecord : null;
+            : room.gameType === 'no-thanks' ? readNoThanksStateRecord
+                : room.gameType === 'battle-line' ? state => readPublicBattleLineRecord(state?.messageDescriptor) : null;
     const descriptor = reader ? state?.messageDescriptor : undefined;
     if (history.state === state && history.stateText === text && history.stateDescriptor === descriptor) return null;
     history.state = state;
@@ -49,5 +52,7 @@ export function recordStateMessage(room) {
     const message = descriptor ? reader(state) : null;
     // No Thanks action results publish their own records before broadcasting the state.
     if (room.gameType === 'no-thanks' && message && message.code !== NO_THANKS_RECORD_CODES.started) return null;
+    // The action result already carries the ordered events. Only initialization comes from state.
+    if (room.gameType === 'battle-line' && descriptor && message?.code !== 'battleLine.started') return null;
     return text || message ? appendChatMessage(room, { sender: '系统', text, isSystem: true, message }) : null;
 }

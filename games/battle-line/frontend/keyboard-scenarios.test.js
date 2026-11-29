@@ -19,5 +19,5 @@ test.each([
         ...state.flags.flatMap(flag => Object.values(flag.cards).flat())];
     expect(cards.length).toBe(state.mode === 'CLASSIC' ? 60 : 70);
     expect(new Set(cards.map(card => card.id)).size).toBe(cards.length);
-    expect(engine.processAction(state, 'A', action)).toEqual({ success: true });
+    expect(engine.processAction(state, 'A', action).success).toBe(true);
 });
