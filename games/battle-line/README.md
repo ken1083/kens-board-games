@@ -97,7 +97,9 @@ Scout 聚焦牌库时 Space 沿用点击增加抽牌数量的逻辑，选好组�
 
 ### 规则书、网站差异与设计理由
 
-原文参考：[GMT Games 2000 英文规则书](https://gamers-hq.de/media/pdf/80/77/d1/BattleLineRules.pdf)（零售商保存的规则书原件），[出版商游戏页](https://www.gmtgames.com/p-939-battle-line-12th-printing.aspx)。菜单和局内规则书入口统一声明：**如与规则书有出入，以网站规则为准。** 当前网站规则见 [shared/rules.js](shared/rules.js)。
+原文参考为 [GMT Games 2000 英文规则书](https://gamers-hq.de/media/pdf/80/77/d1/BattleLineRules.pdf)（零售商保存的版本）和 [出版商游戏页](https://www.gmtgames.com/p-939-battle-line-12th-printing.aspx)。菜单和局内规则书入口都会说明 **如与规则书有出入，以网站规则为准。**
+
+网站规则的章节 ID 和 PDF 文件名在 [shared/rules.js](shared/rules.js)，正文在三语词典的 `rules` 下。[简中](../../platform/web/src/i18n/locales/zh-CN/battle-line.json) · [繁中](../../platform/web/src/i18n/locales/zh-TW/battle-line.json) · [English](../../platform/web/src/i18n/locales/en/battle-line.json)
 
 | 项目 | GMT 2000 规则 | 当前网站实现 |
 | --- | --- | --- |
@@ -105,6 +107,7 @@ Scout 聚焦牌库时 Space 沿用点击增加抽牌数量的逻辑，选好组�
 | 失败申领上限 | 没有三次失败上限 | 每人每局累计三次失败后停用主动申领；成功不扣次数，自动夺旗仍可发生 |
 | 没有可打的部队牌 | 可跳过，或改打战术牌 | 没有任何合法出牌动作且还有手牌时，可弃一张，再按通常规则补牌；目前没有跳过动作 |
 | 双方阵型满员 | 由玩家按规则申领 | 网站自动比较并夺旗，不消耗失败次数 |
+| 手牌与牌库全部耗尽 | 牌库空后继续打，率先达标者立即获胜。规则书未指定双方手牌也空时的结算方式 | 按编号结算未决旗帜，首次达标即结束。全数结算后仍无人达标则为和局 |
 | 先手 | 切牌决定发牌者，另一人先手 | 网站随机决定先手 |
 | 环境牌作为诡计目标 | 环境牌固定位置与诡计牌“部队或战术牌”的范围存在解释歧义，尚未确认官方澄清 | 网站保留固定环境效果；Fog／Mud 不能成为 Redeploy／Deserter 的目标 |
 

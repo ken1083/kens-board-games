@@ -221,5 +221,178 @@
     "impossible": "No complete formation is possible",
     "actual": "{{name}}’s formation: {{formation}}",
     "possible": "{{name}}’s best possible formation: {{formation}}"
+  },
+  "rules": {
+    "brief": "Two players build formations across nine lanes. Claim any five flags or three adjacent flags to win.",
+    "rulebookLabel": "GMT Games 2000 rulebook (English)",
+    "source": "Battle Line was designed by Reiner Knizia and published by GMT Games.",
+    "chapters": {
+      "goal": {
+        "label": "Goal",
+        "title": "Five flags anywhere or three in a row",
+        "body": "Win as soon as you claim **any five flags** or **three adjacent flags**. Flags 1 and 9 are at opposite ends of the line and do not count as adjacent."
+      },
+      "setup": {
+        "label": "Setup",
+        "title": "Nine flags and two sides",
+        "list": [
+          "Each of the nine flags marks a lane. Deploy cards on your side of a lane to compete for its flag.",
+          "The Troop deck contains **60 cards** in six colors. Each color has one card for each number from 1 to 10. Each player starts with **7 troop cards**, and the first player is chosen at random.",
+          "Classic mode uses troop cards only. Tactics mode adds a separate deck of **10 tactics cards**."
+        ]
+      },
+      "turn": {
+        "label": "Turn",
+        "title": "Play, draw, then claim or end your turn",
+        "body": "Players alternate turns. Follow these steps in order on your turn.",
+        "ordered": true,
+        "list": [
+          "**Play one card.** Deploy a troop to your side of a lane whose flag is still unclaimed. Each side can hold up to three cards (four under Mud). In Tactics mode, you can play a legal tactics card instead.",
+          "**Draw one card.** In Classic mode, draw automatically from the Troop deck. In Tactics mode, choose a deck if both have cards. If only one has cards, the game draws from it automatically. If both are empty, skip the draw. If you played Scout, resolve it and go straight to the claim step.",
+          "**Claim flags or end your turn.** You may claim a flag where your formation is complete and your opponent cannot beat it. You can also end your turn without claiming."
+        ],
+        "note": "**You can claim a flag manually only during the claim step.** As soon as both formations are complete, the game compares them and awards the flag automatically."
+      },
+      "formations": {
+        "label": "Formations",
+        "title": "The five formations, strongest first",
+        "body": "A normal formation has three cards. Mud requires four cards and uses the same ranking.",
+        "ordered": true,
+        "list": [
+          "**Straight flush (Wedge).** Consecutive numbers in one color, such as Black 3, 4 and 5.",
+          "**Three of a kind (Phalanx).** All cards have the same rank, such as Teal 8, Purple 8 and Black 8 (four of a kind under Mud).",
+          "**Flush (Battalion).** All cards have the same color, such as Black 3, 4 and 8.",
+          "**Straight (Skirmish).** Consecutive numbers in more than one color, such as Black 3, Black 4 and Teal 5.",
+          "**No combination (Rubble).** Any other formation, such as Black 3, Black 4 and Teal 8."
+        ]
+      },
+      "comparison": {
+        "label": "Compare formations",
+        "title": "Rank first, then total and completion order",
+        "ordered": true,
+        "list": [
+          "The higher-ranked formation wins (skip this step under Fog).",
+          "When both formations have the same rank (or under Fog), the higher card total wins.",
+          "If the totals are equal, the player who completed their formation first wins."
+        ],
+        "examples": [
+          "Teal 2, 6 and 9 and Black 4, 5 and 9 are both flushes. The black cards win 18 to 17.",
+          "Teal 2, 6 and 9 and Black 3, 5 and 9 are both flushes that total 17. If the teal formation was completed first, it wins."
+        ]
+      },
+      "claim": {
+        "label": "Claim a flag",
+        "title": "Manual claims and automatic flag awards",
+        "list": [
+          {
+            "text": "**Manual claim**",
+            "list": [
+              "During the claim step, you can try to claim an unclaimed flag where your formation is complete (three cards normally, four under Mud).",
+              "Your opponent’s formation is still incomplete. The game uses public information to work out the strongest formation your opponent could complete with troop cards.",
+              "Your claim succeeds if your formation beats even that one under the usual comparison rules."
+            ]
+          },
+          "**Public information.** Cards on the board and in the discard pile are public. When checking the claim, the game rules out those visible troop cards for your opponent’s empty slots. **Cards in either player’s hand and cards in the decks are private.** Even if you hold a card your opponent needs, the game won’t rule it out.",
+          "**Automatic claim.** As soon as both formations are complete, the game compares them and awards the flag to the winner. You don’t need to choose Claim.",
+          "Once a flag is claimed, neither player can play cards in that lane or affect it with tactics cards."
+        ],
+        "callouts": [
+          {
+            "examples": [
+              "**Public cards and cards in hand.** You’ve played Black 3, 4 and 5 at a flag. Your opponent has played only Teal 8 there. If Teal 7 and Teal 10 are visible elsewhere, your opponent cannot make a straight flush, so you can claim the flag. If both cards are in your hand instead, the game won’t rule them out. Based on the public information, your opponent could still make a higher straight flush, so your claim fails."
+            ]
+          },
+          {
+            "note": "The game doesn’t consider any tactics cards your opponent might still play. Morale cards already in the lane and any active environment effect still apply.",
+            "examples": [
+              "**Unplayed and deployed morale cards.** You’ve played Black 3, 4 and 5 at a flag. Teal 7 and Teal 10 are visible elsewhere. If your opponent has played Teal 8 and 9 at that flag, you can claim it even if they might hold Alexander. If your opponent has played Teal 8 and Alexander instead, an unseen Teal 9 could complete a straight flush with Alexander as Teal 10. That higher straight flush blocks your claim."
+            ]
+          }
+        ]
+      },
+      "claim-limit": {
+        "label": "Claim limit",
+        "title": "Three failed manual claims per player",
+        "body": "Each player can fail three manual claims per game.",
+        "list": [
+          "The colored crossed-swords icons show your remaining chances. An icon turns white each time you lose a chance.",
+          "You lose a chance only if the game compares the formations and your claim fails. A successful claim costs no chances.",
+          "If your formation is incomplete, the game declines the claim without comparing formations. You keep all your remaining chances.",
+          "After three failures, you can’t claim manually for the rest of the game. Automatic claims still work."
+        ],
+        "examples": ["If two of your claims succeed and one fails, you have two chances left."]
+      },
+      "discard": {
+        "label": "Discard",
+        "title": "Discard if you have no legal play",
+        "body": "If you have cards in hand but can legally play none of them, you can discard one.",
+        "list": [
+          "Select a card in your hand, select the discard pile, then choose Discard.",
+          "Follow the usual draw and claim steps."
+        ],
+        "note": "Full lanes do not automatically let you discard. If you can still play a tactics card legally, you must play a card.",
+        "examples": ["If Deserter is your only card and your opponent has no card at an unclaimed flag, you can discard it even if you have space in a lane."]
+      },
+      "exhaustion": {
+        "label": "Running out of cards",
+        "title": "Empty hands and final flag resolution",
+        "list": [
+          "**Only your hand is empty.** If there are also no cards to draw, skip straight to the claim step. The game sends you a private notice.",
+          "**Both hands and both decks are empty.** The game tells both players and resolves unclaimed flags in order, starting at flag 1. It compares two complete formations as usual. If only one is complete, that player takes the flag. If neither is complete, the flag stays unclaimed.",
+          "The game ends as soon as either player meets a victory condition. If every flag has been checked and neither player wins, the game ends in a draw."
+        ],
+        "note": "This works the same in Classic and Tactics modes. Final flag resolution uses no claim chances and still happens if you’ve run out of them.",
+        "examples": ["You each have four flags. At the final unclaimed Mud lane you have four cards and your opponent has three. When cards run out, you take the fifth flag and win."]
+      },
+      "tactics": {
+        "label": "Tactics mode",
+        "title": "Play at most one more tactics card than your opponent",
+        "body": "You can play a tactics card instead of a troop card on your turn. You can play it only if you can carry out its effect.",
+        "list": [
+          "**Morale** cards join formations. **Environment** cards change one lane’s rules. **Guile** cards are discarded when played and resolve their own effects.",
+          "Count all tactics cards you have played this game. You may play one only if doing so leaves you at most **one ahead** of your opponent."
+        ],
+        "examples": ["If you have played one tactics card and your opponent has played none, wait until your opponent plays one before playing your second."]
+      },
+      "morale": {
+        "label": "Morale cards",
+        "title": "Morale cards fill a formation slot",
+        "body": "The game assigns each morale card the color and number that give your formation the best result within the card’s limits. Under Fog it uses the card’s highest allowed number.",
+        "list": [
+          "**Alexander (I) / Darius (II).** Either leader can represent any color and any number from 1 to 10. You may play **only one leader total** per game.",
+          "**Companion Cavalry (III).** An 8 of any color.",
+          "**Shield Bearers (IV).** A 1, 2 or 3 of any color."
+        ],
+        "examples": [
+          "If you have both Alexander and Darius in hand, you can still play only one of them this game.",
+          "Teal 8, Teal 9 and Alexander can form a straight flush with Alexander as Teal 10."
+        ]
+      },
+      "environment": {
+        "label": "Environment cards",
+        "title": "One environment effect per lane",
+        "body": "Play an environment card at an unclaimed flag without an existing environment effect. The effect applies to both sides and takes no formation slot.",
+        "list": [
+          "**Fog (V).** Ignore formation ranks. Compare card totals. If equal, the player who completed their formation first wins.",
+          "**Mud (VI).** Each side needs **four cards** to complete a formation. The usual formation ranking and tiebreakers still apply."
+        ],
+        "examples": [
+          "Under Fog, a straight flush of Teal 7, 8 and 9 loses to a flush of Black 7, 8 and 10. The black cards win 25 to 24.",
+          "Under Mud, Teal 7, 8 and 9 are one card short. Add Teal 6 or 10 to make a four-card straight flush. Any other teal troop gives you a flush."
+        ]
+      },
+      "guile": {
+        "label": "Guile cards",
+        "title": "Scout, Redeploy, Deserter and Traitor",
+        "list": [
+          "**Scout (VII).** Choose a total of three cards to draw from the two decks in any combination. If fewer than three remain, draw them all. Then return two cards from your hand one at a time to the top of their respective decks. You can return cards you already held. Go straight to the claim step afterward.",
+          "**Redeploy (VIII).** Move one of your troop or morale cards from an unclaimed lane to another unclaimed lane with space on your side, or discard it.",
+          "**Deserter (IX).** Discard one of your opponent’s troop or morale cards from a lane whose flag is unclaimed.",
+          "**Traitor (X).** Take one of your opponent’s troop cards from an unclaimed lane. Place it on your side of any unclaimed lane with space. You can use the same lane if there is room on your side."
+        ],
+        "note": "You need at least one card left in the decks to play Scout. If your hand is empty after the first return, skip the second return. Your opponent can see how many cards you draw from each deck and which deck each card goes back to. Only you can see the card faces.",
+        "examples": ["Start with seven cards. Playing Scout leaves six, drawing three brings you to nine, and returning two brings you back to seven."]
+      }
+    }
   }
 }

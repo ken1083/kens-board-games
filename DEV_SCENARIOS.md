@@ -639,6 +639,14 @@ example-copy assertions now check the registered description for the actual
 mode. Build retains its large-chunk warning. Physical devices and Safari were
 not checked.
 
+Battle Line 三语规则可从 `/battle-line?locale=zh-TW` 的规则页签或
+`/dev/battle-line/keyboard-classic?mode=view&seat=0&locale=en` 的局内规则面板打开。
+两个入口共用十三章和同一 GMT Games PDF。设置 `BATTLE_LINE_DEV_URL` 指向运行中的
+Vite 地址，再用 `node platform/web/i18n-review/for-sale-rules/browser-check.mjs --battle-line`
+检查语言切换、规则书和视口。对修改前的版本加 `--before` 截图后，用同目录的
+`gallery.mjs --battle-line` 生成四栏对照。加 `--claims-only` 只展示申领两章，
+也可设置 `BATTLE_LINE_RULES_BEFORE_DIR` 使用其他对照基线的截图与 `results.json`。
+
 Battle Line exhausted-card endings (2026-10-14):
 
 Empty hand-tray follow-up: `node games/battle-line/frontend/hand-tray.browser-check.mjs`

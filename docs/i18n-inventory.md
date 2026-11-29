@@ -13,6 +13,7 @@
 | [基础统一](i18n-reviews/007-i18next-foundation.md) | i18next接入、语义key、六个业务namespace/三语JSON、已有调用迁移 | 2026-11-06修订与收尾 | 两位独立审查完成；四项修订已验证；用户要求提交收尾 | 用户要求fix 1,2,3,4后，明确委派练习并要求提交；此前审查274文案及75截图 | 加练习后2863测试/179文件、零警告lint/build；上轮21场景/63图与27场景/81图通过；导航复制错误与locale旧别名补查通过；见[修订记录](i18n-reviews/009-foundation-fixes.md)。包大小优化由用户延后 |
 | [Room](i18n-reviews/010-room-draft.md) | Room前端状态、七款房间设置、房间请求反馈与通知ARIA | 2026-11-09 | 用户确认三语截图，两位 Astra 已完成[独立审查](i18n-reviews/011-room-independent-review.md) | 名单、恢复反馈与设置说明修订均获确认 | 正式词典及请求反馈已接入 worktree，练习与回归见批次记录，审查建议待确认 |
 | [Battle Line 棋盘和反馈](i18n-reviews/031-battle-line-feedback-applied.md) | 经典与战术模式、卡面、错误 toast、公开和私人记录 | 2026-11-29 | 用户检查后完成双人审核 | 已应用批准的审核修订，包括申领失败计数与记录 | 三语截图和回归检查通过，完整规则另批 |
+| [Battle Line 完整规则](../games/battle-line/README.md) | 菜单与局内十三章、简介、PDF、来源 | 2026-11-29 | 用户检查及两位独立 reviewer 完成 | 已接入简中、繁中和英文，应用申领两章的确认稿 | 三语截图、PDF 链接与章节切换通过浏览器检查 |
 
 2026-11-04 范围确认与整合：用户同意加入对局公共导航、聊天和规则外壳。[本轮范围](i18n-platform-scope.md) 负责边界。P03 的“main 未合并”与截图是整合前历史记录；当前已将 main 72ad1f2 的行为整合进此 worktree，后续以新基线重新截图，不覆盖旧证据来假装历史已翻译。
 

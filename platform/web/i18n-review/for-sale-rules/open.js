@@ -4,6 +4,7 @@ import { rules as treasureHuntRules } from '../../../../games/treasure-hunt/shar
 import { rules as marrakechRules } from '../../../../games/marrakech/shared/rules.js';
 import { rules as noThanksRules } from '../../../../games/no-thanks/shared/rules.js';
 import { rules as highSocietyRules } from '../../../../games/high-society/shared/rules.js';
+import { rules as battleLineRules } from '../../../../games/battle-line/shared/rules.js';
 import { translate } from '../../src/i18n/runtime.js';
 
 const query = new URLSearchParams(location.search);
@@ -26,12 +27,13 @@ async function open() {
     const marrakech = location.pathname === '/marrakech' || location.pathname.startsWith('/dev/marrakech/');
     const noThanks = location.pathname === '/no-thanks' || location.pathname.startsWith('/dev/no-thanks/');
     const highSociety = location.pathname === '/high-society' || location.pathname.startsWith('/dev/high-society/');
-    const rules = highSociety ? highSocietyRules : noThanks ? noThanksRules : marrakech ? marrakechRules : treasure ? treasureHuntRules : forSaleRules;
+    const battleLine = location.pathname === '/battle-line' || location.pathname.startsWith('/dev/battle-line/');
+    const rules = battleLine ? battleLineRules : highSociety ? highSocietyRules : noThanks ? noThanksRules : marrakech ? marrakechRules : treasure ? treasureHuntRules : forSaleRules;
     if (!game) {
         await waitFor(() => document.querySelector('.gm-rules') || button('menu:tabs.rules'));
         button('menu:tabs.rules')?.click();
     } else {
-        await waitFor(() => document.querySelector(highSociety ? '.hsm-shell' : noThanks ? '.nt-shell' : marrakech ? '[data-board="marrakech"]' : treasure ? '.th-board' : '.fs-shell'));
+        await waitFor(() => document.querySelector(battleLine ? '.bl-board-scroll' : highSociety ? '.hsm-shell' : noThanks ? '.nt-shell' : marrakech ? '[data-board="marrakech"]' : treasure ? '.th-board' : '.fs-shell'));
         const desktop = button('common:gameHub.switchRules') || button('common:gameHub.openRules');
         if (desktop) desktop.click();
         else {

@@ -8,6 +8,8 @@ import { useGameState } from '@hooks/useGameState';
 import { getGameViewer } from '@shared/game-viewer.js';
 import { GameLayout } from '@/components/game/GameLayout';
 import { useRankingShortcut } from '@/hooks/useRankingShortcut.js';
+import { useLocale } from '@/core/contexts/LocaleContext.jsx';
+import { localizeGameRules } from '@/i18n/gameCopy.js';
 import { useCopy } from '@/i18n/useCopy.js';
 import { ACTION_TYPES, FLAG_STATUS, TROOP_SUITS, TACTICS_TYPES, GAME_CONFIG } from '@games/battle-line/shared/constants';
 import { Battlefield } from './components/Battlefield';
@@ -30,6 +32,10 @@ import { PLAYER_COLORS } from '@shared/constants';
 
 export default function BattleLineBoard({ gameDef, initialRoomData, initialGameState, onBackToLobby, onBackToRoom }) {
     const t = useCopy('battle-line');
+    const { locale } = useLocale();
+    const localizedRules = useMemo(() => localizeGameRules(gameDef.id, {
+        ...gameDef.rules, rulebook: { ...gameDef.rules?.rulebook, href: rulebookUrl },
+    }, locale), [gameDef.id, gameDef.rules, locale]);
     const { roomId } = useParams();
     const playerId = useIdentity();
     const isHost = initialRoomData?.hostId === playerId;
@@ -766,7 +772,7 @@ export default function BattleLineBoard({ gameDef, initialRoomData, initialGameS
                 currentPlayerId={playerId}
                 chatContainerRef={chatContainerRef}
                 onSendChat={sendChat}
-                rules={{ ...gameDef.rules, rulebook: { ...gameDef.rules?.rulebook, href: rulebookUrl } }}
+                rules={localizedRules}
                 keyBindings={<KeyBindingsContent />}
                 themeThemeBg="bg-[#a67c52] text-[#2d241e]"
                 theme="battle-line"

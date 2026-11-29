@@ -10,17 +10,22 @@ const treasure = style || process.argv.includes('--treasure-hunt');
 const marrakech = process.argv.includes('--marrakech');
 const noThanks = process.argv.includes('--no-thanks');
 const highSociety = process.argv.includes('--high-society');
-const game = highSociety ? 'high-society' : noThanks ? 'no-thanks' : marrakech ? 'marrakech' : treasure ? 'treasure-hunt' : 'for-sale';
-const scenario = highSociety ? 'opening' : noThanks ? 'fresh' : marrakech ? 'opening' : treasure ? 'playing' : 'full-hand';
-const board = highSociety ? '.hsm-shell' : noThanks ? '.nt-shell' : marrakech ? '[data-board="marrakech"]' : treasure ? '.th-board' : '.fs-property-button';
+const battleLine = process.argv.includes('--battle-line');
+const game = battleLine ? 'battle-line' : highSociety ? 'high-society' : noThanks ? 'no-thanks' : marrakech ? 'marrakech' : treasure ? 'treasure-hunt' : 'for-sale';
+const scenario = battleLine ? 'keyboard-classic' : highSociety ? 'opening' : noThanks ? 'fresh' : marrakech ? 'opening' : treasure ? 'playing' : 'full-hand';
+const board = battleLine ? '.bl-board-scroll' : highSociety ? '.hsm-shell' : noThanks ? '.nt-shell' : marrakech ? '[data-board="marrakech"]' : treasure ? '.th-board' : '.fs-property-button';
 const phase = before ? 'before' : 'applied';
 const output = `.browser-check/${game}-rules${style ? '-style' : ''}-${phase}`;
-const base = highSociety ? (process.env.HIGH_SOCIETY_DEV_URL || 'http://127.0.0.1:5201')
+const base = battleLine ? (process.env.BATTLE_LINE_DEV_URL || 'http://127.0.0.1:5210')
+    : highSociety ? (process.env.HIGH_SOCIETY_DEV_URL || 'http://127.0.0.1:5201')
     : noThanks ? (process.env.NO_THANKS_DEV_URL || 'http://127.0.0.1:5197')
     : marrakech ? (process.env.MARRAKECH_DEV_URL || 'http://127.0.0.1:5197')
     : (treasure ? process.env.TREASURE_HUNT_DEV_URL : process.env.FOR_SALE_DEV_URL) || 'http://127.0.0.1:5194';
 const locales = before ? ['zh-CN'] : ['zh-CN', 'zh-TW', 'en'];
-const chapters = highSociety ? [...(before ? [] : ['goal']), 'setup', 'normal-auction', 'reverse-auction', 'special-cards', 'end', 'scoring']
+const chapters = battleLine ? (before
+    ? ['setup', 'goal', 'turn', 'claim', 'claim-limit', 'formations', 'comparison', 'discard', 'exhaustion', 'tactics', 'morale', 'environment', 'guile']
+    : ['goal', 'setup', 'turn', 'formations', 'comparison', 'claim', 'claim-limit', 'discard', 'exhaustion', 'tactics', 'morale', 'environment', 'guile'])
+    : highSociety ? [...(before ? [] : ['goal']), 'setup', 'normal-auction', 'reverse-auction', 'special-cards', 'end', 'scoring']
     : noThanks ? ['goal', 'setup', 'turn', 'end', 'scoring', 'ties', 'visibility']
     : marrakech ? ['setup', 'movement', 'payment', 'placement', 'scoring']
     : treasure ? ['board', 'setup', 'place-obstacle', 'move', 'find-treasure', 'deadlock']
@@ -138,6 +143,23 @@ try {
                     await checkChipDenominations(reader);
                 }
             } else assert.ok(response.ok());
+            if (battleLine) {
+                assert.match(bookHref, /BattleLineRules\.pdf(?:\?|$)/);
+                assert.equal((await response.body()).subarray(0, 5).toString(), '%PDF-');
+                if (!before) {
+                    assert.equal(await book.locator('.rr-rulebook-label').first().innerText(), text('battle-line:rules.rulebookLabel', locale));
+                    assert.equal(await reader.locator('.rr-source p').innerText(), text('battle-line:rules.source', locale));
+                    const claim = reader.locator('.rr-section').nth(chapters.indexOf('claim'));
+                    const manualClaim = claim.locator(':scope > ul > li').first();
+                    assert.equal(await manualClaim.locator(':scope > ul > li').count(), 3);
+                    assert.deepEqual(
+                        await claim.locator(':scope > .rr-example, :scope > .rr-note').evaluateAll(nodes =>
+                            nodes.map(node => node.className)),
+                        ['rr-example', 'rr-note', 'rr-example'],
+                    );
+                    assert.equal(await reader.locator('.rr-section').nth(chapters.indexOf('guile')).locator('.rr-note').count(), 1);
+                }
+            }
             if (noThanks && !before) {
                 assert.match(bookHref, /02455-GB-AmigoRule\.pdf(?:\?|$)/);
                 assert.equal((await response.body()).subarray(0, 5).toString(), '%PDF-');
@@ -234,7 +256,7 @@ if (!before) for (const locale of locales) {
         }
     }
     const catalog = parseExpression(await readFile(file, 'utf8'));
-    if (highSociety) visit(catalog.properties.find(property => property.key.value === 'rules').value, 'rules');
+    if (highSociety || battleLine) visit(catalog.properties.find(property => property.key.value === 'rules').value, 'rules');
     else visit(catalog);
     if (treasure) continue;
     const commonFile = `platform/web/src/i18n/locales/${locale}/common.json`;
@@ -242,7 +264,7 @@ if (!before) for (const locale of locales) {
     const ruleKeys = common.properties.find(property => property.key.value === 'rules').value;
     const pdf = ruleKeys.properties.find(property => property.key.value === 'pdf');
     sources.push({ locale, file: commonFile, line: pdf.loc.start.line, key: 'common:rules.pdf', value: pdf.value.value });
-    if (marrakech || noThanks || highSociety) {
+    if (marrakech || noThanks || highSociety || battleLine) {
         const note = ruleKeys.properties.find(property => property.key.value === 'pdfNote');
         sources.push({ locale, file: commonFile, line: note.loc.start.line, key: 'common:rules.pdfNote', value: note.value.value });
     }
