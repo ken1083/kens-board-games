@@ -126,6 +126,10 @@
       "title": "Activate the focused interface button",
       "detail": "Activate the focused navigation button. For example, the overview toggle only opens or closes the overview."
     },
+    "viewResult": {
+      "title": "View result",
+      "detail": "After the game ends, players and spectators can press Enter in the game area to reopen the result."
+    },
     "closeOverlay": {
       "title": "Close a panel or menu",
       "detail": "Close the room panel or More menu. Submitted game actions cannot be undone."

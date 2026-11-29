@@ -41,7 +41,32 @@
     "draw": "和局",
     "winnerLabel": "對局勝方",
     "winner": "{{name}} 獲勝",
-    "drawDescription": "雙方都已無牌可出，且無人達成奪旗勝利條件。"
+    "drawDescription": "雙方都已無牌可出，也都未達成奪旗勝利條件。",
+    "title": "對局結果",
+    "overview": "總覽",
+    "analysis": "旗幟分析",
+    "open": "查看結果",
+    "close": "關閉結果",
+    "flags": "{{count}} 面旗幟",
+    "fiveFlags": "奪下五面旗幟獲勝。",
+    "threeAdjacent": "奪下相鄰的三面旗幟獲勝。",
+    "flagMap": "最終旗幟歸屬",
+    "flagSummary": "{{flag}} · {{owner}}",
+    "decidingFlagSummary": "{{label}} · 致勝旗幟",
+    "decidingFlag": "第 {{flag}} 面旗幟決定了勝負。",
+    "claimedBy": "由 {{name}} 奪下",
+    "formationProgress": "陣型尚未完成 · {{count}}/{{required}}",
+    "environment": {
+      "FOG": "迷霧 · 只比卡牌點數總和。",
+      "MUD": "泥濘 · 須湊齊四張牌才算完成陣型。"
+    },
+    "ruling": {
+      "betterFormation": "{{name}} 的陣型較強。",
+      "higherTotal": "{{name}} 的卡牌點數總和較高。",
+      "completedFirst": "雙方陣型打平，由較早完成的 {{name}} 奪旗。",
+      "proof": "對手已無法湊出能擊敗 {{name}} 的陣型，因此 {{name}} 提前申領成功。",
+      "exhaustion": "牌用完時，只有 {{name}} 已完成陣型。"
+    }
   },
   "decks": {
     "troop": "部隊牌庫",

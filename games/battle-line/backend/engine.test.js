@@ -353,6 +353,11 @@ describe('tryAutoClaim', () => {
         expect(engine.processAction(state, 'A', { type: 'PLAY_CARD', payload: { cardIndex: 0, flagIndex: 8 } }).success).toBe(true);
         expect(state.phase).toBe('FINISHED');
         expect(state.winner).toBe(winner);
+        expect(state.result).toEqual({ reason: 'fiveFlags', decidingFlag: 9 });
+        expect(state.flags[8].claimMethod).toBe('formation');
+        const spectator = engine.getStateForPlayer(state, 'spectator');
+        expect(spectator.result).toEqual(state.result);
+        expect(spectator.players.A.hand).toEqual([{ hidden: true }]);
         expect(state.players.A.hand).toEqual([troop('Purple', 9)]);
         expect({ troop: state.troopDeck, tactics: state.tacticsDeck }).toEqual(decksBefore);
         expect(state.subPhase).not.toBe('DRAWING');
@@ -486,6 +491,7 @@ describe('checkWinCondition', () => {
         engine.checkWinCondition(state);
         expect(state.phase).toBe('FINISHED');
         expect(state.winner).toBe('A');
+        expect(state.result).toEqual({ reason: 'threeAdjacent' });
     });
 
     it('does NOT declare a winner on 3 non-adjacent flags', () => {

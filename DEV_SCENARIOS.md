@@ -703,14 +703,18 @@ scrolling, plus hidden mobile rails. See [shared page scrolling](docs/game-page-
   and `exhaustion-draw`: select the single hand card, select the discard pile,
   then confirm. Inspect the public exhaustion notice, flag result and final
   winner/draw message. Refresh resets each conserved static fixture.
-- `/dev/battle-line/endgame-draw?mode=view&seat=0`: frozen draw banner;
+- `/dev/battle-line/endgame-draw?mode=view&seat=0`: frozen draw with the result dialog;
   `seat=1` and `seat=spectator` check the other perspectives. A regression test
   confirms this fixture matches the real engine's final state.
+- `/dev/battle-line/endgame-fifth-flag?mode=view&seat=0`: the final discard
+  awards flag 9 and ends the game. Inspect the deciding flag in Overview and
+  the four-card formation versus three cards in Flag analysis. Close with
+  Escape, then reopen with the result button or Enter from the board.
 
 Run `node games/battle-line/frontend/exhaustion.browser-check.mjs` from the
 root. It verifies actual Socket recipient filtering and reconnect histories for
 both players and a spectator, all three public endings, and private chat / draw
-banners / keyboard Live actions at 300px and 1440px. It cleans up its own rooms.
+dialogs / keyboard Live actions at 300px and 1440px. It cleans up its own rooms.
 All modes share the engine's exhaustion check; Classic boundary states are
 covered by unit tests, without claiming those states are normally reachable.
 
@@ -2076,8 +2080,8 @@ canvas's `tabindex=-1` shortcut boundary.
 All five dismiss on a backdrop click; clicking content padding or dragging
 across the content/backdrop boundary does not dismiss. Themes, Catan's draggable
 tabbed statistics and result data stay game-owned.
-Battle Line has an outcome banner and is outside this modal check. These view
-checks verify local interface behavior, not real multiplayer game completion.
+These view checks verify local interface behavior. Battle Line is covered by
+its own endgame browser checks and also exercises real game completion in Live.
 
 2026-10-17: all 30 cases passed, including Catan's three statistics tabs and
 desktop dragging. Shared gesture/shortcut regressions and the full suite

@@ -23,7 +23,7 @@ vi.mock('../../core/contexts/DialogContext', () => ({ useDialog: () => ({ showTo
 vi.mock('../../core/contexts/ThemeContext', () => ({ useTheme: () => ({ theme: 'light', setTheme: vi.fn() }) }));
 vi.mock('lucide-react', () => {
     const icon = () => createElement('svg');
-    return Object.fromEntries(['X', 'Eye', 'Users', 'ArrowLeftRight', 'Search', 'Swords', 'Trash', 'Layers', 'Trophy', 'MessageSquare', 'WifiOff', 'Diamond', 'Crown', 'Check', 'ArrowUpRight'].map(name => [name, icon]));
+    return Object.fromEntries(['X', 'Eye', 'Users', 'ArrowLeftRight', 'Search', 'Swords', 'Trash', 'Layers', 'Trophy', 'MessageSquare', 'WifiOff', 'Diamond', 'Crown', 'Check', 'ArrowUpRight', 'Flag'].map(name => [name, icon]));
 });
 
 const render = (Board, def) => renderToStaticMarkup(createElement(Board, {

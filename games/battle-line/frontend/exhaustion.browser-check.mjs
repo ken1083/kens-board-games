@@ -106,10 +106,10 @@ try {
         await page.setViewportSize({ width, height: width === 300 ? 650 : 900 });
         for (const seat of ['0', '1', 'spectator']) {
             await page.goto(`${base}/dev/battle-line/endgame-draw?mode=view&seat=${seat}&locale=zh-CN`);
-            const banner = page.getByRole('status', { name: '平局', exact: true });
-            await banner.waitFor({ timeout: 15000 });
-            assert.match(await banner.innerText(), /双方都已无牌可出，且无人达成夺旗胜利条件/);
-            const box = await banner.boundingBox();
+            const dialog = page.getByRole('dialog', { name: '平局', exact: true });
+            await dialog.waitFor({ timeout: 15000 });
+            assert.match(await dialog.innerText(), /双方都已无牌可出，且无人达成夺旗胜利条件/);
+            const box = await dialog.boundingBox();
             assert.ok(box.x >= 0 && box.x + box.width <= width + 1);
             if (seat === '0') await page.screenshot({ path: `.browser-check/battle-line-draw-${width}.png`, fullPage: true });
         }
@@ -150,10 +150,9 @@ try {
             const confirm = page.locator('[data-bl-confirm]');
             assert.equal(await confirm.isEnabled(), true);
             await confirm.focus(); await page.keyboard.press('Enter');
-            const banner = page.getByRole('status', { name: id === 'exhaustion-draw' ? '平局' : '对局胜者', exact: true });
-            await banner.waitFor({ timeout: 10000 });
-            assert.match(await banner.innerText(), id === 'exhaustion-draw' ? /平局/ : id === 'exhaustion-win-a' ? /红方 You 获胜/i : /蓝方 Opp 获胜/i);
-            assert.equal(await confirm.isDisabled(), true);
+            const dialog = page.getByRole('dialog', { name: id === 'exhaustion-draw' ? /平局/ : id === 'exhaustion-win-a' ? /红方 You 获胜/i : /蓝方 Opp 获胜/i });
+            await dialog.waitFor({ timeout: 10000 });
+            assert.equal(await confirm.count(), 0);
             await page.evaluate(async ({ event }) => {
                 const { emitSocketMaintenance } = await import('/src/core/services/socket.js');
                 await new Promise(resolve => emitSocketMaintenance(event, {
@@ -162,7 +161,7 @@ try {
                 window.__exhaustionCheckCleanup();
             }, { event: CLIENT_EVENTS.DEV_DESTROY_ROOM });
         }
-        console.log(`PASS banners for both players/spectator and keyboard Live results: ${width}px`);
+        console.log(`PASS dialogs for both players/spectator and keyboard Live results: ${width}px`);
     }
     assert.deepEqual(errors, []);
     await page.goto(`${base}/dev`);

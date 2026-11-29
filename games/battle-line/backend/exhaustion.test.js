@@ -96,6 +96,8 @@ describe('empty hands and exhausted decks — shared by every mode', () => {
         const result = engine.processAction(state, 'A', { type: 'DISCARD_CARD', payload: { cardIndex: 0 } });
         expect(result.success).toBe(true);
         expect(state).toMatchObject({ phase: 'FINISHED', winner: 'A' });
+        expect(state.result).toEqual({ reason: 'fiveFlags', decidingFlag: 9 });
+        expect(state.flags[8].claimMethod).toBe('exhaustion');
         expect(result.chatMessages.map(entry => entry.message.code)).toEqual([
             'battleLine.discarded', 'battleLine.exhaustion', 'battleLine.exhaustedPartial', 'battleLine.won',
         ]);

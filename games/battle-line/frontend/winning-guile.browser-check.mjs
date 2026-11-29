@@ -38,18 +38,18 @@ try {
                 };
                 window.__dev.inject(event, state);
             }, { event: SERVER_EVENTS.GAME_STATE_UPDATED, actionEvent: CLIENT_EVENTS.GAME_ACTION, state: engine.getStateForPlayer(state, viewer) });
-            const banner = page.getByRole('status', { name: '对局胜者', exact: true });
-            await banner.waitFor();
-            assert.match(await banner.innerText(), /A 获胜/);
+            const dialog = page.getByRole('dialog', { name: 'A 获胜', exact: true });
+            await dialog.waitFor();
+            assert.match(await dialog.innerText(), /第 9 面旗帜后锁定胜局/);
             assert.equal(await page.locator('[data-bl-group]:enabled').count(), 0);
-            if (seat !== 'spectator') assert.equal(await page.locator('[data-bl-confirm]').isDisabled(), true);
+            assert.equal(await page.locator('[data-bl-confirm]').count(), 0);
             await page.locator('body').click({ position: { x: 1, y: 1 } });
             await page.keyboard.press('Enter');
             await page.keyboard.press('Space');
             await page.keyboard.press('Escape');
             assert.deepEqual(await page.evaluate(() => window.__winningGuileActions), []);
             assert.deepEqual(errors, []);
-            console.log(`PASS winning ${guile}, seat ${seat}, ${width}px: banner, disabled controls, no extra draw or keyboard submission`);
+            console.log(`PASS winning ${guile}, seat ${seat}, ${width}px: result dialog, disabled controls, no extra draw or keyboard submission`);
         }
     }
 } finally { await browser.close(); }

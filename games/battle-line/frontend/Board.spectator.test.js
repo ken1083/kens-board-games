@@ -36,7 +36,8 @@ test.each(['dense-battlefield', 'scout-nine-cards', 'scout-eight-cards', 'endgam
     expect(html).toContain('确认当前操作');
     const dock = html.slice(html.indexOf('<section data-test-action'));
     expect(dock).toContain('正在观战');
-    expect(dock).not.toContain('<button');
+    expect(dock.includes('bl-result-trigger')).toBe(id === 'endgame-winner');
+    expect(dock).not.toContain('data-bl-confirm');
     expect(dock).not.toContain('hand-slot-inner');
     expect(dock).toMatch(/role="img" aria-label="部队牌库：剩余 \d+ 张"/);
     expect(dock.indexOf('部队牌库：')).toBeLessThan(dock.indexOf('正在观战'));
@@ -66,18 +67,23 @@ test.each(['waiting', 'finished'])('%s leaves gameplay selection and confirmatio
     else harness.state.phase = 'FINISHED';
     const html = renderToStaticMarkup(React.createElement(Board, { gameDef: { id: 'battle-line' } }));
     expect(html).toMatch(/<button[^>]*disabled=""[^>]*aria-label="紫色 1"/);
-    expect(html).toMatch(/<button[^>]*data-bl-confirm="true"[^>]*disabled=""/);
+    if (condition === 'finished') {
+        expect(html).toContain('bl-result-trigger');
+        expect(html).not.toContain('data-bl-confirm');
+    } else {
+        expect(html).toMatch(/<button[^>]*data-bl-confirm="true"[^>]*disabled=""/);
+    }
 });
 
-test.each(['A', 'B', 'spectator'])('%s sees a draw banner without a winner announcement', viewerId => {
+test.each(['A', 'B', 'spectator'])('%s sees a draw dialog without a winner announcement', viewerId => {
     harness.viewerId = viewerId;
     renderScenario('endgame-winner');
     harness.state.winner = null;
     harness.state.isDraw = true;
     const html = renderToStaticMarkup(React.createElement(Board, { gameDef: { id: 'battle-line' } }));
-    expect(html).toContain('aria-label="平局"');
+    expect(html).toMatch(/id="bl-result-title"[^>]*>平局<\/h2>/);
     expect(html).toContain('双方都已无牌可出，且无人达成夺旗胜利条件。');
-    expect(html).not.toContain('aria-label="对局胜者"');
+    expect(html).not.toContain('data-winner="true"');
 });
 
 test.each(['REDEPLOY', 'TRAITOR'])('winning %s renders the result for both players and spectators without active game controls', guile => {
@@ -100,6 +106,7 @@ test.each(['REDEPLOY', 'TRAITOR'])('winning %s renders the result for both playe
         harness.state = engine.getStateForPlayer(state, viewerId);
         const html = renderToStaticMarkup(React.createElement(Board, { gameDef: { id: 'battle-line' } }));
         expect(html).toContain('A 获胜');
+        expect(html).toContain('夺取第 9 面旗帜后锁定胜局。');
         for (const button of html.match(/<button[^>]*data-bl-(?:group|confirm)[^>]*>/g) || []) expect(button).toContain('disabled=""');
     }
 });

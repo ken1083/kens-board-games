@@ -7,10 +7,12 @@ import { useIdentity } from '@hooks/useIdentity';
 import { useGameState } from '@hooks/useGameState';
 import { getGameViewer } from '@shared/game-viewer.js';
 import { GameLayout } from '@/components/game/GameLayout';
+import { useRankingShortcut } from '@/hooks/useRankingShortcut.js';
 import { useCopy } from '@/i18n/useCopy.js';
 import { ACTION_TYPES, FLAG_STATUS, TROOP_SUITS, TACTICS_TYPES, GAME_CONFIG } from '@games/battle-line/shared/constants';
 import { Battlefield } from './components/Battlefield';
 import { Card } from './components/Card';
+import { EndGameResult, resultTriggerSelector } from './components/EndGameResult.jsx';
 import { getBattleLineCardName } from './cardCopy.js';
 import { HandScroll } from './components/HandScroll';
 import { battleLineOverlayOpen, focusBattleLineControl, handleBattleLineKeyDown, syncBattleLineTabStops } from './keyboard-controls.js';
@@ -64,6 +66,14 @@ export default function BattleLineBoard({ gameDef, initialRoomData, initialGameS
     const [pendingDeserterTarget, setPendingDeserterTarget] = useState(null); // { flagIndex, cardIndex }
     const [pendingTraitorSource, setPendingTraitorSource] = useState(null); // { flagIndex, cardIndex }
     const [traitorTarget, setTraitorTarget] = useState(null); // { type: 'FLAG', index: number }
+
+    const isFinished = gameState?.phase === 'FINISHED';
+    const [resultDismissed, setResultDismissed] = useState(false);
+    useRankingShortcut(isFinished, resultTriggerSelector);
+    useEffect(() => { if (!isFinished) setResultDismissed(false); }, [isFinished]);
+    const resultTrigger = isFinished && <button type="button" className="bl-result-trigger w-full" onClick={() => setResultDismissed(false)}>
+        {t('result.open')}
+    </button>;
 
     const isTacticsMode = gameState?.mode === 'TACTICS';
     const isMyTurn = gameState?.turn === playerId;
@@ -791,25 +801,6 @@ export default function BattleLineBoard({ gameDef, initialRoomData, initialGameS
                 boardSlot={
                     <div ref={boardRef} data-bl-scroll className="bl-board-scroll w-full h-full flex flex-col items-center gap-6 animate-fade-in overflow-y-auto relative z-10">
                         <div className="bg-texture" />
-                        {/* Game outcome banner */}
-                        {gameState.phase === 'FINISHED' && (
-                            <div className="w-full flex items-center justify-center animate-in fade-in slide-in-from-top-6 duration-1000 shrink-0">
-                                <div role="status" aria-label={t(gameState.isDraw ? 'result.draw' : 'result.winnerLabel')} className="flex min-w-0 max-w-full flex-col items-center gap-2 px-4 sm:px-8 py-5 rounded-[24px] border border-[#e8c070]/20 bg-[#1c1a18]/80 shadow-[0_10px_40px_rgba(0,0,0,0.5)] backdrop-blur-lg relative overflow-hidden">
-                                    <div className="absolute inset-0 bg-[radial-gradient(circle_at_50%_0%,rgba(232,192,112,0.1),transparent)]" />
-                                    <div className="flex min-w-0 items-center">
-                                        <div aria-hidden="true" className="shrink-0 text-[18px]">⚔️</div>
-                                        <div className="w-4 sm:w-12 h-[1px] bg-gradient-to-r from-transparent to-[#e8c070]/30" />
-                                        <div className="min-w-0 text-center [overflow-wrap:anywhere] text-[15px] text-[#e6d8c5] title-font uppercase tracking-[0.3em] font-bold">
-                                            {gameState.isDraw ? t('result.draw') : t('result.winner', { name: gameState.players[gameState.winner]?.name })}
-                                        </div>
-                                        <div className="w-4 sm:w-12 h-[1px] bg-gradient-to-l from-transparent to-[#e8c070]/30" />
-                                        <div aria-hidden="true" className="shrink-0 text-[18px]">⚔️</div>
-                                    </div>
-                                    {gameState.isDraw && <p className="relative text-center text-xs text-[#e6d8c5]">{t('result.drawDescription')}</p>}
-                                </div>
-                            </div>
-                        )}
-
                         {/* Main Battlefield Area */}
                         <div className="w-full relative">
                             <Battlefield
@@ -852,7 +843,10 @@ export default function BattleLineBoard({ gameDef, initialRoomData, initialGameS
                                     </div>
                                 ))}
                             </div>
-                            <p className="min-w-0 text-center [overflow-wrap:anywhere]" style={{ fontSize: 'clamp(12px, 5cqw, 16px)' }} role="status">{t('status.spectating')}</p>
+                            <div className="min-w-0 text-center [overflow-wrap:anywhere]">
+                                <p style={{ fontSize: 'clamp(12px, 5cqw, 16px)' }} role="status">{t('status.spectating')}</p>
+                                {resultTrigger}
+                            </div>
                         </div>
                     ) : <div ref={actionsRef} className="w-full max-w-7xl mx-auto flex flex-col md:flex-row md:items-center gap-3 md:gap-0 px-3 md:px-12 py-3 translate-y-5 action-slot-container rounded-t-[40px]">
                         {/* Deck (Left on desktop, top-row on mobile alongside action button) */}
@@ -944,7 +938,7 @@ export default function BattleLineBoard({ gameDef, initialRoomData, initialGameS
                         {/* Action Area (Right on desktop, second row on mobile) */}
                         <div className="md:flex-1 flex justify-end order-3 md:order-none w-full md:w-auto">
                             <div className="flex flex-col items-center gap-2 md:gap-3 transition-all duration-700 w-full md:w-48">
-                                <button
+                                {isFinished ? resultTrigger : <button
                                     ref={mainActionRef}
                                     data-bl-confirm
                                     disabled={!mainActionEnabled}
@@ -956,7 +950,7 @@ export default function BattleLineBoard({ gameDef, initialRoomData, initialGameS
                                         }`}
                                 >
                                     {t(actionKey)}
-                                </button>
+                                </button>}
 
                                 <div className="bl-action-guidance text-[12px] font-bold uppercase tracking-[0.12em] wine-text title-font w-full [overflow-wrap:anywhere] text-center leading-relaxed max-w-[280px]">
                                     {getStatusText()}
@@ -966,6 +960,7 @@ export default function BattleLineBoard({ gameDef, initialRoomData, initialGameS
                     </div>
                 }
             />
+            {isFinished && !resultDismissed && <EndGameResult gameState={gameState} onClose={() => setResultDismissed(true)} />}
         </>
     );
 }

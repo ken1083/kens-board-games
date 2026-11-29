@@ -41,7 +41,32 @@
     "draw": "平局",
     "winnerLabel": "对局胜者",
     "winner": "{{name}} 获胜",
-    "drawDescription": "双方都已无牌可出，且无人达成夺旗胜利条件。"
+    "drawDescription": "双方都已无牌可出，且无人达成夺旗胜利条件。",
+    "title": "对局结果",
+    "overview": "总览",
+    "analysis": "旗帜分析",
+    "open": "查看结果",
+    "close": "关闭结果",
+    "flags": "{{count}} 面旗帜",
+    "fiveFlags": "夺取五面旗帜获胜。",
+    "threeAdjacent": "夺取连续三面旗帜获胜。",
+    "flagMap": "最终旗帜归属",
+    "flagSummary": "{{flag}} · {{owner}}",
+    "decidingFlagSummary": "{{label}} · 制胜旗帜",
+    "decidingFlag": "夺取第 {{flag}} 面旗帜后锁定胜局。",
+    "claimedBy": "由 {{name}} 夺取",
+    "formationProgress": "阵型未完成 · {{count}}/{{required}}",
+    "environment": {
+      "FOG": "迷雾 · 只比较卡牌点数总和。",
+      "MUD": "泥泞 · 阵型需四张牌。"
+    },
+    "ruling": {
+      "betterFormation": "{{name}} 的阵型更强。",
+      "higherTotal": "{{name}} 的卡牌点数总和更高。",
+      "completedFirst": "双方阵型打平，{{name}} 先完成阵型。",
+      "proof": "对手已无法组成更强的阵型，{{name}} 提前申领成功。",
+      "exhaustion": "牌耗尽时，只有 {{name}} 完成了阵型。"
+    }
   },
   "decks": {
     "troop": "部队牌库",

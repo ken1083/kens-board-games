@@ -42,7 +42,33 @@
     "draw": "Draw",
     "winnerLabel": "Winner",
     "winner": "{{name}} wins",
-    "drawDescription": "Neither player had cards left to play or met a victory condition."
+    "drawDescription": "Both players ran out of cards, and neither met a victory condition.",
+    "title": "Match result",
+    "overview": "Overview",
+    "analysis": "Flag analysis",
+    "open": "View result",
+    "close": "Close result",
+    "flags_one": "{{count}} flag",
+    "flags_other": "{{count}} flags",
+    "fiveFlags": "Victory by claiming five flags.",
+    "threeAdjacent": "Victory by claiming three adjacent flags.",
+    "flagMap": "Final flag positions",
+    "flagSummary": "{{flag}} · {{owner}}",
+    "decidingFlagSummary": "{{label}} · Deciding flag",
+    "decidingFlag": "Flag {{flag}} secured the win.",
+    "claimedBy": "Claimed by {{name}}",
+    "formationProgress": "Incomplete formation · {{count}}/{{required}}",
+    "environment": {
+      "FOG": "Fog · Compare card totals only.",
+      "MUD": "Mud · Formations require four cards."
+    },
+    "ruling": {
+      "betterFormation": "{{name}} had the stronger formation.",
+      "higherTotal": "{{name}} had the higher card total.",
+      "completedFirst": "The formations tied. {{name}} completed theirs first.",
+      "proof": "{{name}} claimed early because the opponent could no longer beat their formation.",
+      "exhaustion": "{{name}} had the only complete formation when the cards ran out."
+    }
   },
   "decks": {
     "troop": "Troop deck",

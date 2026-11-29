@@ -171,8 +171,8 @@ export const scenarios = [
         seed: { state: context => exhaustionState(context, outcome) },
     })),
     {
-        id: 'endgame-draw', label: '终局 · 和局横幅',
-        description: '与真实引擎结算结果一致的静态和局夹具，供双方与观众检查横幅。',
+        id: 'endgame-draw', label: '终局 · 平局',
+        description: '与真实引擎结算结果一致的静态和局夹具，供双方与观众检查结果和旗帜分析。',
         seats: [{ name: '红方 You' }, { name: '蓝方 Opp' }],
         seed: { state: context => {
             const state = exhaustionState(context, 'draw');
@@ -180,9 +180,20 @@ export const scenarios = [
             state.subPhase = 'CLAIMING';
             state.phase = 'FINISHED';
             state.isDraw = true;
+            state.result = { reason: 'draw' };
             state.message = '游戏结束：无人达到五面旗帜或连续三面旗帜的胜利条件，本局为和局。';
             state.messageDescriptor = { code: 'battleLine.draw', params: {} };
             return state;
+        } },
+    },
+    {
+        id: 'endgame-fifth-flag', label: '终局 · 第五面旗',
+        description: '真实引擎重放最后一次弃牌，结算泥泞战场，第 9 面旗让红方获胜。',
+        seats: [{ name: '红方 You' }, { name: '蓝方 Opp' }],
+        seed: { replay: {
+            settings: { mode: 'TACTICS' },
+            prepare: state => Object.assign(state, exhaustionState({ ids: Object.keys(state.players) }, 'A')),
+            actions: [{ seat: 0, type: ACTION_TYPES.DISCARD_CARD, payload: { cardIndex: 0 } }],
         } },
     },
     {
@@ -338,7 +349,7 @@ export const scenarios = [
     {
         id: 'endgame-winner',
         label: 'Endgame · 红方 wins',
-        description: '游戏结束、winner banner（literal state）— 红方占据 3 面相邻旗。',
+        description: '早期存档形态的静态终局。红方占据三面相邻旗帜，结果弹窗根据最终棋盘显示胜利条件。',
         seats: [{ name: '红方 (P1, 赢)' }, { name: '蓝方 (P2, 输)' }],
         seed: {
             state: ({ ids: [A, B] }) => ({

@@ -870,7 +870,7 @@ class BattleLineEngine {
                     name: gameState.players[winnerId].name, opponent: gameState.players[loserId].name,
                     lane: index + 1, full: size, partial: flag.cards[loserId].length,
                 }, text);
-                this.applyClaim(gameState, index, winnerId, record);
+                this.applyClaim(gameState, index, winnerId, 'exhaustion', record);
             } else {
                 record('exhaustedNeitherFull', { lane: index + 1 }, `旗帜 ${index + 1}：双方均未满员且无法再补牌，旗帜保持未决。`);
             }
@@ -882,6 +882,7 @@ class BattleLineEngine {
             gameState.phase = 'FINISHED';
             gameState.winner = null;
             gameState.isDraw = true;
+            gameState.result = { reason: 'draw' };
             record('draw', {}, '游戏结束：无人达到五面旗帜或连续三面旗帜的胜利条件，本局为和局。');
         }
         return true;
@@ -948,7 +949,7 @@ class BattleLineEngine {
         const comparison = claimComparison(me.name, opp.name, flagIndex, myFormation, oppFormationToShow, isProof);
         if (canClaim) {
             record('claimWon', comparison, claimMsg);
-            this.applyClaim(gameState, flagIndex, playerId, record);
+            this.applyClaim(gameState, flagIndex, playerId, isProof ? 'proof' : 'formation', record);
             return { success: true };
         }
 
@@ -1001,21 +1002,22 @@ class BattleLineEngine {
         const detailMsg = `${winner.name} 拥有 ${formatCards(winnerForm.cards)} (${winnerForm.type.name})，而 ${loser.name} 拥有 ${formatCards(loserForm.cards)} (${loserForm.type.name})。${winner.name} 成功夺取旗帜 ${flagIndex + 1}！`;
 
         record('autoClaimed', claimComparison(winner.name, loser.name, flagIndex, winnerForm, loserForm), detailMsg);
-        this.applyClaim(gameState, flagIndex, winnerId, record);
+        this.applyClaim(gameState, flagIndex, winnerId, 'formation', record);
         return true;
     }
 
     /**
      * Internal helper to apply flag claim state updates
      */
-    applyClaim(gameState, flagIndex, winnerId, record) {
+    applyClaim(gameState, flagIndex, winnerId, claimMethod, record) {
         const flag = gameState.flags[flagIndex];
         const playerIds = Object.keys(gameState.players);
 
         flag.status = winnerId === playerIds[0] ? FLAG_STATUS.P1_CLAIMED : FLAG_STATUS.P2_CLAIMED;
         flag.claimedBy = winnerId;
+        flag.claimMethod = claimMethod;
         gameState.players[winnerId].claimedCount++;
-        this.checkWinCondition(gameState, record);
+        this.checkWinCondition(gameState, record, flagIndex);
     }
 
     getVisibleCards(gameState) {
@@ -1026,13 +1028,14 @@ class BattleLineEngine {
         return visible;
     }
 
-    checkWinCondition(gameState, record = recordBattleLine(gameState)) {
+    checkWinCondition(gameState, record = recordBattleLine(gameState), flagIndex) {
         const playerIds = Object.keys(gameState.players);
 
         for (const pid of playerIds) {
+            const decisive = gameState.flags[flagIndex]?.claimedBy === pid ? { decidingFlag: flagIndex + 1 } : {};
             // Condition 1: 5 total flags
             if (gameState.players[pid].claimedCount >= GAME_CONFIG.WIN_FLAGS_TOTAL) {
-                this.setWinner(gameState, pid, record);
+                this.setWinner(gameState, pid, { reason: 'fiveFlags', ...decisive }, record);
                 return;
             }
 
@@ -1042,7 +1045,7 @@ class BattleLineEngine {
                 if (gameState.flags[i].claimedBy === pid) {
                     adjacent++;
                     if (adjacent === GAME_CONFIG.WIN_FLAGS_ADJACENT) {
-                        this.setWinner(gameState, pid, record);
+                        this.setWinner(gameState, pid, { reason: 'threeAdjacent', ...decisive }, record);
                         return;
                     }
                 } else {
@@ -1052,9 +1055,10 @@ class BattleLineEngine {
         }
     }
 
-    setWinner(gameState, playerId, record) {
+    setWinner(gameState, playerId, result, record) {
         gameState.phase = 'FINISHED';
         gameState.winner = playerId;
+        gameState.result = result;
         const name = gameState.players[playerId].name;
         record('won', { name }, `游戏结束！${name} 获得了最终胜利！`);
     }
