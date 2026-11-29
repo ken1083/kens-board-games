@@ -52,9 +52,11 @@ export function SettingsPanel({ onClose, fixedGameTheme = false }) {
         onKeyDownCapture={event => {
             if (event.key === 'Escape' && (composing.current || event.isComposing || event.nativeEvent.isComposing)) event.preventDefault();
             if (event.key !== 'Tab') return;
+            const active = document.activeElement;
+            // An open customizable select focuses its options. Let the browser close the picker before wrapping dialog focus.
+            if (active?.tagName === 'OPTION' && event.currentTarget.contains(active)) return;
             const controls = [...event.currentTarget.querySelectorAll('button, a[href], input, select, textarea, summary, [tabindex]')]
                 .filter(node => node.tabIndex >= 0 && canFocus(node));
-            const active = document.activeElement;
             if (!controls.includes(active) || (event.shiftKey ? active === controls[0] : active === controls.at(-1))) {
                 event.preventDefault();
                 (event.shiftKey ? controls.at(-1) : controls[0])?.focus();

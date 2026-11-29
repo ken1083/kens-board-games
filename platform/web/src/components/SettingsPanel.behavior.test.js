@@ -116,6 +116,21 @@ it('wraps Tab and Shift+Tab around the close button, theme switch and language d
     expect(languageSelect.focus).toHaveBeenCalledTimes(2);
 });
 
+it('lets the native language picker handle Tab while an option has focus', () => {
+    const { tree } = render();
+    const option = { tagName: 'OPTION' };
+    document.activeElement = option;
+    dialog.contains = node => node === option;
+    const query = vi.fn();
+    dialog.querySelectorAll = query;
+    for (const shiftKey of [false, true]) {
+        const preventDefault = vi.fn();
+        tree.props.onKeyDownCapture({ key: 'Tab', shiftKey, currentTarget: dialog, preventDefault });
+        expect(preventDefault).not.toHaveBeenCalled();
+    }
+    expect(query).not.toHaveBeenCalled();
+});
+
 it('closes only when a pointer press and release are both outside the dialog bounds', () => {
     const { tree, onClose } = render();
     const inside = { target: dialog, currentTarget: dialog, clientX: 20, clientY: 20 };

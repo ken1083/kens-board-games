@@ -300,7 +300,8 @@ Run `node platform/web/src/components/settings.browser-check.mjs` with supported
 Node; `SETTINGS_DEV_URL` overrides the default `http://127.0.0.1:5180`.
 The script uses actual pages and the existing seven-game scenarios, covers
 language/theme combinations, storage/reload, cross-tab language, drafts, native
-modal keyboard/focus, responsive containment and fixed-theme games. No new
+modal keyboard/focus, responsive containment and fixed-theme games. It checks that
+Tab closes the open language picker before the next Tab moves focus in the dialog. No new
 gameplay action or authoritative state path is introduced by settings.
 
 Language flags follow-up (2026-11-05): the same Settings check also covers

@@ -81,6 +81,13 @@ async function checkLanguagePicker(theme) {
     }
     await page.keyboard.press('Escape');
     assert(await panel.isVisible(), 'Escape closes the picker before the settings dialog');
+    await page.keyboard.press('Space');
+    await page.waitForFunction(() => document.querySelector('dialog.settings-panel select')?.matches(':open'));
+    await page.keyboard.press('Tab');
+    assert(await select.evaluate(element => !element.matches(':open') && document.activeElement === element),
+        'Tab closes the native picker before the modal wraps focus');
+    await page.keyboard.press('Tab');
+    assert(await panel.locator('.settings-panel__close').evaluate(element => document.activeElement === element));
 }
 try {
     await page.goto(base);
