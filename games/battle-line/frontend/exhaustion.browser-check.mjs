@@ -39,7 +39,7 @@ try {
         await new Promise((resolve, reject) => { socket.once('connect', resolve); socket.once('connect_error', reject); });
     }
     const [A, B, spectator] = clients;
-    for (const id of ['empty-hand-claim', 'exhaustion-win-a', 'exhaustion-win-b', 'exhaustion-draw']) {
+    for (const id of ['empty-hand-claim', 'exhaustion-draw']) {
         const created = await ack(A.socket, CLIENT_EVENTS.JOIN_OR_CREATE_ROOM, { gameType: 'battle-line', playerName: 'A', roomId: null });
         assert.equal(created.success, true);
         roomId = created.room.id;
@@ -76,16 +76,14 @@ try {
         } else {
             A.socket.emit(CLIENT_EVENTS.GAME_ACTION, { type: 'DISCARD_CARD', payload: { cardIndex: 0 } });
             await waitUntil(() => clients.every(client => client.state?.phase === 'FINISHED'));
-            const winner = id === 'exhaustion-win-a' ? A.playerId : id === 'exhaustion-win-b' ? B.playerId : null;
             for (const client of clients) {
-                assert.equal(client.state.winner, winner);
-                assert.equal(Boolean(client.state.isDraw), winner === null);
+                assert.equal(client.state.winner, null);
+                assert.equal(client.state.isDraw, true);
+                assert.equal(client.state.flags[8].claimedBy, null);
                 assert.equal(client.messages.some(message => message.isPrivate), false);
                 assert.deepEqual(client.messages.map(message => message.message?.code), [
-                    'battleLine.discarded', 'battleLine.exhaustion',
-                    winner ? 'battleLine.exhaustedPartial' : 'battleLine.exhaustedNeitherFull',
-                    winner ? 'battleLine.won' : 'battleLine.draw',
-                ], 'discard, settlement start, flag result and final result each arrive once');
+                    'battleLine.discarded', 'battleLine.draw',
+                ], 'discard and draw each arrive once');
             }
         }
         assert.equal((await ack(A.socket, CLIENT_EVENTS.DEV_DESTROY_ROOM, { gameType: 'battle-line', roomId })).success, true);
@@ -108,7 +106,7 @@ try {
             await page.goto(`${base}/dev/battle-line/endgame-draw?mode=view&seat=${seat}&locale=zh-CN`);
             const dialog = page.getByRole('dialog', { name: '平局', exact: true });
             await dialog.waitFor({ timeout: 15000 });
-            assert.match(await dialog.innerText(), /双方都已无牌可出，且无人达成夺旗胜利条件/);
+            assert.ok((await dialog.innerText()).includes(translate('battle-line:result.drawDescription', 'zh-CN')));
             const box = await dialog.boundingBox();
             assert.ok(box.x >= 0 && box.x + box.width <= width + 1);
             if (seat === '0') await page.screenshot({ path: `.browser-check/battle-line-draw-${width}.png`, fullPage: true });
@@ -134,33 +132,31 @@ try {
             });
             await new Promise(resolve => emitSocketMaintenance(destroyEvent, { gameType: 'battle-line', roomId: state.roomId }, resolve));
         }, { actionEvent: CLIENT_EVENTS.GAME_ACTION, stateEvent: SERVER_EVENTS.GAME_STATE_UPDATED, destroyEvent: CLIENT_EVENTS.DEV_DESTROY_ROOM });
-        for (const id of ['exhaustion-win-a', 'exhaustion-win-b', 'exhaustion-draw']) {
-            await page.goto(`${base}/dev/battle-line/${id}?mode=live&seat=0&locale=zh-CN`);
-            const hand = page.locator('[data-bl-group="hand"]');
-            await hand.waitFor({ timeout: 15000 });
-            await page.evaluate(async event => {
-                const { socket } = await import('/src/core/services/socket.js');
-                const record = state => { window.__exhaustionCheckState = state; };
-                socket.on(event, record);
-                window.__exhaustionCheckCleanup = () => socket.off(event, record);
-            }, SERVER_EVENTS.GAME_STATE_UPDATED);
-            assert.equal(await hand.count(), 1);
-            await hand.focus(); await page.keyboard.press('Space');
-            await page.getByRole('button', { name: '选择弃牌堆', exact: true }).focus(); await page.keyboard.press('Space');
-            const confirm = page.locator('[data-bl-confirm]');
-            assert.equal(await confirm.isEnabled(), true);
-            await confirm.focus(); await page.keyboard.press('Enter');
-            const dialog = page.getByRole('dialog', { name: id === 'exhaustion-draw' ? /平局/ : id === 'exhaustion-win-a' ? /红方 You 获胜/i : /蓝方 Opp 获胜/i });
-            await dialog.waitFor({ timeout: 10000 });
-            assert.equal(await confirm.count(), 0);
-            await page.evaluate(async ({ event }) => {
-                const { emitSocketMaintenance } = await import('/src/core/services/socket.js');
-                await new Promise(resolve => emitSocketMaintenance(event, {
-                    gameType: 'battle-line', roomId: window.__exhaustionCheckState.roomId,
-                }, resolve));
-                window.__exhaustionCheckCleanup();
-            }, { event: CLIENT_EVENTS.DEV_DESTROY_ROOM });
-        }
+        await page.goto(`${base}/dev/battle-line/exhaustion-draw?mode=live&seat=0&locale=zh-CN`);
+        const hand = page.locator('[data-bl-group="hand"]');
+        await hand.waitFor({ timeout: 15000 });
+        await page.evaluate(async event => {
+            const { socket } = await import('/src/core/services/socket.js');
+            const record = state => { window.__exhaustionCheckState = state; };
+            socket.on(event, record);
+            window.__exhaustionCheckCleanup = () => socket.off(event, record);
+        }, SERVER_EVENTS.GAME_STATE_UPDATED);
+        assert.equal(await hand.count(), 1);
+        await hand.focus(); await page.keyboard.press('Space');
+        await page.getByRole('button', { name: '选择弃牌堆', exact: true }).focus(); await page.keyboard.press('Space');
+        const confirm = page.locator('[data-bl-confirm]');
+        assert.equal(await confirm.isEnabled(), true);
+        await confirm.focus(); await page.keyboard.press('Enter');
+        const dialog = page.getByRole('dialog', { name: '平局', exact: true });
+        await dialog.waitFor({ timeout: 10000 });
+        assert.equal(await confirm.count(), 0);
+        await page.evaluate(async ({ event }) => {
+            const { emitSocketMaintenance } = await import('/src/core/services/socket.js');
+            await new Promise(resolve => emitSocketMaintenance(event, {
+                gameType: 'battle-line', roomId: window.__exhaustionCheckState.roomId,
+            }, resolve));
+            window.__exhaustionCheckCleanup();
+        }, { event: CLIENT_EVENTS.DEV_DESTROY_ROOM });
         console.log(`PASS dialogs for both players/spectator and keyboard Live results: ${width}px`);
     }
     assert.deepEqual(errors, []);

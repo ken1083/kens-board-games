@@ -42,7 +42,7 @@
     "draw": "Draw",
     "winnerLabel": "Winner",
     "winner": "{{name}} wins",
-    "drawDescription": "Both players ran out of cards, and neither met a victory condition.",
+    "drawDescription": "Both hands and both decks are empty, and neither player met a victory condition.",
     "title": "Match result",
     "overview": "Overview",
     "analysis": "Flag analysis",
@@ -205,7 +205,7 @@
     "exhaustedNeitherFull": "Flag {{lane}} remained unclaimed because neither formation was complete.",
     "exhaustedTied": "Flag {{lane}} remained unclaimed because the two formations tied.",
     "won": "{{name}} won the game.",
-    "draw": "Neither player claimed five flags or three adjacent flags. The game ended in a draw.",
+    "draw": "Both hands and both decks ran out of cards. The game ended in a draw.",
     "emptyHand": "Your hand was empty and there were no cards left to draw, so you moved straight to flag claims."
   },
   "formations": {
@@ -335,14 +335,12 @@
       },
       "exhaustion": {
         "label": "Running out of cards",
-        "title": "Empty hands and final flag resolution",
+        "title": "Empty hands and draws",
         "list": [
           "**Only your hand is empty.** If there are also no cards to draw, skip straight to the claim step. The game sends you a private notice.",
-          "**Both hands and both decks are empty.** The game tells both players and resolves unclaimed flags in order, starting at flag 1. It compares two complete formations as usual. If only one is complete, that player takes the flag. If neither is complete, the flag stays unclaimed.",
-          "The game ends as soon as either player meets a victory condition. If every flag has been checked and neither player wins, the game ends in a draw."
+          "**Both hands and both decks are empty.** If neither player has won after the last action is resolved, the game ends in a draw. Any unclaimed flags stay unclaimed."
         ],
-        "note": "This works the same in Classic and Tactics modes. Final flag resolution uses no claim chances and still happens if you’ve run out of them.",
-        "examples": ["You each have four flags. At the final unclaimed Mud lane you have four cards and your opponent has three. When cards run out, you take the fifth flag and win."]
+        "examples": ["You have four flags each, with one flag still unclaimed. Even if your formation there is complete, discarding the last card in hand ends the game in a draw and leaves that flag unclaimed."]
       },
       "tactics": {
         "label": "Tactics mode",

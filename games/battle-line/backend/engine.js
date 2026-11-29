@@ -850,41 +850,11 @@ class BattleLineEngine {
         if (gameState.subPhase === 'RESOLVING_GUILE' || gameState.troopDeck.length || gameState.tacticsDeck.length ||
             Object.values(gameState.players).some(player => player.hand.length)) return null;
 
-        const [A, B] = Object.keys(gameState.players);
-        record('exhaustion', {}, '双方手牌与牌库均已耗尽，开始自动结算未决旗帜。');
-        for (let index = 0; index < gameState.flags.length; index++) {
-            const flag = gameState.flags[index];
-            if (flag.status !== FLAG_STATUS.UNCLAIMED) continue;
-            const size = this.getEffectiveEnv(flag) === FLAG_ENVIRONMENT.MUD ? 4 : 3;
-            const aFull = flag.cards[A].length === size;
-            const bFull = flag.cards[B].length === size;
-            if (aFull && bFull) {
-                if (!this.tryAutoClaim(gameState, index, record)) {
-                    record('exhaustedTied', { lane: index + 1 }, `旗帜 ${index + 1}：双方阵型仍无法分出胜负，旗帜保持未决。`);
-                }
-            } else if (aFull || bFull) {
-                const winnerId = aFull ? A : B;
-                const loserId = aFull ? B : A;
-                const text = `旗帜 ${index + 1}：${gameState.players[winnerId].name} 已满员（${size} 张），${gameState.players[loserId].name} 未满员（${flag.cards[loserId].length} 张）且无法再补牌，由 ${gameState.players[winnerId].name} 自动夺旗。`;
-                record('exhaustedPartial', {
-                    name: gameState.players[winnerId].name, opponent: gameState.players[loserId].name,
-                    lane: index + 1, full: size, partial: flag.cards[loserId].length,
-                }, text);
-                this.applyClaim(gameState, index, winnerId, 'exhaustion', record);
-            } else {
-                record('exhaustedNeitherFull', { lane: index + 1 }, `旗帜 ${index + 1}：双方均未满员且无法再补牌，旗帜保持未决。`);
-            }
-            // Preserve the usual immediate victory once a player reaches the goal.
-            if (gameState.phase === 'FINISHED') break;
-        }
-        if (gameState.phase !== 'FINISHED') this.checkWinCondition(gameState, record);
-        if (gameState.phase !== 'FINISHED') {
-            gameState.phase = 'FINISHED';
-            gameState.winner = null;
-            gameState.isDraw = true;
-            gameState.result = { reason: 'draw' };
-            record('draw', {}, '游戏结束：无人达到五面旗帜或连续三面旗帜的胜利条件，本局为和局。');
-        }
+        gameState.phase = 'FINISHED';
+        gameState.winner = null;
+        gameState.isDraw = true;
+        gameState.result = { reason: 'draw' };
+        record('draw', {}, '双方手牌和牌库都已耗尽，本局为平局。');
         return true;
     }
 

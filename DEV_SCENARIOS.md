@@ -707,22 +707,29 @@ scrolling, plus hidden mobile rails. See [shared page scrolling](docs/game-page-
   private system notification and enters claiming. Open the game center to
   inspect the private chat record. The user action starts the bot deterministically
   instead of depending on whether its listener catches the initial seed push.
-- `/dev/battle-line/exhaustion-win-a?mode=live&seat=0`, `exhaustion-win-b`
-  and `exhaustion-draw`: select the single hand card, select the discard pile,
-  then confirm. Inspect the public exhaustion notice, flag result and final
-  winner/draw message. Refresh resets each conserved static fixture.
-- `/dev/battle-line/endgame-draw?mode=view&seat=0`: frozen draw with the result dialog;
-  `seat=1` and `seat=spectator` check the other perspectives. A regression test
-  confirms this fixture matches the real engine's final state.
-- `/dev/battle-line/endgame-fifth-flag?mode=view&seat=0`: the final discard
-  awards flag 9 and ends the game. Inspect the deciding flag in Overview and
-  the four-card formation versus three cards in Flag analysis. Close with
-  Escape, then reopen with the result button or Enter from the board.
+- `/dev/battle-line/exhaustion-draw?mode=live&seat=0`: select the single hand
+  card and discard it. The public draw record follows the discard and the
+  last flag stays unclaimed, even though one player has a complete Mud formation.
+
+Three scenarios cover the result dialog. Use `seat=0`, `seat=1`, or
+`seat=spectator` to check each perspective and `locale` to switch languages.
+
+- `/dev/battle-line/endgame-winner?mode=view&seat=0`: three adjacent flags
+  with victory metadata inferred from the older state. Flag 4 is empty.
+- `/dev/battle-line/endgame-fifth-flag?mode=view&seat=0`: the last card
+  completes the Mud formation and the normal award of flag 9 wins the game.
+  Flags 1–4 cover formation rank, Fog totals, completion order, and a morale
+  card in a manual claim. Flag 9 shows two four-card formations.
+- `/dev/battle-line/endgame-draw?mode=view&seat=spectator`: exhausted draw.
+  Flag 9 stays unclaimed with four cards against three. A test matches the
+  frozen result against the Live fixture.
+
+Close with Escape and reopen with the result button or Enter from the board.
 
 Run `node games/battle-line/frontend/exhaustion.browser-check.mjs` from the
 root. It verifies actual Socket recipient filtering and reconnect histories for
-both players and a spectator, all three public endings, and private chat / draw
-dialogs / keyboard Live actions at 300px and 1440px. It cleans up its own rooms.
+both players and a spectator, the public draw, and private chat / draw dialogs /
+keyboard Live actions at 300px and 1440px. It cleans up its own rooms.
 All modes share the engine's exhaustion check; Classic boundary states are
 covered by unit tests, without claiming those states are normally reachable.
 

@@ -82,7 +82,7 @@ test.each(['A', 'B', 'spectator'])('%s sees a draw dialog without a winner annou
     harness.state.isDraw = true;
     const html = renderToStaticMarkup(React.createElement(Board, { gameDef: { id: 'battle-line' } }));
     expect(html).toMatch(/id="bl-result-title"[^>]*>平局<\/h2>/);
-    expect(html).toContain('双方都已无牌可出，且无人达成夺旗胜利条件。');
+    expect(html).toContain('双方手牌和牌库都已耗尽，且无人达成胜利条件。');
     expect(html).not.toContain('data-winner="true"');
 });
 

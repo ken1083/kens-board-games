@@ -58,39 +58,54 @@ function keyboardState({ ids: [A, B] }, id) {
 }
 
 // Conserved ending fixtures, not complete-match replays.
-function exhaustionState({ ids: [A, B] }, outcome) {
+function endingState({ ids: [A, B] }, situation) {
     const pool = getAllCards();
     const take = (suit, values) => values.map(value => pool.splice(
         pool.findIndex(card => card.suit === suit && card.value === value), 1)[0]);
-    const privateTurn = outcome === 'private';
-    const mud = outcome === 'A' || outcome === 'B';
-    const partial = mud ? [1, 2, 3] : [1, 2];
-    const full = [3, 4, 5, 6];
+    const privateTurn = situation === 'private';
+    const winningPlay = situation === 'winning-play';
     const last = {
         status: FLAG_STATUS.UNCLAIMED, claimedBy: null,
-        environment: mud ? FLAG_ENVIRONMENT.MUD : FLAG_ENVIRONMENT.NONE,
-        completedOrder: outcome === 'A' ? [A] : outcome === 'B' ? [B] : [],
-        cards: { [A]: take('Black', outcome === 'A' ? full : partial), [B]: take('Green', outcome === 'B' ? full : partial) },
+        environment: privateTurn ? FLAG_ENVIRONMENT.NONE : FLAG_ENVIRONMENT.MUD,
+        completedOrder: privateTurn ? [] : winningPlay ? [B] : [A],
+        cards: {
+            [A]: take('Black', privateTurn ? [1, 2] : winningPlay ? [3, 4, 5] : [3, 4, 5, 6]),
+            [B]: take('Green', privateTurn ? [1, 2] : winningPlay ? [1, 2, 3, 4] : [1, 2, 3]),
+        },
     };
-    const handA = privateTurn ? [] : outcome === 'A' ? [take('Purple', [10])[0]] : [TACTICS_CARDS.SCOUT];
+    const handA = privateTurn ? [] : winningPlay ? take('Black', [6]) : [TACTICS_CARDS.SCOUT];
     const handB = privateTurn ? take('Purple', [9, 10]) : [];
     const owners = [A, B, B, A, B, A, A, B];
-    const flags = owners.map(owner => ({
+    const claimed = (owner, own, opponent) => ({
         status: owner === A ? FLAG_STATUS.P1_CLAIMED : FLAG_STATUS.P2_CLAIMED,
-        claimedBy: owner, environment: FLAG_ENVIRONMENT.NONE, completedOrder: [A, B],
-        cards: { [A]: pool.splice(0, 3), [B]: pool.splice(0, 3) },
-    }));
-    const heldTactics = new Set(handA.filter(card => card.type).map(card => card.id));
+        claimedBy: owner, environment: FLAG_ENVIRONMENT.NONE, completedOrder: [owner, owner === A ? B : A],
+        cards: { [A]: own, [B]: opponent },
+    });
+    // Several flag explanations fit in the same terminal fixture.
+    const examples = winningPlay ? [
+        claimed(A, take('Orange', [7, 8, 9]), take('Pink', [1, 2, 4])),
+        { ...claimed(B, take('Orange', [1, 2, 3]), take('Purple', [7, 8, 9])), environment: FLAG_ENVIRONMENT.FOG },
+        claimed(B, take('Teal', [5, 6, 7]), take('Pink', [5, 6, 7])),
+        { ...claimed(A, [...take('Purple', [4, 5]), TACTICS_CARDS.ALEXANDER], take('Green', [7])), claimMethod: 'proof', completedOrder: [A] },
+        claimed(B, take('Green', [5, 6, 8]), take('Pink', [8, 9, 10])),
+        claimed(A, take('Black', [7, 8, 9]), [...take('Pink', [3]), ...take('Orange', [4]), ...take('Green', [9])]),
+        claimed(A, take('Purple', [1, 2, 3]), [...take('Green', [10]), ...take('Black', [10]), ...take('Purple', [10])]),
+        claimed(B, [...take('Teal', [4]), ...take('Orange', [5]), ...take('Purple', [6])], take('Teal', [1, 2, 3])),
+    ] : [];
+    const flags = owners.map((owner, index) => examples[index] ?? claimed(owner, pool.splice(0, 3), pool.splice(0, 3)));
+    const heldOrDeployedTactics = new Set([...handA, ...flags.flatMap(flag => Object.values(flag.cards).flat())]
+        .filter(card => card.type).map(card => card.id));
     return {
         mode: 'TACTICS', phase: 'PLAYING', subPhase: privateTurn ? 'CLAIMING' : 'PLAYING', turn: A,
         winner: null, troopDeck: [], tacticsDeck: [], flags: [...flags, last],
-        discardPile: [...pool, ...Object.values(TACTICS_CARDS).filter(card => !heldTactics.has(card.id))],
+        discardPile: [...pool, ...Object.values(TACTICS_CARDS).filter(card => !heldOrDeployedTactics.has(card.id))],
         players: {
-            [A]: { id: A, name: '红方 You', color: '#dc2626', hand: handA, claimedCount: 4, claimChances: 0, tacticsPlayed: 0, usedLeader: false },
+            [A]: { id: A, name: '红方 You', color: '#dc2626', hand: handA, claimedCount: 4, claimChances: 0, tacticsPlayed: winningPlay ? 1 : 0, usedLeader: winningPlay },
             [B]: { id: B, name: '蓝方 Opp', color: '#2563eb', hand: handB, claimedCount: 4, claimChances: 0, tacticsPlayed: 0, usedLeader: false },
         },
         message: privateTurn ? '结束回合，蓝方出牌并结束回合后，可检查自己的空手申领提示。'
-            : '双方各有四旗，牌库已空。把最后一张手牌弃掉，即可测试自动结算。',
+            : winningPlay ? '打出最后一张手牌，完成泥泞战场的阵型并夺得第五面旗。'
+                : '双方各有四旗，牌库已空。把最后一张手牌弃掉，即可查看平局。',
     };
 }
 
@@ -159,41 +174,39 @@ export const scenarios = [
     })),
     ...[
         ['empty-hand-claim', '空手 · 私人申领提示（Live）', 'private'],
-        ['exhaustion-win-a', '牌已耗尽 · 红方获胜（Live）', 'A'],
-        ['exhaustion-win-b', '牌已耗尽 · 蓝方获胜（Live）', 'B'],
         ['exhaustion-draw', '牌已耗尽 · 和局（Live）', 'draw'],
     ].map(([id, label, outcome]) => ({
         id, label,
         description: outcome === 'private' ? '先点结束回合；蓝方自动出一张牌并结束回合，红方空手且牌库已空，进入申领阶段并收到私人系统提示。'
-            : '选择最后一张手牌、选择弃牌堆并确认，查看公开逐旗结算、最终消息和终局横幅。守恒静态局面，非完整对局回放；刷新重置。',
+            : '弃掉最后一张手牌。第 9 面旗即使一方阵型已满，也仍然未决，结果弹窗显示平局。刷新可重置。',
         seats: [{ name: '红方 You' }, { name: '蓝方 Opp' }],
         bots: { 1: { onMyTurn: outcome === 'private' ? 'empty-turn-demo' : 'pause' } },
-        seed: { state: context => exhaustionState(context, outcome) },
+        seed: { state: context => endingState(context, outcome) },
     })),
     {
         id: 'endgame-draw', label: '终局 · 平局',
         description: '与真实引擎结算结果一致的静态和局夹具，供双方与观众检查结果和旗帜分析。',
         seats: [{ name: '红方 You' }, { name: '蓝方 Opp' }],
         seed: { state: context => {
-            const state = exhaustionState(context, 'draw');
+            const state = endingState(context, 'draw');
             state.discardPile.push(state.players[context.ids[0]].hand.pop());
             state.subPhase = 'CLAIMING';
             state.phase = 'FINISHED';
             state.isDraw = true;
             state.result = { reason: 'draw' };
-            state.message = '游戏结束：无人达到五面旗帜或连续三面旗帜的胜利条件，本局为和局。';
+            state.message = '双方手牌和牌库都已耗尽，本局为平局。';
             state.messageDescriptor = { code: 'battleLine.draw', params: {} };
             return state;
         } },
     },
     {
         id: 'endgame-fifth-flag', label: '终局 · 第五面旗',
-        description: '真实引擎重放最后一次弃牌，结算泥泞战场，第 9 面旗让红方获胜。',
+        description: '最后一次出牌完成泥泞战场的阵型，第 9 面旗让红方获胜。旗帜分析也覆盖阵型等级、迷雾点数、完成顺序和士气牌申领。',
         seats: [{ name: '红方 You' }, { name: '蓝方 Opp' }],
         seed: { replay: {
             settings: { mode: 'TACTICS' },
-            prepare: state => Object.assign(state, exhaustionState({ ids: Object.keys(state.players) }, 'A')),
-            actions: [{ seat: 0, type: ACTION_TYPES.DISCARD_CARD, payload: { cardIndex: 0 } }],
+            prepare: state => Object.assign(state, endingState({ ids: Object.keys(state.players) }, 'winning-play')),
+            actions: [{ seat: 0, type: ACTION_TYPES.PLAY_CARD, payload: { cardIndex: 0, flagIndex: 8 } }],
         } },
     },
     {
@@ -348,26 +361,26 @@ export const scenarios = [
     },
     {
         id: 'endgame-winner',
-        label: 'Endgame · 红方 wins',
-        description: '早期存档形态的静态终局。红方占据三面相邻旗帜，结果弹窗根据最终棋盘显示胜利条件。',
-        seats: [{ name: '红方 (P1, 赢)' }, { name: '蓝方 (P2, 输)' }],
+        label: '终局 · 连续三旗 · 旧存档',
+        description: '早期存档形态的静态终局。蓝方占据三面相邻旗帜，结果弹窗根据最终棋盘显示胜利条件。',
+        seats: [{ name: '红方 You' }, { name: '蓝方 Opp' }],
         seed: {
             state: ({ ids: [A, B] }) => ({
-                mode: 'CLASSIC', phase: 'FINISHED', subPhase: 'PLAYING', turn: A, winner: A,
+                mode: 'CLASSIC', phase: 'FINISHED', subPhase: 'PLAYING', turn: A, winner: B,
                 troopDeck: new Array(20).fill({ id: 'back', suit: '?', value: 0 }),
                 tacticsDeck: [],
                 discardPile: [troop('Black', 1), troop('Green', 2)],
                 flags: [
-                    { status: FLAG_STATUS.P1_CLAIMED, environment: FLAG_ENVIRONMENT.NONE, claimedBy: A, completedOrder: [A], cards: { [A]: [troop('Black', 9), troop('Black', 8), troop('Black', 7)], [B]: [troop('Pink', 1)] } },
-                    { status: FLAG_STATUS.P1_CLAIMED, environment: FLAG_ENVIRONMENT.NONE, claimedBy: A, completedOrder: [A], cards: { [A]: [troop('Green', 6), troop('Green', 5), troop('Green', 4)], [B]: [troop('Orange', 2)] } },
-                    { status: FLAG_STATUS.P1_CLAIMED, environment: FLAG_ENVIRONMENT.NONE, claimedBy: A, completedOrder: [A], cards: { [A]: [troop('Orange', 10), troop('Pink', 10), troop('Teal', 10)], [B]: [troop('Black', 3)] } },
+                    { status: FLAG_STATUS.P2_CLAIMED, environment: FLAG_ENVIRONMENT.NONE, claimedBy: B, completedOrder: [B], cards: { [A]: [troop('Pink', 1)], [B]: [troop('Black', 9), troop('Black', 8), troop('Black', 7)] } },
+                    { status: FLAG_STATUS.P2_CLAIMED, environment: FLAG_ENVIRONMENT.NONE, claimedBy: B, completedOrder: [B], cards: { [A]: [troop('Orange', 2)], [B]: [troop('Green', 6), troop('Green', 5), troop('Green', 4)] } },
+                    { status: FLAG_STATUS.P2_CLAIMED, environment: FLAG_ENVIRONMENT.NONE, claimedBy: B, completedOrder: [B], cards: { [A]: [troop('Black', 3)], [B]: [troop('Orange', 10), troop('Pink', 10), troop('Teal', 10)] } },
                     ...Array.from({ length: 6 }, () => ({ status: FLAG_STATUS.UNCLAIMED, environment: FLAG_ENVIRONMENT.NONE, claimedBy: null, completedOrder: [], cards: { [A]: [], [B]: [] } })),
                 ],
                 players: {
-                    [A]: { id: A, name: '红方 You', color: '#dc2626', hand: [troop('Purple', 4)], claimedCount: 3, claimChances: 3, tacticsPlayed: 0, usedLeader: false },
-                    [B]: { id: B, name: '蓝方 Opp', color: '#2563eb', hand: [], claimedCount: 0, claimChances: 3, tacticsPlayed: 0, usedLeader: false },
+                    [A]: { id: A, name: '红方 You', color: '#dc2626', hand: [troop('Purple', 4)], claimedCount: 0, claimChances: 3, tacticsPlayed: 0, usedLeader: false },
+                    [B]: { id: B, name: '蓝方 Opp', color: '#2563eb', hand: [], claimedCount: 3, claimChances: 3, tacticsPlayed: 0, usedLeader: false },
                 },
-                message: '红方 You 赢得了战争！',
+                message: '蓝方 Opp 赢得了战争！',
             }),
         },
     },
