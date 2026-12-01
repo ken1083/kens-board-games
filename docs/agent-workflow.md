@@ -1,4 +1,6 @@
-# Codex 开发流程与配置
+# 代理开发流程与配置（Codex / Claude Code）
+
+本仓库同时使用 Codex 和 Claude Code 开发，两者共用 `AGENTS.md`（`CLAUDE.md` 通过 `@AGENTS.md` 导入）。下文未特别标注的流程对两者都适用；工具专属的配置分别标出。Claude Code 部分于 **2026-12-02** 迁移时补充。
 
 本页负责代理工作流和配置维护；强制工程规则仍以 [AGENTS.md](../AGENTS.md) 为准，游戏契约见[开发指南](game-development.md)，界面要求见 [UI/UX 规范](ui-ux.md)。工具审计状态是 **2026-10-03 本地快照**；下方多 agent 与模型策略于 **2026-11-01** 更新。审计快照不代表其他机器、账号或后续版本。
 
@@ -21,6 +23,19 @@
 | 个人技能 | 当前安装的 `~/.codex/skills/` | 跨项目的个人方法；本会话已发现这些技能 |
 | 个人设置 | `~/.codex/config.toml` | 模型默认值、个人 MCP、插件开关 |
 | 上游插件 | 插件自己的包与更新机制 | Superpowers、Ponytail、浏览器、文档等能力 |
+
+Claude Code 对应的位置：
+
+| 层级 | 权威入口 | 说明 |
+| --- | --- | --- |
+| 项目规则 | `CLAUDE.md` → `@AGENTS.md` | 只做导入，不复制规则 |
+| 项目工具配置 | `.mcp.json`（已提交） | `codegraph` 与使用锁定依赖的 `playwright` |
+| 项目技能入口 | `.claude/skills/board-game-uiux/SKILL.md`（`.claude/` 被 Git 忽略） | 仅指向 `.agents/skills/` 原文件，不复制内容 |
+| 项目本地设置 | `.claude/settings.local.json` | 本机权限与已批准的 MCP；不放共享规则 |
+| 个人技能 | `~/.claude/skills/` | UI 技能是指向 `~/.codex/skills/` 的目录链接（junction），两个工具共用一份 |
+| 个人设置 | `~/.claude/settings.json` | 默认模型、effort、插件开关 |
+
+共用技能只在 `~/.codex/skills/` 修改，内容保持与工具无关（不写死某个工具的工具名或模型名）。`image-to-code` 依赖 Codex 的图像生成，未接入 Claude Code。
 
 Codex 原生项目技能目录是 `.agents/skills`，项目配置需项目受信任才加载。个人技能当前旧目录已能被本会话发现，不为统一目录名重复安装一份。插件缓存不作为用户配置的编辑入口，升级时会被替换。
 
@@ -74,7 +89,7 @@ Codex 原生项目技能目录是 `.agents/skills`，项目配置需项目受信
 
 分工需要说清目标、可写文件、禁止触碰的范围、验收结果和依赖。并行写作应分配不重叠的文件；同一个文件由一个实现者修改。需要独立分支或同时开发时使用 worktree，并在集成后执行最终验证。
 
-委派使用独立上下文（当前接口支持 `fork_turns="none"`），提供任务说明、必要代码入口、约束和验收，不复制整段聊天。合并同类小改动；报告简明返回结果、改动与检查证据，较长材料按文件传递。避免主代理重复实现、子代理继续分派，以及对未变化代码反复执行相同检查；项目最终验收要求仍须满足。
+委派使用独立上下文（Codex 当前接口支持 `fork_turns="none"`；Claude Code 使用非 fork 的子代理），提供任务说明、必要代码入口、约束和验收，不复制整段聊天。合并同类小改动；报告简明返回结果、改动与检查证据，较长材料按文件传递。避免主代理重复实现、子代理继续分派，以及对未变化代码反复执行相同检查；项目最终验收要求仍须满足。
 
 例子：修改抽牌输入验证时，实现者检查前端发出的 `{ count: 2 }` 和服务端上限；复审者检查 `{ count: 999 }` 是否拒绝且不部分修改状态，以及广播是否暴露对手手牌。简单按钮文案没有必要安排四个角色。
 
@@ -89,6 +104,16 @@ Codex 原生项目技能目录是 `.agents/skills`，项目配置需项目受信
 | 单文件机械改动、已完整定义的独立实现 | `gpt-6-luna` / `high` | 仍需实际验收；不能只因文件少就忽略复杂逻辑 |
 | 跨文件整合、调试、普通复审 | `gpt-6.1-sol` / `medium` 起步 | 按复杂度提高推理；不让低成本模型反复盲试 |
 | 重大未决取舍 | `gpt-6-astra` / `low` 起步 | 提供候选方案、证据与约束；主代理整合，产品选择由用户决定 |
+
+Claude Code 对应映射（2026-12-02）：
+
+| 工作 | 子代理模型 | 主会话建议 |
+| --- | --- | --- |
+| 大范围检索、单文件机械改动 | Haiku | 文档、课程记录、文案：Sonnet / `medium` |
+| 跨文件整合、调试、普通复审 | Sonnet | 一般功能与 bug：Opus / `high`（日常默认） |
+| 重大未决取舍、SDD 最终全分支复审 | Opus | 难调 bug、规则引擎、隐私投影：Opus / `xhigh`；`max` 仅在 `xhigh` 不足时 |
+
+主会话的模型和 effort 在 App 中选择，长期默认值在 `~/.claude/settings.json` 的 `model` 与 `effortLevel`。同一问题两次未解决时再提高一档，而不是让低档模型反复盲试。
 
 不设常驻架构师；架构事实和已接受决策写在所属文档。更换持久化方案等高影响取舍适合咨询；按既有契约添加游戏选项通常无需咨询。完整 SDD 当前还要求最终全分支复审使用最强可用模型，因此其调用成本高于普通委派；不能把日常委派的模型建议用于绕过该要求。
 
@@ -130,6 +155,8 @@ TOML 默认值、项目指令和当前会话工具是不同层。用户当前的
 
 个人 MCP 条目包括 `codegraph`、`playwright`、`notion`、`node_repl` 和已禁用的 `cua_repl`。App 的运行时、令牌、OAuth、审批和沙箱设置保持由其所属设置管理；本轮没有放宽权限或修改凭据。
 
+Claude Code（2026-12-02）：用户级插件为 Superpowers、Ponytail（来自 `DietrichGebert/ponytail` marketplace）、code-simplifier、security-guidance、frontend-design 与 karpathy-skills。`frontend-design` 与项目 UI 技能重叠，UI 工作仍以 `board-game-uiux` 路由为准。浏览器验收可用 App 内置浏览器或项目 Playwright MCP。Notion、Node REPL 未配置，等实际任务需要时再添加。
+
 ### Playwright 版本管理
 
 个人配置原来通过 `npx -y @playwright/mcp@latest` 启动，可能自动下载与仓库不同的版本。项目覆盖为 `cmd /c npx --no-install @playwright/mcp`，使用 `package-lock.json` 锁定的包。检查确认版本为 `0.0.79`，且 `codex mcp get playwright` 显示项目参数已生效。其他项目的个人默认值没有改动。
@@ -153,6 +180,11 @@ TOML 默认值、项目指令和当前会话工具是不同层。用户当前的
 `fnm exec --using=<版本> node node_modules/vitest/vitest.mjs run` 显式运行测试。
 调用 npm 时也可在当前进程 PATH 前置该版本的安装目录。
 `fnm exec ... npm` 在本机曾无法找到 npm 启动程序。
+
+2026-12-02 本机补充：Claude Code 的 shell 不加载 PowerShell profile，而系统（Machine）PATH
+写死了 fnm 的 `v22.13.0` 安装目录，因此曾拿到错误版本。已在 Machine PATH 最前面加入
+`%APPDATA%\fnm\aliases\default`（需要管理员终端），`node` 跟随 fnm 默认版本。`v22.13.0` 那一项保留，
+因为 `claude` CLI 安装在那里。升级锁定版本时同时运行 `fnm default <版本>`，再用 `node --version` 确认。
 
 ## 维护频率
 
