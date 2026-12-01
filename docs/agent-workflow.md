@@ -30,7 +30,7 @@ Claude Code 对应的位置：
 | --- | --- | --- |
 | 项目规则 | `CLAUDE.md` → `@AGENTS.md` | 只做导入，不复制规则 |
 | 项目工具配置 | `.mcp.json`（已提交） | `codegraph` 与使用锁定依赖的 `playwright` |
-| 项目技能入口 | `.claude/skills/board-game-uiux/SKILL.md`（`.claude/` 被 Git 忽略） | 仅指向 `.agents/skills/` 原文件，不复制内容 |
+| 项目技能入口 | `.claude/skills/board-game-uiux/SKILL.md`（已提交；`.claude/` 只共享 `skills/`、`agents/`、`settings.json`，其余如 `settings.local.json`、`worktrees/` 仍被忽略） | 仅指向 `.agents/skills/` 原文件，不复制内容 |
 | 项目本地设置 | `.claude/settings.local.json` | 本机权限与已批准的 MCP；不放共享规则 |
 | 个人技能 | `~/.claude/skills/` | UI 技能是指向 `~/.codex/skills/` 的目录链接（junction），两个工具共用一份 |
 | 个人设置 | `~/.claude/settings.json` | 默认模型、effort、插件开关 |
@@ -155,7 +155,7 @@ TOML 默认值、项目指令和当前会话工具是不同层。用户当前的
 
 个人 MCP 条目包括 `codegraph`、`playwright`、`notion`、`node_repl` 和已禁用的 `cua_repl`。App 的运行时、令牌、OAuth、审批和沙箱设置保持由其所属设置管理；本轮没有放宽权限或修改凭据。
 
-Claude Code（2026-12-02）：用户级插件为 Superpowers、Ponytail（来自 `DietrichGebert/ponytail` marketplace）、code-simplifier、security-guidance、frontend-design 与 karpathy-skills。`frontend-design` 与项目 UI 技能重叠，UI 工作仍以 `board-game-uiux` 路由为准。浏览器验收可用 App 内置浏览器或项目 Playwright MCP。Notion、Node REPL 未配置，等实际任务需要时再添加。
+Claude Code（2026-12-02）：用户级插件为 Superpowers、Ponytail（来自 `DietrichGebert/ponytail` marketplace）、code-simplifier、security-guidance、frontend-design；karpathy-skills 已停用（2026-12-02，内容是 Ponytail + AGENTS 的子集）。`frontend-design` 与项目 UI 技能重叠，已由项目 `.claude/settings.json` 在本仓库停用（其他项目仍可用）；UI 工作以 `board-game-uiux` 路由为准。浏览器验收可用 App 内置浏览器或项目 Playwright MCP。Notion、Node REPL 未配置，等实际任务需要时再添加。
 
 ### Playwright 版本管理
 

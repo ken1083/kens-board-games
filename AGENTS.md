@@ -118,8 +118,8 @@ fall back to raw state. Only loaded engines may admit or restore rooms.
 - When explaining a rule, bug, fix, or tradeoff, include at least one concrete
   example alongside the theory. Example: show both the rejected malicious
   payload and a valid payload when describing input validation.
-- Preserve UTF-8. Use `apply_patch`; do not rewrite source through PowerShell
-  pipelines.
+- Preserve UTF-8. Use the harness's targeted patch tool (`apply_patch` in
+  Codex, Edit in Claude Code); do not rewrite source through PowerShell pipelines.
 - Do not revert unrelated dirty-worktree changes.
 - Preserve user edits across turns: reread current disk contents immediately
   before patching, save a recovery copy of user-edited files, and compare them
