@@ -66,6 +66,7 @@ Use Node.js `>=22.23.5 <23`. Run commands from the repository root.
 - Develop: `npm run dev`
 - LAN development: `npm run dev:lan`
 - Test: `npm test`
+- End-to-end (real browsers, production build): `npm run test:e2e`
 - Frontend lint: `npm run lint --workspace platform/web`
 
 ## Architecture

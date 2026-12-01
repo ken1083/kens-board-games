@@ -57,5 +57,7 @@ platform/server/data/
 .codegraph/*
 !.codegraph/.gitignore
 .playwright-mcp/
+playwright-report/
+test-results/
 .browser-check/
 .tmp/
