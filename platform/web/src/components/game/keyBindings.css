@@ -18,8 +18,8 @@
 .game-keybindings-row dt {
     grid-area: action;
     min-width: 0;
-    font-size: 13px;
-    font-weight: 700;
+    font-size: var(--font-size-body);
+    font-weight: var(--font-weight-bold);
     line-height: 1.5;
 }
 
@@ -31,21 +31,20 @@
 .game-keybindings-condition {
     grid-area: condition;
     color: var(--keybindings-muted, #6e5d4b);
-    font-size: 12px;
+    font-size: var(--font-size-caption);
     line-height: 1.5;
     overflow-wrap: anywhere;
 }
 
 .game-room-keybindings .game-keybindings-condition,
-.game-room-keybindings p,
 .game-room-keybindings .game-keybindings-notes li {
-    text-align: justify;
-    text-align-last: left;
+    text-align: start;
+    white-space: pre-line;
 }
 
 .game-keybindings-row .game-keybindings-keys {
     grid-area: keys;
-    align-self: center;
+    align-self: start;
 }
 
 .game-room-keybindings .game-keybindings-notes {
@@ -55,6 +54,8 @@
 }
 
 .game-keybindings-notes li {
+    font-size: var(--font-size-caption);
+    line-height: var(--line-height-body);
     overflow-wrap: anywhere;
 }
 

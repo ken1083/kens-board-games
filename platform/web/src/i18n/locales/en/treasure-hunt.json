@@ -1,0 +1,162 @@
+{
+  "board": {
+    "errorTitle": "Game error",
+    "invalidState": "The game received invalid board data."
+  },
+  "action": {
+    "spectating": "You are spectating.",
+    "unknownPlayer": "Unknown player",
+    "chooseTreasure": "Select a letter cell for <player/>’s treasure.",
+    "chooseStart": "Select a letter cell for <player/>’s starting point.",
+    "setupWaiting": "You set {{name}}’s starting point to {{letter}}. Waiting for the other players to finish setup…",
+    "chooseObstacle": "{{name}}, choose a cell for an obstacle.",
+    "chooseMove": "{{name}}, choose a cell to move to.",
+    "waitForTurn": "Waiting for {{name}} to play…",
+    "confirmTreasure": "Confirm treasure: {{letter}}",
+    "confirmStart": "Confirm start: {{letter}}",
+    "confirmObstacle": "Place obstacle at [{{row}},{{column}}]",
+    "confirmMove": "Move to [{{row}},{{column}}]"
+  },
+  "intel": {
+    "label": "Player information",
+    "playerColor": "{{name}}’s player color",
+    "you": "YOU",
+    "setupProgress": "Setup: {{count}}/2",
+    "start": "Start: {{value}}",
+    "target": "Treasure: {{value}}",
+    "position": "Now: {{value}}"
+  },
+  "cell": {
+    "coordinate": "Board cell [{{row}},{{column}}]",
+    "letter": "Letter {{letter}}",
+    "occupants": "Players: {{names}}",
+    "treasure": "{{name}}’s treasure",
+    "previewTreasure": "Selected treasure cell",
+    "confirmedTreasure": "{{name}}’s confirmed treasure cell",
+    "permanentObstacle": "Permanent obstacle",
+    "placedObstacle": "Player-placed obstacle",
+    "selected": "Selected",
+    "separator": ", "
+  },
+  "rankings": {
+    "open": "View rankings",
+    "title": "Final rankings",
+    "description": "Ranked by the fewest steps to each player’s treasure. Ties follow turn order, starting with the player who just moved.",
+    "close": "Close rankings",
+    "rank": "Rank",
+    "player": "Player",
+    "distance": "Steps left",
+    "playerName": "Player name: {{name}}. Scroll horizontally.",
+    "steps_one": "{{count}} step",
+    "steps_other": "{{count}} steps"
+  },
+  "errors": {
+    "gameOver": "The game is over.",
+    "invalidPhase": "You can’t do that in this phase.",
+    "notParticipant": "You’re not a player in this game.",
+    "treasureLetter": "Please choose a lettered cell at the edge of the board for the treasure.",
+    "startLetter": "Please choose a lettered cell at the edge of the board for the starting point.",
+    "sameCell": "The starting point and treasure must be in different cells.",
+    "setupComplete": "You’ve already finished setup.",
+    "noSelection": "Please select a cell before confirming.",
+    "notYourTurn": "It’s not your turn yet.",
+    "placeFirst": "Please place an obstacle first.",
+    "placeOutOfBounds": "Please place the obstacle within the board.",
+    "placeEmpty": "Please choose a blank cell for the obstacle.",
+    "placeOccupied": "A player’s piece is already on that cell.",
+    "moveFirst": "You’ve already placed an obstacle this turn. Please move your piece next.",
+    "moveOutOfBounds": "Please choose a destination cell on the board.",
+    "moveAdjacent": "You can only move one cell at a time, including diagonally.",
+    "moveBlocked": "You can’t move onto an obstacle."
+  },
+  "records": {
+    "setupStarted": "Setup has begun.",
+    "treasureConfirmed": "{{name}} confirmed {{target}}’s treasure location.",
+    "setupFinished": "{{name}} finished setup and is waiting for the other players.",
+    "gameStarted": "Everyone is ready. {{name}} goes first.",
+    "deadGate": "An obstacle at [{{row}},{{column}}] would cut off a player’s last path to their treasure. No obstacle was placed. {{name}}’s turn ends. {{next}} plays next.",
+    "obstaclePlaced": "{{name}} placed an obstacle at [{{row}},{{column}}].",
+    "playerMoved": "{{name}} moved to [{{row}},{{column}}]. {{next}} plays next.",
+    "foundTreasure": "{{name}} found their treasure at {{letter}} and wins.",
+    "deadlock": "Deadlock. No more obstacles can be placed. {{name}} wins. Steps left to each player’s treasure:\n{{distances}}",
+    "distance_one": "{{name}} · {{count}} step",
+    "distance_other": "{{name}} · {{count}} steps"
+  },
+  "rules": {
+    "brief": "A treasure hunt for 2–3 players on a 9×9 board. At the start, you know where your piece begins, and only the player who chose your treasure knows where it is. On your turn, place an obstacle and then move one cell. The first player to reach their own treasure wins.",
+    "source": "Inspired by the game of the same name from MangoTV’s Game of Cubes: The New Utopia. These rules describe the version played on this site.",
+    "chapters": {
+      "board": {
+        "label": "Board",
+        "title": "Read the board",
+        "list": [
+          "The board is **9×9 cells**. The numbers outside the board show the row and column coordinates.",
+          "Use the **lettered cells A–H** along the edge for starting points and treasure cells. You can also move onto them during play.",
+          "The board starts with **12 permanent obstacles**. Obstacles placed during play also stay on the board. Pieces can’t enter a cell with either type of obstacle."
+        ]
+      },
+      "setup": {
+        "label": "Setup",
+        "title": "Choose two cells for the next player",
+        "body": "Choose cells for the next player in seating order. The last player chooses for the first. Everyone can start choosing at the same time.",
+        "list": [
+          "Choose a lettered cell for the next player’s **treasure**, then confirm.",
+          "Choose a different lettered cell for that player’s **starting point**, then confirm.",
+          "Once everyone has confirmed both choices, the pieces appear at their starting points for everyone to see. The first player in seating order takes the first turn, and play continues in that order."
+        ],
+        "note": {
+          "list": [
+            "You can change a selection before confirming it. Once confirmed, it’s final. Different players can use the same lettered cell.",
+            "Until setup is complete, each **starting point** is visible only to the player who chose it. Everyone can see the starting points when play begins.",
+            "Until the game ends, each **treasure cell** is visible only to the player who chose it. You can’t see your own treasure cell, and spectators can’t see anyone’s. All treasure cells are revealed at the end."
+          ]
+        },
+        "examples": [
+          "Alice, Bob, and Charlie are seated in that order. Alice chooses for Bob, Bob chooses for Charlie, and Charlie chooses for Alice. If Alice picks A as Bob’s starting point and H as his treasure cell, everyone sees Bob start at A. Only Alice sees the marker at H in Bob’s piece color."
+        ]
+      },
+      "place-obstacle": {
+        "label": "Place an obstacle",
+        "title": "Step 1 · Place an obstacle",
+        "body": "Choose a **blank cell with no piece on it**, then confirm the placement. You can’t place an obstacle on a lettered cell or a cell with an obstacle or a piece. If you select one of those cells, pick another.",
+        "note": "If the obstacle would cut off any player’s last path to their treasure, including your own, it triggers a **dead gate**. The obstacle isn’t placed. Your piece stays where it is, and the next player takes their turn."
+      },
+      "move": {
+        "label": "Move",
+        "title": "Step 2 · Move one cell",
+        "body": "Once the obstacle is in place, choose an adjacent cell and confirm your move. You can move up, down, left, right, or diagonally.",
+        "list": [
+          "Your destination must be on the board and free of obstacles.",
+          "You can move onto a lettered cell or share a cell with another piece.",
+          "For a diagonal move, only the destination matters. Obstacles in the two cells on either side don’t block the move."
+        ],
+        "examples": [
+          "Your piece is at [5,5]. Even if there are obstacles at [4,5] and [5,4], you can move diagonally to [4,4] as long as [4,4] has no obstacle."
+        ]
+      },
+      "find-treasure": {
+        "label": "Find your treasure",
+        "title": "Which cell do you need to reach?",
+        "body": "**You win as soon as you reach your own treasure cell.** The same cell can hold someone else’s treasure too. Reaching a cell that holds only another player’s treasure doesn’t win you the game."
+      },
+      "deadlock": {
+        "label": "Deadlock scoring",
+        "title": "Who wins when no obstacle can be placed?",
+        "body": "**After a move**, if you didn’t reach your treasure and there’s no cell left where an obstacle can legally be placed, the game ends in a **deadlock**.",
+        "list": [
+          "Find the shortest route from each player’s current cell to their own treasure. A diagonal move counts as one step. **The player with the fewest steps left wins.**",
+          "If players tie for the fewest steps, go through the turn order **starting with the player who just moved**. The first tied player in that order wins."
+        ],
+        "note": {
+          "list": [
+            "The board may still have blank cells in a deadlock. For example, some may be occupied by pieces, while placing an obstacle on any other blank cell would trigger a dead gate. That leaves no legal placement.",
+            "A dead gate ends only the current turn. The game checks for deadlock after a move. A deadlock ends the game."
+          ]
+        },
+        "examples": [
+          "Alice just moved, and the turn order is Alice → Bob → Charlie. Alice has 3 steps left. Bob and Charlie both have 2. Starting from Alice, Bob comes first among the tied players, so Bob wins. If all three had 2 steps left, Alice would win because the comparison starts with her."
+        ]
+      }
+    }
+  }
+}

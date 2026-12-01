@@ -1,11 +1,13 @@
 import './card-assets.css';
+import { useCopy } from '@/i18n/useCopy.js';
 import { RefinedEngraving } from './RefinedEngraving.jsx';
 
-const LUXURIES = [
-    ['Champagne', '香槟'], ['Parfum', '香水'], ['Pearls', '珍珠'], ['Timepiece', '怀表'],
-    ['Couture', '礼服'], ['Roadster', '座驾'], ['Sailing', '游艇'], ['Residence', '宅邸'],
-    ['Collection', '珍藏'], ['Estate', '庄园'],
-];
+const SPECIAL_MARKS = {
+    PRESTIGE: '×2',
+    FAUX_PAS: '!',
+    PASSE: '−5',
+    SCANDALE: '×½',
+};
 
 export function Engraving({ kind }) {
     const art = {
@@ -28,31 +30,26 @@ export function Engraving({ kind }) {
 }
 
 export function StatusFace({ card, compact = false, refined = true, className = '' }) {
+    const t = useCopy('high-society');
     const luxury = card.type === 'LUXURY';
     const kind = luxury ? card.value : card.type === 'PRESTIGE' ? 'PRESTIGE' : card.disgrace;
-    const [title, name, value, effect] = luxury
-        ? [LUXURIES[card.value - 1][0], LUXURIES[card.value - 1][1], card.value, '奢侈品']
-        : {
-            PRESTIGE: ['Prestige', '声望', '×2', '身价翻倍'],
-            FAUX_PAS: ['Faux Pas', '失礼', '−1', '弃一张奢侈品'],
-            PASSE: ['Passé', '过气', '−5', '奢侈品总分减 5'],
-            SCANDALE: ['Scandale', '丑闻', '×½', '身价减半'],
-        }[kind];
+    const mark = luxury ? card.value : SPECIAL_MARKS[kind];
+    const category = t(card.type === 'DISGRACE' ? 'assets.disgraceCategory' : `cards.${card.type}.name`);
+    const name = t(luxury ? `cards.luxuryNames.${card.value - 1}` : `cards.${kind}.name`);
+    const effect = luxury ? '' : t(`cards.${kind}.assetEffect`, { defaultValue: t(`cards.${kind}.effect`) });
+    const label = luxury ? t('assets.luxury', { value: card.value, name }) : t('assets.special', { name, effect });
     const tone = luxury ? 'luxury' : kind === 'PRESTIGE' ? 'prestige' : 'disgrace';
-    // Faux Pas loses one card, never one point; the full face spells this out.
-    const mark = kind === 'FAUX_PAS' ? '!' : value;
     return <div className={`hsa-status hsa-${tone}${compact ? ' hsa-compact' : ''}${refined ? ' hsa-refined' : ''}${className ? ` ${className}` : ''}`} role="img"
-        aria-label={`${luxury ? `奢侈品 ${value}，${name}` : `${name}，${effect}`}${card.green ? '，绿牌' : ''}`}>
+        aria-label={card.green ? t('assets.greenLabel', { label }) : label}>
         <div className="hsa-status-inner">
             <span className="hsa-index hsa-index-top">{mark}</span>
             <span className="hsa-index hsa-index-bottom" aria-hidden="true">{mark}</span>
-            {card.green && <span className="hsa-green-seal" aria-hidden="true"><span>◆</span><small>绿牌</small></span>}
-            <span className="hsa-category">{luxury ? 'LUXURY' : 'HIGH SOCIETY'}</span>
+            {card.green && <span className="hsa-green-seal" aria-hidden="true"><span>◆</span><small>{t('assets.green')}</small></span>}
+            <span className="hsa-category">{category}</span>
             {refined ? <RefinedEngraving kind={kind} /> : <Engraving kind={kind} />}
             <div className="hsa-caption">
                 <strong>{mark}</strong>
                 <span className="hsa-card-name">{name}</span>
-                <span className="hsa-card-title">{title}</span>
             </div>
             <strong className="hsa-compact-value" aria-hidden="true">{mark}</strong>
         </div>
@@ -60,18 +57,20 @@ export function StatusFace({ card, compact = false, refined = true, className = 
 }
 
 export function MoneyFace({ value, compact = false }) {
-    return <div className={`hsa-money${compact ? ' hsa-money-compact' : ''}`} role="img" aria-label={`钱牌 ${value} 金`}>
+    const t = useCopy('high-society');
+    return <div className={`hsa-money${compact ? ' hsa-money-compact' : ''}`} role="img" aria-label={t('assets.money', { value })}>
         <span className="hsa-money-corner" aria-hidden="true">{value}</span>
         <span className="hsa-money-heading">HIGH SOCIETY</span>
         <strong>{value}</strong>
-        <span className="hsa-money-unit">金</span>
+        <span className="hsa-money-unit">{t('assets.moneyUnit')}</span>
         <span className="hsa-money-corner hsa-money-corner-end" aria-hidden="true">{value}</span>
     </div>;
 }
 
 export function MoneyChip({ value, compact = false, hidden = false }) {
+    const t = useCopy('high-society');
     return <div className={`hsa-chip${compact ? ' hsa-chip-compact' : ''}${hidden ? ' hsa-chip-back' : ''}`}
-        role="img" aria-label={hidden ? '筹码背面' : `筹码 ${value}`}>
+        role="img" aria-label={t(hidden ? 'assets.chipBack' : 'assets.chip', { value })}>
         <div className="hsa-chip-core">
             <span className="hsa-chip-brand">HS</span>
             <strong>{hidden ? 'HS' : value}</strong>
@@ -80,7 +79,8 @@ export function MoneyChip({ value, compact = false, hidden = false }) {
 }
 
 export function CardBack({ money = false }) {
-    return <div className={`hsa-back${money ? ' hsa-back-money' : ''}`} role="img" aria-label={money ? '钱牌牌背' : '身份牌牌背'}>
+    const t = useCopy('high-society');
+    return <div className={`hsa-back${money ? ' hsa-back-money' : ''}`} role="img" aria-label={t(money ? 'assets.moneyBack' : 'assets.statusBack')}>
         <div className="hsa-back-frame"><span>HIGH SOCIETY</span><strong>HS</strong><span>{money ? 'PRIVATE RESERVE' : 'LE GRAND SALON'}</span></div>
     </div>;
 }

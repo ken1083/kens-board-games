@@ -55,6 +55,9 @@ vi.mock('@services/socket', /** Supply the live-mode contract used by the shared
     isPreviewMode: /** Keep static HUD assertions outside dev-preview mode. */ () => false,
 }));
 vi.mock('@hooks/useIdentity', () => ({ useIdentity: () => 'player-1' }));
+vi.mock('../../../platform/web/src/core/contexts/LocaleContext', () => ({
+    useLocale: () => ({ locale: 'zh-CN' }),
+}));
 vi.mock('../../../platform/web/src/core/contexts/DialogContext', () => ({
     useDialog: () => ({ showToast: vi.fn() }),
 }));

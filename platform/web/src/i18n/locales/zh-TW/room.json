@@ -1,0 +1,119 @@
+{
+  "recovery": {
+    "unavailable": "暫時無法恢復房間，請返回遊戲選單再試一次",
+    "retry": "重試"
+  },
+  "connection": {
+    "reconnecting": "連線已中斷，正在重新連線…",
+    "lost": "連線已中斷。",
+    "reconnect": "重新連線",
+    "offline": "離線",
+    "offlineSeatWarning": "{{names}} 已離線，座位仍會保留。開始前請確認是否等待重新連線。"
+  },
+  "seats": {
+    "capacityReducedOwn": "房主已將人數改為 {{count}} 人，你已轉為觀戰。你仍在房間內，有空位時可重新入座。",
+    "capacityReducedHost": "人數已改為 {{count}} 人。{{names}} 已轉為觀戰，仍留在房間。",
+    "switchHint": "點選以換座",
+    "takeHint": "點選以入座",
+    "empty": "空位",
+    "spectatingHint": "你正在觀戰中 — 點選上方空位即可入座",
+    "leave": "離開座位（回到觀戰）",
+    "required": "需要 {{count}} 人入座（目前 {{seated}} 人）"
+  },
+  "actions": {
+    "startFailed": "無法開始遊戲",
+    "takeSeatFailed": "入座失敗",
+    "leaveSeatFailed": "離座失敗",
+    "returnToGame": "返回遊戲",
+    "startGame": "開始遊戲"
+  },
+  "rename": {
+    "empty": "❌ 暱稱不能空白",
+    "save": "儲存",
+    "edit": "修改暱稱"
+  },
+  "configuration": {
+    "lockedDuringGame": "遊戲進行中無法修改房間設定",
+    "hostOnlyError": "只有房主能修改房間設定",
+    "seatSummary": "{{seated}}/{{capacity}} 已入座 · 其中 {{online}} 人在線上",
+    "hostOnlyHint": "可查看選項，僅房主可修改",
+    "lockedHint": "遊戲進行中無法修改",
+    "playerCount": "玩家人數",
+    "playersHint": "玩家",
+    "playerCountOption": "{{count}} 人",
+    "mode": "遊戲模式",
+    "modeHint": "模式",
+    "restoreDefaultLabel": "將{{label}}恢復為預設值",
+    "default": "預設",
+    "help": "說明"
+  },
+  "confirmation": {
+    "stateChanged": "連線或房間狀態已變更，請重新確認",
+    "seatsChanged": "座位已變更，請重新選擇人數並確認",
+    "startStateChanged": "座位或連線狀態已變更，請重新確認是否開始",
+    "shrinkTitle": "改為 {{count}} 人？",
+    "offlineTitle": "仍有玩家離線",
+    "shrinkBody": "{{names}} 將失去座位並轉為觀戰，但仍會留在房間。",
+    "offlineBody": "{{names}} 尚未恢復連線。繼續開始後，仍會是本局玩家。遊戲可能需要等待他們操作。",
+    "keepWaiting": "繼續等待",
+    "confirmChange": "確認修改",
+    "startAnyway": "仍然開始"
+  },
+  "heading": {
+    "waitingRoom": "等待大廳"
+  },
+  "identity": {
+    "host": "房主",
+    "selfName": "{{name}}（你）"
+  },
+  "spectators": {
+    "summary": "觀戰中（{{count}}）"
+  },
+  "status": {
+    "spectatingInProgress": "遊戲進行中 — 你正在觀戰",
+    "waitForHost": "等待房主開始遊戲…",
+    "takeSeatThenWait": "入座後等待房主開始遊戲"
+  },
+  "feedback": {
+    "rateLimited": "請求過於頻繁，請稍後再試",
+    "invalidRequest": "無效的請求",
+    "gameUnavailable": "此遊戲暫時無法使用，請返回大廳選擇其他遊戲",
+    "invalidGameType": "遊戲類型未知或未提供",
+    "invalidRoomCode": "無效的房間代碼",
+    "roomCapacity": "此遊戲的房間數量已達伺服器上限，請稍後再試",
+    "roomCodeFormat": "房間代碼必須為 4 個字元，只能包含英文字母和數字（A–Z、0–9）",
+    "invalidRejoin": "無效的重新連線請求",
+    "roomOrMemberMissing": "房間不存在，或你不在此房間中",
+    "memberCapacity": "此房間已滿（包含觀戰者）",
+    "joinGameInProgress": "此房間的遊戲已開始，無法加入",
+    "roomMissing": "房間不存在",
+    "seatGameStarted": "遊戲已開始，無法入座",
+    "invalidSeat": "無效的座位",
+    "memberMissing": "你不在此房間中",
+    "seatOccupied": "此座位已有人",
+    "leaveSeatGameStarted": "遊戲已開始，無法離座",
+    "alreadyUnseated": "你尚未入座",
+    "serverRequestFailed": "伺服器處理請求時發生錯誤，請重試",
+    "notConnectedToRoom": "尚未連線至房間，請重新加入",
+    "hostOnlyStart": "只有房主可以開始遊戲",
+    "gameAlreadyPlaying": "遊戲已經在進行中",
+    "seatsRequired": "需要 {{required}} 人入座（目前 {{count}} 人）"
+  },
+  "nickname": "暱稱",
+  "code": "房間代碼",
+  "codeFormatValid": "✓ 房間代碼格式正確",
+  "enter": "進入房間",
+  "create": "建立房間",
+  "leave": "離開房間",
+  "settings": "房間設定",
+  "members": "房間成員",
+  "player": "玩家",
+  "spectator": "觀戰者",
+  "spectating": "觀戰中",
+  "copyCode": "複製房間代碼",
+  "leaveShort": "離開",
+  "copyCodeNamed": "複製房間代碼 {{roomCode}}",
+  "codeCopied": "已複製房間代碼",
+  "copyFailedNamed": "複製失敗，請手動複製：{{roomCode}}",
+  "openPanelShortcut": "開啟房間面板（O）"
+}

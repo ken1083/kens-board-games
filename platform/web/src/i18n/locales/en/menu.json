@@ -1,0 +1,40 @@
+{
+  "nickname": {
+    "placeholder": "e.g. Mira",
+    "hint": "Random nickname if blank"
+  },
+  "roomCode": {
+    "placeholder": "e.g. A0B8",
+    "hint": "Create a new room if blank",
+    "incomplete": "Enter a 4-character room code (letters or numbers, e.g. A0B8)",
+    "invalid": "Room codes must contain exactly 4 characters: A–Z or 0–9 (e.g. A0B8).",
+    "willCreate": "A new room with this code will be created if it does not exist."
+  },
+  "availability": {
+    "checking": "Checking game availability…",
+    "unavailable": "This game is unavailable. Return to the lobby and choose another game."
+  },
+  "request": {
+    "timeout": "Connection timed out. Check your network and try again.",
+    "creating": "Creating room…",
+    "entering": "Entering room…"
+  },
+  "room": {
+    "createdMissing": "Room {{roomCode}} did not exist. A new room has been created for you."
+  },
+  "savedRooms": {
+    "summary_one": "You have joined 1 room for this game",
+    "summary_other": "You have joined {{count}} rooms for this game",
+    "code": "Room {{roomCode}}",
+    "playing": "In progress",
+    "waiting": "Waiting",
+    "return": "Return to room {{roomCode}}"
+  },
+  "tabs": {
+    "joinCreate": "Enter / Create",
+    "rules": "Game rules"
+  },
+  "rules": {
+    "heading": "About / Rules"
+  }
+}

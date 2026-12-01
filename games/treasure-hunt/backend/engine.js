@@ -18,6 +18,14 @@ import {
 } from '../shared/constants.js';
 
 import { isBlocked, isLetterCell, isOutOfBounds } from '../shared/validator.js';
+import { readTreasureHuntStateRecord, TREASURE_HUNT_ERROR_CODES, TREASURE_HUNT_RECORD_CODES } from '../shared/feedback.js';
+
+const failure = (key, error) => ({ error, code: TREASURE_HUNT_ERROR_CODES[key] });
+
+function setRecord(state, text, key, params) {
+    state.message = text;
+    state.messageDescriptor = { code: TREASURE_HUNT_RECORD_CODES[key], params };
+}
 
 // ═══════════════════════════════════════════════════════════════════════════════════
 // TreasureHunt 游戏引擎类
@@ -84,7 +92,8 @@ class TreasureHunt {
             playerConfigCount: {},                             // 追踪每个玩家的配置进度：{socketId: 0|1|2}
             setupTempSelection: {},                            // 追踪setup阶段每个玩家的预选位置：{socketId: {r, c, step}}
             winner: null,                                      // 赢家：目前没有
-            message: `⏳ 准备阶段开始！所有玩家同时为"下一个玩家"选择：先选【藏宝点】，再选【出发点】。`
+            message: '准备阶段开始。',
+            messageDescriptor: { code: TREASURE_HUNT_RECORD_CODES.setupStarted },
         };
     }
 
@@ -327,7 +336,7 @@ class TreasureHunt {
     // ═══════════════════════════════════════════════════════════════════════════════════
     processAction(gameState, socketId, action) {
         // 前置检查：游戏是否已结束？
-        if (gameState.winner) return { error: "游戏已结束，以后再来探索吧！" };
+        if (gameState.winner) return failure('gameOver', '游戏已结束，以后再来探索吧！');
 
         // 根据游戏阶段分发到对应的处理方法
         if (gameState.phase === 'SETUP_POSITIONS') {
@@ -345,7 +354,7 @@ class TreasureHunt {
             return this.handleMovePhase(gameState, socketId, action);
         }
 
-        return { error: `未知的游戏阶段：${gameState.phase}` };
+        return failure('invalidPhase', `未知的游戏阶段：${gameState.phase}`);
     }
 
     // ═══════════════════════════════════════════════════════════════════════════════════
@@ -355,7 +364,7 @@ class TreasureHunt {
     handleSetupPhase(gameState, socketId, action) {
         // 找出执行者在玩家列表中的索引
         const executorIdx = gameState.players.findIndex(p => p.id === socketId);
-        if (executorIdx === -1) return { error: "你不在游戏中！" };
+        if (executorIdx === -1) return failure('notParticipant', '你不在游戏中！');
 
         if (action.type === 'CANCEL_SETUP_SELECTION') {
             gameState.setupTempSelection[socketId] = null;
@@ -366,7 +375,6 @@ class TreasureHunt {
         // 计算下一个玩家的索引(被配置者)
         const targetIdx = (executorIdx + 1) % gameState.players.length;
         const targetPlayer = gameState.players[targetIdx];
-        const executor = gameState.players[executorIdx];
 
         // 初始化该玩家的配置计数(如果还没有)
         if (!(socketId in gameState.playerConfigCount)) {
@@ -386,13 +394,13 @@ class TreasureHunt {
         if (configCount === 0) {
             // 验证：藏宝点只能在边缘的字母格上(A-H)
             if (!isLetterCell(gameState.board, r, c)) {
-                return { error: "藏宝点只能在边缘的字母格上！" };
+                return failure('treasureLetter', '藏宝点只能在边缘的字母格上！');
             }
 
             // 【预选】仅更新预选状态，不保存
             gameState.setupTempSelection[socketId] = { r, c };
-            // gameState.message = `⏳ ${executor.name} 正在决定 ${targetPlayer.name} 的藏宝点。`;
             gameState.message = '';
+            delete gameState.messageDescriptor;
             return { success: true };
         }
 
@@ -402,22 +410,22 @@ class TreasureHunt {
         if (configCount === 1) {
             // 验证：出发点也必须在边缘的字母格上(A-H)
             if (!isLetterCell(gameState.board, r, c)) {
-                return { error: "出发点必须在边缘的字母格上！" };
+                return failure('startLetter', '出发点必须在边缘的字母格上！');
             }
 
             // 预检查：出发点和藏宝点不能相同
             if (targetPlayer.targetPos.r === r && targetPlayer.targetPos.c === c) {
-                return { error: `${targetPlayer.name} 的出发点和藏宝点不能相同！` };
+                return failure('sameCell', `${targetPlayer.name} 的出发点和藏宝点不能相同！`);
             }
 
             // 【预选】仅更新预选状态，不保存
             gameState.setupTempSelection[socketId] = { r, c };
-            // gameState.message = `⏳ ${executor.name} 正在决定 ${targetPlayer.name} 的出发点。`;
             gameState.message = '';
+            delete gameState.messageDescriptor;
             return { success: true };
         }
 
-        return { error: "玩家已完成所有配置，无需继续选择！" };
+        return failure('setupComplete', '玩家已完成所有配置，无需继续选择！');
     }
 
     // ═══════════════════════════════════════════════════════════════════════════════════
@@ -427,7 +435,7 @@ class TreasureHunt {
     confirmSetupSelection(gameState, socketId, action) {
         // 找出执行者在玩家列表中的索引
         const executorIdx = gameState.players.findIndex(p => p.id === socketId);
-        if (executorIdx === -1) return { error: "你不在游戏中！" };
+        if (executorIdx === -1) return failure('notParticipant', '你不在游戏中！');
 
         // 计算下一个玩家的索引(被配置者)
         const targetIdx = (executorIdx + 1) % gameState.players.length;
@@ -449,7 +457,7 @@ class TreasureHunt {
 
         // 检查是否有预选
         if (!tempSelection) {
-            return { error: "还没有选择格子，请先点击格子进行预选！" };
+            return failure('noSelection', '还没有选择格子，请先点击格子进行预选！');
         }
 
         const { r, c } = tempSelection;
@@ -468,7 +476,8 @@ class TreasureHunt {
             // 清除预选
             gameState.setupTempSelection[socketId] = null;
 
-            gameState.message = `${executor.name} 已确认 ${targetPlayer.name} 的藏宝点。现在请选择出发点！`;
+            setRecord(gameState, `${executor.name} 已确认 ${targetPlayer.name} 的藏宝点。`,
+                'treasureConfirmed', { name: executor.name, target: targetPlayer.name });
             return { success: true };
         }
 
@@ -478,7 +487,7 @@ class TreasureHunt {
         if (configCount === 1) {
             // 验证：出发点和藏宝点不能相同
             if (targetPlayer.targetPos.r === r && targetPlayer.targetPos.c === c) {
-                return { error: `${targetPlayer.name} 的出发点和藏宝点不能相同！` };
+                return failure('sameCell', `${targetPlayer.name} 的出发点和藏宝点不能相同！`);
             }
 
             // 保存出发点
@@ -499,16 +508,17 @@ class TreasureHunt {
                 // 所有配置完毕，进入游戏！
                 gameState.phase = 'PLACE_X';
                 gameState.turnIndex = 0;
-                gameState.message = `准备完毕！正式开始！请 ${gameState.players[gameState.turnIndex].name} 在空白格子放置一个路障 X！`;
+                const name = gameState.players[gameState.turnIndex].name;
+                setRecord(gameState, `所有玩家已准备就绪。${name} 先行动。`, 'gameStarted', { name });
             } else {
                 // 未完成：计算还有谁还在配置
-                gameState.message = `${executor.name} 已完成配置。等待中...`;
+                setRecord(gameState, `${executor.name} 已完成配置。等待中...`, 'setupFinished', { name: executor.name });
             }
 
             return { success: true };
         }
 
-        return { error: "玩家已完成所有配置，无需继续确认！" };
+        return failure('setupComplete', '玩家已完成所有配置，无需继续确认！');
     }
 
     // ═══════════════════════════════════════════════════════════════════════════════════
@@ -521,27 +531,27 @@ class TreasureHunt {
         // 验证是否轮到这个玩家
         const currentPlayer = gameState.players[gameState.turnIndex];
         if (currentPlayer.id !== socketId) {
-            return { error: "你干嘛~ 现在还不是你的回合！" };
+            return failure('notYourTurn', '你干嘛~ 现在还不是你的回合！');
         }
 
         // 验证操作类型
         if (action.type !== 'PLACE_X') {
-            return { error: "现在应该放置障碍！" };
+            return failure('placeFirst', '现在应该放置障碍！');
         }
 
         // 检查坐标是否在棋盘范围内
         if (isOutOfBounds(r, c)) {
-            return { error: "放障碍的位置不在棋盘范围内！" };
+            return failure('placeOutOfBounds', '放障碍的位置不在棋盘范围内！');
         }
 
         // 验证：放置位置必须是空地(不是障碍、字母等)
         if (gameState.board[r][c] !== '') {
-            return { error: "你只能在空白格子放置障碍！" };
+            return failure('placeEmpty', '你只能在空白格子放置障碍！');
         }
 
         // 验证：不能把障碍放在其他玩家的位置
         if (gameState.players.some(p => p.currentPos && p.currentPos.r === r && p.currentPos.c === c)) {
-            return { error: "这里有玩家站着呢，不能放障碍！" };
+            return failure('placeOccupied', '这里有玩家站着呢，不能放障碍！');
         }
 
         // 【关键验证】触发死路检测：检查这个障碍是否会封死某个玩家
@@ -550,7 +560,9 @@ class TreasureHunt {
             // 惩罚：跳过移动权利，直接轮给下一个玩家放障碍
             gameState.turnIndex = (gameState.turnIndex + 1) % gameState.players.length;
             gameState.phase = 'PLACE_X';
-            gameState.message = `${currentPlayer.name} 试图封死 (${r},${c}) 触发了天谴，他前进的权利被夺走了！现在请 ${gameState.players[gameState.turnIndex].name} 行动。`;
+            const next = gameState.players[gameState.turnIndex].name;
+            setRecord(gameState, `触发死门。在 [${r},${c}] 放置障碍会封死某位玩家通往藏宝点的所有路线。障碍未放置，${currentPlayer.name} 的回合结束。轮到 ${next}。`,
+                'deadGate', { name: currentPlayer.name, row: r, column: c, next });
             return { success: true };
         }
 
@@ -562,7 +574,8 @@ class TreasureHunt {
 
         // 放置成功，进入移动阶段
         gameState.phase = 'MOVE';
-        gameState.message = `障碍已成功放置在 (${r}, ${c})！请 ${currentPlayer.name} 前进一格！`;
+        setRecord(gameState, `${currentPlayer.name} 在 [${r},${c}] 放置了障碍。`,
+            'obstaclePlaced', { name: currentPlayer.name, row: r, column: c });
         return { success: true };
     }
 
@@ -576,16 +589,16 @@ class TreasureHunt {
         // 验证是否轮到这个玩家
         const currentPlayer = gameState.players[gameState.turnIndex];
         if (currentPlayer.id !== socketId) {
-            return { error: "你干嘛~ 现在还不是你的回合！" };
+            return failure('notYourTurn', '你干嘛~ 现在还不是你的回合！');
         }
 
         // 验证操作类型
         if (action.type !== 'MOVE') {
-            return { error: "现在应该移动！" };
+            return failure('moveFirst', '现在应该移动！');
         }
 
         if (isOutOfBounds(r, c)) {
-            return { error: "移动的位置不在棋盘范围内！" };
+            return failure('moveOutOfBounds', '移动的位置不在棋盘范围内！');
         }
 
         // 计算要移动的距离
@@ -594,12 +607,12 @@ class TreasureHunt {
 
         // 验证：只能移动到相邻格子(包括8个斜方向)
         if (dr > 1 || dc > 1 || (dr === 0 && dc === 0)) {
-            return { error: "只能移动到相邻的八个格子去！" };
+            return failure('moveAdjacent', '只能移动到相邻的八个格子去！');
         }
 
         // 验证：目标位置不能是障碍
         if (isBlocked(gameState.board, r, c)) {
-            return { error: "前面的区域以后再来探索吧！" };
+            return failure('moveBlocked', '前面的区域以后再来探索吧！');
         }
 
         // 成功移动：更新当前位置
@@ -612,22 +625,23 @@ class TreasureHunt {
         const winner = this.checkWinCondition(gameState, currentPlayer);
 
         if (winner) {
-            // 有胜利者！检查是按常规致胜还是死锁清算
-            const isDeadlocked = this.isGameDeadlocked(gameState);
-
             gameState.winner = winner.name;
 
-            if (!isDeadlocked) {
+            // Match checkWinCondition: reaching the treasure wins before deadlock is checked.
+            if (currentPlayer.targetPos.r === r && currentPlayer.targetPos.c === c) {
                 // 【胜利条件1】常规致胜：到达宝藏点
-                gameState.message = `🎉🎉 恭喜 ${winner.name} 率先抵达 ${winner.targetName} ，成功找到 One Piece！`;
+                setRecord(gameState, `🎉🎉 恭喜 ${winner.name} 率先抵达 ${winner.targetName} ，成功找到 One Piece！`,
+                    'foundTreasure', { name: winner.name, letter: winner.targetName });
             } else {
                 // 【胜利条件2】死锁清算：按最短路径判胜
                 const distances = gameState.players.map(p => ({
                     name: p.name,
-                    distance: this.getShortestPathLength(gameState.board, p.currentPos, p.targetPos)
+                    steps: this.getShortestPathLength(gameState.board, p.currentPos, p.targetPos),
                 }));
-                const distanceStr = distances.map(d => `${d.name}: ${d.distance}格`).join(', ');
-                gameState.message = `地图上已无法再放置障碍。按最短路径判胜：[${distanceStr}]。🏆 ${winner.name} 以 ${distances.find(d => d.name === winner.name).distance} 格路程夺得胜利！`;
+                const distanceStr = distances.map(d => `${d.name}: ${d.steps}格`).join(', ');
+                const winnerSteps = distances[gameState.players.indexOf(winner)].steps;
+                setRecord(gameState, `地图上已无法再放置障碍。按最短路径判胜：[${distanceStr}]。🏆 ${winner.name} 以 ${winnerSteps} 格路程夺得胜利！`,
+                    'deadlock', { name: winner.name, distances });
             }
 
             return { success: true };
@@ -637,7 +651,9 @@ class TreasureHunt {
         const curPlayerName = gameState.players[gameState.turnIndex].name; // 当前执行移动玩家的名字
         gameState.turnIndex = (gameState.turnIndex + 1) % gameState.players.length;
         gameState.phase = 'PLACE_X';
-        gameState.message = `${curPlayerName} 已移动到 (${r}, ${c})！现在轮到 ${gameState.players[gameState.turnIndex].name} 行动。`;
+        const next = gameState.players[gameState.turnIndex].name;
+        setRecord(gameState, `${curPlayerName} 已移动到 (${r}, ${c})！现在轮到 ${next} 行动。`,
+            'playerMoved', { name: curPlayerName, row: r, column: c, next });
         return { success: true };
     }
 
@@ -661,9 +677,13 @@ class TreasureHunt {
      */
     getStateForPlayer(state, viewerPlayerId) {
         if (!state || !Array.isArray(state.players)) return state;
+        const publicState = { ...state };
+        delete publicState.messageDescriptor;
+        const record = readTreasureHuntStateRecord(state);
+        if (record) publicState.messageDescriptor = record;
 
         // Endgame: full reveal to everyone.
-        if (state.winner) return state;
+        if (state.winner) return publicState;
 
         const N = state.players.length;
         const viewerIdx = state.players.findIndex(p => p.id === viewerPlayerId);
@@ -687,7 +707,7 @@ class TreasureHunt {
             setupTempSelection[viewerPlayerId] = state.setupTempSelection[viewerPlayerId];
         }
 
-        return { ...state, players, setupTempSelection };
+        return { ...publicState, players, setupTempSelection };
     }
 }
 

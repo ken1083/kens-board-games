@@ -2,8 +2,13 @@ import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import { useLayoutEffect } from 'react';
 import { CLIENT_EVENTS } from '@shared/events';
 import { renderToStaticMarkup } from 'react-dom/server';
+vi.mock('../i18n/useCopy.js', async () => {
+    const { translate } = await import('../i18n/runtime.js');
+    return { useCopy: () => (key, params) => translate(key, harness.locale, params) };
+});
 
 const harness = vi.hoisted(() => ({
+    locale: 'zh-CN',
     availableGameIds: ['for-sale'],
     gameId: 'for-sale',
     callback: null,
@@ -18,6 +23,8 @@ const harness = vi.hoisted(() => ({
         timeout: vi.fn(() => harness.socket),
     },
 }));
+
+vi.mock('../core/contexts/LocaleContext.jsx', () => ({ useLocale: () => ({ locale: harness.locale }) }));
 
 vi.mock('react', async importOriginal => ({
     ...await importOriginal(),
@@ -75,7 +82,7 @@ vi.mock('../core/contexts/RoomContext', () => ({
     useRoom: () => ({ getActiveRoomsByGame: () => [], updateActiveRoom: vi.fn(), availableGameIds: harness.availableGameIds }),
 }));
 vi.mock('../core/contexts/DialogContext', () => ({ useDialog: () => ({ showToast: vi.fn() }) }));
-vi.mock('../components/ThemeToggle', () => ({ default: () => null }));
+vi.mock('../components/SettingsButton.jsx', () => ({ default: () => null }));
 vi.mock('../components/game/InlineGlyph', () => ({ parseInlineTokens: value => value }));
 vi.mock('lucide-react', () => ({
     ArrowLeft: () => null, ArrowRight: () => null, BookOpen: () => null, ChevronDown: () => null,
@@ -101,6 +108,7 @@ function findAll(element, predicate, found = []) {
 }
 
 beforeEach(() => {
+    harness.locale = 'zh-CN';
     harness.availableGameIds = ['for-sale'];
     harness.gameId = 'for-sale';
     harness.callback = null;
@@ -112,6 +120,56 @@ beforeEach(() => {
 });
 afterEach(() => vi.unstubAllGlobals());
 
+test.each([
+    ['zh-CN', '地产达人'],
+    ['zh-TW', '地產達人'],
+])('renders only the localized game title in both menu layouts for %s', (locale, title) => {
+    harness.locale = locale;
+    const menu = renderMenu();
+
+    expect(findAll(menu, node => node.type === 'h1').map(node => node.props.children)).toEqual([title, title]);
+    expect(findAll(menu, node => node.type === 'p' && node.props.children === 'For Sale')).toHaveLength(0);
+});
+
+test('connects each responsive input to its own visible hint outside the label', () => {
+    harness.locale = 'en';
+    const tree = renderMenu();
+    const forms = findAll(tree, node => node.type === 'form');
+    const hintIds = [];
+    expect(forms).toHaveLength(2);
+    for (const form of forms) {
+        const inputs = findAll(form, node => node.type === 'input');
+        expect(inputs.map(input => input.props.placeholder)).toEqual(['e.g. Mira', 'e.g. A0B8']);
+        inputs.forEach((input, index) => {
+            const hintId = input.props['aria-describedby'];
+            expect(hintId).toBeTruthy();
+            hintIds.push(hintId);
+            const hints = findAll(form, node => node.props?.id === hintId);
+            expect(hints).toHaveLength(1);
+            expect(hints[0].props.children).toBe(index === 0
+                ? 'Random nickname if blank' : 'Create a new room if blank');
+            const label = findAll(form, node => node.type === 'label'
+                && findAll(node, child => child === input).length > 0);
+            expect(label).toHaveLength(1);
+            expect(findAll(label[0], node => node.props?.id === hintId)).toHaveLength(0);
+        });
+    }
+    expect(new Set(hintIds).size).toBe(4);
+});
+
+test('associates each Traditional Chinese room-code input with its blank-field hint', () => {
+    harness.locale = 'zh-TW';
+    const tree = renderMenu();
+    const inputs = findAll(tree, node => node.type === 'input' && node.props.maxLength === 4);
+    expect(inputs).toHaveLength(2);
+    for (const input of inputs) {
+        const hintId = input.props['aria-describedby'];
+        const hints = findAll(tree, node => node.props?.id === hintId);
+        expect(hints).toHaveLength(1);
+        expect(hints[0].props.children).toBe('不填則建立新房間');
+    }
+});
+
 test.each([[null], [[]]])('does not submit an unavailable or pending game: %s', ids => {
     harness.availableGameIds = ids;
     const tree = renderMenu();
@@ -121,7 +179,7 @@ test.each([[null], [[]]])('does not submit an unavailable or pending game: %s', 
     form.props.onSubmit({ preventDefault: vi.fn() });
     expect(harness.socket.emit).not.toHaveBeenCalled();
     const markup = renderToStaticMarkup(tree);
-    expect(markup).toContain(ids === null ? '正在获取游戏可用状态' : '该游戏暂不可用');
+    expect(markup).toContain(ids === null ? '正在检查游戏是否可用' : '该游戏暂不可用');
 });
 
 test('restores the last rules offset after switching through join/create', () => {
@@ -130,7 +188,7 @@ test('restores the last rules offset after switching through join/create', () =>
     tree = renderMenu();
     vi.mocked(useLayoutEffect).mock.calls.at(-1)[0]();
     window.scrollY = 3777;
-    findAll(tree, node => node.props?.children === '加入 / 创建')[0].props.onClick();
+    findAll(tree, node => node.props?.children === '进入 / 创建')[0].props.onClick();
     tree = renderMenu();
     vi.mocked(useLayoutEffect).mock.calls.at(-1)[0]();
     expect(window.scrollTo).toHaveBeenLastCalledWith({ top: 0, behavior: 'instant' });
@@ -200,4 +258,29 @@ test.each([
     expect(retry.props.disabled).toBe(false);
     expect(retry.props['aria-busy']).toBe(false);
     expect(findAll(tree, node => node.type === 'input').every(input => !input.props.disabled)).toBe(true);
+});
+
+test('switching language preserves draft inputs and translates an existing validation error', () => {
+    harness.states[0] = 'Alice';
+    harness.states[1] = 'AB';
+    let tree = renderMenu();
+    findAll(tree, node => node.type === 'form')[0].props.onSubmit({ preventDefault: vi.fn() });
+    harness.locale = 'en';
+    tree = renderMenu();
+    expect(findAll(tree, node => node.type === 'input').slice(0, 2).map(input => input.props.value)).toEqual(['Alice', 'AB']);
+    expect(renderToStaticMarkup(tree)).toContain('Room codes must contain exactly 4 characters');
+    harness.locale = 'zh-TW';
+    expect(renderToStaticMarkup(renderMenu())).toContain('房間代碼必須為 4 位');
+    expect(harness.socket.emit).not.toHaveBeenCalled();
+});
+
+test('a pending request uses the current locale when its timeout arrives', () => {
+    findAll(renderMenu(), node => node.type === 'form')[0].props.onSubmit({ preventDefault: vi.fn() });
+    harness.locale = 'en';
+    expect(renderToStaticMarkup(renderMenu())).toContain('Creating room…');
+    harness.callback(new Error('operation has timed out'));
+    expect(renderToStaticMarkup(renderMenu())).toContain('Connection timed out. Check your network and try again.');
+    harness.locale = 'zh-TW';
+    expect(renderToStaticMarkup(renderMenu())).toContain('連線逾時，請檢查網路後再試一次');
+    expect(harness.socket.emit).toHaveBeenCalledTimes(1);
 });

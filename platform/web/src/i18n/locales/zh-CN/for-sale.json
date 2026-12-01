@@ -1,0 +1,204 @@
+{
+  "cards": {
+    "hiddenProperty": "已提交的暗置房产",
+    "property": "房产 {{value}}",
+    "compactProperties": " 房 · ",
+    "compactChecks": " 票",
+    "propertyCount_one": "房产",
+    "propertyCount_other": "房产",
+    "checkCount_one": "支票",
+    "checkCount_other": "支票"
+  },
+  "players": {
+    "passed": "已退出",
+    "bidAmount": "已出价 {{amount}}",
+    "waiting": "等待中",
+    "submitted": "已提交",
+    "choosing": "选择中",
+    "finished": "已结束",
+    "players": "玩家",
+    "you": "你",
+    "unknownPlayer": "未知玩家"
+  },
+  "offer": {
+    "noBids": "尚无人出价",
+    "highestBidStatus": "最高出价 {{amount}}，出价者 {{name}}",
+    "propertiesInPlay": "待拍卖的房产",
+    "checksInPlay": "本轮支票",
+    "buyingPhase": "购买阶段",
+    "sellingPhase": "出售阶段",
+    "remaining": "牌库 · {{count}}",
+    "highestBid": "最高出价",
+    "propertiesPlayed": "已提交的房产",
+    "playedProperty": "{{name}} 已打出房产 {{value}}。",
+    "hiddenSubmission": "{{name}} 已提交一张暗置房产。",
+    "notSubmitted": "{{name}} 尚未提交房产。",
+    "yourTurn": "轮到你了",
+    "playerTurn": "轮到 {{name}}",
+    "chooseSecretly": "秘密选择一张房产",
+    "waitingForPlayers": "等待其他玩家",
+    "othersChoosing": "玩家正在秘密选择房产",
+    "currentBidder": "当前出价的玩家"
+  },
+  "controls": {
+    "bidControl": "总出价",
+    "decrease": "降低出价",
+    "increase": "提高出价",
+    "serverPending": "等待服务器确认…",
+    "waitingFor": "等待 {{name}}…",
+    "cannotRaise": "你无法继续加价，请退出并取得编号最低的房产。",
+    "validBid": "总出价范围为 {{min}} 至 {{max}}。",
+    "bid": "加价",
+    "pass": "退出",
+    "submittedProperty": "已提交房产 {{value}}。",
+    "selectProperty": "请选择一张房产。",
+    "selectedProperty": "已选中房产 {{value}}。",
+    "playCard": "提交房产",
+    "yourPlay": "你的操作"
+  },
+  "rankings": {
+    "gameOver": "游戏结束",
+    "rankings": "最终排名",
+    "closeRankings": "关闭排名",
+    "rankingTable": "最终排名表",
+    "rank": "名次",
+    "player": "玩家",
+    "bills": "现金",
+    "total": "总财富",
+    "winner": "获胜者",
+    "viewRankings": "查看排名"
+  },
+  "hand": {
+    "handActions": "你的房产和操作",
+    "spectatingRegion": "观战区",
+    "yourHand": "你的资产",
+    "checksLower": "支票",
+    "emptyHand": "你目前没有房产。",
+    "spectating": "你正在观战。",
+    "billCount_one": "现金",
+    "billCount_other": "现金"
+  },
+  "errors": {
+    "invalidAction": "无效的游戏操作。",
+    "wrongPhase": "当前阶段无法执行此操作。",
+    "notYourTurn": "还没轮到你。",
+    "invalidBid": "出价必须是 $1,000 的正整数倍。",
+    "bidNotHigher": "出价必须高于当前最高出价。",
+    "notEnoughBills": "现金不足，无法提交此出价。",
+    "alreadyPlayed": "你本轮已经提交过房产。",
+    "propertyNotOwned": "你没有这张房产牌。",
+    "gameOver": "对局已结束，无法继续操作。"
+  },
+  "records": {
+    "gameStarted": "游戏开始。",
+    "propertiesRevealed": "本轮房产：{{properties}}。",
+    "bidPlaced": "{{name}} 出价 {{amount}}。",
+    "playerPassed": "{{name}} 退出竞拍，取得 {{property}} 号房产。收回 {{refund}}，向银行支付 {{paid}}。",
+    "playerPassedFree": "{{name}} 退出竞拍，免费取得 {{property}} 号房产。",
+    "propertyWon": "{{name}} 赢得 {{property}} 号房产，向银行支付 {{paid}}。",
+    "sellingStarted": "购买阶段结束，开始出售房产。",
+    "checksRevealed": "本轮支票：{{checks}}。",
+    "saleResults": "本轮出售结果\n{{rows}}",
+    "saleResult": "{{name}} 出售 {{property}} 号房产，收到一张面额为 {{amount}} 的支票。",
+    "winner": "对局结束，{{name}} 获胜。",
+    "tiedWinners": "对局结束，{{names}} 并列获胜。"
+  },
+  "board": {
+    "loading": "正在准备牌桌…"
+  },
+  "rules": {
+    "brief": "3–6 人的两阶段竞拍游戏：先竞拍房产，再秘密选择要出售的房产，换取支票。最终财富最多的人获胜。",
+    "rulebookLabel": "IELLO 2020 规则书（英文）",
+    "source": "For Sale 由 Stefan Dorra 设计，初版于 1997 年发行。本项目规则依据 IELLO 2020 英文规则书。",
+    "chapters": {
+      "cards": {
+        "label": "牌组",
+        "title": "房产、支票与现金",
+        "body": "房产决定出售时的排名，现金用于竞拍，支票用于终局计分。",
+        "list": [
+          "**房产牌：**共 30 张，编号 1–30，各一张。编号越大，出售时的排名越高。",
+          "**支票牌：**共 30 张，面额为 $0 和 $2,000 至 $15,000（每 $1,000 一档），每种面额各两张。没有 $1,000 支票。$0 支票不增加财富。",
+          "**现金：**以 $1,000 为单位，用于购买房产。未花掉的现金保留到终局计分。"
+        ]
+      },
+      "setup": {
+        "label": "准备",
+        "title": "准备现金与牌堆",
+        "body": "房产牌与支票牌分别洗牌，随机选择购买阶段首轮的起始玩家。按人数发放现金：",
+        "list": [
+          "**3 人：**每人 $28,000，购买与出售阶段各 10 轮。",
+          "**4 人：**每人 $21,000，购买与出售阶段各 7 轮。",
+          "**5 人：**每人 $16,000，购买与出售阶段各 6 轮。",
+          "**6 人：**每人 $14,000，购买与出售阶段各 5 轮。"
+        ],
+        "note": "仅 **4 人局**在洗牌后，从房产牌堆和支票牌堆各移除两张，不公开被移除的牌。其他人数使用全部牌。"
+      },
+      "buying": {
+        "label": "购买",
+        "title": "公开竞拍房产",
+        "body": "每轮翻开与玩家人数相同的房产牌。尚未退出的玩家按座位顺序轮流选择「加价」或「退出」，每人最终取得一张房产。",
+        "list": [
+          "**加价：**首次出价至少 $1,000，以 $1,000 为单位，且**总出价必须高于当前最高出价**。总出价不能超过本轮已投入金额与手中剩余现金之和。",
+          "**退出：**取得桌面剩余房产中编号最低的一张，并收回本轮出价的**一半，以 $1,000 为单位向下取整**，其余交给银行。未出价就退出可免费取得最低房产。",
+          "只剩一人未退出时，该玩家支付全部出价，取得最后一张、也就是编号最高的房产，并在下一轮首先行动。若其未出价，也免费取得房产。",
+          "房产牌全部分配完后，购买阶段结束，进入出售阶段。"
+        ],
+        "callouts": [
+          {
+            "note": "加价时设置的是**本轮总出价**，只需补交与自己原出价的差额。",
+            "examples": [
+              "你本轮已出价 $2,000，当前最高出价为 $4,000。将总出价提高到 $5,000，只需再付 $3,000。"
+            ]
+          },
+          {
+            "note": {
+              "list": [
+                "退出后，**本轮不能再竞拍**。",
+                "轮到你且无法合法加价时，必须**手动选择「退出」**。系统不会公开退出原因。"
+              ]
+            },
+            "examples": [
+              "本轮已出价 $3,000 后退出，只收回 $1,000，实际支付 $2,000。"
+            ]
+          }
+        ]
+      },
+      "selling": {
+        "label": "出售",
+        "title": "同时秘密出牌",
+        "body": "每轮翻开与玩家人数相同的支票牌。所有玩家同时从自己的手牌中秘密选择一张房产，再按「提交房产」换取支票。",
+        "list": [
+          "等所有人都提交后一起公开。按房产编号**从高到低**分配支票：最高房产取得最高支票，次高取得次高，以此类推，每人取得一张。",
+          "售出的房产移出游戏，不能重复使用。所得支票保留至终局，不可当作现金出价。支票分配完后开始下一轮，直到所有房产售出、全部支票分配完。"
+        ],
+        "note": "**提交后，本轮不能更换房产。**",
+        "examples": [
+          "三人分别打出房产 8、20、28，桌面支票为 $0、$12,000、$13,000，则分别取得 $0、$12,000、$13,000。"
+        ]
+      },
+      "scoring": {
+        "label": "结算",
+        "title": "最富有者获胜",
+        "body": "**最终财富 = 支票总额 + 剩余现金。**财富最多者获胜。若最高财富相同，剩余现金较多者获胜。若仍相同，则并列获胜。",
+        "examples": [
+          "A 和 B 的最终财富并列最高。A 剩余 $3,000 现金，B 剩余 $5,000，B 获胜。若剩余现金也相同，则并列获胜。"
+        ]
+      },
+      "visibility": {
+        "label": "可见性",
+        "title": "哪些信息公开",
+        "list": [
+          "**仅本人可见：**自己的剩余现金、房产手牌与已收支票。",
+          "**始终公开：**桌面的房产与支票、每人的出价、房产与支票数量、取得的房产及已结算的出售结果。",
+          "**出售提交：**其他玩家与观战者只能看到你是否已提交，所有人提交后才一起公开所出的房产。",
+          "**终局：**向所有玩家与观战者公开各人的现金、牌面和最终财富。牌库顺序与移除的牌始终不公开。",
+          "**观战者：**可查看公开牌桌、聊天、规则和结果，不能加价、退出竞拍或提交房产。"
+        ],
+        "note": "其他玩家仍可根据公开的竞拍和出售记录，推算你的资产。",
+        "examples": [
+          "A 提交房产 20 后，B 尚未提交。此时 B 与观战者只能看到 A 已提交，界面不会显示其提交的是 20。所有人提交后才一起公开。"
+        ]
+      }
+    }
+  }
+}

@@ -1,0 +1,364 @@
+{
+  "treasure-hunt": {
+    "headings": {
+      "board": "Board controls",
+      "navigation": "Interface navigation"
+    },
+    "moveBetweenControls": {
+      "title": "Move between controls",
+      "detail": "**Tab** moves forward and **Shift + Tab** moves back. Available cells are included."
+    },
+    "moveBoardFocus": {
+      "title": "Move board focus",
+      "detail": "Move from the focused cell to the **next available cell** in that direction. Focus stops at the edge."
+    },
+    "selectCell": {
+      "title": "Select a cell",
+      "detail": "Focus an **unselected cell** and press Enter or Space to select it. Choose a letter during setup, or an obstacle location or destination during your turn."
+    },
+    "confirmCell": {
+      "title": "Confirm the selected cell",
+      "detail": "**Enter** confirms when Confirm is enabled. It works from the selected cell or Confirm button, or when no control has focus.\n**Space** selects the focused board cell. On the Confirm button, it confirms."
+    },
+    "clearChoice": {
+      "title": "Clear an unconfirmed choice",
+      "detail": "Press Esc to clear a pending choice. It works from **a board cell or the Confirm button**, or when no control has focus.\n**An open panel or menu closes first.** Confirmed setup choices, obstacles and moves cannot be undone."
+    },
+    "notes": {
+      "shift": "Shift combinations do not trigger board actions. Shift + Tab still moves focus to the previous control.",
+      "inactive": "Board shortcuts pause while others finish setup, while you wait for your turn, while spectating or after the game ends. O and panel navigation remain available."
+    }
+  },
+  "shared": {
+    "openRankings": {
+      "title": "View rankings",
+      "detail": "After the game ends, players and spectators can press Enter in the game area to open the rankings."
+    },
+    "openRoomPanel": {
+      "title": "Open the room panel",
+      "detail": "Press O in the game area to open the room panel on the Members tab."
+    },
+    "openSettings": {
+      "title": "Open personal settings",
+      "detail": "Close any open menu or dialog, then press S in the game area to open your settings."
+    },
+    "switchRoomTabs": {
+      "title": "Switch room panel tabs",
+      "detail": "With focus on a tab, press Left or Right to switch tabs. Home goes to the first tab and End goes to the last."
+    },
+    "closeBoardOverlay": {
+      "title": "Close a panel or menu",
+      "detail": "Close the current panel, menu or rankings first. This keeps your board selection."
+    },
+    "previousControlInDialog": {
+      "title": "Previous control",
+      "detail": "Move focus to the previous control. In a dialog, focus wraps from the first control to the last."
+    },
+    "closeAuctionOverlay": {
+      "title": "Close a dialog or menu",
+      "detail": "Close the current dialog or menu and return focus to the control that opened it."
+    }
+  },
+  "marrakech": {
+    "headings": {
+      "turn": "Turn controls",
+      "navigation": "Interface navigation"
+    },
+    "moveBetweenControls": {
+      "title": "Move between controls",
+      "detail": "**Tab** moves focus forward and **Shift + Tab** moves it back through direction options, action buttons and available cells."
+    },
+    "moveSelectionFocus": {
+      "title": "Move selection focus",
+      "detail": "**On a direction option**, move focus to the next available option.\n**On a board cell**, move focus to the next available cell in the direction of the arrow.\nFocus stops at the edge."
+    },
+    "selectDirectionOrCell": {
+      "title": "Select a direction or rug cell",
+      "detail": "**Space** selects a direction or toggles a rug cell.\n**Enter** selects an unselected direction or cell. If only one rug cell is selected, Enter on that cell deselects it."
+    },
+    "runAction": {
+      "title": "Run the current action",
+      "detail": "**Confirm direction.** Select a direction, then press Enter while focus is still on it.\n**Place a rug.** Select two cells, then press Enter with focus on either selected cell.\n**Run an action.** Press Enter on the enabled action button, or with no control focused, to run the current action, such as rolling the dice or paying."
+    },
+    "clearChoice": {
+      "title": "Clear an unconfirmed choice",
+      "detail": "Press Esc to clear an unconfirmed direction or rug selection. It works from **a board cell or the action area**, or when no control has focus.\n**An open panel or menu closes first.** Confirmed directions, rolls, payments and rug placements cannot be undone."
+    },
+    "notes": {
+      "shift": "Shift combinations do not trigger game actions. Shift + Tab still moves focus to the previous control.",
+      "inactive": "Game shortcuts pause during the roll animation, while you wait for your turn, after bankruptcy, while spectating or after the game ends. O and panel navigation remain available."
+    }
+  },
+  "battle-line": {
+    "headings": {
+      "turn": "Turn controls",
+      "navigation": "Interface navigation"
+    },
+    "confirmAction": {
+      "title": "Confirm the current action",
+      "detail": "**Run the action shown on the main button**, such as deploying, drawing, claiming a flag or ending your turn.\nWhen the button is enabled, press Enter on a game choice or the button itself, or with no control focused."
+    },
+    "selectCardTargetOrDeck": {
+      "title": "Select a card, target or deck",
+      "detail": "**Cards and targets.** Focus a card, flag or discard pile and press Space to select it. On a card in your hand, press again to deselect it.\n**Normal draw.** Press Space on a deck to select it. Press again to deselect it."
+    },
+    "moveSelectionFocus": {
+      "title": "Move selection focus",
+      "detail": "**Hand cards, flags or decks.** Move focus within the current group.\n**Tactics targets.** Left and Right move between battlefields. Up and Down move between cards on the same battlefield.\nFocus skips unavailable choices and stops at the edge."
+    },
+    "scoutDraw": {
+      "title": "Set draw counts after playing {{scout}}",
+      "detail": "Focus a deck and press **Space** to add one card from it, up to the number of cards left in that deck.\n**Once you’ve selected 3 cards**, you can shift one from the other deck. For example, with 2 troop cards and 1 tactics card selected, press Space on the tactics deck to switch to 1 troop card and 2 tactics cards.\nPress **Enter** to draw once you’ve selected 3 cards. If fewer than 3 remain across both decks, select all the remaining cards before confirming."
+    },
+    "clearSelection": {
+      "title": "Clear the current selection",
+      "detail": "Clear **unsubmitted choices**, including {{scout}} draw counts, from the game area or with no control focused.\nConfirmed draws and tactics steps stay in effect."
+    },
+    "nextControl": {
+      "title": "Next control",
+      "detail": "Move focus to the next control. In the room panel or result dialog, focus wraps within it."
+    },
+    "previousControl": {
+      "title": "Previous control",
+      "detail": "Move focus to the previous control. In the room panel or result dialog, focus wraps within it."
+    },
+    "activateInterfaceButton": {
+      "title": "Activate the focused interface button",
+      "detail": "Activate the focused navigation button. For example, the overview toggle only opens or closes the overview."
+    },
+    "viewResult": {
+      "title": "View result",
+      "detail": "After the game ends, players and spectators can press Enter in the game area to reopen the result."
+    },
+    "switchResultTabs": {
+      "title": "Switch result tabs",
+      "detail": "With focus on a result tab, press Left or Right to switch tabs. Home goes to Overview and End goes to Flag analysis."
+    },
+    "analyzeFlag": {
+      "title": "Review a flag",
+      "detail": "In Overview or Flag analysis, use Tab or Shift + Tab to focus a flag, then press Enter or Space to see its details."
+    },
+    "closeOverlay": {
+      "title": "Close a dialog, panel or menu",
+      "detail": "Close the result dialog, room panel or More menu. Submitted game actions cannot be undone."
+    },
+    "notes": {
+      "shift": "Holding Shift pauses game selection and confirmation shortcuts. Shift + Tab still moves focus to the previous control.",
+      "inactive": "Selection and confirmation pause while you wait for your turn, while spectating or after the game ends. Disabled actions cannot be activated. O and room panel navigation remain available."
+    }
+  },
+  "for-sale": {
+    "headings": {
+      "buying": "Buying",
+      "selling": "Selling",
+      "gameEnd": "Game end",
+      "navigation": "Navigation and dialogs"
+    },
+    "raiseBid": {
+      "title": "Raise your bid",
+      "detail": "Raise your bid by $1,000, up to the amount you can afford."
+    },
+    "lowerBid": {
+      "title": "Lower your bid",
+      "detail": "Lower your bid by $1,000. It must stay above the current highest bid."
+    },
+    "submitBid": {
+      "title": "Submit your bid",
+      "detail": "Press Enter to **submit the current bid** when Bid is enabled.\nThis also works when focus is on +, - or Pass."
+    },
+    "pass": {
+      "title": "Pass",
+      "detail": "Leave the auction, take the lowest-value property still available and receive any refund due."
+    },
+    "moveHandFocus": {
+      "title": "Move hand focus",
+      "detail": "Move focus between property cards while keeping your current selection."
+    },
+    "selectProperty": {
+      "title": "Select a property",
+      "detail": "Select the focused property card for submission."
+    },
+    "playProperty": {
+      "title": "Play the selected property",
+      "detail": "Select a card with Space, then press Enter to **play the selected property**.\nEnter plays that card even if focus has moved to another one."
+    },
+    "clearSelection": {
+      "title": "Clear card selection",
+      "detail": "Clear your unsubmitted selection. A submitted card cannot be taken back."
+    },
+    "nextControl": {
+      "title": "Next control",
+      "detail": "Move focus forward. Focus wraps within a dialog."
+    },
+    "activateInterfaceButton": {
+      "title": "Activate interface buttons",
+      "detail": "**Navigation, menus and dialogs.** Enter or Space activates the focused button.\n**Game controls.** Space activates the focused control. Enter submits your bid or plays your property, depending on the phase."
+    },
+    "notes": {
+      "shift": "Shift combinations do not trigger game actions, except when typing + or _.",
+      "inactive": "Shortcuts follow the current phase, turn, available funds and button state. Game actions pause while waiting for the server or a results animation. Once you submit a property, your choice for the round is final.",
+      "sellingExample": "For example, press → to find Property 18, Space to select it and Enter to play it."
+    }
+  },
+  "no-thanks": {
+    "headings": {
+      "turn": "Turn controls",
+      "gameEnd": "Game end",
+      "navigation": "Navigation and dialogs"
+    },
+    "pass": {
+      "title": "No thanks",
+      "detail": "**Pay one token** and let the next player decide whether to take the card.\nIf you have no tokens, you must take the card."
+    },
+    "take": {
+      "title": "Take it",
+      "detail": "**Take the card and all tokens on it.** If another card is revealed, you decide whether to take it too."
+    },
+    "nextControl": {
+      "title": "Next control",
+      "detail": "Move focus to the next control."
+    },
+    "previousControl": {
+      "title": "Previous control",
+      "detail": "Move focus to the previous control."
+    },
+    "activateButton": {
+      "title": "Activate the focused button",
+      "detail": "Enter or Space activates the focused button. For example, focus the button that costs one token and press either key to pass on the card."
+    },
+    "closeOverlay": {
+      "title": "Close a dialog or menu",
+      "detail": "Close the current dialog or menu. A submitted take or pass cannot be undone."
+    },
+    "notes": {
+      "inactive": "N and T work on your turn when the relevant button is available. They pause while spectating, after the game ends, while submitting an action or during its animation.",
+      "shift": "Shift blocks N and T. Both still work with Caps Lock on."
+    }
+  },
+  "high-society": {
+    "headings": {
+      "auction": "Auction",
+      "gameEnd": "Game end",
+      "navigation": "Navigation and dialogs"
+    },
+    "moveChipFocus": {
+      "title": "Move between chips",
+      "detail": "Move focus between chips while keeping your current selection."
+    },
+    "selectChips": {
+      "title": "Select chips",
+      "detail": "Toggle the focused chip before submitting your bid."
+    },
+    "bid": {
+      "title": "Bid",
+      "detail": "When you can bid, press Enter to **add the selected chips to your bid**.\nThis also works when focus is on a chip or the button that returns your bid."
+    },
+    "pass": {
+      "title": "Pass",
+      "detail": "**Standard auction.** Withdraw and take back your bid.\n**Reverse auction.** Take the negative card and get your bid back. The round ends immediately."
+    },
+    "clearSelection": {
+      "title": "Clear chip selection",
+      "detail": "Clear your unsubmitted selection. This does not withdraw a bid you already made."
+    },
+    "moveBetweenControls": {
+      "title": "Move between controls",
+      "detail": "Move to the next or previous control. Focus wraps within a dialog."
+    },
+    "activateInterfaceButton": {
+      "title": "Activate interface buttons",
+      "detail": "**Navigation and dialogs.** Enter or Space activates the focused button.\n**Game controls.** Space activates the focused control. Enter submits your bid."
+    },
+    "notes": {
+      "inactive": "Shift combinations do not trigger game actions. Auction shortcuts pause while you wait for your turn, while spectating, while disconnected or while submitting an action. You can still view the rankings after the game ends."
+    }
+  },
+  "catan": {
+    "headings": {
+      "turn": "Turn controls",
+      "panels": "Panel controls",
+      "escape": "What Esc closes",
+      "map": "Map controls"
+    },
+    "rollDice": {
+      "title": "Roll dice",
+      "detail": "Roll the dice."
+    },
+    "endTurn": {
+      "title": "End turn",
+      "detail": "End the current turn."
+    },
+    "buildRoad": {
+      "title": "Place a road",
+      "detail": "Enter road placement mode. Press again to cancel."
+    },
+    "buildSettlement": {
+      "title": "Place a settlement",
+      "detail": "Enter settlement placement mode. Press again to cancel."
+    },
+    "upgradeCity": {
+      "title": "Upgrade to a city",
+      "detail": "Enter city upgrade mode. Press again to cancel."
+    },
+    "buyDevelopmentCard": {
+      "title": "Buy a development card",
+      "detail": "Pay 1 {{sheep}} + 1 {{wheat}} + 1 {{ore}} to buy a development card."
+    },
+    "playDevelopmentCard": {
+      "title": "Play a development card",
+      "detail": "Use Tab to focus a **playable development card**, then press Enter or Space to play it."
+    },
+    "openTrade": {
+      "title": "Open trading",
+      "detail": "Open the trade panel. **If you receive an offer**, use this key to open it and respond."
+    },
+    "openResults": {
+      "title": "View game results",
+      "detail": "After the game ends, players and spectators can press Enter in the game area to open the results panel."
+    },
+    "nextControl": {
+      "title": "Next control",
+      "detail": "Move focus forward. Focus wraps within a dialog. Some dimmed buttons can still receive focus so you can check why they are unavailable."
+    },
+    "activateButton": {
+      "title": "Activate the focused button",
+      "detail": "Activate a focused button as if you clicked it. Headings, names and tables do not submit actions."
+    },
+    "closeDialog": {
+      "title": "Close the current dialog",
+      "detail": "Close the **topmost dialog**.\nThe dialog stays open while the server confirms your action."
+    },
+    "viewOverflow": {
+      "title": "View overflow content",
+      "detail": "Focus a scrollable name or table, then press Left or Right to see more."
+    },
+    "closePendingAction": {
+      "title": "Discard, steal and gold collection",
+      "detail": "Hide the dialog and **keep the pending action**.\nReopen it from the turn controls."
+    },
+    "closeDevelopmentCardChoice": {
+      "title": "Year of Plenty and Monopoly",
+      "detail": "**Clear your unsubmitted choice** and keep the development card."
+    },
+    "closeTrade": {
+      "title": "Trade",
+      "detail": "**Clear unsent selections**. Sent offers and responses stay in effect.\nReopen from the trade button."
+    },
+    "closeResults": {
+      "title": "Game end",
+      "detail": "**Hide the statistics** and keep the results.\nReopen them from the results button."
+    },
+    "notes": {
+      "buildLimits": "Build and buy shortcuts follow resource, supply and phase limits. Setup placements and free roads also require confirmation.",
+      "waitingForGold": "Other game actions pause until every player finishes collecting gold resources. Waiting cannot be skipped."
+    },
+    "mapControls": {
+      "keyboard": "Press Tab to enter the map and the arrow keys to move focus. Press Space to toggle a selection and Enter to confirm.",
+      "build": "For placement or construction, select a legal location and confirm it. Esc clears the selection and keeps build mode active.",
+      "robber": "Use the keyboard or drag to select a robber destination, then confirm it. Clearing the selection still leaves the robber move pending.",
+      "touch": "On a touchscreen, drag the map with one finger. Use two fingers to zoom or pan.",
+      "touchRobber": "Scroll the page outside the map. Drag the robber handle with one finger.",
+      "mouse": "Drag with the mouse to pan, use the wheel to zoom and double-click to reset the map."
+    }
+  }
+}

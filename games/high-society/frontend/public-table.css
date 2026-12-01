@@ -49,7 +49,7 @@
     .hsm-current-layout .hsm-play { border-left: 1px solid var(--hsm-line); padding-left: clamp(8px, 1vw, 12px); }
     .hsm-current-layout .hsm-wallet-help-space { display: block; height: 1.5em; }
 }
-.hsm-current-layout :is(.hsm-results, .hsm-error, .hsm-spectating) { flex-basis: 100%; }
+.hsm-current-layout :is(.hsm-results, .hsm-spectating) { flex-basis: 100%; }
 .hsm-current-layout :is(.hsm-wallet-head, .hsm-bid-summary) { margin-bottom: 6px; }
 .hsm-current-layout .hsm-table-layout { width: min(100%, 1120px); margin-inline: auto; }
 .hsm-current-layout .hsm-status-small.hsa-compact { --hsm-small-card-width: clamp(24px, 2.7vw, 38px); --hsa-frame-inset: clamp(1px, .14vw, 2px); flex-basis: var(--hsm-small-card-width); min-width: var(--hsm-small-card-width); width: var(--hsm-small-card-width); }

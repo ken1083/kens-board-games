@@ -1,0 +1,281 @@
+{
+  "errors": {
+    "gameOver": "对局已结束。",
+    "invalidAction": "无法识别这项操作。",
+    "wrongPhase": "当前阶段无法执行这项操作。",
+    "notYourTurn": "还没轮到你。",
+    "staleAction": "牌桌已更新。请查看当前竞拍后再试。",
+    "cardNotInHand": "所选筹码中，有些不在你手上。请重新选择。",
+    "bidNotHigher": "你的出价必须高于当前最高出价。"
+  },
+  "feedback": {
+    "timeout": "未能确认你的操作。请先查看牌桌，确认操作是否生效。"
+  },
+  "records": {
+    "started": "对局开始。",
+    "bid": "{{name}} 的总出价为 {{money}}。",
+    "passed": "{{name}} 退场，拿回 {{money}}。",
+    "passedNoRefund": "{{name}} 退场。",
+    "tookDisgrace": "{{name}} 在逆向竞拍中退场，拿回 {{money}}。",
+    "tookDisgraceNoRefund": "{{name}} 在逆向竞拍中退场。",
+    "paid": "{{name}} 支付了 {{money}}。",
+    "paidZero": "{{name}} 无需支付筹码。",
+    "wonLuxury": "{{name}} 赢得面值为 {{value}} 的奢侈品。",
+    "wonPrestige": "{{name}} 赢得一张声望牌（×2）。",
+    "tookPasse": "{{name}} 拿到过气牌。",
+    "tookScandale": "{{name}} 拿到丑闻牌。",
+    "fauxPasDiscarded": "{{name}} 拿到失礼牌，面值为 {{value}} 的奢侈品被自动弃掉。",
+    "fauxPasPending": "{{name}} 拿到失礼牌，下一张拿到的奢侈品会被弃掉。",
+    "fauxPasVoided": "{{name}} 赢得面值为 {{value}} 的奢侈品，但这张牌因失礼被弃掉。",
+    "luxuryWon": "{{name}} 支付 {{money}}，赢得面值为 {{value}} 的奢侈品。",
+    "luxuryWonFree": "{{name}} 免费赢得面值为 {{value}} 的奢侈品。",
+    "prestigeWon": "{{name}} 支付 {{money}}，赢得一张声望牌（×2）。",
+    "prestigeWonFree": "{{name}} 免费赢得一张声望牌（×2）。",
+    "luxuryDiscarded": "{{name}} 支付 {{money}}，赢得面值为 {{value}} 的奢侈品。这张牌因失礼被弃掉。",
+    "luxuryDiscardedFree": "{{name}} 免费赢得面值为 {{value}} 的奢侈品。这张牌因失礼被弃掉。",
+    "luxuryDiscardedByFauxPas": "{{name}} 刚赢得的奢侈品（面值 {{value}}）因失礼被弃掉。",
+    "passeTaken": "{{name}} 退场，拿回 {{money}} 并拿到过气牌。",
+    "passeTakenNoRefund": "{{name}} 退场，拿到过气牌。",
+    "scandaleTaken": "{{name}} 退场，拿回 {{money}} 并拿到丑闻牌。",
+    "scandaleTakenNoRefund": "{{name}} 退场，拿到丑闻牌。",
+    "fauxPasTakenDiscarded": "{{name}} 退场，拿回 {{money}} 并拿到失礼牌。面值为 {{value}} 的奢侈品被自动弃掉。",
+    "fauxPasTakenDiscardedNoRefund": "{{name}} 退场，拿到失礼牌。面值为 {{value}} 的奢侈品被自动弃掉。",
+    "fauxPasTakenPending": "{{name}} 退场，拿回 {{money}} 并拿到失礼牌。下一张拿到的奢侈品会被弃掉。",
+    "fauxPasTakenPendingNoRefund": "{{name}} 退场，拿到失礼牌。下一张拿到的奢侈品会被弃掉。",
+    "fourthGreen": "第四张绿牌已翻开，对局结束。"
+  },
+  "table": {
+    "public": "公开拍卖区",
+    "players": "公开玩家信息",
+    "deck": "牌库剩余 {{count}} 张",
+    "greens": "绿牌 {{count}} / 4",
+    "greenEnd": "第四张绿牌翻开时立即结束",
+    "nextGreen": "再出绿牌即结束",
+    "nextGreenTitle": "再翻一张绿牌，游戏立即结束",
+    "ended": "第四张绿牌已翻开，不再竞拍。",
+    "highest": "当前最高出价",
+    "noBid": "尚无人出价",
+    "bidder": "出价者 · {{name}}",
+    "finalOrder": "先逐出现金最少的玩家",
+    "private": "你的操作区",
+    "spectator": "观战区"
+  },
+  "player": {
+    "acting": "正在决定",
+    "passed": "已退场",
+    "waiting": "等待中",
+    "castOut": "已逐出",
+    "winner": "胜者",
+    "survived": "幸存者",
+    "cash": "现金",
+    "cashLabel": "剩余现金",
+    "bid": "出价",
+    "bidLabel": "本轮出价",
+    "collection": "{{name}} 的公开身份牌",
+    "empty": "尚无身份牌",
+    "fauxPasPending": "失礼 · 下一张奢侈品作废",
+    "publicBid": "{{name}} 的公开出价筹码",
+    "refunded": "已退款",
+    "noBid": "尚未出价"
+  },
+  "turn": {
+    "yours": "轮到你了",
+    "other": "等待 {{name}}",
+    "spectating": "观战中",
+    "ended": "本局已经结束",
+    "waiting": "等待其他玩家",
+    "passed": "你已退场",
+    "deciding": "{{name}} 正在决定。",
+    "pending": "等待服务器确认…",
+    "reverse": "先退场拿坏牌，其他人付款。"
+  },
+  "wallet": {
+    "balance": "你还有 <amount>${{cash}}</amount> · {{count}} 枚可用筹码",
+    "committed": "已出 ${{amount}}",
+    "label": "自己的筹码",
+    "empty": "暂无可用筹码",
+    "select": "选择筹码 {{value}}",
+    "minimum": "出价须高于 ${{amount}}",
+    "remaining": "若支付，余 ${{amount}}",
+    "help": "点选筹码 · 不找零",
+    "bid": "出价 · ${{amount}}",
+    "pick": "请选择筹码",
+    "pass": "退场 · 拿回 ${{amount}}"
+  },
+  "cards": {
+    "none": "拍卖结束",
+    "LUXURY": {
+      "name": "奢侈品",
+      "effect": "身价 +{{value}}"
+    },
+    "PRESTIGE": {
+      "name": "声望",
+      "effect": "最终身价翻倍"
+    },
+    "FAUX_PAS": {
+      "name": "失礼",
+      "effect": "自动弃掉最低价值奢侈品",
+      "assetEffect": "自动弃掉自己面值最低的奢侈品。如果没有奢侈品，下一张拿到的奢侈品会被弃掉。"
+    },
+    "PASSE": {
+      "name": "过气",
+      "effect": "奢侈品总分减 5，再计算倍率",
+      "assetEffect": "奢侈品总分减 5"
+    },
+    "SCANDALE": {
+      "name": "丑闻",
+      "effect": "最终身价减半"
+    },
+    "luxuryNames": [
+      "香槟",
+      "香水",
+      "珍珠",
+      "怀表",
+      "礼服",
+      "座驾",
+      "游艇",
+      "宅邸",
+      "珍藏",
+      "庄园"
+    ]
+  },
+  "ranking": {
+    "title": "本局排名",
+    "open": "查看本局排名",
+    "close": "关闭排名",
+    "details": "本局排名详情",
+    "noWinner": "所有人并列最穷，无胜者",
+    "winner": "胜者：{{names}}",
+    "winners": "并列胜者：{{names}}",
+    "summary": "剩余现金最少的玩家（${{cash}}）先被逐出。其余玩家按身价排名，同身价时依次比较剩余现金和最高单张奢侈品。",
+    "rank": "排名",
+    "player": "玩家",
+    "score": "身价",
+    "cash": "现金",
+    "highest": "最高单张 · {{value}}",
+    "noLuxury": "没有奢侈品"
+  },
+  "rules": {
+    "brief": "3–5 人的竞拍游戏。出价争取奢侈品和声望，同时留够现金。游戏结束时，现金最少的玩家先被逐出，其余玩家比身价。",
+    "rulebookLabel": "Osprey Games 2018 规则书（英文）",
+    "source": "《上流社会》由 Reiner Knizia 设计，1995 年由 Ravensburger 首次出版。Osprey Games 于 2018 年发行的版本由 Medusa Dollmaker 绘制插画。",
+    "chapters": {
+      "goal": {
+        "label": "目标",
+        "title": "提高身价，也要留够现金",
+        "body": "竞拍能帮你提高身价，但花得太多也可能让你出局。终局先逐出剩余现金最少的玩家，再从其余玩家中选出身价最高的人。",
+        "list": [
+          "翻到奢侈品或声望牌时，出价争取拿牌。",
+          "翻到耻辱牌时，出价避免拿牌。"
+        ]
+      },
+      "setup": {
+        "label": "准备",
+        "title": "筹码、牌库与先手",
+        "list": [
+          "每人有 **11 枚筹码，共 $106,000**。面值为 $1,000、 $2,000、 $3,000、 $4,000、 $6,000、 $8,000、 $10,000、 $12,000、 $15,000、 $20,000 和 $25,000。",
+          "洗混 16 张身份牌。包括面值 1–10 的 10 张奢侈品、3 张声望牌，以及失礼、过气和丑闻各一张。",
+          "每轮翻开一张牌，玩家按座次行动。首轮随机选一人先手，之后由 **上一轮拿牌的人** 先手。"
+        ],
+        "note": "拿到并保留的身份牌会公开展示。手里剩余筹码的面值和数量只对自己显示。终局排名会公开每个人的剩余现金。"
+      },
+      "normal-auction": {
+        "label": "正常竞拍",
+        "title": "最后留在场上的玩家赢得拍品",
+        "body": "翻开奢侈品或声望牌时，轮到你可以出价或退场。",
+        "list": [
+          "**出价。** 只能追加手上的筹码。加上本轮已摆出的筹码后，**总出价必须高于当前最高价**。加价时不能撤回或替换桌上的筹码。",
+          "**退场。** 拿回本轮出价的全部筹码。本轮跳过你的座位。",
+          "**结算。** 最后留在场上的玩家拿到这张牌，支付自己的全部出价。如果这位玩家本轮从未出价，就免费拿牌。"
+        ],
+        "note": "竞拍时，桌上筹码的面值和每位玩家的总出价都是公开信息。结算后的付款记录只显示总额。无法凑出更高出价时，只能退场。",
+        "examples": [
+          "Alice 已出 $6,000，Bob 出到 $8,000，Charlie 退场。再次轮到 Alice 时，追加 $4,000 可把总出价提高到 $10,000。只加 $2,000 会追平当前最高价，这样不能出价。",
+          "Bob 接着退场，拿回 $8,000。Alice 支付 $10,000，赢得这张牌。"
+        ]
+      },
+      "reverse-auction": {
+        "label": "逆向竞拍",
+        "title": "最先退场的人拿走这张牌",
+        "body": "翻开失礼、过气或丑闻时，出价是在争取避开这张牌。",
+        "list": [
+          "**出价。** 只能追加筹码，总出价仍须高于当前最高价。",
+          "**退场。** 第一个退场的玩家拿走这张牌，取回自己本轮摆出的筹码，本轮立即结束。",
+          "**其他玩家付款。** 其余玩家各自支付已经摆出的筹码。尚未出价的玩家无需付款。"
+        ],
+        "examples": [
+          "Alice、Bob 和 Charlie 依次出价 $6,000、$8,000 和 $10,000。再次轮到 Alice 时，她退场并拿走耻辱牌，取回 $6,000。Bob 支付 $8,000，Charlie 支付 $10,000。"
+        ]
+      },
+      "special-cards": {
+        "label": "特殊牌",
+        "title": "声望和三种耻辱牌的效果",
+        "list": [
+          "**声望（×2）。** 每持有一张，身价翻倍一次。",
+          "**失礼。** 拿到时自动弃掉你面值最低的奢侈品。如果没有奢侈品，下一张拿到的奢侈品会被弃掉。",
+          "**过气（−5）。** 奢侈品的面值总和减 5，再计算倍率。",
+          "**丑闻（×½）。** 算完声望的倍率后，身价减半。"
+        ],
+        "note": "失礼只影响一张奢侈品。失礼生效时，失礼牌和这张奢侈品一起进入弃牌区。等待期间，拿到的声望牌照常保留。",
+        "examples": [
+          "Alice 有面值 3、7 和 9 的奢侈品和一张声望牌。她拿到失礼时，系统弃掉面值 3 的奢侈品，其余牌都保留。",
+          "Bob 拿到失礼时没有奢侈品。他先拿到一张声望牌，随后以 $8,000 赢得一张奢侈品。Bob 仍须支付 $8,000。这张奢侈品因失礼被弃掉，之后取得的奢侈品可正常保留。"
+        ]
+      },
+      "end": {
+        "label": "结束",
+        "title": "翻开第四张绿牌时立即结算",
+        "body": "牌库里有四张绿牌，也就是三张声望牌和一张丑闻牌。**第四张绿牌一翻开，游戏立即结束。** 这张牌不参与竞拍，也不计入任何人的身价。",
+        "examples": [
+          "之前翻过两张声望牌和一张丑闻牌。再翻开最后一张声望牌时立即结算，这张牌不会让任何人的身价翻倍。"
+        ]
+      },
+      "scoring": {
+        "label": "结算",
+        "title": "先比剩余现金，再比身价",
+        "ordered": true,
+        "list": [
+          "**逐出剩余现金最少的玩家。** 若多人并列最少，全部逐出。如果所有人的剩余现金相同，本局没有胜者。",
+          {
+            "text": "**比较其余玩家的身价。** 身价最高的人获胜，按这个顺序计算身价：",
+            "ordered": true,
+            "list": [
+              "加总你收集的奢侈品面值。",
+              "有过气牌就减 5。",
+              "每有一张声望牌就乘以 2。",
+              "有丑闻牌就除以 2。"
+            ]
+          },
+          {
+            "text": "**身价相同**时，按以下顺序比：",
+            "ordered": true,
+            "list": [
+              "剩余现金更多的人获胜。",
+              "再比各自最高面值的一张奢侈品。没有奢侈品时，这一项按 0 计算。",
+              "仍然相同就并列获胜。"
+            ]
+          }
+        ],
+        "note": "身价可以是负数，也可以有小数。例如 3 − 5 = −2，5 ÷ 2 = 2.5。",
+        "examples": [
+          "Alice 身价 50、剩余 $5,000。Bob 身价 20、剩余 $10,000。Charlie 身价 15、剩余 $15,000。Alice 现金最少，先被逐出。Bob 在剩下两人中身价最高，获得胜利。",
+          "有面值 8 和 4 的奢侈品、过气、两张声望和丑闻，身价为 **(8 + 4 − 5) × 2 × 2 ÷ 2 = 14**。",
+          "Alice 和 Bob 的身价都是 10，Charlie 已被逐出。若 Alice 有 $3,000、Bob 有 $2,000，Alice 以现金胜出。若现金也相同，Alice 的奢侈品是 7 和 3，Bob 是 5、4 和 1，Alice 以最高单张 7 胜出。"
+        ]
+      }
+    }
+  },
+  "assets": {
+    "disgraceCategory": "耻辱牌",
+    "luxury": "奢侈品 {{value}}，{{name}}",
+    "special": "{{name}}，{{effect}}",
+    "greenLabel": "{{label}}，绿牌",
+    "green": "绿牌",
+    "money": "钱牌 {{value}} 金",
+    "moneyUnit": "金",
+    "chip": "筹码 {{value}}",
+    "chipBack": "筹码背面",
+    "moneyBack": "钱牌牌背",
+    "statusBack": "身份牌牌背"
+  }
+}

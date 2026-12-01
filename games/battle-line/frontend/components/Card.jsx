@@ -1,4 +1,7 @@
 import React, { useMemo } from 'react';
+import { useCopy } from '@/i18n/useCopy.js';
+import { TACTICS_CARDS } from '../../shared/constants.js';
+import { getBattleLineCardName } from '../cardCopy.js';
 
 // Use Vite's ?raw import to load SVG source code as strings
 import troopBlackSvg from '../assets/TroopCard_Black.svg?raw';
@@ -28,21 +31,34 @@ const SVG_ASSETS = {
     tactics: tacticsTemplateSvg
 };
 
-export function Card({ card, isSelected, onClick, disabled = false, className = "", tabIndex, 'data-bl-group': group }) {
+function escapeSvgText(text) {
+    return text.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;');
+}
 
+export function Card({ card, isSelected, onClick, disabled = false, className = "", tabIndex, 'data-bl-group': group }) {
+    const t = useCopy('battle-line');
     const isTactics = !!card?.type && !card?.suit;
     const rawSvg = isTactics ? SVG_ASSETS.tactics : (SVG_ASSETS.troops[card?.suit] || SVG_ASSETS.troops.Black);
+    const cardName = getBattleLineCardName(card, t);
+    const tactic = Object.hasOwn(TACTICS_CARDS, card?.id) ? TACTICS_CARDS[card.id] : null;
+    const faceName = tactic?.id === 'COMPANION_CAVALRY' || tactic?.id === 'SHIELD_BEARERS'
+        ? t(`cardFaces.${tactic.id}`)
+        : cardName;
+    const typeLabel = tactic ? t(`types.${tactic.type}`) : t('battlefield.tacticsPlayed');
 
     // Dynamically replace placeholders
     const processedSvg = useMemo(() => {
         if (!card) return '';
-        let result = rawSvg;
+        let result = rawSvg.replace('<svg ', '<svg aria-hidden="true" focusable="false" ');
 
         if (isTactics) {
+            const lines = faceName.split('\n').map(escapeSvgText);
+            const name = lines.length === 1 ? lines[0] : lines.map((line, index) =>
+                `<tspan x="38" y="${57 + index * 11}">${line}</tspan>`).join('');
             result = result
-                .replace('NAME', card.name || 'Unknown')
-                .replace('NUM', card.roman || '')
-                .replace('TYPE', card.type || 'Tactics');
+                .replace('NAME', () => name)
+                .replace('NUM', tactic?.roman ?? '')
+                .replace('TYPE', () => escapeSvgText(typeLabel));
 
             // // Customize icon based on type if needed
             // if (card.type === 'MORALE') {
@@ -53,13 +69,13 @@ export function Card({ card, isSelected, onClick, disabled = false, className = 
             //     result = result.replace('M-4 -4L0 4L4 -4', 'M-4 -4L4 4M4 -4L-4 4'); // X for Guile
             // }
         } else {
-            const number = card.value;
+            const number = Number.isInteger(card.value) ? card.value : '';
             result = result.replace(/>7<\/text>/g, `>${number}</text>`);
         }
 
         return result.replace(/class="card-border"/g, isSelected ? 'class="card-border selected"' : 'class="card-border"')
             .replace(/class="t-border"/g, isSelected ? 'class="t-border selected"' : 'class="t-border"');
-    }, [rawSvg, card, isSelected, isTactics]);
+    }, [rawSvg, card, isSelected, isTactics, faceName, tactic, typeLabel]);
 
     if (!card) return null;
     const Root = onClick ? 'button' : 'div';
@@ -69,7 +85,10 @@ export function Card({ card, isSelected, onClick, disabled = false, className = 
             tabIndex={tabIndex}
             type={onClick ? 'button' : undefined}
             disabled={onClick ? disabled : undefined}
-            aria-label={onClick ? (isTactics ? card.name : `${card.suit} ${card.value}`) : undefined}
+            data-card-id={card.id}
+            role={onClick ? undefined : 'img'}
+            aria-label={cardName}
+            title={cardName}
             aria-pressed={onClick ? Boolean(isSelected) : undefined}
             onClick={onClick}
             style={{ width: 'var(--card-w)', height: 'var(--card-h)' }}

@@ -1,4 +1,6 @@
 import { PHASES } from '../shared/constants.js';
+import { FOR_SALE_RECORD_CODES as RECORDS } from '../shared/feedback.js';
+import { publicRecord } from './feedback.js';
 
 export function buildFinalScores(players) {
     return players.map(player => {
@@ -34,6 +36,8 @@ export function finishGame(gameState) {
     const winnerLabel = winnerNames.length === 1
         ? `${winnerNames[0]} wins`
         : `${winnerNames.slice(0, -1).join(', ')} and ${winnerNames.at(-1)} tie`;
-    gameState.log.push(`Game over — ${winnerLabel}.`);
+    gameState.log.push(publicRecord(`Game over — ${winnerLabel}.`,
+        winnerNames.length === 1 ? RECORDS.WINNER : RECORDS.TIED_WINNERS,
+        winnerNames.length === 1 ? { name: winnerNames[0] } : { names: winnerNames }));
     return gameState;
 }

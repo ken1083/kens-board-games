@@ -1,9 +1,11 @@
 import React, { useEffect, useState } from 'react';
+import { useCopy } from '../i18n/useCopy.js';
 import { X, CheckCircle, AlertCircle, Info, AlertTriangle } from 'lucide-react';
 import { cn } from '../lib/utils';
 import './topNotices.css';
 
 function Toast({ toast, onDismiss }) {
+  const t = useCopy();
   const [visible, setVisible] = useState(false);
 
   useEffect(() => {
@@ -33,7 +35,7 @@ function Toast({ toast, onDismiss }) {
       )}>
       <span className="shrink-0" aria-hidden="true">{icons[toast.type] || icons.info}</span>
       <p className="min-w-0 flex-1 break-words text-sm font-bold text-neutral-800 [overflow-wrap:anywhere]">{toast.message}</p>
-      <button type="button" onClick={() => onDismiss(toast.id)} aria-label={`关闭通知：${toast.message}`}
+      <button type="button" onClick={() => onDismiss(toast.id)} aria-label={t('common:notifications.dismiss', { message: toast.message })}
         className="flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-full text-neutral-500 transition-colors hover:bg-black/5 hover:text-neutral-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500">
         <X size={16} aria-hidden="true" />
       </button>
@@ -42,6 +44,9 @@ function Toast({ toast, onDismiss }) {
 }
 
 export default function Dialog({ toasts = [], noticeHostRef, confirmState, onDismissToast, onConfirm, onCancel }) {
+  const t = useCopy();
+  const localizedToasts = toasts.map(toast => ({ ...toast, message: typeof toast.message?.key === 'string'
+    ? t(toast.message.key, toast.message.params) : toast.message }));
   const [modalVisible, setModalVisible] = useState(false);
 
   // 可见性必须比 confirmState 晚一帧再翻转：元素先以"隐藏"样式挂载，
@@ -56,6 +61,8 @@ export default function Dialog({ toasts = [], noticeHostRef, confirmState, onDis
   // Confirm Modal Component
   const renderModal = () => {
     if (!confirmState) return null;
+    const { message } = confirmState;
+    const prompt = typeof message?.key === 'string' ? t(message.key, message.params) : message;
 
     return (
       <div className={cn(
@@ -69,13 +76,13 @@ export default function Dialog({ toasts = [], noticeHostRef, confirmState, onDis
         />
 
         {/* Modal Card */}
-        <div role="dialog" aria-modal="true" aria-label={confirmState.message} className={cn(
+        <div role="dialog" aria-modal="true" aria-label={prompt} className={cn(
           "relative bg-white w-full max-w-sm rounded-[2rem] shadow-2xl p-8 transform transition-all duration-300",
           modalVisible ? "scale-100 translate-y-0" : "scale-95 translate-y-4"
         )}>
           <div className="flex flex-col items-center text-center">
             <p className="text-neutral-900 font-medium leading-relaxed mb-8">
-              {confirmState.message}
+              {prompt}
             </p>
 
             <div className="flex flex-col w-full gap-3">
@@ -83,13 +90,13 @@ export default function Dialog({ toasts = [], noticeHostRef, confirmState, onDis
                 onClick={onConfirm}
                 className="w-full py-4 bg-blue-600 hover:bg-blue-700 text-white rounded-2xl font-black text-lg transition-all shadow-lg shadow-blue-600/20 active:scale-95"
               >
-                Confirm
+                {t('common:confirm')}
               </button>
               <button
                 onClick={onCancel}
                 className="w-full py-4 bg-neutral-100 hover:bg-neutral-200 text-neutral-600 rounded-2xl font-bold text-lg transition-all active:scale-95"
               >
-                Cancel
+                {t('common:cancel')}
               </button>
             </div>
           </div>
@@ -101,14 +108,14 @@ export default function Dialog({ toasts = [], noticeHostRef, confirmState, onDis
   return (
     <>
       {/* Keep one polite, text-only region mounted; removals and renewals stay quiet. */}
-      <div role="log" aria-label="通知播报" aria-live="polite" aria-relevant="additions" aria-atomic="false" className="sr-only">
-        {toasts.map(toast => <p key={toast.id}>{toast.message}</p>)}
+      <div role="log" aria-label={t('common:notifications.announcements')} aria-live="polite" aria-relevant="additions" aria-atomic="false" className="sr-only">
+        {localizedToasts.map(toast => <p key={toast.id}>{toast.message}</p>)}
       </div>
-      <div role="region" aria-label="顶部提示" tabIndex={0} className="top-notice-viewport">
+      <div role="region" aria-label={t('common:notifications.viewport')} tabIndex={0} className="top-notice-viewport">
         <div ref={noticeHostRef} className="contents" />
         {toasts.length > 0 && (
-          <section aria-label="通知" className="flex shrink-0 flex-col gap-2">
-            {toasts.map(toast => <Toast key={toast.id} toast={toast} onDismiss={onDismissToast} />)}
+          <section aria-label={t('common:notifications.list')} className="flex shrink-0 flex-col gap-2">
+            {localizedToasts.map(toast => <Toast key={toast.id} toast={toast} onDismiss={onDismissToast} />)}
           </section>
         )}
       </div>

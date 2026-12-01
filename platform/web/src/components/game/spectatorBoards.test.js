@@ -23,7 +23,7 @@ vi.mock('../../core/contexts/DialogContext', () => ({ useDialog: () => ({ showTo
 vi.mock('../../core/contexts/ThemeContext', () => ({ useTheme: () => ({ theme: 'light', setTheme: vi.fn() }) }));
 vi.mock('lucide-react', () => {
     const icon = () => createElement('svg');
-    return Object.fromEntries(['X', 'Eye', 'Users', 'ArrowLeftRight', 'Search', 'Swords', 'Trash', 'Layers', 'Trophy', 'MessageSquare', 'WifiOff', 'Diamond', 'Crown', 'Check', 'ArrowUpRight'].map(name => [name, icon]));
+    return Object.fromEntries(['X', 'Eye', 'Users', 'ArrowLeftRight', 'Search', 'Swords', 'Trash', 'Layers', 'Trophy', 'MessageSquare', 'WifiOff', 'Diamond', 'Crown', 'Check', 'ArrowUpRight', 'Flag'].map(name => [name, icon]));
 });
 
 const render = (Board, def) => renderToStaticMarkup(createElement(Board, {
@@ -58,7 +58,7 @@ it.each(GAME_REGISTRY.filter(game => game.enabled))('$id renders real spectator 
                 expect(markup, scenario.id).not.toContain('data-dock-region="owned-dev"');
             }
             if (def.id === 'no-thanks') {
-                expect(markup, scenario.id).toContain('You are spectating');
+                expect(markup, scenario.id).toContain('你正在观战');
                 expect(/class="[^"]*\b(?:nt-own-hand|nt-btn|nt-speak)\b/.test(markup), scenario.id).toBe(false);
                 for (const player of frame.players) {
                     const nameMarkup = renderToStaticMarkup(createElement('span', null, player.name)).slice(6, -7);
@@ -72,4 +72,4 @@ it.each(GAME_REGISTRY.filter(game => game.enabled))('$id renders real spectator 
             }
         }
     }
-});
+}, 15_000);

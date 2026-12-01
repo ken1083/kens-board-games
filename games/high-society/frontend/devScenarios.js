@@ -126,4 +126,8 @@ export const scenarios = [
     ]),
     scenario('ended-all-cast-out', '终局 · 所有人现金相同，全部逐出', 18,
         [0, 0, 1, 2, 0, 1, 2, 0, 1].map(pass)),
+    scenario('ended-tie-no-luxury', '终局 · 身价和现金相同 · 奢侈品 5 胜过无奢侈品', 15121, [
+        pass(0), pass(1), pass(2), pass(2), pass(0), pass(1), pass(2),
+        bid(0, [1]), pass(1), pass(2), pass(0), pass(1),
+    ]),
 ];

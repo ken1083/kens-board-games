@@ -1,4 +1,5 @@
 import { Fragment } from 'react';
+import { useCopy } from '../../i18n/useCopy.js';
 import { RulesText } from './RulesText.jsx';
 import './keyBindings.css';
 
@@ -15,22 +16,24 @@ export function KeyCaps({ bindings }) {
     </span>;
 }
 
-export function KeyBindingsList({ rows }) {
+export function KeyBindingsList({ rows, glyphLabels }) {
     return <dl className="game-keybindings-list">
         {rows.map(([action, bindings, condition]) => <div className="game-keybindings-row" key={action}>
             <dt>{action}</dt>
-            <dd className="game-keybindings-condition"><RulesText text={condition} /></dd>
+            <dd className="game-keybindings-condition"><RulesText text={condition} glyphLabels={glyphLabels} /></dd>
             <dd className="game-keybindings-keys"><KeyCaps bindings={bindings} /></dd>
         </div>)}
     </dl>;
 }
 
 export function KeyBindingsNotes({ children }) {
-    return <section className="game-keybindings-help" aria-label="快捷键何时暂停">
-        <h3>快捷键何时暂停</h3>
+    const t = useCopy();
+    const heading = t('roomPanel.shortcutPause');
+    return <section className="game-keybindings-help" aria-label={heading}>
+        <h3>{heading}</h3>
         <ul className="game-keybindings-notes">
-            <li>正在输入或输入法组字、菜单或弹窗打开时，游戏区域快捷操作暂停。面板内的导航与按钮按键仍按面板规则工作。</li>
-            <li>Ctrl / Alt / Meta 组合不触发游戏区域快捷操作。长按不会重复触发游戏区域快捷操作。</li>
+            <li>{t('roomPanel.shortcutOverlays')}</li>
+            <li>{t('roomPanel.shortcutModifiers')}</li>
             {children}
         </ul>
     </section>;

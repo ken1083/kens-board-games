@@ -21,6 +21,9 @@ import { getGameViewer } from '@shared/game-viewer.js';
 import { useIdentity } from '@hooks/useIdentity';
 import { useGameState } from '@hooks/useGameState';
 import { useDialog } from '../../../platform/web/src/core/contexts/DialogContext';
+import { useLocale } from '../../../platform/web/src/core/contexts/LocaleContext.jsx';
+import { localizeGameRules } from '../../../platform/web/src/i18n/gameCopy.js';
+import { translate } from '../../../platform/web/src/i18n/runtime.js';
 import { GameTopNav } from '../../../platform/web/src/components/game/GameTopNav';
 import { GameHub } from '../../../platform/web/src/components/game/GameHub';
 import { GameErrorBanner } from '../../../platform/web/src/components/game/GameErrorBanner';
@@ -85,6 +88,8 @@ const ERROR_MESSAGES = {
 /** Compose authoritative Catan state, local controls and dialogs; terminal state shows results only. */
 export default function Board({ gameDef, initialRoomData, initialGameState, onBackToLobby, onBackToRoom }) {
     const { showToast } = useDialog();
+    const { locale } = useLocale();
+    const localizedRules = useMemo(() => localizeGameRules(gameDef.id, rules, locale), [gameDef.id, locale]);
     const { roomId: routeRoomId } = useParams();
     const roomId = routeRoomId ?? initialRoomData?.id;
     const currentPlayerId = useIdentity();
@@ -670,10 +675,10 @@ export default function Board({ gameDef, initialRoomData, initialGameState, onBa
                         onBackToLobby={onBackToLobby}
                         boardFirst
                         keyBindings={<KeyBindingsContent />}
-                        roomSettings={<RoomSettingsContent gameState={gameState} />}
+                        roomSettings={<RoomSettingsContent gameState={gameState} locale={locale} />}
                         desktopActions={<>
                             <button type="button" className="catan-portrait-hub min-h-11 min-w-11 p-2 items-center justify-center text-blue-600 bg-blue-50 hover:bg-blue-100 rounded-xl"
-                                data-game-hub-trigger="" aria-label="打开聊天和规则" onClick={() => setMobileModalOpen(open => !open)}>
+                                data-game-hub-trigger="" aria-label={translate('common:gameHub.open', locale)} onClick={() => setMobileModalOpen(open => !open)}>
                                 <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round">
                                     <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2Z" />
                                 </svg>
@@ -985,7 +990,7 @@ export default function Board({ gameDef, initialRoomData, initialGameState, onBa
                     currentPlayerId={currentPlayerId}
                     chatContainerRef={chatContainerRef}
                     onSendChat={sendChat}
-                    rules={rules}
+                    rules={localizedRules}
                     isMobileModalOpen={mobileModalOpen}
                     setMobileModalOpen={setMobileModalOpen}
                     isCollapsed={isHubCollapsed}

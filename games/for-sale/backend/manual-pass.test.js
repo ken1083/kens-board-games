@@ -24,7 +24,7 @@ const pass = (game, id) => engine.processAction(game, id, { type: ACTIONS.PASS }
 describe('For Sale manual passing', () => {
     it('waits for a penniless player to pass and rejects their unaffordable bid without changes', () => {
         const game = auction();
-        expect(bid(game, 'A', 1).chatMessages).toEqual(['Alice bid $1,000.']);
+        expect(bid(game, 'A', 1).chatMessages.map(entry => entry.text)).toEqual(['Alice bid $1,000.']);
         expect(game.currentPlayerIndex).toBe(1);
         expect(game.players[1].properties).toEqual([]);
         expect(game.passedSeatIndexes).toEqual([]);
@@ -43,7 +43,7 @@ describe('For Sale manual passing', () => {
         bid(game, 'A', 6);
         expect(game.currentPlayerIndex).toBe(1);
         expect(game.players[1].properties).toEqual([]);
-        expect(pass(game, 'B').chatMessages).toEqual([
+        expect(pass(game, 'B').chatMessages.map(entry => entry.text)).toEqual([
             'Bob passed and took House 1. Refunded $1,000 and paid $2,000 to the bank.',
         ]);
         expect(game.players[1]).toMatchObject({ bills: 4, bid: 0, properties: [1] });

@@ -19,7 +19,7 @@ describe('For Sale scoring', () => {
 
         finishGame(state);
 
-        expect(state.log.at(-1)).toBe('Game over — B wins.');
+        expect(state.log.at(-1)).toEqual({ text: 'Game over — B wins.', message: { code: 'forSaleWinner', params: { name: 'B' } } });
     });
 
     it('adds Checks and remaining Bills and sorts richest first', () => {
@@ -53,6 +53,6 @@ describe('For Sale scoring', () => {
         expect(state.phase).toBe('GAME_OVER');
         expect(state.winnerIds).toEqual(['A', 'B']);
         expect(state.finalScores).toHaveLength(2);
-        expect(state.log.at(-1)).toBe('Game over — A and B tie.');
+        expect(state.log.at(-1)).toEqual({ text: 'Game over — A and B tie.', message: { code: 'forSaleTiedWinners', params: { names: ['A', 'B'] } } });
     });
 });

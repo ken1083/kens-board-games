@@ -1,7 +1,16 @@
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { expect, it } from 'vitest';
+import { LocaleProvider } from '../../core/contexts/LocaleContext.jsx';
 import { RulesPanel } from './RulesPanel.jsx';
+
+it('renders the Traditional Chinese empty state without a directory', () => {
+    const html = renderToStaticMarkup(createElement(LocaleProvider, { initialLocale: 'zh-TW' },
+        createElement(RulesPanel)));
+
+    expect(html).toContain('目前沒有規則說明。');
+    expect(html).not.toContain('rr-directory');
+});
 
 it('renders a safe new-tab rulebook link when a URL is provided', () => {
     const html = renderToStaticMarkup(createElement(RulesPanel, {
@@ -18,7 +27,7 @@ it('renders a safe new-tab rulebook link when a URL is provided', () => {
     expect(html).toContain('target="_blank"');
     expect(html).toContain('rel="noopener noreferrer"');
     expect(html).toContain('IELLO 2020 English Rulebook (PDF)');
-    expect(html).toContain('如与规则书有出入，以网站规则为准。');
+    expect(html).toContain('若规则书与本站说明不同，以本站说明为准。');
 });
 
 it('does not render a rulebook link without a URL', () => {
@@ -27,7 +36,7 @@ it('does not render a rulebook link without a URL', () => {
     }));
 
     expect(html).not.toContain('target="_blank"');
-    expect(html).not.toContain('如与规则书有出入，以网站规则为准。');
+    expect(html).not.toContain('若规则书与本站说明不同，以本站说明为准。');
 });
 
 it('connects a chapter directory to unique semantic sections across readers', () => {

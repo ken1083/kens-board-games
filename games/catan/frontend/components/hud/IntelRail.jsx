@@ -15,6 +15,8 @@ import { Road, Robber, Settlement, City } from '../Pieces.jsx';
 import { DEV_CARDS, PHASES } from '../../../shared/constants.js';
 import { CATAN_VARIANTS, describeVariants } from '../../../shared/variants.js';
 import { RoomSettingsList } from '@/components/game/RoomSettingsList';
+import { localizeRoomVariant } from '@/i18n/roomCopy.js';
+import { translate } from '@/i18n/runtime.js';
 import {
     getPlayerByColor, totalResources, calcVP, isWinningPlayer,
 } from './playerHelpers.js';
@@ -156,10 +158,14 @@ export default function IntelRail({ gameState, currentPlayerId, playerSlotRefs, 
     );
 }
 
-export function RoomSettingsContent({ gameState }) {
-    const settings = describeVariants(gameState.settings, gameState.players?.length || 0);
+export function RoomSettingsContent({ gameState, locale }) {
+    const t = (key, options) => translate(key, locale, options);
+    const definitions = CATAN_VARIANTS.map(variant => localizeRoomVariant(variant, 'catan', t));
+    const settings = describeVariants(gameState.settings, gameState.players?.length || 0, {
+        definitions, onLabel: t('roomPanel.on'), offLabel: t('roomPanel.off'),
+    });
     return <RoomSettingsList rows={settings.map(setting => ({ ...setting,
-        description: CATAN_VARIANTS.find(variant => variant.key === setting.key).description,
+        description: definitions.find(variant => variant.key === setting.key).description,
     }))} />;
 }
 

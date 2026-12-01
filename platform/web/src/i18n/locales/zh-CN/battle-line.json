@@ -1,0 +1,396 @@
+{
+  "status": {
+    "finished": "对局已结束",
+    "finishedDraw": "对局结束 · 平局",
+    "scoutDraw": "选 {{target}} 张 · 部队 {{troop}} / 战术 {{tactics}}",
+    "scoutReturn": "选择第 {{step}} 张要放回牌库顶的手牌",
+    "scoutSelected": "第 {{step}} 张 · {{card}}",
+    "redeploySource": "选择场上的一张己方牌",
+    "redeploySelected": "重新部署 {{card}}",
+    "redeployDestination": "{{card}} · 选择战场或弃牌堆",
+    "deserterSource": "选择对方场上的一张牌进行弃置",
+    "deserterSelected": "弃置 {{card}}",
+    "traitorSource": "选择对方场上的一张部队牌",
+    "traitorSelected": "策反 {{card}}",
+    "traitorDestination": "{{card}} · 选择己方战场",
+    "opponentTurn": "轮到对方行动",
+    "selectedLane": "已选战场 {{lane}}",
+    "selectedFlag": "已选旗帜 {{number}}",
+    "selectedDiscard": "已选弃牌堆",
+    "selectedCard": "已选 {{card}}",
+    "claim": "选择要申领的旗帜，或结束回合",
+    "selectedTroopDeck": "已选部队牌库",
+    "selectedTacticsDeck": "已选战术牌库",
+    "draw": "选择一个牌库补牌",
+    "play": "选择要部署的手牌和战场",
+    "spectating": "正在观战"
+  },
+  "action": {
+    "confirmSelection": "确认选择",
+    "choose": "选择",
+    "confirmDiscard": "确认弃牌",
+    "confirmDeploy": "确认部署",
+    "confirmTraitor": "确认策反",
+    "confirmClaim": "确认申领",
+    "confirmDraw": "确认抽牌",
+    "confirmReturn": "放回",
+    "endTurn": "结束回合",
+    "confirmTactic": "确认使用"
+  },
+  "result": {
+    "draw": "平局",
+    "winnerLabel": "对局胜者",
+    "winner": "{{name}} 获胜",
+    "drawDescription": "双方手牌和牌库都已耗尽，且无人达成胜利条件。",
+    "title": "对局结果",
+    "overview": "总览",
+    "analysis": "旗帜分析",
+    "open": "查看结果",
+    "close": "关闭结果",
+    "flags": "{{count}} 面旗帜",
+    "fiveFlags": "夺取五面旗帜获胜。",
+    "threeAdjacent": "夺取连续三面旗帜获胜。",
+    "flagMap": "最终旗帜归属",
+    "flagSummary": "{{flag}} · {{owner}}",
+    "decidingFlagSummary": "{{label}} · 制胜旗帜",
+    "decidingFlag": "夺取第 {{flag}} 面旗帜后锁定胜局。",
+    "claimedBy": "由 {{name}} 夺取",
+    "claimProof": {
+      "played": "实际牌面",
+      "possible": "可能最强阵型",
+      "projectedCard": "推算补牌"
+    },
+    "formationProgress": "阵型未完成 · {{count}}/{{required}}",
+    "environment": {
+      "FOG": "迷雾（只比较卡牌点数总和）",
+      "MUD": "泥泞（阵型需四张牌）"
+    },
+    "ruling": {
+      "betterFormation": "{{name}} 的阵型更强。",
+      "higherTotal": "{{name}} 的卡牌点数总和更高。",
+      "completedFirst": "双方阵型打平，{{name}} 先完成阵型。",
+      "proof": "对手已无法组成更强的阵型，{{name}} 提前申领成功。",
+      "exhaustion": "牌耗尽时，只有 {{name}} 完成了阵型。"
+    }
+  },
+  "decks": {
+    "troop": "部队牌库",
+    "tactics": "战术牌库",
+    "troopChoose": "选择部队牌库",
+    "tacticsChoose": "选择战术牌库",
+    "troopScout": "侦察 · 部队牌库：已选 {{count}} 张",
+    "tacticsScout": "侦察 · 战术牌库：已选 {{count}} 张",
+    "troopCount": "部队牌库：剩余 {{count}} 张",
+    "tacticsCount": "战术牌库：剩余 {{count}} 张",
+    "selected": "已选",
+    "leftSuffix": " 张"
+  },
+  "battlefield": {
+    "showOverview": "显示战场总览",
+    "hideOverview": "隐藏战场总览",
+    "moveDockLeft": "将操作栏移到左侧",
+    "moveDockRight": "将操作栏移到右侧",
+    "flag": "旗帜 {{number}}",
+    "flagStatus": "{{flag}} · {{claim}}",
+    "flagOverview": "旗帜 {{number}} · {{opponent}} {{oppCount}} 张 · {{player}} {{myCount}} 张 · {{claim}}",
+    "flagWithEnvironment": "{{overview}} · {{environment}}",
+    "unclaimed": "尚未夺取",
+    "claimedBy": "{{name}} 已夺取",
+    "mySide": "我方",
+    "otherSide": "对方",
+    "tacticsPlayed": "战术牌",
+    "tacticsPlayedCount": "已打出 {{count}} 张战术牌",
+    "claimChances_zero": "无法再主动申领",
+    "claimChances": "再失败 {{count}} 次就无法主动申领",
+    "myCard": "己方战场 {{lane}}：{{card}}",
+    "opponentCard": "对方战场 {{lane}}：{{card}}",
+    "discard": "弃牌堆",
+    "discardOverview": "查看弃牌堆 · {{count}} 张牌",
+    "chooseDiscard": "选择弃牌堆",
+    "discardCards": "弃牌堆卡牌"
+  },
+  "cards": {
+    "troop": "{{suit}} {{value}}",
+    "unknown": "未知卡牌"
+  },
+  "suits": {
+    "Black": "黑色",
+    "Green": "绿色",
+    "Orange": "橙色",
+    "Pink": "粉色",
+    "Purple": "紫色",
+    "Teal": "青色"
+  },
+  "types": {
+    "MORALE": "士气",
+    "ENVIRONMENT": "环境",
+    "GUILE": "诡计"
+  },
+  "tactics": {
+    "ALEXANDER": "亚历山大",
+    "DARIUS": "大流士",
+    "COMPANION_CAVALRY": "伙伴骑兵",
+    "SHIELD_BEARERS": "持盾兵",
+    "FOG": "迷雾",
+    "MUD": "泥泞",
+    "SCOUT": "侦察",
+    "REDEPLOY": "重新部署",
+    "DESERTER": "逃兵",
+    "TRAITOR": "叛徒"
+  },
+  "cardFaces": {
+    "COMPANION_CAVALRY": "伙伴骑兵",
+    "SHIELD_BEARERS": "持盾兵"
+  },
+  "localErrors": {
+    "chooseDeck": "请先选择一个牌库。"
+  },
+  "errors": {
+    "invalidAction": "这项操作已失效。请重新选择。",
+    "gameOver": "对局已结束。",
+    "notYourTurn": "还没轮到你行动。",
+    "cannotPlayNow": "当前阶段不能出牌或弃牌。",
+    "cannotDrawNow": "现在不能补牌。",
+    "cannotClaimNow": "现在还不能申领旗帜。",
+    "cannotEndTurn": "现在还不能结束回合。",
+    "invalidCard": "这张牌已无法选择。请重新选牌。",
+    "invalidFlag": "这面旗帜不可用。请重新选择。",
+    "claimedFlag": "这面旗帜已被夺取。",
+    "fullLane": "你在这个战场没有空位。",
+    "tacticsLimit": "你最多只能比对手多打出一张战术牌。",
+    "leaderUsed": "你这局已经打出过一张名将牌。",
+    "environmentActive": "这个战场已经有环境效果。",
+    "deckUnavailable": "这个牌库已无法抽牌。请选择另一个牌库。",
+    "scoutEmpty": "两个牌库都已抽空，无法使用侦察。",
+    "noRedeploySource": "场上没有可以重新部署的己方牌。",
+    "noDeserterTarget": "旗帜尚未被夺取的战场上，没有对手的牌可供弃置。",
+    "noTraitorSource": "旗帜尚未被夺取的战场上，没有对手的部队牌可供策反。",
+    "noTraitorDestination": "旗帜尚未被夺取的战场上，你都没有空位，无法部署策反的部队牌。",
+    "cannotResolveTactic": "无法执行这张战术牌的效果。",
+    "chooseOpponentCard": "请从旗帜尚未被夺取的战场选择一张对手的牌。",
+    "chooseOpponentTroop": "请从旗帜尚未被夺取的战场选择一张对手的部队牌。",
+    "chooseOwnCard": "请从旗帜尚未被夺取的战场选择一张自己的牌。",
+    "sameLane": "这张牌已经在所选战场上。请选择另一个战场，或弃置这张牌。",
+    "invalidScoutDraw": "所选数量与牌库余量不符。请重新选择要抽取的牌。",
+    "canStillPlay": "你还有可以打出的牌，不能弃牌。",
+    "noClaimAttempts": "你的申领机会已用完。",
+    "incompleteFormation": "你的阵型还没完成，无法申领这面旗帜。"
+  },
+  "records": {
+    "started": "对局开始。{{name}} 先行动。",
+    "turnStarted": "轮到 {{name}} 行动。",
+    "deployed": "{{name}} 在战场 {{lane}} 部署了 {{card}}。",
+    "tacticAtLane": "{{name}} 在战场 {{lane}} 打出了「{{card}}」。",
+    "tacticPlayed": "{{name}} 打出了「{{card}}」。",
+    "discarded": "{{name}} 无牌可出，弃置了 {{card}}。",
+    "drew": "{{name}} 从{{deck}}补了一张牌。",
+    "drewAutomatically": "{{name}} 从唯一还有牌的{{deck}}自动补了一张牌。",
+    "scoutDrew": "{{name}} 使用「{{scout}}」抽取了{{cards}}。",
+    "scoutTroopCount": "{{count}} 张部队牌",
+    "scoutTacticsCount": "{{count}} 张战术牌",
+    "scoutReturned": "{{name}} 把一张手牌放回{{deck}}顶。",
+    "scoutFinished": "{{name}} 把一张手牌放回{{deck}}顶，完成了「{{scout}}」。",
+    "redeployed": "{{name}} 将 {{card}} 从战场 {{from}} 移到了战场 {{lane}}。",
+    "redeployDiscarded": "{{name}} 弃置了己方在战场 {{lane}} 的 {{card}}。",
+    "deserterDiscarded": "{{name}} 弃置了 {{opponent}} 在战场 {{lane}} 的 {{card}}。",
+    "traitorMoved": "{{name}} 策反了 {{opponent}} 在战场 {{from}} 的 {{card}}，将它部署到己方战场 {{lane}}。",
+    "claimWon": "{{name}} 成功申领了旗帜 {{lane}}。",
+    "claimFailed_zero": "{{name}} 未能申领旗帜 {{lane}}，已无法再主动申领。",
+    "claimFailed": "{{name}} 未能申领旗帜 {{lane}}。再失败 {{count}} 次就无法主动申领。",
+    "autoClaimed": "双方阵型均已完成，{{name}} 自动夺取了旗帜 {{lane}}。",
+    "exhaustion": "双方手牌和牌库都已用完，开始结算尚未被夺取的旗帜。",
+    "exhaustedPartial": "旗帜 {{lane}}：{{name}} 已凑齐 {{full}} 张牌，{{opponent}} 只有 {{partial}} 张。{{name}} 自动夺取了这面旗帜。",
+    "exhaustedNeitherFull": "旗帜 {{lane}}：双方阵型都未完成，旗帜无人夺取。",
+    "exhaustedTied": "旗帜 {{lane}}：双方阵型未能分出胜负，旗帜无人夺取。",
+    "won": "{{name}} 赢得了对局。",
+    "draw": "双方手牌和牌库都已耗尽，本局为平局。",
+    "emptyHand": "你已没有手牌，牌库也已抽空，因此直接进入申领阶段。"
+  },
+  "formations": {
+    "WEDGE": "同花顺",
+    "PHALANX": "同点数",
+    "threeOfAKind": "三条",
+    "fourOfAKind": "四条",
+    "BATTALION": "同花",
+    "SKIRMISH": "顺子",
+    "RUBBLE": "杂牌",
+    "sum": "共 {{sum}} 点",
+    "summary": "{{rank}}（{{sum}}）",
+    "withCards": "{{summary}} · {{cards}}",
+    "moraleAssignment": "{{troop}}（{{tactic}}）",
+    "impossible": "无法组成完整阵型",
+    "actual": "{{name}} 的阵型：{{formation}}",
+    "possible": "{{name}} 的最佳可能阵型：{{formation}}"
+  },
+  "rules": {
+    "brief": "两名玩家在九个战场部署卡牌、组成阵型。夺取任意五面旗帜或连续三面旗帜即可获胜。",
+    "rulebookLabel": "GMT Games 2000 规则书（英文）",
+    "source": "《战线》由 Reiner Knizia 设计，GMT Games 出版。",
+    "chapters": {
+      "goal": {
+        "label": "目标",
+        "title": "夺取任意五面旗帜，或连续三面",
+        "body": "率先夺取**任意五面旗帜**，或**连续三面旗帜**，立即获胜。第 1 面和第 9 面旗帜在战线两端，彼此不相邻。"
+      },
+      "setup": {
+        "label": "准备",
+        "title": "九面旗帜，两军对阵",
+        "list": [
+          "九面旗帜排成一条战线，每面旗帜对应一个战场。双方在各自一侧部署卡牌，争夺旗帜。",
+          "部队牌共 **60 张**，有六种颜色，每种颜色各有点数 1–10 的牌。每人起始获得 **7 张部队牌**，随机决定先手。",
+          "经典模式只使用部队牌。战术模式另加入 **10 张战术牌**，组成独立牌库。"
+        ]
+      },
+      "turn": {
+        "label": "回合",
+        "title": "出牌、补牌，再申领旗帜或结束回合",
+        "body": "双方轮流行动，每回合按以下顺序进行。",
+        "ordered": true,
+        "list": [
+          "**出一张牌。** 将一张部队牌部署到旗帜尚未被夺取的战场己方一侧。每侧最多放三张（泥泞战场最多四张）。战术模式也可以改打出一张符合条件的战术牌。",
+          "**补一张牌。** 经典模式自动从部队牌库补牌。战术模式下，两个牌库都有牌时由你选择，只剩一个有牌时自动从中补牌，全空时跳过补牌。如果打出了侦察，完成其效果后直接进入申领阶段。",
+          "**申领旗帜或结束回合。** 己方阵型已完成且对手无法胜过你时，可以申领该旗帜。也可以直接结束回合。"
+        ],
+        "note": "**主动申领只在申领阶段进行。** 双方阵型一旦都完成，系统会立即比较阵型并自动夺旗。"
+      },
+      "formations": {
+        "label": "阵型",
+        "title": "五种阵型，从强到弱",
+        "body": "普通战场用三张牌组成阵型。泥泞战场用四张牌，阵型强弱顺序相同。",
+        "ordered": true,
+        "list": [
+          "**同花顺（楔形阵）。** 颜色相同、点数连续，例如黑色 3、4、5。",
+          "**三条（方阵）。** 所有牌点数相同，例如青色 8、紫色 8、黑色 8（泥泞战场需要四张，称为四条）。",
+          "**同花（纵队）。** 每张牌的颜色都相同，例如黑色 3、4、8。",
+          "**顺子（遭遇战）。** 点数连续，颜色不全相同，例如黑色 3、黑色 4、青色 5。",
+          "**杂牌。** 不属于以上任何一种阵型，例如黑色 3、黑色 4、青色 8。"
+        ]
+      },
+      "comparison": {
+        "label": "阵型判定",
+        "title": "先比阵型，再比点数和完成顺序",
+        "ordered": true,
+        "list": [
+          "阵型较强的一方获胜（迷雾战场跳过这一步）。",
+          "阵型等级相同时（或战场有迷雾时），比较卡牌点数总和，较高的一方获胜。",
+          "总和也相同时，先完成阵型的一方获胜。"
+        ],
+        "examples": [
+          "青色 2、6、9 和黑色 4、5、9 都是同花。黑色一方以 18 点胜过 17 点。",
+          "青色 2、6、9 和黑色 3、5、9 都是同花，点数总和都是 17。若青色一方先完成阵型，就由青色一方获胜。"
+        ]
+      },
+      "claim": {
+        "label": "申领旗帜",
+        "title": "主动申领与自动夺旗",
+        "list": [
+          {
+            "text": "**主动申领**",
+            "list": [
+              "在申领阶段，你可以选择一面尚未被夺取的旗帜进行申领，前提是你在该战场的阵型已经完成（普通战场三张，泥泞战场四张）。",
+              "此时对手的阵型尚未完成。系统根据公开信息，推算对手用部队牌能组成的最强阵型。",
+              "按阵型判定规则，只要这个阵型也赢不了你，申领就成功。"
+            ]
+          },
+          "**公开信息。** 双方已经打出的牌和弃牌堆里的牌都是公开的。推算时，已公开的部队牌不能用来补对手的空位。**双方手牌和牌库里的牌面都不公开。** 即使你手里有对手需要的牌，系统也不会因此把它排除。",
+          "**自动夺旗。** 双方阵型都完成时，系统立即比较阵型并把旗帜判给胜方，无需点击「确认申领」。",
+          "旗帜一旦有了归属，双方都不能再往该战场放牌，也不能用战术牌影响它。"
+        ],
+        "callouts": [
+          {
+            "examples": [
+              "**公开牌和手牌。** 你在一处战场打出了黑色 3、4、5，对手只打出了青色 8。青色 7 和青色 10 都已在别处公开时，对手凑不出同花顺，你可以申领。如果这两张牌都在你手里，系统就不会排除它们。按公开信息判断，对手仍有可能凑出点数更高的同花顺，因此申领会失败。"
+            ]
+          },
+          {
+            "note": "系统不会将对手可能打出的战术牌纳入考量。该战场上已部署的士气牌和已有的环境效果照常参与判定。",
+            "examples": [
+              "**未打出和已部署的士气牌。** 你在一处战场打出了黑色 3、4、5，青色 7 和青色 10 已在别处公开。对手在该战场打出的是青色 8、9 时，即使对手可能握有亚历山大，你也可以申领。若对手部署的是青色 8 和亚历山大，且青色 9 尚未公开，系统就会考虑对手补上青色 9、把亚历山大当作青色 10 的可能。对手能组成点数更高的同花顺，申领就会失败。"
+            ]
+          }
+        ]
+      },
+      "claim-limit": {
+        "label": "申领限制",
+        "title": "主动申领最多可失败三次",
+        "body": "每位玩家每局各有三次失败机会。",
+        "list": [
+          "有颜色的双剑图标表示剩余次数。每扣一次，就有一个图标变白。",
+          "只有系统比较阵型后判定申领失败，才扣一次。申领成功不扣次数。",
+          "己方阵型尚未完成时，申领会被直接拒绝，不扣次数。",
+          "累计失败三次后，本局不能再主动申领，自动夺旗照常进行。"
+        ],
+        "examples": ["你成功申领两次、失败一次，还剩两次失败机会。"]
+      },
+      "discard": {
+        "label": "弃牌",
+        "title": "没有合法出牌时弃置一张手牌",
+        "body": "手里有牌，但没有任何一张能合法打出时，可以弃置一张。",
+        "list": [
+          "选中一张手牌，再选择弃牌堆并点击「确认弃牌」。",
+          "按通常规则补牌，再进入申领阶段。"
+        ],
+        "note": "己方战场都摆满时，也要检查能否打出战术牌。只要还有合法出牌，就不能弃牌。",
+        "examples": ["如果手里只剩逃兵，而对手在旗帜尚未被夺取的战场上没有牌可弃，你可以弃掉逃兵，即使己方战场还有空位。"]
+      },
+      "exhaustion": {
+        "label": "牌已耗尽",
+        "title": "空手回合与平局",
+        "list": [
+          "**只有你没有手牌。** 如果两个牌库也空了，你就直接进入申领阶段。系统只通知你。",
+          "**双方手牌和牌库都空了。** 最后一个动作完成后，如果还没有人获胜，本局判为平局。尚未被夺取的旗帜保持未决。"
+        ],
+        "examples": ["双方各有四面旗，最后一面还未被夺取。就算你已在那面旗帜摆满阵型，弃掉最后一张手牌后也不会因此夺旗，本局为平局。"]
+      },
+      "tactics": {
+        "label": "战术模式",
+        "title": "最多比对手多打出一张战术牌",
+        "body": "你可以用一张战术牌代替本回合的部队牌。只有能执行牌面效果时，才能打出这张战术牌。",
+        "list": [
+          "**士气牌**加入阵型，**环境牌**改变一个战场的规则，**诡计牌**打出后进入弃牌堆，再处理其效果。",
+          "按本局累计打出的数量计算。打出后，你的累计数量**最多比对手多一张**。"
+        ],
+        "examples": ["你已经打出一张、对手一张都没打出时，要等对手也打出一张，你才可以打第二张。"]
+      },
+      "morale": {
+        "label": "士气牌",
+        "title": "士气牌占一个阵型位置",
+        "body": "结算时，系统会在牌的允许范围内，选出使你阵型最强的颜色和点数。迷雾战场则取允许的最高点数。",
+        "list": [
+          "**亚历山大（I） / 大流士（II）。** 名将牌，可当作任意颜色、点数 1–10 的牌。每人每局**合计最多打出一张名将牌**。",
+          "**伙伴骑兵（III）。** 当作任意颜色的 8。",
+          "**持盾兵（IV）。** 当作任意颜色的 1、2 或 3。"
+        ],
+        "examples": [
+          "如果手里同时有亚历山大和大流士，这局也只能打出其中一张。",
+          "青色 8、青色 9 和亚历山大可以组成同花顺。亚历山大在此当作青色 10。"
+        ]
+      },
+      "environment": {
+        "label": "环境牌",
+        "title": "每个战场最多一个环境效果",
+        "body": "环境牌只能打到旗帜尚未被夺取、且没有其他环境效果的战场。效果对双方生效，不占阵型位置。",
+        "list": [
+          "**迷雾（V）。** 跳过阵型等级，只比点数总和。总和相同则先完成阵型的一方获胜。",
+          "**泥泞（VI）。** 每侧要摆满**四张牌**才算完成阵型。仍按通常的阵型顺序和判定规则比较。"
+        ],
+        "examples": [
+          "迷雾下，青色 7、8、9 虽是同花顺，仍以 24 比 25 输给黑色 7、8、10 组成的同花。",
+          "泥泞下，青色 7、8、9 还差一张。补青色 6 或 10 能组成四张牌的同花顺，补其他青色部队牌则是同花。"
+        ]
+      },
+      "guile": {
+        "label": "诡计牌",
+        "title": "侦察、重新部署、逃兵与叛徒",
+        "list": [
+          "**侦察（VII）。** 从两个牌库合计抽三张牌，任意搭配。总共不足三张时全部抽走。然后从所有手牌里逐张选两张，放回各自对应的**牌库顶**。原本就在手里的牌也可以放回。完成后直接进入申领阶段。",
+          "**重新部署（VIII）。** 选一张旗帜尚未被夺取的战场上的己方部队牌或士气牌，将它移到另一个有空位且旗帜尚未被夺取的战场，或弃置这张牌。",
+          "**逃兵（IX）。** 弃置对手在旗帜尚未被夺取的战场上的一张部队牌或士气牌。",
+          "**叛徒（X）。** 策反对手在旗帜尚未被夺取的战场上的一张部队牌，将其部署到己方有空位、且旗帜尚未被夺取的战场。原战场的己方一侧有空位时，也可以移到那一侧。"
+        ],
+        "note": "至少有一个牌库还有牌，才能使用侦察。放回第一张后若手牌已空，就跳过第二张。对手能看到从各牌库抽了几张、每张牌放回了哪个牌库，牌面只有你能看见。",
+        "examples": ["原有七张手牌，打出侦察后剩六张。抽三张后变成九张，再放回两张，最后仍有七张。"]
+      }
+    }
+  }
+}

@@ -1,0 +1,21 @@
+{
+  "theme": {
+    "toLight": "Switch to light mode",
+    "toDark": "Switch to dark mode"
+  },
+  "panel": {
+    "title": "Settings",
+    "language": "Language",
+    "appearance": "Theme",
+    "close": "Close",
+    "light": "Light",
+    "dark": "Dark",
+    "shortcut": "Press S to open settings",
+    "fixedTheme": "This game uses a fixed appearance. This preference still applies to other pages."
+  },
+  "languageNames": {
+    "zh-CN": "简体中文",
+    "zh-TW": "繁體中文",
+    "en": "English"
+  }
+}

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import engine from './engine.js';
 import { ACTIONS, CARD_SCORE_VISIBILITY, GAME_PHASES, SETUP } from '../shared/constants.js';
+import { NO_THANKS_ERROR_CODES as E, NO_THANKS_RECORD_CODES as R, readNoThanksRecord } from '../shared/feedback.js';
 import { createRng } from '../../../shared/rng.js';
 
 const actionFor = (state, type) => ({ type, payload: { roundId: state.roundId, actionSeq: state.actionSeq } });
@@ -17,7 +18,7 @@ describe('No Thanks engine', () => {
         const request = actionFor(state, ACTIONS.TAKE_CARD);
         expect(engine.processAction(state, actor.id, request).success).toBe(true);
         const afterFirstTake = structuredClone(state);
-        expect(engine.processAction(state, actor.id, request).error).toBeTruthy();
+        expect(engine.processAction(state, actor.id, request).code).toBe(E.STALE_ACTION);
         expect(state).toEqual(afterFirstTake);
         expect(engine.processAction(state, actor.id, actionFor(state, ACTIONS.TAKE_CARD)).success).toBe(true);
         expect(actor.cards).toHaveLength(2);
@@ -161,7 +162,9 @@ describe('No Thanks engine', () => {
 
         expect(result.success).toBe(true);
         expect(result.chatMessages).toHaveLength(1);
-        expect(result.chatMessages[0]).toContain('拒绝');
+        expect(readNoThanksRecord(result.chatMessages[0].message)).toEqual({
+            code: R.passed, params: { name: current.name, card: state.currentCard, count: 1 },
+        });
         expect(current.chips).toBe(10);
         expect(state.currentCardChips).toBe(1);
         expect(state.currentPlayerIndex).toBe(nextIndex);
@@ -175,6 +178,7 @@ describe('No Thanks engine', () => {
         const result = engine.processAction(state, current.id, actionFor(state, ACTIONS.PASS_CARD));
 
         expect(result.error).toContain('没有筹码');
+        expect(result.code).toBe(E.OUT_OF_CHIPS);
         expect(state.currentCardChips).toBe(0);
     });
 
@@ -190,9 +194,10 @@ describe('No Thanks engine', () => {
 
         expect(result.success).toBe(true);
         expect(result.chatMessages).toHaveLength(2);
-        expect(result.chatMessages[0]).toContain('拿走');
-        expect(result.chatMessages[1]).toContain('{{card}}');
-        expect(result.chatMessages[1]).toContain('翻开新牌 20');
+        expect(result.chatMessages.map(entry => readNoThanksRecord(entry.message))).toEqual([
+            { code: R.took, params: { name: current.name, card: 10, count: 3 } },
+            { code: R.revealed, params: { card: 20 } },
+        ]);
         expect(current.cards).toEqual([10]);
         expect(current.chips).toBe(14);
         expect(state.currentCard).toBe(20);
@@ -217,7 +222,8 @@ describe('No Thanks engine', () => {
 
         expect(result.success).toBe(true);
         expect(result.chatMessages).toHaveLength(2);
-        expect(result.chatMessages[1]).toContain('游戏结束');
+        expect(result.chatMessages[1].message.code).toBe(R.ended);
+        expect(result.chatMessages[1].message.params.score).toBe(state.finalScores[0].score);
         expect(state.phase).toBe(GAME_PHASES.GAME_OVER);
         expect(state.finalScores).toHaveLength(3);
         expect(state.finalScores.find(row => row.playerId === current.id)).toMatchObject({

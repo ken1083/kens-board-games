@@ -9,7 +9,7 @@ function getStackTokens(width, spacingScale) {
         size: large ? 'large' : medium ? 'medium' : 'small',
         maxWidth: large ? 1100 : 900, outerPadding: large ? 32 : medium ? 24 : 12,
         handWidth: large ? 56 : medium ? 48 : 40, cardCap: large ? 128 : medium ? 104 : 88,
-        headerWidth: large ? 220 : medium ? 180 : 140, headerHeight: large ? 76 : 64,
+        headerWidth: large ? 220 : medium ? 180 : 168, headerHeight: large ? 76 : 64,
         nameSize: large ? 18 : medium ? 16 : 14, nameLine: large ? 24 : 20,
         numberSize: large ? 14 : 12, numberLine: large ? 24 : 20,
         avatarSize: large ? 36 : medium ? 32 : Math.max(24, Math.min(28, width * .07)),
@@ -37,8 +37,10 @@ function textLines(text, fontSize, width) {
 }
 
 function turnHeight(options, width, fontSize, lineHeight) {
-    const text = (options.turnName || '') + ' 的回合' + (options.forceTake ? ' · 没有筹码，只能拿牌' : '');
-    return textLines(text, fontSize, width) * lineHeight;
+    return Math.max(
+        textLines(options.turnText, fontSize, width),
+        textLines(options.pendingTurnText, fontSize, width),
+    ) * lineHeight;
 }
 
 // Simulate candidate stack geometry with the same tokens that Board exposes to CSS.
@@ -46,8 +48,8 @@ export function getStackHeightBudget(width, height, players, options = {}) {
     const tokens = getStackTokens(width, options.spacingScale ?? 1);
     const contentWidth = Math.max(1, Math.min(width, tokens.maxWidth) - 2 * tokens.outerPadding);
     const seatInnerWidth = Math.max(1, contentWidth - 2 * tokens.seatPaddingX - 2);
-    const headerWraps = tokens.narrow || seatInnerWidth < tokens.headerWidth + 8 + 200;
-    const handWidth = Math.max(1, headerWraps ? seatInnerWidth : seatInnerWidth - tokens.headerWidth - 8);
+    const seatsStacked = seatInnerWidth < tokens.headerWidth + 8 + 200;
+    const handWidth = Math.max(1, seatsStacked ? seatInnerWidth : seatInnerWidth - tokens.headerWidth - 8);
     const cardHeight = tokens.handWidth * 1.4;
     const seatHeights = players.map(player => {
         const runs = computeRuns(player.cards);
@@ -62,18 +64,18 @@ export function getStackHeightBudget(width, height, players, options = {}) {
             usedWidth += (usedWidth ? 10 : 0) + runWidth;
         }
         const handHeight = Math.max(56, Math.min(220, lines * cardHeight + Math.max(0, lines - 1) * 10));
-        const headerHeight = tokens.narrow ? tokens.identityHeight : tokens.headerHeight;
-        return (headerWraps ? headerHeight + 8 + handHeight : Math.max(headerHeight, handHeight)) + 2 * tokens.seatPaddingY + 2;
+        return (seatsStacked ? tokens.identityHeight + 8 + handHeight : Math.max(tokens.headerHeight, handHeight))
+            + 2 * tokens.seatPaddingY + 2;
     });
     const playersHeight = seatHeights.reduce((sum, value) => sum + value, 0) + Math.max(0, players.length - 1) * tokens.seatGap;
-    const winnerHeight = options.gameOver ? textLines(options.winnerText || '🏆 本局获胜', 20, contentWidth) * 26 + tokens.stageGap : 0;
+    const winnerHeight = options.gameOver ? textLines(options.winnerText, 20, contentWidth) * 26 + tokens.stageGap : 0;
     const publicExtraHeight = tokens.stageTop + tokens.stageBottom + 8 + 26 + winnerHeight;
     const footerHeight = options.gameOver ? 86 + (options.spectator ? tokens.buttonHeight : 0)
         : 2 * tokens.controlsPadding + tokens.buttonHeight + 6
             + turnHeight(options, contentWidth, tokens.hintSize, tokens.hintLine);
     const playersAndDockHeight = Math.ceil(playersHeight + footerHeight + tokens.layoutTop + 3 * tokens.layoutGap + 24);
     const minimumStackHeight = playersAndDockHeight + Math.ceil(88 * 1.4 + publicExtraHeight);
-    return { tokens, playersAndDockHeight, publicExtraHeight, minimumStackHeight, remainingHeight: height - playersAndDockHeight };
+    return { tokens, seatsStacked, playersAndDockHeight, publicExtraHeight, minimumStackHeight, remainingHeight: height - playersAndDockHeight };
 }
 
 function stackCss(tokens, cardWidth) {
@@ -120,7 +122,7 @@ export function getResponsiveLayout(width, height, _viewportWidth, options = {})
     const splitHasEnoughWidth = width >= splitMinWidth && width / height >= 1.2;
     const publicColumnWidth = density === 'compact' ? 200 : 240;
     const splitButtonHeight = density === 'compact' ? 44 : density === 'large' ? 52 : 48;
-    const splitWinnerHeight = options.gameOver ? textLines(options.winnerText || '🏆 本局获胜', 20, publicColumnWidth) * 26 + (density === 'compact' ? 6 : 12) : 0;
+    const splitWinnerHeight = options.gameOver ? textLines(options.winnerText, 20, publicColumnWidth) * 26 + (density === 'compact' ? 6 : 12) : 0;
     const splitFooterHeight = options.gameOver ? 60 + (options.spectator ? splitButtonHeight : 0)
         : splitButtonHeight + (density === 'compact' ? 4 : 6) + turnHeight(options, publicColumnWidth, density === 'large' && !options.spectator ? 14 : 12, density === 'large' && !options.spectator ? 20 : 18);
     const minimumSplitHeight = Math.ceil(splitCardWidth * 1.4 + 8 + (density === 'compact' ? 26 : 58) + splitWinnerHeight
@@ -134,7 +136,7 @@ export function getResponsiveLayout(width, height, _viewportWidth, options = {})
     return {
         mode, density: mode === 'stack' ? 'normal' : density,
         spacing: spacingScale === 1 ? 'normal' : 'compact', spacingScale,
-        tokens: stack.tokens, css: stackCss(stack.tokens, cardWidth),
+        tokens: stack.tokens, seatsStacked: stack.seatsStacked, css: stackCss(stack.tokens, cardWidth),
         handWidth: mode === 'stack' ? stack.tokens.handWidth : density === 'compact' ? (height < 300 ? 36 : 40) : density === 'large' ? 56 : 48,
         cardWidth, stackHeight,
         minimumStackHeight: compact.minimumStackHeight, normalStackHeight: normal.minimumStackHeight,

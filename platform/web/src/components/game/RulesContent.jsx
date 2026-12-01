@@ -1,4 +1,5 @@
 import { useId, useRef } from 'react';
+import { useCopy } from '../../i18n/useCopy.js';
 import { RulesText } from './RulesText.jsx';
 import { clearRuleSelection, handleRuleEscape } from './rulesSelection.js';
 import './rules.css';
@@ -17,26 +18,27 @@ function RuleList({ items, ordered = false }) {
     );
 }
 
-function RuleCallouts({ note, examples }) {
+function RuleCallouts({ note, examples, t }) {
     const content = typeof note === 'string' ? { body: note } : note;
     return <>
         {note && <aside className="rr-note">
-            <strong className="rr-callout-label">注意</strong>
+            <strong className="rr-callout-label">{t('rules.note')}</strong>
             {content.body && <p><RulesText text={content.body} /></p>}
             {content.list && <RuleList items={content.list} ordered={content.ordered} />}
         </aside>}
         {examples?.map((example, index) => (
             <aside className="rr-example" key={index}>
-                <strong className="rr-callout-label">示例</strong><p><RulesText text={example} /></p>
+                <strong className="rr-callout-label">{t('rules.example')}</strong><p><RulesText text={example} /></p>
             </aside>
         ))}
     </>;
 }
 
 export function RulesContent({ rules, showBrief = true, directoryOpen, onDirectoryToggle, selectedChapter, onChapterSelect }) {
+    const t = useCopy();
     const readerId = useId();
     const contentRef = useRef(null);
-    if (!rules) return <p className="rr-empty">暂无规则说明。</p>;
+    if (!rules) return <p className="rr-empty">{t('rules.empty')}</p>;
 
     const goToChapter = index => {
         const directory = contentRef.current.querySelector('.rr-directory');
@@ -66,17 +68,17 @@ export function RulesContent({ rules, showBrief = true, directoryOpen, onDirecto
             {showBrief && rules.brief && <p className="rr-brief"><RulesText text={rules.brief} /></p>}
             {rules.rulebook?.href && (
                 <a className="rr-rulebook" href={rules.rulebook.href} target="_blank" rel="noopener noreferrer">
-                    <span>规则原文 · PDF <span aria-hidden="true">↗</span></span>
+                    <span>{t('rules.pdf')} <span aria-hidden="true">↗</span></span>
                     <span className="rr-rulebook-label">{rules.rulebook.label}</span>
-                    <span className="rr-rulebook-label">如与规则书有出入，以网站规则为准。</span>
+                    <span className="rr-rulebook-label">{t('rules.pdfNote')}</span>
                 </a>
             )}
             {rules.sections?.length > 0 && (
                 <div className="rr-navigation">
                 <details className="rr-directory" open={directoryOpen}
                     onToggle={event => onDirectoryToggle?.(event.currentTarget.open)}>
-                    <summary>规则目录<span>{rules.sections.length}</span></summary>
-                    <nav aria-label="规则目录" style={{ '--rr-directory-rows': Math.ceil(rules.sections.length / 2) }}>
+                    <summary>{t('rules.contents')}<span>{rules.sections.length}</span></summary>
+                    <nav aria-label={t('rules.contents')} style={{ '--rr-directory-rows': Math.ceil(rules.sections.length / 2) }}>
                         {rules.sections.map((section, index) => (
                             <button key={index} type="button" aria-controls={`${readerId}-chapter-${index}`}
                                 aria-current={selectedChapter === index ? 'location' : undefined}
@@ -108,13 +110,13 @@ export function RulesContent({ rules, showBrief = true, directoryOpen, onDirecto
                         {section.body && <p><RulesText text={section.body} /></p>}
                         {section.list && <RuleList items={section.list} ordered={section.ordered} />}
                         {(section.callouts ?? [section]).map((callout, calloutIndex) => (
-                            <RuleCallouts key={calloutIndex} {...callout} />
+                            <RuleCallouts key={calloutIndex} {...callout} t={t} />
                         ))}
                     </section>
                     );
                 })}
             </div>
-            {rules.source && <footer className="rr-source"><span>游戏来源</span><p>{rules.source}</p></footer>}
+            {rules.source && <footer className="rr-source"><span>{t('rules.credits')}</span><p>{rules.source}</p></footer>}
         </article>
     );
 }

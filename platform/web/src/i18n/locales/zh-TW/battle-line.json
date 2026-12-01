@@ -1,0 +1,396 @@
+{
+  "status": {
+    "finished": "對局已結束",
+    "finishedDraw": "對局結束 · 和局",
+    "scoutDraw": "選 {{target}} 張 · 部隊 {{troop}} / 戰術 {{tactics}}",
+    "scoutReturn": "選擇第 {{step}} 張要放回牌庫頂的手牌",
+    "scoutSelected": "第 {{step}} 張 · {{card}}",
+    "redeploySource": "選擇場上的一張己方牌",
+    "redeploySelected": "重新部署 {{card}}",
+    "redeployDestination": "{{card}} · 選擇戰場或棄牌堆",
+    "deserterSource": "選擇對手場上的一張牌，將它棄置",
+    "deserterSelected": "棄置 {{card}}",
+    "traitorSource": "選擇對手場上的一張部隊牌",
+    "traitorSelected": "策反 {{card}}",
+    "traitorDestination": "{{card}} · 選擇己方戰場",
+    "opponentTurn": "輪到對手行動",
+    "selectedLane": "已選戰場 {{lane}}",
+    "selectedFlag": "已選旗幟 {{number}}",
+    "selectedDiscard": "已選棄牌堆",
+    "selectedCard": "已選 {{card}}",
+    "claim": "選擇要奪取的旗幟，或結束回合",
+    "selectedTroopDeck": "已選部隊牌庫",
+    "selectedTacticsDeck": "已選戰術牌庫",
+    "draw": "選擇一個牌庫補牌",
+    "play": "選擇要部署的手牌與戰場",
+    "spectating": "正在觀戰"
+  },
+  "action": {
+    "confirmSelection": "確認選擇",
+    "choose": "選擇",
+    "confirmDiscard": "確認棄牌",
+    "confirmDeploy": "確認部署",
+    "confirmTraitor": "確認策反",
+    "confirmClaim": "確認奪旗",
+    "confirmDraw": "確認抽牌",
+    "confirmReturn": "放回",
+    "endTurn": "結束回合",
+    "confirmTactic": "確認使用"
+  },
+  "result": {
+    "draw": "和局",
+    "winnerLabel": "對局勝方",
+    "winner": "{{name}} 獲勝",
+    "drawDescription": "雙方的手牌和牌庫都用完了，也都沒達成獲勝條件。",
+    "title": "對局結果",
+    "overview": "總覽",
+    "analysis": "旗幟分析",
+    "open": "查看結果",
+    "close": "關閉結果",
+    "flags": "{{count}} 面旗幟",
+    "fiveFlags": "奪下五面旗幟獲勝。",
+    "threeAdjacent": "奪下相鄰的三面旗幟獲勝。",
+    "flagMap": "最終旗幟歸屬",
+    "flagSummary": "{{flag}} · {{owner}}",
+    "decidingFlagSummary": "{{label}} · 致勝旗幟",
+    "decidingFlag": "第 {{flag}} 面旗幟決定了勝負。",
+    "claimedBy": "由 {{name}} 奪下",
+    "claimProof": {
+      "played": "實際牌面",
+      "possible": "可能的最強陣型",
+      "projectedCard": "推算補上的牌"
+    },
+    "formationProgress": "陣型尚未完成 · {{count}}/{{required}}",
+    "environment": {
+      "FOG": "迷霧（只比卡牌點數總和）",
+      "MUD": "泥濘（須湊齊四張牌才算完成陣型）"
+    },
+    "ruling": {
+      "betterFormation": "{{name}} 的陣型較強。",
+      "higherTotal": "{{name}} 的卡牌點數總和較高。",
+      "completedFirst": "雙方陣型打平，由較早完成的 {{name}} 奪旗。",
+      "proof": "對手已無法湊出能擊敗 {{name}} 的陣型，因此 {{name}} 提前申領成功。",
+      "exhaustion": "牌用完時，只有 {{name}} 已完成陣型。"
+    }
+  },
+  "decks": {
+    "troop": "部隊牌庫",
+    "tactics": "戰術牌庫",
+    "troopChoose": "選擇部隊牌庫",
+    "tacticsChoose": "選擇戰術牌庫",
+    "troopScout": "偵察 · 部隊牌庫：已選 {{count}} 張",
+    "tacticsScout": "偵察 · 戰術牌庫：已選 {{count}} 張",
+    "troopCount": "部隊牌庫：剩下 {{count}} 張",
+    "tacticsCount": "戰術牌庫：剩下 {{count}} 張",
+    "selected": "已選",
+    "leftSuffix": " 張"
+  },
+  "battlefield": {
+    "showOverview": "顯示戰場總覽",
+    "hideOverview": "隱藏戰場總覽",
+    "moveDockLeft": "將操作列移到左側",
+    "moveDockRight": "將操作列移到右側",
+    "flag": "旗幟 {{number}}",
+    "flagStatus": "{{flag}} · {{claim}}",
+    "flagOverview": "旗幟 {{number}} · {{opponent}} {{oppCount}} 張 · {{player}} {{myCount}} 張 · {{claim}}",
+    "flagWithEnvironment": "{{overview}} · {{environment}}",
+    "unclaimed": "尚未奪取",
+    "claimedBy": "{{name}} 已奪取",
+    "mySide": "我方",
+    "otherSide": "對手",
+    "tacticsPlayed": "戰術牌",
+    "tacticsPlayedCount": "已打出 {{count}} 張戰術牌",
+    "claimChances_zero": "無法再主動申領旗幟",
+    "claimChances": "再失敗 {{count}} 次就不能主動申領旗幟",
+    "myCard": "己方戰場 {{lane}}：{{card}}",
+    "opponentCard": "對手戰場 {{lane}}：{{card}}",
+    "discard": "棄牌堆",
+    "discardOverview": "檢視棄牌堆 · {{count}} 張牌",
+    "chooseDiscard": "選擇棄牌堆",
+    "discardCards": "棄牌堆中的牌"
+  },
+  "cards": {
+    "troop": "{{suit}} {{value}}",
+    "unknown": "不明卡牌"
+  },
+  "suits": {
+    "Black": "黑色",
+    "Green": "綠色",
+    "Orange": "橘色",
+    "Pink": "粉紅色",
+    "Purple": "紫色",
+    "Teal": "青綠色"
+  },
+  "types": {
+    "MORALE": "士氣",
+    "ENVIRONMENT": "環境",
+    "GUILE": "詭計"
+  },
+  "tactics": {
+    "ALEXANDER": "亞歷山大",
+    "DARIUS": "大流士",
+    "COMPANION_CAVALRY": "夥伴騎兵",
+    "SHIELD_BEARERS": "持盾兵",
+    "FOG": "迷霧",
+    "MUD": "泥濘",
+    "SCOUT": "偵察",
+    "REDEPLOY": "重新部署",
+    "DESERTER": "逃兵",
+    "TRAITOR": "叛徒"
+  },
+  "cardFaces": {
+    "COMPANION_CAVALRY": "夥伴騎兵",
+    "SHIELD_BEARERS": "持盾兵"
+  },
+  "localErrors": {
+    "chooseDeck": "請先選擇一個牌庫。"
+  },
+  "errors": {
+    "invalidAction": "這項操作已失效。請重新選擇。",
+    "gameOver": "對局已結束。",
+    "notYourTurn": "還沒輪到你行動。",
+    "cannotPlayNow": "目前階段無法出牌或棄牌。",
+    "cannotDrawNow": "目前無法補牌。",
+    "cannotClaimNow": "目前還不能申領旗幟。",
+    "cannotEndTurn": "目前還不能結束回合。",
+    "invalidCard": "這張牌已無法選取。請重新選牌。",
+    "invalidFlag": "這面旗幟無法選取。請重新選擇。",
+    "claimedFlag": "這面旗幟已被奪取。",
+    "fullLane": "你在這個戰場已沒有空位。",
+    "tacticsLimit": "你最多只能比對手多打出一張戰術牌。",
+    "leaderUsed": "你這局已經打出過一張名將牌。",
+    "environmentActive": "這個戰場已經有環境效果。",
+    "deckUnavailable": "這個牌庫已無法抽牌。請選擇另一個牌庫。",
+    "scoutEmpty": "兩個牌庫都抽空了，無法使用偵察。",
+    "noRedeploySource": "場上沒有可以重新部署的己方牌。",
+    "noDeserterTarget": "旗幟尚未被奪下的戰場上，沒有可棄置的對手卡牌。",
+    "noTraitorSource": "旗幟尚未被奪下的戰場上，沒有可策反的對手部隊牌。",
+    "noTraitorDestination": "旗幟尚未被奪下的戰場上，你這一側都沒有空位，無法部署策反的部隊牌。",
+    "cannotResolveTactic": "這張戰術牌的效果無法執行。",
+    "chooseOpponentCard": "請選一張對手的牌，該戰場的旗幟必須尚未被奪下。",
+    "chooseOpponentTroop": "請選一張對手的部隊牌，該戰場的旗幟必須尚未被奪下。",
+    "chooseOwnCard": "請選一張你自己的牌，該戰場的旗幟必須尚未被奪下。",
+    "sameLane": "這張牌已經在你選的戰場上。請改選其他戰場，或棄置這張牌。",
+    "invalidScoutDraw": "所選數量與牌庫剩餘張數不符。請重新選擇要抽取的牌。",
+    "canStillPlay": "你還有可以打出的牌，無法棄牌。",
+    "noClaimAttempts": "你的申領機會已用完。",
+    "incompleteFormation": "你的陣型尚未完成，無法申領這面旗幟。"
+  },
+  "records": {
+    "started": "對局開始。由 {{name}} 先行動。",
+    "turnStarted": "輪到 {{name}} 行動。",
+    "deployed": "{{name}} 在戰場 {{lane}} 部署了 {{card}}。",
+    "tacticAtLane": "{{name}} 在戰場 {{lane}} 打出了「{{card}}」。",
+    "tacticPlayed": "{{name}} 打出了「{{card}}」。",
+    "discarded": "{{name}} 沒有可打出的牌，棄置了 {{card}}。",
+    "drew": "{{name}} 從{{deck}}補了一張牌。",
+    "drewAutomatically": "{{name}} 從唯一還有牌的{{deck}}自動補了一張牌。",
+    "scoutDrew": "{{name}} 使用「{{scout}}」抽了{{cards}}。",
+    "scoutTroopCount": "{{count}} 張部隊牌",
+    "scoutTacticsCount": "{{count}} 張戰術牌",
+    "scoutReturned": "{{name}} 將一張手牌放回{{deck}}頂。",
+    "scoutFinished": "{{name}} 將一張手牌放回{{deck}}頂，完成了「{{scout}}」。",
+    "redeployed": "{{name}} 將 {{card}} 從戰場 {{from}} 移到戰場 {{lane}}。",
+    "redeployDiscarded": "{{name}} 棄置了己方在戰場 {{lane}} 的 {{card}}。",
+    "deserterDiscarded": "{{name}} 棄置了 {{opponent}} 在戰場 {{lane}} 的 {{card}}。",
+    "traitorMoved": "{{name}} 策反了 {{opponent}} 在戰場 {{from}} 的 {{card}}，將它部署到己方戰場 {{lane}}。",
+    "claimWon": "{{name}} 申領成功，奪下旗幟 {{lane}}。",
+    "claimFailed_zero": "{{name}} 未能申領旗幟 {{lane}}，已無法再主動申領旗幟。",
+    "claimFailed": "{{name}} 未能申領旗幟 {{lane}}。再失敗 {{count}} 次就不能主動申領旗幟。",
+    "autoClaimed": "雙方陣型都已完成，{{name}} 自動奪下旗幟 {{lane}}。",
+    "exhaustion": "雙方手牌和牌庫都用完了，開始結算尚未被奪取的旗幟。",
+    "exhaustedPartial": "旗幟 {{lane}}：{{name}} 已湊齊 {{full}} 張牌，{{opponent}} 只有 {{partial}} 張。{{name}} 自動奪下這面旗幟。",
+    "exhaustedNeitherFull": "旗幟 {{lane}}：雙方都未完成陣型，旗幟無人奪取。",
+    "exhaustedTied": "旗幟 {{lane}}：雙方陣型未能分出勝負，旗幟無人奪取。",
+    "won": "{{name}} 贏得了這局。",
+    "draw": "雙方的手牌和牌庫都用完了，這局是和局。",
+    "emptyHand": "你已沒有手牌，牌庫也抽空了，因此直接進入申領階段。"
+  },
+  "formations": {
+    "WEDGE": "同花順",
+    "PHALANX": "同點數",
+    "threeOfAKind": "三條",
+    "fourOfAKind": "四條",
+    "BATTALION": "同花",
+    "SKIRMISH": "順子",
+    "RUBBLE": "雜牌",
+    "sum": "共 {{sum}} 點",
+    "summary": "{{rank}}（{{sum}}）",
+    "withCards": "{{summary}} · {{cards}}",
+    "moraleAssignment": "{{troop}}（{{tactic}}）",
+    "impossible": "無法組成完整陣型",
+    "actual": "{{name}} 的陣型：{{formation}}",
+    "possible": "{{name}} 可組成的最強陣型：{{formation}}"
+  },
+  "rules": {
+    "brief": "兩名玩家在九個戰場部署卡牌、組成陣型。奪下任意五面旗幟，或三面相鄰的旗幟即可獲勝。",
+    "rulebookLabel": "GMT Games 2000 規則書（英文）",
+    "source": "《戰線》由 Reiner Knizia 設計，GMT Games 出版。",
+    "chapters": {
+      "goal": {
+        "label": "目標",
+        "title": "奪下任意五面旗幟，或相鄰三面",
+        "body": "先奪下**任意五面旗幟**或**相鄰的三面旗幟**的一方立即獲勝。第 1 面與第 9 面旗幟分別位在戰線兩端，並不相鄰。"
+      },
+      "setup": {
+        "label": "準備",
+        "title": "九面旗幟，雙方對陣",
+        "list": [
+          "將九面旗幟排成一列，每面旗幟代表一個戰場。雙方在各自那一側部署卡牌，爭奪該戰場的旗幟。",
+          "部隊牌共有 **60 張**，分成六種顏色。每種顏色從 1 到 10 點各有一張。每人先拿 **7 張部隊牌**，隨機決定誰先行動。",
+          "經典模式只用部隊牌。戰術模式會再加入 **10 張戰術牌**，組成另一個牌庫。"
+        ]
+      },
+      "turn": {
+        "label": "回合",
+        "title": "出牌、補牌，再申領旗幟或結束回合",
+        "body": "雙方輪流行動，每個回合依序進行下列步驟。",
+        "ordered": true,
+        "list": [
+          "**出一張牌。** 選一個旗幟尚未被奪下的戰場，在自己這側部署一張部隊牌。每側最多放三張（泥濘時最多放四張）。玩戰術模式時，也可以改打出一張可用的戰術牌。",
+          "**補一張牌。** 經典模式會自動從部隊牌庫補牌。戰術模式中，兩個牌庫都有牌時由你選，只剩一個有牌時就從那個牌庫自動補牌，兩個都空了就跳過。如果這回合打出了偵察，完成效果後就直接進入申領階段。",
+          "**申領旗幟或結束回合。** 如果你的陣型已完成，而且對手已無法勝過你，就能申領該旗幟。你也可以直接結束回合。"
+        ],
+        "note": "**只有在申領階段才能主動申領。** 雙方都完成陣型時，系統會立刻比較，自動決定誰奪下旗幟。"
+      },
+      "formations": {
+        "label": "陣型",
+        "title": "五種陣型，由強到弱",
+        "body": "一般戰場用三張牌組成陣型，泥濘時則需要四張。兩者的陣型強弱順序相同。",
+        "ordered": true,
+        "list": [
+          "**同花順（楔形陣）。** 顏色相同，點數連續，例如黑色 3、4、5。",
+          "**三條（方陣）。** 每張牌的點數都一樣，像是青綠色 8、紫色 8、黑色 8（遇到泥濘則要湊成四條）。",
+          "**同花（縱隊）。** 所有牌的顏色都相同，例如黑色 3、4、8。",
+          "**順子（遭遇戰）。** 點數連續，顏色不完全相同，例如黑色 3、黑色 4、青綠色 5。",
+          "**雜牌。** 其他組合都算雜牌，例如黑色 3、黑色 4、青綠色 8。"
+        ]
+      },
+      "comparison": {
+        "label": "陣型判定",
+        "title": "先比陣型，再比總點數和完成順序",
+        "ordered": true,
+        "list": [
+          "陣型較強的一方獲勝（有迷霧時跳過這一步）。",
+          "陣型等級相同時（或戰場有迷霧時），由總點數較高的一方獲勝。",
+          "總點數也相同時，由先完成陣型的一方獲勝。"
+        ],
+        "examples": [
+          "青綠色 2、6、9 和黑色 4、5、9 都是同花。黑色一方以 18 點勝過 17 點。",
+          "青綠色 2、6、9 和黑色 3、5、9 都是同花，總點數也都是 17。青綠色一方若先完成陣型，就能獲勝。"
+        ]
+      },
+      "claim": {
+        "label": "申領旗幟",
+        "title": "主動申領與自動奪旗",
+        "list": [
+          {
+            "text": "**主動申領**",
+            "list": [
+              "到了申領階段，你可以選擇一面還沒被奪下的旗幟申領，前提是你已經在該戰場完成陣型（一般戰場三張，泥濘時四張）。",
+              "這時對手的陣型還沒完成。系統會根據公開資訊，算出對手用部隊牌能湊成的最強陣型。",
+              "依照陣型判定規則，就算對手湊成這個陣型也贏不了你，申領便會成功。"
+            ]
+          },
+          "**公開資訊。** 雙方已打出的牌和棄牌堆裡的牌都是公開資訊。推算時，已公開的部隊牌不能再拿來補對手的空位。**雙方的手牌和牌庫裡的牌面都沒有公開。** 就算對手需要的牌在你手上，系統也不會把它排除。",
+          "**自動奪旗。** 雙方都完成陣型時，系統會立刻比較陣型，由勝方奪下旗幟，不用按「確認奪旗」。",
+          "旗幟一旦有了歸屬，雙方都不能再往這個戰場放牌，也不能用戰術牌影響它。"
+        ],
+        "callouts": [
+          {
+            "examples": [
+              "**公開的牌與手牌。** 你在一個戰場放了黑色 3、4、5，對手只放了青綠色 8。如果青綠色 7 和青綠色 10 都已在別處公開，對手就湊不出同花順，你可以申領。這兩張牌如果都在你手上，系統就不會把它們排除。依照公開資訊，對手仍可能湊出總點數更高的同花順，申領就會失敗。"
+            ]
+          },
+          {
+            "note": "系統判定時，不會把對手可能打出的戰術牌算進去。這個戰場已部署的士氣牌和現有的環境效果仍會影響判定。",
+            "examples": [
+              "**還沒打出與已經部署的士氣牌。** 你在一個戰場放了黑色 3、4、5，青綠色 7 和青綠色 10 已在別處公開。對手在這個戰場放的是青綠色 8、9 時，就算對手手上可能有亞歷山大，你還是可以申領。如果對手放的是青綠色 8 和亞歷山大，只要青綠色 9 還沒公開，系統就會考慮對手補上這張牌、把亞歷山大當成青綠色 10 的可能。對手能湊成總點數更高的同花順，申領便會失敗。"
+            ]
+          }
+        ]
+      },
+      "claim-limit": {
+        "label": "申領限制",
+        "title": "主動申領最多可失敗三次",
+        "body": "每位玩家每局各有三次失敗機會。",
+        "list": [
+          "仍有顏色的雙劍圖示代表剩餘次數。每扣一次，就有一個圖示變成白色。",
+          "只有系統比較陣型後判定申領失敗，才會扣一次。申領成功不會扣次數。",
+          "你這側的陣型還沒完成時，系統會直接拒絕申領，不會扣次數。",
+          "累計失敗三次之後，這局就不能再主動申領。自動奪旗仍會照常進行。"
+        ],
+        "examples": ["如果你申領成功兩次、失敗一次，就還有兩次失敗機會。"]
+      },
+      "discard": {
+        "label": "棄牌",
+        "title": "無牌可合法打出時，棄置一張手牌",
+        "body": "手上還有牌，但一張都不能合法打出時，可以棄置一張。",
+        "list": [
+          "選一張手牌，再選棄牌堆，按下「確認棄牌」。",
+          "照平常的方式補牌，接著進入申領階段。"
+        ],
+        "note": "所有戰場都擺滿，也可能還有戰術牌能打。只要還有合法出牌的方式，就不能棄牌。",
+        "examples": ["如果你只剩逃兵，而對手在旗幟尚未被奪下的戰場上沒有任何牌可棄，你可以棄掉逃兵，即使自己還有空位。"]
+      },
+      "exhaustion": {
+        "label": "牌用完時",
+        "title": "空手回合與和局",
+        "list": [
+          "**只有你沒有手牌。** 若兩個牌庫也都沒有牌，就直接進入申領階段。系統只會通知你。",
+          "**雙方手牌和牌庫都用完了。** 最後一個動作完成後，如果還是沒有人獲勝，這局就是和局。尚未被奪下的旗幟維持原狀。"
+        ],
+        "examples": ["雙方各有四面旗幟，最後一面還沒被奪下。即使你已在那面旗幟完成陣型，棄掉最後一張手牌也不會因此奪旗，這局就是和局。"]
+      },
+      "tactics": {
+        "label": "戰術模式",
+        "title": "最多比對手多打出一張戰術牌",
+        "body": "這回合可以用一張戰術牌代替部隊牌。要能執行牌上的效果，才能打出這張戰術牌。",
+        "list": [
+          "**士氣牌**加入陣型。**環境牌**改變一個戰場的規則。**詭計牌**打出後會放入棄牌堆，再處理牌的效果。",
+          "以本場累計打出的戰術牌計算。打出後，你的累計張數**最多只能比對手多一張**。"
+        ],
+        "examples": ["如果你已打出一張戰術牌、對手還沒打過，就得等對手打出一張，你才能打第二張。"]
+      },
+      "morale": {
+        "label": "士氣牌",
+        "title": "士氣牌也占一個陣型位置",
+        "body": "結算時，系統會在牌的允許範圍內選擇最有利的顏色與點數。迷霧戰場會取牌所允許的最高點數。",
+        "list": [
+          "**亞歷山大（I） / 大流士（II）。** 名將牌，可當作任意顏色、點數 1–10 的牌。每人每局**合計最多打出一張名將牌**。",
+          "**夥伴騎兵（III）。** 可當作任意顏色的 8。",
+          "**持盾兵（IV）。** 可當作任意顏色的 1、2 或 3。"
+        ],
+        "examples": [
+          "亞歷山大和大流士就算都在你手上，這一局也只能打出其中一張。",
+          "青綠色 8、青綠色 9 與亞歷山大可以組成同花順，此時亞歷山大會當作青綠色 10。"
+        ]
+      },
+      "environment": {
+        "label": "環境牌",
+        "title": "每個戰場只能有一種環境效果",
+        "body": "旗幟尚未被奪下、也還沒有環境效果的戰場，才能放環境牌。效果會套用在雙方，而且不占陣型位置。",
+        "list": [
+          "**迷霧（V）。** 不比陣型等級，直接比較總點數。總點數相同時，先完成陣型的一方獲勝。",
+          "**泥濘（VI）。** 每側要湊齊**四張牌**才算完成陣型。陣型強弱與平手的判定方式照常。"
+        ],
+        "examples": [
+          "有迷霧時，青綠色 7、8、9 雖然是同花順，仍以 24 比 25 輸給黑色 7、8、10 組成的同花。",
+          "遇到泥濘，青綠色 7、8、9 還得再補一張。補青綠色 6 或 10 就能湊成四張牌的同花順，補其他青綠色部隊牌則是同花。"
+        ]
+      },
+      "guile": {
+        "label": "詭計牌",
+        "title": "偵察、重新部署、逃兵與叛徒",
+        "list": [
+          "**偵察（VII）。** 從兩個牌庫任意搭配抽三張牌。合計不到三張時就全部抽完。再逐一從手上選兩張牌，放回各自的**牌庫頂**，可以選原本就有的牌。接著直接進入申領階段。",
+          "**重新部署（VIII）。** 從旗幟尚未被奪下的戰場選一張己方的部隊牌或士氣牌，移到另一處還有空位、旗幟也尚未被奪下的戰場，或直接棄掉。",
+          "**逃兵（IX）。** 選一張對手部署在旗幟尚未被奪下的戰場上的部隊牌或士氣牌，將它棄置。",
+          "**叛徒（X）。** 從旗幟尚未被奪下的戰場策反對手的一張部隊牌，移到旗幟尚未被奪下且有空位的己方陣型。若原戰場的己方一側還有空位，也可以移到那一側。"
+        ],
+        "note": "至少要有一個牌庫還有牌，才能打出偵察。放回第一張之後若手牌已空，就不用放回第二張。對手知道你從各個牌庫抽了幾張、把牌放回哪個牌庫，牌面只有你看得到。",
+        "examples": ["原本有七張手牌。打出偵察後剩六張，抽三張後變成九張，再放回兩張就回到七張。"]
+      }
+    }
+  }
+}

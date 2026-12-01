@@ -3379,6 +3379,14 @@ html:has(.gamehub-modal), body:has(.gamehub-modal) { overflow: hidden; }
     grid-area: actions;
 }
 
+@media (width < 640px) {
+    [data-chrome="marrakech"] .marrakech-action-body:has([data-action-row="directions"]) {
+        grid-template-areas:
+            "die phase"
+            "actions actions";
+    }
+}
+
 @media (min-width: 640px) {
     [data-chrome="marrakech"] .marrakech-action-body {
         grid-template-areas: "die phase actions";
@@ -3499,6 +3507,22 @@ html:has(.gamehub-modal), body:has(.gamehub-modal) { overflow: hidden; }
     background: #a84a32;
 }
 
+.marrakech-ranking-player-name::-webkit-scrollbar {
+    height: 3px;
+}
+
+.marrakech-ranking-player-name::-webkit-scrollbar-thumb {
+    background: #a84a32;
+    border-radius: 2px;
+}
+
+@supports not selector(::-webkit-scrollbar) {
+    .marrakech-ranking-player-name {
+        scrollbar-width: thin;
+        scrollbar-color: #a84a32 transparent;
+    }
+}
+
 [data-chrome="marrakech"] .marrakech-intel-badge {
     position: absolute;
     z-index: 1;
@@ -3524,6 +3548,7 @@ html:has(.gamehub-modal), body:has(.gamehub-modal) { overflow: hidden; }
     bottom: 0;
     left: 50%;
     padding-inline: 0.32rem;
+    white-space: nowrap;
     transform: translateX(-50%);
 }
 

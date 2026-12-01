@@ -1,0 +1,21 @@
+{
+  "theme": {
+    "toLight": "切换到浅色模式",
+    "toDark": "切换到深色模式"
+  },
+  "panel": {
+    "title": "设置",
+    "language": "语言",
+    "appearance": "主题",
+    "close": "关闭",
+    "light": "浅色",
+    "dark": "深色",
+    "shortcut": "按 S 打开设置面板",
+    "fixedTheme": "此游戏使用固定外观。此设置仍适用于其他页面。"
+  },
+  "languageNames": {
+    "zh-CN": "简体中文",
+    "zh-TW": "繁體中文",
+    "en": "English"
+  }
+}

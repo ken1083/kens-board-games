@@ -1,9 +1,10 @@
 import React, { useMemo } from 'react';
 import { FLAG_STATUS } from '@games/battle-line/shared/constants';
+import { useCopy } from '@/i18n/useCopy.js';
 import flagBannerSvg from '../assets/Flag_Banner.svg?raw';
-import { PLAYER_COLORS } from '@shared/constants';
 
-export function Flag({ index, status, claimedBy, player1Id, onClick, isSelected, disabled = false, tabIndex, 'data-bl-group': group }) {
+export function Flag({ index, accessibleName, status, claimedBy, player1Id, onClick, isSelected, disabled = false, tabIndex, 'data-bl-group': group }) {
+    const t = useCopy('battle-line');
     const isUnclaimed = status === FLAG_STATUS.UNCLAIMED;
 
     const processedSvg = useMemo(() => {
@@ -29,7 +30,7 @@ export function Flag({ index, status, claimedBy, player1Id, onClick, isSelected,
             tabIndex={tabIndex}
             type="button"
             disabled={disabled}
-            aria-label={`旗帜 ${index + 1}`}
+            aria-label={accessibleName ?? t('battlefield.flag', { number: index + 1 })}
             aria-pressed={Boolean(isSelected)}
             onClick={onClick}
             className={`
@@ -39,6 +40,7 @@ export function Flag({ index, status, claimedBy, player1Id, onClick, isSelected,
         >
             <div
                 className="w-full h-full relative z-10"
+                aria-hidden="true"
                 dangerouslySetInnerHTML={{ __html: processedSvg }}
             />
 

@@ -30,17 +30,20 @@ export function isRugCellSelectable({ gameState, isMyTurn, selection, r, c }) {
     });
 }
 
-function cellAriaLabel({ assam, cell, isAssam, isSelected, r, c }) {
-    const occupancy = cell ? `occupied by player ${cell.ownerId ?? 'unknown'}` : 'empty; no owner';
+function cellAriaLabel(t, { assam, cell, owner, isAssam, isSelected, r, c }) {
+    const occupancy = !cell ? t('cell.empty')
+        : owner?.isBankrupt || !cell.ownerId ? t('cell.neutral')
+            : t('cell.occupied', { name: owner?.name ?? t('action.unknownPlayer') });
     const assamDistance = !assam
-        ? 'Assam position unavailable'
+        ? t('cell.assamUnavailable')
         : isAssam
-            ? "Assam's cell"
-            : Math.abs(r - assam.r) + Math.abs(c - assam.c) === 1 ? 'adjacent to Assam' : 'not adjacent to Assam';
-    return `row ${r}, column ${c}; ${occupancy}; ${assamDistance}; ${isSelected ? 'selected' : 'not selected'}`;
+            ? t('cell.assam')
+            : t(Math.abs(r - assam.r) + Math.abs(c - assam.c) === 1 ? 'cell.adjacent' : 'cell.notAdjacent');
+    return [t('cell.coordinate', { row: r + 1, column: c + 1 }), occupancy, assamDistance,
+        t(isSelected ? 'cell.selected' : 'cell.notSelected')].join(t('cell.separator'));
 }
 
-export function GridBoard({ gameState, playerId, isMyTurn, inGameSelection, onCellClick, tempAssamDir }) {
+export function GridBoard({ t, gameState, playerId, isMyTurn, inGameSelection, onCellClick, tempAssamDir }) {
     if (!gameState || !gameState.board) return null;
 
     // No longer needed — colorization is done via mix-blend-mode on the texture overlay
@@ -296,7 +299,10 @@ export function GridBoard({ gameState, playerId, isMyTurn, inGameSelection, onCe
                                         )}
                                         disabled={!isSelectable}
                                         aria-pressed={isSelected}
-                                        aria-label={cellAriaLabel({ assam: gameState.assam, cell, isAssam, isSelected, r, c })}
+                                        aria-label={cellAriaLabel(t, {
+                                            assam: gameState.assam, cell, owner: gameState.players?.find(player => player.id === cell?.ownerId),
+                                            isAssam, isSelected, r, c,
+                                        })}
                                         data-marrakech-cell={`${r}-${c}`}
                                         onClick={() => onCellClick(r, c)}
                                     />

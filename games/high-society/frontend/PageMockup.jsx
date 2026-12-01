@@ -6,9 +6,11 @@ import { PLAYER_COLORS } from '@shared/constants';
 import { GameNavigationContext } from '@core/contexts/GameNavigationContext';
 import { useTheme } from '@core/contexts/ThemeContext';
 import { useDialog } from '@core/contexts/DialogContext';
+import { RoomReconnectNotice } from '@/components/game/OfflinePlayersBanner';
 import { HighSocietyTable } from './HighSocietyTable.jsx';
 import ThemeToggle from '@/components/ThemeToggle';
 import engine from '../backend/engine.js';
+import { HIGH_SOCIETY_ERROR_KEYS, highSocietyPreviewLog } from '../shared/feedback.js';
 import { presets } from './devScenarios.js';
 import { createPageMockupState } from './PageMockupState.js';
 import './PageMockup.css';
@@ -22,7 +24,6 @@ export function MockupTable({ scene = 'auction', count = 5, role = 'player', des
     const { showToast } = useDialog();
     const [state, setState] = useState(() => createPageMockupState(scene, count));
     const [selected, setSelected] = useState([]);
-    const [error, setError] = useState('');
     const [connected, setConnected] = useState(scene !== 'disconnected');
     const [chat, setChat] = useState([{ id: 'welcome', seq: 1, senderId: 'B', sender: 'Augustus', senderSeat: 1, senderColor: PLAYER_COLORS[1], text: '留下的钱，也是一种身份。', time: '20:40' }]);
     const chatRef = useRef(null);
@@ -38,31 +39,35 @@ export function MockupTable({ scene = 'auction', count = 5, role = 'player', des
         ...view.players.map(p => ({ id: p.id, name: p.name, seatIndex: p.seatIndex, role: 'participant', color: PLAYER_COLORS[p.seatIndex], online: true, isHost: p.id === hostId })),
         { id: 'observer', name: 'Luna · 观众', role: 'spectator', online: true, isHost: hostId === 'observer' },
     ] };
-    const reset = () => { setState(createPageMockupState(scene, count)); setSelected([]); setError(''); };
+    const reset = () => { setState(createPageMockupState(scene, count)); setSelected([]); };
+    const reportError = ({ error, code }) => {
+        const key = HIGH_SOCIETY_ERROR_KEYS[code];
+        showToast(key ? { key } : error, 'error');
+    };
     const submit = (type, payload = {}) => {
         if (!actionable) return;
         const next = structuredClone(state);
         const result = engine.processAction(next, viewerId, { type, payload: { ...payload, actionSeq: next.actionSeq } });
-        if (result.error) { setError(result.error); return; }
+        if (result.error) { reportError(result); return; }
         // Local preview opponents pass; production actions remain server-owned.
         for (let steps = 0; steps < 100 && next.phase !== 'ENDED' && next.players[next.active].id !== viewerId; steps++) {
             const botId = next.players[next.active].id;
             const action = presets.turn.minimal(engine.getStateForPlayer(next, botId), botId);
             const reply = engine.processAction(next, botId, action);
-            if (reply.error) { setError(reply.error); return; }
+            if (reply.error) { reportError(reply); return; }
         }
         setState(next); setSelected([]);
-        setError('');
     };
     const adminPreview = () => showToast('本地设计预览，不会更改真实房间', 'info');
     return <GameNavigationContext.Provider value={session}><>
+        {!connected && <RoomReconnectNotice onReconnect={() => setConnected(true)} />}
         <HighSocietyTable gameDef={gameDef} view={view} viewerId={viewerId} roomId="SALN" isHost={hostId === viewerId} legacyLayout={design === 'current'}
-            connected={connected} selected={selected} error={error}
+            connected={connected} selected={selected}
             onToggleMoney={value => setSelected(previous => previous.includes(value) ? previous.filter(v => v !== value) : [...previous, value])}
             onClearSelection={() => setSelected([])}
-            submit={submit} onReconnect={() => setConnected(true)}
+            submit={submit}
             onRestartGame={reset} onEndGame={adminPreview} onBackToLobby={adminPreview}
-            chatLog={[...view.log.map((text, index) => ({ id: `auction-${index}`, isSystem: true, text })), ...chat]}
+            chatLog={[...highSocietyPreviewLog(view.log), ...chat]}
             chatContainerRef={chatRef} onSendChat={text => { setChat(previous => [...previous, { id: `local-${previous.length}`, seq: previous.length + 1, senderId: viewerId, sender: spectator ? 'Luna · 观众' : me.name, senderSeat: me?.seatIndex, text, time: '20:41' }]); return { success: true }; }} />
     </></GameNavigationContext.Provider>;
 }

@@ -9,6 +9,39 @@ const players = count => Array.from({ length: count }, (_, index) => ({
 }));
 
 describe('For Sale engine', () => {
+    it('emits typed initial records and preserves restored legacy log text', () => {
+        const game = engine.initializeGame(players(3), {}, { rng: createRng(1) });
+        expect(game.log[0]).toEqual({ text: 'Game started.', message: { code: 'forSaleGameStarted' } });
+        expect(game.log[1].message).toEqual({ code: 'forSalePropertiesRevealed', params: { properties: [...game.propertiesInPlay] } });
+        game.log.unshift('Legacy record.');
+        const active = game.players[game.currentPlayerIndex];
+        const result = engine.processAction(game, active.id, { type: ACTIONS.BID, payload: { amount: 2 } });
+        expect(result.chatMessages).toEqual([{ text: `${active.name} bid $2,000.`, message: { code: 'forSaleBidPlaced', params: { name: active.name, amount: 2 } } }]);
+        expect(engine.getStateForPlayer(game, 'spectator').log[0]).toBe('Legacy record.');
+    });
+
+    it('returns stable codes for all nine rejections without state mutation', () => {
+        const cases = [
+            ['invalid_action', {}, null],
+            ['wrong_phase', {}, { type: ACTIONS.PLAY_PROPERTY }],
+            ['not_your_turn', { currentPlayerIndex: 1 }, { type: ACTIONS.PASS }],
+            ['invalid_bid', {}, { type: ACTIONS.BID, payload: { amount: 0 } }],
+            ['bid_not_higher', { highestBid: 2 }, { type: ACTIONS.BID, payload: { amount: 1 } }],
+            ['not_enough_bills', {}, { type: ACTIONS.BID, payload: { amount: 100 } }],
+            ['already_played', { phase: PHASES.SELLING }, { type: ACTIONS.PLAY_PROPERTY, payload: { property: 1 } }],
+            ['property_not_owned', { phase: PHASES.SELLING }, { type: ACTIONS.PLAY_PROPERTY, payload: { property: 31 } }],
+            ['game_over', { phase: PHASES.GAME_OVER }, { type: ACTIONS.PASS }],
+        ];
+        for (const [suffix, changes, action] of cases) {
+            const game = engine.initializeGame(players(3), {}, { rng: createRng(1) });
+            Object.assign(game, { currentPlayerIndex: 0 }, changes);
+            if (suffix === 'already_played') game.players[0].playedProperty = 1;
+            const before = structuredClone(game);
+            expect(engine.processAction(game, 'p0', action)).toMatchObject({ code: `for_sale_${suffix}`, error: expect.any(String) });
+            expect(game).toEqual(before);
+        }
+    });
+
     it('keeps partial secret submissions out of spectator state, logs and chat until resolution', () => {
         const game = engine.initializeGame(players(3), {}, { rng: createRng(42) });
         game.phase = PHASES.SELLING;
@@ -35,7 +68,12 @@ describe('For Sale engine', () => {
         const result = engine.processAction(game, game.players[2].id, {
             type: ACTIONS.PLAY_PROPERTY, payload: { property: properties[2] },
         });
-        expect(result.chatMessages[0]).toContain('Selling round results');
+        expect(result.chatMessages[0].text).toContain('Selling round results');
+        expect(result.chatMessages[0].message).toEqual({ code: 'forSaleSaleResults', params: { rows: [
+            { name: 'Player 1', property: 8, amount: 2 },
+            { name: 'Player 2', property: 10, amount: 12 },
+            { name: 'Player 3', property: 28, amount: 15 },
+        ] } });
         expect(engine.getStateForPlayer(game, 'spectator').lastSale.map(sale => sale.property)).toEqual(properties);
     });
 
@@ -75,7 +113,7 @@ describe('For Sale engine', () => {
             type: ACTIONS.BID,
             payload: { amount: 1 },
         });
-        expect(result).toEqual({
+        expect({ ...result, chatMessages: result.chatMessages.map(entry => entry.text) }).toEqual({
             success: true,
             chatMessages: [`${active.name} bid $1,000.`],
         });
@@ -98,7 +136,7 @@ describe('For Sale engine', () => {
         const logStart = game.log.length;
         const result = engine.processAction(game, finalPasser.id, { type: ACTIONS.PASS });
 
-        expect(result.chatMessages).toEqual([
+        expect(result.chatMessages.map(entry => entry.text)).toEqual([
             `${finalPasser.name} passed and took House ${finalPassProperty}. Refunded $0 and paid $0 to the bank.`,
             `${bidder.name} won House ${winningProperty} and paid $1,000 to the bank.`,
             `Houses revealed: ${game.propertiesInPlay.join(', ')}.`,

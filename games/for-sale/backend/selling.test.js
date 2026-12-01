@@ -32,8 +32,8 @@ describe('For Sale selling', () => {
         expect(game.phase).toBe('SELLING');
         expect(game.checksInPlay).toEqual([0, 12, 13]);
         expect(game.checkDeck).toEqual([]);
-        expect(game.log.at(-2)).toBe('Buying phase complete. Selling phase started.');
-        expect(game.log.at(-1)).toBe('Checks revealed: $0, $12,000, $13,000.');
+        expect(game.log.at(-2).text).toBe('Buying phase complete. Selling phase started.');
+        expect(game.log.at(-1).text).toBe('Checks revealed: $0, $12,000, $13,000.');
     });
 
     it('keeps submissions pending until every player has played, then pairs ranks', () => {
@@ -55,7 +55,7 @@ describe('For Sale selling', () => {
             kind: RESOLUTION_KINDS.SALE,
             awards: game.lastSale,
         });
-        expect(game.log.at(-2)).toBe(
+        expect(game.log.at(-2).text).toBe(
             'Selling round results\n'
             + 'Carol — House 1 → $0 Check\n'
             + 'Bob — House 20 → $12,000 Check\n'

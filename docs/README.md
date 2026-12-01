@@ -8,6 +8,7 @@
 | --- | --- |
 | [游戏开发指南](game-development.md) | 架构、注册、引擎与前端契约、安全、测试、交付清单 |
 | [UI/UX 规范](ui-ux.md) | 移动优先、导航与 More、布局、滚动、交互及视口验收 |
+| [界面文案规范](copy-style.md) | 三语用词、标点、共用词条和快捷键写法 |
 | [AGENTS.md](../AGENTS.md) | 代理必须遵守的规则；CLAUDE.md 引用同一入口 |
 | [Codex 开发流程与配置](agent-workflow.md) | skills 分工、MCP 选择、配置归属、维护与审计记录 |
 | [Learning partnership](learn/README.md) | 边开发边学习、练习约定、学习笔记与进度 |
@@ -25,6 +26,7 @@
 | [游戏页面滚动](game-page-scroll.md) | 已实施的共享行为及当时的验证记录 |
 | [规则面板格式与示例](rules-format-guide.md) | 当前支持的数据字段、逐项例子与可运行的渲染预览 |
 | [键盘控制路线图](keyboard-controls-roadmap.md) | 七款游戏均已交付各自约定操作；共享键盘框架仍延后 |
+| [语言与外观设置](i18n.md) | i18next词典、语义key、语言偏好、三语验收与尚未迁移范围 |
 | [问题与后续工作](../PROBLEMS.md) | 按优先级和类别统一管理安全、可靠性、容量、规则与 UI/UX 待办 |
 
 ## 游戏资料

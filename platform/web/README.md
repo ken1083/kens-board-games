@@ -15,6 +15,12 @@ Vite / React / Tailwind client for the shared lobby, rooms and game UIs. Install
 | `src/core/services/socket.js` | Shared connection, preview mode and reconnect context |
 | `src/hooks/useGameState.js` | State/error/chat subscriptions and room recovery |
 | `src/lib/dev` | Scenario discovery, replay, state injection and live bots |
+| `src/i18n` | i18next resources/runtime and the shared React copy hook |
+| `i18n-review` | Development-only copy audit, source indexing and browser checks |
+
+UI copy uses `src/i18n/locales/<locale>/<namespace>.json` and semantic keys.
+Read [localization](../../docs/i18n.md) for ownership, approved-copy review,
+parameters/plurals and game-rule exceptions.
 
 Use [Dev Scenarios](../../DEV_SCENARIOS.md) to verify game changes with the real components. A static scenario does not exercise live network actions.
 
@@ -105,6 +111,8 @@ All seven game boards pass their existing `currentPlayerId` through `GameLayout`
 
 System records use individual B cards with an even thin border and no shadow, without automatic folding; private cards retain the lock and “仅你可见”. `sendSystemChat` always marks broadcasts `isSystem: true`, including existing rejoin notices. Restart adds `systemType: 'restart'` and broadcasts the separator before the new game's state, retaining earlier room chat within the history limit.
 
+Platform restart and player-return entries include a message code and any named data alongside the Chinese fallback text. The client renders the same entry in the viewer's selected language. The legacy `PLAYER_REJOINED` handler supplies the return entry. The website's normal `REJOIN_ROOM` flow restores the room and its history.
+
 Chat group metadata labels spectators explicitly as `Alex · 观战` / `你 · 观战` when the trusted `senderSeat` is `null`; the neutral color is `#64748b`. Missing legacy seat data does not imply spectator identity. A seat/role change breaks grouping so a previous `P2` label cannot describe a later spectator message.
 
 Avatar rings keep the player color; interiors use the member-list treatment: 20% player color mixed with the light/dark base using native CSS `color-mix`. Initials keep contrasting theme text rather than sitting on plain white.
@@ -121,7 +129,7 @@ System-only viewing never marks human chat read, including scroll, resize and fo
 
 `GameHub` retains send status and the retry request ID beside its draft, including while closed, reading rules, or changing layout. `onSendChat(text, requestId)` returns a promise of `{ success, error? }`; `useGameState.sendChat` implements it with the existing 8-second Socket.IO acknowledgement timeout. The composer is read-only and cannot submit twice while waiting. Only confirmed success clears the draft; failures remain beside the composer with a labelled retry action. Editing a failed draft starts a new send. Disconnected chat is never queued for reconnect; frozen dev previews explain that Live mode is required.
 
-`CHAT_MAX_CHARACTERS` in `shared/constants.js` is 100 Unicode code points, counting spaces/newlines and each simple emoji once. The counter appears from 80 characters. Overlong pastes remain editable with an overflow explanation and disabled send, rather than losing text. The server rejects empty, malformed and overlong messages instead of truncating them. Example: 100 `😀` characters arrive intact; 101 Chinese characters are rejected in both UI and server.
+`CHAT_MAX_CHARACTERS` in `shared/constants.js` is 100 Unicode code points, counting spaces, newlines and each simple emoji once. The counter appears from 80 characters. The textarea has a separate 1,000 UTF-16 code unit limit for typing and pasting. Drafts above 100 code points can still be edited up to that limit, and Send is disabled until they fit. For example, 100 copies of `😀` are sendable, 101 Chinese characters show a one-character overflow, and a paste of 10,000 Chinese characters leaves 1,000 in the draft. The server independently rejects empty, malformed and overlong messages.
 
 Message rows use `overflow-wrap: anywhere`, retaining explicit newlines while breaking unspaced English, identifiers and long URLs at the available width. System/private message bodies can shrink within their flex row. For example, 100 consecutive `a` characters must wrap inside the bubble and must not add horizontal scrolling to the chat log. Verify continuous ASCII and long URLs as well as naturally wrapping Chinese/emoji; the length limit alone does not bound rendered width.
 

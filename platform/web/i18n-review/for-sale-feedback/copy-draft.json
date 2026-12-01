@@ -1,0 +1,232 @@
+{
+  "status": "Approved review provenance. Edit production wording in locales/<locale>/for-sale.json.",
+  "entries": [
+    {
+      "id": "invalid-action", "key": "errors.invalidAction", "kind": "error", "title": "无效操作",
+      "trigger": "操作对象缺少 type，或 type 不是字符串，例如 {} 或 {type: 17}。null / 数组会先被平台通用校验拦截。注意 type=UNKNOWN 会触发阶段不符，不是本条。",
+      "source": { "file": "games/for-sale/shared/constants.js", "anchor": "INVALID_ACTION:" },
+      "scenario": "opening-bid", "seat": 0, "before": "Unknown action",
+      "copy": {
+        "zh-CN": "无效的游戏操作。",
+        "zh-TW": "無效的遊戲操作。",
+        "en": "Invalid game action."
+      }
+    },
+    {
+      "id": "wrong-phase", "key": "errors.wrongPhase", "kind": "error", "title": "操作与阶段不符",
+      "trigger": "买房时发送 PLAY_PROPERTY，或卖房时发送 BID / PASS。正常界面不会提供这些操作。",
+      "source": { "file": "games/for-sale/shared/constants.js", "anchor": "WRONG_PHASE:" },
+      "scenario": "opening-bid", "seat": 0, "before": "That action is not allowed in the current phase",
+      "copy": {
+        "zh-CN": "当前阶段无法执行此操作。",
+        "zh-TW": "目前階段無法執行此操作。",
+        "en": "This action is not available in the current phase."
+      }
+    },
+    {
+      "id": "not-your-turn", "key": "errors.notYourTurn", "kind": "error", "title": "尚未轮到本人",
+      "trigger": "购买阶段由其他玩家操作时发送 BID / PASS。例如 Mira 的回合，Ken 发送 BID。",
+      "source": { "file": "games/for-sale/shared/constants.js", "anchor": "NOT_YOUR_TURN:" },
+      "scenario": "buying-turn", "seat": 1, "before": "It is not your turn",
+      "copy": {
+        "zh-CN": "还没轮到你。",
+        "zh-TW": "還沒輪到你。",
+        "en": "It is not your turn."
+      }
+    },
+    {
+      "id": "invalid-bid", "key": "errors.invalidBid", "kind": "error", "title": "出价金额格式无效",
+      "trigger": "引擎要求 amount 是正的安全整数，每单位代表 $1,000。0、-1、1.5、超出安全整数范围的值均无效。",
+      "source": { "file": "games/for-sale/shared/constants.js", "anchor": "INVALID_BID:" },
+      "scenario": "opening-bid", "seat": 0, "before": "Bid must be a positive whole number of Bills",
+      "copy": {
+        "zh-CN": "出价必须是 $1,000 的正整数倍。",
+        "zh-TW": "出價必須是 $1,000 的正整數倍。",
+        "en": "Bid a positive amount in multiples of $1,000."
+      }
+    },
+    {
+      "id": "bid-not-higher", "key": "errors.bidNotHigher", "kind": "error", "title": "出价未超过最高价",
+      "trigger": "最高出价为 $5,000 时，提交 $5,000 或更低金额。服务端收到请求前最高价也可能已改变。",
+      "source": { "file": "games/for-sale/shared/constants.js", "anchor": "BID_NOT_HIGHER:" },
+      "scenario": "buying-turn", "seat": 0, "before": "Bid must be higher than the current bid",
+      "copy": {
+        "zh-CN": "出价必须高于当前最高出价。",
+        "zh-TW": "出價必須高於目前最高出價。",
+        "en": "Your bid must be higher than the current highest bid."
+      }
+    },
+    {
+      "id": "not-enough-bills", "key": "errors.notEnoughBills", "kind": "error", "title": "可用现金不足",
+      "trigger": "总出价超过剩余现金加上本人本轮已出的金额。例如剩余 $2,000、已出 $3,000，不能总出价 $6,000。",
+      "source": { "file": "games/for-sale/shared/constants.js", "anchor": "NOT_ENOUGH_BILLS:" },
+      "scenario": "buying-turn", "seat": 0, "before": "You do not have enough Bills for that bid",
+      "copy": {
+        "zh-CN": "现金不足，无法提交此出价。",
+        "zh-TW": "現金不足，無法提交此出價。",
+        "en": "You do not have enough bills for this bid."
+      }
+    },
+    {
+      "id": "already-played", "key": "errors.alreadyPlayed", "kind": "error", "title": "本轮重复提交房产",
+      "trigger": "本人 playedProperty 已有数值，再发送 PLAY_PROPERTY。正常界面提交后会禁用按钮。",
+      "source": { "file": "games/for-sale/shared/constants.js", "anchor": "ALREADY_PLAYED:" },
+      "scenario": "selling-partial", "seat": 1, "before": "You already submitted a House this round",
+      "copy": {
+        "zh-CN": "你本轮已经提交过房产。",
+        "zh-TW": "你這輪已提交過房產。",
+        "en": "You have already submitted a property this round."
+      }
+    },
+    {
+      "id": "property-not-owned", "key": "errors.propertyNotOwned", "kind": "error", "title": "提交的房产不在手牌中",
+      "trigger": "发送不属于本人手牌的编号，或不在 1–30 范围内的整数，或非整数编号。",
+      "source": { "file": "games/for-sale/shared/constants.js", "anchor": "PROPERTY_NOT_OWNED:" },
+      "scenario": "selling-partial", "seat": 0, "before": "You do not own that House",
+      "copy": {
+        "zh-CN": "你没有这张房产牌。",
+        "zh-TW": "你沒有這張房產牌。",
+        "en": "You do not own this property."
+      }
+    },
+    {
+      "id": "game-over", "key": "errors.gameOver", "kind": "error", "title": "终局后继续操作",
+      "trigger": "引擎状态已为 GAME_OVER，再收到游戏操作。正常界面只保留查看排名等界面操作。",
+      "source": { "file": "games/for-sale/shared/constants.js", "anchor": "GAME_OVER: 'The game is over'" },
+      "scenario": "game-over", "seat": 0, "before": "The game is over",
+      "copy": {
+        "zh-CN": "对局已结束，无法继续操作。",
+        "zh-TW": "對局已結束，無法繼續操作。",
+        "en": "The game has ended. You cannot take further actions."
+      }
+    },
+    {
+      "id": "game-started", "key": "records.gameStarted", "kind": "record", "title": "开始游戏",
+      "trigger": "引擎初始化时写入 log。目前这条初始 log 不会单独推入聊天。候选展示拟接入后的记录样式。",
+      "source": { "file": "games/for-sale/backend/engine.js", "anchor": "log: ['Game started.']" },
+      "scenario": "opening-bid", "seat": 0, "before": "Game started.",
+      "copy": {
+        "zh-CN": "游戏开始。",
+        "zh-TW": "遊戲開始。",
+        "en": "The game has started."
+      }
+    },
+    {
+      "id": "properties-revealed", "key": "records.propertiesRevealed", "kind": "record", "title": "本轮公开房产",
+      "trigger": "每轮购买阶段开始时公开房产。首次初始化只写入 log，之后由上一轮结束的操作推入聊天。",
+      "source": { "file": "games/for-sale/backend/buying.js", "anchor": "gameState.log.push(`Houses revealed:" },
+      "scenario": "opening-bid", "seat": 0, "before": "Houses revealed: 3, 18, 30.",
+      "params": { "properties": [3, 18, 30] },
+      "copy": {
+        "zh-CN": "本轮房产：{{properties}}。",
+        "zh-TW": "本輪房產：{{properties}}。",
+        "en": "Properties this round: {{properties}}."
+      }
+    },
+    {
+      "id": "bid-placed", "key": "records.bidPlaced", "kind": "record", "title": "出价成功",
+      "trigger": "BID 通过阶段、回合、整数金额、最高价和现金校验后，记录总出价，不是本次补交的差额。",
+      "source": { "file": "games/for-sale/backend/buying.js", "anchor": "gameState.log.push(`${player.name} bid" },
+      "scenario": "buying-turn", "seat": 0, "before": "Ken bid $3,000.",
+      "params": { "name": "Ken", "amount": "$3,000" },
+      "copy": {
+        "zh-CN": "{{name}} 出价 {{amount}}。",
+        "zh-TW": "{{name}} 出價 {{amount}}。",
+        "en": "{{name}} bid {{amount}}."
+      }
+    },
+    {
+      "id": "player-passed", "key": "records.playerPassed", "kind": "record", "title": "退出竞拍、退款与支付",
+      "trigger": "退出后取得剩余房产中最低的一张。退回 floor(已出单位数 / 2)，其余支付银行。本例已出 $3,000，退款 $1,000，支付 $2,000。",
+      "source": { "file": "games/for-sale/backend/buying.js", "anchor": "gameState.log.push(`${player.name} passed" },
+      "scenario": "buying-turn", "seat": 0, "before": "Ken passed and took House 3. Refunded $1,000 and paid $2,000 to the bank.",
+      "params": { "name": "Ken", "property": 3, "refund": "$1,000", "paid": "$2,000" },
+      "copy": {
+        "zh-CN": "{{name}} 退出竞拍，取得 {{property}} 号房产。退回 {{refund}}，向银行支付 {{paid}}。",
+        "zh-TW": "{{name}} 退出競標，取得 {{property}} 號房產。退回 {{refund}}，向銀行支付 {{paid}}。",
+        "en": "{{name}} passed and took Property {{property}}, receiving a refund of {{refund}} and paying {{paid}} to the bank."
+      }
+    },
+    {
+      "id": "property-won", "key": "records.propertyWon", "kind": "record", "title": "本轮竞拍获胜",
+      "trigger": "其余玩家都退出，最后一名玩家获得最高房产并支付全额出价，没有退款。",
+      "source": { "file": "games/for-sale/backend/buying.js", "anchor": "gameState.log.push(`${winner.name} won House" },
+      "scenario": "buying-turn", "seat": 0, "before": "Mira won House 30 and paid $5,000 to the bank.",
+      "params": { "name": "Mira", "property": 30, "paid": "$5,000" },
+      "copy": {
+        "zh-CN": "{{name}} 赢得 {{property}} 号房产，向银行支付 {{paid}}。",
+        "zh-TW": "{{name}} 贏得 {{property}} 號房產，向銀行支付 {{paid}}。",
+        "en": "{{name}} won Property {{property}} and paid {{paid}} to the bank."
+      }
+    },
+    {
+      "id": "selling-started", "key": "records.sellingStarted", "kind": "record", "title": "购买阶段结束",
+      "trigger": "最后一轮房产竞拍结束，propertyDeck 已为空，进入出售阶段。",
+      "source": { "file": "games/for-sale/backend/selling.js", "anchor": "gameState.log.push('Buying phase complete." },
+      "scenario": "full-hand", "seat": 0, "before": "Buying phase complete. Selling phase started.",
+      "copy": {
+        "zh-CN": "购买阶段结束，开始出售房产。",
+        "zh-TW": "購買階段結束，開始出售房產。",
+        "en": "The buying phase is complete. The selling phase has started."
+      }
+    },
+    {
+      "id": "checks-revealed", "key": "records.checksRevealed", "kind": "record", "title": "本轮公开支票",
+      "trigger": "每轮出售开始时公开本轮支票金额。这里是公开支票，不包含任何人的秘密提交房产。",
+      "source": { "file": "games/for-sale/backend/selling.js", "anchor": "gameState.log.push(`Checks revealed:" },
+      "scenario": "full-hand", "seat": 0, "before": "Checks revealed: $2,000, $8,000, $15,000.",
+      "params": { "checks": ["$2,000", "$8,000", "$15,000"] },
+      "copy": {
+        "zh-CN": "本轮支票：{{checks}}。",
+        "zh-TW": "本輪支票：{{checks}}。",
+        "en": "Checks this round: {{checks}}."
+      }
+    },
+    {
+      "id": "sale-results", "key": "records.saleResults", "kind": "record", "title": "所有人提交后的出售结果",
+      "trigger": "所有玩家都已提交后，一次公开房产与对应支票。保持一条多行记录，未收齐提交时不得发送。",
+      "source": { "file": "games/for-sale/backend/selling.js", "anchor": "gameState.log.push(`Selling round results" },
+      "scenario": "full-hand", "seat": 0,
+      "before": "Selling round results\nMira — House 3 → $2,000 Check\nKen — House 18 → $8,000 Check\nJon — House 30 → $15,000 Check",
+      "params": { "rows": [{ "name": "Mira", "property": 3, "amount": "$2,000" }, { "name": "Ken", "property": 18, "amount": "$8,000" }, { "name": "Jon", "property": 30, "amount": "$15,000" }] },
+      "copy": {
+        "zh-CN": "本轮出售结果\n{{rows}}",
+        "zh-TW": "本輪出售結果\n{{rows}}",
+        "en": "Selling round results\n{{rows}}"
+      },
+      "rowCopy": {
+        "zh-CN": "{{name}} 出售 {{property}} 号房产，获得 {{amount}} 支票。",
+        "zh-TW": "{{name}} 賣出 {{property}} 號房產，獲得 {{amount}} 支票。",
+        "en": "{{name}} sold Property {{property}} and received a check for {{amount}}."
+      }
+    },
+    {
+      "id": "winner", "key": "records.winner", "kind": "record", "title": "最终赢家",
+      "trigger": "全部出售结束，按现金加支票总额排名，同总额比较剩余现金，唯一最高者获胜。",
+      "source": { "file": "games/for-sale/backend/scoring.js", "anchor": "gameState.log.push(`Game over" },
+      "scenario": "game-over", "seat": 0, "before": "Game over — Ken wins.",
+      "params": { "name": "Ken" },
+      "copy": {
+        "zh-CN": "对局结束，{{name}} 获胜。",
+        "zh-TW": "對局結束，{{name}} 獲勝。",
+        "en": "Game over. {{name}} wins."
+      }
+    },
+    {
+      "id": "tied-winners", "key": "records.tiedWinners", "kind": "record", "title": "最终并列赢家",
+      "trigger": "最高总额和剩余现金都相同的玩家并列获胜。本例昵称 Lee、Jr 中的顿号属于姓名，不能据此拆分。",
+      "source": { "file": "games/for-sale/backend/scoring.js", "anchor": "gameState.log.push(`Game over" },
+      "scenario": "game-over", "seat": 0, "before": "Game over — Lee、Jr and June tie.",
+      "params": { "names": ["Lee、Jr", "June"] },
+      "copy": {
+        "zh-CN": "对局结束，{{names}} 并列获胜。",
+        "zh-TW": "對局結束，{{names}} 並列獲勝。",
+        "en": "Game over. {{names}} tie for the win."
+      }
+    }
+  ],
+  "diagnostics": [
+    { "key": "INVALID_PLAYER_COUNT", "source": { "file": "games/for-sale/shared/constants.js", "anchor": "INVALID_PLAYER_COUNT:" }, "current": "For Sale requires 3-6 players", "handling": "初始化抛出异常，服务端记录诊断。玩家收到现有的 server_request_failed 三语通用提示。" },
+    { "key": "INVALID_PLAYERS", "source": { "file": "games/for-sale/shared/constants.js", "anchor": "INVALID_PLAYERS:" }, "current": "Players must have a playerId and name", "handling": "初始化抛出异常，服务端记录诊断。玩家收到现有的 server_request_failed 三语通用提示。" }
+  ]
+}

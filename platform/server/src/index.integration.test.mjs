@@ -7,6 +7,7 @@ import { GAME_REGISTRY } from '../../../shared/game-registry.js';
 import { getGameViewer } from '../../../shared/game-viewer.js';
 import { CLIENT_EVENTS, SERVER_EVENTS } from '../../../shared/events.js';
 import { appendChatMessage } from './core/ChatHistory.js';
+import { NO_THANKS_ERROR_CODES, NO_THANKS_RECORD_CODES } from '../../../games/no-thanks/shared/feedback.js';
 
 vi.mock('./resourceLimits.js', async (importOriginal) => ({
     ...await importOriginal(),
@@ -297,6 +298,7 @@ it('throttles the twenty-first join/create request from one session', async () =
         }
         expect(response).toEqual({
             success: false,
+            code: 'rate_limited',
             error: '请求过于频繁，请稍后再试',
         });
         expect(capture.records).toContainEqual(expect.objectContaining({
@@ -321,6 +323,7 @@ it('returns a capacity error instead of creating room 51 for one game', async ()
     });
     expect(rejected).toEqual({
         success: false,
+        code: 'room_capacity',
         error: '该游戏的房间数量已达到服务器上限，请稍后再试',
     });
     expect([...roomManager.rooms.values()].filter(room => room.gameType === 'battle-line')).toHaveLength(50);
@@ -445,6 +448,7 @@ it('logs stable reasons for rejected room operations', async () => {
         });
         expect(malformedGameResponse).toEqual({
             success: false,
+            code: 'invalid_rejoin',
             error: '❌ 无效的重连请求',
         });
 
@@ -548,6 +552,7 @@ it('shares one join/create budget across sockets with the same session', async (
     });
     expect(blocked).toEqual({
         success: false,
+        code: 'rate_limited',
         error: '请求过于频繁，请稍后再试',
     });
 
@@ -628,14 +633,26 @@ it('recovers bounded room chat across refresh/restart while filtering private re
     await emitAck(observer, CLIENT_EVENTS.REJOIN_ROOM, { roomId, gameId: 'battle-line' });
     expect((await publicSnapshot).messages.some(message => message.isPrivate)).toBe(false);
     const restarted = waitFor(refreshed, SERVER_EVENTS.GAME_STARTED);
+    const restartRecord = waitFor(observer, SERVER_EVENTS.NEW_CHAT_MESSAGE);
     refreshed.emit(CLIENT_EVENTS.RESTART_GAME);
     await restarted;
+    const restartMessage = await restartRecord;
+    expect(restartMessage).toMatchObject({
+        isSystem: true, systemType: 'restart', text: '房主重开了游戏。', message: { code: 'restart' },
+    });
+    const returnRecord = waitFor(observer, SERVER_EVENTS.NEW_CHAT_MESSAGE);
+    guest.emit(CLIENT_EVENTS.PLAYER_REJOINED);
+    const returnMessage = await returnRecord;
+    expect(returnMessage).toMatchObject({
+        isSystem: true, text: 'Guest 已重新进入游戏。',
+        message: { code: 'playerReentered', params: { playerName: 'Guest' } },
+    });
     const afterRestart = waitFor(refreshed, SERVER_EVENTS.CHAT_HISTORY);
     await emitAck(refreshed, CLIENT_EVENTS.REJOIN_ROOM, { roomId, gameId: 'battle-line' });
     const replay = await afterRestart;
     expect(replay.historyId).toBe(history.historyId);
     expect(replay.messages).toEqual(expect.arrayContaining(history.messages));
-    expect(replay.messages.some(message => message.systemType === 'restart')).toBe(true);
+    expect(replay.messages).toEqual(expect.arrayContaining([restartMessage, returnMessage]));
     for (let i = 0; i < 501; i++) appendChatMessage(room, { text: `system ${i}`, isSystem: true });
     const boundedSnapshot = waitFor(refreshed, SERVER_EVENTS.CHAT_HISTORY);
     await emitAck(refreshed, CLIENT_EVENTS.REJOIN_ROOM, { roomId, gameId: 'battle-line' });
@@ -812,8 +829,10 @@ it('logs game, chat, completion, and reaction outcomes without submitted data', 
         await joinRoom(guest, {
             roomId: created.room.id, playerName: 'Guest', gameType: 'battle-line',
         });
-        await emitAck(guest, 'START_GAME', {});
-        await emitAck(host, 'START_GAME', {});
+        expect(await emitAck(guest, 'START_GAME', {})).toMatchObject({ success: false, code: 'host_only_start' });
+        expect(await emitAck(host, 'START_GAME', {})).toMatchObject({
+            success: false, code: 'seats_required', params: { required: 2, count: 0 },
+        });
         await seatAll([host, guest]);
         await Promise.all([
             waitFor(host, 'GAME_STARTED', 3000),
@@ -1039,6 +1058,44 @@ describe('C1: GAME_STARTED redacts opponent hand and deck contents', () => {
 // H4 regression — engine exceptions don't kill the socket
 // ═════════════════════════════════════════════════════════════════════════
 describe('spectator lifecycle', () => {
+    it('sends High Society public record descriptors and only reports an action rejection to its actor', async () => {
+        const observer = await connect('hs-copy-observer');
+        const created = await joinRoom(observer, { roomId: null, playerName: 'Observer', gameType: 'high-society' });
+        const roomId = created.room.id;
+        await setMaxPlayers(observer, 3);
+        const players = [];
+        for (let seat = 0; seat < 3; seat++) {
+            const player = await connect(`hs-copy-${seat}`);
+            await joinRoom(player, { roomId, playerName: `Player ${seat}`, gameType: 'high-society' });
+            players.push(player);
+        }
+        await seatAll(players);
+        const started = waitFor(observer, SERVER_EVENTS.GAME_STARTED);
+        const initialRecord = waitFor(observer, SERVER_EVENTS.NEW_CHAT_MESSAGE);
+        expect(await emitAck(observer, CLIENT_EVENTS.START_GAME, {})).toEqual({ success: true });
+        const { gameState } = await started;
+        expect(await initialRecord).toMatchObject({ message: { code: 'highSociety.started', params: {} } });
+
+        const actor = players[gameState.active];
+        const rejection = vi.fn();
+        const observerError = vi.fn();
+        actor.on(SERVER_EVENTS.GAME_ERROR, rejection);
+        observer.on(SERVER_EVENTS.GAME_ERROR, observerError);
+        try {
+            actor.emit(CLIENT_EVENTS.GAME_ACTION, { type: 'BID', payload: { cards: [1, 2], actionSeq: 99 } });
+            await vi.waitFor(() => expect(rejection).toHaveBeenCalledWith(expect.any(String), 'high_society_stale_action'));
+            const bid = waitFor(observer, SERVER_EVENTS.NEW_CHAT_MESSAGE);
+            actor.emit(CLIENT_EVENTS.GAME_ACTION, { type: 'BID', payload: { cards: [1, 2], actionSeq: gameState.actionSeq } });
+            expect((await bid).message).toEqual({
+                code: 'highSociety.bid', params: { name: `Player ${gameState.active}`, amount: 3 },
+            });
+            expect(observerError).not.toHaveBeenCalled();
+        } finally {
+            actor.off(SERVER_EVENTS.GAME_ERROR, rejection);
+            observer.off(SERVER_EVENTS.GAME_ERROR, observerError);
+        }
+    });
+
     it('For Sale sends no secret submissions in spectator packets, reconnect payloads or system chat', async () => {
         const host = await connect('fs-privacy-observer');
         const created = await joinRoom(host, { roomId: null, playerName: 'Observer', gameType: 'for-sale' });
@@ -1262,6 +1319,8 @@ it.each([false, true])('No Thanks logs completion once per round through real so
 
 it('No Thanks rejects duplicate takes and old-round requests through real sockets', async () => {
     const host = await connect('nt-observer-host');
+    const records = [];
+    host.on(SERVER_EVENTS.NEW_CHAT_MESSAGE, entry => records.push(entry.message?.code));
     const created = await joinRoom(host, { roomId: null, playerName: 'Observer host', gameType: 'no-thanks' });
     const roomId = created.room.id;
     await setMaxPlayers(host, 3);
@@ -1285,6 +1344,9 @@ it('No Thanks rejects duplicate takes and old-round requests through real socket
     actor.emit(CLIENT_EVENTS.GAME_ACTION, request);
     const afterTake = await updated;
     expect(await rejected).toContain('牌桌已更新');
+    expect(records).toEqual([
+        NO_THANKS_RECORD_CODES.started, NO_THANKS_RECORD_CODES.took, NO_THANKS_RECORD_CODES.revealed,
+    ]);
     expect(room.gameState.players[actorIndex].cards).toEqual([initial.currentCard]);
     expect(room.gameState.deck).toHaveLength(22);
     expect(afterTake.players.every(p => p.chips === '?')).toBe(true);
@@ -1303,8 +1365,11 @@ it('No Thanks rejects duplicate takes and old-round requests through real socket
     const current = clients[newRound.currentPlayerIndex];
     const before = structuredClone(room.gameState);
     const oldRoundError = waitFor(current, SERVER_EVENTS.GAME_ERROR);
+    const oldRoundCode = vi.fn();
+    current.once(SERVER_EVENTS.GAME_ERROR, oldRoundCode);
     current.emit(CLIENT_EVENTS.GAME_ACTION, request);
     expect(await oldRoundError).toContain('牌桌已更新');
+    expect(oldRoundCode).toHaveBeenCalledWith(expect.any(String), NO_THANKS_ERROR_CODES.STALE_ACTION);
     expect(room.gameState).toEqual(before);
 });
 
@@ -1558,6 +1623,40 @@ describe('E2E happy path', () => {
 // C6 regression — Treasure Hunt target redaction at the wire
 // ═════════════════════════════════════════════════════════════════════════
 describe('C6: Treasure Hunt targetPos / setupTempSelection redaction at the wire', () => {
+    it('sends a coded setup rejection and a public confirmation with no secret location', async () => {
+        const [alice, bob, observer] = await Promise.all([
+            connect('treasure-alice'), connect('treasure-bob'), connect('treasure-observer'),
+        ]);
+        const { room: created } = await joinRoom(alice, { roomId: null, playerName: 'Alice', gameType: 'treasure-hunt' });
+        const roomId = created.id;
+        await joinRoom(bob, { roomId, playerName: 'Bob', gameType: 'treasure-hunt' });
+        await joinRoom(observer, { roomId, playerName: 'Observer', gameType: 'treasure-hunt' });
+        await setMaxPlayers(alice, 2);
+        await seatAll([alice, bob]);
+        expect(await emitAck(alice, CLIENT_EVENTS.START_GAME, {})).toMatchObject({ success: true });
+
+        const observedErrors = vi.fn();
+        alice.on(SERVER_EVENTS.GAME_ERROR, observedErrors);
+        const rejection = waitFor(alice, SERVER_EVENTS.GAME_ERROR);
+        alice.emit(CLIENT_EVENTS.GAME_ACTION, { type: 'CONFIRM_SETUP_SELECTION', payload: {} });
+        await rejection;
+        expect(observedErrors).toHaveBeenCalledWith(expect.any(String), 'treasure_hunt_no_selection');
+        alice.off(SERVER_EVENTS.GAME_ERROR, observedErrors);
+
+        const preview = waitFor(observer, SERVER_EVENTS.GAME_STATE_UPDATED);
+        alice.emit(CLIENT_EVENTS.GAME_ACTION, { type: 'SETUP_TARGET', payload: { r: 1, c: 1 } });
+        await preview;
+        const publicRecord = waitFor(observer, SERVER_EVENTS.NEW_CHAT_MESSAGE);
+        const publicState = waitFor(observer, SERVER_EVENTS.GAME_STATE_UPDATED);
+        alice.emit(CLIENT_EVENTS.GAME_ACTION, { type: 'CONFIRM_SETUP_SELECTION', payload: {} });
+
+        const expected = { code: 'treasureHuntTreasureConfirmed', params: { name: 'Alice', target: 'Bob' } };
+        expect((await publicRecord).message).toEqual(expected);
+        const state = await publicState;
+        expect(state.messageDescriptor).toEqual(expected);
+        expect(state.players.find(player => player.name === 'Bob')).toMatchObject({ targetName: '?', targetPos: null });
+    });
+
     it('GAME_STARTED for TH: setupTempSelection only contains the viewer\'s own key', async () => {
         const [a, b] = await Promise.all([connect('pA'), connect('pB')]);
 
@@ -2265,6 +2364,7 @@ describe('retained room membership', () => {
         });
         expect(rejected).toEqual({
             success: false,
+            code: 'room_or_member_not_found',
             error: '❌ 房间不存在或您不在该房间中',
         });
         await failedEvent;

@@ -24,12 +24,12 @@ test('short landscape sidebar keeps the hand independently scrollable in two col
     expect(sidebar).toContain('margin-top: 0 !important;');
     expect(sidebar).toContain('overflow: hidden !important;');
     expect(sidebar).toContain('padding: 12px 8px !important;');
-    expect(sidebar).toContain('min-height: max(216px, calc(100dvh - 84px));');
+    expect(sidebar).toMatch(/\.gl-action-slot \{[^}]*min-height: 0;/);
     expect(sidebar).toContain('inset: 0;');
     expect(sidebar).not.toMatch(/(?<!min-)height: max\(216px/);
     expect(sidebar).not.toContain('height: calc(100% + 24px);');
     expect(sidebar).toContain('@media (orientation: landscape) and (max-height: 600px) {');
-    expect(sidebar).not.toContain('max-width:');
+    expect(sidebar).toMatch(/\.action-slot-container \{[^}]*grid-template-rows: auto minmax\(0, 1fr\) auto;/);
 });
 
 function mediaBlock(query) {
@@ -47,7 +47,7 @@ test('keeps compact ranges continuous and all tablet portrait lanes visible', ()
     const portrait = mediaBlock('(min-width: 768px) and (max-width: 1279.98px) and (orientation: portrait)');
     expect(portrait).toContain('grid-template-columns: repeat(10, minmax(0, 1fr)) !important;');
     expect(portrait).toContain('overflow: visible !important;');
-    expect(portrait).toContain('grid-template-rows: minmax(auto, 1fr) auto;');
+    expect(css).toMatch(/\.gl-game-stage \{[^}]*grid-template-rows: minmax\(0, 1fr\) auto;/);
     expect(portrait).not.toContain('min-width: 78px');
 });
 
@@ -69,7 +69,7 @@ test('keeps the landscape action grid structural while card density changes by h
 
 test('adapts the desktop table to short and wide viewports without changing its structure', () => {
     const desktop = mediaBlock('(min-width: 1280px), (orientation: landscape)');
-    expect(desktop).toContain('justify-content: safe center;');
+    expect(css).toMatch(/\.bl-board-scroll \{[^}]*justify-content: safe center;[^}]*overflow: hidden auto;/);
     expect(desktop).toContain('grid-template-columns: minmax(176px, 1fr) minmax(0, 3.5fr) minmax(176px, 1fr);');
     expect(desktop).toContain('max-width: 90rem !important;');
     expect(mediaBlock('(min-width: 1280px)')).toContain('padding-inline: 24px !important;');

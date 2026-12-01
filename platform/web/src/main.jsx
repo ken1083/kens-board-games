@@ -16,8 +16,11 @@ import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import { BrowserRouter } from 'react-router'
 import './index.css'  // 全局样式：Tailwind CSS + 自定义class
+import './typography.css'
 import App from './App.jsx'  // 核心应用路由器组件
 import { setPlayerId } from './hooks/useIdentity.js'
+import { getPreviewLocale, readBrowserLocale } from './core/contexts/locale.js'
+import { translate } from './i18n/runtime.js'
 // 创建React根对象并渲染
 async function bootstrap() {
   const response = await fetch('/api/session')
@@ -36,5 +39,11 @@ async function bootstrap() {
 
 bootstrap().catch((error) => {
   console.error(error)
-  document.getElementById('root').textContent = 'Unable to start the game. Please refresh.'
+  const preview = import.meta.env.DEV ? getPreviewLocale(window.location.search) : undefined
+  const locale = readBrowserLocale(preview)
+  document.documentElement.lang = locale
+  const alert = document.createElement('div')
+  alert.setAttribute('role', 'alert')
+  alert.textContent = translate('common:gameFeedback.bootstrapFailed', locale)
+  document.getElementById('root').replaceChildren(alert)
 })

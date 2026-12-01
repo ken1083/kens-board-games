@@ -8,6 +8,8 @@ import { handleBid, handlePass, revealProperties } from './buying.js';
 import { buildDecks, makePlayer } from './setup.js';
 import { handlePlayProperty } from './selling.js';
 import { getPublicState } from './visibility.js';
+import { failure, publicRecord } from './feedback.js';
+import { FOR_SALE_RECORD_CODES as RECORDS } from '../shared/feedback.js';
 
 class ForSaleEngine {
     initializeGame(players, _roomData = {}, { rng = Math.random } = {}) {
@@ -42,31 +44,31 @@ class ForSaleEngine {
             lastSale: null,
             finalScores: null,
             winnerIds: [],
-            log: ['Game started.'],
+            log: [publicRecord('Game started.', RECORDS.GAME_STARTED)],
         };
         return revealProperties(gameState);
     }
 
     processAction(gameState, playerId, action) {
-        if (gameState.phase === PHASES.GAME_OVER) return { error: ERRORS.GAME_OVER };
-        if (!action || typeof action.type !== 'string') return { error: ERRORS.INVALID_ACTION };
+        if (gameState.phase === PHASES.GAME_OVER) return failure('GAME_OVER');
+        if (!action || typeof action.type !== 'string') return failure('INVALID_ACTION');
 
         const player = gameState.players.find(candidate => candidate.id === playerId);
-        if (!player) return { error: ERRORS.INVALID_ACTION };
+        if (!player) return failure('INVALID_ACTION');
 
         const logStart = gameState.log.length;
         let result;
         if (gameState.phase === PHASES.BUYING) {
             const current = gameState.players[gameState.currentPlayerIndex];
-            if (current?.id !== playerId) return { error: ERRORS.NOT_YOUR_TURN };
+            if (current?.id !== playerId) return failure('NOT_YOUR_TURN');
             if (action.type === ACTIONS.BID) result = handleBid(gameState, player, action.payload?.amount);
             else if (action.type === ACTIONS.PASS) result = handlePass(gameState, player);
-            else return { error: ERRORS.WRONG_PHASE };
+            else return failure('WRONG_PHASE');
         } else if (gameState.phase === PHASES.SELLING) {
-            if (action.type !== ACTIONS.PLAY_PROPERTY) return { error: ERRORS.WRONG_PHASE };
+            if (action.type !== ACTIONS.PLAY_PROPERTY) return failure('WRONG_PHASE');
             result = handlePlayProperty(gameState, player, action.payload?.property);
         } else {
-            return { error: ERRORS.INVALID_ACTION };
+            return failure('INVALID_ACTION');
         }
 
         if (!result?.success) return result;

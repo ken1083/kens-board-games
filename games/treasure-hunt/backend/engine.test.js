@@ -45,7 +45,7 @@ it('returns a safe rejection without logging submitted player identifiers', () =
     try {
         expect(engine.processAction(state, 'SUBMITTED_PLAYER_ID_SECRET', {
             type: 'SETUP_TARGET', payload: { r: 0, c: 0 },
-        })).toEqual({ error: expect.any(String) });
+        })).toEqual({ error: expect.any(String), code: 'treasure_hunt_not_participant' });
         expect(error).not.toHaveBeenCalled();
     } finally {
         error.mockRestore();
@@ -59,6 +59,25 @@ it('accepts the legacy untyped setup-selection object', () => {
         payload: { r: 1, c: 1 },
     })).toEqual({ success: true });
     expect(state.setupTempSelection.A).toEqual({ r: 1, c: 1 });
+});
+
+it('reports the confirmed setup to spectators without revealing the secret cell', () => {
+    const state = engine.initializeGame(mockPlayers2P());
+    expect(engine.processAction(state, 'A', { payload: { r: 1, c: 1 } })).toEqual({ success: true });
+    expect(engine.getStateForPlayer(state, 'spectator').messageDescriptor).toBeUndefined();
+    expect(engine.processAction(state, 'A', { type: 'CONFIRM_SETUP_SELECTION', payload: {} })).toEqual({ success: true });
+
+    const view = engine.getStateForPlayer(state, 'spectator');
+    expect(view.players[1]).toMatchObject({ targetName: '?', targetPos: null });
+    expect(view.messageDescriptor).toEqual({
+        code: 'treasureHuntTreasureConfirmed', params: { name: 'Alice', target: 'Bob' },
+    });
+});
+
+it('omits final scoring records from unfinished state projections', () => {
+    const state = engine.initializeGame(mockPlayers2P());
+    state.messageDescriptor = { code: 'treasureHuntFoundTreasure', params: { name: 'Alice', letter: 'H' } };
+    expect(engine.getStateForPlayer(state, 'spectator').messageDescriptor).toBeUndefined();
 });
 
 it('publishes starts only after all setup is complete, preserving the configurer feedback and hiding previews', () => {

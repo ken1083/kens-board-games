@@ -1,6 +1,7 @@
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { expect, it } from 'vitest';
+import { getGlyphLabels } from '../../i18n/gameCopy.js';
 import { KeyBindingsList } from './KeyBindingsList.jsx';
 
 it('renders inline resource glyphs and emphasis in shortcut descriptions', () => {
@@ -20,6 +21,17 @@ it('preserves React content supplied by existing callers', () => {
         rows: [['动作', [['Space']], createElement('em', null, '原有说明')]],
     }));
     expect(html).toContain('<em>原有说明</em>');
+});
+
+it('uses localized names for shortcut resource tooltips and accessibility', () => {
+    const html = renderToStaticMarkup(createElement(KeyBindingsList, {
+        rows: [['購買發展卡', [['D']], '1 {{sheep}} + 1 {{wheat}} + 1 {{ore}}']],
+        glyphLabels: getGlyphLabels('zh-TW'),
+    }));
+    for (const label of ['羊毛', '小麥', '礦石']) {
+        expect(html).toContain(`aria-label="${label}"`);
+        expect(html).toContain(`<title>${label}</title>`);
+    }
 });
 
 it('keeps an unknown glyph token visible and treats HTML as text', () => {

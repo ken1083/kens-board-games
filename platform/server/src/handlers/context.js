@@ -16,10 +16,13 @@
 import logger from '../utils/logger.js';
 import { getGameCompletionReason } from '../core/gameCompletion.js';
 import { CLIENT_EVENTS, SERVER_EVENTS } from '../../../../shared/events.js';
+import { GAME_ERROR_CODES } from '../../../../shared/game-error-codes.js';
 import { createFixedWindowLimiter } from '../middlewares/security.js';
 import { MAX_LIVE_SOCKETS } from '../resourceLimits.js';
 import { expireTimer, cancelTimer } from '../../../../shared/gameTimer.js';
 import { appendChatMessage, getChatHistory, recordStateMessage } from '../core/ChatHistory.js';
+import { sendGameChatMessages } from '../utils/gameChatMessages.js';
+import { BATTLE_LINE_PRIVATE_RECORD, readBattleLineRecord } from '../../../../games/battle-line/shared/feedback.js';
 
 /** Own authenticated sessions, per-player broadcasts and authoritative timer scheduling. */
 export function createHandlerContext({ io, roomManager, gameDispatcher, counters, onRoomsMutated = null }) {
@@ -90,7 +93,7 @@ export function createHandlerContext({ io, roomManager, gameDispatcher, counters
      * viewer. `buildPayload(view)` receives the player-specific room view.
      * Pass `excludeSocketId` to skip a particular socket.
      */
-    function emitPerPlayer(room, eventName, buildPayload, excludeSocketId = null) {
+    function emitPerPlayer(room, eventName, buildPayload, excludeSocketId = null, ...extraArgs) {
         if (!room || !Array.isArray(room.players)) return;
         captureStateChat(room);
         for (const player of room.players) {
@@ -100,10 +103,10 @@ export function createHandlerContext({ io, roomManager, gameDispatcher, counters
             try {
                 view = viewRoomForPlayer(room, player.playerId);
             } catch {
-                io.to(player.socketId).emit(SERVER_EVENTS.GAME_ERROR, '游戏状态暂时无法同步，请稍后重试');
+                io.to(player.socketId).emit(SERVER_EVENTS.GAME_ERROR, '游戏状态暂时无法同步，请稍后重试', GAME_ERROR_CODES.STATE_SYNC_FAILED);
                 continue;
             }
-            io.to(player.socketId).emit(eventName, buildPayload(view));
+            io.to(player.socketId).emit(eventName, buildPayload(view), ...extraArgs);
         }
         // 持久化钩子：每个状态变更最终都经过这里广播 —— 这是触发房间快照
         // 防抖保存的统一咽喉点（不广播的变更路径需手动调 notifyRoomsMutated）。
@@ -199,10 +202,13 @@ export function createHandlerContext({ io, roomManager, gameDispatcher, counters
         if (!Array.isArray(messages)) return;
         for (const message of messages) {
             const targets = new Set(message.playerIds || []);
-            if (targets.size === 0 || !message.text) continue;
+            const descriptor = room.gameType === 'battle-line' && message.message?.code === BATTLE_LINE_PRIVATE_RECORD
+                ? readBattleLineRecord(message.message) : null;
+            if (targets.size === 0 || (!message.text && !descriptor)) continue;
             sendChatMessage(room, {
                 sender: '系统', text: message.text, time: Date.now(),
                 isSystem: true, isPrivate: true,
+                ...(descriptor && { message: descriptor }),
             }, [...targets]);
         }
     }
@@ -237,14 +243,10 @@ export function createHandlerContext({ io, roomManager, gameDispatcher, counters
             /** Broadcast only the safe, projected state following an engine failure. */
             emitPerPlayer(room, SERVER_EVENTS.GAME_STATE_UPDATED, view => ({ ...view.gameState, roomId: room.id }));
             /** Give players a public failure message without engine/private details. */
-            emitPerPlayer(room, SERVER_EVENTS.GAME_ERROR, () => '计时器自动操作失败，请联系房主');
+            emitPerPlayer(room, SERVER_EVENTS.GAME_ERROR, () => '计时器自动操作失败，请联系房主', null, GAME_ERROR_CODES.AUTOMATIC_ACTION_FAILED);
             return true;
         }
-        if (res && Array.isArray(res.chatMessages)) {
-            for (const text of res.chatMessages) {
-                sendSystemChat(roomKey, text, { isSystem: true });
-            }
-        }
+        sendGameChatMessages(sendSystemChat, room, res?.chatMessages);
         sendPrivateSystemMessages(room, res?.privateMessages);
         /** Publish the new timer and game state through the existing privacy projection. */
         emitPerPlayer(room, SERVER_EVENTS.GAME_STATE_UPDATED, view => ({
@@ -319,7 +321,7 @@ export function createSocketBinder(ctx, socket, playerId) {
                 });
                 const cb = args[args.length - 1];
                 if (typeof cb === 'function') {
-                    cb({ success: false, error: '❌ 服务器处理请求时出错' });
+                    cb({ success: false, code: 'server_request_failed', error: '❌ 服务器处理请求时出错' });
                 }
             }
         });
@@ -344,7 +346,7 @@ export function createSocketBinder(ctx, socket, playerId) {
                     });
                 }
                 if (!silent && typeof callback === 'function') {
-                    callback({ success: false, error: '❌ 未连接到房间' });
+                    callback({ success: false, code: 'not_connected_to_room', error: '❌ 未连接到房间' });
                 }
                 return;
             }

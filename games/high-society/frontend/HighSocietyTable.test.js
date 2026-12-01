@@ -110,10 +110,9 @@ describe('High Society shared game table', () => {
         expect(html).toMatch(/aria-label="选择筹码 20"[^>]*aria-pressed="true"/);
     });
 
-    it('keeps the rejected draft and error visible for a retry', () => {
-        const html = render({ error: '操作未接受，请重试' });
+    it('keeps the draft available for a retry once the action is no longer pending', () => {
+        const html = render();
         expect(html).toContain('$4,000 + $20,000 = $24,000');
-        expect(html).toContain('role="alert">操作未接受，请重试');
         expect(html).toContain('出价 · $24,000');
         expect(html).not.toContain('aria-busy="true"');
     });

@@ -17,9 +17,9 @@ export const RES_LABEL = {
 
 export const RES_LABEL_CH = {
     WOOD: '木材',
-    BRICK: '砖头',
+    BRICK: '砖块',
     SHEEP: '羊毛',
-    WHEAT: '麦子',
+    WHEAT: '小麦',
     ORE: '矿石',
 };
 

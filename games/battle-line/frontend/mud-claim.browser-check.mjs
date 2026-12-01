@@ -21,8 +21,8 @@ try {
     for (const [width, height] of [[300, 650], [600, 900], [1440, 900]]) {
         await page.setViewportSize({ width, height });
         for (const [id, claimed] of [['mud-claim-blocked', false], ['mud-claim-valid', true], ['morale-claim-proof', false]]) {
-            await page.goto(`${base}/dev/battle-line/${id}?mode=live&seat=0`);
-            const flag = page.getByRole('button', { name: '旗帜 1', exact: true });
+            await page.goto(`${base}/dev/battle-line/${id}?mode=live&seat=0&locale=zh-CN`);
+            const flag = page.locator('[data-bl-group="flags"]').first();
             await flag.waitFor({ timeout: 15000 });
             await page.evaluate(async event => {
                 const { socket } = await import('/src/core/services/socket.js');
@@ -46,7 +46,7 @@ try {
                 const expand = page.getByRole('button', { name: '展开游戏中心', exact: true });
                 if (await expand.isVisible()) await expand.click();
                 else await page.locator('[data-game-hub-trigger]:visible').click();
-                await page.locator('[data-chat-scroll]:visible', { hasText: 'Black 5（ALEXANDER）' }).waitFor();
+                await page.locator('[data-chat-scroll]:visible', { hasText: '黑色 5（亚历山大）' }).waitFor();
                 if (width >= 1280) await page.waitForFunction(() => document.querySelector('.gl-hub').getBoundingClientRect().width >= 300);
                 if (width === 300 || width === 1440) await page.screenshot({ path: `.browser-check/battle-line-morale-proof-${width}.png` });
             }

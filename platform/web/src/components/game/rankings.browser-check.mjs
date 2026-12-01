@@ -15,14 +15,14 @@ try {
     for (const [width, height] of [[300, 650], [844, 390], [1440, 900]]) {
         await page.setViewportSize({ width, height });
         for (const [game, title, label, scenario = 'game-over', guideLabel = label] of [
-            ['treasure-hunt', 'treasure-hunt-ranking-title', '查看排行榜'],
+            ['treasure-hunt', 'treasure-hunt-ranking-title', '查看排行榜', 'game-over', '查看排名'],
             ['marrakech', 'marrakech-ranking-title', '查看排名'],
-            ['no-thanks', 'nt-ranking-title', '查看本局排名'],
-            ['for-sale', 'fs-ranking-title', 'View Rankings', 'game-over', '查看排行榜'],
+            ['no-thanks', 'nt-ranking-title', '查看本局排名', 'game-over', '查看排名'],
+            ['for-sale', 'fs-ranking-title', '查看排名'],
             ['catan', 'catan-endgame-title', '战绩', 'end-game', '查看战绩'],
         ]) {
             for (const seat of [0, 'spectator']) {
-                await page.goto(`${base}/dev/${game}/${scenario}?mode=view&seat=${seat}`);
+                await page.goto(`${base}/dev/${game}/${scenario}?mode=view&seat=${seat}&locale=zh-CN`);
                 const dialog = page.locator(`[aria-labelledby="${title}"]`);
                 await dialog.waitFor();
                 assert.ok(await dialog.evaluate(node => node.contains(document.activeElement)), 'opening moves focus into rankings');

@@ -2,10 +2,9 @@ import React, { createContext, useContext, useState, useEffect, useCallback } fr
 import { socket } from '../services/socket';
 import { useIdentity } from '@hooks/useIdentity';
 import { SERVER_EVENTS } from '@shared/events';
-import PersistentNotice from '../../components/PersistentNotice';
+import { useCopy } from '../../i18n/useCopy.js';
 
 const RoomContext = createContext();
-const CAPACITY_ERROR_MESSAGE = '服务器当前连接人数已满，请稍后重试。';
 
 const isSocketCapacityError = (error) => {
     try {
@@ -33,8 +32,9 @@ export const useRoom = () => {
 };
 
 export const RoomProvider = ({ children }) => {
+    const t = useCopy();
     const [activeRooms, setActiveRooms] = useState([]);
-    const [connectionError, setConnectionError] = useState('');
+    const [isAtConnectionCapacity, setIsAtConnectionCapacity] = useState(false);
     const [availableGameIds, setAvailableGameIds] = useState(null);
     const playerId = useIdentity();
 
@@ -59,12 +59,12 @@ export const RoomProvider = ({ children }) => {
         };
 
         const handleConnectError = (error) => {
-            if (isSocketCapacityError(error)) setConnectionError(CAPACITY_ERROR_MESSAGE);
+            if (isSocketCapacityError(error)) setIsAtConnectionCapacity(true);
         };
 
         const handleGamesAvailable = ids => setAvailableGameIds(ids);
         const handleConnect = () => {
-            setConnectionError('');
+            setIsAtConnectionCapacity(false);
             setAvailableGameIds(null);
         };
 
@@ -122,12 +122,10 @@ export const RoomProvider = ({ children }) => {
 
     return (
         <RoomContext.Provider value={value}>
-            {connectionError && (
-                <PersistentNotice>
-                    <div role="alert" className="rounded-xl bg-red-600 px-4 py-3 text-center font-semibold text-white shadow-lg [overflow-wrap:anywhere]">
-                        {connectionError}
-                    </div>
-                </PersistentNotice>
+            {isAtConnectionCapacity && (
+                <div role="alert" className="bg-red-600 px-4 py-3 text-center font-semibold text-white [overflow-wrap:anywhere]">
+                    {t('common:connection.capacityReached')}
+                </div>
             )}
             {children}
         </RoomContext.Provider>

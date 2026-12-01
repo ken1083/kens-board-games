@@ -3,11 +3,14 @@
 // ─────────────────────────────────────────────────────────────────────────
 
 import { CLIENT_EVENTS, SERVER_EVENTS } from '../../../../shared/events.js';
+import { GAME_ERROR_CODES } from '../../../../shared/game-error-codes.js';
+import { SYSTEM_CHAT_CODES } from '../../../../shared/system-chat-message.js';
 import { getGameViewer } from '../../../../shared/game-viewer.js';
 import { CHAT_MAX_CHARACTERS } from '../../../../shared/constants.js';
 import { getPlayerColor } from '../../../../shared/player-colors.js';
 import { createSocketBinder } from './context.js';
 import { getGameCompletionReason } from '../core/gameCompletion.js';
+import { sendGameChatMessages } from '../utils/gameChatMessages.js';
 
 const REACTION_KEY_MAX = 24;         // short token only — not a chat bypass
 const ACTION_TYPE_MAX = 64;
@@ -56,7 +59,7 @@ export function registerGameHandlers(ctx, socket, playerId) {
                 gameType: session.gameType, roomId: session.roomId,
                 reason: 'room_not_found', durationMs: Math.round(performance.now() - startedAt),
             });
-            if (callback) callback({ success: false, error: '❌ 房间不存在' });
+            if (callback) callback({ success: false, code: 'room_not_found', error: '❌ 房间不存在' });
             return;
         }
         if (room.hostId !== playerId) {
@@ -65,7 +68,7 @@ export function registerGameHandlers(ctx, socket, playerId) {
                 gameType: session.gameType, roomId: session.roomId,
                 reason: 'not_host', durationMs: Math.round(performance.now() - startedAt),
             });
-            if (callback) callback({ success: false, error: '❌ 只有房主可以开始游戏' });
+            if (callback) callback({ success: false, code: 'host_only_start', error: '❌ 只有房主可以开始游戏' });
             return;
         }
         if (room.status !== 'lobby') {
@@ -74,7 +77,7 @@ export function registerGameHandlers(ctx, socket, playerId) {
                 gameType: session.gameType, roomId: session.roomId,
                 reason: 'already_playing', durationMs: Math.round(performance.now() - startedAt),
             });
-            if (callback) callback({ success: false, error: '❌ 游戏已经在进行中' });
+            if (callback) callback({ success: false, code: 'game_already_playing', error: '❌ 游戏已经在进行中' });
             return;
         }
 
@@ -89,6 +92,8 @@ export function registerGameHandlers(ctx, socket, playerId) {
             });
             if (callback) callback({
                 success: false,
+                code: 'seats_required',
+                params: { required: room.settings.maxPlayers, count: seatedPlayers.length },
                 error: `❌ 需要 ${room.settings.maxPlayers} 人就座 (当前 ${seatedPlayers.length} 人)`
             });
             return;
@@ -103,11 +108,12 @@ export function registerGameHandlers(ctx, socket, playerId) {
                 gameType: session.gameType, roomId: session.roomId,
                 reason: 'engine_exception', durationMs: Math.round(performance.now() - startedAt), err,
             });
-            if (callback) callback({ success: false, error: '❌ 服务器处理请求时出错' });
+            if (callback) callback({ success: false, code: 'server_request_failed', error: '❌ 服务器处理请求时出错' });
             return;
         }
         room.gameState = gameState;
         room.status = 'playing';
+        sendGameChatMessages(sendSystemChat, room, room.gameState.log, { initial: true });
         // Per-player redaction: each player gets a view of room.gameState
         // tailored to what they're allowed to see.
         emitPerPlayer(room, SERVER_EVENTS.GAME_STARTED, view => ({
@@ -137,7 +143,7 @@ export function registerGameHandlers(ctx, socket, playerId) {
                 reason: 'invalid_payload',
                 durationMs: Math.round(performance.now() - startedAt),
             });
-            socket.emit(SERVER_EVENTS.GAME_ERROR, '❌ 无效的操作请求');
+            socket.emit(SERVER_EVENTS.GAME_ERROR, '❌ 无效的操作请求', GAME_ERROR_CODES.INVALID_ACTION);
             return;
         }
         const room = roomManager.getRoom(session.gameType, session.roomId);
@@ -159,13 +165,13 @@ export function registerGameHandlers(ctx, socket, playerId) {
                 reason: 'not_game_participant',
                 durationMs: Math.round(performance.now() - startedAt),
             });
-            socket.emit(SERVER_EVENTS.GAME_ERROR, '❌ 观战者不能执行游戏操作');
+            socket.emit(SERVER_EVENTS.GAME_ERROR, '❌ 观战者不能执行游戏操作', GAME_ERROR_CODES.SPECTATOR_ACTION);
             return;
         }
         const actionNowMs = Date.now();
         if (ctx.settleExpiredTimer(room, actionNowMs)) {
             ctx.counters.gameActions.rejected++;
-            socket.emit(SERVER_EVENTS.GAME_ERROR, '操作计时已结束，请重试');
+            socket.emit(SERVER_EVENTS.GAME_ERROR, '操作计时已结束，请重试', GAME_ERROR_CODES.ACTION_EXPIRED);
             return;
         }
         const wasComplete = Boolean(getGameCompletionReason(room.gameState));
@@ -190,18 +196,11 @@ export function registerGameHandlers(ctx, socket, playerId) {
                     reason: 'rule_rejected', ...(errorCode && { errorCode }),
                     durationMs: Math.round(performance.now() - startedAt),
                 });
-                socket.emit(SERVER_EVENTS.GAME_ERROR, res.error);
+                if (errorCode) socket.emit(SERVER_EVENTS.GAME_ERROR, res.error, errorCode);
+                else socket.emit(SERVER_EVENTS.GAME_ERROR, res.error);
                 return;
             }
-            // Engine-emitted system chat messages: for each string in
-            // res.chatMessages, broadcast a system NEW_CHAT_MESSAGE alongside
-            // the state update.
-            if (res && Array.isArray(res.chatMessages)) {
-                const compositeRoomId = `${session.gameType}:${session.roomId}`;
-                for (const text of res.chatMessages) {
-                    sendSystemChat(compositeRoomId, text, { isSystem: true });
-                }
-            }
+            sendGameChatMessages(sendSystemChat, room, res?.chatMessages);
             // Private system messages (e.g. robber steal reveal): each entry is
             // delivered only to the sockets of its `playerIds`, so opponents never
             // see which specific card moved.
@@ -237,7 +236,7 @@ export function registerGameHandlers(ctx, socket, playerId) {
                 gameType: session.gameType, roomId: session.roomId, actionType,
                 reason: 'engine_exception', durationMs: Math.round(performance.now() - startedAt), err,
             });
-            socket.emit(SERVER_EVENTS.GAME_ERROR, '❌ 操作失败：服务端处理时出错');
+            socket.emit(SERVER_EVENTS.GAME_ERROR, '❌ 操作失败：服务端处理时出错', GAME_ERROR_CODES.ACTION_FAILED);
         }
     }, { silent: true });
 
@@ -257,7 +256,11 @@ export function registerGameHandlers(ctx, socket, playerId) {
                 });
                 return;
             }
-            sendSystemChat(`${session.gameType}:${session.roomId}`, '房主重开了游戏', { systemType: 'restart' });
+            sendSystemChat(`${session.gameType}:${session.roomId}`, '房主重开了游戏。', {
+                systemType: 'restart',
+                message: { code: SYSTEM_CHAT_CODES.RESTART },
+            });
+            sendGameChatMessages(sendSystemChat, room, room.gameState.log, { initial: true });
             emitPerPlayer(room, SERVER_EVENTS.GAME_STARTED, view => ({
                 room: view,
                 gameState: view.gameState,
@@ -313,7 +316,9 @@ export function registerGameHandlers(ctx, socket, playerId) {
 
         const player = room.players.find(p => p.playerId === playerId);
         if (player) {
-            sendSystemChat(`${session.gameType}:${session.roomId}`, `${player.name} 已重新进入游戏`);
+            sendSystemChat(`${session.gameType}:${session.roomId}`, `${player.name} 已重新进入游戏。`, {
+                message: { code: SYSTEM_CHAT_CODES.PLAYER_REENTERED, params: { playerName: player.name } },
+            });
         }
     }, { silent: true });
 
@@ -323,7 +328,7 @@ export function registerGameHandlers(ctx, socket, playerId) {
         const text = typeof payload === 'string' ? payload : payload?.text;
         const requestId = typeof payload === 'string' ? null : payload?.requestId;
         if (typeof payload !== 'string' && (typeof requestId !== 'string' || !requestId || requestId.length > 80)) {
-            reply({ success: false, error: '消息格式无效，请重新发送' });
+            reply({ success: false, code: 'invalid_request', error: '消息格式无效，请重新发送' });
             return;
         }
         if (typeof text !== 'string' || !text.trim()) {
@@ -331,22 +336,22 @@ export function registerGameHandlers(ctx, socket, playerId) {
                 event: 'chat.message', result: 'rejected', reason: 'invalid_or_empty',
                 gameType: session.gameType, roomId: session.roomId,
             });
-            reply({ success: false, error: '请输入消息内容' });
+            reply({ success: false, code: 'empty_message', error: '请输入消息内容' });
             return;
         }
         if (text.length > CHAT_MAX_CHARACTERS * 2 || Array.from(text).length > CHAT_MAX_CHARACTERS) {
-            reply({ success: false, error: `消息最多 ${CHAT_MAX_CHARACTERS} 字符，请缩短后发送` });
+            reply({ success: false, code: 'message_too_long', error: `消息最多 ${CHAT_MAX_CHARACTERS} 字符，请缩短后发送` });
             return;
         }
         const room = roomManager.getRoom(session.gameType, session.roomId);
         const p = room?.players.find(player => player.playerId === playerId);
         if (!p) {
-            reply({ success: false, error: '未连接到房间，请重新加入后发送' });
+            reply({ success: false, code: 'not_connected_to_room', error: '未连接到房间，请重新加入后发送' });
             return;
         }
         const previous = chatReceipts.get(room)?.get(playerId);
         if (requestId && previous?.requestId === requestId) {
-            reply(previous.text === text ? { success: true } : { success: false, error: '消息标识已使用，请重新发送' });
+            reply(previous.text === text ? { success: true } : { success: false, code: 'request_id_reused', error: '消息标识已使用，请重新发送' });
             return;
         }
         if (!chatSessionLimiter.allow(playerId)) {
@@ -358,7 +363,7 @@ export function registerGameHandlers(ctx, socket, playerId) {
                     limit: 10, windowMs: 10_000,
                 });
             }
-            reply({ success: false, error: '发送太频繁，请稍后重试' });
+            reply({ success: false, code: 'rate_limited', error: '发送太频繁，请稍后重试' });
             return;
         }
         const senderSeat = roomManager.getSeatedPlayers(room).findIndex(player => player.playerId === playerId);

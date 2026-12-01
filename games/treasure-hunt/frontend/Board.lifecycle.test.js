@@ -32,6 +32,8 @@ vi.mock('react', () => ({
     },
 }));
 vi.mock('react-router', () => ({ useParams: () => ({ roomId: 'ABCD' }) }));
+vi.mock('../../../platform/web/src/i18n/useCopy.js', () => ({ useCopy: () => key => key }));
+vi.mock('../../../platform/web/src/core/contexts/LocaleContext.jsx', () => ({ useLocale: () => ({ locale: 'zh-CN' }) }));
 vi.mock('@services/socket', () => ({ socket: harness.socket }));
 vi.mock('../../../platform/web/src/hooks/useIdentity', () => ({ useIdentity: () => 'A' }));
 vi.mock('../../../platform/web/src/hooks/useGameState', () => ({
@@ -100,6 +102,20 @@ test('clears a pending selection when the authoritative turn changes', () => {
     flushEffects();
 
     expect(renderBoard().props.actionSlot.props.inGameSelection).toBeNull();
+});
+
+test('loading and incomplete board data render feedback before the play surface mounts', () => {
+    harness.gameState = null;
+    const loading = renderBoard();
+    expect(loading.props.children.props.children.props.role).toBe('status');
+    expect(loading.props.children.props.children.props.children).toContain('common:gameFeedback.loading');
+
+    harness.gameState = { players };
+    const invalid = renderBoard();
+    const [, reason, back] = invalid.props.children.props.children;
+    expect(reason.props.role).toBe('alert');
+    expect(reason.props.children).toBe('board.invalidState');
+    expect(back.props.children).toBe('common:navigation.backToLobby');
 });
 
 test('clears a pending selection when restart replaces the authoritative phase', () => {

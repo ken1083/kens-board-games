@@ -11,6 +11,7 @@ export default defineConfig({
             '@core': path.resolve(__dirname, 'platform/web/src/core'),
             '@utils': path.resolve(__dirname, 'platform/web/src/lib'),
             'lucide-react': path.resolve(__dirname, 'platform/web/node_modules/lucide-react'),
+            'react-router': path.resolve(__dirname, 'platform/web/node_modules/react-router'),
             '@': path.resolve(__dirname, 'platform/web/src'),
         },
     },

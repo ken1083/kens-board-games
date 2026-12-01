@@ -1,0 +1,131 @@
+{
+  "recovery": {
+    "unavailable": "This room cannot be restored right now. Return to the game menu and try again.",
+    "retry": "Retry"
+  },
+  "connection": {
+    "reconnecting": "Connection lost. Reconnecting…",
+    "lost": "Connection lost.",
+    "reconnect": "Reconnect",
+    "offline": "Offline",
+    "offlineSeatWarning": "Offline players: {{names}}. Their seats are reserved. Decide whether to wait for reconnection before starting.",
+    "offlineSeatWarning_one": "{{names}} is offline. Their seat is reserved. Decide whether to wait for reconnection before starting.",
+    "offlineSeatWarning_other": "{{names}} are offline. Their seats are reserved. Decide whether to wait for reconnection before starting."
+  },
+  "seats": {
+    "capacityReducedOwn": "The host changed the player count to {{count}}. You are now spectating and still in the room. You can take a seat when one is available.",
+    "capacityReducedHost": "Player count changed to {{count}}. Now spectating and still in the room: {{names}}.",
+    "switchHint": "Switch to this seat",
+    "takeHint": "Take this seat",
+    "empty": "Empty seat",
+    "spectatingHint": "You are spectating — select an empty seat above to join.",
+    "leave": "Leave seat (spectate)",
+    "required": "{{count}} players must be seated (currently {{seated}})",
+    "required_one": "{{count}} player must be seated (currently {{seated}})",
+    "required_other": "{{count}} players must be seated (currently {{seated}})"
+  },
+  "actions": {
+    "startFailed": "Could not start the game.",
+    "takeSeatFailed": "Could not take this seat.",
+    "leaveSeatFailed": "Could not leave your seat.",
+    "returnToGame": "Return to game",
+    "startGame": "Start game"
+  },
+  "rename": {
+    "empty": "❌ Nickname cannot be blank.",
+    "save": "Save",
+    "edit": "Edit nickname"
+  },
+  "configuration": {
+    "lockedDuringGame": "Room settings cannot be changed during a game.",
+    "hostOnlyError": "Only the host can change room settings.",
+    "seatSummary": "{{seated}}/{{capacity}} seated · {{online}} online",
+    "hostOnlyHint": "You can view the options. Only the host can change them.",
+    "lockedHint": "Settings cannot be changed during a game.",
+    "playerCount": "Player count",
+    "playersHint": "Players",
+    "playerCountOption": "{{count}} players",
+    "playerCountOption_one": "{{count}} player",
+    "playerCountOption_other": "{{count}} players",
+    "mode": "Game mode",
+    "modeHint": "Mode",
+    "restoreDefaultLabel": "Reset {{label}} to default",
+    "default": "Default",
+    "help": "Help"
+  },
+  "confirmation": {
+    "stateChanged": "The connection or room state has changed. Please confirm again.",
+    "seatsChanged": "Seats have changed. Select the player count and confirm again.",
+    "startStateChanged": "Seats or connection status have changed. Confirm again before starting.",
+    "shrinkTitle": "Change to {{count}} players?",
+    "shrinkTitle_one": "Change to {{count}} player?",
+    "shrinkTitle_other": "Change to {{count}} players?",
+    "offlineTitle": "Some players are still offline",
+    "shrinkBody": "These players will lose their seats and become spectators, but will stay in the room: {{names}}.",
+    "shrinkBody_one": "{{names}} will lose their seat and become a spectator, but will stay in the room.",
+    "shrinkBody_other": "{{names}} will lose their seats and become spectators, but will stay in the room.",
+    "offlineBody": "These players have not reconnected: {{names}}. They will remain players if you start now, and the game may need to wait for their actions.",
+    "offlineBody_one": "{{names}} has not reconnected. They will remain a player if you start now, and the game may need to wait for their actions.",
+    "offlineBody_other": "{{names}} have not reconnected. They will remain players if you start now, and the game may need to wait for their actions.",
+    "keepWaiting": "Keep waiting",
+    "confirmChange": "Confirm change",
+    "startAnyway": "Start anyway"
+  },
+  "heading": {
+    "waitingRoom": "Waiting room"
+  },
+  "identity": {
+    "host": "Host",
+    "selfName": "{{name}} (you)"
+  },
+  "spectators": {
+    "summary": "Spectating ({{count}})"
+  },
+  "status": {
+    "spectatingInProgress": "Game in progress — you are spectating",
+    "waitForHost": "Waiting for the host to start…",
+    "takeSeatThenWait": "Take a seat, then wait for the host to start."
+  },
+  "feedback": {
+    "rateLimited": "Too many requests. Please try again shortly.",
+    "invalidRequest": "Invalid request.",
+    "gameUnavailable": "This game is temporarily unavailable. Return to the lobby and choose another game.",
+    "invalidGameType": "The game type is missing or unknown.",
+    "invalidRoomCode": "Invalid room code.",
+    "roomCapacity": "The server’s room limit for this game has been reached. Please try again later.",
+    "roomCodeFormat": "Room codes must contain exactly 4 letters or digits (A–Z, 0–9).",
+    "invalidRejoin": "Invalid reconnection request.",
+    "roomOrMemberMissing": "The room does not exist, or you are not a member.",
+    "memberCapacity": "This room is full, including spectators.",
+    "joinGameInProgress": "The game in this room has started. You cannot join.",
+    "roomMissing": "The room does not exist.",
+    "seatGameStarted": "The game has started. You cannot take a seat.",
+    "invalidSeat": "Invalid seat.",
+    "memberMissing": "You are not a member of this room.",
+    "seatOccupied": "That seat is already taken.",
+    "leaveSeatGameStarted": "The game has started. You cannot leave your seat.",
+    "alreadyUnseated": "You are not seated.",
+    "serverRequestFailed": "The server could not process the request. Please try again.",
+    "notConnectedToRoom": "You are not connected to a room. Please rejoin.",
+    "hostOnlyStart": "Only the host can start the game.",
+    "gameAlreadyPlaying": "The game is already in progress.",
+    "seatsRequired": "{{required}} seats must be filled (currently {{count}} seated)"
+  },
+  "nickname": "Nickname",
+  "code": "Room code",
+  "codeFormatValid": "✓ Room code format is valid",
+  "enter": "Enter room",
+  "create": "Create room",
+  "leave": "Leave room",
+  "settings": "Room settings",
+  "members": "Members",
+  "player": "Player",
+  "spectator": "Spectator",
+  "spectating": "Spectating",
+  "copyCode": "Copy room code",
+  "leaveShort": "Leave",
+  "copyCodeNamed": "Copy room code {{roomCode}}",
+  "codeCopied": "Room code copied",
+  "copyFailedNamed": "Could not copy. Please copy this room code manually: {{roomCode}}",
+  "openPanelShortcut": "Open room panel (O)"
+}

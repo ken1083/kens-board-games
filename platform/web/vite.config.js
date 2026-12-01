@@ -47,6 +47,7 @@ export default defineConfig({
       // 我们强制所有游戏引用平台本地的 react 和其他核心库，以实现"无配置即玩"
       'react': pkgDir('react'),
       'react-dom': pkgDir('react-dom'),
+      'react-router': pkgDir('react-router'),
       'react/jsx-runtime': req.resolve('react/jsx-runtime'),
       'lucide-react': pkgDir('lucide-react'),
     },

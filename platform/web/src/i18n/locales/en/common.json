@@ -1,0 +1,101 @@
+{
+  "connection": {
+    "capacityReached": "The server has reached its connection limit. Please try again shortly."
+  },
+  "notifications": {
+    "dismiss": "Dismiss notification: {{message}}",
+    "announcements": "Notification announcements",
+    "viewport": "Status and notifications",
+    "list": "Notifications"
+  },
+  "back": "Back",
+  "navigation": {
+    "backToLobby": "Back to lobby",
+    "backToGameMenu": "Back to game menu",
+    "lobbyShort": "Lobby",
+    "more": "More actions"
+  },
+  "you": "You",
+  "help": {
+    "keyboard": "Shortcuts"
+  },
+  "confirm": "Confirm",
+  "cancel": "Cancel",
+  "copied": "Copied",
+  "copyFailed": "Copy failed. Please copy it manually",
+  "rules": {
+    "contents": "Contents",
+    "pdf": "Rulebook (PDF)",
+    "pdfNote": "If the rulebook differs from these rules, follow the rules on this site.",
+    "note": "Note",
+    "example": "Example",
+    "credits": "Game credits",
+    "empty": "No rules available.",
+    "reader": "Game rules"
+  },
+  "gameHub": {
+    "chat": "Chat",
+    "rulesTab": "Rules",
+    "expand": "Expand game hub",
+    "collapse": "Collapse game hub",
+    "switchChat": "Switch to chat",
+    "switchRules": "Switch to rules",
+    "openChat": "Open chat",
+    "openRules": "Open rules",
+    "open": "Open chat and rules",
+    "dialog": "Chat and rules",
+    "close": "Close chat and rules"
+  },
+  "gameNav": {
+    "inGame": "Game in progress",
+    "intel": "Player info",
+    "memberCount": "Members · {{count}}",
+    "restart": "Restart game",
+    "end": "End game",
+    "confirmRestart": "Restart the game? Current progress will be lost.",
+    "confirmEnd": "End the game?",
+    "confirmLobby": "Return to the lobby? The game will continue.",
+    "fixedPlayers": "Exactly {{count}} players. Spectators are not counted.",
+    "playerRange": "Supports {{min}}–{{max}} players. Spectators are not counted.",
+    "modeFallback": "The rule set for the current game."
+  },
+  "gameFeedback": {
+    "bootstrapFailed": "Couldn’t open the site. Refresh the page to try again.",
+    "loading": "Loading game…",
+    "loadFailed": "Couldn’t load the game",
+    "loadBody": "Return to the lobby and open the game again.",
+    "unknown": "Game not found",
+    "unknownBody": "Return to the lobby to choose a game.",
+    "unavailable": "Game temporarily unavailable",
+    "unavailableBody": "Return to the lobby and choose another game.",
+    "offlinePlayers_one": "{{names}} is offline. Waiting for them to reconnect…",
+    "offlinePlayers_other": "{{names}} are offline. Waiting for them to reconnect…",
+    "dismissOffline": "Dismiss offline player notice",
+    "restoreTimeout": "Reconnecting to the game timed out. Check your connection.",
+    "errors": {
+      "invalid_action": "That action request was invalid. Try again.",
+      "spectator_action": "Spectators can’t take game actions.",
+      "action_expired": "Time for this action has expired. Check the current game state.",
+      "action_failed": "The game couldn’t process that action. Try again.",
+      "state_sync_failed": "Couldn’t sync the game state. Try again in a moment.",
+      "automatic_action_failed": "The automatic action failed when the timer ran out. Let the host know."
+    }
+  },
+  "roomPanel": {
+    "room": "Room",
+    "onlineCount": "{{online}}/{{total}} online",
+    "drag": "Drag to move panel",
+    "close": "Close room panel",
+    "tabs": "Room panel tabs",
+    "loading": "Loading room members…",
+    "players": "Players",
+    "spectators": "Spectators",
+    "noPlayers": "No players yet",
+    "noSpectators": "No spectators yet",
+    "on": "On",
+    "off": "Off",
+    "shortcutPause": "When shortcuts pause",
+    "shortcutOverlays": "Game shortcuts pause while you type, use an input method, or have a menu or dialog open. You can still use the keyboard to navigate and operate controls in the panel.",
+    "shortcutModifiers": "Game shortcuts ignore Ctrl, Alt and Meta combinations. Holding a key does not repeat the action."
+  }
+}

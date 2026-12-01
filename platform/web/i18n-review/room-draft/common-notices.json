@@ -1,0 +1,34 @@
+{
+  "entries": [
+    {
+      "key": "common:notifications.dismiss",
+      "zhCN": "关闭通知：{{message}}",
+      "zhTW": "關閉通知：{{message}}",
+      "en": "Dismiss notification: {{message}}",
+      "params": ["message"],
+      "sources": [{ "file": "platform/web/src/components/Dialog.jsx", "line": 37, "text": "aria-label={`关闭通知：${toast.message}`}", "kind": "shared-room-notification-aria" }],
+      "notes": "Related shared control visible in Room. Draft proposal only; notification lifecycle and delivery unchanged."
+    },
+    {
+      "key": "common:notifications.announcements",
+      "zhCN": "通知播报",
+      "zhTW": "通知播報",
+      "en": "Notification announcements",
+      "sources": [{ "file": "platform/web/src/components/Dialog.jsx", "line": 108, "text": "aria-label=\"通知播报\"", "kind": "shared-room-notification-aria" }]
+    },
+    {
+      "key": "common:notifications.viewport",
+      "zhCN": "顶部提示",
+      "zhTW": "頂端提示",
+      "en": "Status and notifications",
+      "sources": [{ "file": "platform/web/src/components/Dialog.jsx", "line": 111, "text": "aria-label=\"顶部提示\"", "kind": "shared-room-notification-aria" }]
+    },
+    {
+      "key": "common:notifications.list",
+      "zhCN": "通知",
+      "zhTW": "通知",
+      "en": "Notifications",
+      "sources": [{ "file": "platform/web/src/components/Dialog.jsx", "line": 114, "text": "aria-label=\"通知\"", "kind": "shared-room-notification-aria" }]
+    }
+  ]
+}

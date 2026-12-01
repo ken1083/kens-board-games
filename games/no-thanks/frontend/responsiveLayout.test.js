@@ -92,10 +92,18 @@ describe('No Thanks unified space policy', () => {
     });
     it('accounts for long turn names and winner text wrapping', () => {
         const options = { players: players(3) };
-        expect(getResponsiveLayout(390, 780, 390, { ...options, turnName: '很长的玩家名字'.repeat(8) }).minimumStackHeight)
+        expect(getResponsiveLayout(390, 780, 390, { ...options, turnText: `${'很长的玩家名字'.repeat(8)} 的回合` }).minimumStackHeight)
             .toBeGreaterThan(getResponsiveLayout(390, 780, 390, options).minimumStackHeight);
         expect(getResponsiveLayout(390, 780, 390, { ...options, gameOver: true, winnerText: '共同获胜的玩家'.repeat(8) }).minimumStackHeight)
             .toBeGreaterThan(getResponsiveLayout(390, 780, 390, { ...options, gameOver: true }).minimumStackHeight);
+    });
+    it('reserves another line when the translated turn label wraps at 300px', () => {
+        const seats = players(3);
+        const short = getStackHeightBudget(300, 650, seats, { turnText: 'Your turn' });
+        const long = getStackHeightBudget(300, 650, seats, {
+            turnText: 'Your turn · No tokens left. Take the card.',
+        });
+        expect(long.playersAndDockHeight).toBe(short.playersAndDockHeight + short.tokens.hintLine);
     });
     it('does not use winner text in the public area to trigger split', () => {
         const options = { players: players(4), gameOver: true };

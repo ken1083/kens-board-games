@@ -12,6 +12,9 @@ export default {
   },
   theme: {
     extend: {
+      fontFamily: {
+        sans: ['var(--font-ui)']
+      },
       colors: {
         appleGray: '#f5f5f7',
         appleDark: '#1d1d1f',

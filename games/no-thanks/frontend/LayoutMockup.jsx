@@ -1,13 +1,15 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router';
 import { Eye, Trophy, RotateCcw, MessageSquare, X } from 'lucide-react';
 import { getEnabledGames } from '@shared/game-registry';
 import { useTheme } from '@core/contexts/ThemeContext';
 import { useDialog } from '@core/contexts/DialogContext';
+import { useLocale } from '@core/contexts/LocaleContext.jsx';
 import { GameNavigationContext } from '@core/contexts/GameNavigationContext';
 import ThemeToggle from '@/components/ThemeToggle';
 import { GameTopNav } from '@/components/game/GameTopNav';
 import { GameHub } from '@/components/game/GameHub';
+import { localizeGameRules } from '@/i18n/gameCopy.js';
 import { CardBack, NumberCard, PlayerHand, ChipIcon } from './assets.jsx';
 import { createMockupState } from './LayoutMockupState.js';
 import engine from '../backend/engine.js';
@@ -74,6 +76,10 @@ function Results({ view, onClose }) {
 }
 
 function PreviewCanvas({ options }) {
+    const { locale } = useLocale();
+    const localizedRules = useMemo(() => localizeGameRules(GAME_DEF.id, {
+        ...rules, rulebook: { ...rules.rulebook, href: rulebookUrl },
+    }, locale), [locale]);
     const { theme } = useTheme();
     const { showToast } = useDialog();
     const [state, setState] = useState(() => createMockupState(options.count, options));
@@ -146,7 +152,7 @@ function PreviewCanvas({ options }) {
             <aside className={`ntm-hub${hubCollapsed ? ' is-collapsed' : ''}`}>
                 <GameHub boardFirst chatLog={chatLog} currentPlayerId={viewerId} chatContainerRef={chatRef}
                     onSendChat={async text => { setChatLog(log => [...log, { id: `mock-chat-${log.length + 1}`, seq: log.length + 1, sender: me?.name || '观众', senderId: viewerId, senderSeat: me?.seatIndex ?? null, senderColor: me ? COLORS[me.seatIndex] : '#8aa09c', text, time: '18:44', timestamp: 1791456240000 }]); return { success: true }; }}
-                    rules={{ ...rules, rulebook: { ...rules.rulebook, href: rulebookUrl } }}
+                    rules={localizedRules}
                     isMobileModalOpen={hubOpen} setMobileModalOpen={setHubOpen} isCollapsed={hubCollapsed} setIsCollapsed={setHubCollapsed} showMobileTrigger={false} />
             </aside>
             {rankingsOpen && <Results view={view} onClose={() => setRankingsOpen(false)} />}

@@ -2,7 +2,6 @@
 // seed.replay: legally reachable states (engine replays from initial).
 // seed.state:  contrived boards for specific UI states; still redacted through
 //              getStateForPlayer, so use the raw engine state format.
-import { buildFinalScores, getWinnerIds } from '../backend/scoring.js';
 import { CARD_SCORE_VISIBILITY, GAME_PHASES } from '../shared/constants.js';
 import engine from '../backend/engine.js';
 import { createMockupState } from './LayoutMockupState.js';
@@ -54,7 +53,7 @@ export const scenarios = [
     {
         id: 'layout-7-long',
         label: 'A 布局 · 7 人长名字／等待',
-        description: '公开筹码与分数，轮到玩家 1。用于窄屏、布局断点、等待状态及聊天／规则入口检查。',
+        description: '公开筹码与分数，轮到座位 1，座位 0 等待。用于窄屏、布局断点、等待状态及聊天 / 规则入口检查。',
         seats: Array.from({ length: 7 }, (_, i) => ({ name: `玩家 ${i + 1}` })),
         playerCount: { min: 7, max: 7, reason: '七人长名字布局回归预设。' },
         seed: { state: ({ ids }) => createMockupState(7, { ids, phase: 'waiting', publicInfo: true, longNames: true }) },
@@ -212,7 +211,6 @@ export const scenarios = [
                 winnerId: null,
                 winnerIds: [],
                 finalScores: null,
-                message: '轮到 你。',
             }),
         },
     },
@@ -241,7 +239,6 @@ export const scenarios = [
                 winnerId: null,
                 winnerIds: [],
                 finalScores: null,
-                message: '轮到 你。',
             }),
         },
     },
@@ -270,7 +267,6 @@ export const scenarios = [
                 winnerId: null,
                 winnerIds: [],
                 finalScores: null,
-                message: '轮到 你。牌上已堆满筹码。',
             }),
         },
     },
@@ -288,23 +284,16 @@ export const scenarios = [
                     { id: ids[2], name: '玩家 3', seatIndex: 2, chips: 7, cards: [9, 10, 17, 18, 19], score: 19 },
                     ...openingState(ids).players.slice(3).map((player, i) => ({ ...player, chips: 0, cards: [27 + i], score: 27 + i })),
                 ];
-                const finalScores = buildFinalScores(players);
-                const winnerIds = getWinnerIds(finalScores);
-                return {
-                    phase: GAME_PHASES.GAME_OVER,
+                const state = {
                     settings: { hiddenTokens: true, cardScoreVisibility: CARD_SCORE_VISIBILITY.HIDDEN },
                     players,
                     deck: [],
                     removedCards: [4, 8, 15, 16, 20, 24, 25, 26, 34],
-                    currentCard: null,
-                    currentCardChips: 0,
                     currentPlayerIndex: 2,
                     startPlayerIndex: 0,
-                    winnerId: winnerIds[0] ?? null,
-                    winnerIds,
-                    finalScores,
-                    message: `游戏结束，获胜者：${finalScores.find(r => winnerIds.includes(r.playerId))?.name ?? ''}。`,
                 };
+                engine.finishGame(state);
+                return state;
             },
         },
     },

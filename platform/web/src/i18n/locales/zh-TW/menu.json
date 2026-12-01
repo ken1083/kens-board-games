@@ -1,0 +1,39 @@
+{
+  "nickname": {
+    "placeholder": "例如 Mira",
+    "hint": "不填則隨機生成"
+  },
+  "roomCode": {
+    "placeholder": "例如 A0B8",
+    "hint": "不填則建立新房間",
+    "incomplete": "請輸入 4 位房間代碼（字母或數字，例如 A0B8）",
+    "invalid": "房間代碼必須為 4 位，只能使用字母或數字（A–Z、0–9，例如 A0B8）",
+    "willCreate": "若房間不存在，會使用這組代碼建立新房間。"
+  },
+  "availability": {
+    "checking": "正在確認遊戲是否可用…",
+    "unavailable": "這個遊戲暫時無法使用，請返回大廳選擇其他遊戲"
+  },
+  "request": {
+    "timeout": "連線逾時，請檢查網路後再試一次",
+    "creating": "正在建立…",
+    "entering": "正在進入…"
+  },
+  "room": {
+    "createdMissing": "找不到房間 {{roomCode}}，已為你建立新房間"
+  },
+  "savedRooms": {
+    "summary": "你已加入這個遊戲的 {{count}} 個房間",
+    "code": "房間 {{roomCode}}",
+    "playing": "遊戲進行中",
+    "waiting": "等待中",
+    "return": "返回房間 {{roomCode}}"
+  },
+  "tabs": {
+    "joinCreate": "進入 / 建立",
+    "rules": "遊戲規則"
+  },
+  "rules": {
+    "heading": "遊戲介紹 / 規則"
+  }
+}

@@ -1,0 +1,223 @@
+{
+  "treasure-hunt": {
+    "name": "Treasure Hunt",
+    "description": "A turn-based strategy board game for 2–3 players"
+  },
+  "marrakech": {
+    "name": "Marrakech",
+    "description": "A turn-based strategy board game for 2–4 players"
+  },
+  "battle-line": {
+    "roomModes": {
+      "CLASSIC": "Classic",
+      "TACTICS": "Tactics"
+    },
+    "modeDescriptions": {
+      "CLASSIC": "Classic uses only the 60 troop cards.",
+      "TACTICS": "Tactics uses 60 troop cards and 10 tactics cards. When drawing, choose a deck if both have cards left. If only one deck has cards left, draw from it automatically. See the game rules for details."
+    },
+    "name": "Battle Line",
+    "description": "A turn-based strategy card game for 2 players",
+    "brief": "Two players deploy cards and build formations at nine flags, competing to claim any five flags or three adjacent flags."
+  },
+  "catan": {
+    "rules": {
+      "mapComposition": {
+        "emoji": "🗺️",
+        "label": "Map composition",
+        "title": "Map composition",
+        "body": "Land counts include deserts and fog hexes. The land layout and port locations are fixed. Number tokens use 2–12, excluding 7.",
+        "list": [
+          {
+            "text": "**Classic · 19 land hexes**",
+            "list": [
+              "**Terrain**: 4 each of forest, pasture and fields, 3 each of hills and mountains, and 1 desert. The island has rows of 3–4–5–4–3 hexes.",
+              "**Number tokens**: There are **18** in total. Use one token each for 2 and 12, and two for every other number.",
+              "**Ports**: There are **9** in total. The map has four generic 3:1 ports and one 2:1 port for each of the five resources."
+            ]
+          },
+          {
+            "text": "**Fog Island · 31 land hexes**",
+            "list": [
+              "**Terrain**: 7 each of forest and hills, 5 each of pasture, fields and mountains, 1 desert and 1 gold field. The gold field starts under one of the 7 central fog hexes. The desert is on the outer ring.",
+              "**Number tokens**: There are **30** in total. Use two tokens each for 2 and 12, four each for 4 and 10, and three for every other number. The gold field always gets a 6 or an 8.",
+              "**Ports**: There are **6** in total. Each game uses a random selection from four generic 3:1 ports and one 2:1 port for each of the five resources."
+            ]
+          },
+          {
+            "text": "**Malaysia · 44 land hexes**",
+            "list": [
+              "**Terrain**: The peninsula and Borneo each have 1 desert. The map starts with 8 hexes of each resource terrain. Two randomly chosen terrain types get 1 extra hex each.",
+              "**Number tokens**: There are **42** in total. Use five tokens each for 4 and 10, and four for every other number.",
+              "**Ports**: There are **8** in total. Each landmass has 4 port locations. Three generic 3:1 ports and one 2:1 port for each resource are shuffled across all 8 locations."
+            ]
+          },
+          {
+            "text": "**Pond · 24 land hexes**",
+            "list": [
+              "**Terrain**: 5 each of forest, pasture and fields, 4 each of hills and mountains, and 1 desert. The central pond covers 4 water hexes.",
+              "**Number tokens**: There are **23** in total. Start with two of each number, then pick three different numbers at random and add one of each. Shuffle all 23 tokens before assigning them to hexes.",
+              "**Ports**: There are **8** in total. Four locations are on the inner shore and four are on the outer coast. Three generic 3:1 ports and one 2:1 port for each resource are shuffled across all 8 locations."
+            ]
+          },
+          {
+            "text": "**Shared by all four maps**",
+            "list": [
+              "Forests produce wood, hills brick, pastures wool, fields grain and mountains ore. Deserts have no number and produce nothing. The robber starts on a desert.",
+              "The most likely production rolls, 6 and 8, are printed in red. With “Separate red numbers” on, no two red numbers appear on adjacent hexes."
+            ]
+          }
+        ]
+      },
+      "settingsMap": "**Map** The host can choose the map before starting the game. See “Map composition” for terrain, number tokens and port counts."
+    },
+    "roomSettings": {
+      "map": {
+        "label": "Map",
+        "hint": "Map",
+        "description": {
+          "list": [
+            "**Classic** · 19 land hexes on a hexagonal island with 9 ports.",
+            "**Fog Island** · 31 land hexes. Roads reveal 7 central fog hexes, including a gold field.",
+            "**Malaysia** · 44 land hexes. The peninsula and Borneo have 22 each, and roads cannot link them.",
+            "**Pond** · 24 land hexes around a central pond, with 4 ports each on the inner and outer shores."
+          ]
+        },
+        "options": {
+          "CLASSIC": "Classic",
+          "FOG_ISLAND": "Fog Island",
+          "MALAYSIA": "Malaysia",
+          "POND": "Pond"
+        }
+      },
+      "redTokensNotAdjacent": {
+        "label": "Separate red numbers",
+        "hint": "Spread 6 & 8",
+        "description": "When enabled, red numbers **6 and 8 cannot be on adjacent hexes**, including 6–6, 6–8 and 8–8. When disabled, they may be adjacent."
+      },
+      "friendlyRobber": {
+        "label": "Friendly robber",
+        "hint": "Friendly robber",
+        "description": {
+          "body": "Players with **2 or fewer visible victory points** are protected. Hidden victory point development cards do not count.",
+          "list": [
+            "The robber cannot move to a hex adjacent to a protected player’s settlement or city, **including your own buildings**.",
+            "If there is no legal destination, the robber stays where it is and no card is stolen."
+          ]
+        }
+      },
+      "balancedDice": {
+        "label": "Balanced dice",
+        "hint": "Balanced dice",
+        "description": "Adjusts probabilities based on previous rolls so the long-term distribution approaches the theoretical probabilities of two dice. **Every roll is still random**. No result is guaranteed. Disable to use ordinary random dice."
+      },
+      "hiddenBank": {
+        "label": "Hide bank stock",
+        "hint": "Bank stock visibility",
+        "description": {
+          "body": "Controls how the remaining **bank resources and development card deck** are displayed.",
+          "list": [
+            "**Public:** Shows exact counts.",
+            "**Partially hidden:** Shows stock levels. Hover to see a range, such as 10–14.",
+            "**Hidden:** Shows “?” when stock remains, and 0 when empty."
+          ],
+          "after": "Bank and port trades, gold fields and Year of Plenty still use actual stock. Nothing can be taken from an empty supply."
+        },
+        "options": {
+          "off": "Public",
+          "half-hidden": "Partially hidden",
+          "fully-hidden": "Hidden"
+        }
+      },
+      "discardLimit": {
+        "label": "Discard limit",
+        "hint": "Discard limit",
+        "description": "When a 7 is rolled, players **above the resource hand limit** discard half their resources, **rounded down**. With a limit of 7, a hand of 9 discards 4. A hand of exactly 7 discards nothing."
+      },
+      "goalVp": {
+        "label": "Victory point target",
+        "hint": "Goal VP",
+        "description": "Reach the target to win, **even outside your turn**. If one action brings multiple players to the target, **they win together**. Defaults: **15 VP for 2 players, 10 VP for 3–4 players**. You can also choose **5–20 VP**.",
+        "lowWarning": "The victory point target is low. The game may end quickly.",
+        "highWarning": "The victory point target is high. The game may be harder to finish."
+      },
+      "turnLimitSec": {
+        "label": "Phase time limit",
+        "hint": "Phase limit",
+        "description": {
+          "body": "The default is **Unlimited**, which disables all timers. When enabled, **each phase awaiting an action has its own timer**, rather than one timer for the entire turn.",
+          "list": [
+            "**Roll dice:** Always 15 seconds.",
+            "**Discarding and gold collection:** Each phase has 30 seconds. All players awaiting an action in the same phase share the countdown. It does not reset when some finish.",
+            "**Other phases:** Use the selected duration. A settlement and road share a timer in each setup round. Moving the robber and stealing also share a timer.",
+            "**Main phase and Road Building:** Building, trading, buying and Road Building share the main phase countdown. Knight or gold interruptions pause that phase’s timer. The remaining time resumes afterward.",
+            "**Timeout:** Performs the current phase’s default action automatically. A Road Building timeout first places the remaining legal roads, then ends the turn. Any gold triggered along the way is collected first."
+          ],
+          "after": "For example, if the main phase has 80 seconds left and placing a road takes 10 seconds before triggering gold, 70 seconds remain after collection. Closing a panel or disconnecting does not pause the timer."
+        },
+        "options": {
+          "30": "30 seconds",
+          "60": "1 minute",
+          "120": "2 minutes",
+          "300": "5 minutes",
+          "600": "10 minutes",
+          "900": "15 minutes",
+          "null": "Unlimited"
+        }
+      }
+    },
+    "name": "Catan",
+    "description": "A turn-based resource management strategy game for 2–4 players",
+    "brief": "For 2–4 players. Build Catan with wood {{wood}}, brick {{brick}}, wool {{sheep}}, grain {{wheat}} and ore {{ore}}. Gain victory points through production, trading and building. Reaching the target score wins the game. The map and optional rules follow the room settings."
+  },
+  "no-thanks": {
+    "roomSettings": {
+      "hiddenTokens": {
+        "label": "Hide tokens",
+        "hint": "Token visibility",
+        "description": {
+          "list": [
+            "**On:** Only you can see your own tokens. Other players and spectators see “?”.",
+            "**Off:** Everyone’s token count is public."
+          ],
+          "after": "All token counts are revealed when the game ends."
+        }
+      },
+      "cardScoreVisibility": {
+        "label": "Card scores",
+        "hint": "Card score visibility",
+        "description": {
+          "list": [
+            "**Public:** Everyone can see every player’s card score.",
+            "**Only your own:** Shows your own card score. Other players’ scores show “?”.",
+            "**Hidden:** All card scores show “?”, including your own."
+          ],
+          "after": "Everyone’s cards remain public, so you can still calculate card scores yourself. A total is shown only when both the card score and token count are visible to you. Otherwise, it shows “-”. All card scores, token counts and totals are revealed when the game ends."
+        },
+        "options": {
+          "public": "Public",
+          "self": "Only your own",
+          "hidden": "Hidden"
+        }
+      }
+    },
+    "name": "No Thanks!",
+    "description": "A light strategy card game for 3–7 players"
+  },
+  "high-society": {
+    "name": "High Society",
+    "description": "An auction strategy game for 3–5 players",
+    "brief": "An auction game for 3–5 players. Bid your money for status, but the poorest player at the end is eliminated and disqualified from winning."
+  },
+  "for-sale": {
+    "name": "For Sale",
+    "description": "An auction strategy game for 3–6 players"
+  },
+  "glyphs": {
+    "wood": "Wood",
+    "brick": "Brick",
+    "sheep": "Wool",
+    "wheat": "Grain",
+    "ore": "Ore"
+  }
+}

@@ -1,0 +1,1478 @@
+{
+  "date": "2026-11-04",
+  "worktreeRef": "0befcb6 + explicit P01-22 revision",
+  "mainRef": "72ad1f2",
+  "status": "AST candidates for manual review, not complete translation strings; main/worktree separate, P01/settings resources tracked separately",
+  "entries": [
+    {
+      "ref": "worktree",
+      "file": "platform/web/src/pages/Lobby.jsx",
+      "line": 68,
+      "kind": "StringLiteral",
+      "text": "待开放"
+    },
+    {
+      "ref": "worktree",
+      "file": "platform/web/src/pages/Lobby.jsx",
+      "line": 68,
+      "kind": "StringLiteral",
+      "text": "正在连接"
+    },
+    {
+      "ref": "worktree",
+      "file": "platform/web/src/pages/Lobby.jsx",
+      "line": 68,
+      "kind": "StringLiteral",
+      "text": "暂不可用"
+    },
+    {
+      "ref": "worktree",
+      "file": "platform/web/src/pages/GameMenu.jsx",
+      "line": 91,
+      "kind": "StringLiteral",
+      "text": "房间号必须是4个字符，仅能包含字母和数字 (A-Z, 0-9)"
+    },
+    {
+      "ref": "worktree",
+      "file": "platform/web/src/pages/GameMenu.jsx",
+      "line": 112,
+      "kind": "StringLiteral",
+      "text": "连接服务器超时，请检查网络后重试"
+    },
+    {
+      "ref": "worktree",
+      "file": "platform/web/src/pages/GameMenu.jsx",
+      "line": 121,
+      "kind": "TemplateLiteral",
+      "text": "`房间 ${res.room.id} 不存在，已为你创建一个新房间`"
+    },
+    {
+      "ref": "worktree",
+      "file": "platform/web/src/pages/GameMenu.jsx",
+      "line": 148,
+      "kind": "StringLiteral",
+      "text": "正在获取游戏可用状态…"
+    },
+    {
+      "ref": "worktree",
+      "file": "platform/web/src/pages/GameMenu.jsx",
+      "line": 148,
+      "kind": "StringLiteral",
+      "text": "该游戏暂不可用，请返回大厅选择其他游戏"
+    },
+    {
+      "ref": "worktree",
+      "file": "platform/web/src/pages/GameMenu.jsx",
+      "line": 161,
+      "kind": "StringLiteral",
+      "text": "不填则随机生成"
+    },
+    {
+      "ref": "worktree",
+      "file": "platform/web/src/pages/GameMenu.jsx",
+      "line": 181,
+      "kind": "StringLiteral",
+      "text": "留空 = 创建新房间"
+    },
+    {
+      "ref": "worktree",
+      "file": "platform/web/src/pages/GameMenu.jsx",
+      "line": 191,
+      "kind": "StringLiteral",
+      "text": "⚠ 共需要4个字母/数字"
+    },
+    {
+      "ref": "worktree",
+      "file": "platform/web/src/pages/GameMenu.jsx",
+      "line": 206,
+      "kind": "JSXText",
+      "text": "你在本游戏有"
+    },
+    {
+      "ref": "worktree",
+      "file": "platform/web/src/pages/GameMenu.jsx",
+      "line": 207,
+      "kind": "JSXText",
+      "text": "个已加入的房间"
+    },
+    {
+      "ref": "worktree",
+      "file": "platform/web/src/pages/GameMenu.jsx",
+      "line": 219,
+      "kind": "JSXText",
+      "text": "Room"
+    },
+    {
+      "ref": "worktree",
+      "file": "platform/web/src/pages/GameMenu.jsx",
+      "line": 226,
+      "kind": "StringLiteral",
+      "text": "进行中"
+    },
+    {
+      "ref": "worktree",
+      "file": "platform/web/src/pages/GameMenu.jsx",
+      "line": 226,
+      "kind": "StringLiteral",
+      "text": "等待中"
+    },
+    {
+      "ref": "worktree",
+      "file": "platform/web/src/pages/GameMenu.jsx",
+      "line": 233,
+      "kind": "TemplateLiteral",
+      "text": "`回到房间 ${room.id}`"
+    },
+    {
+      "ref": "worktree",
+      "file": "platform/web/src/pages/GameMenu.jsx",
+      "line": 304,
+      "kind": "JSXText",
+      "text": "游戏介绍 / 规则"
+    },
+    {
+      "ref": "worktree",
+      "file": "platform/web/src/pages/GameMenu.jsx",
+      "line": 352,
+      "kind": "JSXText",
+      "text": "加入 / 创建"
+    },
+    {
+      "ref": "worktree",
+      "file": "platform/web/src/pages/GameMenu.jsx",
+      "line": 363,
+      "kind": "JSXText",
+      "text": "游戏规则"
+    },
+    {
+      "ref": "worktree",
+      "file": "platform/web/src/pages/Room.jsx",
+      "line": 82,
+      "kind": "StringLiteral",
+      "text": "连接服务器超时，请检查网络后重试"
+    },
+    {
+      "ref": "worktree",
+      "file": "platform/web/src/pages/Room.jsx",
+      "line": 86,
+      "kind": "StringLiteral",
+      "text": "房间暂时无法恢复，请返回游戏菜单重试"
+    },
+    {
+      "ref": "worktree",
+      "file": "platform/web/src/pages/Room.jsx",
+      "line": 120,
+      "kind": "StringLiteral",
+      "text": "房间不存在或您不在该房间中"
+    },
+    {
+      "ref": "worktree",
+      "file": "platform/web/src/pages/Room.jsx",
+      "line": 183,
+      "kind": "StringLiteral",
+      "text": "无法开始游戏"
+    },
+    {
+      "ref": "worktree",
+      "file": "platform/web/src/pages/Room.jsx",
+      "line": 192,
+      "kind": "StringLiteral",
+      "text": "入座失败"
+    },
+    {
+      "ref": "worktree",
+      "file": "platform/web/src/pages/Room.jsx",
+      "line": 199,
+      "kind": "StringLiteral",
+      "text": "离座失败"
+    },
+    {
+      "ref": "worktree",
+      "file": "platform/web/src/pages/Room.jsx",
+      "line": 213,
+      "kind": "StringLiteral",
+      "text": "❌ 昵称不能为空"
+    },
+    {
+      "ref": "worktree",
+      "file": "platform/web/src/pages/Room.jsx",
+      "line": 237,
+      "kind": "StringLiteral",
+      "text": "游戏进行中不能修改房间设定"
+    },
+    {
+      "ref": "worktree",
+      "file": "platform/web/src/pages/Room.jsx",
+      "line": 237,
+      "kind": "StringLiteral",
+      "text": "只有房主能修改房间设定"
+    },
+    {
+      "ref": "worktree",
+      "file": "platform/web/src/pages/Room.jsx",
+      "line": 279,
+      "kind": "JSXText",
+      "text": "重试"
+    },
+    {
+      "ref": "worktree",
+      "file": "platform/web/src/pages/Room.jsx",
+      "line": 300,
+      "kind": "JSXText",
+      "text": "正在进入房间..."
+    },
+    {
+      "ref": "worktree",
+      "file": "platform/web/src/pages/Room.jsx",
+      "line": 318,
+      "kind": "JSXText",
+      "text": "连接已断开，正在重连…"
+    },
+    {
+      "ref": "worktree",
+      "file": "platform/web/src/pages/Room.jsx",
+      "line": 368,
+      "kind": "StringLiteral",
+      "text": "等待大厅"
+    },
+    {
+      "ref": "worktree",
+      "file": "platform/web/src/pages/Room.jsx",
+      "line": 378,
+      "kind": "StringLiteral",
+      "text": "点击换座"
+    },
+    {
+      "ref": "worktree",
+      "file": "platform/web/src/pages/Room.jsx",
+      "line": 378,
+      "kind": "StringLiteral",
+      "text": "点击入座"
+    },
+    {
+      "ref": "worktree",
+      "file": "platform/web/src/pages/Room.jsx",
+      "line": 393,
+      "kind": "JSXText",
+      "text": "空位"
+    },
+    {
+      "ref": "worktree",
+      "file": "platform/web/src/pages/Room.jsx",
+      "line": 422,
+      "kind": "JSXText",
+      "text": "HOST"
+    },
+    {
+      "ref": "worktree",
+      "file": "platform/web/src/pages/Room.jsx",
+      "line": 439,
+      "kind": "JSXText",
+      "text": "你正在观战中 — 点击上方空位入座"
+    },
+    {
+      "ref": "worktree",
+      "file": "platform/web/src/pages/Room.jsx",
+      "line": 472,
+      "kind": "JSXText",
+      "text": "保存"
+    },
+    {
+      "ref": "worktree",
+      "file": "platform/web/src/pages/Room.jsx",
+      "line": 492,
+      "kind": "StringLiteral",
+      "text": "修改昵称"
+    },
+    {
+      "ref": "worktree",
+      "file": "platform/web/src/pages/Room.jsx",
+      "line": 507,
+      "kind": "JSXText",
+      "text": "离开座位 (回到观战)"
+    },
+    {
+      "ref": "worktree",
+      "file": "platform/web/src/pages/Room.jsx",
+      "line": 517,
+      "kind": "JSXText",
+      "text": "观战中 ("
+    },
+    {
+      "ref": "worktree",
+      "file": "platform/web/src/pages/Room.jsx",
+      "line": 529,
+      "kind": "StringLiteral",
+      "text": "(你)"
+    },
+    {
+      "ref": "worktree",
+      "file": "platform/web/src/pages/Room.jsx",
+      "line": 545,
+      "kind": "JSXText",
+      "text": "就座"
+    },
+    {
+      "ref": "worktree",
+      "file": "platform/web/src/pages/Room.jsx",
+      "line": 551,
+      "kind": "StringLiteral",
+      "text": "可查看选项，仅房主可修改"
+    },
+    {
+      "ref": "worktree",
+      "file": "platform/web/src/pages/Room.jsx",
+      "line": 551,
+      "kind": "StringLiteral",
+      "text": "游戏进行中不可修改"
+    },
+    {
+      "ref": "worktree",
+      "file": "platform/web/src/pages/Room.jsx",
+      "line": 559,
+      "kind": "StringLiteral",
+      "text": "玩家人数"
+    },
+    {
+      "ref": "worktree",
+      "file": "platform/web/src/pages/Room.jsx",
+      "line": 563,
+      "kind": "StringLiteral",
+      "text": "玩家人数"
+    },
+    {
+      "ref": "worktree",
+      "file": "platform/web/src/pages/Room.jsx",
+      "line": 573,
+      "kind": "JSXText",
+      "text": "人"
+    },
+    {
+      "ref": "worktree",
+      "file": "platform/web/src/pages/Room.jsx",
+      "line": 582,
+      "kind": "StringLiteral",
+      "text": "游戏模式"
+    },
+    {
+      "ref": "worktree",
+      "file": "platform/web/src/pages/Room.jsx",
+      "line": 586,
+      "kind": "StringLiteral",
+      "text": "游戏模式"
+    },
+    {
+      "ref": "worktree",
+      "file": "platform/web/src/pages/Room.jsx",
+      "line": 621,
+      "kind": "JSXText",
+      "text": "回到游戏"
+    },
+    {
+      "ref": "worktree",
+      "file": "platform/web/src/pages/Room.jsx",
+      "line": 625,
+      "kind": "JSXText",
+      "text": "游戏进行中 — 你在观战"
+    },
+    {
+      "ref": "worktree",
+      "file": "platform/web/src/pages/Room.jsx",
+      "line": 640,
+      "kind": "JSXText",
+      "text": "START GAME"
+    },
+    {
+      "ref": "worktree",
+      "file": "platform/web/src/pages/Room.jsx",
+      "line": 645,
+      "kind": "StringLiteral",
+      "text": "等待房主开始游戏..."
+    },
+    {
+      "ref": "worktree",
+      "file": "platform/web/src/pages/Room.jsx",
+      "line": 645,
+      "kind": "StringLiteral",
+      "text": "入座后等待房主开始游戏"
+    },
+    {
+      "ref": "worktree",
+      "file": "platform/web/src/pages/Room.jsx",
+      "line": 649,
+      "kind": "JSXText",
+      "text": "需要"
+    },
+    {
+      "ref": "worktree",
+      "file": "platform/web/src/pages/Room.jsx",
+      "line": 650,
+      "kind": "JSXText",
+      "text": "人就座 (当前"
+    },
+    {
+      "ref": "worktree",
+      "file": "platform/web/src/pages/Room.jsx",
+      "line": 650,
+      "kind": "JSXText",
+      "text": "人)"
+    },
+    {
+      "ref": "worktree",
+      "file": "platform/web/src/pages/Room.jsx",
+      "line": 736,
+      "kind": "TemplateLiteral",
+      "text": "`${variant.label}恢复默认`"
+    },
+    {
+      "ref": "worktree",
+      "file": "platform/web/src/pages/Room.jsx",
+      "line": 745,
+      "kind": "JSXText",
+      "text": "默认"
+    },
+    {
+      "ref": "worktree",
+      "file": "platform/web/src/pages/Room.jsx",
+      "line": 868,
+      "kind": "StringLiteral",
+      "text": "说明"
+    },
+    {
+      "ref": "worktree",
+      "file": "platform/web/src/pages/Game.jsx",
+      "line": 9,
+      "kind": "StringLiteral",
+      "text": "该游戏暂时无法加载，请返回大厅重试"
+    },
+    {
+      "ref": "worktree",
+      "file": "platform/web/src/pages/Game.jsx",
+      "line": 12,
+      "kind": "JSXText",
+      "text": "⚠️ 游戏加载失败"
+    },
+    {
+      "ref": "worktree",
+      "file": "platform/web/src/pages/Game.jsx",
+      "line": 17,
+      "kind": "JSXText",
+      "text": "返回大厅"
+    },
+    {
+      "ref": "worktree",
+      "file": "platform/web/src/pages/Game.jsx",
+      "line": 60,
+      "kind": "StringLiteral",
+      "text": "该游戏暂不可用，请返回大厅选择其他游戏"
+    },
+    {
+      "ref": "worktree",
+      "file": "platform/web/src/components/GameMount.jsx",
+      "line": 12,
+      "kind": "JSXText",
+      "text": "游戏加载中..."
+    },
+    {
+      "ref": "worktree",
+      "file": "platform/web/src/components/GameMount.jsx",
+      "line": 20,
+      "kind": "JSXText",
+      "text": "⚠️ 游戏加载失败"
+    },
+    {
+      "ref": "worktree",
+      "file": "platform/web/src/components/GameMount.jsx",
+      "line": 21,
+      "kind": "JSXText",
+      "text": "该游戏暂时无法加载，请返回大厅重试"
+    },
+    {
+      "ref": "worktree",
+      "file": "platform/web/src/components/GameMount.jsx",
+      "line": 25,
+      "kind": "JSXText",
+      "text": "返回大厅"
+    },
+    {
+      "ref": "worktree",
+      "file": "platform/web/src/components/InactiveTabOverlay.jsx",
+      "line": 20,
+      "kind": "JSXText",
+      "text": "此标签页已停用"
+    },
+    {
+      "ref": "worktree",
+      "file": "platform/web/src/components/InactiveTabOverlay.jsx",
+      "line": 23,
+      "kind": "JSXText",
+      "text": "您在另一个标签页中打开了相同的房间。该标签页现在是活跃会话。"
+    },
+    {
+      "ref": "worktree",
+      "file": "platform/web/src/components/InactiveTabOverlay.jsx",
+      "line": 26,
+      "kind": "JSXText",
+      "text": "刷新本标签页可让此标签页重新成为活跃会话；或关闭此标签页。"
+    },
+    {
+      "ref": "worktree",
+      "file": "platform/web/src/components/InactiveTabOverlay.jsx",
+      "line": 34,
+      "kind": "JSXText",
+      "text": "刷新本标签页"
+    },
+    {
+      "ref": "worktree",
+      "file": "platform/web/src/components/InactiveTabOverlay.jsx",
+      "line": 40,
+      "kind": "JSXText",
+      "text": "关闭标签页"
+    },
+    {
+      "ref": "worktree",
+      "file": "platform/web/src/components/InactiveTabOverlay.jsx",
+      "line": 43,
+      "kind": "JSXText",
+      "text": "如未关闭，请手动关闭此标签页。"
+    },
+    {
+      "ref": "worktree",
+      "file": "platform/web/src/components/settingsCopy.js",
+      "line": 2,
+      "kind": "StringLiteral",
+      "text": "设置"
+    },
+    {
+      "ref": "worktree",
+      "file": "platform/web/src/components/settingsCopy.js",
+      "line": 2,
+      "kind": "StringLiteral",
+      "text": "语言"
+    },
+    {
+      "ref": "worktree",
+      "file": "platform/web/src/components/settingsCopy.js",
+      "line": 2,
+      "kind": "StringLiteral",
+      "text": "主题"
+    },
+    {
+      "ref": "worktree",
+      "file": "platform/web/src/components/settingsCopy.js",
+      "line": 2,
+      "kind": "StringLiteral",
+      "text": "关闭"
+    },
+    {
+      "ref": "worktree",
+      "file": "platform/web/src/components/settingsCopy.js",
+      "line": 2,
+      "kind": "StringLiteral",
+      "text": "浅色"
+    },
+    {
+      "ref": "worktree",
+      "file": "platform/web/src/components/settingsCopy.js",
+      "line": 2,
+      "kind": "StringLiteral",
+      "text": "深色"
+    },
+    {
+      "ref": "worktree",
+      "file": "platform/web/src/components/settingsCopy.js",
+      "line": 2,
+      "kind": "StringLiteral",
+      "text": "按 S 打开设置面板"
+    },
+    {
+      "ref": "worktree",
+      "file": "platform/web/src/components/settingsCopy.js",
+      "line": 2,
+      "kind": "StringLiteral",
+      "text": "此游戏使用固定外观。此设置仍适用于其他页面。"
+    },
+    {
+      "ref": "worktree",
+      "file": "platform/web/src/components/settingsCopy.js",
+      "line": 3,
+      "kind": "StringLiteral",
+      "text": "設定"
+    },
+    {
+      "ref": "worktree",
+      "file": "platform/web/src/components/settingsCopy.js",
+      "line": 3,
+      "kind": "StringLiteral",
+      "text": "語言"
+    },
+    {
+      "ref": "worktree",
+      "file": "platform/web/src/components/settingsCopy.js",
+      "line": 3,
+      "kind": "StringLiteral",
+      "text": "主題"
+    },
+    {
+      "ref": "worktree",
+      "file": "platform/web/src/components/settingsCopy.js",
+      "line": 3,
+      "kind": "StringLiteral",
+      "text": "關閉"
+    },
+    {
+      "ref": "worktree",
+      "file": "platform/web/src/components/settingsCopy.js",
+      "line": 3,
+      "kind": "StringLiteral",
+      "text": "淺色"
+    },
+    {
+      "ref": "worktree",
+      "file": "platform/web/src/components/settingsCopy.js",
+      "line": 3,
+      "kind": "StringLiteral",
+      "text": "深色"
+    },
+    {
+      "ref": "worktree",
+      "file": "platform/web/src/components/settingsCopy.js",
+      "line": 3,
+      "kind": "StringLiteral",
+      "text": "按 S 開啟設定面板"
+    },
+    {
+      "ref": "worktree",
+      "file": "platform/web/src/components/settingsCopy.js",
+      "line": 3,
+      "kind": "StringLiteral",
+      "text": "此遊戲使用固定外觀。此設定仍適用於其他頁面。"
+    },
+    {
+      "ref": "worktree",
+      "file": "platform/web/src/components/SettingsPanel.jsx",
+      "line": 8,
+      "kind": "StringLiteral",
+      "text": "简体中文"
+    },
+    {
+      "ref": "worktree",
+      "file": "platform/web/src/components/SettingsPanel.jsx",
+      "line": 8,
+      "kind": "StringLiteral",
+      "text": "繁體中文"
+    },
+    {
+      "ref": "worktree",
+      "file": "platform/web/src/core/contexts/RoomContext.jsx",
+      "line": 8,
+      "kind": "StringLiteral",
+      "text": "服务器当前连接人数已满，请稍后重试。"
+    },
+    {
+      "ref": "worktree",
+      "file": "platform/web/src/hooks/useGameState.js",
+      "line": 12,
+      "kind": "StringLiteral",
+      "text": "系统"
+    },
+    {
+      "ref": "worktree",
+      "file": "platform/web/src/hooks/useGameState.js",
+      "line": 127,
+      "kind": "StringLiteral",
+      "text": "连接服务器超时，请检查网络后重试"
+    },
+    {
+      "ref": "worktree",
+      "file": "platform/web/src/hooks/useGameState.js",
+      "line": 149,
+      "kind": "StringLiteral",
+      "text": "预览模式无法发送消息，请切换到 Live 模式"
+    },
+    {
+      "ref": "worktree",
+      "file": "platform/web/src/hooks/useGameState.js",
+      "line": 150,
+      "kind": "StringLiteral",
+      "text": "连接已断开，消息未发送；恢复连接后可重试"
+    },
+    {
+      "ref": "worktree",
+      "file": "platform/web/src/hooks/useGameState.js",
+      "line": 155,
+      "kind": "StringLiteral",
+      "text": "未能确认发送，请检查连接后重试"
+    },
+    {
+      "ref": "worktree",
+      "file": "platform/web/src/hooks/useGameState.js",
+      "line": 157,
+      "kind": "StringLiteral",
+      "text": "发送失败，请重试"
+    },
+    {
+      "ref": "main",
+      "file": "platform/web/src/pages/Lobby.jsx",
+      "line": 41,
+      "kind": "JSXText",
+      "text": "游戏大厅"
+    },
+    {
+      "ref": "main",
+      "file": "platform/web/src/pages/Lobby.jsx",
+      "line": 42,
+      "kind": "JSXText",
+      "text": "Ken's Board Games · 选择一款你想玩的游戏"
+    },
+    {
+      "ref": "main",
+      "file": "platform/web/src/pages/Lobby.jsx",
+      "line": 71,
+      "kind": "StringLiteral",
+      "text": "待开放"
+    },
+    {
+      "ref": "main",
+      "file": "platform/web/src/pages/Lobby.jsx",
+      "line": 71,
+      "kind": "StringLiteral",
+      "text": "正在连接"
+    },
+    {
+      "ref": "main",
+      "file": "platform/web/src/pages/Lobby.jsx",
+      "line": 71,
+      "kind": "StringLiteral",
+      "text": "暂不可用"
+    },
+    {
+      "ref": "main",
+      "file": "platform/web/src/pages/GameMenu.jsx",
+      "line": 89,
+      "kind": "StringLiteral",
+      "text": "房间号必须是4个字符，仅能包含字母和数字 (A-Z, 0-9)"
+    },
+    {
+      "ref": "main",
+      "file": "platform/web/src/pages/GameMenu.jsx",
+      "line": 110,
+      "kind": "StringLiteral",
+      "text": "连接服务器超时，请检查网络后重试"
+    },
+    {
+      "ref": "main",
+      "file": "platform/web/src/pages/GameMenu.jsx",
+      "line": 119,
+      "kind": "TemplateLiteral",
+      "text": "`房间 ${res.room.id} 不存在，已为你创建一个新房间`"
+    },
+    {
+      "ref": "main",
+      "file": "platform/web/src/pages/GameMenu.jsx",
+      "line": 146,
+      "kind": "StringLiteral",
+      "text": "正在获取游戏可用状态…"
+    },
+    {
+      "ref": "main",
+      "file": "platform/web/src/pages/GameMenu.jsx",
+      "line": 146,
+      "kind": "StringLiteral",
+      "text": "该游戏暂不可用，请返回大厅选择其他游戏"
+    },
+    {
+      "ref": "main",
+      "file": "platform/web/src/pages/GameMenu.jsx",
+      "line": 151,
+      "kind": "JSXText",
+      "text": "您的名称 (Nickname)"
+    },
+    {
+      "ref": "main",
+      "file": "platform/web/src/pages/GameMenu.jsx",
+      "line": 160,
+      "kind": "StringLiteral",
+      "text": "不填则随机生成"
+    },
+    {
+      "ref": "main",
+      "file": "platform/web/src/pages/GameMenu.jsx",
+      "line": 169,
+      "kind": "JSXText",
+      "text": "房间号码 (Room Code)"
+    },
+    {
+      "ref": "main",
+      "file": "platform/web/src/pages/GameMenu.jsx",
+      "line": 181,
+      "kind": "StringLiteral",
+      "text": "留空 = 创建新房间"
+    },
+    {
+      "ref": "main",
+      "file": "platform/web/src/pages/GameMenu.jsx",
+      "line": 191,
+      "kind": "StringLiteral",
+      "text": "✓ 房间号格式正确"
+    },
+    {
+      "ref": "main",
+      "file": "platform/web/src/pages/GameMenu.jsx",
+      "line": 191,
+      "kind": "StringLiteral",
+      "text": "⚠ 共需要4个字母/数字"
+    },
+    {
+      "ref": "main",
+      "file": "platform/web/src/pages/GameMenu.jsx",
+      "line": 195,
+      "kind": "JSXText",
+      "text": "若房间不存在，会按此房号新建。"
+    },
+    {
+      "ref": "main",
+      "file": "platform/web/src/pages/GameMenu.jsx",
+      "line": 211,
+      "kind": "JSXText",
+      "text": "你在本游戏有"
+    },
+    {
+      "ref": "main",
+      "file": "platform/web/src/pages/GameMenu.jsx",
+      "line": 212,
+      "kind": "JSXText",
+      "text": "个已加入的房间"
+    },
+    {
+      "ref": "main",
+      "file": "platform/web/src/pages/GameMenu.jsx",
+      "line": 227,
+      "kind": "TemplateLiteral",
+      "text": "`回到房间 ${room.id}`"
+    },
+    {
+      "ref": "main",
+      "file": "platform/web/src/pages/GameMenu.jsx",
+      "line": 230,
+      "kind": "JSXText",
+      "text": "Room"
+    },
+    {
+      "ref": "main",
+      "file": "platform/web/src/pages/GameMenu.jsx",
+      "line": 237,
+      "kind": "StringLiteral",
+      "text": "进行中"
+    },
+    {
+      "ref": "main",
+      "file": "platform/web/src/pages/GameMenu.jsx",
+      "line": 237,
+      "kind": "StringLiteral",
+      "text": "等待中"
+    },
+    {
+      "ref": "main",
+      "file": "platform/web/src/pages/GameMenu.jsx",
+      "line": 265,
+      "kind": "StringLiteral",
+      "text": "正在进入…"
+    },
+    {
+      "ref": "main",
+      "file": "platform/web/src/pages/GameMenu.jsx",
+      "line": 265,
+      "kind": "StringLiteral",
+      "text": "正在创建…"
+    },
+    {
+      "ref": "main",
+      "file": "platform/web/src/pages/GameMenu.jsx",
+      "line": 266,
+      "kind": "StringLiteral",
+      "text": "进入房间"
+    },
+    {
+      "ref": "main",
+      "file": "platform/web/src/pages/GameMenu.jsx",
+      "line": 266,
+      "kind": "StringLiteral",
+      "text": "创建房间"
+    },
+    {
+      "ref": "main",
+      "file": "platform/web/src/pages/GameMenu.jsx",
+      "line": 291,
+      "kind": "JSXText",
+      "text": "返回"
+    },
+    {
+      "ref": "main",
+      "file": "platform/web/src/pages/GameMenu.jsx",
+      "line": 312,
+      "kind": "JSXText",
+      "text": "游戏介绍 / 规则"
+    },
+    {
+      "ref": "main",
+      "file": "platform/web/src/pages/GameMenu.jsx",
+      "line": 328,
+      "kind": "JSXText",
+      "text": "返回"
+    },
+    {
+      "ref": "main",
+      "file": "platform/web/src/pages/GameMenu.jsx",
+      "line": 358,
+      "kind": "JSXText",
+      "text": "加入 / 创建"
+    },
+    {
+      "ref": "main",
+      "file": "platform/web/src/pages/GameMenu.jsx",
+      "line": 369,
+      "kind": "JSXText",
+      "text": "游戏规则"
+    },
+    {
+      "ref": "main",
+      "file": "platform/web/src/pages/Room.jsx",
+      "line": 89,
+      "kind": "StringLiteral",
+      "text": "连接服务器超时，请检查网络后重试"
+    },
+    {
+      "ref": "main",
+      "file": "platform/web/src/pages/Room.jsx",
+      "line": 93,
+      "kind": "StringLiteral",
+      "text": "房间暂时无法恢复，请返回游戏菜单重试"
+    },
+    {
+      "ref": "main",
+      "file": "platform/web/src/pages/Room.jsx",
+      "line": 115,
+      "kind": "TemplateLiteral",
+      "text": "`房主已将人数改为 ${capacity} 人，你已转为观战。你仍在房间内，可在有空位时重新入座。`"
+    },
+    {
+      "ref": "main",
+      "file": "platform/web/src/pages/Room.jsx",
+      "line": 119,
+      "kind": "TemplateLiteral",
+      "text": "`人数已改为 ${capacity} 人；${affected.map(p => p.name).join('、')} 已转为观战，仍留在房间。`"
+    },
+    {
+      "ref": "main",
+      "file": "platform/web/src/pages/Room.jsx",
+      "line": 147,
+      "kind": "StringLiteral",
+      "text": "房间不存在或您不在该房间中"
+    },
+    {
+      "ref": "main",
+      "file": "platform/web/src/pages/Room.jsx",
+      "line": 211,
+      "kind": "StringLiteral",
+      "text": "无法开始游戏"
+    },
+    {
+      "ref": "main",
+      "file": "platform/web/src/pages/Room.jsx",
+      "line": 228,
+      "kind": "StringLiteral",
+      "text": "入座失败"
+    },
+    {
+      "ref": "main",
+      "file": "platform/web/src/pages/Room.jsx",
+      "line": 235,
+      "kind": "StringLiteral",
+      "text": "离座失败"
+    },
+    {
+      "ref": "main",
+      "file": "platform/web/src/pages/Room.jsx",
+      "line": 249,
+      "kind": "StringLiteral",
+      "text": "❌ 昵称不能为空"
+    },
+    {
+      "ref": "main",
+      "file": "platform/web/src/pages/Room.jsx",
+      "line": 273,
+      "kind": "StringLiteral",
+      "text": "游戏进行中不能修改房间设定"
+    },
+    {
+      "ref": "main",
+      "file": "platform/web/src/pages/Room.jsx",
+      "line": 273,
+      "kind": "StringLiteral",
+      "text": "只有房主能修改房间设定"
+    },
+    {
+      "ref": "main",
+      "file": "platform/web/src/pages/Room.jsx",
+      "line": 289,
+      "kind": "StringLiteral",
+      "text": "连接或房间状态已变化，请重新确认"
+    },
+    {
+      "ref": "main",
+      "file": "platform/web/src/pages/Room.jsx",
+      "line": 296,
+      "kind": "StringLiteral",
+      "text": "座位已变化，请重新选择人数并确认"
+    },
+    {
+      "ref": "main",
+      "file": "platform/web/src/pages/Room.jsx",
+      "line": 306,
+      "kind": "StringLiteral",
+      "text": "座位或连接状态已变化，请重新确认开始"
+    },
+    {
+      "ref": "main",
+      "file": "platform/web/src/pages/Room.jsx",
+      "line": 328,
+      "kind": "StringLiteral",
+      "text": "复制失败，请手动复制"
+    },
+    {
+      "ref": "main",
+      "file": "platform/web/src/pages/Room.jsx",
+      "line": 349,
+      "kind": "JSXText",
+      "text": "重试"
+    },
+    {
+      "ref": "main",
+      "file": "platform/web/src/pages/Room.jsx",
+      "line": 356,
+      "kind": "JSXText",
+      "text": "返回游戏菜单"
+    },
+    {
+      "ref": "main",
+      "file": "platform/web/src/pages/Room.jsx",
+      "line": 370,
+      "kind": "JSXText",
+      "text": "正在进入房间..."
+    },
+    {
+      "ref": "main",
+      "file": "platform/web/src/pages/Room.jsx",
+      "line": 388,
+      "kind": "JSXText",
+      "text": "连接已断开，正在重连…"
+    },
+    {
+      "ref": "main",
+      "file": "platform/web/src/pages/Room.jsx",
+      "line": 395,
+      "kind": "StringLiteral",
+      "text": "返回游戏菜单"
+    },
+    {
+      "ref": "main",
+      "file": "platform/web/src/pages/Room.jsx",
+      "line": 396,
+      "kind": "StringLiteral",
+      "text": "返回游戏菜单"
+    },
+    {
+      "ref": "main",
+      "file": "platform/web/src/pages/Room.jsx",
+      "line": 399,
+      "kind": "JSXText",
+      "text": "返回"
+    },
+    {
+      "ref": "main",
+      "file": "platform/web/src/pages/Room.jsx",
+      "line": 404,
+      "kind": "StringLiteral",
+      "text": "离开房间"
+    },
+    {
+      "ref": "main",
+      "file": "platform/web/src/pages/Room.jsx",
+      "line": 405,
+      "kind": "StringLiteral",
+      "text": "离开房间"
+    },
+    {
+      "ref": "main",
+      "file": "platform/web/src/pages/Room.jsx",
+      "line": 409,
+      "kind": "JSXText",
+      "text": "离开"
+    },
+    {
+      "ref": "main",
+      "file": "platform/web/src/pages/Room.jsx",
+      "line": 413,
+      "kind": "StringLiteral",
+      "text": "回到大厅"
+    },
+    {
+      "ref": "main",
+      "file": "platform/web/src/pages/Room.jsx",
+      "line": 414,
+      "kind": "StringLiteral",
+      "text": "回到大厅"
+    },
+    {
+      "ref": "main",
+      "file": "platform/web/src/pages/Room.jsx",
+      "line": 418,
+      "kind": "JSXText",
+      "text": "大厅"
+    },
+    {
+      "ref": "main",
+      "file": "platform/web/src/pages/Room.jsx",
+      "line": 422,
+      "kind": "StringLiteral",
+      "text": "复制房间号"
+    },
+    {
+      "ref": "main",
+      "file": "platform/web/src/pages/Room.jsx",
+      "line": 423,
+      "kind": "TemplateLiteral",
+      "text": "`复制房间号 ${room.id}`"
+    },
+    {
+      "ref": "main",
+      "file": "platform/web/src/pages/Room.jsx",
+      "line": 438,
+      "kind": "StringLiteral",
+      "text": "等待大厅"
+    },
+    {
+      "ref": "main",
+      "file": "platform/web/src/pages/Room.jsx",
+      "line": 448,
+      "kind": "StringLiteral",
+      "text": "点击换座"
+    },
+    {
+      "ref": "main",
+      "file": "platform/web/src/pages/Room.jsx",
+      "line": 448,
+      "kind": "StringLiteral",
+      "text": "点击入座"
+    },
+    {
+      "ref": "main",
+      "file": "platform/web/src/pages/Room.jsx",
+      "line": 463,
+      "kind": "JSXText",
+      "text": "空位"
+    },
+    {
+      "ref": "main",
+      "file": "platform/web/src/pages/Room.jsx",
+      "line": 492,
+      "kind": "JSXText",
+      "text": "HOST"
+    },
+    {
+      "ref": "main",
+      "file": "platform/web/src/pages/Room.jsx",
+      "line": 496,
+      "kind": "JSXText",
+      "text": "YOU"
+    },
+    {
+      "ref": "main",
+      "file": "platform/web/src/pages/Room.jsx",
+      "line": 499,
+      "kind": "JSXText",
+      "text": "离线"
+    },
+    {
+      "ref": "main",
+      "file": "platform/web/src/pages/Room.jsx",
+      "line": 516,
+      "kind": "JSXText",
+      "text": "你正在观战中 — 点击上方空位入座"
+    },
+    {
+      "ref": "main",
+      "file": "platform/web/src/pages/Room.jsx",
+      "line": 550,
+      "kind": "JSXText",
+      "text": "保存"
+    },
+    {
+      "ref": "main",
+      "file": "platform/web/src/pages/Room.jsx",
+      "line": 556,
+      "kind": "JSXText",
+      "text": "取消"
+    },
+    {
+      "ref": "main",
+      "file": "platform/web/src/pages/Room.jsx",
+      "line": 567,
+      "kind": "JSXText",
+      "text": "房主"
+    },
+    {
+      "ref": "main",
+      "file": "platform/web/src/pages/Room.jsx",
+      "line": 571,
+      "kind": "StringLiteral",
+      "text": "修改昵称"
+    },
+    {
+      "ref": "main",
+      "file": "platform/web/src/pages/Room.jsx",
+      "line": 586,
+      "kind": "JSXText",
+      "text": "离开座位 (回到观战)"
+    },
+    {
+      "ref": "main",
+      "file": "platform/web/src/pages/Room.jsx",
+      "line": 596,
+      "kind": "JSXText",
+      "text": "观战中 ("
+    },
+    {
+      "ref": "main",
+      "file": "platform/web/src/pages/Room.jsx",
+      "line": 608,
+      "kind": "StringLiteral",
+      "text": "(你)"
+    },
+    {
+      "ref": "main",
+      "file": "platform/web/src/pages/Room.jsx",
+      "line": 609,
+      "kind": "JSXText",
+      "text": "房主"
+    },
+    {
+      "ref": "main",
+      "file": "platform/web/src/pages/Room.jsx",
+      "line": 610,
+      "kind": "JSXText",
+      "text": "离线"
+    },
+    {
+      "ref": "main",
+      "file": "platform/web/src/pages/Room.jsx",
+      "line": 623,
+      "kind": "JSXText",
+      "text": "房间设置"
+    },
+    {
+      "ref": "main",
+      "file": "platform/web/src/pages/Room.jsx",
+      "line": 626,
+      "kind": "JSXText",
+      "text": "就座 · 在线"
+    },
+    {
+      "ref": "main",
+      "file": "platform/web/src/pages/Room.jsx",
+      "line": 626,
+      "kind": "JSXText",
+      "text": "人"
+    },
+    {
+      "ref": "main",
+      "file": "platform/web/src/pages/Room.jsx",
+      "line": 632,
+      "kind": "StringLiteral",
+      "text": "可查看选项，仅房主可修改"
+    },
+    {
+      "ref": "main",
+      "file": "platform/web/src/pages/Room.jsx",
+      "line": 632,
+      "kind": "StringLiteral",
+      "text": "游戏进行中不可修改"
+    },
+    {
+      "ref": "main",
+      "file": "platform/web/src/pages/Room.jsx",
+      "line": 640,
+      "kind": "StringLiteral",
+      "text": "玩家人数"
+    },
+    {
+      "ref": "main",
+      "file": "platform/web/src/pages/Room.jsx",
+      "line": 644,
+      "kind": "StringLiteral",
+      "text": "玩家人数"
+    },
+    {
+      "ref": "main",
+      "file": "platform/web/src/pages/Room.jsx",
+      "line": 654,
+      "kind": "JSXText",
+      "text": "人"
+    },
+    {
+      "ref": "main",
+      "file": "platform/web/src/pages/Room.jsx",
+      "line": 663,
+      "kind": "StringLiteral",
+      "text": "游戏模式"
+    },
+    {
+      "ref": "main",
+      "file": "platform/web/src/pages/Room.jsx",
+      "line": 667,
+      "kind": "StringLiteral",
+      "text": "游戏模式"
+    },
+    {
+      "ref": "main",
+      "file": "platform/web/src/pages/Room.jsx",
+      "line": 702,
+      "kind": "JSXText",
+      "text": "回到游戏"
+    },
+    {
+      "ref": "main",
+      "file": "platform/web/src/pages/Room.jsx",
+      "line": 706,
+      "kind": "JSXText",
+      "text": "游戏进行中 — 你在观战"
+    },
+    {
+      "ref": "main",
+      "file": "platform/web/src/pages/Room.jsx",
+      "line": 713,
+      "kind": "JSXText",
+      "text": "已离线，座位保留。开始前请确认是否等待重连。"
+    },
+    {
+      "ref": "main",
+      "file": "platform/web/src/pages/Room.jsx",
+      "line": 725,
+      "kind": "JSXText",
+      "text": "START GAME"
+    },
+    {
+      "ref": "main",
+      "file": "platform/web/src/pages/Room.jsx",
+      "line": 730,
+      "kind": "StringLiteral",
+      "text": "等待房主开始游戏..."
+    },
+    {
+      "ref": "main",
+      "file": "platform/web/src/pages/Room.jsx",
+      "line": 730,
+      "kind": "StringLiteral",
+      "text": "入座后等待房主开始游戏"
+    },
+    {
+      "ref": "main",
+      "file": "platform/web/src/pages/Room.jsx",
+      "line": 734,
+      "kind": "JSXText",
+      "text": "需要"
+    },
+    {
+      "ref": "main",
+      "file": "platform/web/src/pages/Room.jsx",
+      "line": 735,
+      "kind": "JSXText",
+      "text": "人就座 (当前"
+    },
+    {
+      "ref": "main",
+      "file": "platform/web/src/pages/Room.jsx",
+      "line": 735,
+      "kind": "JSXText",
+      "text": "人)"
+    },
+    {
+      "ref": "main",
+      "file": "platform/web/src/pages/Room.jsx",
+      "line": 743,
+      "kind": "TemplateLiteral",
+      "text": "`改为 ${confirmation.count} 人？`"
+    },
+    {
+      "ref": "main",
+      "file": "platform/web/src/pages/Room.jsx",
+      "line": 743,
+      "kind": "StringLiteral",
+      "text": "仍有玩家离线"
+    },
+    {
+      "ref": "main",
+      "file": "platform/web/src/pages/Room.jsx",
+      "line": 745,
+      "kind": "TemplateLiteral",
+      "text": "`${confirmation.names} 的座位将被移除，并转为观战。他们仍会留在房间。`"
+    },
+    {
+      "ref": "main",
+      "file": "platform/web/src/pages/Room.jsx",
+      "line": 746,
+      "kind": "TemplateLiteral",
+      "text": "`${confirmation?.names || ''} 尚未恢复连接。继续开始后，仍是本局玩家；游戏可能需要等待其操作。`"
+    },
+    {
+      "ref": "main",
+      "file": "platform/web/src/pages/Room.jsx",
+      "line": 748,
+      "kind": "StringLiteral",
+      "text": "继续等待"
+    },
+    {
+      "ref": "main",
+      "file": "platform/web/src/pages/Room.jsx",
+      "line": 748,
+      "kind": "StringLiteral",
+      "text": "取消"
+    },
+    {
+      "ref": "main",
+      "file": "platform/web/src/pages/Room.jsx",
+      "line": 749,
+      "kind": "StringLiteral",
+      "text": "确认修改"
+    },
+    {
+      "ref": "main",
+      "file": "platform/web/src/pages/Room.jsx",
+      "line": 749,
+      "kind": "StringLiteral",
+      "text": "仍然开始"
+    },
+    {
+      "ref": "main",
+      "file": "platform/web/src/pages/Room.jsx",
+      "line": 832,
+      "kind": "TemplateLiteral",
+      "text": "`${variant.label}恢复默认`"
+    },
+    {
+      "ref": "main",
+      "file": "platform/web/src/pages/Room.jsx",
+      "line": 841,
+      "kind": "JSXText",
+      "text": "默认"
+    },
+    {
+      "ref": "main",
+      "file": "platform/web/src/pages/Room.jsx",
+      "line": 964,
+      "kind": "StringLiteral",
+      "text": "说明"
+    }
+  ]
+}

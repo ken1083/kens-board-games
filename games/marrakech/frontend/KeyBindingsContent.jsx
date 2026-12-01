@@ -1,29 +1,32 @@
 import { KeyBindingsList, KeyBindingsNotes } from '../../../platform/web/src/components/game/KeyBindingsList.jsx';
+import { useCopy } from '../../../platform/web/src/i18n/useCopy.js';
 
 export function KeyBindingsContent() {
+    const t = useCopy('shortcuts');
     return <div className="game-room-keybindings">
-        <section aria-label="回合操作">
-            <h3>回合操作</h3>
+        <section aria-label={t('marrakech.headings.turn')}>
+            <h3>{t('marrakech.headings.turn')}</h3>
             <KeyBindingsList rows={[
-                ['进入或离开控件', [['Tab'], ['Shift', 'Tab']], '在转向、行动按钮和可选棋盘格之间移动焦点。'],
-                ['移动选择焦点', [['↑'], ['↓'], ['←'], ['→']], '焦点在转向按钮时移到相邻选项。在棋盘格时沿该方向跳到下一个可选格。只移动焦点，边缘不循环。'],
-                ['选择方向或格子', [['Enter'], ['Space']], '在未选方向上选择方向。在棋盘格上选中或取消该格。Space 选中或取消格子，不确认铺设。Enter 在地毯未选满两格时也可取消已选格。'],
-                ['确认或执行当前行动', [['Enter']], '焦点在已选方向、已选满的地毯格、页面空白处或当前行动按钮时，确认方向、铺设地毯、掷骰或付款。按钮不可用时不提交。'],
-                ['清除尚未提交的选择', [['Esc']], '焦点在棋盘、行动区或页面空白处时清除方向或地毯预选。已确认的方向、骰子、付款和地毯不能撤回。'],
+                [t('marrakech.moveBetweenControls.title'), [['Tab'], ['Shift', 'Tab']], t('marrakech.moveBetweenControls.detail')],
+                [t('marrakech.moveSelectionFocus.title'), [['↑'], ['↓'], ['←'], ['→']], t('marrakech.moveSelectionFocus.detail')],
+                [t('marrakech.selectDirectionOrCell.title'), [['Enter'], ['Space']], t('marrakech.selectDirectionOrCell.detail')],
+                [t('marrakech.runAction.title'), [['Enter']], t('marrakech.runAction.detail')],
+                [t('marrakech.clearChoice.title'), [['Esc']], t('marrakech.clearChoice.detail')],
             ]} />
         </section>
-        <section aria-label="界面导航">
-            <h3>界面导航</h3>
+        <section aria-label={t('marrakech.headings.navigation')}>
+            <h3>{t('marrakech.headings.navigation')}</h3>
             <KeyBindingsList rows={[
-                ['查看排名', [['Enter']], '终局时，玩家和观众均可在游戏区域直接打开排名，无需先聚焦按钮。'],
-                ['打开房间面板', [['O']], '打开房间面板，默认显示成员。'],
-                ['切换面板标签', [['←'], ['→'], ['Home'], ['End']], '焦点在标签上时切换相邻标签，或跳到第一个／最后一个标签。'],
-                ['关闭面板或菜单', [['Esc']], '先关闭当前面板、菜单或排名，不会同时清除棋盘预选。'],
+                [t('shared.openRankings.title'), [['Enter']], t('shared.openRankings.detail')],
+                [t('shared.openRoomPanel.title'), [['O']], t('shared.openRoomPanel.detail')],
+                [t('shared.openSettings.title'), [['S']], t('shared.openSettings.detail')],
+                [t('shared.switchRoomTabs.title'), [['←'], ['→'], ['Home'], ['End']], t('shared.switchRoomTabs.detail')],
+                [t('shared.closeBoardOverlay.title'), [['Esc']], t('shared.closeBoardOverlay.detail')],
             ]} />
         </section>
         <KeyBindingsNotes>
-            <li>Shift 组合不触发游戏快捷操作。Shift + Tab 返回上一个控件。</li>
-            <li>掷骰动画、等待回合、破产、观战或终局时暂停游戏快捷操作。O 和面板导航仍可使用。</li>
+            <li>{t('marrakech.notes.shift')}</li>
+            <li>{t('marrakech.notes.inactive')}</li>
         </KeyBindingsNotes>
     </div>;
 }

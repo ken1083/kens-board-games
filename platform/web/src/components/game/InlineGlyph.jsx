@@ -171,7 +171,7 @@ export function InlineGlyph({ token, color, title, size = '1.1em' }) {
 
 const TOKEN_RE = /\{\{(\w[\w-]*)(?::(\w+))?\}\}/g;
 
-export function parseInlineTokens(text) {
+export function parseInlineTokens(text, glyphLabels) {
     if (typeof text !== 'string') return text;
     if (!text.includes('{{')) return text;
 
@@ -185,7 +185,8 @@ export function parseInlineTokens(text) {
         if (match.index > lastIndex) {
             parts.push(text.slice(lastIndex, match.index));
         }
-        parts.push(<InlineGlyph key={`g${key++}`} token={match[1].toLowerCase()} color={match[2]} />);
+        const token = match[1].toLowerCase();
+        parts.push(<InlineGlyph key={`g${key++}`} token={token} color={match[2]} title={glyphLabels?.[token]} />);
         lastIndex = match.index + match[0].length;
     }
     if (lastIndex < text.length) parts.push(text.slice(lastIndex));

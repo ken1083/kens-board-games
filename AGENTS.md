@@ -10,6 +10,14 @@ guides there; this file owns mandatory agent guardrails.
 - Read the affected flow before choosing tools. Apply skills whose scope fits the
   task; keep plans and audits proportional to the change. An existing design or
   agreed plan is input, not a reason to restart discovery.
+- Before choosing an approach, check established solutions: existing project
+  patterns, official documentation and standards, maintained libraries, and
+  relevant production engineering experience. Prefer proven methods that fit
+  this project's constraints; justify custom infrastructure or deviations.
+- Explain the chosen method to the user alongside implementation: how mature
+  implementations work, the relevant sources, tradeoffs, and this project's
+  concrete data flow. Distinguish verified practice from assumptions. Scale
+  research to the decision; team size or revenue alone is not proof of fitness.
 - Keep small changes inline. This project authorizes delegation of bounded,
   independent tasks with clear acceptance checks when it is worth the handoff.
   For approved plans with mostly independent tasks, use
@@ -68,6 +76,12 @@ game engines and UIs, and `shared/*` contains cross-client/server contracts.
 Games register once in `shared/game-registry.js`. The frontend loads components
 lazily; the backend loads enabled engines during startup. New game IDs use
 lowercase kebab-case and match their directory names; do not extend legacy exemptions.
+
+New or migrated UI copy belongs in
+`platform/web/src/i18n/locales/<locale>/<namespace>.json`, using semantic keys
+and the existing i18next/useCopy API. Preserve approved wording and cover hover,
+ARIA and uncommon states. Read [localization](docs/i18n.md) for review gates,
+unmigrated content and game-rule exceptions before changing copy sources.
 
 The server is authoritative. Never trust client actions or send authoritative
 state directly. All outbound game state must pass through

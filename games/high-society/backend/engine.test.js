@@ -46,7 +46,7 @@ describe('processAction turn enforcement', () => {
         const s = engine.initializeGame(players, {}, { rng: createRng(1) });
         s.phase = 'ENDED';
         const res = engine.processAction(s, s.players[s.active].id, { type: 'PASS', payload: {} });
-        expect(res).toEqual({ error: expect.any(String) });
+        expect(res).toEqual({ error: expect.any(String), code: 'high_society_game_over' });
     });
 });
 

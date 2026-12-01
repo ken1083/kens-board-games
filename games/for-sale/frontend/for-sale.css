@@ -25,7 +25,7 @@
     overflow: visible;
     color: var(--fs-ink);
     background: var(--fs-paper);
-    font-family: "Avenir Next", Avenir, "Segoe UI", sans-serif;
+    font-family: var(--font-ui);
 }
 
 .fs-shell *,
@@ -159,9 +159,12 @@
 }
 
 .fs-player-you {
-    top: -2px;
-    left: -5px;
-    padding: 3px 5px;
+    top: 20%;
+    left: 20%;
+    transform: translate(-50%, -50%);
+    min-width: 20px;
+    min-height: 16px;
+    padding: 2px 4px;
     border-radius: 7px;
     font-size: 0.6rem;
 }
@@ -196,7 +199,9 @@
 
 .fs-player-counts {
     color: var(--fs-player-counts);
-    font-weight: 650;
+    font-size: var(--font-size-small);
+    font-weight: var(--font-weight-regular);
+    line-height: var(--line-height-label);
 }
 
 .fs-player-counts-compact {
@@ -205,8 +210,9 @@
 
 .fs-player-status {
     color: var(--fs-player-status);
-    font-size: 0.84rem;
-    font-weight: 750;
+    font-size: var(--font-size-caption);
+    font-weight: var(--font-weight-semibold);
+    line-height: var(--line-height-label);
 }
 
 .fs-player.is-current .fs-player-name,
@@ -269,7 +275,9 @@
     border-radius: 999px;
     background: rgb(255 249 237 / 0.88);
     color: #66543c;
-    font-size: clamp(0.68rem, 1.5vw, 0.76rem);
+    font-size: var(--font-size-small);
+    font-weight: var(--font-weight-regular);
+    line-height: var(--line-height-label);
     white-space: nowrap;
 }
 
@@ -309,10 +317,10 @@
     flex-basis: 100%;
     flex-shrink: 0;
     color: #756046;
-    font-size: 0.64rem;
-    font-weight: 800;
-    letter-spacing: 0.13em;
-    line-height: 1.2;
+    font-size: var(--font-size-small);
+    font-weight: var(--font-weight-semibold);
+    letter-spacing: 0;
+    line-height: var(--line-height-label);
     text-transform: uppercase;
 }
 
@@ -346,8 +354,9 @@
 
 .fs-played-player {
     color: var(--fs-player-name);
-    font-size: 0.72rem;
-    font-weight: 700;
+    font-size: var(--font-size-small);
+    font-weight: var(--font-weight-semibold);
+    line-height: var(--line-height-label);
     letter-spacing: 0.08em;
     text-transform: uppercase;
 }
@@ -608,9 +617,10 @@
     display: flex;
     align-items: center;
     color: var(--fs-muted);
-    font-size: 0.72rem;
-    font-weight: 700;
-    letter-spacing: 0.08em;
+    font-size: var(--font-size-small);
+    font-weight: var(--font-weight-semibold);
+    letter-spacing: 0;
+    line-height: var(--line-height-label);
     text-transform: uppercase;
 }
 
@@ -1010,9 +1020,7 @@
         font-size: 14px;
     }
 
-    .fs-player-name,
-    .fs-player-counts,
-    .fs-player-status {
+    .fs-player-name {
         line-height: 1.25;
     }
 
@@ -1046,9 +1054,7 @@
         font-size: clamp(14px, calc(11px + 0.390625vw), 16px);
     }
 
-    .fs-player-name,
-    .fs-player-counts,
-    .fs-player-status {
+    .fs-player-name {
         line-height: clamp(1.25em, calc(1.25em + 2vw - 15.36px), 1.5em);
     }
 }

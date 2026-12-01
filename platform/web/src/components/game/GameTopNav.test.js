@@ -1,6 +1,10 @@
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
+vi.mock('../../i18n/useCopy.js', async () => {
+    const { translate } = await import('../../i18n/runtime.js');
+    return { useCopy: () => (key, params) => translate(key, 'zh-CN', params) };
+});
 
-const harness = vi.hoisted(() => ({ confirm: vi.fn(async () => true), mode: null, members: null, roomTab: false, setOpen: vi.fn(), effects: [] }));
+const harness = vi.hoisted(() => ({ confirm: vi.fn(async () => true), showToast: vi.fn(), copyText: vi.fn(), mode: null, members: null, roomTab: false, setOpen: vi.fn(), effects: [] }));
 
 vi.mock('react', async importOriginal => ({
     ...await importOriginal(),
@@ -9,13 +13,15 @@ vi.mock('react', async importOriginal => ({
     useEffect: callback => { harness.effects.push(callback); },
 }));
 
-beforeEach(() => { harness.mode = null; harness.members = null; harness.roomTab = false; harness.setOpen.mockClear(); harness.effects = []; });
+beforeEach(() => { harness.mode = null; harness.members = null; harness.roomTab = false; harness.setOpen.mockClear(); harness.showToast.mockClear(); harness.copyText.mockReset(); harness.effects = []; });
 afterEach(() => vi.unstubAllGlobals());
 
 vi.mock('@core/contexts/DialogContext', () => ({
-    useDialog: () => ({ confirm: harness.confirm }),
+    useDialog: () => ({ confirm: harness.confirm, showToast: harness.showToast }),
 }));
-vi.mock('../ThemeToggle', () => ({ default: function ThemeToggle() { return null; } }));
+vi.mock('../../lib/copyText', () => ({ copyText: harness.copyText }));
+vi.mock('../SettingsPanel.jsx', () => ({ default: function SettingsPanel() { return null; } }));
+vi.mock('../../core/contexts/LocaleContext.jsx', () => ({ useLocale: () => ({ locale: 'zh-CN' }) }));
 vi.mock('lucide-react', () => ({
     Check: () => null,
     Copy: () => null,
@@ -28,10 +34,21 @@ vi.mock('lucide-react', () => ({
     XCircle: () => null,
     Eye: () => null,
     X: () => null,
+    Settings: () => null,
 }));
 
 import { GameTopNav } from './GameTopNav.jsx';
 import { getEnabledGames } from '@shared/game-registry';
+
+test('More room-code copy failure stores the same language-independent error descriptor', async () => {
+    const tree = GameTopNav({ roomId: 'ABCD' });
+    const component = findAll(tree, node => node.type?.name === 'RoomCodeButton')[0];
+    harness.copyText.mockRejectedValueOnce(new Error('Clipboard denied'));
+    const popover = {};
+    await component.type(component.props).props.onClick({ currentTarget: { closest: () => popover } });
+    expect(harness.copyText).toHaveBeenCalledWith('ABCD', popover);
+    expect(harness.showToast).toHaveBeenCalledWith({ key: 'common:copyFailed' }, 'error');
+});
 
 function roomShortcut() {
     const doc = { addEventListener: vi.fn(), removeEventListener: vi.fn(), querySelectorAll: vi.fn(() => []), activeElement: null };
@@ -137,12 +154,16 @@ test('registered session modes appear in settings and not More, never from a gam
             }
             const panel = findAll(tree, node => node.type?.name === 'RoomPanel')[0];
             const rows = findAll(panel.props.roomSettings, node => node.type?.name === 'RoomSettingsList')[0].props.rows;
-            expect(rows.filter(row => row.key === 'mode').map(row => row.value)).toEqual(modes.length > 1 ? [mode] : []);
+            const modeName = { CLASSIC: '经典', TACTICS: '战术' }[mode];
+            expect(rows.filter(row => row.key === 'mode').map(row => row.value)).toEqual(modes.length > 1 ? [modeName] : []);
         }
     }
 });
 
-test.each(['CLASSIC', 'TACTICS'])('Battle Line %s settings explain the actual mode in a disclosure', mode => {
+test.each([
+    ['CLASSIC', '经典', '经典模式只使用 60 张部队牌。'],
+    ['TACTICS', '战术', '战术模式使用 60 张部队牌和 10 张战术牌。'],
+])('Battle Line %s settings explain the actual mode in a disclosure', (mode, name, description) => {
     harness.mode = mode;
     harness.roomTab = 'settings';
     const gameDef = getEnabledGames().find(game => game.id === 'battle-line');
@@ -150,8 +171,8 @@ test.each(['CLASSIC', 'TACTICS'])('Battle Line %s settings explain the actual mo
     const panel = findAll(tree, node => node.type?.name === 'RoomPanel')[0];
     const rows = findAll(panel.props.roomSettings, node => node.type?.name === 'RoomSettingsList')[0].props.rows;
     const setting = rows.find(row => row.key === 'mode');
-    expect(setting.value).toBe(mode);
-    expect(setting.description).toBe(gameDef.gamePlay.modeDescriptions[mode]);
+    expect(setting.value).toBe(name);
+    expect(setting.description).toContain(description);
 });
 
 test('optional game action appears immediately before the mobile hub button', () => {
@@ -167,7 +188,7 @@ test('available room entries open their matching tab on both nav layouts', () =>
     for (const boardFirst of [false, true]) {
         const tree = GameTopNav({ boardFirst, roomSettings: '只读设置', keyBindings: '真实快捷键' });
         const menu = findAll(tree, node => node.props?.id === 'game-more-menu')[0];
-        const buttons = findAll(menu, node => node.props?.['aria-haspopup'] === 'dialog');
+        const buttons = findAll(menu, node => node.props?.['aria-haspopup'] === 'dialog' && node.props?.['data-open-settings'] === undefined);
         expect(buttons.map(button => button.props.children[1].props.children)).toEqual(['成员', '房间设置', '快捷键']);
         buttons.forEach((button, index) => {
             button.props.onClick();
@@ -180,7 +201,7 @@ test('available room entries open their matching tab on both nav layouts', () =>
 test('missing room content does not produce an entry', () => {
     harness.members = undefined;
     const tree = GameTopNav({ roomSettings: null, keyBindings: null });
-    expect(findAll(tree, node => node.props?.['aria-haspopup'] === 'dialog')).toHaveLength(0);
+    expect(findAll(tree, node => node.props?.['aria-haspopup'] === 'dialog' && node.props?.['data-open-settings'] === undefined)).toHaveLength(0);
 });
 
 test('every game offers settings with actual participants, excluding observers and retaining offline players', () => {
@@ -206,7 +227,7 @@ test('settings show the current registered mode and unknown roster count stays u
     const panel = findAll(GameTopNav({ gameDef }), node => node.type?.name === 'RoomPanel')[0];
     const settings = findAll(panel.props.roomSettings, node => node.type?.name === 'RoomSettingsList')[0];
     expect(settings.props.rows[0].value).toBe('—');
-    expect(settings.props.rows[1]).toMatchObject({ key: 'mode', value: 'TACTICS' });
+    expect(settings.props.rows[1]).toMatchObject({ key: 'mode', value: '战术' });
 });
 
 function findAll(element, predicate, found = []) {
@@ -291,7 +312,7 @@ test('board-first mobile nav centers chat and keeps every More action icon-label
 
     const menu = findAll(tree, node => node.props?.id === 'game-more-menu')[0];
     const options = findAll(menu, node => node.type === 'button');
-    expect(options).toHaveLength(4);
+    expect(options).toHaveLength(5);
     for (const option of options) {
         expect(option.props.className).toContain('items-center');
         expect(option.props.className).toContain('gap-2');
@@ -310,10 +331,10 @@ test('board-first mobile nav keeps Lobby in More for non-host players', () => {
     });
     const menu = findAll(tree, node => node.props?.id === 'game-more-menu')[0];
     expect(menu).toBeDefined();
-    expect(findAll(menu, node => node.type === 'button')).toHaveLength(2);
+    expect(findAll(menu, node => node.type === 'button')).toHaveLength(3);
 });
 
-test('More actions center labels in the space after their icons', () => {
+test('More actions align labels at the start of the column after their icons', () => {
     const tree = GameTopNav({
         gameDef: { name_ch: 'Game', name_en: 'Game' },
         roomId: 'ABCD',
@@ -326,9 +347,9 @@ test('More actions center labels in the space after their icons', () => {
 
     for (const option of options) {
         expect(option.props.className).toContain('grid-cols-[1rem_1fr]');
+        expect(option.props.className).toContain('text-left');
         const label = option.props.children.find(child => child?.type === 'span');
-        expect(label.props.className).toContain('justify-self-center');
-        expect(label.props.className).toContain('text-center');
+        expect(label.props.className ?? '').not.toMatch(/justify-self-center|text-center/);
     }
 });
 
@@ -382,7 +403,7 @@ test('every game desktop uses the shared More, independently of keyboard help', 
         expect(findAll(desktop, node => node.type === 'button' && node.props?.popoverTarget === 'game-more-menu')).toHaveLength(1);
         const menu = findAll(tree, node => node.props?.id === 'game-more-menu')[0];
         expect(menu).toBeDefined();
-        expect(findAll(menu, node => node.type === 'button')).toHaveLength(4);
+        expect(findAll(menu, node => node.type === 'button')).toHaveLength(5);
         expect(findAll(desktop, node => node.type === 'button' && node.props?.title === '返回大厅')).toHaveLength(0);
     }
 });
@@ -392,7 +413,7 @@ test('members precede shortcuts, include offline members, and use the current ho
     const keyBindings = '真实快捷键';
     const tree = GameTopNav({ isHost: false, keyBindings });
     const menu = findAll(tree, node => node.props?.id === 'game-more-menu')[0];
-    const buttons = findAll(menu, node => node.type === 'button');
+    const buttons = findAll(menu, node => node.type === 'button' && node.props?.['data-open-settings'] === undefined);
     expect(buttons[0].props.children[1].props.children).toBe('成员 · 2');
     buttons[1].props.onClick();
     expect(harness.setOpen).toHaveBeenCalledWith('keys');

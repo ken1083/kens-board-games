@@ -4,6 +4,9 @@ import { socket } from '@services/socket';
 import { CLIENT_EVENTS } from '@shared/events';
 import { getGameViewer } from '@shared/game-viewer.js';
 import { useIdentity } from '../../../platform/web/src/hooks/useIdentity';
+import { useLocale } from '../../../platform/web/src/core/contexts/LocaleContext.jsx';
+import { useCopy } from '../../../platform/web/src/i18n/useCopy.js';
+import { localizeGameRules } from '../../../platform/web/src/i18n/gameCopy.js';
 import { rules } from '../shared/rules';
 import rulebookUrl from '../GIGAMIC_MARRAKESH_RULES_EN.pdf?url';
 import { GAME_PHASES } from '../shared/constants';
@@ -23,6 +26,8 @@ import { RankingModal } from './components/RankingModal';
 export default function MarrakechBoard({ gameDef, initialRoomData, initialGameState, onBackToLobby, onBackToRoom }) {
     const { roomId } = useParams();
     const playerId = useIdentity();
+    const t = useCopy('marrakech');
+    const { locale } = useLocale();
     const isHost = initialRoomData?.hostId === playerId;
 
     const {
@@ -75,7 +80,7 @@ export default function MarrakechBoard({ gameDef, initialRoomData, initialGameSt
         return (
             <div className="min-h-screen flex items-center justify-center bg-neutral-100">
                 <div className="text-center p-8 bg-white rounded-2xl shadow-lg">
-                    <p className="text-2xl font-bold text-neutral-900">⏳ Loading game...</p>
+                    <p className="text-2xl font-bold text-neutral-900" role="status">⏳ {t('common:gameFeedback.loading')}</p>
                 </div>
             </div>
         );
@@ -85,10 +90,12 @@ export default function MarrakechBoard({ gameDef, initialRoomData, initialGameSt
         return (
             <div className="min-h-screen flex items-center justify-center bg-neutral-100">
                 <div className="text-center p-8 bg-white rounded-2xl shadow-lg">
-                    <p className="text-2xl font-bold text-red-600">❌ Game Error</p>
-                    <p className="mt-2 text-neutral-600">Invalid game state received</p>
+                    <div role="alert">
+                        <p className="text-2xl font-bold text-red-600">❌ {t('board.errorTitle')}</p>
+                        <p className="mt-2 text-neutral-600">{t('board.invalidState')}</p>
+                    </div>
                     <button onClick={onBackToLobby} className="mt-4 px-6 py-3 bg-blue-600 text-white rounded-xl font-bold hover:bg-blue-700">
-                        Back to Lobby
+                        {t('common:navigation.backToLobby')}
                     </button>
                 </div>
             </div>
@@ -129,6 +136,7 @@ export default function MarrakechBoard({ gameDef, initialRoomData, initialGameSt
         });
     };
 
+    const localizedRules = localizeGameRules('marrakech', rules, locale);
     const layout = (
         <GameLayout
             gameDef={gameDef}
@@ -142,13 +150,14 @@ export default function MarrakechBoard({ gameDef, initialRoomData, initialGameSt
             currentPlayerId={playerId}
             chatContainerRef={chatContainerRef}
             onSendChat={sendChat}
-            rules={{ ...rules, rulebook: { ...rules.rulebook, href: rulebookUrl } }}
+            rules={{ ...localizedRules, rulebook: { ...localizedRules.rulebook, href: rulebookUrl } }}
             keyBindings={<KeyBindingsContent />}
             themeThemeBg={THEME.bg}
             
             // Player Intel Block
             intelSlot={
                 <PlayerIntel 
+                    t={t}
                     gameState={gameState} 
                     playerId={playerId} 
                 />
@@ -156,6 +165,7 @@ export default function MarrakechBoard({ gameDef, initialRoomData, initialGameSt
             compactIntelSlot={
                 <PlayerIntel
                     compact
+                    t={t}
                     gameState={gameState}
                     playerId={playerId}
                 />
@@ -165,6 +175,7 @@ export default function MarrakechBoard({ gameDef, initialRoomData, initialGameSt
             // Main Board Block
             boardSlot={
                 <GridBoard
+                    t={t}
                     gameState={gameState}
                     playerId={playerId}
                     isMyTurn={isMyTurn}
@@ -178,6 +189,7 @@ export default function MarrakechBoard({ gameDef, initialRoomData, initialGameSt
             // Player Operations Block
             actionSlot={
                 <PlayerAction 
+                    t={t}
                     gameState={gameState}
                     playerId={playerId}
                     isMyTurn={isMyTurn}
@@ -199,6 +211,7 @@ export default function MarrakechBoard({ gameDef, initialRoomData, initialGameSt
         <>
             {layout}
             <RankingModal
+                t={t}
                 finalScores={gameState.finalScores ?? []}
                 onClose={() => setRankingsOpen(false)}
             />

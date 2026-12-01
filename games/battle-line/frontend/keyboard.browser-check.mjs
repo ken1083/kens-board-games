@@ -16,7 +16,7 @@ const panel = page.locator('.game-members-dialog');
 let state, playerId;
 
 async function load(id, seat = '0') {
-    await page.goto(`${base}/dev/battle-line/${id}?mode=view&seat=${seat}`);
+    await page.goto(`${base}/dev/battle-line/${id}?mode=view&seat=${seat}&locale=zh-CN`);
     try { await page.locator('.gl-hub').waitFor({ state: 'attached' }); }
     catch (error) {
         console.log({ scenario: id, errors, screen: (await page.locator('body').innerText()).slice(0, 1500) });
@@ -54,7 +54,10 @@ async function choose(group, label) {
     await tabTo(`[data-bl-group="${group}"]:not(:disabled)`);
     for (let index = 0; index < 15; index++) await page.keyboard.press('ArrowLeft');
     for (let index = 0; index < 15; index++) {
-        if (await page.evaluate(label => document.activeElement?.getAttribute('aria-label') === label, label)) {
+        if (await page.evaluate(({ group, label }) => {
+            const name = document.activeElement?.getAttribute(group === 'hand' ? 'data-card-id' : 'aria-label');
+            return name === label || (group === 'flags' && name?.startsWith(label + ' · '));
+        }, { group, label })) {
             await page.keyboard.press('Space');
             return;
         }
@@ -108,13 +111,13 @@ try {
         for (const scenario of ['keyboard-classic', 'keyboard-tactics']) {
             await load(scenario);
             const card = state.players[playerId].hand[0];
-            await choose('hand', `${card.suit} ${card.value}`);
+            await choose('hand', card.id);
             assert.deepEqual(await actions(), []);
             await page.keyboard.press('Escape');
             assert.equal(await page.locator('[data-bl-group="hand"][aria-pressed="true"]').count(), 0);
-            await choose('hand', `${card.suit} ${card.value}`);
+            await choose('hand', card.id);
             await choose('flags', '旗帜 9');
-            assert.equal(await page.getByRole('button', { name: '旗帜 9', exact: true }).evaluate(node => getComputedStyle(node).outlineColor), 'rgb(29, 78, 216)', 'focus is distinct from selection');
+            assert.equal(await page.getByRole('button', { name: '旗帜 9 · 尚未夺取', exact: true }).evaluate(node => getComputedStyle(node).outlineColor), 'rgb(29, 78, 216)', 'focus is distinct from selection');
             assert.deepEqual(await actions(), []);
             await page.screenshot({ path: join(tmpdir(), `battle-line-keyboard-${width}.png`) });
             await submit({ type: 'PLAY_CARD', payload: { cardIndex: 0, flagIndex: 8 } });
@@ -127,7 +130,7 @@ try {
 
         await load('keyboard-discard');
         const discarded = state.players[playerId].hand[0];
-        await choose('hand', `${discarded.suit} ${discarded.value}`);
+        await choose('hand', discarded.id);
         await choose('discard', '选择弃牌堆');
         await submit({ type: 'DISCARD_CARD', payload: { cardIndex: 0 } });
         await drawAndEnd();
@@ -137,7 +140,7 @@ try {
         await choose('flags', '旗帜 1');
         await submit({ type: 'CLAIM_FLAG', payload: { flagIndex: 0 } });
         assert.equal(state.flags[0].claimedBy, playerId);
-        assert.equal(await page.getByRole('button', { name: '旗帜 1', exact: true }).isDisabled(), true);
+        assert.equal(await page.locator('[data-bl-group="flags"]').first().isDisabled(), true);
         await submit({ type: 'END_TURN' });
         results.push(`claim/end turn ${width}`);
 
@@ -209,7 +212,7 @@ try {
             assert.equal(state.guileAction.step, 'RETURNING_FIRST');
             for (let index = 0; index < 2 && state.guileAction; index++) {
                 const card = state.players[playerId].hand[0];
-                await choose('hand', card.name || `${card.suit} ${card.value}`);
+                await choose('hand', card.id);
                 await submit({ type: 'RESOLVE_GUILE', payload: { handIndex: 0 } });
             }
             assert.equal(state.guileAction, undefined);
@@ -253,7 +256,8 @@ try {
         await page.keyboard.press('o');
         await panel.waitFor();
         await panel.getByRole('tab', { name: '快捷键', exact: true }).click();
-        assert.equal(await panel.locator('.game-keybindings-row').count(), 11);
+        assert.equal(await panel.locator('.game-keybindings-row').count(), 13);
+        assert.match(await panel.locator('.game-keybindings-row').filter({ hasText: '查看结果' }).innerText(), /Enter/);
         assert.doesNotMatch(await panel.innerText(), /选择仍需鼠标或触屏/);
         assert.ok(await panel.locator('.game-members-panel').evaluate(node => node.scrollWidth <= node.clientWidth + 1));
         await page.keyboard.press('Escape');
@@ -264,8 +268,8 @@ try {
         else if (!await page.locator('[data-chat-scroll]:visible').count()) await page.locator('[data-game-hub-trigger]:visible').click();
         const desktopChat = page.getByRole('button', { name: '切换到聊天', exact: true });
         if (await desktopChat.isVisible()) await desktopChat.click();
-        else await page.getByRole('button', { name: /^通讯/ }).click();
-        const input = page.getByPlaceholder('输入消息...').filter({ visible: true });
+        else await page.getByRole('button', { name: /^聊天/ }).and(page.locator('button:not([data-chat-filter])')).click();
+        const input = page.getByPlaceholder('输入消息…').filter({ visible: true });
         await input.fill('keyboard guard');
         await page.keyboard.press('o');
         await page.keyboard.press('Shift+Enter');

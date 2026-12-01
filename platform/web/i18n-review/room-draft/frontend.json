@@ -1,0 +1,846 @@
+{
+  "entries": [
+    {
+      "key": "room:recovery.unavailable",
+      "zhCN": "房间暂时无法恢复，请返回游戏菜单重试",
+      "zhTW": "暫時無法恢復房間，請返回遊戲選單再試一次",
+      "en": "This room cannot be restored right now. Return to the game menu and try again.",
+      "sources": [
+        {
+          "file": "platform/web/src/pages/Room.jsx",
+          "line": 95,
+          "text": "房间暂时无法恢复，请返回游戏菜单重试",
+          "kind": "string"
+        }
+      ],
+      "notes": "Fallback only; response?.error is separate backend-owned copy. State rejoinError rendered at line 344."
+    },
+    {
+      "key": "room:recovery.membershipLost",
+      "zhCN": "房间不存在，或你不在该房间中",
+      "zhTW": "房間不存在，或你不在此房間中",
+      "en": "The room does not exist, or you are not a member.",
+      "sources": [
+        {
+          "file": "platform/web/src/pages/Room.jsx",
+          "line": 149,
+          "text": "房间不存在或您不在该房间中",
+          "kind": "string"
+        }
+      ]
+    },
+    {
+      "key": "room:recovery.retry",
+      "zhCN": "重试",
+      "zhTW": "重試",
+      "en": "Retry",
+      "sources": [
+        {
+          "file": "platform/web/src/pages/Room.jsx",
+          "line": 352,
+          "text": "重试",
+          "kind": "jsx"
+        }
+      ]
+    },
+    {
+      "key": "room:connection.reconnecting",
+      "zhCN": "连接已断开，正在重连…",
+      "zhTW": "連線已中斷，正在重新連線…",
+      "en": "Connection lost. Reconnecting…",
+      "sources": [
+        {
+          "file": "platform/web/src/pages/Room.jsx",
+          "line": 390,
+          "text": "连接已断开，正在重连…",
+          "kind": "jsx"
+        }
+      ]
+    },
+    {
+      "key": "room:seats.capacityReducedOwn",
+      "zhCN": "房主已将人数改为 {{count}} 人，你已转为观战。你仍在房间内，可在有空位时重新入座。",
+      "zhTW": "房主已將人數改為 {{count}} 人，你已轉為觀戰。你仍在房間內，有空位時可重新入座。",
+      "en": "The host changed the player count to {{count}}. You are now spectating and still in the room. You can take a seat when one is available.",
+      "sources": [
+        {
+          "file": "platform/web/src/pages/Room.jsx",
+          "line": 117,
+          "text": "房主已将人数改为 ${capacity} 人，你已转为观战。你仍在房间内，可在有空位时重新入座。",
+          "kind": "template"
+        }
+      ],
+      "params": [
+        "count"
+      ],
+      "notes": "count = capacity (new maxPlayers). Preserve ownSeat/capacity cleanup rules; render descriptor at line 510."
+    },
+    {
+      "key": "room:seats.capacityReducedHost",
+      "zhCN": "人数已改为 {{count}} 人。{{names}} 已转为观战，仍留在房间。",
+      "zhTW": "人數已改為 {{count}} 人。{{names}} 已轉為觀戰，仍留在房間。",
+      "en": "Player count changed to {{count}}. Now spectating and still in the room: {{names}}.",
+      "sources": [
+        {
+          "file": "platform/web/src/pages/Room.jsx",
+          "line": 121,
+          "text": "人数已改为 ${capacity} 人；${affected.map(p => p.name).join('、')} 已转为观战，仍留在房间。",
+          "kind": "template"
+        }
+      ],
+      "params": [
+        "count",
+        "names"
+      ],
+      "notes": "count = capacity; names = locale-formatted affected.map(p => p.name), not player IDs. Keep raw names array in descriptor and format on render; English avoids grammatical number agreement."
+    },
+    {
+      "key": "room:actions.startFailed",
+      "zhCN": "无法开始游戏",
+      "zhTW": "無法開始遊戲",
+      "en": "Could not start the game.",
+      "sources": [
+        {
+          "file": "platform/web/src/pages/Room.jsx",
+          "line": 213,
+          "text": "无法开始游戏",
+          "kind": "string"
+        }
+      ],
+      "notes": "Fallback only after res?.error."
+    },
+    {
+      "key": "room:actions.takeSeatFailed",
+      "zhCN": "入座失败",
+      "zhTW": "入座失敗",
+      "en": "Could not take this seat.",
+      "sources": [
+        {
+          "file": "platform/web/src/pages/Room.jsx",
+          "line": 230,
+          "text": "入座失败",
+          "kind": "string"
+        }
+      ],
+      "notes": "Fallback only after res?.error."
+    },
+    {
+      "key": "room:actions.leaveSeatFailed",
+      "zhCN": "离座失败",
+      "zhTW": "離座失敗",
+      "en": "Could not leave your seat.",
+      "sources": [
+        {
+          "file": "platform/web/src/pages/Room.jsx",
+          "line": 237,
+          "text": "离座失败",
+          "kind": "string"
+        }
+      ],
+      "notes": "Fallback only after res?.error."
+    },
+    {
+      "key": "room:rename.empty",
+      "zhCN": "❌ 昵称不能为空",
+      "zhTW": "❌ 暱稱不能空白",
+      "en": "❌ Nickname cannot be blank.",
+      "sources": [
+        {
+          "file": "platform/web/src/pages/Room.jsx",
+          "line": 251,
+          "text": "❌ 昵称不能为空",
+          "kind": "string"
+        }
+      ],
+      "notes": "newName.trim() empty; store descriptor so active validation changes language. Input maxLength=15 at 528 is unchanged; no new length validation copy."
+    },
+    {
+      "key": "room:settings.lockedDuringGame",
+      "zhCN": "游戏进行中不能修改房间设置",
+      "zhTW": "遊戲進行中無法修改房間設定",
+      "en": "Room settings cannot be changed during a game.",
+      "sources": [
+        {
+          "file": "platform/web/src/pages/Room.jsx",
+          "line": 275,
+          "text": "游戏进行中不能修改房间设定",
+          "kind": "string"
+        }
+      ]
+    },
+    {
+      "key": "room:settings.hostOnlyError",
+      "zhCN": "只有房主能修改房间设置",
+      "zhTW": "只有房主能修改房間設定",
+      "en": "Only the host can change room settings.",
+      "sources": [
+        {
+          "file": "platform/web/src/pages/Room.jsx",
+          "line": 275,
+          "text": "只有房主能修改房间设定",
+          "kind": "string"
+        }
+      ]
+    },
+    {
+      "key": "room:confirmation.stateChanged",
+      "zhCN": "连接或房间状态已变化，请重新确认",
+      "zhTW": "連線或房間狀態已變更，請重新確認",
+      "en": "The connection or room state has changed. Please confirm again.",
+      "sources": [
+        {
+          "file": "platform/web/src/pages/Room.jsx",
+          "line": 291,
+          "text": "连接或房间状态已变化，请重新确认",
+          "kind": "string"
+        }
+      ]
+    },
+    {
+      "key": "room:confirmation.seatsChanged",
+      "zhCN": "座位已变化，请重新选择人数并确认",
+      "zhTW": "座位已變更，請重新選擇人數並確認",
+      "en": "Seats have changed. Select the player count and confirm again.",
+      "sources": [
+        {
+          "file": "platform/web/src/pages/Room.jsx",
+          "line": 298,
+          "text": "座位已变化，请重新选择人数并确认",
+          "kind": "string"
+        }
+      ]
+    },
+    {
+      "key": "room:confirmation.startStateChanged",
+      "zhCN": "座位或连接状态已变化，请重新确认开始",
+      "zhTW": "座位或連線狀態已變更，請重新確認是否開始",
+      "en": "Seats or connection status have changed. Confirm again before starting.",
+      "sources": [
+        {
+          "file": "platform/web/src/pages/Room.jsx",
+          "line": 308,
+          "text": "座位或连接状态已变化，请重新确认开始",
+          "kind": "string"
+        }
+      ]
+    },
+    {
+      "key": "room:heading.waitingRoom",
+      "zhCN": "等待大厅",
+      "zhTW": "等待大廳",
+      "en": "Waiting room",
+      "sources": [
+        {
+          "file": "platform/web/src/pages/Room.jsx",
+          "line": 440,
+          "text": "等待大厅",
+          "kind": "string"
+        },
+        {
+          "file": "platform/web/src/pages/Room.jsx",
+          "line": 441,
+          "text": "Waiting Room",
+          "kind": "string"
+        }
+      ],
+      "notes": "Fallback game heading only. Line441 'Waiting Room' is existing English secondary heading; translate fallback using same key while retaining both heading slots."
+    },
+    {
+      "key": "room:seats.switchHint",
+      "zhCN": "点击换座",
+      "zhTW": "點選以換座",
+      "en": "Switch to this seat",
+      "sources": [
+        {
+          "file": "platform/web/src/pages/Room.jsx",
+          "line": 450,
+          "text": "点击换座",
+          "kind": "string"
+        }
+      ],
+      "notes": "hint used by title at 460 only when !disabled."
+    },
+    {
+      "key": "room:seats.takeHint",
+      "zhCN": "点击入座",
+      "zhTW": "點選以入座",
+      "en": "Take this seat",
+      "sources": [
+        {
+          "file": "platform/web/src/pages/Room.jsx",
+          "line": 450,
+          "text": "点击入座",
+          "kind": "string"
+        }
+      ],
+      "notes": "hint used by title at 460 only when !disabled."
+    },
+    {
+      "key": "room:seats.empty",
+      "zhCN": "空位",
+      "zhTW": "空位",
+      "en": "Empty seat",
+      "sources": [
+        {
+          "file": "platform/web/src/pages/Room.jsx",
+          "line": 465,
+          "text": "空位",
+          "kind": "jsx"
+        }
+      ]
+    },
+    {
+      "key": "room:identity.host",
+      "zhCN": "房主",
+      "zhTW": "房主",
+      "en": "Host",
+      "sources": [
+        {
+          "file": "platform/web/src/pages/Room.jsx",
+          "line": 494,
+          "text": "HOST",
+          "kind": "jsx"
+        },
+        {
+          "file": "platform/web/src/pages/Room.jsx",
+          "line": 569,
+          "text": "房主",
+          "kind": "jsx"
+        },
+        {
+          "file": "platform/web/src/pages/Room.jsx",
+          "line": 611,
+          "text": "房主",
+          "kind": "jsx"
+        }
+      ]
+    },
+    {
+      "key": "room:connection.offline",
+      "zhCN": "离线",
+      "zhTW": "離線",
+      "en": "Offline",
+      "sources": [
+        {
+          "file": "platform/web/src/pages/Room.jsx",
+          "line": 501,
+          "text": "离线",
+          "kind": "jsx"
+        },
+        {
+          "file": "platform/web/src/pages/Room.jsx",
+          "line": 612,
+          "text": "离线",
+          "kind": "jsx"
+        }
+      ]
+    },
+    {
+      "key": "room:seats.spectatingHint",
+      "zhCN": "你正在观战中 — 点击上方空位入座",
+      "zhTW": "你正在觀戰中 — 點選上方空位即可入座",
+      "en": "You are spectating — select an empty seat above to join.",
+      "sources": [
+        {
+          "file": "platform/web/src/pages/Room.jsx",
+          "line": 518,
+          "text": "你正在观战中 — 点击上方空位入座",
+          "kind": "jsx"
+        }
+      ]
+    },
+    {
+      "key": "room:rename.save",
+      "zhCN": "保存",
+      "zhTW": "儲存",
+      "en": "Save",
+      "sources": [
+        {
+          "file": "platform/web/src/pages/Room.jsx",
+          "line": 553,
+          "text": "保存",
+          "kind": "jsx"
+        }
+      ]
+    },
+    {
+      "key": "room:rename.edit",
+      "zhCN": "修改昵称",
+      "zhTW": "修改暱稱",
+      "en": "Edit nickname",
+      "sources": [
+        {
+          "file": "platform/web/src/pages/Room.jsx",
+          "line": 573,
+          "text": "修改昵称",
+          "kind": "attribute"
+        }
+      ]
+    },
+    {
+      "key": "room:seats.leave",
+      "zhCN": "离开座位 (回到观战)",
+      "zhTW": "離開座位（回到觀戰）",
+      "en": "Leave seat (spectate)",
+      "sources": [
+        {
+          "file": "platform/web/src/pages/Room.jsx",
+          "line": 589,
+          "text": "离开座位 (回到观战)",
+          "kind": "jsx"
+        }
+      ]
+    },
+    {
+      "key": "room:spectators.summary",
+      "zhCN": "观战中 ({{count}})",
+      "zhTW": "觀戰中（{{count}}）",
+      "en": "Spectating ({{count}})",
+      "sources": [
+        {
+          "file": "platform/web/src/pages/Room.jsx",
+          "line": 598,
+          "text": "观战中 ({spectators.length})",
+          "kind": "jsx-template"
+        }
+      ],
+      "params": [
+        "count"
+      ],
+      "notes": "count = spectators.length, includes self when listed. Neutral English heading requires no plural suffix."
+    },
+    {
+      "key": "room:identity.selfName",
+      "zhCN": "{{name}} (你)",
+      "zhTW": "{{name}}（你）",
+      "en": "{{name}} (you)",
+      "sources": [
+        {
+          "file": "platform/web/src/pages/Room.jsx",
+          "line": 610,
+          "text": "{p.name}{p.playerId === myPlayerId && ' (你)'}",
+          "kind": "jsx-template"
+        }
+      ],
+      "params": [
+        "name"
+      ],
+      "notes": "Whole name label for p.playerId === myPlayerId only; others remain p.name. Do not translate names or interpret them as HTML."
+    },
+    {
+      "key": "room:settings.seatSummary",
+      "zhCN": "{{seated}}/{{capacity}} 已入座 · 其中 {{online}} 人在线",
+      "zhTW": "{{seated}}/{{capacity}} 已入座 · 其中 {{online}} 人在線上",
+      "en": "{{seated}}/{{capacity}} seated · {{online}} online",
+      "sources": [
+        {
+          "file": "platform/web/src/pages/Room.jsx",
+          "line": 628,
+          "text": "{seatedCount}/{maxSeats} 就座 · 在线 {seatedCount - offlineSeats.length} 人",
+          "kind": "jsx-template"
+        }
+      ],
+      "params": [
+        "seated",
+        "capacity",
+        "online"
+      ],
+      "notes": "seated=seatedCount; capacity=maxSeats; online=seatedCount-offlineSeats.length. This counts seated online players only, not spectators. Keep whole template."
+    },
+    {
+      "key": "room:settings.hostOnlyHint",
+      "zhCN": "可查看选项，仅房主可修改",
+      "zhTW": "可查看選項，僅房主可修改",
+      "en": "You can view the options. Only the host can change them.",
+      "sources": [
+        {
+          "file": "platform/web/src/pages/Room.jsx",
+          "line": 634,
+          "text": "可查看选项，仅房主可修改",
+          "kind": "string"
+        }
+      ]
+    },
+    {
+      "key": "room:settings.lockedHint",
+      "zhCN": "游戏进行中不可修改",
+      "zhTW": "遊戲進行中無法修改",
+      "en": "Settings cannot be changed during a game.",
+      "sources": [
+        {
+          "file": "platform/web/src/pages/Room.jsx",
+          "line": 634,
+          "text": "游戏进行中不可修改",
+          "kind": "string"
+        }
+      ]
+    },
+    {
+      "key": "room:settings.playerCount",
+      "zhCN": "玩家人数",
+      "zhTW": "玩家人數",
+      "en": "Player count",
+      "sources": [
+        {
+          "file": "platform/web/src/pages/Room.jsx",
+          "line": 642,
+          "text": "玩家人数",
+          "kind": "attribute"
+        },
+        {
+          "file": "platform/web/src/pages/Room.jsx",
+          "line": 646,
+          "text": "玩家人数",
+          "kind": "attribute"
+        }
+      ]
+    },
+    {
+      "key": "room:settings.playersHint",
+      "zhCN": "玩家",
+      "zhTW": "玩家",
+      "en": "Players",
+      "sources": [
+        {
+          "file": "platform/web/src/pages/Room.jsx",
+          "line": 643,
+          "text": "Players",
+          "kind": "attribute"
+        }
+      ],
+      "notes": "Existing secondary hint retained and localized, not removed."
+    },
+    {
+      "key": "room:settings.playerCountOption",
+      "zhCN": "{{count}} 人",
+      "zhTW": "{{count}} 人",
+      "en": "{{count}} players",
+      "sources": [
+        {
+          "file": "platform/web/src/pages/Room.jsx",
+          "line": 656,
+          "text": "{i} 人",
+          "kind": "jsx-template"
+        }
+      ],
+      "params": [
+        "count"
+      ],
+      "en_one": "{{count}} player",
+      "en_other": "{{count}} players",
+      "notes": "count=i; options currently min>=2, plural forms included for correctness if min changes. Option value remains numeric i."
+    },
+    {
+      "key": "room:settings.mode",
+      "zhCN": "游戏模式",
+      "zhTW": "遊戲模式",
+      "en": "Game mode",
+      "sources": [
+        {
+          "file": "platform/web/src/pages/Room.jsx",
+          "line": 665,
+          "text": "游戏模式",
+          "kind": "attribute"
+        },
+        {
+          "file": "platform/web/src/pages/Room.jsx",
+          "line": 669,
+          "text": "游戏模式",
+          "kind": "attribute"
+        }
+      ]
+    },
+    {
+      "key": "room:settings.modeHint",
+      "zhCN": "模式",
+      "zhTW": "模式",
+      "en": "Mode",
+      "sources": [
+        {
+          "file": "platform/web/src/pages/Room.jsx",
+          "line": 666,
+          "text": "Mode",
+          "kind": "attribute"
+        }
+      ]
+    },
+    {
+      "key": "room:actions.returnToGame",
+      "zhCN": "回到游戏",
+      "zhTW": "返回遊戲",
+      "en": "Return to game",
+      "sources": [
+        {
+          "file": "platform/web/src/pages/Room.jsx",
+          "line": 704,
+          "text": "回到游戏",
+          "kind": "jsx"
+        }
+      ]
+    },
+    {
+      "key": "room:status.spectatingInProgress",
+      "zhCN": "游戏进行中 — 你正在观战",
+      "zhTW": "遊戲進行中 — 你正在觀戰",
+      "en": "Game in progress — you are spectating",
+      "sources": [
+        {
+          "file": "platform/web/src/pages/Room.jsx",
+          "line": 708,
+          "text": "游戏进行中 — 你在观战",
+          "kind": "jsx"
+        }
+      ]
+    },
+    {
+      "key": "room:connection.offlineSeatWarning",
+      "zhCN": "{{names}} 已离线，座位保留。开始前请确认是否等待重连。",
+      "zhTW": "{{names}} 已離線，座位仍會保留。開始前請確認是否等待重新連線。",
+      "en": "Offline players: {{names}}. Their seats are reserved. Decide whether to wait for reconnection before starting.",
+      "sources": [
+        {
+          "file": "platform/web/src/pages/Room.jsx",
+          "line": 715,
+          "text": "{offlineSeats.map(p => p.name).join('、')} 已离线，座位保留。开始前请确认是否等待重连。",
+          "kind": "jsx-template"
+        }
+      ],
+      "params": [
+        "names",
+        "count"
+      ],
+      "en_one": "{{names}} is offline. Their seat is reserved. Decide whether to wait for reconnection before starting.",
+      "en_other": "{{names}} are offline. Their seats are reserved. Decide whether to wait for reconnection before starting.",
+      "notes": "names=locale-formatted offlineSeats.map(p=>p.name); count=offlineSeats.length for English plurals. Reserve seat behavior unchanged; not a promise of persistence after server restart."
+    },
+    {
+      "key": "room:actions.startGame",
+      "zhCN": "开始游戏",
+      "zhTW": "開始遊戲",
+      "en": "Start game",
+      "sources": [
+        {
+          "file": "platform/web/src/pages/Room.jsx",
+          "line": 728,
+          "text": "START GAME",
+          "kind": "jsx"
+        }
+      ]
+    },
+    {
+      "key": "room:status.waitForHost",
+      "zhCN": "等待房主开始游戏...",
+      "zhTW": "等待房主開始遊戲…",
+      "en": "Waiting for the host to start…",
+      "sources": [
+        {
+          "file": "platform/web/src/pages/Room.jsx",
+          "line": 732,
+          "text": "等待房主开始游戏...",
+          "kind": "string"
+        }
+      ]
+    },
+    {
+      "key": "room:status.takeSeatThenWait",
+      "zhCN": "入座后等待房主开始游戏",
+      "zhTW": "入座後等待房主開始遊戲",
+      "en": "Take a seat, then wait for the host to start.",
+      "sources": [
+        {
+          "file": "platform/web/src/pages/Room.jsx",
+          "line": 732,
+          "text": "入座后等待房主开始游戏",
+          "kind": "string"
+        }
+      ]
+    },
+    {
+      "key": "room:seats.required",
+      "zhCN": "需要 {{count}} 人就座（当前 {{seated}} 人）",
+      "zhTW": "需要 {{count}} 人入座（目前 {{seated}} 人）",
+      "en": "{{count}} players must be seated (currently {{seated}})",
+      "sources": [
+        {
+          "file": "platform/web/src/pages/Room.jsx",
+          "line": 737,
+          "text": "需要 {maxSeats} 人就座 (当前 {seatedCount} 人)",
+          "kind": "jsx-template"
+        }
+      ],
+      "params": [
+        "count",
+        "seated"
+      ],
+      "en_one": "{{count}} player must be seated (currently {{seated}})",
+      "en_other": "{{count}} players must be seated (currently {{seated}})",
+      "notes": "count=maxSeats, seated=seatedCount. Not a count of all room members."
+    },
+    {
+      "key": "room:confirmation.shrinkTitle",
+      "zhCN": "改为 {{count}} 人？",
+      "zhTW": "改為 {{count}} 人？",
+      "en": "Change to {{count}} players?",
+      "sources": [
+        {
+          "file": "platform/web/src/pages/Room.jsx",
+          "line": 745,
+          "text": "改为 ${confirmation.count} 人？",
+          "kind": "template"
+        }
+      ],
+      "params": [
+        "count"
+      ],
+      "en_one": "Change to {{count}} player?",
+      "en_other": "Change to {{count}} players?",
+      "notes": "count=confirmation.count, target capacity."
+    },
+    {
+      "key": "room:confirmation.offlineTitle",
+      "zhCN": "仍有玩家离线",
+      "zhTW": "仍有玩家離線",
+      "en": "Some players are still offline",
+      "sources": [
+        {
+          "file": "platform/web/src/pages/Room.jsx",
+          "line": 745,
+          "text": "仍有玩家离线",
+          "kind": "string"
+        }
+      ]
+    },
+    {
+      "key": "room:confirmation.shrinkBody",
+      "zhCN": "{{names}} 将失去座位并转为观战，但仍会留在房间。",
+      "zhTW": "{{names}} 將失去座位並轉為觀戰，但仍會留在房間。",
+      "en": "These players will lose their seats and become spectators, but will stay in the room: {{names}}.",
+      "sources": [
+        {
+          "file": "platform/web/src/pages/Room.jsx",
+          "line": 747,
+          "text": "${confirmation.names} 的座位将被移除，并转为观战。他们仍会留在房间。",
+          "kind": "template"
+        }
+      ],
+      "params": [
+        "names",
+        "count"
+      ],
+      "en_one": "{{names}} will lose their seat and become a spectator, but will stay in the room.",
+      "en_other": "{{names}} will lose their seats and become spectators, but will stay in the room.",
+      "notes": "names=locale-formatted affected names saved at line281. count=affected player count, NOT confirmation.count (target capacity). Add separate affected count/retain array in isolated preview. No production change authorized."
+    },
+    {
+      "key": "room:confirmation.offlineBody",
+      "zhCN": "{{names}} 尚未恢复连接。继续开始后，仍是本局玩家。游戏可能需要等待其操作。",
+      "zhTW": "{{names}} 尚未恢復連線。繼續開始後，仍會是本局玩家。遊戲可能需要等待他們操作。",
+      "en": "These players have not reconnected: {{names}}. They will remain players if you start now, and the game may need to wait for their actions.",
+      "sources": [
+        {
+          "file": "platform/web/src/pages/Room.jsx",
+          "line": 748,
+          "text": "${confirmation?.names || ''} 尚未恢复连接。继续开始后，仍是本局玩家；游戏可能需要等待其操作。",
+          "kind": "template"
+        }
+      ],
+      "params": [
+        "names",
+        "count"
+      ],
+      "en_one": "{{names}} has not reconnected. They will remain a player if you start now, and the game may need to wait for their actions.",
+      "en_other": "{{names}} have not reconnected. They will remain players if you start now, and the game may need to wait for their actions.",
+      "notes": "names=locale-formatted offline player names saved at221; count=offline player count (retain array/count). Empty names only occurs in closed default dialog; do not invent user names."
+    },
+    {
+      "key": "room:confirmation.keepWaiting",
+      "zhCN": "继续等待",
+      "zhTW": "繼續等待",
+      "en": "Keep waiting",
+      "sources": [
+        {
+          "file": "platform/web/src/pages/Room.jsx",
+          "line": 750,
+          "text": "继续等待",
+          "kind": "string"
+        }
+      ]
+    },
+    {
+      "key": "room:confirmation.confirmChange",
+      "zhCN": "确认修改",
+      "zhTW": "確認修改",
+      "en": "Confirm change",
+      "sources": [
+        {
+          "file": "platform/web/src/pages/Room.jsx",
+          "line": 751,
+          "text": "确认修改",
+          "kind": "string"
+        }
+      ]
+    },
+    {
+      "key": "room:confirmation.startAnyway",
+      "zhCN": "仍然开始",
+      "zhTW": "仍然開始",
+      "en": "Start anyway",
+      "sources": [
+        {
+          "file": "platform/web/src/pages/Room.jsx",
+          "line": 751,
+          "text": "仍然开始",
+          "kind": "string"
+        }
+      ]
+    },
+    {
+      "key": "room:settings.restoreDefaultLabel",
+      "zhCN": "将{{label}}恢复默认",
+      "zhTW": "將{{label}}恢復為預設值",
+      "en": "Reset {{label}} to default",
+      "sources": [
+        {
+          "file": "platform/web/src/pages/Room.jsx",
+          "line": 834,
+          "text": "${variant.label}恢复默认",
+          "kind": "template"
+        }
+      ],
+      "params": [
+        "label"
+      ],
+      "notes": "label=localized variant.label owned by settings draft. Whole ARIA sentence; helper VariantRow has no t hook currently. Inject isolated preview translation access in helper."
+    },
+    {
+      "key": "room:settings.default",
+      "zhCN": "默认",
+      "zhTW": "預設",
+      "en": "Default",
+      "sources": [
+        {
+          "file": "platform/web/src/pages/Room.jsx",
+          "line": 844,
+          "text": "默认",
+          "kind": "jsx"
+        }
+      ]
+    },
+    {
+      "key": "room:settings.help",
+      "zhCN": "说明",
+      "zhTW": "說明",
+      "en": "Help",
+      "sources": [
+        {
+          "file": "platform/web/src/pages/Room.jsx",
+          "line": 966,
+          "text": "说明",
+          "kind": "attribute"
+        }
+      ],
+      "notes": "HelpHint aria-label; displayed body uses external variant.description. No new visibility/title behavior."
+    }
+  ],
+  "deferred": []
+}

@@ -50,13 +50,13 @@ describe('handleBid (NORMAL)', () => {
         const s = baseState([lux(5)]); revealNext(s);
         handleBid(s, s.players[0], [10]);
         const res = handleBid(s, s.players[1], [8]);
-        expect(res).toEqual({ error: expect.any(String) });
+        expect(res).toEqual({ error: expect.any(String), code: 'high_society_bid_not_higher' });
         expect(s.highBid).toBe(10);
     });
     it('rejects bidding money not in hand', () => {
         const s = baseState([lux(5)]); revealNext(s);
         const res = handleBid(s, s.players[0], [5, 5]); // money has no duplicate 5
-        expect(res).toEqual({ error: expect.any(String) });
+        expect(res).toEqual({ error: expect.any(String), code: 'high_society_card_not_in_hand' });
     });
 });
 
@@ -95,9 +95,9 @@ describe('public auction history', () => {
         expect(handleBid(s, s.players[1], [1])).toHaveProperty('error');
         expect(s.log).toEqual(beforeRejectedBid);
         handlePass(s, s.players[1]);
-        expect(s.log).toEqual([
+        expect(s.log.map(entry => entry.text)).toEqual([
             'A 出价至 $10,000。', 'B 出价至 $12,000。', 'C 退场，拿回 $0。',
-            'A 出价至 $14,000。', 'B 退场，拿回 $12,000。', 'A 支付 $14,000。', 'A 获得奢侈品 5。',
+            'A 出价至 $14,000。', 'B 退场，拿回 $12,000。', 'A 支付 $14,000，赢得面值为 5 的奢侈品。',
         ]);
         expect(s.current.id).toBe('lux9');
     });
@@ -109,9 +109,14 @@ describe('public auction history', () => {
         handleBid(s, s.players[1], [12]);
         handleBid(s, s.players[2], [15]);
         handlePass(s, s.players[0]);
-        expect(s.log).toEqual([
+        expect(s.log.map(entry => entry.text)).toEqual([
             'A 出价至 $10,000。', 'B 出价至 $12,000。', 'C 出价至 $15,000。',
-            'A 退场，拿回 $10,000。', 'B 支付 $12,000。', 'C 支付 $15,000。', 'A 获得过气。',
+            'A 退场，拿回 $10,000 并拿到过气牌。', 'B 支付 $12,000。', 'C 支付 $15,000。',
+        ]);
+        expect(s.log.slice(-3).map(entry => entry.message)).toEqual([
+            { code: 'highSociety.passeTaken', params: { name: 'A', amount: 10 } },
+            { code: 'highSociety.paid', params: { name: 'B', amount: 12 } },
+            { code: 'highSociety.paid', params: { name: 'C', amount: 15 } },
         ]);
         expect(s.players[0].money.reduce((a, b) => a + b, 0)).toBe(106);
     });

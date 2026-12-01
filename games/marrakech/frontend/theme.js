@@ -26,12 +26,12 @@ export const THEME = {
 
     // 针对每个玩家颜色的地毯高级样式映射
     rugThemes: {
-        '#ff3b30': { base: '#7f1d1d', pattern: '#ef4444', hue: '0deg' },     // Red
-        '#007aff': { base: '#1e3a8a', pattern: '#3b82f6', hue: '210deg' },   // Blue
-        '#8d30ff': { base: '#4c1d95', pattern: '#8b5cf6', hue: '270deg' },   // Purple
-        '#34c759': { base: '#14532d', pattern: '#22c55e', hue: '140deg' },   // Green
-        '#5856d6': { base: '#312e81', pattern: '#6366f1', hue: '240deg' },   // Indigo
-        '#5ac8fa': { base: '#0891b2', pattern: '#06b6d4', hue: '190deg' }    // Cyan
+        '#ff3b30': { base: '#7f1d1d', pattern: '#ef4444', hue: '0deg', nameKey: 'color.red' },
+        '#007aff': { base: '#1e3a8a', pattern: '#3b82f6', hue: '210deg', nameKey: 'color.blue' },
+        '#8d30ff': { base: '#4c1d95', pattern: '#8b5cf6', hue: '270deg', nameKey: 'color.purple' },
+        '#34c759': { base: '#14532d', pattern: '#22c55e', hue: '140deg', nameKey: 'color.green' },
+        '#5856d6': { base: '#312e81', pattern: '#6366f1', hue: '240deg', nameKey: 'color.indigo' },
+        '#5ac8fa': { base: '#0891b2', pattern: '#06b6d4', hue: '190deg', nameKey: 'color.lightBlue' },
     },
 
     // 地毯资源映射

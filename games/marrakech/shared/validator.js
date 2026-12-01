@@ -1,4 +1,5 @@
 import { BOARD_SIZE, DIRECTIONS } from './constants.js';
+import { MARRAKECH_ERROR_CODES as E } from './feedback.js';
 
 /**
  * 判断两个方向是否完全相反 (180度转弯)
@@ -44,21 +45,21 @@ export function isValidRugPlacement(board, assamCoords, rugC1, rugC2) {
     const { r: r2, c: c2 } = rugC2;
 
     // 1. 出界检查
-    if (isOutOfBounds(r1, c1) || isOutOfBounds(r2, c2)) return { valid: false, error: '地毯出界了' };
+    if (isOutOfBounds(r1, c1) || isOutOfBounds(r2, c2)) return { valid: false, error: '地毯出界了', code: E.rugOutOfBounds };
 
     // 2. 自身必须是一个 1x2，相连
-    if (!isAdjacent(r1, c1, r2, c2)) return { valid: false, error: '地毯的两半必须相邻' };
+    if (!isAdjacent(r1, c1, r2, c2)) return { valid: false, error: '地毯的两半必须相邻', code: E.rugNotAdjacent };
 
     // 3. 不能压在阿萨姆脚下
     if ((r1 === assamCoords.r && c1 === assamCoords.c) || (r2 === assamCoords.r && c2 === assamCoords.c)) {
-        return { valid: false, error: '地毯不能放在阿萨姆当前站立的格子上' };
+        return { valid: false, error: '地毯不能放在阿萨姆当前站立的格子上', code: E.rugOnAssam };
     }
 
     // 4. 必须有一半和阿萨姆相邻
     const isC1AdjacentToAssam = isAdjacent(r1, c1, assamCoords.r, assamCoords.c);
     const isC2AdjacentToAssam = isAdjacent(r2, c2, assamCoords.r, assamCoords.c);
     if (!isC1AdjacentToAssam && !isC2AdjacentToAssam) {
-        return { valid: false, error: '必须至少有一半紧挨着阿萨姆' };
+        return { valid: false, error: '必须至少有一半紧挨着阿萨姆', code: E.rugNotNearAssam };
     }
 
     // 5. 检查是否完全覆盖了一整张别人的（或自己的）地毯
@@ -69,7 +70,7 @@ export function isValidRugPlacement(board, assamCoords, rugC1, rugC2) {
     if (baseCell1 !== null && baseCell2 !== null) {
         // 如果底下的两块属于同一张旧地毯（拥有相同的 rugIndex 唯一标识符）
         if (baseCell1.id === baseCell2.id) {
-            return { valid: false, error: '禁止完全覆盖一整张已有的地毯' };
+            return { valid: false, error: '禁止完全覆盖一整张已有的地毯', code: E.rugFullyCovers };
         }
     }
 

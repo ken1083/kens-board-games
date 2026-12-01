@@ -83,7 +83,7 @@ export default function ToastPreview() {
                 <PersistentNotice>
                     <div role="alert" className="rounded-xl bg-red-600 px-4 py-3 text-center font-semibold text-white shadow-lg [overflow-wrap:anywhere]">服务器当前连接人数已满，请稍后重试。</div>
                 </PersistentNotice>
-                <OfflinePlayersNotice key={connectionRevision} names="Alexandra_Long_Player_Name、陈小明与他的超长名字" />
+                <OfflinePlayersNotice key={connectionRevision} names={['Alexandra_Long_Player_Name', '陈小明与他的超长名字']} />
             </>}
             <GameErrorBanner errorEvent={gameError} />
             <p className="mt-6 text-xs leading-5 text-slate-600">

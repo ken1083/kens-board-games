@@ -1,0 +1,36 @@
+/* Native UI fonts. Game-specific display faces and card numerals remain local. */
+:root {
+    --font-ui: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    --font-size-small: 12px;
+    --font-size-caption: 13px;
+    --font-size-body: 14px;
+    --font-size-input: 16px;
+    --font-size-heading: 18px;
+    --font-weight-regular: 400;
+    --font-weight-semibold: 600;
+    --font-weight-bold: 700;
+    --line-height-body: 1.5;
+    --line-height-label: 1.4;
+    --line-height-heading: 1.35;
+}
+:root:lang(zh-CN) {
+    --font-ui: system-ui, -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", "Noto Sans CJK SC", sans-serif;
+}
+:root:lang(zh-TW) {
+    --font-ui: system-ui, -apple-system, BlinkMacSystemFont, "PingFang TC", "Microsoft JhengHei", "Noto Sans CJK TC", sans-serif;
+}
+
+body,
+.settings-panel,
+.game-members-panel,
+.rules-content,
+.game-more-menu,
+.cp-root {
+    font-family: var(--font-ui);
+}
+
+.game-more-menu button { font-weight: var(--font-weight-semibold); }
+.cp-input {
+    font-size: var(--font-size-input);
+    line-height: var(--line-height-body);
+}

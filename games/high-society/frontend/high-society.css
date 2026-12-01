@@ -3,7 +3,7 @@
     --hsm-line: #d9d4c7; --hsm-gold: #876337; --hsm-accent: #203f50; --hsm-accent-text: #fffaf0;
     --hsm-green: #39745c; --hsm-red: #9a4548; --hsm-nav: 68px;
     min-height: 100dvh; background: var(--hsm-bg); color: var(--hsm-ink);
-    font-family: 'Segoe UI', 'Microsoft YaHei', sans-serif; font-variant-numeric: tabular-nums;
+    font-family: var(--font-ui); font-variant-numeric: tabular-nums;
 }
 .hsm-shell[data-theme="dark"] {
     --hsm-bg: #101d29; --hsm-panel: #192a38; --hsm-ink: #f2ebdd; --hsm-muted: #b2bfca;
@@ -112,9 +112,6 @@ html:has(.hsm-shell) { scrollbar-gutter: stable; }
 .hsm-ranking .is-cast-out { color: var(--hsm-muted); }
 .hsm-ranking .is-cast-out small { color: var(--hsm-red); }
 .hsm-ranking .hsm-ranking-tiebreak { color: var(--hsm-muted); overflow-wrap: anywhere; }
-.hsm-offline { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; color: var(--hsm-red); font-size: 13px; border-bottom: 1px solid var(--hsm-red); }
-.hsm-offline button { margin-left: auto; min-height: 44px; padding: 6px; text-decoration: underline; }
-.hsm-error { grid-column: 1 / -1; color: var(--hsm-red); font-size: 13px; margin: 0; }
 .hsm-shell :focus-visible { outline: 2px solid var(--hsm-gold); outline-offset: 3px; }
 .hsm-hub { position: fixed; inset: auto 0 0; z-index: 50; }
 @container hsm-stage (min-width: 480px) {

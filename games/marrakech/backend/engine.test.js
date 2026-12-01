@@ -181,6 +181,73 @@ describe('initializeGame basics', () => {
     });
 });
 
+it('records the amount actually paid and the next player when payment causes bankruptcy', () => {
+    const state = engine.initializeGame(mockPlayers3P());
+    const [payer, receiver] = state.players;
+    state.phase = GAME_PHASES.PAY_TAX;
+    state.pendingTax = { amount: 4, receiverId: receiver.id };
+    payer.dirhams = 1;
+
+    expect(engine.processAction(state, payer.id, { type: 'CONFIRM_PAYMENT' })).toEqual({ success: true });
+    expect(receiver.dirhams).toBe(INITIAL_DIRHAMS + 1);
+    expect(state.messageDescriptor).toMatchObject({
+        code: 'marrakechBankrupt',
+        params: { name: 'Alice', recipient: 'Bob', amount: 1, next: 'Bob' },
+    });
+});
+
+it('ends the game when the last player with a rug goes bankrupt', () => {
+    const state = engine.initializeGame(mockPlayers3P());
+    const [alice, bob, charlie] = state.players;
+    for (const [index, player] of state.players.entries()) {
+        player.rugInventory = [];
+        for (const color of player.assignedColors) player.rugCountsRemaining[color] = 0;
+        player.rugsRemaining = index === 2 ? 1 : 0;
+        if (index !== 2) player.currentRugColor = null;
+    }
+    alice.dirhams = 50;
+    bob.dirhams = 39;
+    charlie.dirhams = 1;
+    state.turnIndex = 2;
+    state.phase = GAME_PHASES.PAY_TAX;
+    state.pendingTax = { amount: 4, receiverId: alice.id };
+
+    expect(engine.processAction(state, charlie.id, { type: 'CONFIRM_PAYMENT' })).toEqual({ success: true });
+
+    expect(state.phase).toBe(GAME_PHASES.GAME_OVER);
+    expect(state.pendingTax).toBeNull();
+    expect(alice.dirhams).toBe(51);
+    expect(state.finalScores.map(({ name, points, rank }) => ({ name, points, rank }))).toEqual([
+        { name: 'Alice', points: 51, rank: 1 },
+        { name: 'Bob', points: 39, rank: 2 },
+        { name: 'Charlie', points: 0, rank: null },
+    ]);
+    expect(state.messageDescriptor).toMatchObject({
+        code: 'marrakechGameEnded',
+        params: { winners: ['Alice'], lastPlayerStanding: false },
+    });
+    expect(state.messageDescriptor.params.lastAction).toEqual({
+        code: 'marrakechBankrupt', params: { name: 'Charlie', recipient: 'Alice', amount: 1 },
+    });
+    expect(engine.processAction(state, alice.id, { type: 'ROLL_DICE' }).code).toBe('marrakech_game_over');
+});
+
+it.each([[0, true], [1, false]])('rejects placement with %i rugs and color available = %s before changing the state', (remaining, hasColor) => {
+    const state = engine.initializeGame(mockPlayers3P());
+    const [player] = state.players;
+    state.phase = GAME_PHASES.PLACE_RUG;
+    player.rugsRemaining = remaining;
+    if (!hasColor) player.currentRugColor = null;
+    const before = structuredClone(state);
+
+    const result = engine.processAction(state, player.id, {
+        type: 'PLACE_RUG', payload: { rugC1: { r: 3, c: 2 }, rugC2: { r: 3, c: 1 } },
+    });
+
+    expect(result).toMatchObject({ code: 'marrakech_no_rug_available' });
+    expect(state).toEqual(before);
+});
+
 describe('final rankings', () => {
     it('publishes authoritative competition ranks and keeps bankrupt players last', () => {
         const board = Array.from({ length: 7 }, () => Array(7).fill(null));

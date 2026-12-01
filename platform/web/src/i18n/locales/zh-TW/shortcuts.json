@@ -1,0 +1,364 @@
+{
+  "treasure-hunt": {
+    "headings": {
+      "board": "棋盤操作",
+      "navigation": "介面導覽"
+    },
+    "moveBetweenControls": {
+      "title": "在控制項間移動",
+      "detail": "**Tab** 移到下一個控制項，**Shift + Tab** 移到上一個。可選的棋盤格也在順序內。"
+    },
+    "moveBoardFocus": {
+      "title": "移動棋盤焦點",
+      "detail": "從目前聚焦的棋盤格移到該方向的**下一個可選格**。只移動焦點，抵達邊緣後停止。"
+    },
+    "selectCell": {
+      "title": "選取棋盤格",
+      "detail": "將焦點移到**尚未選取的格子**，按 Enter 或 Space 選取。準備時選字母格，回合中選障礙物位置或移動目的格。"
+    },
+    "confirmCell": {
+      "title": "確認已選格子",
+      "detail": "**Enter** 確認已選格子。確認按鈕可用時，焦點可在已選格子或確認按鈕上，也可在未聚焦任何控制項時按下。\n**Space** 在棋盤格上只會選取格子。焦點在確認按鈕上時，按 Space 也會確認。"
+    },
+    "clearChoice": {
+      "title": "清除尚未確認的選擇",
+      "detail": "有待確認的選擇時，按 Esc 清除。焦點可在**棋盤格或確認按鈕**上，也可在未聚焦任何控制項時按下。\n**面板或選單開啟時**，Esc 先關閉它。已確認的配置、障礙物和移動無法復原。"
+    },
+    "notes": {
+      "shift": "搭配 Shift 的按鍵組合不會觸發棋盤快速鍵。Shift + Tab 仍可移到上一個控制項。",
+      "inactive": "等待其他玩家完成配置、等待回合、觀戰或遊戲結束時，棋盤快速鍵會暫停。仍可按 O 或使用面板導覽。"
+    }
+  },
+  "shared": {
+    "openRankings": {
+      "title": "查看排名",
+      "detail": "遊戲結束後，玩家和觀戰者都可以在遊戲區按 Enter 開啟排名。"
+    },
+    "openRoomPanel": {
+      "title": "開啟房間面板",
+      "detail": "在遊戲區按 O 開啟房間面板，顯示房間成員分頁。"
+    },
+    "openSettings": {
+      "title": "開啟個人設定",
+      "detail": "關閉選單或彈出視窗後，在遊戲區按 S 開啟個人設定。"
+    },
+    "switchRoomTabs": {
+      "title": "切換房間面板分頁",
+      "detail": "焦點在分頁標籤上時，按 ← 或 → 切換分頁。Home 跳到第一個分頁，End 跳到最後一個分頁。"
+    },
+    "closeBoardOverlay": {
+      "title": "關閉面板或選單",
+      "detail": "先關閉目前的面板、選單或排名，保留棋盤上的預選。"
+    },
+    "previousControlInDialog": {
+      "title": "移到上一個控制項",
+      "detail": "將焦點移到上一個控制項。在彈出視窗內，焦點會從第一個控制項跳回最後一個。"
+    },
+    "closeAuctionOverlay": {
+      "title": "關閉視窗或選單",
+      "detail": "關閉目前的彈出視窗或選單，焦點回到開啟它的控制項。"
+    }
+  },
+  "marrakech": {
+    "headings": {
+      "turn": "回合操作",
+      "navigation": "介面導覽"
+    },
+    "moveBetweenControls": {
+      "title": "在控制項間移動",
+      "detail": "**Tab** 向前移動焦點，**Shift + Tab** 向後移動。可停在轉向選項、行動按鈕和可選格子。"
+    },
+    "moveSelectionFocus": {
+      "title": "移動選擇焦點",
+      "detail": "**焦點在轉向選項上時**，移到下一個可用選項。\n**焦點在棋盤格上時**，沿箭頭方向移到下一個可選格。\n只移動焦點，到達邊緣就會停止。"
+    },
+    "selectDirectionOrCell": {
+      "title": "選取方向或地毯格",
+      "detail": "**Space** 選取方向，或切換地毯格的選取狀態。\n**Enter** 可選取尚未選取的方向或格子。只選了一格時，焦點在該格上按 Enter 會取消選取。"
+    },
+    "runAction": {
+      "title": "執行目前行動",
+      "detail": "**確認方向。** 選好方向後，焦點留在該選項，再按 Enter。\n**鋪地毯。** 選滿兩格後，在任一已選格上按 Enter。\n**執行其他行動。** 焦點在可用的行動按鈕上，或未聚焦任何控制項時，按 Enter 執行目前行動，例如擲骰或付款。"
+    },
+    "clearChoice": {
+      "title": "清除尚未確認的選擇",
+      "detail": "按 Esc 清除未確認的方向或地毯格。焦點可在**棋盤格或行動區**，也可在未聚焦任何控制項時按下。\n**面板或選單開啟時**，Esc 先關閉它。已執行的轉向、擲骰、付款和鋪設無法復原。"
+    },
+    "notes": {
+      "shift": "搭配 Shift 的按鍵組合不會觸發遊戲快速鍵。Shift + Tab 仍可移到上一個控制項。",
+      "inactive": "擲骰動畫播放中、等待回合、破產、觀戰或遊戲結束時，遊戲快速鍵會暫停。仍可按 O 或使用面板導覽。"
+    }
+  },
+  "battle-line": {
+    "headings": {
+      "turn": "回合操作",
+      "navigation": "介面導覽"
+    },
+    "confirmAction": {
+      "title": "確認目前操作",
+      "detail": "**執行主按鈕上的動作**，例如部署、抽牌、奪取旗幟或結束回合。\n主按鈕可用時，焦點可在遊戲選項或主按鈕上，也可在未聚焦任何控制項時按下。"
+    },
+    "selectCardTargetOrDeck": {
+      "title": "選取手牌、目標或牌庫",
+      "detail": "**手牌或目標。** 將焦點移到要選的牌、旗幟或棄牌堆，按 Space 選取。若選的是手牌，再按一次可取消。\n**一般補牌。** 在牌庫上按 Space 選取，再按一次可取消。"
+    },
+    "moveSelectionFocus": {
+      "title": "移動選擇焦點",
+      "detail": "**手牌、旗幟或牌庫。** 在同一組選項內移動焦點。\n**場上的戰術目標。** 左右切換戰場，上下切換同一戰場內的牌。\n略過不可選的項目，抵達邊緣後停止。"
+    },
+    "scoutDraw": {
+      "title": "打出「{{scout}}」後分配抽牌張數",
+      "detail": "將焦點移到牌庫，按 **Space** 增加從該牌庫抽取的張數，最多選到該牌庫剩下的張數。\n**選滿 3 張後**，還能把另一個牌庫的一張改選到這裡。例如選了 2 張部隊牌和 1 張戰術牌，在戰術牌庫按 Space 後會改成 1 張部隊牌和 2 張戰術牌。\n選滿 3 張就能按 **Enter** 抽牌。兩個牌庫加起來不到 3 張時，選取所有剩下的牌再確認。"
+    },
+    "clearSelection": {
+      "title": "取消目前預選",
+      "detail": "在遊戲操作區或沒有控制項取得焦點時，清除**尚未送出的選擇**，包含「{{scout}}」的抽牌張數。\n已確認的抽牌或戰術步驟無法復原。"
+    },
+    "nextControl": {
+      "title": "移到下一個控制項",
+      "detail": "將焦點移到下一個控制項。房間面板或對局結果視窗開啟時，焦點會在裡面循環。"
+    },
+    "previousControl": {
+      "title": "移到上一個控制項",
+      "detail": "將焦點移到上一個控制項。房間面板或對局結果視窗開啟時，焦點會在裡面循環。"
+    },
+    "activateInterfaceButton": {
+      "title": "操作聚焦的介面按鈕",
+      "detail": "操作目前聚焦的導覽按鈕。例如焦點在總覽開關時，只會切換總覽。"
+    },
+    "viewResult": {
+      "title": "查看結果",
+      "detail": "對局結束後，玩家與觀戰者都能在棋盤區域按 Enter，再次開啟對局結果。"
+    },
+    "switchResultTabs": {
+      "title": "切換對局結果分頁",
+      "detail": "焦點在對局結果的分頁標籤上時，按 ← 或 → 切換。Home 跳到總覽，End 跳到旗幟分析。"
+    },
+    "analyzeFlag": {
+      "title": "查看指定旗幟",
+      "detail": "在總覽或旗幟分析中，用 Tab 或 Shift + Tab 將焦點移到旗幟，再按 Enter 或 Space 查看這面旗幟的分析。"
+    },
+    "closeOverlay": {
+      "title": "關閉視窗、面板或選單",
+      "detail": "關閉對局結果視窗、房間面板或「更多」選單。已提交的遊戲操作無法復原。"
+    },
+    "notes": {
+      "shift": "按住 Shift 時，遊戲的選擇與確認快速鍵會暫停。Shift + Tab 仍可移到上一個控制項。",
+      "inactive": "等待回合、觀戰或遊戲結束時，暫停選擇與確認。停用的按鈕無法操作。仍可按 O 或使用房間面板導覽。"
+    }
+  },
+  "for-sale": {
+    "headings": {
+      "buying": "買房",
+      "selling": "賣房",
+      "gameEnd": "遊戲結束",
+      "navigation": "導覽與彈出視窗"
+    },
+    "raiseBid": {
+      "title": "加價",
+      "detail": "每次加價 $1,000，最多加至出價上限。"
+    },
+    "lowerBid": {
+      "title": "減價",
+      "detail": "每次減少 $1,000，出價仍須高於目前的最高出價。"
+    },
+    "submitBid": {
+      "title": "提交出價",
+      "detail": "「加價」按鈕可用時，按 Enter **送出目前的出價**。\n即使焦點在 +、- 或「退出」按鈕上，也會送出出價。"
+    },
+    "pass": {
+      "title": "退出競標",
+      "detail": "退出本輪競標，拿走剩餘房產中價值最低的一張，並依規則計算退款。"
+    },
+    "moveHandFocus": {
+      "title": "移動手牌焦點",
+      "detail": "在房產牌之間移動焦點，保留原本的選擇。"
+    },
+    "selectProperty": {
+      "title": "選擇房產",
+      "detail": "選取目前聚焦的房產牌，等待確認。"
+    },
+    "playProperty": {
+      "title": "提交房產",
+      "detail": "先用 Space 選牌，再按 Enter **提交已選的房產**。\n即使焦點已移到另一張牌，提交的仍是原本選取的牌。"
+    },
+    "clearSelection": {
+      "title": "取消選牌",
+      "detail": "清除尚未提交的選擇。已提交的牌無法收回。"
+    },
+    "nextControl": {
+      "title": "移到下一個控制項",
+      "detail": "在彈出視窗內，焦點會從最後一個控制項回到第一個。"
+    },
+    "activateInterfaceButton": {
+      "title": "操作介面按鈕",
+      "detail": "**導覽、選單和彈出視窗。** Enter 或 Space 操作目前聚焦的按鈕。\n**遊戲操作。** Space 操作目前聚焦的控制項。Enter 提交出價或房產，依目前階段而定。"
+    },
+    "notes": {
+      "shift": "除了輸入 + 或 _，搭配 Shift 的按鍵組合不會觸發遊戲操作。",
+      "inactive": "快速鍵依遊戲階段、回合、金額與按鈕狀態而定。等待伺服器或結算動畫時暫停遊戲操作。本輪已提交房產後，無法再次選牌或提交。",
+      "sellingExample": "例如用 → 找到 18 號房產，按 Space 選取，再按 Enter 提交。"
+    }
+  },
+  "no-thanks": {
+    "headings": {
+      "turn": "回合操作",
+      "gameEnd": "遊戲結束",
+      "navigation": "導覽與彈出視窗"
+    },
+    "pass": {
+      "title": "拒絕拿牌",
+      "detail": "**支付 1 枚籌碼**，由下一位玩家決定是否拿牌。\n沒有籌碼時，必須拿牌。"
+    },
+    "take": {
+      "title": "拿牌",
+      "detail": "**拿走中央的牌和上面的籌碼**。翻出下一張牌後，仍由你決定是否拿牌。"
+    },
+    "nextControl": {
+      "title": "移到下一個控制項",
+      "detail": "將焦點移到下一個控制項。"
+    },
+    "previousControl": {
+      "title": "移到上一個控制項",
+      "detail": "將焦點移到上一個控制項。"
+    },
+    "activateButton": {
+      "title": "操作聚焦的按鈕",
+      "detail": "按 Enter 或 Space 操作目前取得焦點的按鈕。例如將焦點移到支付 1 枚籌碼的按鈕，按 Enter 或 Space 就能拒絕拿牌。"
+    },
+    "closeOverlay": {
+      "title": "關閉視窗或選單",
+      "detail": "關閉目前的彈出視窗或選單。已提交的拿牌或拒絕無法復原。"
+    },
+    "notes": {
+      "inactive": "N 和 T 只在輪到你且按鈕可用時生效。觀戰、遊戲結束、提交中或播放動作動畫時，會暫停這兩個快速鍵。",
+      "shift": "按住 Shift 時無法使用 N 或 T。開啟 Caps Lock 時仍可使用。"
+    }
+  },
+  "high-society": {
+    "headings": {
+      "auction": "競標",
+      "gameEnd": "遊戲結束",
+      "navigation": "導覽與彈出視窗"
+    },
+    "moveChipFocus": {
+      "title": "移動籌碼焦點",
+      "detail": "在籌碼間移動焦點，保留目前的選擇。"
+    },
+    "selectChips": {
+      "title": "選擇籌碼",
+      "detail": "選取或取消目前聚焦的籌碼，等待確認。"
+    },
+    "bid": {
+      "title": "出價",
+      "detail": "可以出價時，按 Enter **把選取的籌碼加到這一輪的出價**。\n即使焦點在籌碼或取回出價的按鈕上，也會送出出價。"
+    },
+    "pass": {
+      "title": "退出競標",
+      "detail": "**普通競標。** 拿回本輪出價並退出。\n**逆向競標。** 拿回本輪出價並拿走負面牌，本輪立即結束。"
+    },
+    "clearSelection": {
+      "title": "取消籌碼選擇",
+      "detail": "清除尚未提交的選擇。已提交的出價無法用此鍵收回。"
+    },
+    "moveBetweenControls": {
+      "title": "在控制項之間移動",
+      "detail": "移到下一個或上一個控制項。焦點會在彈出視窗內循環。"
+    },
+    "activateInterfaceButton": {
+      "title": "操作介面按鈕",
+      "detail": "**導覽和彈出視窗。** Enter 或 Space 操作目前聚焦的按鈕。\n**遊戲操作。** Space 操作目前聚焦的控制項。Enter 提交出價。"
+    },
+    "notes": {
+      "inactive": "搭配 Shift 的按鍵組合不會觸發遊戲操作。等待回合、觀戰、斷線或提交中會暫停競標快速鍵。遊戲結束後仍可查看排名。"
+    }
+  },
+  "catan": {
+    "headings": {
+      "turn": "回合操作",
+      "panels": "面板操作",
+      "escape": "Esc 的關閉方式",
+      "map": "地圖操作"
+    },
+    "rollDice": {
+      "title": "擲骰",
+      "detail": "擲出骰子。"
+    },
+    "endTurn": {
+      "title": "結束回合",
+      "detail": "結束目前回合。"
+    },
+    "buildRoad": {
+      "title": "放置道路",
+      "detail": "進入道路放置模式，再按一次取消。"
+    },
+    "buildSettlement": {
+      "title": "放置村莊",
+      "detail": "進入村莊放置模式，再按一次取消。"
+    },
+    "upgradeCity": {
+      "title": "升級為城市",
+      "detail": "進入城市升級模式，再按一次取消。"
+    },
+    "buyDevelopmentCard": {
+      "title": "購買發展卡",
+      "detail": "支付 1 {{sheep}} + 1 {{wheat}} + 1 {{ore}} 購買一張發展卡。"
+    },
+    "playDevelopmentCard": {
+      "title": "使用發展卡",
+      "detail": "用 Tab 將焦點移到**可使用的發展卡**，再按 Enter 或 Space 使用。"
+    },
+    "openTrade": {
+      "title": "開啟交易",
+      "detail": "開啟交易面板。**收到交易提案時**，可用此鍵開啟回覆視窗。"
+    },
+    "openResults": {
+      "title": "查看戰績",
+      "detail": "遊戲結束後，玩家和觀戰者可直接在遊戲區按 Enter 開啟戰績面板。"
+    },
+    "nextControl": {
+      "title": "移到下一個控制項",
+      "detail": "依序移動焦點，並在彈出視窗內循環。部分灰色按鈕仍可取得焦點，以查看停用原因。"
+    },
+    "activateButton": {
+      "title": "操作聚焦的按鈕",
+      "detail": "效果與點擊相同。焦點在標題、名字或表格時不會提交。"
+    },
+    "closeDialog": {
+      "title": "關閉目前視窗",
+      "detail": "關閉**最上層的視窗**。\n等待伺服器確認動作時，視窗會保持開啟。"
+    },
+    "viewOverflow": {
+      "title": "查看隱藏內容",
+      "detail": "將焦點移到可捲動的姓名或表格，再用左右方向鍵查看其餘內容。"
+    },
+    "closePendingAction": {
+      "title": "棄牌、偷牌、金礦",
+      "detail": "隱藏視窗，**保留待完成的動作**。\n從回合區重新開啟。"
+    },
+    "closeDevelopmentCardChoice": {
+      "title": "豐收、壟斷",
+      "detail": "**清除尚未提交的選擇**，保留發展卡。"
+    },
+    "closeTrade": {
+      "title": "交易",
+      "detail": "**清除尚未送出的選擇**。已送出的提案和回覆會保留。\n從交易按鈕重新開啟。"
+    },
+    "closeResults": {
+      "title": "遊戲結束",
+      "detail": "**隱藏統計**，保留結果。\n按查看對局結果的按鈕即可重新開啟。"
+    },
+    "notes": {
+      "buildLimits": "建造和購買發展卡的快速鍵依資源、庫存及階段限制而定。開局擺放與免費修路也須確認。",
+      "waitingForGold": "只要有玩家尚未領取完金礦資源，其他遊戲操作就會暫停。「等待中」無法跳過。"
+    },
+    "mapControls": {
+      "keyboard": "按 Tab 進入地圖，用方向鍵移動焦點。按 Space 切換預選，按 Enter 確認。",
+      "build": "擺放或建造時，先點選可用位置，再確認放置。按 Esc 會清除預選，並保留建造模式。",
+      "robber": "用鍵盤或拖曳預選強盜的新位置，再確認放置。取消預選後仍須完成強盜階段。",
+      "touch": "在觸控螢幕上，用單指拖曳地圖，以雙指縮放或平移。",
+      "touchRobber": "在地圖外捲動頁面。用單指拖曳強盜把手。",
+      "mouse": "用滑鼠拖曳平移地圖，滾輪縮放，點兩下重設。"
+    }
+  }
+}

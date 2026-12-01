@@ -60,8 +60,8 @@ export function isPreviewMode() {
 
 let _lastRoomContext = null;
 
-export function setLastRoomContext(context) {
-    _lastRoomContext = context;
+export function setLastRoomContext(context, rejoin) {
+    _lastRoomContext = { context, rejoin };
 }
 
 export function clearLastRoomContext() {
@@ -75,7 +75,9 @@ socket.on('connect', () => {
     // page reload, which is the explicit "make this tab active again" gesture.
     if (_isInactiveTab) return;
     if (_lastRoomContext && !_previewMode) {
-        socket.emit(CLIENT_EVENTS.REJOIN_ROOM, _lastRoomContext);
+        const { context, rejoin } = _lastRoomContext;
+        if (rejoin) rejoin();
+        else socket.emit(CLIENT_EVENTS.REJOIN_ROOM, context);
     }
 });
 

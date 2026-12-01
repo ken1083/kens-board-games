@@ -4,7 +4,7 @@
  * 职责：
  * 1. 从 game-registry 动态导入所有可用游戏
  * 2. 自适应卡片网格 (手机 1 列 / 平板及桌面 2 列)
- * 3. 主题切换按钮 (亮 / 暗)
+ * 3. 共享设置入口（语言 / 外观）
  */
 
 import { cn } from '@utils/utils';
@@ -12,8 +12,11 @@ import { lazy, Suspense } from 'react';
 import { GAME_REGISTRY } from '@shared/game-registry';
 import { Gamepad2, ArrowRight, Lock } from 'lucide-react';
 import { useNavigate } from 'react-router';
-import ThemeToggle from '../components/ThemeToggle';
+import SettingsButton from '../components/SettingsButton.jsx';
 import { useRoom } from '../core/contexts/RoomContext';
+import { useCopy } from '../i18n/useCopy.js';
+import { useLocale } from '../core/contexts/LocaleContext.jsx';
+import { getLocalizedGame } from '../i18n/gameCopy.js';
 
 // Gate the import itself so production never traverses the eager scenario registry.
 const DevPanel = import.meta.env.DEV
@@ -21,6 +24,8 @@ const DevPanel = import.meta.env.DEV
     : null;
 
 export default function Lobby() {
+    const t = useCopy();
+    const { locale } = useLocale();
     const navigate = useNavigate();
     const { availableGameIds } = useRoom();
     const allGames = GAME_REGISTRY;
@@ -28,9 +33,9 @@ export default function Lobby() {
     return (
         <div className="flex flex-col min-h-screen bg-neutral-100 dark:bg-neutral-950 p-4 sm:p-8 font-sans transition-colors">
             <div className="w-full max-w-3xl mx-auto flex flex-col flex-1">
-                {/* 顶部工具栏：主题切换 */}
+                {/* 顶部工具栏：个人设置 */}
                 <div className="flex justify-end mb-2">
-                    <ThemeToggle />
+                    <SettingsButton />
                 </div>
 
                 {/* 页面头部 */}
@@ -38,13 +43,14 @@ export default function Lobby() {
                     <div className="inline-flex items-center justify-center w-16 h-16 sm:w-20 sm:h-20 rounded-2xl bg-blue-50 text-blue-600 dark:bg-blue-950/50 dark:text-blue-400 mb-4">
                         <Gamepad2 className="w-10 h-10 sm:w-12 sm:h-12" />
                     </div>
-                    <h1 className="text-3xl sm:text-4xl font-extrabold text-neutral-900 dark:text-neutral-50 mb-2 tracking-tight">游戏大厅</h1>
-                    <p className="text-sm sm:text-base text-neutral-500 dark:text-neutral-400 font-medium">Ken's Board Games · 选择一款你想玩的游戏</p>
+                    <h1 className="text-3xl sm:text-4xl font-extrabold text-neutral-900 dark:text-neutral-50 mb-2 tracking-tight">{t('lobby:title')}</h1>
+                    <p className="text-sm sm:text-base text-neutral-500 dark:text-neutral-400 font-medium">{t('lobby:subtitle')}</p>
                 </header>
 
                 {/* 游戏卡片网格：手机1列，平板+ 2列 */}
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
-                    {allGames.map((game) => {
+                    {allGames.map((registeredGame) => {
+                        const game = getLocalizedGame(registeredGame, locale);
                         const isEnabled = game.enabled && !!availableGameIds?.includes(game.id);
 
                         return (
@@ -68,12 +74,12 @@ export default function Lobby() {
                                             {!isEnabled && (
                                                 <span className="flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-md bg-neutral-200 text-neutral-500 dark:bg-neutral-800 dark:text-neutral-500">
                                                     <Lock size={10} />
-                                                    {!game.enabled ? '待开放' : availableGameIds === null ? '正在连接' : '暂不可用'}
+                                                    {t(!game.enabled ? 'lobby:comingSoon' : availableGameIds === null ? 'lobby:connecting' : 'lobby:unavailable')}
                                                 </span>
                                             )}
                                         </div>
-                                        <p className="text-sm font-medium text-neutral-500 dark:text-neutral-400">{game.name_en}</p>
-                                        <p className="text-xs sm:text-sm text-neutral-600 dark:text-neutral-500 mt-1 leading-snug">{game.description}</p>
+                                        {locale !== 'en' && <p className="text-sm font-medium text-neutral-500 dark:text-neutral-400">{game.name_en}</p>}
+                                        <p className="text-sm text-neutral-600 dark:text-neutral-500 mt-1 leading-normal">{game.description}</p>
                                     </div>
                                 </div>
 

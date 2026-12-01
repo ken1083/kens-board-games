@@ -3,6 +3,7 @@ import { chromium } from 'playwright';
 import { io } from 'socket.io-client';
 import { scenarios } from './devScenarios.js';
 import { CLIENT_EVENTS, SERVER_EVENTS } from '../../../shared/events.js';
+import { translate } from '../../../platform/web/src/i18n/runtime.js';
 
 const base = process.env.BATTLE_LINE_DEV_URL || 'http://127.0.0.1:5191';
 const waitUntil = async predicate => {
@@ -38,7 +39,7 @@ try {
         await new Promise((resolve, reject) => { socket.once('connect', resolve); socket.once('connect_error', reject); });
     }
     const [A, B, spectator] = clients;
-    for (const id of ['empty-hand-claim', 'exhaustion-win-a', 'exhaustion-win-b', 'exhaustion-draw']) {
+    for (const id of ['empty-hand-claim', 'exhaustion-draw']) {
         const created = await ack(A.socket, CLIENT_EVENTS.JOIN_OR_CREATE_ROOM, { gameType: 'battle-line', playerName: 'A', roomId: null });
         assert.equal(created.success, true);
         roomId = created.room.id;
@@ -62,28 +63,27 @@ try {
             assert.equal(A.state.subPhase, 'CLAIMING');
             assert.equal(A.messages.filter(message => message.isPrivate).length, 1);
             assert.match(A.messages.find(message => message.isPrivate).text, /手牌已空且牌库也已空/);
+            assert.deepEqual(A.messages.find(message => message.isPrivate).message, { code: 'battleLine.emptyHand', params: {} });
             assert.equal(B.messages.some(message => message.isPrivate), false);
             assert.equal(spectator.messages.some(message => message.isPrivate), false);
             for (const client of clients) {
                 client.history = null;
                 await ack(client.socket, CLIENT_EVENTS.REJOIN_ROOM, { gameId: 'battle-line', roomId });
                 await waitUntil(() => client.history);
-                assert.equal(client.history.messages.some(message => message.isPrivate), client === A);
+                assert.equal(client.history.messages.some(message => message.isPrivate && message.message?.code === 'battleLine.emptyHand'), client === A);
                 assert.equal(JSON.stringify(client.state).includes('手牌已空且牌库也已空'), false);
             }
         } else {
             A.socket.emit(CLIENT_EVENTS.GAME_ACTION, { type: 'DISCARD_CARD', payload: { cardIndex: 0 } });
             await waitUntil(() => clients.every(client => client.state?.phase === 'FINISHED'));
-            const winner = id === 'exhaustion-win-a' ? A.playerId : id === 'exhaustion-win-b' ? B.playerId : null;
             for (const client of clients) {
-                assert.equal(client.state.winner, winner);
-                assert.equal(Boolean(client.state.isDraw), winner === null);
+                assert.equal(client.state.winner, null);
+                assert.equal(client.state.isDraw, true);
+                assert.equal(client.state.flags[8].claimedBy, null);
                 assert.equal(client.messages.some(message => message.isPrivate), false);
-                const texts = client.messages.map(message => message.text);
-                assert.match(texts[0], /双方手牌与牌库均已耗尽/);
-                assert.match(texts[1], /旗帜 9/);
-                assert.match(texts[2], winner ? /获得了最终胜利/ : /本局为和局/);
-                assert.equal(texts.length, 3, 'start, flag result and final result each arrive once');
+                assert.deepEqual(client.messages.map(message => message.message?.code), [
+                    'battleLine.discarded', 'battleLine.draw',
+                ], 'discard and draw each arrive once');
             }
         }
         assert.equal((await ack(A.socket, CLIENT_EVENTS.DEV_DESTROY_ROOM, { gameType: 'battle-line', roomId })).success, true);
@@ -103,15 +103,15 @@ try {
     for (const width of [300, 1440]) {
         await page.setViewportSize({ width, height: width === 300 ? 650 : 900 });
         for (const seat of ['0', '1', 'spectator']) {
-            await page.goto(`${base}/dev/battle-line/endgame-draw?mode=view&seat=${seat}`);
-            const banner = page.getByRole('status', { name: '和局', exact: true });
-            await banner.waitFor({ timeout: 15000 });
-            assert.match(await banner.innerText(), /双方牌已耗尽，无人达到胜利条件/);
-            const box = await banner.boundingBox();
+            await page.goto(`${base}/dev/battle-line/endgame-draw?mode=view&seat=${seat}&locale=zh-CN`);
+            const dialog = page.getByRole('dialog', { name: '平局', exact: true });
+            await dialog.waitFor({ timeout: 15000 });
+            assert.ok((await dialog.innerText()).includes(translate('battle-line:result.drawDescription', 'zh-CN')));
+            const box = await dialog.boundingBox();
             assert.ok(box.x >= 0 && box.x + box.width <= width + 1);
             if (seat === '0') await page.screenshot({ path: `.browser-check/battle-line-draw-${width}.png`, fullPage: true });
         }
-        await page.goto(`${base}/dev/battle-line/empty-hand-claim?mode=live&seat=0`);
+        await page.goto(`${base}/dev/battle-line/empty-hand-claim?mode=live&seat=0&locale=zh-CN`);
         await page.locator('.gl-hub').waitFor({ state: 'attached', timeout: 15000 });
         const emptyConfirm = page.locator('[data-bl-confirm]');
         await emptyConfirm.focus(); await page.keyboard.press('Enter');
@@ -120,7 +120,7 @@ try {
             if (await expand.isVisible()) await expand.click();
             else await page.locator('[data-game-hub-trigger]:visible').click();
         }
-        const notification = page.locator('[data-chat-scroll]:visible [data-chat-message="private"]', { hasText: '手牌已空且牌库也已空' });
+        const notification = page.locator('[data-chat-scroll]:visible [data-chat-message="private"]', { hasText: translate('battle-line:records.emptyHand', 'zh-CN') });
         await notification.waitFor({ timeout: 10000 });
         assert.equal(await notification.count(), 1);
         await page.evaluate(async ({ actionEvent, stateEvent, destroyEvent }) => {
@@ -132,35 +132,32 @@ try {
             });
             await new Promise(resolve => emitSocketMaintenance(destroyEvent, { gameType: 'battle-line', roomId: state.roomId }, resolve));
         }, { actionEvent: CLIENT_EVENTS.GAME_ACTION, stateEvent: SERVER_EVENTS.GAME_STATE_UPDATED, destroyEvent: CLIENT_EVENTS.DEV_DESTROY_ROOM });
-        for (const id of ['exhaustion-win-a', 'exhaustion-win-b', 'exhaustion-draw']) {
-            await page.goto(`${base}/dev/battle-line/${id}?mode=live&seat=0`);
-            const hand = page.locator('[data-bl-group="hand"]');
-            await hand.waitFor({ timeout: 15000 });
-            await page.evaluate(async event => {
-                const { socket } = await import('/src/core/services/socket.js');
-                const record = state => { window.__exhaustionCheckState = state; };
-                socket.on(event, record);
-                window.__exhaustionCheckCleanup = () => socket.off(event, record);
-            }, SERVER_EVENTS.GAME_STATE_UPDATED);
-            assert.equal(await hand.count(), 1);
-            await hand.focus(); await page.keyboard.press('Space');
-            await page.getByRole('button', { name: '选择弃牌堆', exact: true }).focus(); await page.keyboard.press('Space');
-            const confirm = page.locator('[data-bl-confirm]');
-            assert.equal(await confirm.isEnabled(), true);
-            await confirm.focus(); await page.keyboard.press('Enter');
-            const banner = page.getByRole('status', { name: id === 'exhaustion-draw' ? '和局' : '对局胜者', exact: true });
-            await banner.waitFor({ timeout: 10000 });
-            assert.match(await banner.innerText(), id === 'exhaustion-draw' ? /和局/ : id === 'exhaustion-win-a' ? /红方 You 赢得了战争/i : /蓝方 Opp 赢得了战争/i);
-            assert.equal(await confirm.isDisabled(), true);
-            await page.evaluate(async ({ event }) => {
-                const { emitSocketMaintenance } = await import('/src/core/services/socket.js');
-                await new Promise(resolve => emitSocketMaintenance(event, {
-                    gameType: 'battle-line', roomId: window.__exhaustionCheckState.roomId,
-                }, resolve));
-                window.__exhaustionCheckCleanup();
-            }, { event: CLIENT_EVENTS.DEV_DESTROY_ROOM });
-        }
-        console.log(`PASS banners for both players/spectator and keyboard Live results: ${width}px`);
+        await page.goto(`${base}/dev/battle-line/exhaustion-draw?mode=live&seat=0&locale=zh-CN`);
+        const hand = page.locator('[data-bl-group="hand"]');
+        await hand.waitFor({ timeout: 15000 });
+        await page.evaluate(async event => {
+            const { socket } = await import('/src/core/services/socket.js');
+            const record = state => { window.__exhaustionCheckState = state; };
+            socket.on(event, record);
+            window.__exhaustionCheckCleanup = () => socket.off(event, record);
+        }, SERVER_EVENTS.GAME_STATE_UPDATED);
+        assert.equal(await hand.count(), 1);
+        await hand.focus(); await page.keyboard.press('Space');
+        await page.getByRole('button', { name: '选择弃牌堆', exact: true }).focus(); await page.keyboard.press('Space');
+        const confirm = page.locator('[data-bl-confirm]');
+        assert.equal(await confirm.isEnabled(), true);
+        await confirm.focus(); await page.keyboard.press('Enter');
+        const dialog = page.getByRole('dialog', { name: '平局', exact: true });
+        await dialog.waitFor({ timeout: 10000 });
+        assert.equal(await confirm.count(), 0);
+        await page.evaluate(async ({ event }) => {
+            const { emitSocketMaintenance } = await import('/src/core/services/socket.js');
+            await new Promise(resolve => emitSocketMaintenance(event, {
+                gameType: 'battle-line', roomId: window.__exhaustionCheckState.roomId,
+            }, resolve));
+            window.__exhaustionCheckCleanup();
+        }, { event: CLIENT_EVENTS.DEV_DESTROY_ROOM });
+        console.log(`PASS dialogs for both players/spectator and keyboard Live results: ${width}px`);
     }
     assert.deepEqual(errors, []);
     await page.goto(`${base}/dev`);

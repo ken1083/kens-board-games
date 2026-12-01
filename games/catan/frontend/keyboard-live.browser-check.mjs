@@ -76,7 +76,7 @@ try {
         await activate(page.locator('.catan-end-turn'), 'Space');
         assert.ok(await discard.getByRole('button', { name: '弃牌', exact: true }).isDisabled());
     });
-    for (const resource of ['砖头','砖头','羊毛','矿石','木材']) await activate(discard.getByRole('button', { name: '添加'+resource+'到选择弃牌' }));
+    for (const resource of ['砖块','砖块','羊毛','矿石','木材']) await activate(discard.getByRole('button', { name: '添加'+resource+'到选择弃牌' }));
     await hold();
     await activate(discard.getByRole('button', { name: '弃牌', exact: true }), 'Space');
     await guard('discard live', discard);
@@ -131,8 +131,8 @@ try {
         assert.ok(!(await state()).pendingTrade);
     });
     await activate(trade.getByRole('button',{name:'银行/港口',exact:true}));
-    await activate(trade.getByRole('button',{name:'选择麦子作为出牌资源'}));
-    await activate(trade.getByRole('button',{name:'添加砖头到要换的资源'}),'Space');
+    await activate(trade.getByRole('button',{name:'选择小麦作为出牌资源'}));
+    await activate(trade.getByRole('button',{name:'添加砖块到要换的资源'}),'Space');
     const preBank=await own(), rate=preBank.bankRates.WHEAT;
     await hold(); await activate(trade.getByRole('button',{name:'交换',exact:true}));
     await guard('bank live',trade);
@@ -215,7 +215,7 @@ try {
         assert.ok(await picker.getByRole('button',{name:'取消',exact:true}).isEnabled());
     });
     await activate(picker.getByRole('button',{name:'木材',exact:true}));
-    await hold(); await activate(picker.getByRole('button',{name:'麦子',exact:true}),'Space');
+    await hold(); await activate(picker.getByRole('button',{name:'小麦',exact:true}),'Space');
     await guard('Plenty successful live',picker); await picker.waitFor({state:'hidden'});
     assert.equal((await own()).resources.WOOD,beforePlenty.resources.WOOD+1);
     assert.equal((await own()).resources.WHEAT,beforePlenty.resources.WHEAT+1);

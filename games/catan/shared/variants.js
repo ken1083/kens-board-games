@@ -116,10 +116,10 @@ export const CATAN_VARIANTS = [
         label: '胜利点',
         hint: 'Goal VP',
         description: '达到目标胜利点即获胜，**不必等到自己的回合**；同一动作多人达标则**共同获胜**。默认目标：**2 人为 15 VP，3–4 人为 10 VP**。也可手动设为 **5–20 VP**。',
-        warn: (v) => {
+        warn: (v, translateWarning) => {
             if (v == null) return null;
-            if (v < 10) return '胜利点偏低，对局可能很快结束';
-            if (v > 15) return '胜利点偏高，对局可能较难结束';
+            if (v < 10) return translateWarning?.('lowWarning') ?? '胜利点偏低，对局可能很快结束';
+            if (v > 15) return translateWarning?.('highWarning') ?? '胜利点偏高，对局可能较难结束';
             return null;
         },
     },
@@ -216,9 +216,9 @@ export function validateVariantBag(bag) {
  * player-count default via resolveDefault). Missing keys fall back to defaults.
  * Returns [{ key, label, value, on? }] in table order.
  */
-export function describeVariants(settings = {}, playerCount = 4) {
+export function describeVariants(settings = {}, playerCount = 4, { definitions = CATAN_VARIANTS, onLabel = '开', offLabel = '关' } = {}) {
     const s = settings || {};
-    return CATAN_VARIANTS.map(v => {
+    return definitions.map(v => {
         const raw = s[v.key];
         if (v.type === 'enum') {
             const val = raw ?? v.default;
@@ -227,7 +227,7 @@ export function describeVariants(settings = {}, playerCount = 4) {
         }
         if (v.type === 'boolean') {
             const on = raw ?? v.default;
-            return { key: v.key, label: v.label, value: on ? '开' : '关', on };
+            return { key: v.key, label: v.label, value: on ? onLabel : offLabel, on };
         }
         // number
         let val = raw;

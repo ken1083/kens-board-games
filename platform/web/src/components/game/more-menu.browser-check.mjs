@@ -21,7 +21,7 @@ try {
     for (const [game, scenario] of [['catan','mid-game'],['battle-line','dense-battlefield'],['marrakech','opening'],['treasure-hunt','opening'],['no-thanks','fresh'],['for-sale','buying-turn'],['high-society','opening']]) {
         for (const [width,height] of [[300,650],[568,320],[1440,900]]) {
             await page.setViewportSize({width,height});
-            await page.goto(base + '/dev/' + game + '/' + scenario + '?mode=view&seat=0');
+            await page.goto(base + '/dev/' + game + '/' + scenario + '?mode=view&seat=0&locale=zh-CN');
             await more.waitFor();
             if (game === 'catan') {
                 assert.ok((await page.locator('.catan-player-role').allTextContents()).every(role => role.trim() === 'YOU'),
@@ -30,18 +30,16 @@ try {
             assert.equal(await more.count(), 1);
             await more.click(); await menu.waitFor(); await aligned();
             assert.equal(await menu.getByRole('button',{name:'复制房间号 DEV',exact:true}).count(),1);
-            assert.equal(await menu.getByRole('button',{name:'回到大厅',exact:true}).count(),1);
+            assert.equal(await menu.getByRole('button',{name:'返回大厅',exact:true}).count(),1);
             assert.equal(await menu.getByText('模式',{exact:true}).count(),0);
             if (game === 'battle-line') assert.equal(await menu.getByText('TACTICS',{exact:true}).count(),0);
             assert.ok(await more.evaluate(button => {
                 const nav = button.closest('.gl-bar');
                 return !nav.textContent.includes('// Room') && !nav.textContent.includes('TACTICS');
             }), 'room and mode are absent from nav identity');
-            const labels = ['成员', '房间设置', ...(['catan', 'for-sale', 'battle-line', 'treasure-hunt', 'marrakech', 'no-thanks'].includes(game) ? ['快捷键'] : [])];
-            const tabLabels = labels.map(label => label === '房间设置' ? '设置' : label);
+            const labels = ['成员', '房间设置', '快捷键'];
             let playerCount;
             for (const label of labels) {
-                const tabLabel = label === '房间设置' ? '设置' : label;
                 if (!(await menu.isVisible())) await more.click();
                 await menu.getByRole('button', { name: label === '成员' ? /^成员/ : label, exact: label !== '成员' }).click();
                 const panel = page.locator('.game-members-panel');
@@ -58,18 +56,23 @@ try {
                 }
                 const gameDef = getEnabledGames().find(def => def.id === game);
                 assert.equal(await panel.locator('h2').textContent(), gameDef.name_ch);
-                assert.ok((await panel.locator('.game-room-context').textContent()).includes(`${gameDef.name_en} · 玩家`));
+                assert.ok((await panel.locator('.game-room-context').textContent()).includes('玩家 · '));
                 assert.equal(await panel.getByRole('button', { name: '复制房间号 DEV', exact: true }).count(), 1);
                 const shell = await panel.boundingBox();
-                assert.equal(Math.round(shell.width), Math.min(560, width - 32));
+                const availableWidth = await panel.evaluate(element => {
+                    const dialog = element.closest('dialog');
+                    const style = getComputedStyle(dialog);
+                    return dialog.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight);
+                });
+                assert.equal(Math.round(shell.width), Math.min(560, availableWidth));
                 assert.equal(Math.round(shell.height), Math.min(640, height - 32));
                 if (label === '成员') {
                     playerCount = Number(await panel.getByRole('heading', { name: /^玩家/ }).locator('span').textContent());
                     if (game === 'catan') assert.equal(await panel.getByText('房主', { exact: true }).count(), 1,
                         'host identity remains in RoomPanel');
                 }
-                assert.deepEqual(await panel.getByRole('tab').allTextContents(), tabLabels);
-                assert.equal(await panel.getByRole('tab', { name: tabLabel, exact: true }).getAttribute('aria-selected'), 'true');
+                assert.deepEqual(await panel.getByRole('tab').allTextContents(), labels);
+                assert.equal(await panel.getByRole('tab', { name: label, exact: true }).getAttribute('aria-selected'), 'true');
                 assert.equal(await page.locator('dialog[open]').count(), 1);
                 assert.ok(await panel.evaluate(el => {
                     const r = el.getBoundingClientRect();
@@ -81,13 +84,13 @@ try {
                     assert.equal(await rows.locator('details[open]').count(), 0, 'setting descriptions start closed');
                     for (const value of await rows.locator('dd').all()) assert.ok(await value.isVisible(), 'values remain visible');
                     assert.equal(await panel.locator('[data-setting="players"] dd').textContent(), `${playerCount} 人`);
-                    if (game === 'battle-line') assert.equal(await panel.locator('[data-setting="mode"] dd').textContent(), 'TACTICS');
+                    if (game === 'battle-line') assert.equal(await panel.locator('[data-setting="mode"] dd').textContent(), '战术');
                     assert.ok(await panel.locator('.game-room-settings dd').count());
                     assert.equal(await panel.locator('input, select').count(), 0);
                     const disclosure = panel.locator('.game-room-settings details').first();
                     await disclosure.locator('summary').click();
                     await panel.getByRole('tab', { name: '成员', exact: true }).click();
-                    await panel.getByRole('tab', { name: '设置', exact: true }).click();
+                    await panel.getByRole('tab', { name: '房间设置', exact: true }).click();
                     assert.equal(await disclosure.evaluate(el => el.open), true);
                 }
                 if (label === '快捷键') {
@@ -142,7 +145,7 @@ try {
                                 ['0px', index < 3 ? '1px' : '0px'], 'one divider between closing rules');
                         }
                         const mapNotes = panel.locator('section[aria-label="地图操作"] ul');
-                        assert.equal(await mapNotes.locator('li').count(), 3);
+                        assert.equal(await mapNotes.locator('li').count(), 6);
                         assert.equal(await mapNotes.evaluate(el => getComputedStyle(el).listStyleType), 'disc');
                     }
                     for (const list of await panel.locator('.game-keybindings-list').all()) {
@@ -156,11 +159,11 @@ try {
                             ['justify', 'left'], game + ': shortcut descriptions justify with the last line left');
                     }
                 }
-                const tab = panel.getByRole('tab', { name: tabLabel, exact: true });
+                const tab = panel.getByRole('tab', { name: label, exact: true });
                 await tab.focus();
                 await page.keyboard.press('ArrowRight');
                 const selected = panel.locator('[role="tab"][aria-selected="true"]');
-                assert.equal(await selected.textContent(), tabLabels[(labels.indexOf(label) + 1) % labels.length]);
+                assert.equal(await selected.textContent(), labels[(labels.indexOf(label) + 1) % labels.length]);
                 assert.equal(await selected.evaluate(el => el === document.activeElement), true);
                 await page.keyboard.press('Home');
                 assert.equal(await panel.getByRole('tab', { name: '成员', exact: true }).getAttribute('aria-selected'), 'true');
@@ -173,7 +176,7 @@ try {
                 }
                 await panel.getByRole('tab', { name: '成员', exact: true }).focus();
                 await page.keyboard.press('End');
-                assert.equal(await selected.textContent(), tabLabels.at(-1));
+                assert.equal(await selected.textContent(), labels.at(-1));
                 assert.ok(await panel.evaluate(el => el.getBoundingClientRect().top >= 8), 'switching to taller content preserves reachable header');
                 await page.keyboard.press('Escape');
                 await panel.waitFor({ state: 'hidden' });
@@ -215,17 +218,17 @@ try {
         }
         console.log(game + ': shared phone, landscape and desktop More passed');
     }
-    await page.goto(base + '/dev/battle-line/endgame-winner?mode=view&seat=0');
+    await page.goto(base + '/dev/battle-line/endgame-winner?mode=view&seat=0&locale=zh-CN');
     await more.click(); await menu.waitFor();
     assert.equal(await menu.getByText('CLASSIC',{exact:true}).count(),0);
     await menu.getByRole('button', { name: '房间设置', exact: true }).click();
     const classicSettings = page.locator('.game-members-panel');
     await classicSettings.waitFor();
-    assert.equal(await classicSettings.locator('[data-setting="mode"] dd').textContent(), 'CLASSIC');
+    assert.equal(await classicSettings.locator('[data-setting="mode"] dd').textContent(), '经典');
     await page.keyboard.press('Escape');
     for (const [width,height] of [[320,568],[568,320],[1280,900]]) {
         await page.setViewportSize({width,height});
-        await page.goto(base + '/dev/catan/mid-game?mode=view&seat=0');
+        await page.goto(base + '/dev/catan/mid-game?mode=view&seat=0&locale=zh-CN');
         await more.click(); await menu.waitFor(); await aligned();
         await menu.getByRole('button',{name:'快捷键',exact:true}).click();
         const help=page.locator('.game-members-panel'); await help.waitFor();
@@ -265,15 +268,15 @@ try {
     }
     for (const [width, height] of [[320,568],[568,320]]) {
         await page.setViewportSize({ width, height });
-        await page.goto(base + '/dev/for-sale/members-many?mode=view&seat=spectator');
+        await page.goto(base + '/dev/for-sale/members-many?mode=view&seat=spectator&locale=zh-CN');
         await more.click();
         await menu.getByRole('button', { name: /^成员/ }).click();
         const panel = page.locator('.game-members-panel');
         const content = panel.getByRole('tabpanel');
         await panel.waitFor();
         assert.equal(await panel.locator('.game-member-row').count(), 20);
-        assert.ok((await panel.locator('.game-room-context').textContent()).includes(' · 观众 · '));
-        await panel.getByRole('tab', { name: '设置', exact: true }).click();
+        assert.ok((await panel.locator('.game-room-context').textContent()).includes('观众 · '));
+        await panel.getByRole('tab', { name: '房间设置', exact: true }).click();
         assert.equal(await panel.locator('[data-setting="players"] dd').textContent(), '6 人');
         await panel.getByRole('tab', { name: '成员', exact: true }).click();
         await content.focus();
@@ -296,13 +299,17 @@ try {
         await panel.waitFor({ state: 'hidden' });
     }
     await page.setViewportSize({ width: 390, height: 844 });
-    await page.goto(base + '/dev/no-thanks/layout-7?mode=view&seat=0');
+    await page.goto(base + '/dev/no-thanks/layout-7?mode=view&seat=0&locale=zh-CN');
     await more.click();
     await menu.getByRole('button', { name: '房间设置', exact: true }).click();
     await page.locator('.game-members-panel').waitFor();
     await page.screenshot({ path: join(tmpdir(), 'room-panel-no-thanks-settings-390.png') });
     await page.keyboard.press('Escape');
-    await page.getByRole('button', { name: 'Toggle theme', exact: true }).filter({ visible: true }).click();
+    await page.keyboard.press('s');
+    const settings = page.locator('.settings-panel[open]');
+    const theme = settings.getByRole('switch', { name: '主题', exact: true });
+    if (await theme.getAttribute('aria-checked') === 'false') await theme.click();
+    await settings.getByRole('button', { name: '关闭', exact: true }).click();
     await more.click();
     await menu.getByRole('button', { name: '房间设置', exact: true }).click();
     assert.equal(await page.locator('.game-members-dialog').evaluate(el => getComputedStyle(el).color), 'rgb(238, 244, 242)');

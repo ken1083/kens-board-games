@@ -47,7 +47,7 @@ it.each(GAME_REGISTRY.filter(game => game.enabled).map(game => game.id))(
         const dispatch = vi.spyOn(dispatcher, 'processGameAction');
         try {
             handlers[CLIENT_EVENTS.GAME_ACTION]({ type: 'BID', payload: { amount: 1 }, playerId: 'p0' });
-            expect(socket.emit).toHaveBeenCalledWith(SERVER_EVENTS.GAME_ERROR, '❌ 观战者不能执行游戏操作');
+            expect(socket.emit).toHaveBeenCalledWith(SERVER_EVENTS.GAME_ERROR, '❌ 观战者不能执行游戏操作', 'spectator_action');
             expect(dispatch).not.toHaveBeenCalled();
             expect(ctx.settleExpiredTimer).not.toHaveBeenCalled();
             expect(room.gameState).toEqual(before);
@@ -61,8 +61,40 @@ it('still lets an unseated host restart a game with the seated players', () => {
     handlers[CLIENT_EVENTS.RESTART_GAME]();
     expect(room.gameState.players.map(player => player.id)).toEqual(['p0', 'p1', 'p2']);
     expect(ctx.emitPerPlayer).toHaveBeenCalledWith(room, SERVER_EVENTS.GAME_STARTED, expect.any(Function));
-    expect(ctx.sendSystemChat).toHaveBeenCalledWith('for-sale:TEST', '房主重开了游戏', { systemType: 'restart' });
+    expect(ctx.sendSystemChat).toHaveBeenCalledWith('for-sale:TEST', '房主重开了游戏。', {
+        systemType: 'restart', message: { code: 'restart' },
+    });
     expect(ctx.sendSystemChat.mock.invocationCallOrder[0]).toBeLessThan(ctx.emitPerPlayer.mock.invocationCallOrder[0]);
+});
+
+it('forwards a For Sale engine rejection code with its legacy text', () => {
+    const { room, socket, handlers } = harness('for-sale', 'p0');
+    room.gameState.currentPlayerIndex = 0;
+    const before = structuredClone(room.gameState);
+    handlers[CLIENT_EVENTS.GAME_ACTION]({ type: 'BID', payload: { amount: 0 } });
+    expect(socket.emit).toHaveBeenCalledWith(SERVER_EVENTS.GAME_ERROR,
+        'Bid must be a positive whole number of Bills', 'for_sale_invalid_bid');
+    expect(room.gameState).toEqual(before);
+});
+
+it('adds initial public records after the restart separator and once on start', () => {
+    const { room, ctx, handlers } = harness('for-sale');
+    handlers[CLIENT_EVENTS.RESTART_GAME]();
+    expect(ctx.sendSystemChat.mock.calls.map(([, , metadata]) => metadata.message.code))
+        .toEqual(['restart', 'forSaleGameStarted', 'forSalePropertiesRevealed']);
+    room.status = 'lobby';
+    ctx.sendSystemChat.mockClear();
+    handlers[CLIENT_EVENTS.START_GAME]({}, () => {});
+    expect(ctx.sendSystemChat.mock.calls.map(([, , metadata]) => metadata.message.code))
+        .toEqual(['forSaleGameStarted', 'forSalePropertiesRevealed']);
+});
+
+it('uses the room member name for a legacy player-reentered event', () => {
+    const { ctx, handlers } = harness('for-sale', 'p0');
+    handlers[CLIENT_EVENTS.PLAYER_REJOINED]({ playerName: 'Forged name' });
+    expect(ctx.sendSystemChat).toHaveBeenCalledExactlyOnceWith('for-sale:TEST', 'Player 0 已重新进入游戏。', {
+        message: { code: 'playerReentered', params: { playerName: 'Player 0' } },
+    });
 });
 
 it.each(['for-sale', 'battle-line'])('takes %s chat identity/color/seat only from the authenticated participant, never from the payload', gameId => {
@@ -98,7 +130,7 @@ it.each(['中'.repeat(101), '😀'.repeat(101)])('rejects overlong chat instead 
     const broadcast = vi.fn(); ctx.io.to = () => ({ emit: broadcast });
     const ack = vi.fn();
     handlers[CLIENT_EVENTS.CHAT_MESSAGE]({ text, requestId: 'too-long' }, ack);
-    expect(ack).toHaveBeenCalledWith(expect.objectContaining({ success: false, error: expect.stringContaining('100') }));
+    expect(ack).toHaveBeenCalledWith(expect.objectContaining({ success: false, code: 'message_too_long', error: expect.stringContaining('100') }));
     expect(broadcast).not.toHaveBeenCalled();
 });
 
@@ -107,7 +139,7 @@ it('answers chat rate limits and stale sessions with a useful failure', () => {
     ctx.chatSessionLimiter.allow.mockReturnValue(false);
     const ack = vi.fn();
     handlers[CLIENT_EVENTS.CHAT_MESSAGE]({ text: '保留草稿', requestId: 'limited' }, ack);
-    expect(ack).toHaveBeenCalledWith(expect.objectContaining({ success: false, error: expect.stringContaining('频繁') }));
+    expect(ack).toHaveBeenCalledWith(expect.objectContaining({ success: false, code: 'rate_limited', error: expect.stringContaining('频繁') }));
     ctx.playerSessions.get('p0').socketId = 'replacement';
     ack.mockClear();
     handlers[CLIENT_EVENTS.CHAT_MESSAGE]({ text: '保留草稿', requestId: 'stale' }, ack);
@@ -127,7 +159,7 @@ it('acknowledges a retry once without rebroadcasting or consuming the rate limit
     expect(ctx.chatSessionLimiter.allow).toHaveBeenCalledOnce();
     const changed = vi.fn();
     handlers[CLIENT_EVENTS.CHAT_MESSAGE]({ ...payload, text: '不同内容' }, changed);
-    expect(changed).toHaveBeenCalledWith(expect.objectContaining({ success: false }));
+    expect(changed).toHaveBeenCalledWith(expect.objectContaining({ success: false, code: 'request_id_reused' }));
 });
 
 it('accepts an actual participant bid and broadcasts its resulting state', () => {

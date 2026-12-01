@@ -18,6 +18,10 @@ vi.mock('lucide-react', () => ({ Menu: () => null, MessageSquare: () => null, Sc
 vi.mock('@utils/utils', () => ({ cn: (...classes) => classes.filter(Boolean).join(' ') }));
 vi.mock('./ChatPanel', () => ({ ChatPanel: () => null }));
 vi.mock('./RulesPanel', () => ({ RulesPanel: () => null }));
+vi.mock('../../i18n/useCopy.js', async () => {
+    const { translate } = await import('../../i18n/runtime.js');
+    return { useCopy: () => key => translate(key, 'zh-CN') };
+});
 
 import { GameHub } from './GameHub.jsx';
 

@@ -1,0 +1,1535 @@
+{
+  "entries": [
+    {
+      "key": "room:settings.catan.map.label",
+      "zhCN": "地图",
+      "zhTW": "地圖",
+      "en": "Map",
+      "sources": [
+        {
+          "file": "games/catan/shared/variants.js",
+          "line": 34,
+          "text": "        label: '地图',",
+          "literal": "地图",
+          "kind": "room-setting-schema"
+        }
+      ]
+    },
+    {
+      "key": "room:settings.catan.map.hint",
+      "zhCN": "地图",
+      "zhTW": "地圖",
+      "en": "Map",
+      "sources": [
+        {
+          "file": "games/catan/shared/variants.js",
+          "line": 35,
+          "text": "        hint: 'Map',",
+          "literal": "Map",
+          "kind": "room-setting-schema"
+        }
+      ]
+    },
+    {
+      "key": "room:settings.catan.map.classic",
+      "zhCN": "经典",
+      "zhTW": "經典",
+      "en": "Classic",
+      "sources": [
+        {
+          "file": "games/catan/shared/variants.js",
+          "line": 29,
+          "text": "            { value: 'CLASSIC', label: '经典' },",
+          "literal": "经典",
+          "kind": "room-setting-schema"
+        }
+      ]
+    },
+    {
+      "key": "room:settings.catan.map.fogIsland",
+      "zhCN": "迷雾岛",
+      "zhTW": "迷霧島",
+      "en": "Fog Island",
+      "sources": [
+        {
+          "file": "games/catan/shared/variants.js",
+          "line": 30,
+          "text": "            { value: 'FOG_ISLAND', label: '迷雾岛' },",
+          "literal": "迷雾岛",
+          "kind": "room-setting-schema"
+        }
+      ]
+    },
+    {
+      "key": "room:settings.catan.map.malaysia",
+      "zhCN": "马来西亚",
+      "zhTW": "馬來西亞",
+      "en": "Malaysia",
+      "sources": [
+        {
+          "file": "games/catan/shared/variants.js",
+          "line": 31,
+          "text": "            { value: 'MALAYSIA', label: '马来西亚' },",
+          "literal": "马来西亚",
+          "kind": "room-setting-schema"
+        }
+      ]
+    },
+    {
+      "key": "room:settings.catan.map.pond",
+      "zhCN": "池塘",
+      "zhTW": "池塘",
+      "en": "Pond",
+      "sources": [
+        {
+          "file": "games/catan/shared/variants.js",
+          "line": 32,
+          "text": "            { value: 'POND', label: '池塘' },",
+          "literal": "池塘",
+          "kind": "room-setting-schema"
+        }
+      ]
+    },
+    {
+      "key": "room:settings.catan.map.description.classic",
+      "zhCN": "**经典** · 19 格。标准六边形岛屿，沿岸有 9 个港口。",
+      "zhTW": "**經典** · 19 格。標準六角形島嶼，沿岸設有 9 個港口。",
+      "en": "**Classic** · 19 land hexes on a hexagonal island with 9 ports.",
+      "sources": [
+        {
+          "file": "games/catan/shared/variants.js",
+          "line": 38,
+          "text": "                '**经典：**19 格六边形岛屿。',",
+          "literal": "**经典：**19 格六边形岛屿。",
+          "kind": "room-setting-schema"
+        }
+      ]
+    },
+    {
+      "key": "room:settings.catan.map.description.fogIsland",
+      "zhCN": "**迷雾岛** · 31 格。铺路可揭开中央 7 格的迷雾，其中藏有 1 格金矿。",
+      "zhTW": "**迷霧島** · 31 格。鋪設道路可揭開中央 7 格的迷霧，裡面藏有 1 格金礦。",
+      "en": "**Fog Island** · 31 land hexes. Roads reveal 7 central fog hexes, including a gold field.",
+      "sources": [
+        {
+          "file": "games/catan/shared/variants.js",
+          "line": 39,
+          "text": "                '**迷雾岛：**31 格，中央 7 格初始隐藏，道路触及时揭开。其中 1 格为金矿，产出时可自选资源。',",
+          "literal": "**迷雾岛：**31 格，中央 7 格初始隐藏，道路触及时揭开。其中 1 格为金矿，产出时可自选资源。",
+          "kind": "room-setting-schema"
+        }
+      ]
+    },
+    {
+      "key": "room:settings.catan.map.description.malaysia",
+      "zhCN": "**马来西亚** · 44 格。半岛与婆罗洲各有 22 格，道路无法跨海相连。",
+      "zhTW": "**馬來西亞** · 44 格。半島與婆羅洲各有 22 格，道路無法跨海相接。",
+      "en": "**Malaysia** · 44 land hexes. The peninsula and Borneo have 22 each, and roads cannot link them.",
+      "sources": [
+        {
+          "file": "games/catan/shared/variants.js",
+          "line": 40,
+          "text": "                '**马来西亚：**44 格，半岛与婆罗洲互不相连。每局随机加入 2 格不同的非沙漠加成地形。',",
+          "literal": "**马来西亚：**44 格，半岛与婆罗洲互不相连。每局随机加入 2 格不同的非沙漠加成地形。",
+          "kind": "room-setting-schema"
+        }
+      ]
+    },
+    {
+      "key": "room:settings.catan.map.description.pond",
+      "zhCN": "**池塘** · 24 格陆地围绕中央池塘，内外岸各有 4 个港口。",
+      "zhTW": "**池塘** · 24 格陸地環繞中央池塘，內岸與外岸各有 4 個港口。",
+      "en": "**Pond** · 24 land hexes around a central pond, with 4 ports each on the inner and outer shores.",
+      "sources": [
+        {
+          "file": "games/catan/shared/variants.js",
+          "line": 41,
+          "text": "                '**池塘：**24 格，8 个港口位置固定、种类随机。20 枚数字固定，其余 3 格每局抽取 3 个互不相同的数字。',",
+          "literal": "**池塘：**24 格，8 个港口位置固定、种类随机。20 枚数字固定，其余 3 格每局抽取 3 个互不相同的数字。",
+          "kind": "room-setting-schema"
+        }
+      ]
+    },
+    {
+      "key": "room:settings.catan.redTokensNotAdjacent.label",
+      "zhCN": "红点不相邻",
+      "zhTW": "紅點不相鄰",
+      "en": "Separate red numbers",
+      "sources": [
+        {
+          "file": "games/catan/shared/variants.js",
+          "line": 49,
+          "text": "        label: '红点不相邻',",
+          "literal": "红点不相邻",
+          "kind": "room-setting-schema"
+        }
+      ]
+    },
+    {
+      "key": "room:settings.catan.redTokensNotAdjacent.hint",
+      "zhCN": "分散 6 和 8",
+      "zhTW": "分散 6 和 8",
+      "en": "Spread 6 & 8",
+      "sources": [
+        {
+          "file": "games/catan/shared/variants.js",
+          "line": 50,
+          "text": "        hint: 'Spread 6 & 8',",
+          "literal": "Spread 6 & 8",
+          "kind": "room-setting-schema"
+        }
+      ]
+    },
+    {
+      "key": "room:settings.catan.redTokensNotAdjacent.description",
+      "zhCN": "开启后，红色数字 **6 与 8 不会放在相邻地块**，包括 6 与 6、6 与 8、8 与 8。关闭后允许相邻。",
+      "zhTW": "開啟後，紅色數字 **6 與 8 不會放在相鄰地塊**，包括 6 與 6、6 與 8、8 與 8。關閉後允許相鄰。",
+      "en": "When enabled, red numbers **6 and 8 cannot be on adjacent hexes**, including 6–6, 6–8 and 8–8. When disabled, they may be adjacent.",
+      "sources": [
+        {
+          "file": "games/catan/shared/variants.js",
+          "line": 51,
+          "text": "        description: '开启后，红色数字 **6 与 8 不会放在相邻地块**，包括 6 与 6、6 与 8、8 与 8。关闭后允许相邻。',",
+          "literal": "开启后，红色数字 **6 与 8 不会放在相邻地块**，包括 6 与 6、6 与 8、8 与 8。关闭后允许相邻。",
+          "kind": "room-setting-schema"
+        }
+      ]
+    },
+    {
+      "key": "room:settings.catan.friendlyRobber.label",
+      "zhCN": "友好强盗",
+      "zhTW": "友善強盜",
+      "en": "Friendly robber",
+      "sources": [
+        {
+          "file": "games/catan/shared/variants.js",
+          "line": 57,
+          "text": "        label: '友好强盗',",
+          "literal": "友好强盗",
+          "kind": "room-setting-schema"
+        }
+      ]
+    },
+    {
+      "key": "room:settings.catan.friendlyRobber.hint",
+      "zhCN": "友好强盗",
+      "zhTW": "友善強盜",
+      "en": "Friendly robber",
+      "sources": [
+        {
+          "file": "games/catan/shared/variants.js",
+          "line": 58,
+          "text": "        hint: 'Friendly robber',",
+          "literal": "Friendly robber",
+          "kind": "room-setting-schema"
+        }
+      ]
+    },
+    {
+      "key": "room:settings.catan.friendlyRobber.description.body",
+      "zhCN": "**公开胜利点 ≤ 2** 的玩家受保护，隐藏的胜利点发展卡不计入。",
+      "zhTW": "**公開勝利點 ≤ 2** 的玩家受到保護，隱藏的勝利點發展卡不計入。",
+      "en": "Players with **2 or fewer visible victory points** are protected. Hidden victory point development cards do not count.",
+      "sources": [
+        {
+          "file": "games/catan/shared/variants.js",
+          "line": 60,
+          "text": "            body: '**公开胜利点 ≤ 2** 的玩家受保护，隐藏的胜利点发展卡不计入。',",
+          "literal": "**公开胜利点 ≤ 2** 的玩家受保护，隐藏的胜利点发展卡不计入。",
+          "kind": "room-setting-schema"
+        }
+      ]
+    },
+    {
+      "key": "room:settings.catan.friendlyRobber.description.buildings",
+      "zhCN": "强盗不能进入与受保护玩家村庄/城市相邻的地块，**包括自己的建筑**。",
+      "zhTW": "強盜不能進入與受保護玩家的村莊或城市相鄰的地塊，**包括自己的建築**。",
+      "en": "The robber cannot move to a hex adjacent to a protected player’s settlement or city, **including your own buildings**.",
+      "sources": [
+        {
+          "file": "games/catan/shared/variants.js",
+          "line": 62,
+          "text": "                '强盗不能进入与受保护玩家村庄/城市相邻的地块，**包括自己的建筑**。',",
+          "literal": "强盗不能进入与受保护玩家村庄/城市相邻的地块，**包括自己的建筑**。",
+          "kind": "room-setting-schema"
+        }
+      ]
+    },
+    {
+      "key": "room:settings.catan.friendlyRobber.description.noDestination",
+      "zhCN": "没有合法落点时，强盗留在原处，且不偷牌。",
+      "zhTW": "沒有合法位置時，強盜留在原地，且不偷牌。",
+      "en": "If there is no legal destination, the robber stays where it is and no card is stolen.",
+      "sources": [
+        {
+          "file": "games/catan/shared/variants.js",
+          "line": 63,
+          "text": "                '没有合法落点时，强盗留在原处，且不偷牌。',",
+          "literal": "没有合法落点时，强盗留在原处，且不偷牌。",
+          "kind": "room-setting-schema"
+        }
+      ]
+    },
+    {
+      "key": "room:settings.catan.balancedDice.label",
+      "zhCN": "平衡骰",
+      "zhTW": "平衡骰",
+      "en": "Balanced dice",
+      "sources": [
+        {
+          "file": "games/catan/shared/variants.js",
+          "line": 71,
+          "text": "        label: '平衡骰',",
+          "literal": "平衡骰",
+          "kind": "room-setting-schema"
+        }
+      ]
+    },
+    {
+      "key": "room:settings.catan.balancedDice.hint",
+      "zhCN": "平衡骰",
+      "zhTW": "平衡骰",
+      "en": "Balanced dice",
+      "sources": [
+        {
+          "file": "games/catan/shared/variants.js",
+          "line": 72,
+          "text": "        hint: 'Balanced dice',",
+          "literal": "Balanced dice",
+          "kind": "room-setting-schema"
+        }
+      ]
+    },
+    {
+      "key": "room:settings.catan.balancedDice.description",
+      "zhCN": "根据已掷出的点数调整概率，让长期分布更接近两颗骰子的理论概率。**每次仍随机**，不保证某个点数必定出现。关闭后使用普通随机骰。",
+      "zhTW": "依照已擲出的點數調整機率，讓長期分布更接近兩顆骰子的理論機率。**每次仍是隨機**，不保證某個點數一定出現。關閉後使用一般隨機骰。",
+      "en": "Adjusts probabilities based on previous rolls so the long-term distribution approaches the theoretical probabilities of two dice. **Every roll is still random**. No result is guaranteed. Disable to use ordinary random dice.",
+      "sources": [
+        {
+          "file": "games/catan/shared/variants.js",
+          "line": 73,
+          "text": "        description: '根据已掷出的点数调整概率，让长期分布更接近两颗骰子的理论概率。**每次仍随机**，不保证某个点数必定出现。关闭后使用普通随机骰。',",
+          "literal": "根据已掷出的点数调整概率，让长期分布更接近两颗骰子的理论概率。**每次仍随机**，不保证某个点数必定出现。关闭后使用普通随机骰。",
+          "kind": "room-setting-schema"
+        }
+      ]
+    },
+    {
+      "key": "room:settings.catan.hiddenBank.public",
+      "zhCN": "公开",
+      "zhTW": "公開",
+      "en": "Public",
+      "sources": [
+        {
+          "file": "games/catan/shared/variants.js",
+          "line": 80,
+          "text": "            { value: 'off', label: '公开' },",
+          "literal": "公开",
+          "kind": "room-setting-schema"
+        }
+      ]
+    },
+    {
+      "key": "room:settings.catan.hiddenBank.halfHidden",
+      "zhCN": "半公开",
+      "zhTW": "半公開",
+      "en": "Partially hidden",
+      "sources": [
+        {
+          "file": "games/catan/shared/variants.js",
+          "line": 81,
+          "text": "            { value: 'half-hidden', label: '半公开' },",
+          "literal": "半公开",
+          "kind": "room-setting-schema"
+        }
+      ]
+    },
+    {
+      "key": "room:settings.catan.hiddenBank.hidden",
+      "zhCN": "隐藏",
+      "zhTW": "隱藏",
+      "en": "Hidden",
+      "sources": [
+        {
+          "file": "games/catan/shared/variants.js",
+          "line": 82,
+          "text": "            { value: 'fully-hidden', label: '隐藏' },",
+          "literal": "隐藏",
+          "kind": "room-setting-schema"
+        }
+      ]
+    },
+    {
+      "key": "room:settings.catan.hiddenBank.label",
+      "zhCN": "隐藏银行存量",
+      "zhTW": "隱藏銀行存量",
+      "en": "Hide bank stock",
+      "sources": [
+        {
+          "file": "games/catan/shared/variants.js",
+          "line": 84,
+          "text": "        label: '隐藏银行存量',",
+          "literal": "隐藏银行存量",
+          "kind": "room-setting-schema"
+        }
+      ]
+    },
+    {
+      "key": "room:settings.catan.hiddenBank.hint",
+      "zhCN": "银行存量显示",
+      "zhTW": "銀行存量顯示",
+      "en": "Bank stock visibility",
+      "sources": [
+        {
+          "file": "games/catan/shared/variants.js",
+          "line": 85,
+          "text": "        hint: 'Hidden bank',",
+          "literal": "Hidden bank",
+          "kind": "room-setting-schema"
+        }
+      ]
+    },
+    {
+      "key": "room:settings.catan.hiddenBank.description.body",
+      "zhCN": "控制**银行资源与发展卡牌堆**剩余数量的显示方式。",
+      "zhTW": "控制**銀行資源與發展卡牌堆**剩餘數量的顯示方式。",
+      "en": "Controls how the remaining **bank resources and development card deck** are displayed.",
+      "sources": [
+        {
+          "file": "games/catan/shared/variants.js",
+          "line": 87,
+          "text": "            body: '控制**银行资源与发展卡牌堆**剩余数量的显示方式。',",
+          "literal": "控制**银行资源与发展卡牌堆**剩余数量的显示方式。",
+          "kind": "room-setting-schema"
+        }
+      ]
+    },
+    {
+      "key": "room:settings.catan.hiddenBank.description.public",
+      "zhCN": "**公开：**显示精确数量。",
+      "zhTW": "**公開：**顯示確切數量。",
+      "en": "**Public:** Shows exact counts.",
+      "sources": [
+        {
+          "file": "games/catan/shared/variants.js",
+          "line": 89,
+          "text": "                '**公开：**显示精确数量。',",
+          "literal": "**公开：**显示精确数量。",
+          "kind": "room-setting-schema"
+        }
+      ]
+    },
+    {
+      "key": "room:settings.catan.hiddenBank.description.halfHidden",
+      "zhCN": "**半公开：**显示库存档位，悬停可查看数量区间，例如 10–14。",
+      "zhTW": "**半公開：**顯示庫存級距，將游標移至上方可查看數量範圍，例如 10–14。",
+      "en": "**Partially hidden:** Shows stock levels. Hover to see a range, such as 10–14.",
+      "sources": [
+        {
+          "file": "games/catan/shared/variants.js",
+          "line": 90,
+          "text": "                '**半公开：**显示库存档位，悬停可查看数量区间，例如 10–14。',",
+          "literal": "**半公开：**显示库存档位，悬停可查看数量区间，例如 10–14。",
+          "kind": "room-setting-schema"
+        }
+      ]
+    },
+    {
+      "key": "room:settings.catan.hiddenBank.description.hidden",
+      "zhCN": "**隐藏：**有库存时显示「?」，空库仍显示 0。",
+      "zhTW": "**隱藏：**有庫存時顯示「?」，庫存為空時仍顯示 0。",
+      "en": "**Hidden:** Shows “?” when stock remains, and 0 when empty.",
+      "sources": [
+        {
+          "file": "games/catan/shared/variants.js",
+          "line": 91,
+          "text": "                '**隐藏：**有库存时显示「?」，空库仍显示 0。',",
+          "literal": "**隐藏：**有库存时显示「?」，空库仍显示 0。",
+          "kind": "room-setting-schema"
+        }
+      ]
+    },
+    {
+      "key": "room:settings.catan.hiddenBank.description.after",
+      "zhCN": "银行/港口交易、金矿与丰收仍按实际库存处理，空库时不能领取。",
+      "zhTW": "銀行或港口交易、金礦與豐收仍依實際庫存處理，庫存為空時無法領取。",
+      "en": "Bank and port trades, gold fields and Year of Plenty still use actual stock. Nothing can be taken from an empty supply.",
+      "sources": [
+        {
+          "file": "games/catan/shared/variants.js",
+          "line": 93,
+          "text": "            after: '银行/港口交易、金矿与丰收仍按实际库存处理，空库时不能领取。',",
+          "literal": "银行/港口交易、金矿与丰收仍按实际库存处理，空库时不能领取。",
+          "kind": "room-setting-schema"
+        }
+      ]
+    },
+    {
+      "key": "room:settings.catan.discardLimit.label",
+      "zhCN": "弃牌上限",
+      "zhTW": "棄牌上限",
+      "en": "Discard limit",
+      "sources": [
+        {
+          "file": "games/catan/shared/variants.js",
+          "line": 103,
+          "text": "        label: '弃牌上限',",
+          "literal": "弃牌上限",
+          "kind": "room-setting-schema"
+        }
+      ]
+    },
+    {
+      "key": "room:settings.catan.discardLimit.hint",
+      "zhCN": "弃牌上限",
+      "zhTW": "棄牌上限",
+      "en": "Discard limit",
+      "sources": [
+        {
+          "file": "games/catan/shared/variants.js",
+          "line": 104,
+          "text": "        hint: 'Discard limit',",
+          "literal": "Discard limit",
+          "kind": "room-setting-schema"
+        }
+      ]
+    },
+    {
+      "key": "room:settings.catan.discardLimit.description",
+      "zhCN": "骰出 7 时，**资源手牌超过上限**的玩家弃掉一半资源，**向下取整**。例如上限为 7，持有 9 张时弃 4 张，正好 7 张不用弃。",
+      "zhTW": "擲出 7 時，**資源手牌超過上限**的玩家須棄掉一半資源，**向下取整**。例如上限為 7，持有 9 張時棄 4 張，剛好 7 張不用棄。",
+      "en": "When a 7 is rolled, players **above the resource hand limit** discard half their resources, **rounded down**. With a limit of 7, a hand of 9 discards 4. A hand of exactly 7 discards nothing.",
+      "sources": [
+        {
+          "file": "games/catan/shared/variants.js",
+          "line": 105,
+          "text": "        description: '骰出 7 时，**资源手牌超过上限**的玩家弃掉一半资源，**向下取整**。例如上限为 7，持有 9 张时弃 4 张；正好 7 张不用弃。',",
+          "literal": "骰出 7 时，**资源手牌超过上限**的玩家弃掉一半资源，**向下取整**。例如上限为 7，持有 9 张时弃 4 张；正好 7 张不用弃。",
+          "kind": "room-setting-schema"
+        }
+      ]
+    },
+    {
+      "key": "room:settings.catan.goalVp.label",
+      "zhCN": "胜利点",
+      "zhTW": "勝利點",
+      "en": "Victory point target",
+      "sources": [
+        {
+          "file": "games/catan/shared/variants.js",
+          "line": 116,
+          "text": "        label: '胜利点',",
+          "literal": "胜利点",
+          "kind": "room-setting-schema"
+        }
+      ]
+    },
+    {
+      "key": "room:settings.catan.goalVp.hint",
+      "zhCN": "目标胜利点",
+      "zhTW": "目標勝利點",
+      "en": "Goal VP",
+      "sources": [
+        {
+          "file": "games/catan/shared/variants.js",
+          "line": 117,
+          "text": "        hint: 'Goal VP',",
+          "literal": "Goal VP",
+          "kind": "room-setting-schema"
+        }
+      ]
+    },
+    {
+      "key": "room:settings.catan.goalVp.description",
+      "zhCN": "达到目标胜利点即获胜，**不必等到自己的回合**。同一动作多人达标则**共同获胜**。默认目标：**2 人为 15 VP，3–4 人为 10 VP**。也可手动设为 **5–20 VP**。",
+      "zhTW": "達到目標勝利點即獲勝，**不必等到自己的回合**。同一個動作讓多人達標時，則**共同獲勝**。預設目標：**2 人為 15 VP，3–4 人為 10 VP**。也可手動設為 **5–20 VP**。",
+      "en": "Reach the target to win, **even outside your turn**. If one action brings multiple players to the target, **they win together**. Defaults: **15 VP for 2 players, 10 VP for 3–4 players**. You can also choose **5–20 VP**.",
+      "sources": [
+        {
+          "file": "games/catan/shared/variants.js",
+          "line": 118,
+          "text": "        description: '达到目标胜利点即获胜，**不必等到自己的回合**；同一动作多人达标则**共同获胜**。默认目标：**2 人为 15 VP，3–4 人为 10 VP**。也可手动设为 **5–20 VP**。',",
+          "literal": "达到目标胜利点即获胜，**不必等到自己的回合**；同一动作多人达标则**共同获胜**。默认目标：**2 人为 15 VP，3–4 人为 10 VP**。也可手动设为 **5–20 VP**。",
+          "kind": "room-setting-schema"
+        }
+      ]
+    },
+    {
+      "key": "room:settings.catan.goalVp.lowWarning",
+      "zhCN": "胜利点偏低，对局可能很快结束",
+      "zhTW": "勝利點偏低，對局可能很快結束",
+      "en": "The victory point target is low. The game may end quickly.",
+      "sources": [
+        {
+          "file": "games/catan/shared/variants.js",
+          "line": 121,
+          "text": "            if (v < 10) return '胜利点偏低，对局可能很快结束';",
+          "literal": "胜利点偏低，对局可能很快结束",
+          "kind": "room-setting-schema"
+        }
+      ]
+    },
+    {
+      "key": "room:settings.catan.goalVp.highWarning",
+      "zhCN": "胜利点偏高，对局可能较难结束",
+      "zhTW": "勝利點偏高，對局可能較難結束",
+      "en": "The victory point target is high. The game may be harder to finish.",
+      "sources": [
+        {
+          "file": "games/catan/shared/variants.js",
+          "line": 122,
+          "text": "            if (v > 15) return '胜利点偏高，对局可能较难结束';",
+          "literal": "胜利点偏高，对局可能较难结束",
+          "kind": "room-setting-schema"
+        }
+      ]
+    },
+    {
+      "key": "room:settings.catan.turnLimitSec.seconds30",
+      "zhCN": "30 秒",
+      "zhTW": "30 秒",
+      "en": "30 seconds",
+      "sources": [
+        {
+          "file": "games/catan/shared/variants.js",
+          "line": 132,
+          "text": "            { value: 30, label: '30 秒' },",
+          "literal": "30 秒",
+          "kind": "room-setting-schema"
+        }
+      ]
+    },
+    {
+      "key": "room:settings.catan.turnLimitSec.minutes1",
+      "zhCN": "1 分钟",
+      "zhTW": "1 分鐘",
+      "en": "1 minute",
+      "sources": [
+        {
+          "file": "games/catan/shared/variants.js",
+          "line": 133,
+          "text": "            { value: 60, label: '1 分钟' },",
+          "literal": "1 分钟",
+          "kind": "room-setting-schema"
+        }
+      ]
+    },
+    {
+      "key": "room:settings.catan.turnLimitSec.minutes2",
+      "zhCN": "2 分钟",
+      "zhTW": "2 分鐘",
+      "en": "2 minutes",
+      "sources": [
+        {
+          "file": "games/catan/shared/variants.js",
+          "line": 134,
+          "text": "            { value: 120, label: '2 分钟' },",
+          "literal": "2 分钟",
+          "kind": "room-setting-schema"
+        }
+      ]
+    },
+    {
+      "key": "room:settings.catan.turnLimitSec.minutes5",
+      "zhCN": "5 分钟",
+      "zhTW": "5 分鐘",
+      "en": "5 minutes",
+      "sources": [
+        {
+          "file": "games/catan/shared/variants.js",
+          "line": 135,
+          "text": "            { value: 300, label: '5 分钟' },",
+          "literal": "5 分钟",
+          "kind": "room-setting-schema"
+        }
+      ]
+    },
+    {
+      "key": "room:settings.catan.turnLimitSec.minutes10",
+      "zhCN": "10 分钟",
+      "zhTW": "10 分鐘",
+      "en": "10 minutes",
+      "sources": [
+        {
+          "file": "games/catan/shared/variants.js",
+          "line": 136,
+          "text": "            { value: 600, label: '10 分钟' },",
+          "literal": "10 分钟",
+          "kind": "room-setting-schema"
+        }
+      ]
+    },
+    {
+      "key": "room:settings.catan.turnLimitSec.minutes15",
+      "zhCN": "15 分钟",
+      "zhTW": "15 分鐘",
+      "en": "15 minutes",
+      "sources": [
+        {
+          "file": "games/catan/shared/variants.js",
+          "line": 137,
+          "text": "            { value: 900, label: '15 分钟' },",
+          "literal": "15 分钟",
+          "kind": "room-setting-schema"
+        }
+      ]
+    },
+    {
+      "key": "room:settings.catan.turnLimitSec.unlimited",
+      "zhCN": "无限制",
+      "zhTW": "無限制",
+      "en": "Unlimited",
+      "sources": [
+        {
+          "file": "games/catan/shared/variants.js",
+          "line": 138,
+          "text": "            { value: null, label: '无限制' },",
+          "literal": "无限制",
+          "kind": "room-setting-schema"
+        }
+      ]
+    },
+    {
+      "key": "room:settings.catan.turnLimitSec.label",
+      "zhCN": "阶段时限",
+      "zhTW": "階段時限",
+      "en": "Phase time limit",
+      "sources": [
+        {
+          "file": "games/catan/shared/variants.js",
+          "line": 140,
+          "text": "        label: '阶段时限',",
+          "literal": "阶段时限",
+          "kind": "room-setting-schema"
+        }
+      ]
+    },
+    {
+      "key": "room:settings.catan.turnLimitSec.hint",
+      "zhCN": "阶段时限",
+      "zhTW": "階段時限",
+      "en": "Phase limit",
+      "sources": [
+        {
+          "file": "games/catan/shared/variants.js",
+          "line": 141,
+          "text": "        hint: 'Phase limit',",
+          "literal": "Phase limit",
+          "kind": "room-setting-schema"
+        }
+      ]
+    },
+    {
+      "key": "room:settings.catan.turnLimitSec.description.body",
+      "zhCN": "默认**无限制**，关闭全部计时。启用后，**各待操作阶段分别计时**，不是整个回合共用一个总时限。",
+      "zhTW": "預設為**無限制**，關閉所有計時。啟用後，**各個待操作階段分別計時**，並非整個回合共用一個總時限。",
+      "en": "The default is **Unlimited**, which disables all timers. When enabled, **each phase awaiting an action has its own timer**, rather than one timer for the entire turn.",
+      "sources": [
+        {
+          "file": "games/catan/shared/variants.js",
+          "line": 143,
+          "text": "            body: '默认**无限制**，关闭全部计时。启用后，**各待操作阶段分别计时**，不是整个回合共用一个总时限。',",
+          "literal": "默认**无限制**，关闭全部计时。启用后，**各待操作阶段分别计时**，不是整个回合共用一个总时限。",
+          "kind": "room-setting-schema"
+        }
+      ]
+    },
+    {
+      "key": "room:settings.catan.turnLimitSec.description.roll",
+      "zhCN": "**掷骰：**固定 15 秒。",
+      "zhTW": "**擲骰：**固定 15 秒。",
+      "en": "**Roll dice:** Always 15 seconds.",
+      "sources": [
+        {
+          "file": "games/catan/shared/variants.js",
+          "line": 145,
+          "text": "                '**掷骰：**固定 15 秒。',",
+          "literal": "**掷骰：**固定 15 秒。",
+          "kind": "room-setting-schema"
+        }
+      ]
+    },
+    {
+      "key": "room:settings.catan.turnLimitSec.description.discardGold",
+      "zhCN": "**弃牌与金矿领取：**各阶段固定 30 秒。同一阶段内，所有待操作玩家共享倒计时，部分玩家完成不会重置。",
+      "zhTW": "**棄牌與金礦領取：**各階段固定 30 秒。同一階段內，所有待操作玩家共用倒數計時，部分玩家完成時不會重設。",
+      "en": "**Discarding and gold collection:** Each phase has 30 seconds. All players awaiting an action in the same phase share the countdown. It does not reset when some finish.",
+      "sources": [
+        {
+          "file": "games/catan/shared/variants.js",
+          "line": 146,
+          "text": "                '**弃牌与金矿领取：**各阶段固定 30 秒。同一阶段内，所有待操作玩家共享倒计时，部分玩家完成不会重置。',",
+          "literal": "**弃牌与金矿领取：**各阶段固定 30 秒。同一阶段内，所有待操作玩家共享倒计时，部分玩家完成不会重置。",
+          "kind": "room-setting-schema"
+        }
+      ]
+    },
+    {
+      "key": "room:settings.catan.turnLimitSec.description.other",
+      "zhCN": "**其余阶段：**使用所选时长。开局每轮的村庄与道路共用计时，移动强盗与偷牌也共用计时。",
+      "zhTW": "**其他階段：**使用所選時長。開局每輪的村莊與道路共用計時，移動強盜與偷牌也共用計時。",
+      "en": "**Other phases:** Use the selected duration. A settlement and road share a timer in each setup round. Moving the robber and stealing also share a timer.",
+      "sources": [
+        {
+          "file": "games/catan/shared/variants.js",
+          "line": 147,
+          "text": "                '**其余阶段：**使用所选时长。开局每轮的村庄与道路共用计时，移动强盗与偷牌也共用计时。',",
+          "literal": "**其余阶段：**使用所选时长。开局每轮的村庄与道路共用计时，移动强盗与偷牌也共用计时。",
+          "kind": "room-setting-schema"
+        }
+      ]
+    },
+    {
+      "key": "room:settings.catan.turnLimitSec.description.main",
+      "zhCN": "**主阶段与修路：**建造、交易、购买和修路共享主阶段倒计时。骑士或金矿打断时暂停原阶段计时，结算后恢复剩余时间。",
+      "zhTW": "**主要階段與修路：**建造、交易、購買和修路共用主要階段倒數計時。騎士或金礦中斷時，原階段計時暫停，結算後繼續剩餘時間。",
+      "en": "**Main phase and Road Building:** Building, trading, buying and Road Building share the main phase countdown. Knight or gold interruptions pause that phase’s timer. The remaining time resumes afterward.",
+      "sources": [
+        {
+          "file": "games/catan/shared/variants.js",
+          "line": 148,
+          "text": "                '**主阶段与修路：**建造、交易、购买和修路共享主阶段倒计时。骑士或金矿打断时暂停原阶段计时，结算后恢复剩余时间。',",
+          "literal": "**主阶段与修路：**建造、交易、购买和修路共享主阶段倒计时。骑士或金矿打断时暂停原阶段计时，结算后恢复剩余时间。",
+          "kind": "room-setting-schema"
+        }
+      ]
+    },
+    {
+      "key": "room:settings.catan.turnLimitSec.description.timeout",
+      "zhCN": "**超时：**自动执行当前阶段的默认操作。修路超时先补完剩余合法道路，再结束回合。途中触发金矿则先领取。",
+      "zhTW": "**逾時：**自動執行目前階段的預設操作。修路逾時會先補完剩餘合法道路，再結束回合。途中觸發金礦時會先領取資源。",
+      "en": "**Timeout:** Performs the current phase’s default action automatically. A Road Building timeout first places the remaining legal roads, then ends the turn. Any gold triggered along the way is collected first.",
+      "sources": [
+        {
+          "file": "games/catan/shared/variants.js",
+          "line": 149,
+          "text": "                '**超时：**自动执行当前阶段的默认操作。修路超时先补完剩余合法道路，再结束回合。途中触发金矿则先领取。',",
+          "literal": "**超时：**自动执行当前阶段的默认操作。修路超时先补完剩余合法道路，再结束回合。途中触发金矿则先领取。",
+          "kind": "room-setting-schema"
+        }
+      ]
+    },
+    {
+      "key": "room:settings.catan.turnLimitSec.description.after",
+      "zhCN": "例如主阶段剩 80 秒，放路用了 10 秒再触发金矿。领取结束后仍剩 70 秒。关闭面板或断线不会暂停计时。",
+      "zhTW": "例如主要階段剩 80 秒，鋪路花了 10 秒後觸發金礦。領取結束後仍剩 70 秒。關閉面板或斷線不會暫停計時。",
+      "en": "For example, if the main phase has 80 seconds left and placing a road takes 10 seconds before triggering gold, 70 seconds remain after collection. Closing a panel or disconnecting does not pause the timer.",
+      "sources": [
+        {
+          "file": "games/catan/shared/variants.js",
+          "line": 151,
+          "text": "            after: '例如主阶段剩 80 秒，放路用了 10 秒再触发金矿。领取结束后仍剩 70 秒。关闭面板或断线不会暂停计时。',",
+          "literal": "例如主阶段剩 80 秒，放路用了 10 秒再触发金矿。领取结束后仍剩 70 秒。关闭面板或断线不会暂停计时。",
+          "kind": "room-setting-schema"
+        }
+      ]
+    },
+    {
+      "key": "room:settings.no-thanks.hiddenTokens.label",
+      "zhCN": "隐藏筹码",
+      "zhTW": "隱藏籌碼",
+      "en": "Hide tokens",
+      "sources": [
+        {
+          "file": "games/no-thanks/shared/variants.js",
+          "line": 8,
+          "text": "        label: '隐藏筹码',",
+          "literal": "隐藏筹码",
+          "kind": "room-setting-schema"
+        }
+      ]
+    },
+    {
+      "key": "room:settings.no-thanks.hiddenTokens.hint",
+      "zhCN": "筹码可见性",
+      "zhTW": "籌碼可見性",
+      "en": "Token visibility",
+      "sources": [
+        {
+          "file": "games/no-thanks/shared/variants.js",
+          "line": 9,
+          "text": "        hint: 'Hidden tokens',",
+          "literal": "Hidden tokens",
+          "kind": "room-setting-schema"
+        }
+      ]
+    },
+    {
+      "key": "room:settings.no-thanks.hiddenTokens.description.on",
+      "zhCN": "**开启**：只有本人能看到自己的筹码，其他玩家与观战者看到「?」。",
+      "zhTW": "**開啟**：只有本人能看到自己的籌碼，其他玩家與觀戰者會看到「?」。",
+      "en": "**On:** Only you can see your own tokens. Other players and spectators see “?”.",
+      "sources": [
+        {
+          "file": "games/no-thanks/shared/variants.js",
+          "line": 12,
+          "text": "                '**开启**：只有本人能看到自己的筹码，其他玩家与观众看到「?」。',",
+          "literal": "**开启**：只有本人能看到自己的筹码，其他玩家与观众看到「?」。",
+          "kind": "room-setting-schema"
+        }
+      ]
+    },
+    {
+      "key": "room:settings.no-thanks.hiddenTokens.description.off",
+      "zhCN": "**关闭**：所有人的筹码数量公开。",
+      "zhTW": "**關閉**：所有人的籌碼數量公開。",
+      "en": "**Off:** Everyone’s token count is public.",
+      "sources": [
+        {
+          "file": "games/no-thanks/shared/variants.js",
+          "line": 13,
+          "text": "                '**关闭**：所有人的筹码数量公开。',],",
+          "literal": "**关闭**：所有人的筹码数量公开。",
+          "kind": "room-setting-schema"
+        }
+      ]
+    },
+    {
+      "key": "room:settings.no-thanks.hiddenTokens.description.after",
+      "zhCN": "游戏结束后，筹码数量全部公开。",
+      "zhTW": "遊戲結束後，所有籌碼數量都會公開。",
+      "en": "All token counts are revealed when the game ends.",
+      "sources": [
+        {
+          "file": "games/no-thanks/shared/variants.js",
+          "line": 14,
+          "text": "            after: '游戏结束后，筹码数量全部公开。'",
+          "literal": "游戏结束后，筹码数量全部公开。",
+          "kind": "room-setting-schema"
+        }
+      ]
+    },
+    {
+      "key": "room:settings.no-thanks.cardScoreVisibility.public",
+      "zhCN": "公开",
+      "zhTW": "公開",
+      "en": "Public",
+      "sources": [
+        {
+          "file": "games/no-thanks/shared/variants.js",
+          "line": 22,
+          "text": "            { value: CARD_SCORE_VISIBILITY.PUBLIC, label: '公开' },",
+          "literal": "公开",
+          "kind": "room-setting-schema"
+        }
+      ]
+    },
+    {
+      "key": "room:settings.no-thanks.cardScoreVisibility.self",
+      "zhCN": "仅自己可见",
+      "zhTW": "僅自己可見",
+      "en": "Only your own",
+      "sources": [
+        {
+          "file": "games/no-thanks/shared/variants.js",
+          "line": 23,
+          "text": "            { value: CARD_SCORE_VISIBILITY.SELF, label: '仅自己可见' },",
+          "literal": "仅自己可见",
+          "kind": "room-setting-schema"
+        }
+      ]
+    },
+    {
+      "key": "room:settings.no-thanks.cardScoreVisibility.hidden",
+      "zhCN": "隐藏",
+      "zhTW": "隱藏",
+      "en": "Hidden",
+      "sources": [
+        {
+          "file": "games/no-thanks/shared/variants.js",
+          "line": 24,
+          "text": "            { value: CARD_SCORE_VISIBILITY.HIDDEN, label: '隐藏' },",
+          "literal": "隐藏",
+          "kind": "room-setting-schema"
+        }
+      ]
+    },
+    {
+      "key": "room:settings.no-thanks.cardScoreVisibility.label",
+      "zhCN": "手牌分数",
+      "zhTW": "手牌分數",
+      "en": "Card scores",
+      "sources": [
+        {
+          "file": "games/no-thanks/shared/variants.js",
+          "line": 26,
+          "text": "        label: '手牌分数',",
+          "literal": "手牌分数",
+          "kind": "room-setting-schema"
+        }
+      ]
+    },
+    {
+      "key": "room:settings.no-thanks.cardScoreVisibility.hint",
+      "zhCN": "手牌分数可见性",
+      "zhTW": "手牌分數可見性",
+      "en": "Card score visibility",
+      "sources": [
+        {
+          "file": "games/no-thanks/shared/variants.js",
+          "line": 27,
+          "text": "        hint: 'Card score visibility',",
+          "literal": "Card score visibility",
+          "kind": "room-setting-schema"
+        }
+      ]
+    },
+    {
+      "key": "room:settings.no-thanks.cardScoreVisibility.description.public",
+      "zhCN": "**公开**：所有人可见每位玩家的手牌分数。",
+      "zhTW": "**公開**：所有人都能看到每位玩家的手牌分數。",
+      "en": "**Public:** Everyone can see every player’s card score.",
+      "sources": [
+        {
+          "file": "games/no-thanks/shared/variants.js",
+          "line": 30,
+          "text": "                '**公开**：所有人可见每位玩家的手牌分数。',",
+          "literal": "**公开**：所有人可见每位玩家的手牌分数。",
+          "kind": "room-setting-schema"
+        }
+      ]
+    },
+    {
+      "key": "room:settings.no-thanks.cardScoreVisibility.description.self",
+      "zhCN": "**仅自己可见**：只显示自己的手牌分数，其他人的显示「?」。",
+      "zhTW": "**僅自己可見**：只顯示自己的手牌分數，其他人的顯示「?」。",
+      "en": "**Only your own:** Shows your own card score. Other players’ scores show “?”.",
+      "sources": [
+        {
+          "file": "games/no-thanks/shared/variants.js",
+          "line": 31,
+          "text": "                '**仅自己可见**：只显示自己的手牌分数，其他人的显示「?」。',",
+          "literal": "**仅自己可见**：只显示自己的手牌分数，其他人的显示「?」。",
+          "kind": "room-setting-schema"
+        }
+      ]
+    },
+    {
+      "key": "room:settings.no-thanks.cardScoreVisibility.description.hidden",
+      "zhCN": "**隐藏**：所有手牌分数均显示「?」，包括自己的。",
+      "zhTW": "**隱藏**：所有手牌分數都顯示「?」，包括自己的。",
+      "en": "**Hidden:** All card scores show “?”, including your own.",
+      "sources": [
+        {
+          "file": "games/no-thanks/shared/variants.js",
+          "line": 32,
+          "text": "                '**隐藏**：所有手牌分数均显示「?」，包括自己的。',",
+          "literal": "**隐藏**：所有手牌分数均显示「?」，包括自己的。",
+          "kind": "room-setting-schema"
+        }
+      ]
+    },
+    {
+      "key": "room:settings.no-thanks.cardScoreVisibility.description.after",
+      "zhCN": "每个人的手牌始终公开，玩家仍可自行计算手牌分数。总分仅在手牌分数与筹码数量都对你可见时显示，否则显示「-」。游戏结束后公开全部手牌分数、筹码数量和总分。",
+      "zhTW": "每個人的手牌始終公開，玩家仍可自行計算手牌分數。只有手牌分數與籌碼數量都對你可見時，才會顯示總分，否則顯示「-」。遊戲結束後會公開所有手牌分數、籌碼數量及總分。",
+      "en": "Everyone’s cards remain public, so you can still calculate card scores yourself. A total is shown only when both the card score and token count are visible to you. Otherwise, it shows “-”. All card scores, token counts and totals are revealed when the game ends.",
+      "sources": [
+        {
+          "file": "games/no-thanks/shared/variants.js",
+          "line": 34,
+          "text": "            after: '每个人的手牌始终公开，玩家仍可自行计算手牌分数。总分仅在手牌分数与筹码数量都对你可见时显示，否则显示「-」。游戏结束后公开全部手牌分数、筹码数量和总分。'",
+          "literal": "每个人的手牌始终公开，玩家仍可自行计算手牌分数。总分仅在手牌分数与筹码数量都对你可见时显示，否则显示「-」。游戏结束后公开全部手牌分数、筹码数量和总分。",
+          "kind": "room-setting-schema"
+        }
+      ]
+    },
+    {
+      "key": "room:settings.battle-line.mode.classic",
+      "zhCN": "经典",
+      "zhTW": "經典",
+      "en": "Classic",
+      "sources": [
+        {
+          "file": "platform/web/src/pages/Room.jsx",
+          "line": 765,
+          "text": "    return mode.charAt(0) + mode.slice(1).toLowerCase();",
+          "literal": "Classic",
+          "kind": "proposed-backend-feedback"
+        }
+      ],
+      "notes": "Display label generated from CLASSIC, never change the protocol value. Only Battle Line shows a mode selector."
+    },
+    {
+      "key": "room:settings.battle-line.mode.tactics",
+      "zhCN": "战术",
+      "zhTW": "戰術",
+      "en": "Tactics",
+      "sources": [
+        {
+          "file": "platform/web/src/pages/Room.jsx",
+          "line": 765,
+          "text": "    return mode.charAt(0) + mode.slice(1).toLowerCase();",
+          "literal": "Tactics",
+          "kind": "proposed-backend-feedback"
+        }
+      ],
+      "notes": "Display label generated from TACTICS, never change the protocol value."
+    },
+    {
+      "key": "room:feedback.rateLimited",
+      "zhCN": "请求过于频繁，请稍后再试",
+      "zhTW": "請求過於頻繁，請稍後再試",
+      "en": "Too many requests. Please try again shortly.",
+      "sources": [
+        {
+          "file": "platform/server/src/handlers/roomHandlers.js",
+          "line": 69,
+          "text": "            if (callback) callback({ success: false, error: '请求过于频繁，请稍后再试' });",
+          "kind": "proposed-backend-feedback"
+        }
+      ],
+      "notes": "Draft only: backend still sends raw strings. JOIN_OR_CREATE_ROOM rate limiter, menu boundary."
+    },
+    {
+      "key": "room:feedback.invalidRequest",
+      "zhCN": "无效的请求",
+      "zhTW": "無效的請求",
+      "en": "Invalid request.",
+      "sources": [
+        {
+          "file": "platform/server/src/handlers/roomHandlers.js",
+          "line": 77,
+          "text": "            if (callback) callback({ success: false, error: '❌ 无效的请求' });",
+          "kind": "proposed-backend-feedback"
+        }
+      ],
+      "notes": "Draft only: backend still sends raw strings. JOIN_OR_CREATE_ROOM non-object payload, menu boundary."
+    },
+    {
+      "key": "room:feedback.gameUnavailable",
+      "zhCN": "该游戏暂不可用，请返回大厅选择其他游戏",
+      "zhTW": "此遊戲暫時無法使用，請返回大廳選擇其他遊戲",
+      "en": "This game is temporarily unavailable. Return to the lobby and choose another game.",
+      "sources": [
+        {
+          "file": "platform/server/src/handlers/roomHandlers.js",
+          "line": 96,
+          "text": "                ? '该游戏暂不可用，请返回大厅选择其他游戏' : '❌ 未知或缺失的游戏类型' });",
+          "kind": "proposed-backend-feedback"
+        },
+        {
+          "file": "platform/server/src/handlers/roomHandlers.js",
+          "line": 223,
+          "text": "                error: unavailable ? '该游戏暂不可用，请返回大厅选择其他游戏' : '❌ 无效的重连请求',",
+          "kind": "proposed-backend-feedback"
+        }
+      ],
+      "notes": "Draft only: backend still sends raw strings. JOIN_OR_CREATE_ROOM or REJOIN_ROOM enabled registry entry missing from loaded games."
+    },
+    {
+      "key": "room:feedback.invalidGameType",
+      "zhCN": "未知或缺失的游戏类型",
+      "zhTW": "遊戲類型未知或未提供",
+      "en": "The game type is missing or unknown.",
+      "sources": [
+        {
+          "file": "platform/server/src/handlers/roomHandlers.js",
+          "line": 96,
+          "text": "                ? '该游戏暂不可用，请返回大厅选择其他游戏' : '❌ 未知或缺失的游戏类型' });",
+          "kind": "proposed-backend-feedback"
+        }
+      ],
+      "notes": "Draft only: backend still sends raw strings. JOIN_OR_CREATE_ROOM invalid gameType, same source line as gameUnavailable conditional."
+    },
+    {
+      "key": "room:feedback.invalidRoomCode",
+      "zhCN": "无效的房间号",
+      "zhTW": "無效的房間代碼",
+      "en": "Invalid room code.",
+      "sources": [
+        {
+          "file": "platform/server/src/handlers/roomHandlers.js",
+          "line": 106,
+          "text": "            if (callback) callback({ success: false, error: '❌ 无效的房间号' });",
+          "kind": "proposed-backend-feedback"
+        }
+      ],
+      "notes": "Draft only: backend still sends raw strings. JOIN_OR_CREATE_ROOM non-string roomId."
+    },
+    {
+      "key": "room:feedback.roomCapacity",
+      "zhCN": "该游戏的房间数量已达到服务器上限，请稍后再试",
+      "zhTW": "此遊戲的房間數量已達伺服器上限，請稍後再試",
+      "en": "The server’s room limit for this game has been reached. Please try again later.",
+      "sources": [
+        {
+          "file": "platform/server/src/handlers/roomHandlers.js",
+          "line": 121,
+          "text": "                if (callback) callback({ success: false, error: '该游戏的房间数量已达到服务器上限，请稍后再试' });",
+          "kind": "proposed-backend-feedback"
+        },
+        {
+          "file": "platform/server/src/core/RoomManager.js",
+          "line": 142,
+          "text": "            if (!room) return { error: '该游戏的房间数量已达到服务器上限，请稍后再试', code: 'room_capacity' };",
+          "kind": "proposed-backend-feedback"
+        }
+      ],
+      "notes": "Draft only: backend still sends raw strings. Explicit create limit, RoomManager.joinRoom also returns this text at line 142."
+    },
+    {
+      "key": "room:feedback.roomCodeFormat",
+      "zhCN": "房间号必须为 4 个字符，只能包含字母和数字（A–Z、0–9）",
+      "zhTW": "房間代碼必須為 4 個字元，只能包含英文字母和數字（A–Z、0–9）",
+      "en": "Room codes must contain exactly 4 letters or digits (A–Z, 0–9).",
+      "sources": [
+        {
+          "file": "platform/server/src/handlers/roomHandlers.js",
+          "line": 146,
+          "text": "            if (callback) callback({ success: false, error: '❌ 房间号必须是4个字符，仅能包含字母和数字 (A-Z, 0-9)' });",
+          "kind": "proposed-backend-feedback"
+        }
+      ],
+      "notes": "Draft only: backend still sends raw strings. JOIN_OR_CREATE_ROOM isValidRoomId rejection, shared/validators.js:11 uses /^[A-Z0-9]{4}$/ after uppercase normalization."
+    },
+    {
+      "key": "room:feedback.invalidRejoin",
+      "zhCN": "无效的重连请求",
+      "zhTW": "無效的重新連線請求",
+      "en": "Invalid reconnection request.",
+      "sources": [
+        {
+          "file": "platform/server/src/handlers/roomHandlers.js",
+          "line": 206,
+          "text": "                error: '❌ 无效的重连请求',",
+          "kind": "proposed-backend-feedback"
+        },
+        {
+          "file": "platform/server/src/handlers/roomHandlers.js",
+          "line": 223,
+          "text": "                error: unavailable ? '该游戏暂不可用，请返回大厅选择其他游戏' : '❌ 无效的重连请求',",
+          "kind": "proposed-backend-feedback"
+        }
+      ],
+      "notes": "Draft only: backend still sends raw strings. REJOIN_ROOM malformed payload or invalid/missing gameId/roomId."
+    },
+    {
+      "key": "room:feedback.roomOrMemberMissing",
+      "zhCN": "房间不存在，或你不在该房间中",
+      "zhTW": "房間不存在，或你不在此房間中",
+      "en": "The room does not exist, or you are not a member.",
+      "sources": [
+        {
+          "file": "platform/server/src/handlers/roomHandlers.js",
+          "line": 236,
+          "text": "                error: '❌ 房间不存在或您不在该房间中',",
+          "kind": "proposed-backend-feedback"
+        },
+        {
+          "file": "platform/server/src/handlers/roomHandlers.js",
+          "line": 279,
+          "text": "                error: '❌ 房间不存在或您不在该房间中',",
+          "kind": "proposed-backend-feedback"
+        }
+      ],
+      "notes": "Draft only: backend still sends raw strings. REJOIN_ROOM invalid format or no matching room/member, also emits REJOIN_FAILED. Room frontend handles that event separately."
+    },
+    {
+      "key": "room:feedback.memberCapacity",
+      "zhCN": "这个房间已满（包括观战者）",
+      "zhTW": "此房間已滿（包含觀戰者）",
+      "en": "This room is full, including spectators.",
+      "sources": [
+        {
+          "file": "platform/server/src/core/RoomManager.js",
+          "line": 156,
+          "text": "            return { error: '这个房间已满（包括观战者）', code: 'member_capacity' };",
+          "kind": "proposed-backend-feedback"
+        }
+      ],
+      "notes": "Draft only: backend still sends raw strings. JOIN_OR_CREATE_ROOM joining an existing room at MAX_ROOM_MEMBERS."
+    },
+    {
+      "key": "room:feedback.joinGameInProgress",
+      "zhCN": "这个房间的游戏已开始，无法加入",
+      "zhTW": "此房間的遊戲已開始，無法加入",
+      "en": "The game in this room has started. You cannot join.",
+      "sources": [
+        {
+          "file": "platform/server/src/core/RoomManager.js",
+          "line": 161,
+          "text": "            return { error: '❌ 这个房间的游戏早就开始了，不可硬闯！', code: 'game_in_progress' };",
+          "kind": "proposed-backend-feedback"
+        }
+      ],
+      "notes": "Draft only: backend still sends raw strings. JOIN_OR_CREATE_ROOM new identity joining a non-lobby room. Existing member reconnect path runs earlier. Proposed calmer wording replaces original playful rejection."
+    },
+    {
+      "key": "room:feedback.roomMissing",
+      "zhCN": "房间不存在",
+      "zhTW": "房間不存在",
+      "en": "The room does not exist.",
+      "sources": [
+        {
+          "file": "platform/server/src/core/RoomManager.js",
+          "line": 409,
+          "text": "        if (!room) return { success: false, code: 'room_not_found', error: '❌ 房间不存在' };",
+          "kind": "proposed-backend-feedback"
+        },
+        {
+          "file": "platform/server/src/core/RoomManager.js",
+          "line": 440,
+          "text": "        if (!room) return { success: false, code: 'room_not_found', error: '❌ 房间不存在' };",
+          "kind": "proposed-backend-feedback"
+        },
+        {
+          "file": "platform/server/src/handlers/gameHandlers.js",
+          "line": 59,
+          "text": "            if (callback) callback({ success: false, error: '❌ 房间不存在' });",
+          "kind": "proposed-backend-feedback"
+        }
+      ],
+      "notes": "Draft only: backend still sends raw strings. TAKE_SEAT / LEAVE_SEAT missing room, START_GAME uses same literal in gameHandlers.js:59."
+    },
+    {
+      "key": "room:feedback.seatGameStarted",
+      "zhCN": "游戏已开始，无法入座",
+      "zhTW": "遊戲已開始，無法入座",
+      "en": "The game has started. You cannot take a seat.",
+      "sources": [
+        {
+          "file": "platform/server/src/core/RoomManager.js",
+          "line": 410,
+          "text": "        if (room.status !== 'lobby') return { success: false, code: 'game_in_progress', error: '❌ 游戏已开始，无法入座' };",
+          "kind": "proposed-backend-feedback"
+        }
+      ],
+      "notes": "Draft only: backend still sends raw strings. TAKE_SEAT non-lobby room."
+    },
+    {
+      "key": "room:feedback.invalidSeat",
+      "zhCN": "无效的座位",
+      "zhTW": "無效的座位",
+      "en": "Invalid seat.",
+      "sources": [
+        {
+          "file": "platform/server/src/core/RoomManager.js",
+          "line": 414,
+          "text": "            return { success: false, code: 'invalid_seat', error: '❌ 无效的座位' };",
+          "kind": "proposed-backend-feedback"
+        }
+      ],
+      "notes": "Draft only: backend still sends raw strings. TAKE_SEAT seatIndex is noninteger/outside [0,maxPlayers). Example rejected {seatIndex:-1}, valid {seatIndex:0} when seat 0 is empty."
+    },
+    {
+      "key": "room:feedback.memberMissing",
+      "zhCN": "你不在这个房间里",
+      "zhTW": "你不在此房間中",
+      "en": "You are not a member of this room.",
+      "sources": [
+        {
+          "file": "platform/server/src/core/RoomManager.js",
+          "line": 418,
+          "text": "        if (!player) return { success: false, code: 'member_not_found', error: '❌ 你不在这个房间里' };",
+          "kind": "proposed-backend-feedback"
+        },
+        {
+          "file": "platform/server/src/core/RoomManager.js",
+          "line": 444,
+          "text": "        if (!player) return { success: false, code: 'member_not_found', error: '❌ 你不在这个房间里' };",
+          "kind": "proposed-backend-feedback"
+        }
+      ],
+      "notes": "Draft only: backend still sends raw strings. TAKE_SEAT / LEAVE_SEAT missing player."
+    },
+    {
+      "key": "room:feedback.seatOccupied",
+      "zhCN": "该座位已被占用",
+      "zhTW": "此座位已有人",
+      "en": "That seat is already taken.",
+      "sources": [
+        {
+          "file": "platform/server/src/core/RoomManager.js",
+          "line": 425,
+          "text": "            return { success: false, code: 'seat_occupied', error: '❌ 该座位已被占用' };",
+          "kind": "proposed-backend-feedback"
+        }
+      ],
+      "notes": "Draft only: backend still sends raw strings. TAKE_SEAT someone else occupies seatIndex, taking own seat succeeds as no-op."
+    },
+    {
+      "key": "room:feedback.leaveSeatGameStarted",
+      "zhCN": "游戏已开始，无法离座",
+      "zhTW": "遊戲已開始，無法離座",
+      "en": "The game has started. You cannot leave your seat.",
+      "sources": [
+        {
+          "file": "platform/server/src/core/RoomManager.js",
+          "line": 441,
+          "text": "        if (room.status !== 'lobby') return { success: false, code: 'game_in_progress', error: '❌ 游戏已开始，无法离座' };",
+          "kind": "proposed-backend-feedback"
+        }
+      ],
+      "notes": "Draft only: backend still sends raw strings. LEAVE_SEAT non-lobby room."
+    },
+    {
+      "key": "room:feedback.alreadyUnseated",
+      "zhCN": "你还没入座",
+      "zhTW": "你尚未入座",
+      "en": "You are not seated.",
+      "sources": [
+        {
+          "file": "platform/server/src/core/RoomManager.js",
+          "line": 445,
+          "text": "        if (!player.seated) return { success: false, code: 'already_unseated', error: '❌ 你还没入座' };",
+          "kind": "proposed-backend-feedback"
+        }
+      ],
+      "notes": "Draft only: backend still sends raw strings. LEAVE_SEAT player is already a spectator."
+    },
+    {
+      "key": "room:feedback.serverRequestFailed",
+      "zhCN": "服务器处理请求时出错，请重试",
+      "zhTW": "伺服器處理請求時發生錯誤，請重試",
+      "en": "The server could not process the request. Please try again.",
+      "sources": [
+        {
+          "file": "platform/server/src/handlers/context.js",
+          "line": 322,
+          "text": "                    cb({ success: false, error: '❌ 服务器处理请求时出错' });",
+          "kind": "proposed-backend-feedback"
+        },
+        {
+          "file": "platform/server/src/handlers/gameHandlers.js",
+          "line": 106,
+          "text": "            if (callback) callback({ success: false, error: '❌ 服务器处理请求时出错' });",
+          "kind": "proposed-backend-feedback"
+        }
+      ],
+      "notes": "Draft only: backend still sends raw strings. safeOn caught exception with acknowledgement callback, START_GAME projection preflight also uses this text at gameHandlers.js:106."
+    },
+    {
+      "key": "room:feedback.notConnectedToRoom",
+      "zhCN": "尚未连接到房间，请重新加入",
+      "zhTW": "尚未連線至房間，請重新加入",
+      "en": "You are not connected to a room. Please rejoin.",
+      "sources": [
+        {
+          "file": "platform/server/src/handlers/context.js",
+          "line": 347,
+          "text": "                    callback({ success: false, error: '❌ 未连接到房间' });",
+          "kind": "proposed-backend-feedback"
+        }
+      ],
+      "notes": "Draft only: backend still sends raw strings. onWithSession rejects missing/stale socket session when callback exists, silent rename/settings/leave have no feedback."
+    },
+    {
+      "key": "room:feedback.hostOnlyStart",
+      "zhCN": "只有房主可以开始游戏",
+      "zhTW": "只有房主可以開始遊戲",
+      "en": "Only the host can start the game.",
+      "sources": [
+        {
+          "file": "platform/server/src/handlers/gameHandlers.js",
+          "line": 68,
+          "text": "            if (callback) callback({ success: false, error: '❌ 只有房主可以开始游戏' });",
+          "kind": "proposed-backend-feedback"
+        }
+      ],
+      "notes": "Draft only: backend still sends raw strings. START_GAME requester is not room.hostId."
+    },
+    {
+      "key": "room:feedback.gameAlreadyPlaying",
+      "zhCN": "游戏已经在进行中",
+      "zhTW": "遊戲已經在進行中",
+      "en": "The game is already in progress.",
+      "sources": [
+        {
+          "file": "platform/server/src/handlers/gameHandlers.js",
+          "line": 77,
+          "text": "            if (callback) callback({ success: false, error: '❌ 游戏已经在进行中' });",
+          "kind": "proposed-backend-feedback"
+        }
+      ],
+      "notes": "Draft only: backend still sends raw strings. START_GAME room.status is not lobby."
+    },
+    {
+      "key": "room:feedback.seatsRequired",
+      "zhCN": "需要 {{required}} 人就座（当前 {{count}} 人）",
+      "zhTW": "需要 {{required}} 人入座（目前 {{count}} 人）",
+      "en": "{{required}} seats must be filled (currently {{count}} seated)",
+      "sources": [
+        {
+          "file": "platform/server/src/handlers/gameHandlers.js",
+          "line": 92,
+          "text": "                error: `❌ 需要 ${room.settings.maxPlayers} 人就座 (当前 ${seatedPlayers.length} 人)`",
+          "kind": "proposed-backend-feedback"
+        }
+      ],
+      "notes": "Draft only: backend still sends raw strings. START_GAME seatedPlayers.length does not equal maxPlayers. Parameters are numbers, not text markup. Whole-sentence template avoids plural fragments.",
+      "params": [
+        "required",
+        "count"
+      ]
+    },
+    {
+      "key": "room:feedback.restarted",
+      "zhCN": "房主重开了游戏",
+      "zhTW": "房主重新開局了",
+      "en": "The host restarted the game.",
+      "sources": [
+        {
+          "file": "platform/server/src/handlers/gameHandlers.js",
+          "line": 260,
+          "text": "            sendSystemChat(`${session.gameType}:${session.roomId}`, '房主重开了游戏', { systemType: 'restart' });",
+          "kind": "proposed-backend-feedback"
+        }
+      ],
+      "notes": "Draft only: backend still sends raw strings. RESTART_GAME platform system chat, not currently displayed by Room (common gameplay shell next batch). systemType restart remains internal."
+    },
+    {
+      "key": "room:feedback.playerReentered",
+      "zhCN": "{{playerName}} 已重新进入游戏",
+      "zhTW": "{{playerName}} 已重新進入遊戲",
+      "en": "{{playerName}} re-entered the game.",
+      "sources": [
+        {
+          "file": "platform/server/src/handlers/gameHandlers.js",
+          "line": 316,
+          "text": "            sendSystemChat(`${session.gameType}:${session.roomId}`, `${player.name} 已重新进入游戏`);",
+          "kind": "proposed-backend-feedback"
+        }
+      ],
+      "notes": "Draft only: backend still sends raw strings. REENTER_GAME platform system chat, common shell boundary. Preserve playerName verbatim as normal escaped text, never pass it through RulesText/InlineGlyph.",
+      "params": [
+        "playerName"
+      ]
+    }
+  ],
+  "deferred": [
+    {
+      "scope": "games/*/shared/rules.js and games/*/frontend/**",
+      "reason": "Full rulebooks, examples, board actions and game-specific rankings remain later per-game batches. Room help description strings from registered variants are included above."
+    },
+    {
+      "scope": "games/battle-line/gameSpec.json:19-20 gamePlay.modeDescriptions",
+      "reason": "Not read by Room.jsx: the mode row passes neither help nor modeDescriptions. Do not silently add a help UI. The Classic/Tactics display labels are included."
+    },
+    {
+      "scope": "games/high-society/shared/** fauxPasDiscard",
+      "reason": "Not registered as GAME_REGISTRY variants and therefore not shown in Room. Engine-specific variant remains deferred, do not invent Room settings."
+    },
+    {
+      "scope": "platform/server/src/handlers/gameHandlers.js:140-240 and context.js:103,240",
+      "reason": "Game action guards/errors, engine res.error/private/systemMessages and active-game synchronization/timer failures belong to common gameplay-shell/engine batches, Room listens to ROOM_UPDATED/REJOIN_FAILED/GAME_STARTED, not GAME_ERROR."
+    },
+    {
+      "scope": "platform/server/src/handlers/gameHandlers.js:326-361 chat acknowledgements",
+      "reason": "Chat input validation/rate-limit errors belong to common chat-shell batch, Room has no chat panel."
+    },
+    {
+      "scope": "platform/server/src/handlers/context.js:123,220 and ChatHistory.js",
+      "reason": "System sender label, stored engine state.message and engine-private records belong to shared chat/individual-game migration. Only platform restart/reentry text is inventoried here for provenance."
+    },
+    {
+      "scope": "RoomSettingsList.jsx and VariantDescription.jsx",
+      "reason": "RoomSettingsList is not imported by Room.jsx (used in game UIs), it has no literal user copy. VariantDescription is imported by Room HelpHint and renders description.body/list/after via RulesText. Its bold markup is authored static copy, dynamic player prose must not enter this parser."
+    },
+    {
+      "scope": "platform/server/src/core/RoomManager.js:87,165 Player fallback and findUniqueName suffix",
+      "reason": "Generated nickname identity and collision suffix are persisted user-facing identity values, not Room UI labels, preserve identity rather than translating on locale change."
+    }
+  ]
+}

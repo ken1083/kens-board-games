@@ -1,6 +1,7 @@
 import { expect, it } from 'vitest';
 import engine from '../backend/engine.js';
 import { GAME_PHASES } from '../shared/constants.js';
+import { NO_THANKS_RECORD_CODES, readNoThanksStateRecord } from '../shared/feedback.js';
 import { scenarios } from './devScenarios.js';
 import { replayScenario } from '../../../platform/web/src/lib/dev/engineRunner.js';
 
@@ -30,8 +31,13 @@ it.each(['mid-runs', 'mid-runs-public', 'big-pot', 'game-over'])('%s preserves i
             expect(state.finalScores.filter(row => seatIds.slice(0, 3).includes(row.playerId)).map(row => row.score)).toEqual([19, 25, 29]);
             expect(observer.finalScores).toEqual(state.finalScores);
             expect(observer.players.every(p => typeof p.chips === 'number')).toBe(true);
+            expect(readNoThanksStateRecord(observer)).toEqual({
+                code: NO_THANKS_RECORD_CODES.ended,
+                params: { names: [state.players[2].name], score: 19 },
+            });
         } else {
             expect(state.phase).toBe(GAME_PHASES.PLAYING);
+            expect(state.message).toBeUndefined();
             expect(state.players.slice(0, 3).map(p => p.chips)).toEqual(id === 'big-pot' ? [4, 6, 2] : [5, 8, 3]);
             expect(state.players[0].cards).toEqual([7, 8, 9, 20]);
             expect(state.currentCardChips).toBe(id === 'big-pot' ? 12 : 2);

@@ -5,6 +5,7 @@ import { RoomProvider } from './RoomContext.jsx';
 const harness = vi.hoisted(() => ({
     cleanup: null,
     hookIndex: 0,
+    locale: 'zh-CN',
     listeners: new Map(),
     order: [],
     states: [],
@@ -48,6 +49,11 @@ vi.mock('@hooks/useIdentity', () => ({
     useIdentity: vi.fn(() => 'player-1'),
 }));
 
+vi.mock('../../i18n/useCopy.js', async () => {
+    const { translate } = await import('../../i18n/runtime.js');
+    return { useCopy: () => key => translate(key, harness.locale) };
+});
+
 vi.mock('../services/socket', () => ({
     socket: harness.socket,
 }));
@@ -55,6 +61,7 @@ vi.mock('../services/socket', () => ({
 beforeEach(() => {
     harness.cleanup = null;
     harness.hookIndex = 0;
+    harness.locale = 'zh-CN';
     harness.listeners.clear();
     harness.order.length = 0;
     harness.states = [];
@@ -132,6 +139,11 @@ test('shows socket capacity and clears it after connecting', () => {
     tree = renderProvider();
     expect(findAll(tree, node => node.props?.role === 'alert')[0].props.children)
         .toBe('服务器当前连接人数已满，请稍后重试。');
+
+    harness.locale = 'en';
+    tree = renderProvider();
+    expect(findAll(tree, node => node.props?.role === 'alert')[0].props.children)
+        .toBe('The server has reached its connection limit. Please try again shortly.');
 
     harness.listeners.get('connect')();
     tree = renderProvider();

@@ -55,3 +55,4 @@ platform/server/data/
 !.codegraph/.gitignore
 .playwright-mcp/
 .browser-check/
+.tmp/

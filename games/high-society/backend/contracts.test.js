@@ -28,7 +28,10 @@ describe('High Society authoritative action contract', () => {
         const state = fixedStarterState();
         const logStart = state.log.length;
         const result = act(state, 'BID', { cards: [1, 2] });
-        expect(result.chatMessages).toEqual(['A 出价至 $3,000。']);
+        expect(result.chatMessages).toEqual([{
+            text: 'A 出价至 $3,000。',
+            message: { code: 'highSociety.bid', params: { name: 'A', amount: 3 } },
+        }]);
         expect(result.chatMessages).toEqual(state.log.slice(logStart));
         const before = state.log.slice();
         expect(act(state, 'BID', { cards: [1, 1] })).not.toHaveProperty('chatMessages');
@@ -109,7 +112,13 @@ describe('automatic Faux Pas resolution', () => {
         expect(state.phase).toBe('AUCTION');
         expect(act(state, 'BID', { cards: [1] })).toMatchObject({ success: true });
         expect(act(state, 'PASS')).toMatchObject({ success: true });
-        expect(act(state, 'PASS')).toMatchObject({ success: true });
+        const result = act(state, 'PASS');
+        expect(result).toMatchObject({ success: true });
+        expect(result.chatMessages.map(entry => entry.message)).toEqual([
+            { code: 'highSociety.passed', params: { name: 'C', amount: 0 } },
+            { code: 'highSociety.luxuryWon', params: { name: 'A', amount: 1, value: 6 } },
+            { code: 'highSociety.luxuryDiscardedByFauxPas', params: { name: 'A', value: 6 } },
+        ]);
         expect(state.players[0].pendingFauxPas).toBe(false);
         expect(state.players[0].tableau).toEqual([]);
         expect(state.discard).toContainEqual({ status: 'lux6' });
@@ -119,6 +128,17 @@ describe('automatic Faux Pas resolution', () => {
 });
 
 describe('spent money stays hidden', () => {
+    it('publishes the payment total and won card together without the spent money cards', () => {
+        const state = fixedStarterState();
+        expect(act(state, 'BID', { cards: [1, 2] })).toMatchObject({ success: true });
+        expect(act(state, 'PASS')).toMatchObject({ success: true });
+        const result = act(state, 'PASS');
+        expect(result.chatMessages.map(entry => entry.message)).toEqual([
+            { code: 'highSociety.passed', params: { name: 'C', amount: 0 } },
+            { code: 'highSociety.luxuryWon', params: { name: 'A', amount: 3, value: 5 } },
+        ]);
+    });
+
     it.each(['B', null, 'unknown'])('redacts spent denominations and owners for viewer %s', viewer => {
         const state = fixedStarterState();
         expect(act(state, 'BID', { cards: [12] })).toMatchObject({ success: true });

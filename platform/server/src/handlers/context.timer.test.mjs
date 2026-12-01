@@ -219,5 +219,5 @@ it('settles an expired budget before accepting a player action', () => {
     handlers[CLIENT_EVENTS.GAME_ACTION]({ type: 'MOVE' });
     expect(processTimeout).toHaveBeenCalledOnce();
     expect(ctx.gameDispatcher.processGameAction).not.toHaveBeenCalled();
-    expect(socket.emit).toHaveBeenCalledWith(SERVER_EVENTS.GAME_ERROR, '操作计时已结束，请重试');
+    expect(socket.emit).toHaveBeenCalledWith(SERVER_EVENTS.GAME_ERROR, '操作计时已结束，请重试', 'action_expired');
 });
