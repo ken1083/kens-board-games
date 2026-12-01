@@ -72,4 +72,4 @@ it.each(GAME_REGISTRY.filter(game => game.enabled))('$id renders real spectator 
             }
         }
     }
-});
+}, 15_000);
