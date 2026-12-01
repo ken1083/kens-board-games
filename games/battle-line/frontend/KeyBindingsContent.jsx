@@ -25,6 +25,8 @@ export function KeyBindingsContent() {
                 [t('battle-line.previousControl.title'), [['Shift', 'Tab']], t('battle-line.previousControl.detail')],
                 [t('battle-line.activateInterfaceButton.title'), [['Enter'], ['Space']], t('battle-line.activateInterfaceButton.detail')],
                 [t('battle-line.viewResult.title'), [['Enter']], t('battle-line.viewResult.detail')],
+                [t('battle-line.switchResultTabs.title'), [['←'], ['→'], ['Home'], ['End']], t('battle-line.switchResultTabs.detail')],
+                [t('battle-line.analyzeFlag.title'), [['Enter'], ['Space']], t('battle-line.analyzeFlag.detail')],
                 [t('shared.switchRoomTabs.title'), [['←'], ['→'], ['Home'], ['End']], t('shared.switchRoomTabs.detail')],
                 [t('battle-line.closeOverlay.title'), [['Esc']], t('battle-line.closeOverlay.detail')],
             ]} />

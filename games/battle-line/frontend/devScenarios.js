@@ -210,6 +210,27 @@ export const scenarios = [
         } },
     },
     {
+        id: 'endgame-claim-proof', label: '终局 · 提前申领的推算牌面',
+        description: '红方提前申领第 9 面泥泞旗获胜。蓝方已打三张牌，终局可切换到申领当时推算的四张牌。',
+        seats: [{ name: '红方 You' }, { name: '蓝方 Opp' }],
+        seed: { replay: {
+            settings: { mode: 'TACTICS' },
+            prepare: state => {
+                const ids = Object.keys(state.players);
+                const [red, blue] = ids;
+                const ending = endingState({ ids }, 'winning-play');
+                const flag = ending.flags[8];
+                flag.cards[red].push(ending.players[red].hand.pop());
+                ending.players[blue].hand.push(flag.cards[blue].pop());
+                flag.completedOrder = [red];
+                ending.players[red].claimChances = 1;
+                ending.subPhase = 'CLAIMING';
+                Object.assign(state, ending);
+            },
+            actions: [{ seat: 0, type: ACTION_TYPES.CLAIM_FLAG, payload: { flagIndex: 8 } }],
+        } },
+    },
+    {
         id: 'tactics-lab',
         label: '战术实验室 · 中局（Live）',
         description: '手里各一张 Alexander、Fog、Mud、Scout、Redeploy、Deserter、Traitor，双方各占一旗，保留战术目标和空战场。Live 对手暂停；刷新重置后任选一张测试。静态构造，非完整对局回放。',

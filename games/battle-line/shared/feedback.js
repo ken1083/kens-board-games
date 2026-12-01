@@ -76,7 +76,7 @@ export function battleLinePublicFormation(formation) {
     };
 }
 
-function readFormation(value) {
+export function readBattleLineFormation(value) {
     if (!isObject(value) || !(value.rank === 'FOG' || Object.hasOwn(FORMATIONS, value.rank))
         || intIn(0, 40)(value.sum) === undefined || !Array.isArray(value.cards) || asSize(value.cards.length) === undefined) return;
     const cards = Array.from(value.cards, readCard);
@@ -88,7 +88,7 @@ const name = asName;
 const lane = asLane;
 const card = readCard;
 const deck = asDeck;
-const comparison = { name, lane, opponent: name, own: readFormation, other: readFormation, proof: asBoolean };
+const comparison = { name, lane, opponent: name, own: readBattleLineFormation, other: readBattleLineFormation, proof: asBoolean };
 const schemas = {
     started: { name },
     turnStarted: { name },

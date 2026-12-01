@@ -711,7 +711,7 @@ scrolling, plus hidden mobile rails. See [shared page scrolling](docs/game-page-
   card and discard it. The public draw record follows the discard and the
   last flag stays unclaimed, even though one player has a complete Mud formation.
 
-Three scenarios cover the result dialog. Use `seat=0`, `seat=1`, or
+Four scenarios cover the result dialog. Use `seat=0`, `seat=1`, or
 `seat=spectator` to check each perspective and `locale` to switch languages.
 
 - `/dev/battle-line/endgame-winner?mode=view&seat=0`: three adjacent flags
@@ -723,6 +723,10 @@ Three scenarios cover the result dialog. Use `seat=0`, `seat=1`, or
 - `/dev/battle-line/endgame-draw?mode=view&seat=spectator`: exhausted draw.
   Flag 9 stays unclaimed with four cards against three. A test matches the
   frozen result against the Live fixture.
+- `/dev/battle-line/endgame-claim-proof?mode=view&seat=0`: replay a successful
+  early claim of Mud flag 9. Open flag 9 from Overview and switch the losing
+  side between three played cards and the four-card proof. Only Green 4
+  has a dashed outline.
 
 Close with Escape and reopen with the result button or Enter from the board.
 

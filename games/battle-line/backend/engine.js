@@ -918,6 +918,7 @@ class BattleLineEngine {
 
         const comparison = claimComparison(me.name, opp.name, flagIndex, myFormation, oppFormationToShow, isProof);
         if (canClaim) {
+            if (isProof) flag.claimProof = comparison.other;
             record('claimWon', comparison, claimMsg);
             this.applyClaim(gameState, flagIndex, playerId, isProof ? 'proof' : 'formation', record);
             return { success: true };

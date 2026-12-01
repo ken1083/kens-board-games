@@ -116,11 +116,11 @@
     },
     "nextControl": {
       "title": "Next control",
-      "detail": "Move focus to the next control. When the room panel is open, focus stays inside it."
+      "detail": "Move focus to the next control. In the room panel or result dialog, focus wraps within it."
     },
     "previousControl": {
       "title": "Previous control",
-      "detail": "Move focus to the previous control. When the room panel is open, focus stays inside it."
+      "detail": "Move focus to the previous control. In the room panel or result dialog, focus wraps within it."
     },
     "activateInterfaceButton": {
       "title": "Activate the focused interface button",
@@ -130,9 +130,17 @@
       "title": "View result",
       "detail": "After the game ends, players and spectators can press Enter in the game area to reopen the result."
     },
+    "switchResultTabs": {
+      "title": "Switch result tabs",
+      "detail": "With focus on a result tab, press Left or Right to switch tabs. Home goes to Overview and End goes to Flag analysis."
+    },
+    "analyzeFlag": {
+      "title": "Review a flag",
+      "detail": "In Overview or Flag analysis, use Tab or Shift + Tab to focus a flag, then press Enter or Space to see its details."
+    },
     "closeOverlay": {
-      "title": "Close a panel or menu",
-      "detail": "Close the room panel or More menu. Submitted game actions cannot be undone."
+      "title": "Close a dialog, panel or menu",
+      "detail": "Close the result dialog, room panel or More menu. Submitted game actions cannot be undone."
     },
     "notes": {
       "shift": "Holding Shift pauses game selection and confirmation shortcuts. Shift + Tab still moves focus to the previous control.",

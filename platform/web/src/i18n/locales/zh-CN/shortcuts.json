@@ -116,11 +116,11 @@
     },
     "nextControl": {
       "title": "移动到下一项",
-      "detail": "Tab 移到下一个控件。房间面板打开时，只在面板内移动。"
+      "detail": "移到下一个控件。房间面板或终局弹窗打开时，焦点在其中循环。"
     },
     "previousControl": {
       "title": "移动到上一项",
-      "detail": "Shift + Tab 返回上一个控件。房间面板打开时，只在面板内移动。"
+      "detail": "移到上一个控件。房间面板或终局弹窗打开时，焦点在其中循环。"
     },
     "activateInterfaceButton": {
       "title": "操作聚焦的界面按钮",
@@ -130,9 +130,17 @@
       "title": "查看结果",
       "detail": "对局结束后，玩家和观战者都可以在棋盘区域按 Enter，重新打开对局结果。"
     },
+    "switchResultTabs": {
+      "title": "切换终局标签页",
+      "detail": "焦点在终局标签上时，按 ← 或 → 切换。Home 跳到总览，End 跳到旗帜分析。"
+    },
+    "analyzeFlag": {
+      "title": "查看指定旗帜",
+      "detail": "在总览或旗帜分析中，用 Tab 或 Shift + Tab 聚焦旗帜，再按 Enter 或 Space 打开该旗的分析。"
+    },
     "closeOverlay": {
-      "title": "关闭面板或菜单",
-      "detail": "关闭房间面板或「更多」菜单。已经提交的游戏动作不能撤回。"
+      "title": "关闭弹窗、面板或菜单",
+      "detail": "关闭终局弹窗、房间面板或「更多」菜单。已经提交的游戏动作不能撤回。"
     },
     "notes": {
       "shift": "按住 Shift 时，游戏选择与确认快捷操作暂停。Shift + Tab 仍可导航。",

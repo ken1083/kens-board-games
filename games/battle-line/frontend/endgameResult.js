@@ -1,5 +1,6 @@
 import { FLAG_ENVIRONMENT, GAME_CONFIG } from '../shared/constants.js';
 import { compareFormations, evaluateFormation } from '../shared/validators.js';
+import { readBattleLineFormation } from '../shared/feedback.js';
 
 export function getVictory(gameState) {
     const { winner, flags, isDraw, result } = gameState;
@@ -37,5 +38,7 @@ export function getFlagDetails(flag, playerIds) {
         }
     }
 
-    return { environment, required, formations, reason };
+    const claimProof = reason === 'proof' && flag.claimedBy ? readBattleLineFormation(flag.claimProof) : undefined;
+    const hasCompleteProof = claimProof && (claimProof.cards.length === 0 || claimProof.cards.length === required);
+    return { environment, required, formations, reason, claimProof: hasCompleteProof ? claimProof : undefined };
 }

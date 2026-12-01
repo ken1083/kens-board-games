@@ -57,10 +57,15 @@
     "decidingFlagSummary": "{{label}} · Deciding flag",
     "decidingFlag": "Flag {{flag}} secured the win.",
     "claimedBy": "Claimed by {{name}}",
+    "claimProof": {
+      "played": "Played cards",
+      "possible": "Best possible formation",
+      "projectedCard": "Hypothetical card"
+    },
     "formationProgress": "Incomplete formation · {{count}}/{{required}}",
     "environment": {
-      "FOG": "Fog · Compare card totals only.",
-      "MUD": "Mud · Formations require four cards."
+      "FOG": "Fog (compare card totals only)",
+      "MUD": "Mud (formations require four cards)"
     },
     "ruling": {
       "betterFormation": "{{name}} had the stronger formation.",
@@ -211,6 +216,8 @@
   "formations": {
     "WEDGE": "Straight flush",
     "PHALANX": "Matching ranks",
+    "threeOfAKind": "Three of a kind",
+    "fourOfAKind": "Four of a kind",
     "BATTALION": "Flush",
     "SKIRMISH": "Straight",
     "RUBBLE": "No combination",

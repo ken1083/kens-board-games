@@ -55,10 +55,15 @@
     "decidingFlagSummary": "{{label}} · 制胜旗帜",
     "decidingFlag": "夺取第 {{flag}} 面旗帜后锁定胜局。",
     "claimedBy": "由 {{name}} 夺取",
+    "claimProof": {
+      "played": "实际牌面",
+      "possible": "可能最强阵型",
+      "projectedCard": "推算补牌"
+    },
     "formationProgress": "阵型未完成 · {{count}}/{{required}}",
     "environment": {
-      "FOG": "迷雾 · 只比较卡牌点数总和。",
-      "MUD": "泥泞 · 阵型需四张牌。"
+      "FOG": "迷雾（只比较卡牌点数总和）",
+      "MUD": "泥泞（阵型需四张牌）"
     },
     "ruling": {
       "betterFormation": "{{name}} 的阵型更强。",
@@ -204,6 +209,8 @@
   "formations": {
     "WEDGE": "同花顺",
     "PHALANX": "同点数",
+    "threeOfAKind": "三条",
+    "fourOfAKind": "四条",
     "BATTALION": "同花",
     "SKIRMISH": "顺子",
     "RUBBLE": "杂牌",
