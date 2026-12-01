@@ -141,6 +141,16 @@ GameMenu 与局内 RulesPanel 共用 `RulesContent`，数据仍来自注册的 `
 - `socketId` 只是当前连接。新增会话删除路径必须检查 `session.socketId === socket.id`，防止旧连接清掉新会话。
 - 复用当前来源校验、限流、会话与日志机制；日志不写完整私有状态、令牌或秘密。
 
+### 动作记录（聊天日志）
+
+聊天兼作行动日志：每个改变公开局面的成功动作（含超时自动动作）都产生公开记录，平台把它们作为系统消息写入房间聊天历史。失败动作不追加记录。已迁移三语的六款游戏都使用结构化记录 `{ code, params }`，前端按当前语言渲染，文字 `text` / `message` 只是回退。记录码和参数校验放在 `games/<id>/shared/feedback.js`，并在 [system-chat-message.js](../shared/system-chat-message.js) 注册。现有两条接入路径：
+
+- **动作结果**（For Sale、No Thanks、High Society、Battle Line）：`processAction` 返回本次新增的 `chatMessages: [{ text, message: { code, params } }]`，读取器注册在 [gameChatMessages.js](../platform/server/src/utils/gameChatMessages.js)。适合一次动作产生多条有序记录。例如 No Thanks 拿牌后返回 `[taken, revealed]` 两条；拒绝拿牌返回 `record(R.passed, { name, card, count }, '…')`，而不是只返回一句写死语言的字符串。
+- **状态记录**（Marrakech、Treasure Hunt）：引擎写入 `gameState.message` 与 `gameState.messageDescriptor = { code, params }`，平台的 `recordStateMessage`（[ChatHistory.js](../platform/server/src/core/ChatHistory.js)）在描述变化时追加一条，读取器在那里注册。每次动作最多一条记录。No Thanks 与 Battle Line 只用这条路径发布开局记录。
+- 新游戏优先使用动作结果路径；无论哪条路径，都要在对应文件注册读取器，否则结构化记录不会显示。
+- 只能让部分玩家知道的内容用 `privateMessages`（见 [Timer](game-timer.md)）；公开记录不能泄露手牌、秘密出价或牌库信息。Battle Line 的私密记录不会进入公开聊天。
+- 尚未迁移的游戏（如 Catan）仍返回纯文本。修改这些游戏时检查缺失的记录，文案迁移范围按 [i18n](i18n.md) 执行。
+
 ### 持久化
 
 [RoomPersistence](../platform/server/src/core/RoomPersistence.js) 已支持 JSON 快照。`emitPerPlayer` 触发保存；未经过广播的状态变更须通过 `notifyRoomsMutated()` 通知。引擎不要自行写磁盘。
@@ -177,6 +187,8 @@ const sendAction = (type, payload = {}) => {
 
 优先组合 `GameLayout`、`GameTopNav`、`GameHub`、共享 dialog 与主题样式。自定义 shell 仍遵守同样的导航、滚动和权限契约。不要把历史三栏或 player ring 当成每款游戏必需的结构。
 
+适用于所有游戏的功能（离线玩家提示、断线横幅、导航、More 菜单等）只在平台层实现一次：挂在 `GameMount` 或共享组件上，通过共享 hook 读取状态，把判断逻辑放进 `platform/web/src/lib/` 中可用 Node 测试的纯函数。例如 `OfflinePlayersBanner` 由 `GameMount` 统一挂载，经 `useRoomPresence` 监听 `ROOM_UPDATED`，选择逻辑在 `lib/presence.js`，各游戏无需修改。确实只能按游戏区分的视觉处理可以延后，不要为此在每个 Board 里复制同一功能。
+
 房间号与模式的显示由共享导航统一管理：手机与桌面都有 More，房间号可在 More 和 RoomPanel 复制；模式仅在 RoomPanel 设置页显示，且仅用于多模式游戏。游戏不传 `gameModeLabel`。`GameMount` 通过 `GameNavigationContext` 提供房间号（房间 `id` → 初始状态 `roomId`）与会话模式（初始状态 `mode` → 房间 `settings.mode` → 注册 `defaultMode`）。模式在进行中的房间内固定，变更须先回房间；开发 state factory 应在初始状态中写明非默认模式。
 
 UI 具体要求见 [UI/UX 规范](ui-ux.md)。完整跨游戏快捷键仍待设计；不要复制全局 Enter 监听当作通用功能。
@@ -188,6 +200,8 @@ UI 具体要求见 [UI/UX 规范](ui-ux.md)。完整跨游戏快捷键仍待设�
 优先使用真实动作 replay；不自然可达的展示局面才用 state factory，并标明用途。将引擎与场景显式加入 `devScenarios.drift.test.mjs`。完整格式、模式、URL 与浏览器步骤只在 [Dev Scenarios](../DEV_SCENARIOS.md) 维护。
 
 测试必须覆盖合法/非法动作、阶段推进、胜负/平局、随机确定性及玩家/对手/观战投影；平台路径有改动时补权限、重连、旧连接与持久化回归。场景可渲染不等于整局规则正确，也不替代实时联机检查。
+
+测试输入必须是规则实际能产生的局面。写用例前先确认引擎自身的限制能否到达该输入；为通用性保留但不可达的分支不单独写用例。例如 Battle Line 每名玩家整局只能打出一张领袖（`player.usedLeader`），所以不写两张领袖同在一个阵型的用例；可达组合是单张领袖、领袖 + Companion Cavalry、领袖 + Shield Bearers、两张非领袖百搭牌。
 
 ## 交付清单
 

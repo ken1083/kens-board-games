@@ -1,5 +1,15 @@
 # Dev Scenarios
 
+Start here (read only the section your task needs):
+
+- [How it works](#how-it-works) and [URL & query params](#url--query-params)
+- [Browser verification workflow](#browser-verification-workflow)
+- [Per-game scenario contract](#the-per-game-contract-gamesidfrontenddevscenariosjs) and [Adding scenarios to a game](#adding-scenarios-to-a-game)
+- [Existing scenarios](#existing-scenarios-inventory-reviewed-2026-09-24)
+- [Review-script notes by task](#review-script-notes-by-task) (Marrakech, For Sale, room drafts and other i18n review galleries)
+
+## Review-script notes by task
+
 For the Marrakech board copy, start the existing review backend on 3192.
 Set `I18N_REVIEW_PORT=5197` when running
 `node platform/web/i18n-review/typography/start.mjs`, then run
