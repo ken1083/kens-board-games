@@ -18,7 +18,9 @@ export default defineConfig({
             '@utils': path.resolve(__dirname, 'platform/web/src/lib'),
             'lucide-react': webPackage('lucide-react'),
             'react-router': webPackage('react-router'),
-            '@': path.resolve(__dirname, 'platform/web/src'),
+            'i18next': webPackage('i18next'),
+            'react-i18next': webPackage('react-i18next'),
+            '@':path.resolve(__dirname, 'platform/web/src'),
         },
     },
     test: {

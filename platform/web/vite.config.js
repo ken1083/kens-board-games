@@ -50,6 +50,8 @@ export default defineConfig({
       'react-router': pkgDir('react-router'),
       'react/jsx-runtime': req.resolve('react/jsx-runtime'),
       'lucide-react': pkgDir('lucide-react'),
+      'i18next': pkgDir('i18next'),
+      'react-i18next': pkgDir('react-i18next'),
     },
   },
 })
