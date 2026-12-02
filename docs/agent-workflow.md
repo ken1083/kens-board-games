@@ -168,6 +168,10 @@ Claude Code（2026-12-02）：用户级插件为 Superpowers、Ponytail（来自
 使用的 CLI）和测试 API 来自同一份包；MCP 的 alpha 版放在它自己的嵌套目录。否则本地会报
 “two different versions of @playwright/test”，找不到任何测试。升级 `@playwright/test` 时同时升级 `playwright`。新会话加载新配置；本轮已连接的 MCP 进程不能因此宣称自动重启过。
 
+### 依赖 overrides 与锁定
+
+根 `package.json` 的 `overrides` 强制上游尚未接受的版本：`ws` 8.23.1（GHSA-37g9-w4hg-h9qr，Socket.IO 仍声明 `~8.21.0`）和 `minimatch@10` → 11.0.8（nodemon 仍声明 `^10.2.1`）。[dependency-overrides.test.mjs](../dependency-overrides.test.mjs) 记录这些上游范围，并检查 `playwright` 与 `@playwright/test` 同版本。上游升级改变范围时该测试会故意失败：确认新范围已包含修复版本后，从 `overrides` 删除对应条目，再运行 `npm install`、`npm audit --omit=dev` 与 `npm test`；仍需要时只更新测试里记录的范围。
+
 ### Node 版本
 
 日常终端在仓库根目录运行 `fnm use`，让 fnm 读取 [`.node-version`](../.node-version)，再用
