@@ -22,7 +22,7 @@
     "test:e2e": "playwright test"
   },
   "devDependencies": {
-    "@playwright/mcp": "0.0.79",
+    "@playwright/mcp": "0.0.86",
     "@playwright/test": "1.65.1",
     "concurrently": "^9.2.5",
     "vitest": "^4.1.12"
