@@ -44,8 +44,14 @@ function visibleHands(state) {
         .map(([id]) => id);
 }
 
+// Contexts from the worker-scoped `browser` outlive the test unless closed: each keeps a page
+// and a live Socket.IO connection, which slowed later tests until they timed out.
+const openContexts = [];
+test.afterEach(async () => { await Promise.all(openContexts.splice(0).map(context => context.close())); });
+
 async function newPlayer(browser, viewport) {
     const context = await browser.newContext({ viewport });
+    openContexts.push(context);
     await context.addInitScript(() => window.localStorage.setItem('boardgames.locale', 'en'));
     const page = await context.newPage();
     const consoleErrors = [];
