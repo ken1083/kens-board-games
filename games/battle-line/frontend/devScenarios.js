@@ -64,12 +64,13 @@ function endingState({ ids: [A, B] }, situation) {
         pool.findIndex(card => card.suit === suit && card.value === value), 1)[0]);
     const privateTurn = situation === 'private';
     const winningPlay = situation === 'winning-play';
+    const drawn = situation === 'draw';
     const last = {
         status: FLAG_STATUS.UNCLAIMED, claimedBy: null,
         environment: privateTurn ? FLAG_ENVIRONMENT.NONE : FLAG_ENVIRONMENT.MUD,
-        completedOrder: privateTurn ? [] : winningPlay ? [B] : [A],
+        completedOrder: privateTurn || drawn ? [] : winningPlay ? [B] : [A],
         cards: {
-            [A]: take('Black', privateTurn ? [1, 2] : winningPlay ? [3, 4, 5] : [3, 4, 5, 6]),
+            [A]: take('Black', privateTurn ? [1, 2] : winningPlay || drawn ? [3, 4, 5] : [3, 4, 5, 6]),
             [B]: take('Green', privateTurn ? [1, 2] : winningPlay ? [1, 2, 3, 4] : [1, 2, 3]),
         },
     };
@@ -82,16 +83,20 @@ function endingState({ ids: [A, B] }, situation) {
         cards: { [A]: own, [B]: opponent },
     });
     // Several flag explanations fit in the same terminal fixture.
-    const examples = winningPlay ? [
+    const examples = privateTurn ? [] : [
         claimed(A, take('Orange', [7, 8, 9]), take('Pink', [1, 2, 4])),
         { ...claimed(B, take('Orange', [1, 2, 3]), take('Purple', [7, 8, 9])), environment: FLAG_ENVIRONMENT.FOG },
         claimed(B, take('Teal', [5, 6, 7]), take('Pink', [5, 6, 7])),
-        { ...claimed(A, [...take('Purple', [4, 5]), TACTICS_CARDS.ALEXANDER], take('Green', [7])), claimMethod: 'proof', completedOrder: [A] },
+        {
+            ...claimed(A, [...take('Purple', [4, 5]), TACTICS_CARDS.ALEXANDER], take('Green', [7])), claimMethod: 'proof', completedOrder: [A],
+            // Blue's best formation projected when the claim was made; those 7s were still unseen then.
+            claimProof: { rank: 'PHALANX', sum: 21, cards: [{ suit: 'Green', value: 7 }, { suit: 'Orange', value: 7 }, { suit: 'Pink', value: 7 }] },
+        },
         claimed(B, take('Green', [5, 6, 8]), take('Pink', [8, 9, 10])),
         claimed(A, take('Black', [7, 8, 9]), [...take('Pink', [3]), ...take('Orange', [4]), ...take('Green', [9])]),
         claimed(A, take('Purple', [1, 2, 3]), [...take('Green', [10]), ...take('Black', [10]), ...take('Purple', [10])]),
         claimed(B, [...take('Teal', [4]), ...take('Orange', [5]), ...take('Purple', [6])], take('Teal', [1, 2, 3])),
-    ] : [];
+    ];
     const flags = owners.map((owner, index) => examples[index] ?? claimed(owner, pool.splice(0, 3), pool.splice(0, 3)));
     const heldOrDeployedTactics = new Set([...handA, ...flags.flatMap(flag => Object.values(flag.cards).flat())]
         .filter(card => card.type).map(card => card.id));
@@ -100,12 +105,13 @@ function endingState({ ids: [A, B] }, situation) {
         winner: null, troopDeck: [], tacticsDeck: [], flags: [...flags, last],
         discardPile: [...pool, ...Object.values(TACTICS_CARDS).filter(card => !heldOrDeployedTactics.has(card.id))],
         players: {
-            [A]: { id: A, name: '红方 You', color: '#dc2626', hand: handA, claimedCount: 4, claimChances: 0, tacticsPlayed: winningPlay ? 1 : 0, usedLeader: winningPlay },
+            [A]: { id: A, name: '红方 You', color: '#dc2626', hand: handA, claimedCount: 4, claimChances: 0, tacticsPlayed: privateTurn ? 0 : 1, usedLeader: !privateTurn },
             [B]: { id: B, name: '蓝方 Opp', color: '#2563eb', hand: handB, claimedCount: 4, claimChances: 0, tacticsPlayed: 0, usedLeader: false },
         },
         message: privateTurn ? '结束回合，蓝方出牌并结束回合后，可检查自己的空手申领提示。'
             : winningPlay ? '打出最后一张手牌，完成泥泞战场的阵型并夺得第五面旗。'
-                : '双方各有四旗，牌库已空。把最后一张手牌弃掉，即可查看平局。',
+                : drawn ? '双方各有四旗，第 9 面旗双方都未满员。弃掉最后一张手牌，即可查看平局。'
+                    : '双方各有四旗，只有红方在第 9 面旗满员。弃掉最后一张手牌，即可查看牌耗尽结算。',
     };
 }
 
@@ -174,11 +180,15 @@ export const scenarios = [
     })),
     ...[
         ['empty-hand-claim', '空手 · 私人申领提示（Live）', 'private'],
+        ['exhaustion-win', '牌已耗尽 · 结算获胜（Live）', 'win'],
         ['exhaustion-draw', '牌已耗尽 · 和局（Live）', 'draw'],
     ].map(([id, label, outcome]) => ({
         id, label,
-        description: outcome === 'private' ? '先点结束回合；蓝方自动出一张牌并结束回合，红方空手且牌库已空，进入申领阶段并收到私人系统提示。'
-            : '弃掉最后一张手牌。第 9 面旗即使一方阵型已满，也仍然未决，结果弹窗显示平局。刷新可重置。',
+        description: {
+            private: '先点结束回合；蓝方自动出一张牌并结束回合，红方空手且牌库已空，进入申领阶段并收到私人系统提示。',
+            win: '弃掉最后一张手牌。红方在第 9 面泥泞旗满员、蓝方只有三张且无法补牌，自动结算后红方夺得第五面旗。刷新可重置。',
+            draw: '弃掉最后一张手牌。第 9 面旗双方都未满员，旗帜保持未决，结果弹窗显示平局。刷新可重置。',
+        }[outcome],
         seats: [{ name: '红方 You' }, { name: '蓝方 Opp' }],
         bots: { 1: { onMyTurn: outcome === 'private' ? 'empty-turn-demo' : 'pause' } },
         seed: { state: context => endingState(context, outcome) },

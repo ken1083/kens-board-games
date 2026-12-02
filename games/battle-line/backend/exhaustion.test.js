@@ -55,17 +55,27 @@ describe('empty hands and exhausted decks — shared by every mode', () => {
 
     for (const mode of ['CLASSIC', 'TACTICS']) {
         for (const outcome of ['A', 'B', 'draw']) {
-            it(`${mode} draws on exhaustion with ${outcome} at the unclaimed flag`, () => {
+            it(`${mode} settles exhaustion with ${outcome} at the unclaimed flag`, () => {
                 const state = ending(mode, outcome);
-                const flagsBefore = structuredClone(state.flags);
+                const lockedFlags = structuredClone(state.flags.slice(0, 8));
                 const result = engine.processAction(state, 'A', { type: 'END_TURN' });
                 expect(result.success).toBe(true);
                 expect(result.privateMessages).toBeUndefined();
-                expect(result.chatMessages.map(entry => entry.message.code)).toEqual(['battleLine.draw']);
-                expect(state.flags).toEqual(flagsBefore);
-                expect(state).toMatchObject({ phase: 'FINISHED', winner: null, isDraw: true, result: { reason: 'draw' } });
+                expect(result.chatMessages.map(entry => entry.message.code)).toEqual(outcome === 'draw'
+                    ? ['battleLine.exhaustion', 'battleLine.draw']
+                    : ['battleLine.exhaustion', 'battleLine.exhaustedPartial', 'battleLine.won']);
+                expect(state.flags.slice(0, 8)).toEqual(lockedFlags);
+                // Settlement is certain, so it ignores the exhausted claim attempts.
                 expect(state.players.A.claimChances).toBe(0);
                 expect(state.players.B.claimChances).toBe(0);
+                if (outcome === 'draw') {
+                    expect(state).toMatchObject({ phase: 'FINISHED', winner: null, isDraw: true, result: { reason: 'draw' } });
+                    expect(state.flags[8].claimedBy).toBeNull();
+                } else {
+                    expect(state).toMatchObject({ phase: 'FINISHED', winner: outcome, result: { reason: 'fiveFlags', decidingFlag: 9 } });
+                    expect(state.flags[8]).toMatchObject({ claimedBy: outcome, claimMethod: 'exhaustion' });
+                    expect(result.chatMessages[1].message.params).toMatchObject({ lane: 9, full: 3, partial: 2 });
+                }
                 const before = structuredClone(state);
                 expect(engine.processAction(state, state.turn, { type: 'END_TURN' }).error).toBeTruthy();
                 expect(state).toEqual(before);
@@ -73,21 +83,45 @@ describe('empty hands and exhausted decks — shared by every mode', () => {
         }
     }
 
-    it('draws after the final discard and leaves the full Mud flag unclaimed', () => {
+    it('awards the full Mud flag right after the final discard', () => {
         const state = ending('TACTICS', 'A', 'MUD');
         state.players.A.hand.push(state.discardPile.splice(0, 1)[0]);
         state.subPhase = 'PLAYING';
-        const flagsBefore = structuredClone(state.flags);
-        expect(state.flags[8].cards.A).toHaveLength(4);
         const result = engine.processAction(state, 'A', { type: 'DISCARD_CARD', payload: { cardIndex: 0 } });
         expect(result.success).toBe(true);
-        expect(state).toMatchObject({ phase: 'FINISHED', winner: null, isDraw: true, result: { reason: 'draw' } });
-        expect(state.flags).toEqual(flagsBefore);
-        expect(state.flags[8].status).toBe(FLAG_STATUS.UNCLAIMED);
-        expect(result.chatMessages.map(entry => entry.message.code)).toEqual(['battleLine.discarded', 'battleLine.draw']);
+        expect(state).toMatchObject({ phase: 'FINISHED', winner: 'A', result: { reason: 'fiveFlags', decidingFlag: 9 } });
+        expect(result.chatMessages.map(entry => entry.message.code)).toEqual([
+            'battleLine.discarded', 'battleLine.exhaustion', 'battleLine.exhaustedPartial', 'battleLine.won',
+        ]);
+        expect(result.chatMessages[2].message.params).toMatchObject({ full: 4, partial: 3 });
     });
 
-    it('does not retroactively award a full unclaimed flag when an old state exhausts', () => {
+    it.each([['A', 3, 8], ['B', 9, 2]])('lets current player %s settle first when both sides could reach three adjacent flags',
+        (current, decidingFlag, otherIndex) => {
+            const state = ending('TACTICS', 'draw');
+            const cards = state.flags.flatMap(flag => [...flag.cards.A, ...flag.cards.B]);
+            const lane = (owner, a, b) => ({
+                status: { A: FLAG_STATUS.P1_CLAIMED, B: FLAG_STATUS.P2_CLAIMED }[owner] ?? FLAG_STATUS.UNCLAIMED,
+                claimedBy: owner, environment: 'NONE', completedOrder: [],
+                cards: { A: cards.splice(0, a), B: cards.splice(0, b) },
+            });
+            // Settling flag 3 completes A's 1-2-3; settling flag 9 completes B's 7-8-9. Nobody is near five flags.
+            state.flags = [lane('A', 3, 3), lane('A', 3, 3), lane(null, 3, 2), lane(null, 2, 2), lane('A', 3, 3),
+                lane(null, 1, 1), lane('B', 3, 3), lane('B', 3, 3), lane(null, 2, 3)];
+            state.players.A.claimedCount = 3;
+            state.players.B.claimedCount = 2;
+            // The other player ends the turn, so the turn passes to `current` as the cards run out.
+            state.turn = current === 'A' ? 'B' : 'A';
+            const result = engine.processAction(state, state.turn, { type: 'END_TURN' });
+            expect(state.turn).toBe(current);
+            expect(state).toMatchObject({ phase: 'FINISHED', winner: current, result: { reason: 'threeAdjacent', decidingFlag } });
+            expect(state.flags[otherIndex].claimedBy).toBeNull();
+            expect(result.chatMessages.map(entry => entry.message.code)).toEqual([
+                'battleLine.exhaustion', 'battleLine.exhaustedPartial', 'battleLine.won',
+            ]);
+        });
+
+    it('leaves two full formations to normal auto-claiming instead of settling them', () => {
         const state = ending('TACTICS', 'A', 'FOG');
         state.flags[8].cards.B = [3, 4, 5].map(value => ({ id: `Green_${value}`, suit: 'Green', value }));
         state.flags[8].completedOrder = ['B', 'A'];

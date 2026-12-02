@@ -707,9 +707,12 @@ scrolling, plus hidden mobile rails. See [shared page scrolling](docs/game-page-
   private system notification and enters claiming. Open the game center to
   inspect the private chat record. The user action starts the bot deterministically
   instead of depending on whether its listener catches the initial seed push.
-- `/dev/battle-line/exhaustion-draw?mode=live&seat=0`: select the single hand
-  card and discard it. The public draw record follows the discard and the
-  last flag stays unclaimed, even though one player has a complete Mud formation.
+- `/dev/battle-line/exhaustion-win?mode=live&seat=0`: select the single hand
+  card and discard it. Red has a complete Mud formation at flag 9 and Blue has
+  three cards, so settlement awards flag 9 to Red, who wins with five flags.
+- `/dev/battle-line/exhaustion-draw?mode=live&seat=0`: the same discard with
+  neither formation complete at flag 9. The flag stays unclaimed and the game
+  ends in a draw.
 
 Four scenarios cover the result dialog. Use `seat=0`, `seat=1`, or
 `seat=spectator` to check each perspective and `locale` to switch languages.
@@ -719,10 +722,12 @@ Four scenarios cover the result dialog. Use `seat=0`, `seat=1`, or
 - `/dev/battle-line/endgame-fifth-flag?mode=view&seat=0`: the last card
   completes the Mud formation and the normal award of flag 9 wins the game.
   Flags 1–4 cover formation rank, Fog totals, completion order, and a morale
-  card in a manual claim. Flag 9 shows two four-card formations.
+  card in a manual claim; flag 4's toggle shows the projected three 7s.
+  Flag 9 shows two four-card formations.
 - `/dev/battle-line/endgame-draw?mode=view&seat=spectator`: exhausted draw.
-  Flag 9 stays unclaimed with four cards against three. A test matches the
-  frozen result against the Live fixture.
+  Flag 9 stays unclaimed with three cards on each side of a Mud flag. Flags
+  1–8 reuse the fifth-flag explanations. A test matches the frozen result
+  against the Live fixture.
 - `/dev/battle-line/endgame-claim-proof?mode=view&seat=0`: replay a successful
   early claim of Mud flag 9. Open flag 9 from Overview and switch the losing
   side between three played cards and the four-card proof. Only Green 4

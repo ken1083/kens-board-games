@@ -39,7 +39,7 @@ try {
         await new Promise((resolve, reject) => { socket.once('connect', resolve); socket.once('connect_error', reject); });
     }
     const [A, B, spectator] = clients;
-    for (const id of ['empty-hand-claim', 'exhaustion-draw']) {
+    for (const id of ['empty-hand-claim', 'exhaustion-win', 'exhaustion-draw']) {
         const created = await ack(A.socket, CLIENT_EVENTS.JOIN_OR_CREATE_ROOM, { gameType: 'battle-line', playerName: 'A', roomId: null });
         assert.equal(created.success, true);
         roomId = created.room.id;
@@ -76,14 +76,16 @@ try {
         } else {
             A.socket.emit(CLIENT_EVENTS.GAME_ACTION, { type: 'DISCARD_CARD', payload: { cardIndex: 0 } });
             await waitUntil(() => clients.every(client => client.state?.phase === 'FINISHED'));
+            const won = id === 'exhaustion-win';
             for (const client of clients) {
-                assert.equal(client.state.winner, null);
-                assert.equal(client.state.isDraw, true);
-                assert.equal(client.state.flags[8].claimedBy, null);
+                assert.equal(client.state.winner, won ? A.playerId : null);
+                assert.equal(Boolean(client.state.isDraw), !won);
+                assert.equal(client.state.flags[8].claimedBy, won ? A.playerId : null);
                 assert.equal(client.messages.some(message => message.isPrivate), false);
                 assert.deepEqual(client.messages.map(message => message.message?.code), [
-                    'battleLine.discarded', 'battleLine.draw',
-                ], 'discard and draw each arrive once');
+                    'battleLine.discarded', 'battleLine.exhaustion',
+                    ...(won ? ['battleLine.exhaustedPartial', 'battleLine.won'] : ['battleLine.draw']),
+                ], 'each settlement record arrives once');
             }
         }
         assert.equal((await ack(A.socket, CLIENT_EVENTS.DEV_DESTROY_ROOM, { gameType: 'battle-line', roomId })).success, true);

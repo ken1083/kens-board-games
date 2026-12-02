@@ -207,8 +207,6 @@
     "autoClaimed": "Both formations were complete, and {{name}} automatically claimed flag {{lane}}.",
     "exhaustion": "No cards remained in either hand or deck. The game began resolving unclaimed flags.",
     "exhaustedPartial": "Flag {{lane}}: {{name}} completed a {{full}}-card formation. {{opponent}} had {{partial}}. {{name}} automatically claimed the flag.",
-    "exhaustedNeitherFull": "Flag {{lane}} remained unclaimed because neither formation was complete.",
-    "exhaustedTied": "Flag {{lane}} remained unclaimed because the two formations tied.",
     "won": "{{name}} won the game.",
     "draw": "Both hands and both decks ran out of cards. The game ended in a draw.",
     "emptyHand": "Your hand was empty and there were no cards left to draw, so you moved straight to flag claims."
@@ -342,12 +340,17 @@
       },
       "exhaustion": {
         "label": "Running out of cards",
-        "title": "Empty hands and draws",
+        "title": "Empty hands and running out of cards",
         "list": [
           "**Only your hand is empty.** If there are also no cards to draw, skip straight to the claim step. The game sends you a private notice.",
-          "**Both hands and both decks are empty.** If neither player has won after the last action is resolved, the game ends in a draw. Any unclaimed flags stay unclaimed."
+          "**Both hands and both decks are empty.** After the last action is resolved, the game settles unclaimed flags. If one formation is complete and the other is not, the incomplete side can never add a card, so the complete side takes the flag. This does not use a claim attempt.",
+          "**Settling order.** The player whose turn it is settles first, then the opponent. The first player to meet a victory condition wins at once.",
+          "**Still no winner.** The game ends in a draw. Flags where neither formation is complete stay unclaimed."
         ],
-        "examples": ["You have four flags each, with one flag still unclaimed. Even if your formation there is complete, discarding the last card in hand ends the game in a draw and leaves that flag unclaimed."]
+        "examples": [
+          "You have four flags each. Your formation at the last flag is complete, and your opponent has only two cards there. When you discard your last card, that flag becomes yours and you win with five flags.",
+          "After you discard your last card, flag 3 gives you three adjacent flags, and flag 7 would do the same for your opponent. It is your turn, so you settle first and win."
+        ]
       },
       "tactics": {
         "label": "Tactics mode",
