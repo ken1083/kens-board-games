@@ -694,6 +694,8 @@ export default function BattleLineBoard({ gameDef, initialRoomData, initialGameS
                 .bl-stack-my.is-active:hover { transform: translateY(var(--my-card-hover-active-y)); }
 
                 .title-font { font-family: 'Cinzel', serif; }
+                /* Generic serif maps CJK to SimSun/MingLiU; Chinese titles use the shared UI face. */
+                :lang(zh) .title-font { font-family: var(--font-ui); }
                 .body-font { font-family: 'Outfit', sans-serif; }
 
                 .bg-texture {
