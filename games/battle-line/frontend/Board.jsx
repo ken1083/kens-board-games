@@ -638,8 +638,6 @@ export default function BattleLineBoard({ gameDef, initialRoomData, initialGameS
     return (
         <>
             <style>{`
-                @import url('https://fonts.googleapis.com/css2?family=Cinzel:wght@700;900&family=Outfit:wght@400;700;900&family=Brawler:wght@400;700&display=swap');
-                
                 :root {
                     --bg-main: #a67c52; /* Rich Desert Brown */
                     --text-main: #2d241e; /* Deep Coffee */
