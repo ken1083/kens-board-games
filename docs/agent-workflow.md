@@ -1,16 +1,8 @@
 # 代理开发流程与配置（Codex / Claude Code）
 
-本仓库同时使用 Codex 和 Claude Code 开发，两者共用 `AGENTS.md`（`CLAUDE.md` 通过 `@AGENTS.md` 导入）。下文未特别标注的流程对两者都适用；工具专属的配置分别标出。Claude Code 部分于 **2026-12-02** 迁移时补充。
+本仓库同时使用 Codex 和 Claude Code 开发，两者共用 `AGENTS.md`（`CLAUDE.md` 通过 `@AGENTS.md` 导入）。`AGENTS.md` 只写两者都遵守的规则；工具专属的配置、模型名和参数写在本页，并分别标出。下文未特别标注的流程对两者都适用。
 
-本页负责代理工作流和配置维护；强制工程规则仍以 [AGENTS.md](../AGENTS.md) 为准，游戏契约见[开发指南](game-development.md)，界面要求见 [UI/UX 规范](ui-ux.md)。工具审计状态是 **2026-10-03 本地快照**；下方多 agent 与模型策略于 **2026-11-01** 更新。审计快照不代表其他机器、账号或后续版本。
-
-下文涉及的本地 MCP 配置、索引、个人技能改动及其检查数字属于这份审计快照，并非仓库默认配置或本次 Catan 合并的交付项。`.codex/config.toml` 未随文档整合提交；其他机器需按自身已批准配置核实工具状态。
-
-## 目前具备什么
-
-仓库已有工程约束、Superpowers 流程技能、简化实现指导、测试、Git pre-push hook、GitHub CI 和可复现浏览器局面。已经具备成熟个人开发流程的主要组成部分；工具数量不能证明效率或交付质量。
-
-仍需靠实际任务衡量：返工原因、漏掉的回归、检查是否执行、每次改动耗时，以及验证结果能否复现。本轮没有性能或成本对照实验，不能量化相对“专业团队”的差距。
+本页负责代理工作流和配置维护；强制工程规则以 [AGENTS.md](../AGENTS.md) 为准，游戏契约见[开发指南](game-development.md)，界面要求见 [UI/UX 规范](ui-ux.md)。个人目录（`~/.codex`、`~/.claude`）的内容因机器而异，按本机实际配置核实。历史审计与验证记录见 Git 历史，不在本页保留。
 
 ## 配置放在哪里
 
@@ -20,7 +12,7 @@
 | 项目文档 | `docs/`、`DEV_SCENARIOS.md` | 架构、契约、界面要求、场景和操作说明 |
 | 项目技能 | `.agents/skills/board-game-uiux/SKILL.md` | 按任务选择已有设计技能 |
 | 项目工具配置 | `.codex/config.toml` | 仓库特有的 MCP 启动方式 |
-| 个人技能 | 当前安装的 `~/.codex/skills/` | 跨项目的个人方法；本会话已发现这些技能 |
+| 个人技能 | `~/.codex/skills/` | 跨项目的个人方法 |
 | 个人设置 | `~/.codex/config.toml` | 模型默认值、个人 MCP、插件开关 |
 | 上游插件 | 插件自己的包与更新机制 | Superpowers、Ponytail、浏览器、文档等能力 |
 
@@ -37,9 +29,7 @@ Claude Code 对应的位置：
 
 共用技能只在 `~/.codex/skills/` 修改，内容保持与工具无关（不写死某个工具的工具名或模型名）。`image-to-code` 依赖 Codex 的图像生成，未接入 Claude Code。
 
-Codex 原生项目技能目录是 `.agents/skills`，项目配置需项目受信任才加载。个人技能当前旧目录已能被本会话发现，不为统一目录名重复安装一份。插件缓存不作为用户配置的编辑入口，升级时会被替换。
-
-原 `.agents/rules/skill.md` 和 `frontend-design.md` 是其他工具风格的 `always_on` Markdown，不是 Codex 的命令审批 `.rules` 文件，也不在已核实的原生技能发现路径内。它们已删除：简化与定向编辑要求由 AGENTS/Ponytail 承接，界面规则归项目协调技能，避免维护两套冲突设计指令。
+Codex 原生项目技能目录是 `.agents/skills`，项目配置需项目受信任才加载。插件缓存不作为用户配置的编辑入口，升级时会被替换。不要在 `.agents/rules/` 放 `always_on` 式 Markdown：它不是 Codex 的命令审批 `.rules`，规则应写进 `AGENTS.md` 或对应技能。
 
 ## 每次怎么开发
 
@@ -117,9 +107,7 @@ Claude Code 对应映射（2026-12-02）：
 
 不设常驻架构师；架构事实和已接受决策写在所属文档。更换持久化方案等高影响取舍适合咨询；按既有契约添加游戏选项通常无需咨询。完整 SDD 当前还要求最终全分支复审使用最强可用模型，因此其调用成本高于普通委派；不能把日常委派的模型建议用于绕过该要求。
 
-并发上限 `2` 是主代理之外最多两个子代理，不是总调用数或 token 预算。当前安装的 SDD 顺序派发实现者，通常无需提高；确实需要三个以上独立调查同时运行时再调整配置。增加上限本身不会自动调用更多代理。
-
-TOML 默认值、项目指令和当前会话工具是不同层。用户当前的 `.codex/config.toml` 控制默认值，显式委派值可以覆盖；修改文件不证明当前会话已重新加载。应在新会话核对实际调用模型与行为，不为验证配置额外制造无用任务。依据：[OpenAI Subagents](https://learn.chatgpt.com/docs/agent-configuration/subagents)。
+Codex：`.codex/config.toml` 的并发上限 `2` 是主代理之外最多两个子代理，不是总调用数或 token 预算。当前安装的 SDD 顺序派发实现者，通常无需提高；确实需要三个以上独立调查同时运行时再调整配置。TOML 默认值、项目指令和当前会话工具是不同层：配置文件控制默认值，显式委派值可以覆盖；修改文件不证明当前会话已重新加载，应在新会话核对。依据：[OpenAI Subagents](https://learn.chatgpt.com/docs/agent-configuration/subagents)。
 
 ## UI 技能分工
 
@@ -133,40 +121,34 @@ TOML 默认值、项目指令和当前会话工具是不同层。用户当前的
 | `design-taste-frontend` | Lobby、GameMenu、营销式入口的视觉方向 | 不用于玩法界面；保留已有 stack 和设计输入 |
 | `image-to-code` | 用生成图片建立营销网站参考再实现 | 保留分区大图、分析和忠实实现；小修复、玩法界面和已有 Figma 稿不生成替代方案 |
 
-引入或替换新的 UI 技能仍需遵循 AGENTS 的用户选择规则。这里整理已有技能，不建立第二套协调框架。
-
-本轮个人技能修改：`image-to-code` 入口从 1,228 行精简为 70 行，保留核心生成/分析/实现流程；`design-taste-frontend` 入口从 1,206 行整理为 50 行，原详细正文完整保存在其 `references/design-guide.md`，按需读取。入口变短能减少无关指令被加载，但本轮未测量实际 token 或耗时节省。
+引入或替换新的 UI 技能仍需遵循 AGENTS 的用户选择规则。这里整理已有技能，不建立第二套协调框架。技能入口保持简短，详细正文放在技能的 `references/` 中按需读取。
 
 ## Plugins 与 MCP 的选择
 
-| 能力 | 使用情形 | 审计结果或边界 |
+| 能力 | 使用情形 | 边界 |
 | --- | --- | --- |
-| Codex 原生文件、终端、补丁 | 读取、实现、运行项目检查 | 优先使用；无需额外 MCP 才能写代码 |
-| Superpowers / Ponytail | 流程方法 / 实现范围控制 | 已在当前会话可用；保留，不修改上游缓存 |
-| Browser + Node REPL | App 浏览器检视、截图、交互验收 | 上一轮已成功检视共享对话及 HTML；运行环境由 App 管理 |
-| Playwright MCP | 需要独立 Playwright 浏览器能力的任务 | 项目启动改为本地锁定依赖；与 App 浏览器选一个适合的后端执行同一验收 |
-| CodeGraph MCP | 符号关系、调用方和影响范围 | 本轮修复未初始化问题；已建立本地索引并成功读取状态。索引不替代测试，修改后留意同步状态 |
-| GitHub / Code Review | 仓库、PR 和独立复审 | 配置/会话能力可见；本轮未验证远程登录和 PR 权限 |
-| Notion / Figma | 用户要求使用相应资料或设计 | 会话工具可见；个人 Notion MCP 也配置了入口。本轮未读私有文档或测试远程登录，不认定两条入口均健康 |
-| Documents、PDF、Spreadsheets、Presentations、Templates、Visualize | 相应交付物 | 保留跨任务用途，不因这次游戏任务用不到就卸载 |
-| Sites / Work Pets / Computer Use | 用户需要网站托管、宠物或桌面操作时 | 不引入日常游戏开发流程 |
+| 工具原生的文件、终端、补丁 | 读取、实现、运行项目检查 | 优先使用；无需额外 MCP 才能写代码 |
+| Superpowers / Ponytail | 流程方法 / 实现范围控制 | 不修改上游插件缓存 |
+| App 内置浏览器 | 检视、截图、交互验收 | 运行环境由 App 管理 |
+| Playwright MCP | 需要独立 Playwright 浏览器能力的任务 | 使用仓库锁定的依赖；与 App 浏览器选一个后端执行同一验收。可重复的流程写成 `e2e/` 测试 |
+| CodeGraph MCP | 符号关系、调用方和影响范围 | 索引不替代测试；修改后留意同步状态 |
+| GitHub / Code Review | 仓库、PR 和独立复审 | 远程登录和 PR 权限以实际调用结果为准 |
+| Documents、PDF、Spreadsheets、Presentations、Notion、Figma | 用户要求相应资料或交付物 | 不引入日常游戏开发流程 |
 
-个人配置中有 12 个显式启用的 plugin 条目；本会话同时暴露其他插件技能。缓存包、启用设置、会话工具和远程服务认证是不同证据，不能把缓存目录数量写成可用连接数量。
-
-个人 MCP 条目包括 `codegraph`、`playwright`、`notion`、`node_repl` 和已禁用的 `cua_repl`。App 的运行时、令牌、OAuth、审批和沙箱设置保持由其所属设置管理；本轮没有放宽权限或修改凭据。
+插件缓存、启用设置、会话工具和远程服务认证是不同证据：配置存在不等于服务可用。App 的运行时、令牌、OAuth、审批和沙箱设置由其所属设置管理。
 
 Claude Code（2026-12-02）：用户级插件为 Superpowers、Ponytail（来自 `DietrichGebert/ponytail` marketplace）、code-simplifier、security-guidance、frontend-design；karpathy-skills 已停用（2026-12-02，内容是 Ponytail + AGENTS 的子集）。`frontend-design` 与项目 UI 技能重叠，已由项目 `.claude/settings.json` 在本仓库停用（其他项目仍可用）；UI 工作以 `board-game-uiux` 路由为准。浏览器验收可用 App 内置浏览器或项目 Playwright MCP。Notion、Node REPL 未配置，等实际任务需要时再添加。
 
 ### Playwright 版本管理
 
-个人配置原来通过 `npx -y @playwright/mcp@latest` 启动，可能自动下载与仓库不同的版本。项目覆盖为 `cmd /c npx --no-install @playwright/mcp`，使用 `package-lock.json` 锁定的包。检查确认版本为 `0.0.79`，且 `codex mcp get playwright` 显示项目参数已生效。其他项目的个人默认值没有改动。
+项目 MCP 配置使用 `package-lock.json` 锁定的 `@playwright/mcp`，不在启动时下载新版本：Codex 在 `.codex/config.toml` 用 `cmd /c npx --no-install @playwright/mcp`，Claude Code 在 `.mcp.json` 直接运行 `node_modules/@playwright/mcp/cli.js`（`mcp-config.test.mjs` 检查后者）。
 
 先按项目要求安装依赖。升级 MCP 时修改仓库依赖和锁文件，验证启动，再提交；不要只改成 `@latest`。
 
 `@playwright/mcp` 依赖自己的 alpha 版 `playwright`。根 `package.json` 因此直接声明
 `playwright`，版本与 `@playwright/test` 相同，让 `node_modules/.bin/playwright`（`npm run test:e2e`
 使用的 CLI）和测试 API 来自同一份包；MCP 的 alpha 版放在它自己的嵌套目录。否则本地会报
-“two different versions of @playwright/test”，找不到任何测试。升级 `@playwright/test` 时同时升级 `playwright`。新会话加载新配置；本轮已连接的 MCP 进程不能因此宣称自动重启过。
+“two different versions of @playwright/test”，找不到任何测试。升级 `@playwright/test` 时同时升级 `playwright`。MCP 配置改动只在新会话加载，已连接的 MCP 进程不会自动重启。
 
 ### 依赖 overrides 与锁定
 
@@ -178,22 +160,12 @@ Claude Code（2026-12-02）：用户级插件为 Superpowers、Ponytail（来自
 `node --version` 确认。首次使用该版本时先运行 `fnm install`。
 已打开的终端需要重新执行 `fnm use` 才会更新当前进程的 PATH。
 
-2026-11-03 本机补充：PowerShell 7 的
-`C:/Users/User/Documents/PowerShell/Microsoft.PowerShell_profile.ps1` 原先缺失，
-已按用户要求创建并加入
-`fnm env --use-on-cd --shell powershell | Out-String | Invoke-Expression`。
-正常加载 profile 的新 PowerShell 进程在仓库目录实测选中了当时锁定的 `22.22.0`。
-旧 Windows PowerShell 的初始化文件保持原样。跳过 profile 的自动化命令仍可能
-继承旧 PATH，不能只凭文件存在认定已切换；先运行 `node --version`。
-自动化命令可先用 `(Get-Content -Raw .node-version).Trim()` 读取锁定版本，再用
+本机（Windows）设置：PowerShell 7 的 profile 加载
+`fnm env --use-on-cd --shell powershell | Out-String | Invoke-Expression`；代理的 shell 不加载
+profile，因此 Machine PATH 最前面是 `%APPDATA%\fnm\aliases\default`，`node` 跟随 fnm 默认版本
+（其后保留的 `v22.13.0` 目录装有 `claude` CLI）。升级锁定版本时同时运行 `fnm default <版本>`。
+自动化命令不能只凭配置认定版本正确，先运行 `node --version`；需要时用
 `fnm exec --using=<版本> node node_modules/vitest/vitest.mjs run` 显式运行测试。
-调用 npm 时也可在当前进程 PATH 前置该版本的安装目录。
-`fnm exec ... npm` 在本机曾无法找到 npm 启动程序。
-
-2026-12-02 本机补充：Claude Code 的 shell 不加载 PowerShell profile，而系统（Machine）PATH
-写死了 fnm 的 `v22.13.0` 安装目录，因此曾拿到错误版本。已在 Machine PATH 最前面加入
-`%APPDATA%\fnm\aliases\default`（需要管理员终端），`node` 跟随 fnm 默认版本。`v22.13.0` 那一项保留，
-因为 `claude` CLI 安装在那里。升级锁定版本时同时运行 `fnm default <版本>`，再用 `node --version` 确认。
 
 ## 维护频率
 
@@ -203,17 +175,13 @@ Claude Code（2026-12-02）：用户级插件为 Superpowers、Ponytail（来自
 - **反复返工时：** 把真实失败例子用于改技能，先观察旧规则如何误导，再复查新规则；不要同时堆进几个功能相似的新技能。
 - **项目契约变化时：** 更新 owning document 和相关测试；历史计划不充当当前行为证据。
 
-## 本轮验证与限制
+- **定期（每一两个月）：** 删掉本页与 `AGENTS.md` 中过期的版本号、测试数量和一次性记录；新的工具专属细节写在本页，不写进 `AGENTS.md`。
 
-- Node `22.22.0` 下 `npm test`：90 个测试文件、1,228 项测试通过。
-- CodeGraph：初始化后 MCP 状态读取成功，285 文件、2,426 节点、4,615 边；这是初始化时的数量，不保证之后恒定。
-- Playwright：本地版本命令成功，CLI 读到项目覆盖参数。未重新连接当前会话的 Playwright 进程。
-- UI/UX 搜索：实际命令返回焦点、触摸尺寸和键盘导航三项结果。
-- 修改技能进行了修改前后的只读场景检查；这是规则一致性检查，不是多轮生产任务 benchmark。
-- 六个修改后的 skill 入口、项目 TOML、Node 标记、文档链接和保留的详细 guide 通过只读结构检查。Skill Creator 自带 Python 校验器因现有环境缺少 PyYAML 未运行成功；使用无额外依赖的检查替代，未安装新的库。
-- 本轮没有修改产品前端或游戏行为，未做新的游戏浏览器验收或构建。
-- CI 文件包含测试、lint、build 和生产依赖审计；本地 `core.hooksPath` 为 `.githooks`。GitHub branch protection 未核实，不能声称失败 PR 一定无法合并；相关 CI 注释已纠正。
-- 个人 skills 原文件备份在 `~/.codex/backups/agent-audit-2026-10-03/`。仓库文件可通过 Git diff 检查；未提交、推送或卸载插件。
+## 检查与合并的现状
+
+- 本地：`core.hooksPath` 为 `.githooks`，pre-push 运行 `npm test`。
+- CI（`.github/workflows/test.yml`）：`test` 任务运行测试、零警告 lint、构建和生产依赖审计；`e2e` 任务运行 `npm run test:e2e`。
+- 仓库是免费账户下的私有仓库，GitHub 不提供 branch protection 和 auto-merge，CI 失败不会阻止合并或直接推送。合并前确认 PR 在最新 `main` 上通过 CI。
 
 ## 官方配置依据
 

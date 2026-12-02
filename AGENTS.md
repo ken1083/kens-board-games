@@ -24,7 +24,7 @@ guides there; this file owns mandatory agent guardrails.
   `subagent-driven-development` unless the user chose inline execution; do not
   write an inline execution choice merely to preserve a single-agent default.
 - Assign explicit scope, file ownership and acceptance checks. Give delegated
-  tasks isolated context (`fork_turns="none"` when supported), necessary references
+  tasks isolated context (not a fork of the chat), necessary references
   and concise report requirements; avoid copied chat history, duplicate work and
   nested delegation. The coordinator integrates and verifies the result, and
   reserved learning exercises remain owned by the user.
@@ -37,11 +37,12 @@ guides there; this file owns mandatory agent guardrails.
 - Do not create a standing architect role. Keep architecture facts and accepted
   decisions in project documents; consult a stronger model only for substantial
   unresolved tradeoffs, not every multi-file change.
-- Use the current tool schema and official documentation for Codex configuration;
-  plugin examples may target another version or harness. Do not add an MCP,
-  dependency or agent role without a concrete use in the current task.
-- See [docs/agent-workflow.md](docs/agent-workflow.md) for configuration ownership,
-  task examples, tool selection and maintenance.
+- Configure each agent tool (Codex, Claude Code) from its current tool schema and
+  official documentation; plugin examples may target another version or harness.
+  Do not add an MCP, dependency or agent role without a concrete use in the current task.
+- This file holds only rules both tools follow. Tool-specific setup, model names and
+  parameters belong in [docs/agent-workflow.md](docs/agent-workflow.md), together with
+  configuration ownership, task examples, tool selection and maintenance.
 
 ## Learning Partnership
 
