@@ -53,6 +53,7 @@
     "fiveFlags": "Victory by claiming five flags.",
     "threeAdjacent": "Victory by claiming three adjacent flags.",
     "flagMap": "Final flag positions",
+    "flagMapHint": "Select a flag for analysis",
     "flagSummary": "{{flag}} · {{owner}}",
     "decidingFlagSummary": "{{label}} · Deciding flag",
     "decidingFlag": "Flag {{flag}} secured the win.",
@@ -70,6 +71,7 @@
     "ruling": {
       "betterFormation": "{{name}} had the stronger formation.",
       "higherTotal": "{{name}} had the higher card total.",
+      "higherSameRank": "Both formations ranked {{rank}}. {{name}} had the higher card total.",
       "completedFirst": "The formations tied. {{name}} completed theirs first.",
       "proof": "{{name}} claimed early because the opponent could no longer beat their formation.",
       "exhaustion": "{{name}} had the only complete formation when the cards ran out."

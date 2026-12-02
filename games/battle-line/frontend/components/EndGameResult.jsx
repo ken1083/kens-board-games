@@ -32,15 +32,18 @@ function FlagStrip({ gameState, victory, selected, onSelect, t }) {
     </div>;
 }
 
-function formationSummary(rankId, sum, required, t) {
-    if (rankId === 'FOG') return t('formations.sum', { sum });
-    const rank = rankId === 'PHALANX'
+function rankName(rankId, required, t) {
+    return rankId === 'PHALANX'
         ? t(required === 4 ? 'formations.fourOfAKind' : 'formations.threeOfAKind')
         : t(`formations.${rankId}`);
-    return t('formations.summary', { rank, sum });
 }
 
-function ResultSide({ id, player, cards, formation, required, proof, t }) {
+function formationSummary(rankId, sum, required, t) {
+    if (rankId === 'FOG') return t('formations.sum', { sum });
+    return t('formations.summary', { rank: rankName(rankId, required, t), sum });
+}
+
+function ResultSide({ id, player, cards, formation, required, proof, claimant, t }) {
     const summary = proof
         ? proof.cards.length ? formationSummary(proof.rank, proof.sum, required, t) : t('formations.impossible')
         : formation
@@ -61,7 +64,7 @@ function ResultSide({ id, player, cards, formation, required, proof, t }) {
         };
     }) : cards.map(card => ({ card }));
 
-    return <section id={id} className="bl-result-side">
+    return <section id={id} className="bl-result-side" data-claimant={claimant || undefined}>
         <h4>
             <span className="bl-result-swatch" style={{ background: player.color }} aria-hidden="true" />
             <span>{player.name}</span>
@@ -83,7 +86,12 @@ function FlagAnalysis({ flag, index, players, t }) {
     const [possible, setPossible] = useState(false);
     const { environment, required, formations, reason, claimProof } = getFlagDetails(flag, Object.keys(players));
     const owner = players[flag.claimedBy];
-    const explanation = owner && reason && reason !== 'formation' ? t(`result.ruling.${reason}`, { name: owner.name }) : null;
+    const ownFormation = formations.find(side => side.playerId === flag.claimedBy)?.formation;
+    // Outside Fog a higher total only matters between formations of the same rank, so name that rank.
+    const ruling = reason === 'higherTotal' && ownFormation && !ownFormation.isFog ? 'higherSameRank' : reason;
+    const explanation = owner && reason && reason !== 'formation' ? t(`result.ruling.${ruling}`, {
+        name: owner.name, rank: ownFormation && rankName(ownFormation.type.id, required, t),
+    }) : null;
     return <section className="bl-result-flag-detail" aria-labelledby="bl-result-flag-title">
         <header className="bl-result-detail-header">
             <h3 id="bl-result-flag-title">
@@ -97,7 +105,8 @@ function FlagAnalysis({ flag, index, players, t }) {
             {formations.map(({ playerId, cards, formation }) => {
                 const isProofSide = claimProof && playerId !== flag.claimedBy;
                 return <ResultSide key={playerId} id={isProofSide ? proofSideId : undefined} player={players[playerId]}
-                    cards={cards} formation={formation} required={required} proof={isProofSide && possible ? claimProof : undefined} t={t} />;
+                    cards={cards} formation={formation} required={required} proof={isProofSide && possible ? claimProof : undefined}
+                    claimant={playerId === flag.claimedBy} t={t} />;
             })}
         </div>
         {claimProof && <button type="button" className="bl-result-proof-toggle" role="switch" aria-checked={possible}
@@ -170,7 +179,7 @@ export function EndGameResult({ gameState, onClose }) {
                             <strong>{t('result.flags', { count: gameState.flags.filter(flag => flag.claimedBy === id).length })}</strong>
                         </div>)}
                     </div>
-                    <h3 className="bl-result-map-heading">{t('result.flagMap')}</h3>
+                    <h3 className="bl-result-map-heading">{t('result.flagMap')} <span>{t('result.flagMapHint')}</span></h3>
                     <FlagStrip gameState={gameState} victory={victory} onSelect={openFlagAnalysis} t={t} />
                     {victory.decidingFlag && <p className="bl-result-deciding">{t('result.decidingFlag', { flag: victory.decidingFlag })}</p>}
                 </> : <>

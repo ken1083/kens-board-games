@@ -51,6 +51,7 @@
     "fiveFlags": "奪下五面旗幟獲勝。",
     "threeAdjacent": "奪下相鄰的三面旗幟獲勝。",
     "flagMap": "最終旗幟歸屬",
+    "flagMapHint": "點選旗幟查看分析",
     "flagSummary": "{{flag}} · {{owner}}",
     "decidingFlagSummary": "{{label}} · 致勝旗幟",
     "decidingFlag": "第 {{flag}} 面旗幟決定了勝負。",
@@ -68,6 +69,7 @@
     "ruling": {
       "betterFormation": "{{name}} 的陣型較強。",
       "higherTotal": "{{name}} 的卡牌點數總和較高。",
+      "higherSameRank": "雙方都是{{rank}}，{{name}} 的點數總和較高。",
       "completedFirst": "雙方陣型打平，由較早完成的 {{name}} 奪旗。",
       "proof": "對手已無法湊出能擊敗 {{name}} 的陣型，因此 {{name}} 提前申領成功。",
       "exhaustion": "牌用完時，只有 {{name}} 已完成陣型。"
