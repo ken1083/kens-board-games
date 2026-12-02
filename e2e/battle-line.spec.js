@@ -48,7 +48,9 @@ async function newPlayer(browser, viewport) {
     const context = await browser.newContext({ viewport });
     await context.addInitScript(() => window.localStorage.setItem('boardgames.locale', 'en'));
     const page = await context.newPage();
-    return { context, page, states: captureStates(page) };
+    const consoleErrors = [];
+    page.on('console', msg => { if (msg.type() === 'error') consoleErrors.push(msg.text()); });
+    return { context, page, states: captureStates(page), consoleErrors };
 }
 
 async function noHorizontalOverflow(page) {
@@ -109,6 +111,14 @@ test('each player receives only their own hand; decks stay hidden', async ({ bro
     expect([...owners.alice][0]).not.toBe([...owners.bob][0]);
 });
 
+test('the game page loads no resources the production CSP blocks', async ({ browser }) => {
+    const { alice, bob } = await startTwoPlayerGame(browser);
+    await alice.page.waitForTimeout(500); // let the board mount and request its styles
+    for (const player of [alice, bob]) {
+        expect(player.consoleErrors.filter(text => text.includes('Content Security Policy'))).toEqual([]);
+    }
+});
+
 test('refreshing restores the same seat and hand', async ({ browser }) => {
     const { bob } = await startTwoPlayerGame(browser);
     const lastOwnHand = () => {
@@ -142,4 +152,8 @@ test('lobby, game menu, room and game fit a 320px phone without sideways scrolli
     await noHorizontalOverflow(bob.page);
     await alice.page.goto('/');
     await noHorizontalOverflow(alice.page);
+    // consoleErrors spans every page visited: lobby, game menu, room, game, then lobby again.
+    for (const player of [alice, bob]) {
+        expect(player.consoleErrors.filter(text => text.includes('Content Security Policy'))).toEqual([]);
+    }
 });

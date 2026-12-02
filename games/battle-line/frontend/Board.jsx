@@ -638,8 +638,6 @@ export default function BattleLineBoard({ gameDef, initialRoomData, initialGameS
     return (
         <>
             <style>{`
-                @import url('https://fonts.googleapis.com/css2?family=Cinzel:wght@700;900&family=Outfit:wght@400;700;900&family=Brawler:wght@400;700&display=swap');
-                
                 :root {
                     --bg-main: #a67c52; /* Rich Desert Brown */
                     --text-main: #2d241e; /* Deep Coffee */
@@ -696,6 +694,8 @@ export default function BattleLineBoard({ gameDef, initialRoomData, initialGameS
                 .bl-stack-my.is-active:hover { transform: translateY(var(--my-card-hover-active-y)); }
 
                 .title-font { font-family: 'Cinzel', serif; }
+                /* Generic serif maps CJK to SimSun/MingLiU; Chinese titles use the shared UI face. */
+                :lang(zh) .title-font { font-family: var(--font-ui); }
                 .body-font { font-family: 'Outfit', sans-serif; }
 
                 .bg-texture {
