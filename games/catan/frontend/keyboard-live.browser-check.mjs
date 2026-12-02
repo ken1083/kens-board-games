@@ -62,7 +62,7 @@ async function guard(scope, panel) {
     await page.evaluate(() => window.flushKeyboardActions());
 }
 try {
-    await page.goto(base + '/dev/catan/panel-workbench?mode=live&seat=0&speed=100');
+    await page.goto(base + '/dev/catan/panel-workbench?locale=zh-CN&mode=live&seat=0&speed=100');
     const discard = page.locator('.catan-discard-modal');
     await discard.waitFor();
     await page.waitForFunction(() => window.keyboardLiveState?.pendingDiscards);
@@ -177,7 +177,7 @@ try {
     }
 
     await page.setViewportSize({width:320,height:568});
-    await page.goto(base+'/dev/catan/resource-shortage?mode=live&seat=0');
+    await page.goto(base+'/dev/catan/resource-shortage?locale=zh-CN&mode=live&seat=0');
     await picker.waitFor();
     await page.waitForFunction(()=>window.keyboardLiveState?.pendingGoldChoices);
     const beforeGold=await own(), owed=(await state()).pendingGoldChoices[beforeGold.id];
@@ -196,7 +196,7 @@ try {
     await picker.waitFor({state:'hidden'});
     assert.equal((await own()).resources.SHEEP,beforeGold.resources.SHEEP+2);
 
-    await page.goto(base+'/dev/catan/plenty-shortage-half-hidden?mode=live&seat=0');
+    await page.goto(base+'/dev/catan/plenty-shortage-half-hidden?locale=zh-CN&mode=live&seat=0');
     await page.locator('[data-dev-type="YEAR_OF_PLENTY"]:visible').waitFor();
     await page.waitForFunction(()=>window.keyboardLiveState?.phase==='MAIN_PHASE');
     const beforePlenty=await own(), devCount=beforePlenty.devCards.filter(c=>c.type==='YEAR_OF_PLENTY').length;

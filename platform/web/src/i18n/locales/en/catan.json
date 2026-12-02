@@ -1,0 +1,144 @@
+{
+  "turnAction": {
+    "stats": "Stats",
+    "statsTitle": "View game stats",
+    "gold": "Gold",
+    "goldTitle": "Take gold resources ({{count}} left)",
+    "waiting": "Waiting",
+    "waitingGold": "Waiting for every player to take gold",
+    "waitingOthers": "Waiting for other players",
+    "discard": "Discard",
+    "discardTitle": "Reopen the discard panel ({{count}} to discard)",
+    "steal": "Steal",
+    "stealTitle": "Reopen the steal panel",
+    "endTurn": "End turn",
+    "endTurnTitle": "End your turn"
+  },
+  "board": {
+    "canvas": "Catan game"
+  },
+  "dock": {
+    "bankStock": "Bank stock",
+    "bankToggle": "Show or hide bank stock",
+    "spectating": "You are spectating",
+    "dice": "Dice: {{d1}} and {{d2}}",
+    "resources": "Resources",
+    "devCards": "Dev cards",
+    "actions": "Actions",
+    "turn": "Turn",
+    "ownedDevCards_one": "Development cards in hand: {{count}}",
+    "ownedDevCards_other": "Development cards in hand: {{count}}",
+    "rollNow": "Roll the dice",
+    "rolling": "Rolling…",
+    "cantRoll": "You can’t roll now",
+    "cantRollPhase": "You can’t roll in this phase",
+    "actionReason": "{{name}}: {{reason}}",
+    "actionTitle": "{{name}} — {{title}}",
+    "tradeInProgress": "Trade in progress",
+    "tradeInProgressTitle": "Trade in progress — view the offer",
+    "startTrade": "Start a trade",
+    "buyDevCard": "Buy a development card",
+    "devCardAria_one": "{{card}}, {{count}} card, {{reason}}",
+    "devCardAria_other": "{{card}}, {{count}} cards, {{reason}}"
+  },
+  "action": {
+    "road": "Road",
+    "settlement": "Settlement",
+    "city": "City",
+    "dev": "Dev card",
+    "trade": "Trade"
+  },
+  "reason": {
+    "notYourTurn": "It’s not your turn",
+    "rollFirst": "Roll the dice first",
+    "finishDiscards": "Wait until every player has discarded",
+    "finishRobber": "Move the robber and steal first",
+    "finishFreeRoads": "Place your free roads first",
+    "finishSetup": "Finish the setup placement first",
+    "gameOver": "The game is over",
+    "phaseBlocked": "Not available in this phase",
+    "finishGold": "Wait until every player has taken gold",
+    "devDeckEmpty": "The development card deck is empty",
+    "needs": "Needs {{cost}}",
+    "noPiecesLeft": "No pieces left",
+    "vpCard": "Victory Point card — counts automatically, no need to play it",
+    "devAlreadyPlayed": "You already played a development card this turn",
+    "devBoughtThisTurn": "Bought this turn — you can play it next turn",
+    "devWrongPhase": "You can’t play it in this phase",
+    "playDev": "Play {{card}}"
+  },
+  "cost": {
+    "item": "{{count}} {{resource}}",
+    "separator": " + ",
+    "short": {
+      "WOOD": "Wood",
+      "BRICK": "Brick",
+      "SHEEP": "Wool",
+      "WHEAT": "Grain",
+      "ORE": "Ore"
+    }
+  },
+  "devCard": {
+    "KNIGHT": "Knight",
+    "VP": "Victory Point",
+    "ROAD_BUILDING": "Road Building",
+    "YEAR_OF_PLENTY": "Year of Plenty",
+    "MONOPOLY": "Monopoly"
+  },
+  "intel": {
+    "bank": "Bank",
+    "devDeck": "Development card deck",
+    "you": "You",
+    "playerFallback": "Player {{seat}}",
+    "playerAria": "{{name}}, {{vp}} victory points",
+    "playerAriaCurrent": "{{name}}, {{vp}} victory points, current turn",
+    "builtRoads": "Roads built: {{count}}",
+    "builtSettlements": "Settlements built: {{count}}",
+    "builtCities": "Cities built: {{count}}",
+    "resourceCards": "Resource cards",
+    "devCards": "Dev cards",
+    "longestRoadLength": "Longest road length",
+    "knightsUsed": "Knights played",
+    "longestRoad": "Longest Road",
+    "largestArmy": "Largest Army",
+    "stat": "{{label}}: {{value}}",
+    "statBonusTitle": "{{stat}} · {{bonus}} +2 VP",
+    "statBonusAria": "{{stat}}, {{bonus}} +2 VP"
+  },
+  "status": {
+    "dragRobber": "Drag the robber to a new hex",
+    "winner": "Winner",
+    "coWinner": "Joint winner",
+    "pickResources": "Choose resources ×{{count}}",
+    "mustDiscard": "Discard {{count}}",
+    "placeRoad": "Placing a road",
+    "placeSettlement": "Placing a settlement",
+    "waitingRoll": "Waiting to roll",
+    "acting": "Taking a turn",
+    "chooseSteal": "Choosing whom to rob",
+    "movingRobber": "Moving the robber",
+    "freeRoads": "Free roads ({{done}}/{{total}})"
+  },
+  "timer": {
+    "server": "Server timer",
+    "syncingTitle": "Syncing with the server clock. The time shown may be off.",
+    "syncing": "Syncing",
+    "paused": "Paused {{time}}",
+    "approx": "About {{time}}"
+  },
+  "map": {
+    "targets": "Map spots",
+    "target": {
+      "settlement": "Settlement spot",
+      "city": "City spot",
+      "road": "Road spot",
+      "robber": "Robber hex"
+    },
+    "targetAria": "{{label}} {{index}} of {{total}}",
+    "confirm": "Confirm placement",
+    "robberOffMap": "Drop the robber on a land hex.",
+    "robberSameHex": "The robber must move to a different hex.",
+    "robberFog": "This hex is still covered by fog. The robber can’t go there.",
+    "robberProtected": "Friendly robber: a protected player has a building here."
+  }
+}

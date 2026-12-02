@@ -483,7 +483,7 @@ function BankWantRow({ want, giveRes, bank, remaining, onAdd }) {
                         fontFamily: 'inherit', cursor: canInc ? 'pointer' : 'not-allowed',
                         opacity: canInc ? 1 : 0.4,
                     }}>
-                        <div style={{ width: 32, height: 43 }}><ResourceCardFace resource={r} showLabel={false} /></div>
+                        <div style={{ width: 32, height: 43 }}><ResourceCardFace resource={r} /></div>
                     </button>
                 );
             })}
@@ -523,7 +523,7 @@ function BankResRow({ values, rates, selected, onSelect, disableSame }) {
                         }}
                     >
                         <div style={{ position: 'relative', width: 32, height: 43 }}>
-                            <ResourceCardFace resource={r} showLabel={false} />
+                            <ResourceCardFace resource={r} />
                             <span className="catan-trade-card-count" style={{ background: HUD_PALETTE.ink, color: HUD_PALETTE.cream }}>{values[r] || 0}</span>
                         </div>
                         {rates && (
@@ -567,7 +567,7 @@ export function ResourceTrayBlock({ title, values, maxes, onAdd, onRemove, disab
                             opacity: disabled ? 0.4 : 1,
                         }}>
                             <div style={{ position: 'relative', width: 32, height: 43 }}>
-                                <ResourceCardFace resource={r} showLabel={false} />
+                                <ResourceCardFace resource={r} />
                                 {maxes && <span className="catan-trade-card-count" style={{ background: HUD_PALETTE.paperDeep, color: HUD_PALETTE.ink }}>{have - sel}</span>}
                             </div>
                         </button>
@@ -598,7 +598,7 @@ export function SelectedResourceCards({ values, onRemove, context }) {
                         fontFamily: 'inherit', fontSize: 10, fontWeight: 700, cursor: 'pointer',
                     }}>
                     <div style={{ position: 'relative', width: 30, height: 40 }}>
-                        <ResourceCardFace resource={r} showLabel={false} />
+                        <ResourceCardFace resource={r} />
                         <span className="catan-trade-card-count" style={{ background: HUD_PALETTE.ink, color: HUD_PALETTE.cream }}>{values[r]}</span>
                     </div>
                 </button>

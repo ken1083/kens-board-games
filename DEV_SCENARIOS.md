@@ -1057,6 +1057,26 @@ node games/catan/frontend/keyboard-live.browser-check.mjs
 
 The first script checks actual panel components and Board against controlled states in existing frozen scenarios at 320×568, 568×320 and 1280×900. The second performs real engine-backed discard, steal, player/bank trades, Monopoly, Gold and Year of Plenty through existing live scenarios. It briefly holds outbound actions to verify busy behavior before sending them to the server. Reports are written to the OS temp directory as `catan-keyboard-results.json` and `catan-keyboard-live-results.json`. Both scripts require installed Edge. Native key presses are used; modifier/IME guards additionally use synthetic events.
 
+### HUD copy states (view only)
+
+The `hud-*` scenarios reuse the four-player `mid-game` fixture and change one
+state each, for checking Catan HUD copy in every language. Use `seat=1` for the
+waiting player's view of the same state, and `locale=en` / `zh-TW` to switch language.
+For example, `/dev/catan/hud-setup-settlement?locale=en&mode=view&seat=1` shows
+the setup round while another player places a settlement.
+
+- `hud-setup-settlement`, `hud-setup-road`: setup rounds 1 and 2 (map targets and prompts).
+- `hud-turn-start`: not yet rolled; build and development cards explain “roll first”.
+- `hud-robber`, `hud-steal`: moving the robber, then choosing whom to rob.
+- `hud-dev-bought`, `hud-dev-played`: a Victory Point card plus a Knight bought this turn;
+  a development card already played this turn.
+- `hud-no-stock`: plenty of resources, but no pieces and an empty development deck.
+
+The board turn banner, its room-settings summary and the phone player sheet were
+hidden by CSS in every layout and were removed in batch C1. The C1 comparison is built with
+`node .browser-check/catan-c1/capture.mjs` then `node .browser-check/catan-c1/build.mjs`
+(after on Vite :5173, before checkout on :5175; both are local review tools, not committed).
+
 ### Special-state inspection
 
 Catan special-state inspection: `/dev/catan/end-game?mode=view&seat=0` shows
@@ -1065,7 +1085,7 @@ the end-game overlay; `/dev/catan/discard?mode=view&seat=0` shows a required
 The discard scenario also offers `live` mode for engine-backed submission.
 `/dev/catan/waiting-discard?mode=view&seat=0` starts with your seven-card hand
 and three opponents still owing discards, so the turn button shows disabled
-`WAITING` without opening your discard panel. Use `mode=live`: the server's
+`等待中` (en: `Waiting`) without opening your discard panel. Use `mode=live`: the server's
 30-second discard timeout resolves the opponents, then you can move the robber.
 Reload / Restart resets the waiting state. No new progression controls are added.
 `/dev/catan/resource-shortage?mode=live&seat=0` combines Gold and Year of Plenty
@@ -1115,7 +1135,7 @@ feedback, not a persisted action history.
 
 The turn button now reopens Discard, Steal, Gold, or final stats using short
 labels (`弃牌`, `偷牌`, `金矿`, `战绩`); waiting for other players shows disabled
-`WAITING`. Trade reopens through the existing Trade card, whose red dot marks an
+`等待中` (en: `Waiting`). Trade reopens through the existing Trade card, whose red dot marks an
 ongoing offer for either proposer or recipient. Year of Plenty / Monopoly cancel
 local selection and do not create a reopen button. `turn-panel.browser-check.mjs`
 checks seven viewport sizes, non-current-player discards, Gold waiting / recovery,

@@ -7,14 +7,6 @@ import React from 'react';
 
 export const RES_LIST = ['WOOD', 'BRICK', 'SHEEP', 'WHEAT', 'ORE'];
 
-export const RES_LABEL = {
-    WOOD: 'Wood',
-    BRICK: 'Brick',
-    SHEEP: 'Sheep',
-    WHEAT: 'Wheat',
-    ORE: 'Ore',
-};
-
 export const RES_LABEL_CH = {
     WOOD: '木材',
     BRICK: '砖块',

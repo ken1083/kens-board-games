@@ -410,7 +410,7 @@ function DevGlyph({ type, title }) {
     return (
         <span title={title || DEV_CARD_LABEL[type]}
             style={{ display: 'inline-block', width: 16, height: 21, verticalAlign: 'middle', lineHeight: 0 }}>
-            <DevCardFace type={type} showLabel={false} />
+            <DevCardFace type={type} />
         </span>
     );
 }

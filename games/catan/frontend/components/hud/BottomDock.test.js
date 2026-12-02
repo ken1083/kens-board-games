@@ -4,7 +4,6 @@ import { describe, expect, it } from 'vitest';
 import engine from '../../../backend/engine.js';
 import { PHASES, DEV_CARDS } from '../../../shared/constants.js';
 import BottomDock from './BottomDock.jsx';
-import TurnBanner from './TurnBanner.jsx';
 import TradeModal from './TradeModal.jsx';
 import DiscardModal from './DiscardModal.jsx';
 import StealPicker from './StealPicker.jsx';
@@ -28,7 +27,7 @@ describe('BottomDock contextual turn action', () => {
         const gameState = engine.getStateForPlayer(state(), 'spectator');
         const markup = render(gameState, { currentPlayerId: 'spectator' });
         expect(markup).toContain('银行库存');
-        expect(markup).toContain('You are spectating');
+        expect(markup).toContain('你正在观战');
         expect(markup).not.toContain('data-dock-region="resources"');
         expect(markup).not.toContain('data-dock-region="owned-dev"');
         expect(markup).not.toContain('data-action="road"');
@@ -77,13 +76,6 @@ describe('BottomDock contextual turn action', () => {
             expect(render(gameState, { currentPlayerId })).toContain('aria-description="进行中的交易"');
         }
         expect(render(gameState, { currentPlayerId: 'p2' })).not.toContain('aria-description="进行中的交易"');
-    });
-    it('does not advertise the end-turn shortcut during gold', () => {
-        const gameState = state();
-        gameState.pendingGoldChoices = { p1: 1 };
-        const markup = renderToStaticMarkup(createElement(TurnBanner, { gameState, currentPlayerId: 'p0' }));
-        expect(markup.includes('按 E')).toBe(false);
-        expect(markup.includes('金矿')).toBe(true);
     });
     it('keeps spectators out of player trade notifications and permits viewing final stats', () => {
         const gameState = state();

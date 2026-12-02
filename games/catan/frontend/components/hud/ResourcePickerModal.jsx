@@ -97,7 +97,7 @@ export default function ResourcePickerModal({
                                 minWidth: 0,
                             }}>
                                 <div style={{ width: 'clamp(34px, 10vw, 48px)', height: 'clamp(45px, 13.33vw, 64px)' }}>
-                                    <ResourceCardFace resource={r} showLabel={false} />
+                                    <ResourceCardFace resource={r} />
                                 </div>
                                 {stockLabel !== null && <div className="catan-resource-stock" style={{ fontSize: 10, color: HUD_PALETTE.inkSoft }}>{stockLabel}</div>}
                                 <div style={{ fontSize: 10, marginTop: 4, fontWeight: 600 }}>

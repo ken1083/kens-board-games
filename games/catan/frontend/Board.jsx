@@ -24,14 +24,14 @@ import { useDialog } from '../../../platform/web/src/core/contexts/DialogContext
 import { useLocale } from '../../../platform/web/src/core/contexts/LocaleContext.jsx';
 import { localizeGameRules } from '../../../platform/web/src/i18n/gameCopy.js';
 import { translate } from '../../../platform/web/src/i18n/runtime.js';
+import { useCopy } from '../../../platform/web/src/i18n/useCopy.js';
 import { GameTopNav } from '../../../platform/web/src/components/game/GameTopNav';
 import { GameHub } from '../../../platform/web/src/components/game/GameHub';
 import { GameErrorBanner } from '../../../platform/web/src/components/game/GameErrorBanner';
 import { useRankingShortcut } from '../../../platform/web/src/hooks/useRankingShortcut.js';
 
 import InteractiveBoard from './components/InteractiveBoard.jsx';
-import IntelRail, { BankCard, computeBank, SettingsSummary, RoomSettingsContent } from './components/hud/IntelRail.jsx';
-import TurnBanner from './components/hud/TurnBanner.jsx';
+import IntelRail, { BankCard, computeBank, RoomSettingsContent } from './components/hud/IntelRail.jsx';
 import BottomDock from './components/hud/BottomDock.jsx';
 import DiscardModal from './components/hud/DiscardModal.jsx';
 import StealPicker from './components/hud/StealPicker.jsx';
@@ -89,6 +89,7 @@ const ERROR_MESSAGES = {
 export default function Board({ gameDef, initialRoomData, initialGameState, onBackToLobby, onBackToRoom }) {
     const { showToast } = useDialog();
     const { locale } = useLocale();
+    const t = useCopy('catan');
     const localizedRules = useMemo(() => localizeGameRules(gameDef.id, rules, locale), [gameDef.id, locale]);
     const { roomId: routeRoomId } = useParams();
     const roomId = routeRoomId ?? initialRoomData?.id;
@@ -125,50 +126,6 @@ export default function Board({ gameDef, initialRoomData, initialGameState, onBa
     // Hub (chat + rules) state
     const [isHubCollapsed, setIsHubCollapsed] = useState(false);
     const [mobileModalOpen, setMobileModalOpen] = useState(false);
-    const [mobileIntelOpen, setMobileIntelOpen] = useState(false);
-    const mobileIntelDialogRef = useRef(null);
-    const mobileIntelReturnFocusRef = useRef(null);
-
-    const openMobileIntel = () => {
-        mobileIntelReturnFocusRef.current = document.activeElement;
-        setMobileIntelOpen(true);
-    };
-
-    useEffect(() => {
-        if (!mobileIntelOpen) return undefined;
-        const dialog = mobileIntelDialogRef.current;
-        const focusableSelector = 'button:not([disabled]), [href], input, select, textarea, summary, [tabindex]:not([tabindex="-1"])';
-        const getFocusable = () => [...(dialog?.querySelectorAll(focusableSelector) || [])]
-            .filter(element => element.tabIndex >= 0 && element.getClientRects().length > 0);
-        getFocusable()[0]?.focus();
-
-        const handleDialogKeys = (event) => {
-            if (event.key === 'Escape') {
-                setMobileIntelOpen(false);
-                return;
-            }
-            if (event.key !== 'Tab') return;
-            const focusable = getFocusable();
-            if (!focusable.length) {
-                event.preventDefault();
-                return;
-            }
-            const first = focusable[0];
-            const last = focusable.at(-1);
-            if (event.shiftKey && document.activeElement === first) {
-                event.preventDefault();
-                last.focus();
-            } else if (!event.shiftKey && document.activeElement === last) {
-                event.preventDefault();
-                first.focus();
-            }
-        };
-        document.addEventListener('keydown', handleDialogKeys);
-        return () => {
-            document.removeEventListener('keydown', handleDialogKeys);
-            mobileIntelReturnFocusRef.current?.focus();
-        };
-    }, [mobileIntelOpen]);
 
     // Generic action dispatcher matching the existing platform protocol.
     const goldPending = Object.values(gameState.pendingGoldChoices || {}).some(n => n > 0);
@@ -436,17 +393,17 @@ export default function Board({ gameDef, initialRoomData, initialGameState, onBa
     }, [isYourTurn]);
 
     const turnAction = gameState.phase === PHASES.END_GAME
-        ? { label: '战绩', title: '查看战绩', onClick: () => setEndStatsDismissed(false) }
+        ? { label: t('turnAction.stats'), title: t('turnAction.statsTitle'), onClick: () => setEndStatsDismissed(false) }
         : goldPending
             ? goldOwed
-                ? { label: '金矿', title: `领取金矿资源（剩余 ${gameState.pendingGoldChoices[currentPlayerId]} 张）`, onClick: () => setGoldOpen(true) }
-                : { label: 'WAITING', title: '等待所有玩家完成金矿领取', disabled: true }
+                ? { label: t('turnAction.gold'), title: t('turnAction.goldTitle', { count: gameState.pendingGoldChoices[currentPlayerId] }), onClick: () => setGoldOpen(true) }
+                : { label: t('turnAction.waiting'), title: t('turnAction.waitingGold'), disabled: true }
             : needsDiscard
-                ? { label: '弃牌', title: `重新打开弃牌面板（需弃 ${gameState.pendingDiscards[currentPlayerId]} 张）`, onClick: () => setDiscardOpen(true) }
+                ? { label: t('turnAction.discard'), title: t('turnAction.discardTitle', { count: gameState.pendingDiscards[currentPlayerId] }), onClick: () => setDiscardOpen(true) }
                 : youAreStealer
-                    ? { label: '偷牌', title: '重新打开偷牌面板', onClick: () => setStealOpen(true) }
+                    ? { label: t('turnAction.steal'), title: t('turnAction.stealTitle'), onClick: () => setStealOpen(true) }
                     : gameState.phase === PHASES.WAIT_DISCARD || (gameState.phase === PHASES.MOVE_ROBBER && !isYourTurn)
-                        ? { label: 'WAITING', title: '等待其他玩家完成操作', disabled: true }
+                        ? { label: t('turnAction.waiting'), title: t('turnAction.waitingOthers'), disabled: true }
                         : null;
 
     const effectiveBuildMode = !isYourTurn || goldPending ? null : (isSetup && isYourTurn)
@@ -519,7 +476,7 @@ export default function Board({ gameDef, initialRoomData, initialGameState, onBa
         const el = boardWrapperRef.current;
         if (!el) return undefined;
         const onWheel = (e) => {
-            if (e.target.closest('.catan-board-settings, .catan-robber-prompt')) return;
+            if (e.target.closest('.catan-robber-prompt')) return;
             e.preventDefault();
             const rect = el.getBoundingClientRect();
             const cx = e.clientX - rect.left;
@@ -605,7 +562,7 @@ export default function Board({ gameDef, initialRoomData, initialGameState, onBa
     // Capture-phase click intercept: if mousedown turned into a drag, swallow
     // the synthetic click so SVG placement handlers don't fire accidentally.
     const handleMapClickCapture = (e) => {
-        if (e.target.closest('.catan-board-settings, .catan-placement-prompt')) return;
+        if (e.target.closest('.catan-placement-prompt')) return;
         if (mapDraggedRef.current) { mapDraggedRef.current = false; e.stopPropagation(); }
     };
     // Double-click anywhere on the board resets zoom/pan.
@@ -660,8 +617,6 @@ export default function Board({ gameDef, initialRoomData, initialGameState, onBa
             {/* ── LEFT + CENTER: nav + game canvas ── */}
             <div
                 className="catan-stage-shell"
-                inert={mobileIntelOpen ? true : undefined}
-                aria-hidden={mobileIntelOpen || undefined}
                 style={{ flex: 1, display: 'flex', flexDirection: 'column', minWidth: 0 }}
             >
                 {/* Top nav (only spans left+center, not the hub) */}
@@ -684,22 +639,6 @@ export default function Board({ gameDef, initialRoomData, initialGameState, onBa
                                 </svg>
                             </button>
                         </>}
-                        actionsBeforeHub={
-                            <>
-                            <button
-                                type="button"
-                                onClick={openMobileIntel}
-                                className="gl-intel-trigger min-h-11 min-w-11 p-2 items-center justify-center text-blue-600 bg-blue-50 hover:bg-blue-100 rounded-xl transition-all active:scale-95"
-                                aria-label="Open player and bank information"
-                            >
-                                <svg aria-hidden="true" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                                    <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" />
-                                    <circle cx="9" cy="7" r="4" />
-                                    <path d="M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75" />
-                                </svg>
-                            </button>
-                            </>
-                        }
                         onOpenHub={() => setMobileModalOpen(open => !open)}
                     />
                 </div>
@@ -710,7 +649,7 @@ export default function Board({ gameDef, initialRoomData, initialGameState, onBa
                     className="catan-canvas"
                     data-game-focus
                     tabIndex={-1}
-                    aria-label={turnAction?.disabled ? turnAction.title : '卡坦岛对局'}
+                    aria-label={turnAction?.disabled ? turnAction.title : t('board.canvas')}
                     style={{
                         flex: 1,
                         // SINGLE source of background for the whole catan HUD.
@@ -736,7 +675,6 @@ export default function Board({ gameDef, initialRoomData, initialGameState, onBa
                             gameState={gameState}
                             currentPlayerId={currentPlayerId}
                             playerSlotRefs={playerSlotRefs}
-                            hideBank
                         />
                     </div>
 
@@ -756,28 +694,9 @@ export default function Board({ gameDef, initialRoomData, initialGameState, onBa
                             overflow: 'hidden',
                         }}
                     >
-                        <div className="catan-board-header">
-                        <div className="catan-turn-banner">
-                            <TurnBanner gameState={gameState} currentPlayerId={currentPlayerId} />
-                        </div>
-                        <div className="catan-board-settings"
-                            onPointerDown={event => event.stopPropagation()}
-                            onMouseDown={event => event.stopPropagation()}
-                            onTouchStart={event => event.stopPropagation()}
-                            onTouchEnd={event => event.stopPropagation()}
-                            onClick={event => event.stopPropagation()}
-                            onDoubleClick={event => event.stopPropagation()}
-                            onWheel={event => event.stopPropagation()}
-                        >
-                            <SettingsSummary gameState={gameState} />
-                        </div>
-                        </div>
-
-
                         {/* Zoom / pan layer — fills the full board cell.
-                            The CSS transform is applied here; all absolutely-
-                            positioned overlays (TurnBanner, banners, etc.) sit
-                            outside this div and are unaffected by zoom. */}
+                            The CSS transform is applied here; absolutely
+                            positioned overlays sit outside this div and are unaffected by zoom. */}
                         <div className="catan-map-layer" style={{
                             position: 'absolute', inset: 0,
                             transform: `translate(${mapTransform.x}px, ${mapTransform.y}px) scale(${mapTransform.scale})`,
@@ -945,42 +864,8 @@ export default function Board({ gameDef, initialRoomData, initialGameState, onBa
                 </div>
             </div>{/* end flex-column (nav + canvas) */}
 
-            {mobileIntelOpen && (
-                <div
-                    ref={mobileIntelDialogRef}
-                    className="catan-mobile-intel-dialog"
-                    role="dialog"
-                    aria-modal="true"
-                    aria-labelledby="catan-mobile-intel-title"
-                >
-                    <button
-                        type="button"
-                        className="catan-mobile-intel-backdrop"
-                        onClick={() => setMobileIntelOpen(false)}
-                        aria-hidden="true"
-                        tabIndex={-1}
-                    />
-                    <aside className="catan-mobile-intel-sheet">
-                        <header className="catan-mobile-intel-header">
-                            <h2 id="catan-mobile-intel-title">Players &amp; bank</h2>
-                            <button
-                                type="button"
-                                className="catan-mobile-intel-close"
-                                onClick={() => setMobileIntelOpen(false)}
-                                aria-label="Close player and bank information"
-                            >×</button>
-                        </header>
-                        <div className="catan-mobile-intel-content">
-                            <IntelRail gameState={gameState} currentPlayerId={currentPlayerId} />
-                        </div>
-                    </aside>
-                </div>
-            )}
-
             {/* Hub shares the xl (1280px) breakpoint and stays above game HUD/modals. */}
             <div
-                inert={mobileIntelOpen ? true : undefined}
-                aria-hidden={mobileIntelOpen || undefined}
                 style={{ position: 'relative', zIndex: 70 }}
                 className={`catan-hub-slot flex-shrink-0 transition-[width] duration-300 ease-in-out w-0 ${isHubCollapsed ? 'xl:w-20' : 'xl:w-[370px]'
                     }`}

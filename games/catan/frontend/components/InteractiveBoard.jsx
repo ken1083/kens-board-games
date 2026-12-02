@@ -519,10 +519,10 @@ export default function InteractiveBoard({
     const [hoverKey, setHoverKey] = useState(null);
     const clearHover = (id) => setHoverKey(curr => (curr === id ? null : curr));
     const targets = validVertices.map(v => ({ ...v, ...vertexAt(v.q, v.r, v.vertex), id: `v-${v.key}`,
-        kind: buildMode === 'city' ? 'city' : 'settlement', label: buildMode === 'city' ? '城市位置' : '村庄位置',
-    })).concat(validEdges.map(e => ({ ...e, ...edgeAt(e.q, e.r, e.edge), id: `e-${e.key}`, kind: 'road', label: '道路位置' })));
+        kind: buildMode === 'city' ? 'city' : 'settlement',
+    })).concat(validEdges.map(e => ({ ...e, ...edgeAt(e.q, e.r, e.edge), id: `e-${e.key}`, kind: 'road' })));
     if (canMoveRobber) targets.push(...map.filter(hex => isLegalRobberTarget(gameState, currentPlayerId, hex.q, hex.r))
-        .map(hex => ({ ...hex, ...hexToPx(hex.q, hex.r), id: `h-${hex.q}-${hex.r}`, kind: 'robber', label: '强盗落点' })));
+        .map(hex => ({ ...hex, ...hexToPx(hex.q, hex.r), id: `h-${hex.q}-${hex.r}`, kind: 'robber' })));
     const confirmTarget = target => {
         const { q, r, vertex, edge } = target;
         if (target.kind === 'robber') onMoveRobber?.({ q, r });

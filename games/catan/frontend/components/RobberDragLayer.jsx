@@ -7,6 +7,7 @@
 
 import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
+import { useCopy } from '@/i18n/useCopy.js';
 import { hexToPx, SIZE } from './theme.js';
 import { Robber } from './Pieces.jsx';
 import { PHASES } from '../../shared/constants.js';
@@ -14,6 +15,7 @@ import { getCurrentPlayer } from './hud/playerHelpers.js';
 import { isLegalRobberTarget } from '../../shared/robberRules.js';
 
 export default function RobberDragLayer({ gameState, currentPlayerId, svgRef, pending, onPreview, onNotice, disabled }) {
+    const t = useCopy('catan');
     const active = gameState?.phase === PHASES.MOVE_ROBBER
         && getCurrentPlayer(gameState)?.id === currentPlayerId
         && !gameState?.pendingSteal && !disabled;
@@ -81,7 +83,7 @@ export default function RobberDragLayer({ gameState, currentPlayerId, svgRef, pe
         if (target && isLegalRobberTarget(gameState, currentPlayerId, target.q, target.r)) {
             onPreview({ q: target.q, r: target.r });
         } else {
-            onNotice(illegalDropMessage(gameState, target));
+            onNotice(illegalDropMessage(gameState, target, t));
         }
         setDrag(null);
     };
@@ -208,11 +210,11 @@ function RobberHandle({ gameState, screen, hitRef, overlayContainer, onPointerDo
     );
 }
 
-function illegalDropMessage(gameState, target) {
-    if (!target) return '请放到地图上的陆地。';
-    if (target.q === gameState.robberHex?.q && target.r === gameState.robberHex?.r) return '强盗必须移动到另一块地形。';
-    if (target.terrain === 'FOG') return '迷雾未揭开，不能放置强盗。';
-    return '友善强盗：这里有受保护玩家的建筑。';
+function illegalDropMessage(gameState, target, t) {
+    if (!target) return t('map.robberOffMap');
+    if (target.q === gameState.robberHex?.q && target.r === gameState.robberHex?.r) return t('map.robberSameHex');
+    if (target.terrain === 'FOG') return t('map.robberFog');
+    return t('map.robberProtected');
 }
 
 // Find the closest land hex (within ~SIZE px) to a screen-space point.

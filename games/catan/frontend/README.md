@@ -13,7 +13,7 @@
 | [theme.js](components/theme.js) | 六边形几何、地形与玩家视觉配置 |
 | [TerrainTile.jsx](components/TerrainTile.jsx)、[SeaTile.jsx](components/SeaTile.jsx) | 地形和海洋 SVG |
 | [Pieces.jsx](components/Pieces.jsx)、[Tokens.jsx](components/Tokens.jsx) | 道路/建筑/强盗、数字与港口标记 |
-| [BottomDock.jsx](components/hud/BottomDock.jsx)、[BuildMenu.jsx](components/hud/BuildMenu.jsx) | 操作与建造入口 |
+| [BottomDock.jsx](components/hud/BottomDock.jsx) | 操作与建造入口 |
 | [IntelRail.jsx](components/hud/IntelRail.jsx) | 玩家及银行信息 |
 | [ResourceCard.jsx](components/ResourceCard.jsx)、[DevCard.jsx](components/DevCard.jsx)、[Dice.jsx](components/Dice.jsx) | 资源牌、发展牌、骰子（已存在，不是待实现项） |
 | [FlyingCards.jsx](components/FlyingCards.jsx) | 资源生产飞行动画 |

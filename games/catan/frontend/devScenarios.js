@@ -445,6 +445,17 @@ export const scenarios = [
         },
     },
     {
+        id: 'simultaneous-victory-result', label: '胜利 · 共同获胜（结果）',
+        playerCount: { min: 3, max: 4, default: 3, reason: 'Requires both winners and the current road holder.' },
+        description: '重放「共同获胜」场景的建村动作，直接查看两位赢家的终局界面。',
+        seats: transitionSeats,
+        seed: { replay: {
+            prepare: state => Object.assign(state, scenarios.find(sc => sc.id === 'simultaneous-victory')
+                .seed.state({ ids: state.players.map(player => player.id), seats: transitionSeats })),
+            actions: [{ seat: 0, type: 'BUILD_SETTLEMENT', payload: { q: 0, r: 0, vertex: 2 } }],
+        } },
+    },
+    {
         id: 'timer-main', label: '计时 · 主阶段',
         playerCount: { min: 2, max: 4 },
         description: '主阶段 30 秒；建造不重置，超时自动结束。live 验证同步、重连与前后台切换。',
@@ -571,6 +582,53 @@ export const scenarios = [
             3: { onMyTurn: 'minimal', onDiscard: 'highest' },
         },
     },
+
+    // HUD copy review: single-state views derived from the main-phase fixture.
+    // Use seat=1 for the waiting player's view of the same state.
+    ...[
+        ['hud-setup-settlement', '界面文案 · 开局放村庄', '开局第一轮，轮到你放村庄。', state => {
+            state.phase = PHASES.SETUP_ROUND_1;
+        }],
+        ['hud-setup-road', '界面文案 · 开局放道路', '开局第二轮，你已放好村庄，需要放道路。', state => {
+            state.phase = PHASES.SETUP_ROUND_2;
+            state.pendingSetupRoad = state.settlements.find(piece => piece.color === state.players[0].color);
+        }],
+        ['hud-turn-start', '界面文案 · 准备掷骰', '你的回合尚未掷骰；建造与发展卡都提示先掷骰。', state => {
+            state.phase = PHASES.TURN_START;
+            state.turnFlags = { ...state.turnFlags, hasRolled: false };
+        }],
+        ['hud-robber', '界面文案 · 移动强盗', '掷出 7 后由你移动强盗。', state => {
+            state.phase = PHASES.MOVE_ROBBER;
+            state.pendingSteal = null;
+        }],
+        ['hud-steal', '界面文案 · 选择偷牌对象', '强盗已移动，你要选择偷牌对象。', (state, ids) => {
+            state.phase = PHASES.MOVE_ROBBER;
+            state.pendingSteal = { candidates: [ids[1]] };
+        }],
+        ['hud-dev-bought', '界面文案 · 刚买的发展卡', '手里有胜利点卡和本回合刚买的骑士。', state => {
+            state.players[0].devCards = [
+                { type: DEV_CARDS.VP, boughtThisTurn: false },
+                { type: DEV_CARDS.KNIGHT, boughtThisTurn: true },
+            ];
+        }],
+        ['hud-dev-played', '界面文案 · 本回合已出发展卡', '本回合已经出过一张发展卡。', state => {
+            state.turnFlags = { ...state.turnFlags, devCardPlayed: true };
+        }],
+        ['hud-no-stock', '界面文案 · 棋子与发展卡用完', '资源充足，但道路、村庄、城市和发展卡牌堆都已用完。', state => {
+            state.players[0].resources = { WOOD: 5, BRICK: 5, SHEEP: 5, WHEAT: 5, ORE: 5 };
+            state.players[0].piecesLeft = { ROAD: 0, SETTLEMENT: 0, CITY: 0 };
+            state.devDeck = [];
+        }],
+    ].map(([id, label, description, change]) => ({
+        id, label, description,
+        playerCount: { min: 2, max: 4, default: 4 },
+        seats: [{ name: '玩家1 (你)' }, { name: '玩家2' }, { name: '玩家3' }, { name: '玩家4' }],
+        seed: { state: args => {
+            const state = scenarios.find(scenario => scenario.id === 'mid-game').seed.state(args);
+            change(state, args.ids);
+            return state;
+        } },
+    })),
 
     {
         id: 'discard',

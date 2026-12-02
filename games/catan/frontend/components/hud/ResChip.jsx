@@ -4,12 +4,13 @@
 
 import React from 'react';
 import { HUD_PALETTE } from '../theme.js';
-import { RES_LABEL_CH } from '../resources.jsx';
+import { useCopy } from '@/i18n/useCopy.js';
 import { ResourceCardFace } from '../ResourceCard.jsx';
 
 export function ResChip({ resource, count, small = false }) {
     const s = small ? 0.85 : 1;
-    const label = RES_LABEL_CH[resource] || resource;
+    const t = useCopy('games');
+    const label = t(`glyphs.${resource.toLowerCase()}`, { defaultValue: resource });
 
     return (
         <div
@@ -26,7 +27,7 @@ export function ResChip({ resource, count, small = false }) {
                 aspectRatio: '3 / 4',
                 filter: 'drop-shadow(0 1px 3px rgba(0,0,0,0.18))',
             }}>
-                <ResourceCardFace resource={resource} showLabel={!small} />
+                <ResourceCardFace resource={resource} />
             </div>
             {/* Count below the card */}
             <div className="catan-resource-count" style={{

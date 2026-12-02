@@ -11,7 +11,7 @@ const render = (Component, props) =>
 
 describe('Catan card face SVG motifs', () => {
     it('keeps brick in 1-2-3 rows', () => {
-        const svg = render(ResourceCardFace, { resource: 'BRICK', showLabel: false });
+        const svg = render(ResourceCardFace, { resource: 'BRICK' });
 
         expect(svg).toContain('data-brick-layout="1-2-3"');
         expect(svg.match(/data-brick-row="1"/g)).toHaveLength(1);
@@ -20,7 +20,7 @@ describe('Catan card face SVG motifs', () => {
     });
 
     it('uses a centered two-row wood-log bundle', () => {
-        const svg = render(ResourceCardFace, { resource: 'WOOD', showLabel: false });
+        const svg = render(ResourceCardFace, { resource: 'WOOD' });
 
         expect(svg).toContain('data-wood-log-layout="2-row"');
         expect(svg.match(/data-wood-row="/g)).toHaveLength(2);
@@ -31,14 +31,14 @@ describe('Catan card face SVG motifs', () => {
     });
 
     it('uses the terrain sheep silhouette for wool', () => {
-        const svg = render(ResourceCardFace, { resource: 'SHEEP', showLabel: false });
+        const svg = render(ResourceCardFace, { resource: 'SHEEP' });
 
         expect(svg.match(/data-terrain-sheep=/g)).toHaveLength(2);
         expect(svg.match(/M -10 0 q -3 -1 -3 -4/g)).toHaveLength(2);
     });
 
     it('uses a clean faceted rock for ore', () => {
-        const svg = render(ResourceCardFace, { resource: 'ORE', showLabel: false });
+        const svg = render(ResourceCardFace, { resource: 'ORE' });
 
         expect(svg).toContain('data-ore-symbol="faceted-rock"');
         expect(svg).not.toContain('M -2 -10 L 2 -3 L -1 4 L -5 -3 Z');
@@ -73,7 +73,7 @@ describe('Catan card face SVG motifs', () => {
     });
 
     it('uses a five-point star for victory points', () => {
-        const svg = render(DevCardFace, { type: DEV_CARDS.VP, showLabel: false });
+        const svg = render(DevCardFace, { type: DEV_CARDS.VP });
 
         expect(svg).toContain('data-vp-symbol="star"');
         expect(svg).toContain('transform="translate(0 2)"');
@@ -82,7 +82,7 @@ describe('Catan card face SVG motifs', () => {
     });
 
     it('uses the approved pickup-hand motif for monopoly', () => {
-        const svg = render(DevCardFace, { type: DEV_CARDS.MONOPOLY, showLabel: false });
+        const svg = render(DevCardFace, { type: DEV_CARDS.MONOPOLY });
 
         expect(svg).toContain('data-monopoly-symbol="copied-card-pickup-hand"');
         expect(svg).toContain('data-neutral-card="four-card-pack"');
@@ -95,7 +95,7 @@ describe('Catan card face SVG motifs', () => {
     });
 
     it('uses a wooden road bundle in the approved current arrangement', () => {
-        const svg = render(DevCardFace, { type: DEV_CARDS.ROAD_BUILDING, showLabel: false });
+        const svg = render(DevCardFace, { type: DEV_CARDS.ROAD_BUILDING });
 
         expect(svg).toContain('data-road-symbol="bag-and-roads"');
         expect(svg).toContain('data-road-arrangement="current-v"');

@@ -55,10 +55,10 @@ async function cycle(scope) {
     });
 }
 try {
-    await page.goto(base + '/dev/catan/end-game?mode=view&seat=0');
+    await page.goto(base + '/dev/catan/end-game?locale=zh-CN&mode=view&seat=0');
     await page.locator('.catan-endgame-modal').waitFor();
     const end = await page.evaluate(() => window.__dev.getState());
-    await page.goto(base + '/dev/catan/mid-game?mode=view&seat=0');
+    await page.goto(base + '/dev/catan/mid-game?locale=zh-CN&mode=view&seat=0');
     await page.locator('.catan-canvas').waitFor();
     await page.evaluate(async ({ front, shared, end }) => {
         const { default: React } = await import('/node_modules/.vite/deps/react.js');
@@ -642,7 +642,7 @@ try {
             assert.equal(await page.locator('#game-more-menu:popover-open').count(),0);
         });
     }
-    await page.goto(base + '/dev/catan/end-game?mode=view&seat=0');
+    await page.goto(base + '/dev/catan/end-game?locale=zh-CN&mode=view&seat=0');
     await page.locator('.catan-endgame-modal').waitFor();
     for (const key of ['Enter', 'Space']) await check('end-game reopen ' + key, 'Escape preserves results; turn button reopens by keyboard', async () => {
         await page.keyboard.press('Escape');

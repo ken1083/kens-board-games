@@ -11,6 +11,12 @@ vi.mock('react', async importOriginal => ({
     useState: initial => [initial, vi.fn()],
 }));
 
+// Hook-free copy lookup: these tests replace React hooks and count useState calls.
+vi.mock('@/i18n/useCopy.js', async () => {
+    const { i18n } = await import('@/i18n/runtime.js');
+    return { useCopy: (namespace = 'common') => i18n.getFixedT('zh-CN', namespace) };
+});
+
 let handlers, cleanups;
 beforeEach(() => {
     handlers = new Map(); cleanups = [];

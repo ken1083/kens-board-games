@@ -24,14 +24,14 @@ try {
     for (const [width, height] of [[280, 480], [320, 568], [568, 320], [844, 390], [800, 600], [1280, 900], [1280, 1600]]) {
         await page.setViewportSize({ width, height });
         for (const seat of [0, 3]) {
-            await page.goto(`${baseUrl}/dev/catan/discard?mode=view&seat=${seat}`);
+            await page.goto(`${baseUrl}/dev/catan/discard?locale=zh-CN&mode=view&seat=${seat}`);
             const modal = page.locator('.catan-discard-modal');
             await modal.getByRole('button', { name: '暂时关闭弃牌面板' }).click();
             await fits('弃牌');
             await turn.click();
             await modal.waitFor({ state: 'visible' });
         }
-        await page.goto(`${baseUrl}/dev/catan/resource-shortage?mode=view&seat=0`);
+        await page.goto(`${baseUrl}/dev/catan/resource-shortage?locale=zh-CN&mode=view&seat=0`);
         const gold = page.locator('.catan-resource-picker');
         await gold.getByRole('button', { name: '暂时关闭', exact: true }).click();
         await fits('金矿');
@@ -40,10 +40,10 @@ try {
         assert.ok(await page.locator('.catan-owned-dev-card').evaluateAll(buttons => buttons.every(el => el.getAttribute('aria-disabled') === 'true')));
         await turn.click();
         await gold.waitFor({ state: 'visible' });
-        await page.goto(`${baseUrl}/dev/catan/resource-shortage?mode=view&seat=1`);
-        await fits('WAITING');
+        await page.goto(`${baseUrl}/dev/catan/resource-shortage?locale=zh-CN&mode=view&seat=1`);
+        await fits('等待中');
         assert.ok(await turn.isDisabled(), 'waiting for another player blocks end turn');
-        await page.goto(`${baseUrl}/dev/catan/end-game?mode=view&seat=0`);
+        await page.goto(`${baseUrl}/dev/catan/end-game?locale=zh-CN&mode=view&seat=0`);
         const stats = page.locator('.catan-endgame-modal');
         await stats.getByRole('button', { name: 'Close', exact: true }).click();
         await fits('战绩');
@@ -54,13 +54,13 @@ try {
     }
     for (const [width, height] of [[280, 480], [320, 568], [568, 320], [1280, 900]]) {
         await page.setViewportSize({ width, height });
-        await page.goto(`${baseUrl}/dev/catan/waiting-discard?mode=view&seat=0`);
-        await fits('WAITING');
+        await page.goto(`${baseUrl}/dev/catan/waiting-discard?locale=zh-CN&mode=view&seat=0`);
+        await fits('等待中');
         assert.ok(await turn.isDisabled());
         assert.equal(await page.locator('.catan-discard-modal').count(), 0, 'waiting viewer has no discard modal');
     }
     await page.setViewportSize({ width: 320, height: 568 });
-    await page.goto(`${baseUrl}/dev/catan/mid-game?mode=live&seat=0`);
+    await page.goto(`${baseUrl}/dev/catan/mid-game?locale=zh-CN&mode=live&seat=0`);
     const tradeButton = page.locator('[data-action="trade"]');
     await tradeButton.click();
     const trade = page.locator('.catan-trade-modal');
@@ -86,13 +86,13 @@ try {
     await page.setViewportSize({ width: 320, height: 568 });
     await page.waitForTimeout(350);
     await page.screenshot({ path: join(tmpdir(), 'catan-trade-red-dot-320x568.png') });
-    await page.goto(`${baseUrl}/dev/catan/waiting-discard?mode=live&seat=0`);
-    await fits('WAITING');
+    await page.goto(`${baseUrl}/dev/catan/waiting-discard?locale=zh-CN&mode=live&seat=0`);
+    await fits('等待中');
     assert.ok(await turn.isDisabled());
     await page.screenshot({ path: join(tmpdir(), 'catan-waiting-discard-320x568.png') });
     await page.locator('[data-catan-robber-reminder]:visible').first().waitFor({ timeout: 35000 });
     assert.equal(await page.locator('.catan-discard-modal').count(), 0, 'server completes opponents discards before your robber move');
-    await page.goto(`${baseUrl}/dev/catan/resource-shortage?mode=live&seat=0`);
+    await page.goto(`${baseUrl}/dev/catan/resource-shortage?locale=zh-CN&mode=live&seat=0`);
     const gold = page.locator('.catan-resource-picker');
     await gold.getByRole('button', { name: '暂时关闭', exact: true }).click();
     await fits('金矿');
@@ -103,7 +103,7 @@ try {
     await gold.getByText('已领取 1 张 · 待领取 1 张 · 每次点击领取 1 张', { exact: true }).waitFor();
     await gold.getByRole('button', { name: '羊毛', exact: true }).click();
     await gold.waitFor({ state: 'hidden' });
-    await fits('End turn');
+    await fits('结束回合');
     assert.ok(await turn.isEnabled(), 'gold completion restores end turn');
     assert.ok(await page.locator('.catan-owned-dev-card').first().getAttribute('aria-disabled') === 'false', 'gold completion restores development cards');
     assert.deepEqual(errors, []);

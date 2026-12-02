@@ -7,7 +7,7 @@ import { join } from 'node:path';
 const browser = await chromium.launch({ channel: 'msedge', headless: true });
 try {
     const page = await browser.newPage({ viewport: { width: 390, height: 844 }, hasTouch: true });
-    await page.goto(`${process.env.CATAN_DEV_URL || 'http://localhost:5173'}/dev/catan/asset-gallery?mode=view&seat=0`);
+    await page.goto(`${process.env.CATAN_DEV_URL || 'http://localhost:5173'}/dev/catan/asset-gallery?locale=zh-CN&mode=view&seat=0`);
     await page.locator('.catan-canvas').waitFor();
     for (const [width, height] of [[320, 480], [360, 500], [480, 480], [500, 500], [360, 501]]) {
         await page.setViewportSize({ width, height });
@@ -224,7 +224,7 @@ try {
         await bank.locator('summary').tap();
     }
     const mousePage = await browser.newPage({ viewport: { width: 390, height: 844 } });
-    await mousePage.goto(`${process.env.CATAN_DEV_URL || 'http://localhost:5173'}/dev/catan/asset-gallery?mode=view&seat=0`);
+    await mousePage.goto(`${process.env.CATAN_DEV_URL || 'http://localhost:5173'}/dev/catan/asset-gallery?locale=zh-CN&mode=view&seat=0`);
     const summary = mousePage.locator('.catan-bank-disclosure>summary');
     const tooltip = summary.locator('[role="tooltip"]');
     await summary.hover();
@@ -235,7 +235,7 @@ try {
     assert.equal(await tooltip.isVisible(), true, 'keyboard focus names the bank');
     await mousePage.keyboard.press('Tab');
     assert.equal(await tooltip.isVisible(), false, 'bank tooltip disappears when focus leaves');
-    await mousePage.goto(`${process.env.CATAN_DEV_URL || 'http://localhost:5173'}/dev/catan/city-upgrade?mode=view&seat=0`);
+    await mousePage.goto(`${process.env.CATAN_DEV_URL || 'http://localhost:5173'}/dev/catan/city-upgrade?locale=zh-CN&mode=view&seat=0`);
     await mousePage.locator('.catan-dev-empty').waitFor({ state: 'attached' });
     for (const [width, height] of [[390, 844], [768, 1024], [1024, 768], [1440, 900]]) {
         await mousePage.setViewportSize({ width, height });

@@ -11,7 +11,7 @@ const sizes = [
 const browser = await chromium.launch({ channel: 'msedge', headless: true });
 try {
     const page = await browser.newPage();
-    await page.goto(`${process.env.CATAN_DEV_URL || 'http://localhost:5173'}/dev/catan/timer-long-name?mode=view&seat=0`);
+    await page.goto(`${process.env.CATAN_DEV_URL || 'http://localhost:5173'}/dev/catan/timer-long-name?locale=zh-CN&mode=view&seat=0`);
     await page.locator('.catan-player-timer').waitFor();
     await page.waitForFunction(() => /\d+:\d{2}/.test(document.querySelector('.catan-player-timer')?.textContent || ''));
     await page.evaluate(() => document.fonts.ready);

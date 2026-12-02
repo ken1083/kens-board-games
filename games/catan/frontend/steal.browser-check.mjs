@@ -13,7 +13,7 @@ try {
     const page = await browser.newPage({ viewport: { width: 320, height: 480 } });
     const errors = [];
     page.on('pageerror', error => errors.push(error.message));
-    await page.goto(`${baseUrl}/dev/catan/panel-workbench?mode=view&seat=0`);
+    await page.goto(`${baseUrl}/dev/catan/panel-workbench?locale=zh-CN&mode=view&seat=0`);
     await page.locator('.catan-canvas').waitFor();
     await page.evaluate(async path => {
         const { default: React } = await import('/node_modules/.vite/deps/react.js');
@@ -101,7 +101,7 @@ try {
     const live = await browser.newPage({ viewport: { width: 320, height: 568 } });
     const liveErrors = [];
     live.on('pageerror', error => liveErrors.push(error.message));
-    await live.goto(`${baseUrl}/dev/catan/panel-workbench?mode=live&seat=0`);
+    await live.goto(`${baseUrl}/dev/catan/panel-workbench?locale=zh-CN&mode=live&seat=0`);
     const discard = live.locator('dialog.catan-modal-overlay > div').first();
     await discard.waitFor({ state: 'visible' });
     for (let i = 0; i < 5; i++) {

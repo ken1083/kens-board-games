@@ -11,12 +11,12 @@
 
 import React, { useEffect, useId, useRef, useState } from 'react';
 import { getGameViewer } from '../../../../../shared/game-viewer.js';
+import { useCopy } from '@/i18n/useCopy.js';
 import { HUD_PALETTE, PLAYER_COLORS } from '../theme.js';
 import { RES_LIST } from '../resources.jsx';
 import { ResChip } from './ResChip.jsx';
 import { Settlement, City, Road } from '../Pieces.jsx';
 import { AnimatedDie } from '../Dice.jsx';
-import { DEV_META } from '../DevCardChip.jsx';
 import { DevCardBack, DevCardFace } from '../DevCard.jsx';
 import { DEV_CARDS, PHASES, ACTIONS, BUILD_COSTS } from '../../../shared/constants.js';
 import { getCurrentPlayer } from './playerHelpers.js';
@@ -25,8 +25,6 @@ import { BankCard, computeBank } from './IntelRail.jsx';
 // Total starting stock — used by PieceCard's "x/MAX" badge.
 const PIECE_LIMITS = { settlement: 5, city: 4, road: 15 };
 
-const RES_LABEL = { WOOD: '木', BRICK: '砖', SHEEP: '羊', WHEAT: '麦', ORE: '矿' };
-
 function canAffordCost(player, cost) {
     for (const [res, n] of Object.entries(cost)) {
         if ((player?.resources?.[res] || 0) < n) return false;
@@ -34,8 +32,9 @@ function canAffordCost(player, cost) {
     return true;
 }
 
-function costLabel(cost) {
-    return Object.entries(cost).map(([r, n]) => `${n}${RES_LABEL[r] || r}`).join('+');
+function costLabel(cost, t) {
+    return Object.entries(cost).map(([r, n]) => t('cost.item', { count: n, resource: t(`cost.short.${r}`) }))
+        .join(t('cost.separator'));
 }
 
 // Native top-layer popovers keep explanations above the dock without changing its size.
@@ -106,27 +105,27 @@ function ReasonButton({ disabled, hardDisabled = false, reason, onClick, childre
  * Reason a build action is currently disabled, or null if it's available.
  * `kind` is one of 'road' | 'settlement' | 'city' | 'devCard' | 'trade'.
  */
-function disabledReason({ kind, isYourTurn, phase, you, piecesLeftCount, devDeckLeft }) {
-    if (!isYourTurn) return '不是你的回合';
-    if (phase === PHASES.TURN_START) return '请先掷骰';
-    if (phase !== PHASES.MAIN_PHASE) return ({
-        [PHASES.WAIT_DISCARD]: '请先完成所有玩家的弃牌',
-        [PHASES.MOVE_ROBBER]: '请先完成强盗移动和偷牌',
-        [PHASES.ROAD_BUILDING]: '请先完成免费道路放置',
-        [PHASES.SETUP_ROUND_1]: '请先完成开局放置',
-        [PHASES.SETUP_ROUND_2]: '请先完成开局放置',
-        [PHASES.END_GAME]: '对局已结束',
-    })[phase] || '此阶段不能操作';
+function disabledReason({ kind, isYourTurn, phase, you, piecesLeftCount, devDeckLeft, t }) {
+    if (!isYourTurn) return t('reason.notYourTurn');
+    if (phase === PHASES.TURN_START) return t('reason.rollFirst');
+    if (phase !== PHASES.MAIN_PHASE) return t(`reason.${({
+        [PHASES.WAIT_DISCARD]: 'finishDiscards',
+        [PHASES.MOVE_ROBBER]: 'finishRobber',
+        [PHASES.ROAD_BUILDING]: 'finishFreeRoads',
+        [PHASES.SETUP_ROUND_1]: 'finishSetup',
+        [PHASES.SETUP_ROUND_2]: 'finishSetup',
+        [PHASES.END_GAME]: 'gameOver',
+    })[phase] || 'phaseBlocked'}`);
     if (kind === 'trade') return null;
     if (kind === 'devCard') {
-        if (devDeckLeft <= 0) return '发展卡牌堆已空';
-        if (!canAffordCost(you, BUILD_COSTS.DEV_CARD)) return `需要 ${costLabel(BUILD_COSTS.DEV_CARD)}`;
+        if (devDeckLeft <= 0) return t('reason.devDeckEmpty');
+        if (!canAffordCost(you, BUILD_COSTS.DEV_CARD)) return t('reason.needs', { cost: costLabel(BUILD_COSTS.DEV_CARD, t) });
         return null;
     }
     // road / settlement / city
-    if (piecesLeftCount <= 0) return '存货已用完';
+    if (piecesLeftCount <= 0) return t('reason.noPiecesLeft');
     const cost = BUILD_COSTS[kind.toUpperCase()];
-    if (!canAffordCost(you, cost)) return `需要 ${costLabel(cost)}`;
+    if (!canAffordCost(you, cost)) return t('reason.needs', { cost: costLabel(cost, t) });
     return null;
 }
 
@@ -153,6 +152,7 @@ export default function BottomDock({
     buildMode = null,  // currently active build mode for highlighting
     reducedMotion = false,
 }) {
+    const t = useCopy('catan');
     const players = gameState?.players || [];
     const { role: viewerRole, player: you } = getGameViewer(gameState, currentPlayerId);
 
@@ -194,8 +194,8 @@ export default function BottomDock({
     const hasDealForMe = !!pt && (pt.proposerId === currentPlayerId || hasOfferForMe);
 
     // Buttons and shortcuts share the same phase, resource and stock checks.
-    const reasonFor = (kind, count) => goldPending ? '请先完成所有玩家的金矿领取' : disabledReason({
-        kind, isYourTurn, phase, you, piecesLeftCount: count, devDeckLeft,
+    const reasonFor = (kind, count) => goldPending ? t('reason.finishGold') : disabledReason({
+        kind, isYourTurn, phase, you, piecesLeftCount: count, devDeckLeft, t,
     });
     const roadReason = reasonFor('road', left.road);
     const settReason = reasonFor('settlement', left.settlement);
@@ -247,10 +247,10 @@ export default function BottomDock({
         <div className="catan-spectator-dock" style={{ display: 'flex', gap: 12, alignItems: 'center',
             padding: 8, background: HUD_PALETTE.paper, color: HUD_PALETTE.ink,
             border: `1px solid ${HUD_PALETTE.rule}`, borderRadius: 14, minWidth: 0 }}>
-            <div style={{ flex: '1 0 160px', minWidth: 0 }} aria-label="银行库存"><BankCard bank={computeBank(gameState)} /></div>
+            <div style={{ flex: '1 0 160px', minWidth: 0 }} aria-label={t('dock.bankStock')}><BankCard bank={computeBank(gameState)} /></div>
             <div style={{ flex: '0 1 160px', minWidth: 0, textAlign: 'center' }}>
-                <p role="status" style={{ fontWeight: 700 }}>You are spectating</p>
-                {gameState.diceRoll && <div className="catan-dice-button" aria-label={`骰子：${dice.d1} 和 ${dice.d2}`}
+                <p role="status" style={{ fontWeight: 700 }}>{t('dock.spectating')}</p>
+                {gameState.diceRoll && <div className="catan-dice-button" aria-label={t('dock.dice', { d1: dice.d1, d2: dice.d2 })}
                     style={{ display: 'flex', gap: 4, padding: 2, alignItems: 'center', justifyContent: 'center', marginInline: 'auto' }}>
                     <AnimatedDie value={dice.d1} rolling={isRolling} reducedMotion={reducedMotion} size={30} />
                     <AnimatedDie value={dice.d2} rolling={isRolling} reducedMotion={reducedMotion} size={30} accent />
@@ -280,19 +280,19 @@ export default function BottomDock({
         }}>
             <div className="catan-dock-bank"><BankCard bank={computeBank(gameState)} /></div>
             <details className="catan-bank-disclosure">
-                <summary aria-label="展开或收起银行库存">
+                <summary aria-label={t('dock.bankToggle')}>
                     <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                         <path d="M2 9 12 2 22 9Z" />
                         <path d="M4 10v8m5-8v8m6-8v8m5-8v8" />
                         <path d="M2 19h20v3H2Z" />
                     </svg>
-                    <span className="catan-bank-tooltip" role="tooltip">银行库存</span>
+                    <span className="catan-bank-tooltip" role="tooltip">{t('dock.bankStock')}</span>
                 </summary>
                 <BankCard bank={computeBank(gameState)} />
             </details>
             {/* ── Col 1: Resources — 5-col grid ── */}
             <section className="catan-dock-resources" data-dock-region="resources" style={colStyle}>
-                <div style={colLabel}>资源</div>
+                <div style={colLabel}>{t('dock.resources')}</div>
                 <div className="catan-resource-grid" style={{ display: 'grid', gridTemplateColumns: 'repeat(5, 1fr)', gap: 2, alignItems: 'center' }}>
                     {RES_LIST.map(r => (
                         <ResChip key={r} resource={r} count={you.resources?.[r] || 0} small />
@@ -302,7 +302,7 @@ export default function BottomDock({
 
             {/* ── Col 2: Dev Cards — owned cards (play here) ── */}
             <section className="catan-dock-owned-dev" data-dock-region="owned-dev" style={colStyle}>
-                <div className="catan-dock-label" style={colLabel}>发展卡</div>
+                <div className="catan-dock-label" style={colLabel}>{t('dock.devCards')}</div>
                 {(() => {
                     const devList = devGroups.length === 0 ? (
                         <div className="catan-dev-list catan-dev-empty" data-dev-type-count={0} style={{ fontSize: 10, color: HUD_PALETTE.inkSoft, padding: '4px 0' }}>
@@ -315,8 +315,8 @@ export default function BottomDock({
                             gap: 6,
                         }}>
                             {devGroups.map(g => {
-                                const meta = DEV_META[g.type];
-                                if (!meta) return null;
+                                if (!Object.values(DEV_CARDS).includes(g.type)) return null;
+                                const cardName = t(`devCard.${g.type}`);
                                 const isVp = g.type === DEV_CARDS.VP;
                                 const hasUnlocked = (you.devCards || []).some(c => c.type === g.type && !c.boughtThisTurn);
                                 // Engine rules:
@@ -329,24 +329,24 @@ export default function BottomDock({
                                     : phase === PHASES.MAIN_PHASE;
                                 const devPlayedThisTurn = !!gameState?.turnFlags?.devCardPlayed;
                                 const playable = !isVp && hasUnlocked && phaseOk && isYourTurn && !devPlayedThisTurn && !goldPending;
-                                const reason = isVp ? '胜利点卡 — 自动计入胜利点，无需打出'
-                                    : goldPending ? '请先完成所有玩家的金矿领取'
-                                        : !isYourTurn ? '不是你的回合'
-                                        : devPlayedThisTurn ? '本回合已出过发展卡'
-                                            : !hasUnlocked ? '本回合刚买，下回合才能出'
-                                                : !phaseOk ? (g.type === DEV_CARDS.KNIGHT ? '此阶段不能出' : '请先掷骰')
-                                                    : `出 ${meta.name}`;
+                                const reason = isVp ? t('reason.vpCard')
+                                    : goldPending ? t('reason.finishGold')
+                                        : !isYourTurn ? t('reason.notYourTurn')
+                                        : devPlayedThisTurn ? t('reason.devAlreadyPlayed')
+                                            : !hasUnlocked ? t('reason.devBoughtThisTurn')
+                                                : !phaseOk ? t(g.type === DEV_CARDS.KNIGHT ? 'reason.devWrongPhase' : 'reason.rollFirst')
+                                                    : t('reason.playDev', { card: cardName });
                                 return (
                                     <ReasonButton
                                         key={g.type}
                                         className="catan-owned-dev-card"
                                         data-dev-type={g.type}
                                         type="button"
-                                        title={`${meta.name} — ${reason}`}
-                                        aria-label={`${meta.name}，${g.count}张，${reason}`}
+                                        title={t('dock.actionTitle', { name: cardName, title: reason })}
+                                        aria-label={t('dock.devCardAria', { card: cardName, count: g.count, reason })}
                                         aria-disabled={!playable}
                                         disabled={!playable}
-                                        reason={`${meta.name}：${reason}`}
+                                        reason={t('dock.actionReason', { name: cardName, reason })}
                                         onClick={(event) => {
                                             if (!playable) {
                                                 return;
@@ -378,7 +378,7 @@ export default function BottomDock({
                                             width: 16, height: 21, flexShrink: 0,
                                             display: 'inline-block',
                                         }}>
-                                            <DevCardFace type={g.type} showLabel={false} />
+                                            <DevCardFace type={g.type} />
                                         </span>
                                         <span className="catan-owned-dev-meta">
                                             <span className="catan-owned-dev-count">{g.count}</span>
@@ -391,7 +391,7 @@ export default function BottomDock({
                     return (
                         <>
                             {devGroups.length > 0 && <details className="catan-mobile-dev" data-dev-type-count={devGroups.length}>
-                                <summary data-dev-summary title="发展卡" aria-label={`Owned development cards: ${you.devCards?.length || 0}`}>
+                                <summary data-dev-summary title={t('dock.devCards')} aria-label={t('dock.ownedDevCards', { count: you.devCards?.length || 0 })}>
                                     <span className="catan-dev-summary-face"><DevCardBack /></span>
                                     <span className="catan-dev-summary-meta">
                                         <strong>{you.devCards?.length || 0}</strong>
@@ -407,7 +407,7 @@ export default function BottomDock({
 
             {/* ── Col 3: Action cards — 5 cards in a row ── */}
             <section className="catan-dock-actions" data-dock-region="actions" style={colStyle}>
-                <div className="catan-dock-label" style={colLabel}>操作</div>
+                <div className="catan-dock-label" style={colLabel}>{t('dock.actions')}</div>
                 <div className="catan-action-grid" style={{ display: 'grid', gridTemplateColumns: 'repeat(5, 1fr)', gap: 2, alignItems: 'center' }}>
                     {(() => {
                         return (
@@ -462,7 +462,7 @@ export default function BottomDock({
 
             {/* ── Col 4: Dice (clickable) + End Turn ── */}
             <section className="catan-dock-turn" data-dock-region="turn" style={colStyle}>
-                <div className="catan-dock-label" style={colLabel}>回合</div>
+                <div className="catan-dock-label" style={colLabel}>{t('dock.turn')}</div>
                 <div className="catan-turn-controls" style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 6 }}>
                     <ReasonButton
                         className="catan-dice-button"
@@ -470,8 +470,8 @@ export default function BottomDock({
                         onClick={() => sendAction(ACTIONS.ROLL_DICE)}
                         disabled={!canRoll}
                         hardDisabled={isRolling}
-                        reason={goldPending ? '等待所有玩家完成金矿领取' : !isYourTurn ? '不是你的回合' : phase !== PHASES.TURN_START ? '此阶段不能掷骰' : '掷骰中…'}
-                        title={canRoll ? '点击掷骰' : (isRolling ? '掷骰中…' : '现在不能掷骰')}
+                        reason={goldPending ? t('turnAction.waitingGold') : !isYourTurn ? t('reason.notYourTurn') : phase !== PHASES.TURN_START ? t('dock.cantRollPhase') : t('dock.rolling')}
+                        title={canRoll ? t('dock.rollNow') : (isRolling ? t('dock.rolling') : t('dock.cantRoll'))}
                         style={{
                             display: 'flex', gap: 4, padding: 2,
                             background: 'transparent', border: 'none',
@@ -487,10 +487,10 @@ export default function BottomDock({
                         <AnimatedDie value={dice.d2} rolling={isRolling} reducedMotion={reducedMotion} size={30} accent />
                     </ReasonButton>
                     <ActionButton
-                        label={turnAction?.label || (goldPending ? 'WAITING' : 'End turn')}
+                        label={turnAction?.label || t(goldPending ? 'turnAction.waiting' : 'turnAction.endTurn')}
                         onClick={turnAction?.onClick || (() => sendAction(ACTIONS.END_TURN))}
                         disabled={turnAction ? !!turnAction.disabled : !canMainPhase}
-                        title={turnAction?.title || (goldPending ? '等待所有玩家完成金矿领取' : !isYourTurn ? '不是你的回合' : (phase === PHASES.TURN_START ? '请先掷骰' : '结束当前回合'))}
+                        title={turnAction?.title || t(goldPending ? 'turnAction.waitingGold' : !isYourTurn ? 'reason.notYourTurn' : (phase === PHASES.TURN_START ? 'reason.rollFirst' : 'turnAction.endTurnTitle'))}
                         variant="accent"
                     />
                 </div>
@@ -502,7 +502,8 @@ export default function BottomDock({
 // ─── Action-card primitives (share ResChip-like visual) ─────────────────
 
 function ActionCardShell({ tone, label, count, max, active, disabled, onClick, title, notification, children }) {
-    const name = { Road: '道路', Settlement: '村庄', City: '城市', Dev: '发展卡', Trade: '交易' }[label] || label;
+    const t = useCopy('catan');
+    const name = t(`action.${label.toLowerCase()}`);
     return (
         <ReasonButton
             className="catan-action-card"
@@ -511,10 +512,10 @@ function ActionCardShell({ tone, label, count, max, active, disabled, onClick, t
             type="button"
             onClick={onClick}
             disabled={disabled}
-            reason={`${name}：${title}`}
-            title={title ? `${name} — ${title}` : name}
+            reason={t('dock.actionReason', { name, reason: title })}
+            title={title ? t('dock.actionTitle', { name, title }) : name}
             aria-label={name}
-            aria-description={notification ? '进行中的交易' : undefined}
+            aria-description={notification ? t('dock.tradeInProgress') : undefined}
             style={{
                 display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 6,
                 padding: 0, background: 'transparent', border: 'none',
@@ -587,13 +588,14 @@ function PieceCard({ kind, label, color, count, max, active, disabled, reason, o
 }
 
 function DevBuyCard({ disabled, reason, onClick }) {
+    const t = useCopy('catan');
     return (
         <ActionCardShell
             tone={ACTION_TONE}
             label="Dev"
             disabled={disabled}
             onClick={onClick}
-            title={reason || '购买发展卡'}
+            title={reason || t('dock.buyDevCard')}
         >
             <svg viewBox="-9 -9 18 18" width="28" height="28">
                 {/* Clean card silhouette + centered serif "?" — the corner-fold
@@ -609,13 +611,14 @@ function DevBuyCard({ disabled, reason, onClick }) {
 }
 
 function TradeCard({ disabled, reason, notification, onClick }) {
+    const t = useCopy('catan');
     return (
         <ActionCardShell
             tone={ACTION_TONE}
             label="Trade"
             disabled={disabled}
             onClick={onClick}
-            title={notification ? '进行中的交易 — 点击查看方案' : (reason || '发起交易')}
+            title={notification ? t('dock.tradeInProgressTitle') : (reason || t('dock.startTrade'))}
             notification={notification}
         >
             <svg viewBox="-9 -9 18 18" width="28" height="28">

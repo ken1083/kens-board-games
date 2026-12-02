@@ -27,7 +27,7 @@ try {
                         return emit(event, ...args);
                     };
                 }, root);
-                await page.goto(base + '/dev/catan/mid-game?mode=live&seat=0');
+                await page.goto(base + '/dev/catan/mid-game?locale=zh-CN&mode=live&seat=0');
                 await page.waitForFunction(() => window.roadState?.phase === 'MAIN_PHASE');
                 await page.evaluate(async ({ root, stock }) => {
                     const { socket } = await import('/src/core/services/socket.js');

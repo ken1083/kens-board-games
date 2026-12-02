@@ -26,7 +26,7 @@ try {
         page.on('console', message => {
             if (message.type() === 'error') errors.push(message.text());
         });
-        await page.goto(`${baseUrl}/dev/catan/${scenario}?mode=view&seat=0`);
+        await page.goto(`${baseUrl}/dev/catan/${scenario}?locale=zh-CN&mode=view&seat=0`);
         const modal = page.locator('dialog.catan-modal-overlay > div').first();
         await modal.waitFor({ state: 'visible' });
         const withinViewport = async () => modal.evaluate(el => {
@@ -86,7 +86,7 @@ try {
         page.on('console', message => {
             if (message.type() === 'error') errors.push(message.text());
         });
-        await page.goto(`${baseUrl}/dev/catan/end-game?mode=view&seat=0`);
+        await page.goto(`${baseUrl}/dev/catan/end-game?locale=zh-CN&mode=view&seat=0`);
         const modal = page.locator('.catan-endgame-modal');
         await modal.waitFor({ state: 'visible' });
         assert.ok(await modal.evaluate(el => {
@@ -303,7 +303,7 @@ try {
         page.on('console', message => {
             if (message.type() === 'error') errors.push(message.text());
         });
-        await page.goto(`${baseUrl}/dev/catan/mid-game?mode=view&seat=0`);
+        await page.goto(`${baseUrl}/dev/catan/mid-game?locale=zh-CN&mode=view&seat=0`);
         await page.locator('.catan-owned-dev-card[aria-label^="丰收"]').first().evaluate(button => button.click());
         const modal = page.locator('dialog.catan-modal-overlay > div').first();
         await modal.waitFor({ state: 'visible' });
@@ -359,7 +359,7 @@ try {
         page.on('console', message => {
             if (message.type() === 'error') errors.push(message.text());
         });
-        await page.goto(`${baseUrl}/dev/catan/mid-game?mode=view&seat=0`);
+        await page.goto(`${baseUrl}/dev/catan/mid-game?locale=zh-CN&mode=view&seat=0`);
         await page.locator('[data-action="trade"]').click();
         const modal = page.locator('dialog.catan-modal-overlay > div').first();
         await modal.waitFor({ state: 'visible' });
@@ -458,7 +458,7 @@ try {
     live.on('console', message => {
         if (message.type() === 'error') liveErrors.push(message.text());
     });
-    await live.goto(`${baseUrl}/dev/catan/panel-workbench?mode=live&seat=0&speed=100`);
+    await live.goto(`${baseUrl}/dev/catan/panel-workbench?locale=zh-CN&mode=live&seat=0&speed=100`);
     const discard = live.locator('dialog.catan-modal-overlay > div').first();
     await discard.waitFor({ state: 'visible' });
     // Keep wood for the player trade and four wheat for the bank trade below.

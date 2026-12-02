@@ -1,0 +1,142 @@
+{
+  "turnAction": {
+    "stats": "战绩",
+    "statsTitle": "查看战绩",
+    "gold": "金矿",
+    "goldTitle": "领取金矿资源（剩余 {{count}} 张）",
+    "waiting": "等待中",
+    "waitingGold": "等待所有玩家领完金矿",
+    "waitingOthers": "等待其他玩家完成操作",
+    "discard": "弃牌",
+    "discardTitle": "重新打开弃牌面板（需弃 {{count}} 张）",
+    "steal": "偷牌",
+    "stealTitle": "重新打开偷牌面板",
+    "endTurn": "结束回合",
+    "endTurnTitle": "结束当前回合"
+  },
+  "board": {
+    "canvas": "卡坦岛对局"
+  },
+  "dock": {
+    "bankStock": "银行库存",
+    "bankToggle": "展开或收起银行库存",
+    "spectating": "你正在观战",
+    "dice": "骰子：{{d1}} 和 {{d2}}",
+    "resources": "资源",
+    "devCards": "发展卡",
+    "actions": "操作",
+    "turn": "回合",
+    "ownedDevCards": "持有的发展卡：{{count}} 张",
+    "rollNow": "点击掷骰",
+    "rolling": "掷骰中…",
+    "cantRoll": "现在不能掷骰",
+    "cantRollPhase": "此阶段不能掷骰",
+    "actionReason": "{{name}}：{{reason}}",
+    "actionTitle": "{{name}} — {{title}}",
+    "tradeInProgress": "进行中的交易",
+    "tradeInProgressTitle": "进行中的交易 — 点击查看方案",
+    "startTrade": "发起交易",
+    "buyDevCard": "购买发展卡",
+    "devCardAria": "{{card}}，{{count}}张，{{reason}}"
+  },
+  "action": {
+    "road": "道路",
+    "settlement": "村庄",
+    "city": "城市",
+    "dev": "发展卡",
+    "trade": "交易"
+  },
+  "reason": {
+    "notYourTurn": "不是你的回合",
+    "rollFirst": "请先掷骰",
+    "finishDiscards": "等待所有玩家弃完牌",
+    "finishRobber": "请先完成强盗移动和偷牌",
+    "finishFreeRoads": "请先完成免费道路放置",
+    "finishSetup": "请先完成开局放置",
+    "gameOver": "对局已结束",
+    "phaseBlocked": "此阶段不能操作",
+    "finishGold": "等待所有玩家领完金矿",
+    "devDeckEmpty": "发展卡牌堆已空",
+    "needs": "需要 {{cost}}",
+    "noPiecesLeft": "棋子已用完",
+    "vpCard": "胜利点卡 — 自动计入胜利点，无需打出",
+    "devAlreadyPlayed": "本回合已出过发展卡",
+    "devBoughtThisTurn": "本回合刚买，下回合才能出",
+    "devWrongPhase": "此阶段不能出",
+    "playDev": "出 {{card}}"
+  },
+  "cost": {
+    "item": "{{count}}{{resource}}",
+    "separator": "+",
+    "short": {
+      "WOOD": "木",
+      "BRICK": "砖",
+      "SHEEP": "羊",
+      "WHEAT": "麦",
+      "ORE": "矿"
+    }
+  },
+  "devCard": {
+    "KNIGHT": "骑士",
+    "VP": "胜利点",
+    "ROAD_BUILDING": "修路",
+    "YEAR_OF_PLENTY": "丰收",
+    "MONOPOLY": "垄断"
+  },
+  "intel": {
+    "bank": "银行",
+    "devDeck": "发展卡牌堆",
+    "you": "你",
+    "playerFallback": "玩家 {{seat}}",
+    "playerAria": "{{name}}，{{vp}} 胜利点",
+    "playerAriaCurrent": "{{name}}，{{vp}} 胜利点，当前回合",
+    "builtRoads": "已建道路：{{count}}",
+    "builtSettlements": "已建村庄：{{count}}",
+    "builtCities": "已建城市：{{count}}",
+    "resourceCards": "资源牌",
+    "devCards": "发展卡",
+    "longestRoadLength": "最长道路长度",
+    "knightsUsed": "已使用骑士",
+    "longestRoad": "最长道路",
+    "largestArmy": "最大军队",
+    "stat": "{{label}}: {{value}}",
+    "statBonusTitle": "{{stat}} · {{bonus}} +2 VP",
+    "statBonusAria": "{{stat}}, {{bonus}} +2 VP"
+  },
+  "status": {
+    "dragRobber": "拖动强盗到新的位置",
+    "winner": "获胜",
+    "coWinner": "共同获胜",
+    "pickResources": "选择资源 ×{{count}}",
+    "mustDiscard": "需弃 {{count}} 张",
+    "placeRoad": "放置道路",
+    "placeSettlement": "放置村庄",
+    "waitingRoll": "等待掷骰",
+    "acting": "行动中",
+    "chooseSteal": "选择偷取对象",
+    "movingRobber": "移动强盗中",
+    "freeRoads": "免费道路 ({{done}}/{{total}})"
+  },
+  "timer": {
+    "server": "服务器计时",
+    "syncingTitle": "正在同步服务器时间，显示可能有误差",
+    "syncing": "同步中",
+    "paused": "暂停 {{time}}",
+    "approx": "约 {{time}}"
+  },
+  "map": {
+    "targets": "地图落点",
+    "target": {
+      "settlement": "村庄位置",
+      "city": "城市位置",
+      "road": "道路位置",
+      "robber": "强盗落点"
+    },
+    "targetAria": "{{label}} {{index}}，共 {{total}} 个位置",
+    "confirm": "确认放置",
+    "robberOffMap": "请放到地图上的陆地。",
+    "robberSameHex": "强盗必须移动到另一块地形。",
+    "robberFog": "迷雾未揭开，不能放置强盗。",
+    "robberProtected": "友善强盗：这里有受保护玩家的建筑。"
+  }
+}

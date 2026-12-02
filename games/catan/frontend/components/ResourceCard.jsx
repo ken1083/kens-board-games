@@ -13,7 +13,6 @@
 // ResourcePickerModal pickers. The deck/opponent animations use the back.
 
 import React, { useId } from 'react';
-import { RES_LABEL_CH, RES_LABEL } from './resources.jsx';
 
 // Per-resource palette for the card scene. Brighter and more saturated than
 // the muted board terrain so cards "pop" in the hand the way printed cards do.
@@ -25,12 +24,8 @@ const CARD_THEME = {
     ORE:   { sky: '#cdd6e0', ground: '#8c98a8', deep: '#5d6878', ink: '#39414e', accent: '#aeb8c6' },
 };
 
-/**
- * Full illustrated card front. Renders an <svg> that fills its container.
- * `showLabel` (default true) toggles the bottom name banner — set false for
- * tiny renders (e.g. flying cards) where the banner would be illegible.
- */
-export function ResourceCardFace({ resource, showLabel = true }) {
+/** Full illustrated card front. Renders an <svg> that fills its container. */
+export function ResourceCardFace({ resource }) {
     const t = CARD_THEME[resource] || CARD_THEME.WOOD;
     // Per-instance unique IDs — multiple same-resource cards (e.g. two BRICK
     // flying from a city) must not share gradient/clip IDs, or one unmounting
@@ -68,23 +63,6 @@ export function ResourceCardFace({ resource, showLabel = true }) {
 
             {/* Inner frame line */}
             <rect x="3" y="3" width="54" height="74" rx="5" fill="none" stroke="#1f1b15" strokeWidth="0.8" opacity="0.5" />
-
-            {showLabel && (
-                <g>
-                    <rect x="3" y="62" width="54" height="15" fill="#1f1b15" opacity="0.78" />
-                    <text
-                        x="30" y="69.5" textAnchor="middle"
-                        fontSize="8.5" fontWeight="800" fill="#fbf6e9"
-                        fontFamily='"Helvetica Neue", Helvetica, Arial, sans-serif'
-                    >{RES_LABEL_CH[resource] || resource}</text>
-                    <text
-                        x="30" y="75.5" textAnchor="middle"
-                        fontSize="4.5" fontWeight="700" fill="#fbf6e9" opacity="0.75"
-                        letterSpacing="1"
-                        fontFamily='"Helvetica Neue", Helvetica, Arial, sans-serif'
-                    >{(RES_LABEL[resource] || resource).toUpperCase()}</text>
-                </g>
-            )}
         </svg>
     );
 }

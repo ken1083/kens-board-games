@@ -18,7 +18,7 @@ try {
                 const { SERVER_EVENTS } = await import(shared + 'events.js');
                 socket.on(SERVER_EVENTS.GAME_STATE_UPDATED, state => { window.transitionState = state; });
             }, shared);
-            await page.goto(`${base}/dev/catan/${id}?mode=live&seat=0`);
+            await page.goto(`${base}/dev/catan/${id}?locale=zh-CN&mode=live&seat=0`);
             await page.waitForFunction(() => window.transitionState?.phase === 'MAIN_PHASE');
             await page.locator('[data-catan-map-phase="MAIN_PHASE"]').waitFor({ state: 'attached' });
             const confirm = async target => {

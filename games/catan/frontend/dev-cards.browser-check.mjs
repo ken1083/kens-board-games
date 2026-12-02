@@ -7,7 +7,7 @@ const sizes = [[300, 650], [320, 568], [390, 844], [430, 932], [600, 900], [767,
 const browser = await chromium.launch({ channel: 'msedge', headless: true });
 try {
     const page = await browser.newPage();
-    await page.goto(`${process.env.CATAN_DEV_URL || 'http://127.0.0.1:5191'}/dev/catan/asset-gallery?mode=view&seat=0`);
+    await page.goto(`${process.env.CATAN_DEV_URL || 'http://127.0.0.1:5191'}/dev/catan/asset-gallery?locale=zh-CN&mode=view&seat=0`);
     await page.locator('.catan-canvas').waitFor();
     const results = [];
     for (const [width, height] of sizes) {
