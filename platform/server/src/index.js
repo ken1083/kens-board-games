@@ -21,6 +21,7 @@ import { registerGameHandlers } from './handlers/gameHandlers.js';
 import { registerDevHandlers } from './handlers/devHandlers.js';
 import { authenticateSocket, createDevelopmentSessionHandler, createSessionHandler, developmentSessionsEnabled, getSessionSecret } from './middlewares/auth.js';
 import { clientAddress, createFixedWindowLimiter, fingerprintClientAddress, isAllowedOrigin, securityHeaders, validateProductionConfig } from './middlewares/security.js';
+import { spaFallback } from './middlewares/spaFallback.js';
 import { MAX_LIVE_SOCKETS } from './resourceLimits.js';
 
 const __filename = fileURLToPath(import.meta.url);
@@ -41,12 +42,7 @@ if (developmentSessions) app.get('/api/dev/session', createDevelopmentSessionHan
 const distPath = path.join(__dirname, '../../web/dist');
 app.use(express.static(distPath));
 
-// Fallback for React Router. A path-free middleware works on Express 4 and 5
-// (Express 5 rejects the bare '*' route); like app.get, it serves GET and HEAD.
-app.use((req, res, next) => {
-    if (req.method !== 'GET' && req.method !== 'HEAD') return next();
-    res.sendFile(path.join(distPath, 'index.html'));
-});
+app.use(spaFallback(distPath));
 
 function handleRequestError(err, req, res, _next) {
     const statusCode = 500;

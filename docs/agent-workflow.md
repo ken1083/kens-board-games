@@ -161,7 +161,12 @@ Claude Code（2026-12-02）：用户级插件为 Superpowers、Ponytail（来自
 
 个人配置原来通过 `npx -y @playwright/mcp@latest` 启动，可能自动下载与仓库不同的版本。项目覆盖为 `cmd /c npx --no-install @playwright/mcp`，使用 `package-lock.json` 锁定的包。检查确认版本为 `0.0.79`，且 `codex mcp get playwright` 显示项目参数已生效。其他项目的个人默认值没有改动。
 
-先按项目要求安装依赖。升级 MCP 时修改仓库依赖和锁文件，验证启动，再提交；不要只改成 `@latest`。新会话加载新配置；本轮已连接的 MCP 进程不能因此宣称自动重启过。
+先按项目要求安装依赖。升级 MCP 时修改仓库依赖和锁文件，验证启动，再提交；不要只改成 `@latest`。
+
+`@playwright/mcp` 依赖自己的 alpha 版 `playwright`。根 `package.json` 因此直接声明
+`playwright`，版本与 `@playwright/test` 相同，让 `node_modules/.bin/playwright`（`npm run test:e2e`
+使用的 CLI）和测试 API 来自同一份包；MCP 的 alpha 版放在它自己的嵌套目录。否则本地会报
+“two different versions of @playwright/test”，找不到任何测试。升级 `@playwright/test` 时同时升级 `playwright`。新会话加载新配置；本轮已连接的 MCP 进程不能因此宣称自动重启过。
 
 ### Node 版本
 
