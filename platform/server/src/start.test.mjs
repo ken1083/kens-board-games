@@ -45,4 +45,4 @@ it('classifies invalid production configuration before startup', () => {
         err: expect.objectContaining({ type: 'Error' }),
     })]);
     expect(output).not.toContain('CONFIG_SECRET_SENTINEL');
-});
+}, 30_000); // spawns a cold Node process that loads the whole server: ~1s alone, >5s under full-suite CPU load
