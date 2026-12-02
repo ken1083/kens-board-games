@@ -152,4 +152,8 @@ test('lobby, game menu, room and game fit a 320px phone without sideways scrolli
     await noHorizontalOverflow(bob.page);
     await alice.page.goto('/');
     await noHorizontalOverflow(alice.page);
+    // consoleErrors spans every page visited: lobby, game menu, room, game, then lobby again.
+    for (const player of [alice, bob]) {
+        expect(player.consoleErrors.filter(text => text.includes('Content Security Policy'))).toEqual([]);
+    }
 });
