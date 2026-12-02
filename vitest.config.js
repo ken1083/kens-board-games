@@ -1,5 +1,11 @@
 import { defineConfig } from 'vitest/config';
 import path from 'path';
+import { createRequire } from 'module';
+
+// Resolve web-only packages the way Node would from platform/web, so tests in
+// games/* work whether npm nests them under platform/web or hoists them to the root.
+const webRequire = createRequire(path.resolve(__dirname, 'platform/web/package.json'));
+const webPackage = name => path.dirname(webRequire.resolve(`${name}/package.json`));
 
 export default defineConfig({
     resolve: {
@@ -10,8 +16,8 @@ export default defineConfig({
             '@hooks': path.resolve(__dirname, 'platform/web/src/hooks'),
             '@core': path.resolve(__dirname, 'platform/web/src/core'),
             '@utils': path.resolve(__dirname, 'platform/web/src/lib'),
-            'lucide-react': path.resolve(__dirname, 'platform/web/node_modules/lucide-react'),
-            'react-router': path.resolve(__dirname, 'platform/web/node_modules/react-router'),
+            'lucide-react': webPackage('lucide-react'),
+            'react-router': webPackage('react-router'),
             '@': path.resolve(__dirname, 'platform/web/src'),
         },
     },
