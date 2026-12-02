@@ -25,6 +25,7 @@
     "@playwright/mcp": "0.0.86",
     "@playwright/test": "1.65.1",
     "concurrently": "^10.0.7",
+    "playwright": "1.65.1",
     "vitest": "^4.1.12"
   },
   "overrides": {
