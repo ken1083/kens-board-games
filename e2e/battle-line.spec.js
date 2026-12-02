@@ -126,6 +126,14 @@ test('refreshing restores the same seat and hand', async ({ browser }) => {
     expect(lastOwnHand()).toEqual(before);
 });
 
+test('frontend routes fall back to the app page; other methods do not', async ({ request }) => {
+    const page = await request.get('/battle-line/ABCD/play');
+    expect(page.status()).toBe(200);
+    expect(page.headers()['content-type']).toContain('text/html');
+    expect(await page.text()).toContain('<div id="root"');
+    expect((await request.post('/battle-line/ABCD/play')).status()).toBe(404);
+});
+
 test('lobby, game menu, room and game fit a 320px phone without sideways scrolling', async ({ browser }) => {
     const viewport = { width: 320, height: 568 };
     const { alice, bob } = await startTwoPlayerGame(browser, { viewport, check: noHorizontalOverflow });

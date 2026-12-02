@@ -41,8 +41,10 @@ if (developmentSessions) app.get('/api/dev/session', createDevelopmentSessionHan
 const distPath = path.join(__dirname, '../../web/dist');
 app.use(express.static(distPath));
 
-// Fallback for React Router
-app.get('*', (req, res) => {
+// Fallback for React Router. A path-free middleware works on Express 4 and 5
+// (Express 5 rejects the bare '*' route); like app.get, it serves GET and HEAD.
+app.use((req, res, next) => {
+    if (req.method !== 'GET' && req.method !== 'HEAD') return next();
     res.sendFile(path.join(distPath, 'index.html'));
 });
 
