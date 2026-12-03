@@ -37,6 +37,8 @@ import {
 import { handlePickGoldResource, settleGoldShortage, hasPendingGold } from './fogGold.js';
 import { setTurnDeadline, resolveTimeout } from './turnTimer.js';
 
+const OPENING_MESSAGE = '游戏即将开始 — 第 1 轮摆放';
+
 /** Settle an expired shared main budget: complete free roads, yield to gold, then end the turn. */
 function refreshWaitingTimer(gameState, opts) {
     setTurnDeadline(gameState, opts);
@@ -139,7 +141,9 @@ class CatanEngine {
             turnTimer: null,               // authoritative shared countdown state
             turnTimerStack: [],            // paused Catan phase ancestry, never broadcast
             turnTimerContext: null,        // which waiting context the deadline belongs to
-            message: '游戏即将开始 — 第 1 轮摆放',
+            // Opening chat record: legacy text plus a descriptor each viewer renders in their language.
+            message: OPENING_MESSAGE,
+            messageDescriptor: { code: 'catan.started', params: {}, text: OPENING_MESSAGE },
         };
         setTurnDeadline(state);            // arm the opening setup deadline if limited
         return state;
@@ -162,6 +166,7 @@ class CatanEngine {
         }
         if (result && result.success) {
             gameState.message = '';
+            delete gameState.messageDescriptor;
         }
         const continuation = refreshWaitingTimer(gameState, { nowMs, rng });
         if (result && continuation.length) result.chatMessages = [...(result.chatMessages || []), ...continuation];
@@ -274,6 +279,7 @@ class CatanEngine {
             // doesn't re-append it to chat after every action (Catan uses the
             // chatMessages array for action log entries; message stays stale otherwise).
             gameState.message = '';
+            delete gameState.messageDescriptor;
             result.chatMessages = [...(result.chatMessages || []), ...refreshWaitingTimer(gameState, opts)];
         }
         return result;

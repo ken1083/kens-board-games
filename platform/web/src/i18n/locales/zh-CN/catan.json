@@ -322,6 +322,7 @@
     "FRIENDLY_ROBBER_PROTECTED": "友善强盗：这里有受保护玩家的建筑。"
   },
   "records": {
+    "started": "游戏即将开始，先进行第 1 轮摆放",
     "glyphRobber": "强盗",
     "glyphVp": "胜利点",
     "listSeparator": "、",

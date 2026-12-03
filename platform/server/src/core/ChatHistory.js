@@ -5,6 +5,7 @@ import { readTreasureHuntStateRecord } from '../../../../games/treasure-hunt/sha
 import { readMarrakechStateRecord } from '../../../../games/marrakech/shared/feedback.js';
 import { NO_THANKS_RECORD_CODES, readNoThanksStateRecord } from '../../../../games/no-thanks/shared/feedback.js';
 import { BATTLE_LINE_PRIVATE_RECORD, readPublicBattleLineRecord } from '../../../../games/battle-line/shared/feedback.js';
+import { readCatanStateRecord } from '../../../../games/catan/shared/feedback.js';
 
 // Transient room history stays outside serialized room/game state, especially private records.
 const histories = new WeakMap();
@@ -43,7 +44,8 @@ export function recordStateMessage(room) {
     const reader = room.gameType === 'treasure-hunt' ? readTreasureHuntStateRecord
         : room.gameType === 'marrakech' ? readMarrakechStateRecord
             : room.gameType === 'no-thanks' ? readNoThanksStateRecord
-                : room.gameType === 'battle-line' ? state => readPublicBattleLineRecord(state?.messageDescriptor) : null;
+                : room.gameType === 'battle-line' ? state => readPublicBattleLineRecord(state?.messageDescriptor)
+                    : room.gameType === 'catan' ? readCatanStateRecord : null;
     const descriptor = reader ? state?.messageDescriptor : undefined;
     if (history.state === state && history.stateText === text && history.stateDescriptor === descriptor) return null;
     history.state = state;

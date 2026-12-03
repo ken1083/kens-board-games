@@ -4,7 +4,7 @@ import { DevCardBack, DevCardFace } from './DevCard.jsx';
 /** Two overlapping gold bars (from goldbar.svg): flat gold faces with even outlines. */
 export function GoldBarsGlyph({ title, size = 16 }) {
     return (
-        <svg role="img" aria-label={title} viewBox="0 0 512 512" width={size} height={size} style={{ verticalAlign: 'middle', marginRight: 1 }}>
+        <svg role="img" aria-label={title} viewBox="0 0 512 512" width={size} height={size} style={{ display: 'inline-block', verticalAlign: 'middle', marginRight: 1 }}>
             <title>{title}</title>
             <path d="M106 171 158 98 382 300 368 391Z" fill="#C79538" />
             <path d="M158 98 255 76 466 256 382 300Z" fill="#D9AE52" />

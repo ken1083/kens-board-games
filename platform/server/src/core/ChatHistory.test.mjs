@@ -4,6 +4,7 @@ import noThanks from '../../../../games/no-thanks/backend/engine.js';
 import { ACTIONS } from '../../../../games/no-thanks/shared/constants.js';
 import { NO_THANKS_RECORD_CODES as R } from '../../../../games/no-thanks/shared/feedback.js';
 import { sendGameChatMessages } from '../utils/gameChatMessages.js';
+import catan from '../../../../games/catan/backend/engine.js';
 import { appendChatMessage, getChatHistory, recordStateMessage } from './ChatHistory.js';
 
 it('keeps one No Thanks start and one record per public event after a card is taken', () => {
@@ -20,6 +21,21 @@ it('keeps one No Thanks start and one record per public event after a card is ta
     expect(recordStateMessage(room)).toBeNull();
     expect(getChatHistory(room, 'spectator').messages.map(entry => entry.message.code))
         .toEqual([R.started, R.took, R.revealed]);
+});
+
+it('records the Catan opening once, with a descriptor each viewer translates', () => {
+    const gameState = catan.initializeGame(['Ada', 'June', 'Lee'].map(name => ({ playerId: name, name })), {}, { rng: () => 0 });
+    const room = { id: 'TEST', gameType: 'catan', gameState };
+    const record = recordStateMessage(room);
+    expect(record.message).toEqual({ code: 'catan.started', params: {} });
+    expect(record.text).toBe('游戏即将开始 — 第 1 轮摆放');   // legacy text for older clients
+    expect(recordStateMessage(room)).toBeNull();
+
+    // A replaced message (for example a dev scenario hint) is shown as written, not as the stale opening record.
+    gameState.message = 'Scenario hint';
+    const hint = recordStateMessage(room);
+    expect(hint.text).toBe('Scenario hint');
+    expect(hint.message).toBeUndefined();
 });
 
 it('keeps typed public record identity and sanitized parameters across repeated history reads', () => {

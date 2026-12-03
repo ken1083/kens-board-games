@@ -322,6 +322,7 @@
     "FRIENDLY_ROBBER_PROTECTED": "友善強盜：這裡有受保護玩家的建築。"
   },
   "records": {
+    "started": "遊戲即將開始，先進行第 1 輪擺放",
     "glyphRobber": "強盜",
     "glyphVp": "勝利點",
     "listSeparator": "、",

@@ -33,6 +33,7 @@ const timeoutAction = value => TIMEOUT_ACTIONS.includes(value) ? value : undefin
 const actor = { name, color };
 const schemas = {
     // Setup and turns
+    started: {},
     setupSettlement: { ...actor, gained: bag },
     setupRoad: actor,
     setupDone: { name },
@@ -114,6 +115,15 @@ export function readCatanRecord(value) {
         params[field] = result;
     }
     return { code: value.code, params };
+}
+
+/**
+ * The chat record for state.message, or null. The descriptor carries the text it was made for, so a state whose
+ * message was replaced later (for example by a dev scenario) shows that text instead of a stale record.
+ */
+export function readCatanStateRecord(state) {
+    const descriptor = state?.messageDescriptor;
+    return descriptor && descriptor.text === state.message ? readPublicCatanRecord(descriptor) : null;
 }
 
 export function readPublicCatanRecord(value) {

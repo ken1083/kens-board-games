@@ -330,6 +330,7 @@
     "FRIENDLY_ROBBER_PROTECTED": "Friendly robber: a protected player has a building here."
   },
   "records": {
+    "started": "The game is about to start. Setup round 1 comes first.",
     "glyphRobber": "Robber",
     "glyphVp": "Victory points",
     "listSeparator": ", ",
