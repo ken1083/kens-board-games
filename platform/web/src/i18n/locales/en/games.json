@@ -17,8 +17,7 @@
       "TACTICS": "Tactics uses 60 troop cards and 10 tactics cards. When drawing, choose a deck if both have cards left. If only one deck has cards left, draw from it automatically. See the game rules for details."
     },
     "name": "Battle Line",
-    "description": "A turn-based strategy card game for 2 players",
-    "brief": "Two players deploy cards and build formations at nine flags, competing to claim any five flags or three adjacent flags."
+    "description": "A turn-based strategy card game for 2 players"
   },
   "catan": {
     "rules": {
@@ -206,8 +205,7 @@
   },
   "high-society": {
     "name": "High Society",
-    "description": "An auction strategy game for 3–5 players",
-    "brief": "An auction game for 3–5 players. Bid your money for status, but the poorest player at the end is eliminated and disqualified from winning."
+    "description": "An auction strategy game for 3–5 players"
   },
   "for-sale": {
     "name": "For Sale",

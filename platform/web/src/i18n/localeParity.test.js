@@ -11,10 +11,10 @@ const PLACEHOLDER = /\{\{\s*-?\s*([\w.]+)/g;
 
 // Keys a locale deliberately leaves out, and why. Each entry is re-checked below.
 const KNOWN_GAPS = {
-    // games:<id>.brief is the P04-approved zh-TW/en copy (i18n-review/approved-copy.mjs); zh-CN is
-    // the Chinese source. gameCopy.js shows <id>:rules.brief for games with a full rule catalog
-    // (Battle Line, High Society) and the registry's Chinese rules.brief for Catan in zh-CN.
-    'zh-CN': { games: ['battle-line.brief', 'catan.brief', 'high-society.brief'] },
+    // Catan has no full rule catalog yet: gameCopy.js shows its zh-CN brief from the Chinese source
+    // in games/catan/shared/rules.js and zh-TW/en from games:catan.brief. Remove this entry once
+    // Catan's brief moves to catan:rules.brief like the other games.
+    'zh-CN': { games: ['catan.brief'] },
 };
 
 function flatten(value, prefix = '', out = {}) {
