@@ -39,6 +39,14 @@ const state = () => page.evaluate(() => window.keyboardLiveState);
 const own = async () => (await state()).players[0];
 const sum = player => Object.values(player.resources || {}).reduce((a,b) => a+b, 0);
 async function activate(button, key = 'Enter') { await button.focus(); await page.keyboard.press(key); }
+// Narrow docks fold owned development cards into <details>; open it from the keyboard first.
+async function devCard(type) {
+    const folded = page.locator('.catan-mobile-dev');
+    if (await folded.count() && await folded.isVisible() && !await folded.evaluate(node => node.open)) await activate(folded.locator('summary'));
+    const card = page.locator(`[data-dev-type="${type}"]:visible`);
+    await card.first().waitFor();
+    return card;
+}
 async function hold() { await page.evaluate(() => { window.holdActions = true; window.liveActions = []; }); }
 async function guard(scope, panel) {
     await check(scope, 'submitted action: Escape/close blocked and no duplicate; unchanged hand until acknowledgement', async () => {
@@ -142,13 +150,13 @@ try {
         assert.equal((await own()).resources.BRICK,preBank.resources.BRICK+1);
     });
     await page.keyboard.press('Escape');
-    const monoCard=page.locator('[data-dev-type="MONOPOLY"]:visible');
+    const monoCard=await devCard('MONOPOLY');
     const beforeMono=await own();
     await activate(monoCard);
     const picker=page.locator('.catan-resource-picker');
     await page.keyboard.press('Escape');
     assert.equal((await own()).devCards.filter(c=>c.type==='MONOPOLY').length,beforeMono.devCards.filter(c=>c.type==='MONOPOLY').length);
-    await activate(monoCard,'Space');
+    await activate(await devCard('MONOPOLY'),'Space');
     await hold(); await activate(picker.getByRole('button',{name:'矿石',exact:true}));
     await guard('Monopoly live',picker); await picker.waitFor({state:'hidden'});
     await check('Monopoly live','cancel preserves card; successful keyboard choice consumes one',async()=>{
@@ -158,19 +166,19 @@ try {
 
     // Host desktop More retains the existing three confirmations.
     await page.setViewportSize({width:1280,height:900});
-    for(const name of ['重开一局','终止游戏','回到大厅']) {
+    for(const name of ['重开一局','终止游戏','返回大厅']) {
         await check('desktop More live',name+' appears only in More and requires confirmation',async()=>{
             const more=page.locator('button[aria-label="更多操作"]:visible');
             await activate(more); const menu=page.locator('#game-more-menu');
             assert.equal(await menu.getByRole('button',{name,exact:true}).count(),1);
             await page.screenshot({path:join(tmpdir(),'catan-desktop-more.png')});
             await activate(menu.getByRole('button',{name,exact:true}));
-            const confirm=page.locator('[role="dialog"][aria-modal="true"]').filter({has:page.getByRole('button',{name:'Cancel',exact:true})});
+            const confirm=page.locator('[role="dialog"][aria-modal="true"]').filter({has:page.getByRole('button',{name:'取消',exact:true})});
             await confirm.waitFor();
             const count=await page.evaluate(()=>window.liveActions.length);
             for(const key of ['r','e']) await page.keyboard.press(key);
             assert.equal(await page.evaluate(()=>window.liveActions.length),count);
-            await activate(confirm.getByRole('button',{name:'Cancel',exact:true}));
+            await activate(confirm.getByRole('button',{name:'取消',exact:true}));
             await confirm.waitFor({state:'hidden'});
             assert.equal((await state()).phase,'MAIN_PHASE');
         });
@@ -197,14 +205,14 @@ try {
     assert.equal((await own()).resources.SHEEP,beforeGold.resources.SHEEP+2);
 
     await page.goto(base+'/dev/catan/plenty-shortage-half-hidden?locale=zh-CN&mode=live&seat=0');
-    await page.locator('[data-dev-type="YEAR_OF_PLENTY"]:visible').waitFor();
     await page.waitForFunction(()=>window.keyboardLiveState?.phase==='MAIN_PHASE');
+    const plentyCard=await devCard('YEAR_OF_PLENTY');
     const beforePlenty=await own(), devCount=beforePlenty.devCards.filter(c=>c.type==='YEAR_OF_PLENTY').length;
-    await activate(page.locator('[data-dev-type="YEAR_OF_PLENTY"]:visible'));
+    await activate(plentyCard);
     await activate(picker.getByRole('button',{name:'木材',exact:true}));
     await page.keyboard.press('Escape');
     assert.equal((await own()).devCards.filter(c=>c.type==='YEAR_OF_PLENTY').length,devCount);
-    await activate(page.locator('[data-dev-type="YEAR_OF_PLENTY"]:visible'),'Space');
+    await activate(await devCard('YEAR_OF_PLENTY'),'Space');
     await activate(picker.getByRole('button',{name:'木材',exact:true}));
     await hold(); await activate(picker.getByRole('button',{name:'木材',exact:true}),'Space');
     await guard('Plenty rejected live',picker);

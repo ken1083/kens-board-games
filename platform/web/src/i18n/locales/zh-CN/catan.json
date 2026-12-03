@@ -239,5 +239,59 @@
     "removeDescription": "已选 {{count}} 张，点击移除一张",
     "removeTitle": "{{resource}} · 已选 {{count}} 张 · 点击移除一张",
     "bankRetry": "{{error}}。请以当前手牌为准，重新选择剩余交换。"
+  },
+  "stats": {
+    "title": "游戏结束",
+    "close": "关闭战绩",
+    "winnerAria": "获胜者：{{names}}",
+    "wins": "获胜",
+    "coWins": "共同获胜",
+    "nameSeparator": "、",
+    "tabs": {
+      "overview": "总览",
+      "economy": "经济",
+      "conflict": "冲突"
+    },
+    "scrollRegion": "{{title}}，可横向滚动",
+    "player": "玩家",
+    "total": "总计",
+    "diceLabel": "骰子",
+    "dice": "分布",
+    "diceRolls": "(共 {{count}} 次)",
+    "section": {
+      "vp": "分数构成",
+      "production": "资源产出统计",
+      "income": "进账 · 卡牌来源",
+      "expense": "出账 · 卡牌去向",
+      "trade": "交易次数",
+      "robber": "强盗与军团",
+      "dev": "发展卡"
+    },
+    "col": {
+      "devCardVp": "发展卡 VP",
+      "dice": "骰子产出",
+      "setup": "开局",
+      "yop": "丰收卡领取",
+      "monoGain": "垄断掠取（获得）",
+      "stealGain": "强盗偷取（获得）",
+      "tradeIn": "交易换入（获得）",
+      "devBought": "购买发展卡",
+      "discard": "弃牌",
+      "monoLoss": "被垄断夺走（失去）",
+      "stolenLoss": "被强盗偷走（失去）",
+      "tradeOut": "交易换出（失去）",
+      "tradePlayer": "与玩家交易次数",
+      "tradeBank": "与银行/港口交易次数（每换入 1 张算 1 次）",
+      "devBoughtTotal": "购买总数",
+      "knights": "出骑士",
+      "stealFrom": "从他人偷取（获得）",
+      "stolenBy": "被他人偷走（失去）",
+      "blocked": "被强盗挡掉的产出",
+      "gold": "金矿",
+      "played": "打出的{{card}}卡",
+      "vpHeld": "持有的胜利点卡"
+    },
+    "parenOpen": "（",
+    "parenClose": "）"
   }
 }

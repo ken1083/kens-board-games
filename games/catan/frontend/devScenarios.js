@@ -307,6 +307,64 @@ function blockedRoadState(ids, lastSpace) {
     return state;
 }
 
+// End-game economy/conflict stats derived from the scenario's own players, production and VP, so the
+// panel agrees with itself: dice income = production, steals and trades balance, and income − expense = cards in hand
+// (discards absorb the difference). Only the event lists are chosen.
+function endGameEconomy(ids, players, production, vpBreakdown) {
+    const n = ids.length;
+    const zero = () => Array(n).fill(0);
+    const sum = list => list.reduce((a, b) => a + b, 0);
+    const setup = [3, 2, 3, 3];
+    const steals = [[0, 1], [0, 2], [0, 3], [2, 0], [1, 0], [1, 3], [3, 2], [0, 1]];   // [thief, victim]: 4 knights + 4 sevens
+    const monopoly = { by: 1, from: [2, 0, 2, 1] };                                    // seat 1 played Monopoly
+    const playerTrades = [[0, 1, 1, 1], [0, 2, 2, 1], [1, 2, 1, 1], [0, 3, 1, 2], [1, 3, 1, 1]];   // [a, b, a gives, b gives]
+    const bankTrades = [[0, 3], [0, 3], [0, 2], [1, 4], [2, 3]];                                  // [seat, rate]
+    const blocked = [{ WOOD: 1, ORE: 2 }, { WHEAT: 3 }, { BRICK: 2, SHEEP: 1 }, {}];
+    const blockedGold = [0, 0, 2, 0];
+
+    const took = zero(), lost = zero(), tradeIn = zero(), tradeOut = zero(), byPlayer = zero(), byBank = zero();
+    for (const [a, b] of steals) if (a < n && b < n) { took[a] += 1; lost[b] += 1; }
+    for (const [a, b, give, get] of playerTrades) if (a < n && b < n) {
+        tradeOut[a] += give; tradeIn[a] += get; tradeOut[b] += get; tradeIn[b] += give; byPlayer[a] += 1; byPlayer[b] += 1;
+    }
+    for (const [seat, rate] of bankTrades) if (seat < n) { tradeOut[seat] += rate; tradeIn[seat] += 1; byBank[seat] += 1; }
+    const monoLost = ids.map((_, i) => (i === monopoly.by ? 0 : monopoly.from[i]));
+    const count = (cards, type) => cards.filter(card => (card?.type || card) === type).length;
+
+    const rows = ids.map((id, i) => {
+        const p = players[i], vp = vpBreakdown[id];
+        const cities = vp.cities / 2, settlementsBuilt = vp.settlements + cities - 2;   // two setup settlements are free
+        const roadsBuilt = 15 - p.piecesLeft.ROAD - 2;                                   // two setup roads are free
+        const bought = p.playedDevCards.length + p.devCards.length;
+        const income = {
+            dice: sum(Object.values(production[id])), setup: setup[i], yop: 2 * count(p.playedDevCards, DEV_CARDS.YEAR_OF_PLENTY),
+            mono: i === monopoly.by ? sum(monoLost) : 0, steal: took[i], trade: tradeIn[i],
+        };
+        const spent = {
+            road: 2 * roadsBuilt, settlement: 4 * settlementsBuilt, city: 5 * cities, devCard: 3 * bought,
+            mono: monoLost[i], stolen: lost[i], trade: tradeOut[i],
+        };
+        // shortcut: balances exactly only at the default 4 seats; 2–3 seat variants drop events, so clamp at 0.
+        const discard = Math.max(0, sum(Object.values(income)) - sum(Object.values(spent)) - sum(Object.values(p.resources)));
+        const expense = { ...spent, discard };
+        return {
+            income: { ...income, total: sum(Object.values(income)) },
+            expense: { ...expense, total: sum(Object.values(expense)) },
+            trade: { player: byPlayer[i], bank: byBank[i] },
+            robber: {
+                blocked: blocked[i], blockedGold: blockedGold[i], blockedTotal: sum(Object.values(blocked[i])) + blockedGold[i],
+                knights: p.knightsPlayed, took: took[i], lost: lost[i],
+            },
+            dev: {
+                bought, knight: count(p.playedDevCards, DEV_CARDS.KNIGHT), road: count(p.playedDevCards, DEV_CARDS.ROAD_BUILDING),
+                yop: count(p.playedDevCards, DEV_CARDS.YEAR_OF_PLENTY), mono: count(p.playedDevCards, DEV_CARDS.MONOPOLY), vp: count(p.devCards, DEV_CARDS.VP),
+            },
+        };
+    });
+    const byId = key => Object.fromEntries(ids.map((id, i) => [id, rows[i][key]]));
+    return Object.fromEntries(['income', 'expense', 'trade', 'robber', 'dev'].map(key => [key, byId(key)]));
+}
+
 const transitionSeats = [{ name: '你' }, { name: '玩家2' }, { name: '玩家3' }, { name: '玩家4' }];
 const transitionBots = { 1: { onTradeOffer: 'keep-stance' }, 2: { onTradeOffer: 'keep-stance' }, 3: { onTradeOffer: 'keep-stance' } };
 
@@ -991,7 +1049,7 @@ export const scenarios = [
                         id: id0, name: '玩家1 (你)ABCDEDFGHJKLO', color: PLAYER_COLOR_ORDER[0], score: 10,
                         resources: { WOOD: 0, BRICK: 0, SHEEP: 0, WHEAT: 1, ORE: 0 },
                         devCards: [{ type: DEV_CARDS.VP, boughtThisTurn: false }],
-                        playedDevCards: [DEV_CARDS.KNIGHT, DEV_CARDS.KNIGHT, DEV_CARDS.KNIGHT],
+                        playedDevCards: [DEV_CARDS.KNIGHT, DEV_CARDS.KNIGHT, DEV_CARDS.KNIGHT, DEV_CARDS.YEAR_OF_PLENTY],
                         knightsPlayed: 3,
                         piecesLeft: { ROAD: 7, SETTLEMENT: 2, CITY: 1 },
                     },
@@ -1004,7 +1062,7 @@ export const scenarios = [
                     {
                         id: id2, name: '玩家3', color: PLAYER_COLOR_ORDER[2], score: 5,
                         resources: { WOOD: 1, BRICK: 0, SHEEP: 0, WHEAT: 2, ORE: 1 },
-                        devCards: [], playedDevCards: [], knightsPlayed: 1,
+                        devCards: [], playedDevCards: [DEV_CARDS.KNIGHT, DEV_CARDS.ROAD_BUILDING], knightsPlayed: 1,
                         piecesLeft: { ROAD: 11, SETTLEMENT: 3, CITY: 3 },
                     },
                     {
@@ -1073,6 +1131,7 @@ export const scenarios = [
                         diceCounts,
                         production: Object.fromEntries(ids.map(id => [id, production[id]])),
                         vpBreakdown: Object.fromEntries(ids.map(id => [id, vpBreakdown[id]])),
+                        ...endGameEconomy(ids, players, production, vpBreakdown),
                     },
                 });
             },

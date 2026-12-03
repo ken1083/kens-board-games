@@ -414,10 +414,30 @@ html:has(.gamehub-modal), body:has(.gamehub-modal) { overflow: hidden; }
     gap: 12px;
 }
 
-.catan-endgame-content,
-.catan-endgame-table-scroll {
+.catan-endgame-content {
     scrollbar-width: thin;
     scrollbar-color: #8b7658 #eee2ce;
+}
+
+/* Table scrollbars stay hidden until used: the edge fade and arrows already show there is more. */
+.catan-endgame-table-scroll {
+    --table-scroll-thumb: transparent;
+    --table-scroll-track: transparent;
+    scrollbar-width: thin;
+    scrollbar-color: var(--table-scroll-thumb) var(--table-scroll-track);
+}
+
+.catan-endgame-table-scroll:focus-visible,
+.catan-endgame-table-scroll[data-scrolling="true"] {
+    --table-scroll-thumb: #8b7658;
+    --table-scroll-track: #eee2ce;
+}
+
+@media (hover: hover) and (pointer: fine) {
+    .catan-endgame-table-scroll:hover {
+        --table-scroll-thumb: #8b7658;
+        --table-scroll-track: #eee2ce;
+    }
 }
 
 .catan-endgame-content {
@@ -425,8 +445,18 @@ html:has(.gamehub-modal), body:has(.gamehub-modal) { overflow: hidden; }
     overscroll-behavior: contain;
 }
 
+.catan-endgame-modal {
+    --player-column-width: 120px;
+}
+
+@media (min-width: 700px) {
+    .catan-endgame-modal {
+        --player-column-width: 150px;
+    }
+}
+
 .catan-endgame-table-frame {
-    --data-column-width: clamp(48px, calc((100cqw - var(--player-column-width)) / var(--tab-data-columns)), 64px);
+    --data-column-width: clamp(48px, calc((100cqw - var(--player-column-width)) / var(--tab-data-columns)), 72px);
     max-width: 100%;
 }
 
@@ -462,6 +492,29 @@ html:has(.gamehub-modal), body:has(.gamehub-modal) { overflow: hidden; }
     overflow-x: auto;
     overscroll-behavior-x: contain;
     -webkit-overflow-scrolling: touch;
+}
+
+/* Fade the right edge while more columns are hidden there. */
+.catan-endgame-table-viewport {
+    position: relative;
+}
+
+.catan-endgame-table-viewport::after {
+    position: absolute;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    width: 28px;
+    background: linear-gradient(to right, rgb(246 241 230 / 0), rgb(246 241 230 / 0.95));
+    box-shadow: inset -1px 0 0 rgb(102 82 55 / 0.18);
+    content: "";
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 150ms ease;
+}
+
+.catan-endgame-table-frame[data-scroll-right="true"] .catan-endgame-table-viewport::after {
+    opacity: 1;
 }
 
 .catan-endgame-scroll-hints {

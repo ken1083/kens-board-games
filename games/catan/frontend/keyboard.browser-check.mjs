@@ -630,7 +630,7 @@ try {
         await check('More '+width,'shared desktop/phone menu, help, Escape and focus return',async()=>{
             assert.equal(await more.count(),1); await activate(more);
             const menu=page.locator('#game-more-menu'); await menu.waitFor({state:'visible'});
-            for(const name of ['快捷键','回到大厅']) assert.equal(await menu.getByRole('button',{name,exact:true}).count(),1);
+            for(const name of ['快捷键','返回大厅']) assert.equal(await menu.getByRole('button',{name,exact:true}).count(),1);
             for(const name of ['重开一局','终止游戏']) assert.equal(await menu.getByRole('button',{name,exact:true}).count(),1,'seat 0 is the virtual room host');
             for (const key of ['r', 'e', '1', '2', '3', 'd', 't']) await page.keyboard.press(key);
             assert.deepEqual(await page.evaluate(()=>window.boardActions),[]);

@@ -75,7 +75,7 @@ export function handleTradeWithBank(gameState, current, payload) {
     gameState.bank[want] -= 1;
 
     const e = econOf(gameState, current.id);
-    if (e) { e.tradeInCards += 1; e.tradeCount.bank += 1; }
+    if (e) { e.tradeInCards += 1; e.tradeOutCards = (e.tradeOutCards || 0) + ratio; e.tradeCount.bank += 1; }
 
     return {
         success: true,
@@ -185,9 +185,9 @@ export function handleConfirmTrade(gameState, current, payload) {
     transferBag(current, partner, trade.give);
     transferBag(partner, current, trade.want);
     const pe = econOf(gameState, current.id);
-    if (pe) { pe.tradeInCards += totalCards(trade.want); pe.tradeCount.player += 1; }
+    if (pe) { pe.tradeInCards += totalCards(trade.want); pe.tradeOutCards = (pe.tradeOutCards || 0) + totalCards(trade.give); pe.tradeCount.player += 1; }
     const re = econOf(gameState, partner.id);
-    if (re) { re.tradeInCards += totalCards(trade.give); re.tradeCount.player += 1; }
+    if (re) { re.tradeInCards += totalCards(trade.give); re.tradeOutCards = (re.tradeOutCards || 0) + totalCards(trade.want); re.tradeCount.player += 1; }
     delete gameState.pendingTrade;
     return {
         success: true,

@@ -28,6 +28,7 @@ export function emptyEcon() {
         robberTook: 0,    // 偷取他人（张数）
         robberLost: 0,    // 被偷（张数）
         tradeInCards: 0,  // 交易换入的牌（张数）
+        tradeOutCards: 0, // 交易换出的牌（张数）
         discarded: 0,     // 七点弃牌（张数）
         build: { road: 0, settlement: 0, city: 0, devCard: 0 },  // 建造/买卡支出
         tradeCount: { player: 0, bank: 0 },                      // 交易次数
@@ -219,9 +220,10 @@ export function computeFinalStats(gameState) {
             road: e.build.road, settlement: e.build.settlement,
             city: e.build.city, devCard: e.build.devCard,
             discard: e.discarded, mono: e.monoLost, stolen: e.robberLost,
+            trade: e.tradeOutCards || 0,   // absent in games saved before this field existed
         };
         exp.total = exp.road + exp.settlement + exp.city + exp.devCard
-            + exp.discard + exp.mono + exp.stolen;
+            + exp.discard + exp.mono + exp.stolen + exp.trade;
         expense[p.id] = exp;
 
         trade[p.id] = { player: e.tradeCount.player, bank: e.tradeCount.bank };

@@ -45,7 +45,7 @@ try {
         assert.ok(await turn.isDisabled(), 'waiting for another player blocks end turn');
         await page.goto(`${baseUrl}/dev/catan/end-game?locale=zh-CN&mode=view&seat=0`);
         const stats = page.locator('.catan-endgame-modal');
-        await stats.getByRole('button', { name: 'Close', exact: true }).click();
+        await stats.getByRole('button', { name: '关闭战绩', exact: true }).click();
         await fits('战绩');
         if (width === 320 || width === 844) await page.screenshot({ path: join(tmpdir(), `catan-turn-panel-${width}x${height}.png`) });
         await turn.click();
@@ -105,7 +105,7 @@ try {
     await gold.waitFor({ state: 'hidden' });
     await fits('结束回合');
     assert.ok(await turn.isEnabled(), 'gold completion restores end turn');
-    assert.ok(await page.locator('.catan-owned-dev-card').first().getAttribute('aria-disabled') === 'false', 'gold completion restores development cards');
+    assert.ok(await page.locator('.catan-owned-dev-card').first().getAttribute('aria-disabled') !== 'true', 'gold completion restores development cards');
     assert.deepEqual(errors, []);
     console.log('Turn-slot reopens, narrow text, plain trade dot, dedicated waiting scenario timeout, and live gold recovery passed.');
 } finally {

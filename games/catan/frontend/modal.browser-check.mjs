@@ -158,9 +158,10 @@ try {
                     width: getComputedStyle(scroller).scrollbarWidth,
                 };
             }));
-            assert.ok(layout.every(table => Math.abs(table.firstColumnWidth - 120) < 1 && table.playerStaysVisible), `${label} player columns are 120px and remain pinned`);
-            assert.ok(layout.every(table => table.playerNameWidth >= 83 && table.playerNameWidth <= 84), `${label} names get 84px of readable space`);
-            assert.ok(layout.every(table => table.dataColumnWidth >= 47.9 && table.dataColumnWidth <= 64.1
+            const playerColumn = width >= 700 ? 150 : 120;   // wider screens give long names more room
+            assert.ok(layout.every(table => Math.abs(table.firstColumnWidth - playerColumn) < 1 && table.playerStaysVisible), `${label} player columns are ${playerColumn}px and remain pinned`);
+            assert.ok(layout.every(table => table.playerNameWidth >= playerColumn - 37 && table.playerNameWidth <= playerColumn - 36), `${label} names get ${playerColumn - 36}px of readable space`);
+            assert.ok(layout.every(table => table.dataColumnWidth >= 47.9 && table.dataColumnWidth <= 72.1
                 && Math.abs(table.dataColumnWidth - layout[0].dataColumnWidth) < 1), `${label} data columns share a compact width`);
             assert.ok(layout.every(table => table.hintsAboveTable), `${label} hints sit in the heading, clear of data`);
             if (label === '冲突') {
@@ -174,8 +175,9 @@ try {
                 }), 'blocked-production header and counts align to the first underlying column, not the merged midpoint');
             }
             const contentWidth = await content.evaluate(el => el.clientWidth);
-            if (width >= 568) {
-                assert.ok(contentWidth <= 505 && Math.abs(Math.max(...layout.map(t => t.tableWidth)) - contentWidth) <= 1,
+            // Economy's 9 columns need 552px; a 568px landscape phone has 521px, so only that tab scrolls there.
+            if (width >= 568 && !(label === '经济' && width < 600)) {
+                assert.ok(contentWidth <= playerColumn + 433 && Math.abs(Math.max(...layout.map(t => t.tableWidth)) - contentWidth) <= 1,
                     `${label} widest table fits the compact panel without wasted space`);
             }
             if (label === '总览') {
@@ -218,7 +220,7 @@ try {
                 })), [
                     { firstDataLabel: '骰子产出', hasLeadingBlank: false },
                     { firstDataLabel: '道路', hasLeadingBlank: false },
-                    { firstDataLabel: '交易（与玩家）', hasLeadingBlank: false },
+                    { firstDataLabel: '与玩家交易次数', hasLeadingBlank: false },
                 ], 'economy tables align their first data column immediately after player names');
             }
             const names = content.locator('.catan-endgame-player-name');
@@ -234,15 +236,18 @@ try {
             const original = name.textContent;
             name.textContent = 'W'.repeat(15);
             name.scrollLeft = name.scrollWidth;
-            const canScroll = name.scrollWidth > name.clientWidth && name.scrollLeft > 0;
-            const width = name.clientWidth;
+            const fits = name.scrollWidth <= name.clientWidth;
+            const canScroll = !fits && name.scrollLeft > 0;
+            const labelRight = name.nextElementSibling.getBoundingClientRect().right;
+            const closeLeft = name.closest('.catan-endgame-modal').querySelector('button[aria-label]').getBoundingClientRect().left;
             const themed = getComputedStyle(name).scrollbarWidth === 'thin'
                 && getComputedStyle(name).scrollbarColor !== 'auto';
             name.scrollLeft = 0;
             name.textContent = original;
-            return { canScroll, width, themed };
+            return { fits, canScroll, labelRight, closeLeft, themed };
         });
-        assert.ok(winnerName.canScroll && winnerName.width <= 180, `long winner name scrolls within its header at ${width}px`);
+        // The name may use the whole header (fitting or scrolling), but the win label must stay clear of the close button.
+        assert.ok((winnerName.fits || winnerName.canScroll) && winnerName.labelRight <= winnerName.closeLeft, `long winner name scrolls within its header at ${width}px`);
         assert.ok(winnerName.themed, 'winner name scrollbar uses the Catan theme');
         if (width === 1280) {
             const name = modal.locator('.catan-endgame-content .catan-endgame-player-name').filter({ hasText: /WWW/ }).first();

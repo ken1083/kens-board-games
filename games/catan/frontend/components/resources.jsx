@@ -7,14 +7,6 @@ import React from 'react';
 
 export const RES_LIST = ['WOOD', 'BRICK', 'SHEEP', 'WHEAT', 'ORE'];
 
-export const RES_LABEL_CH = {
-    WOOD: '木材',
-    BRICK: '砖块',
-    SHEEP: '羊毛',
-    WHEAT: '小麦',
-    ORE: '矿石',
-};
-
 /** Localized resource name; pass any useCopy() translator. */
 export const resourceName = (t, resource) => t(`games:glyphs.${resource.toLowerCase()}`, { defaultValue: resource });
 

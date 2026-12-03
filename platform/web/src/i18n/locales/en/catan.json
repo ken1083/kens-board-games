@@ -245,5 +245,61 @@
     "removeDescription": "{{count}} selected, click to remove 1",
     "removeTitle": "{{resource}} · {{count}} selected · click to remove 1",
     "bankRetry": "{{error}}. Choose the remaining trades again based on your current hand."
+  },
+  "stats": {
+    "title": "Game over",
+    "close": "Close stats",
+    "winnerAria_one": "Winner: {{names}}",
+    "winnerAria_other": "Winners: {{names}}",
+    "wins": "wins",
+    "coWins": "win",
+    "nameSeparator": ", ",
+    "tabs": {
+      "overview": "Overview",
+      "economy": "Economy",
+      "conflict": "Conflict"
+    },
+    "scrollRegion": "{{title}}, scrollable",
+    "player": "Player",
+    "total": "Total",
+    "diceLabel": "Dice",
+    "dice": "Distribution",
+    "diceRolls_one": "({{count}} roll)",
+    "diceRolls_other": "({{count}} rolls)",
+    "section": {
+      "vp": "Score breakdown",
+      "production": "Resource production",
+      "income": "Cards in · by source",
+      "expense": "Cards out · by use",
+      "trade": "Number of trades",
+      "robber": "Robber and army",
+      "dev": "Development cards"
+    },
+    "col": {
+      "devCardVp": "Victory Point cards",
+      "dice": "Dice production",
+      "setup": "Setup",
+      "yop": "Taken with Year of Plenty",
+      "monoGain": "Taken with Monopoly (gained)",
+      "stealGain": "Stolen with the robber (gained)",
+      "tradeIn": "Received in trades (gained)",
+      "devBought": "Bought development cards",
+      "discard": "Discarded",
+      "monoLoss": "Taken by Monopoly (lost)",
+      "stolenLoss": "Stolen by the robber (lost)",
+      "tradeOut": "Given in trades (lost)",
+      "tradePlayer": "Trades with players",
+      "tradeBank": "Bank or port trades (1 per card received)",
+      "devBoughtTotal": "Total bought",
+      "knights": "Knights played",
+      "stealFrom": "Stolen from others (gained)",
+      "stolenBy": "Stolen by others (lost)",
+      "blocked": "Production blocked by the robber",
+      "gold": "Gold",
+      "played": "{{card}} cards played",
+      "vpHeld": "Victory Point cards held"
+    },
+    "parenOpen": "(",
+    "parenClose": ")"
   }
 }
