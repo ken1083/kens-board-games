@@ -414,5 +414,275 @@
       "GOLD": "a gold field",
       "FOG": "the fog"
     }
+  },
+  "rules": {
+    "brief": "For 2–4 players. Build Catan with wood {{wood}}, brick {{brick}}, wool {{sheep}}, grain {{wheat}} and ore {{ore}}. Gain victory points through production, trading and building. Reaching the target score wins the game. The map and optional rules follow the room settings.",
+    "rulebookLabel": "CATAN GmbH 2025 rulebook (English)",
+    "source": "Catan was designed by Klaus Teuber and published in 1995. That year it won both the Spiel des Jahres (German Game of the Year) and the Deutscher Spiele Preis, and it remains one of the most influential strategy games in modern board gaming.",
+    "chapters": {
+      "victory": {
+        "label": "Winning",
+        "title": "Reach the victory point target",
+        "body": "**Any player who reaches the target wins immediately**, even outside their own turn. If one action leaves several players at the target, they **win together**. Victory points (VP) come from buildings, achievements and Victory Point cards:",
+        "list": [
+          "City {{city}}: **2 VP**",
+          "Settlement {{settlement}}: **1 VP**",
+          "Longest Road {{road}} and Largest Army {{knight}}: **2 VP** each.",
+          "Victory Point card {{vp}}: **1 VP** each. These points are **hidden**: other players don’t know you hold the card, so they don’t know your real score."
+        ],
+        "note": "Default target: 10 VP with 3–4 players, 15 VP with 2. The host can change the target.",
+        "examples": [
+          "With a 10 VP target, you upgrade a settlement {{settlement}} to a city {{city}}. Your score goes from 9 to 10 and you win.",
+          "C builds a settlement and goes from 9 to 10 points. The same settlement cuts A’s road, so B takes Longest Road {{road}} and goes from 8 to 10. B and C win together."
+        ]
+      },
+      "turn": {
+        "label": "Turn order",
+        "title": "Roll → resolve → main phase",
+        "body": "On your turn, act in this order:",
+        "list": [
+          "**Roll:** Roll 2 dice and add them up.",
+          "**Resolve:** On a 7, players discard (if over the limit), then you move the robber and steal. On any other number, resources are produced. If gold picks are owed, take them first.",
+          "**Main phase:** Build, trade, buy and play development cards in any order, then end your turn."
+        ],
+        "note": "**Before rolling**, you may play a **Knight** bought on an earlier turn, then roll after it resolves. It uses your **one development card play** for the turn. Other development cards can only be played in the main phase. For time limits, see “Room settings”."
+      },
+      "building": {
+        "label": "Building",
+        "title": "Roads, settlements and cities",
+        "body": "Pay resources to build during your main phase. You can build as often as you like while you have the resources, pieces and a legal spot.",
+        "list": [
+          "**Road {{road}}: 1 {{wood}} + 1 {{brick}}.** Connects to your own road, settlement or city, and can’t pass through an opponent’s settlement or city. Each player has 15.",
+          "**Settlement {{settlement}}: 1 {{wood}} + 1 {{brick}} + 1 {{sheep}} + 1 {{wheat}}.** Must be on your own road and can’t be on a corner next to any settlement or city. Each player has 5.",
+          "**City {{city}}: 2 {{wheat}} + 3 {{ore}}.** Upgrades one of your settlements. Each player has 4."
+        ],
+        "note": "When you run out of a piece, **you can’t build that kind of building**. **Upgrading to a city returns the settlement piece** so you can use it again. The settlement’s 1 VP becomes the city’s 2 VP, a net gain of 1 VP.",
+        "examples": [
+          "With **2 {{wheat}} grain + 3 {{ore}} ore** and a {{city}} piece left, you can upgrade one of your {{settlement}}. Your {{city}} pieces drop by 1 and your {{settlement}} pieces rise by 1."
+        ]
+      },
+      "production": {
+        "label": "Production",
+        "title": "Everyone collects",
+        "body": "When the roll is not a 7, hexes with that number produce. **Every eligible player** collects, not just the player who rolled:",
+        "list": [
+          "Each {{settlement}} next to a producing hex takes **1** card of its resource.",
+          "Each {{city}} next to a producing hex takes **2** cards of its resource.",
+          "The hex with the {{robber}} robber produces nothing, even when its number is rolled."
+        ],
+        "note": {
+          "body": "If the bank runs short of a resource:",
+          "list": [
+            "With several players owed it, nobody gets that resource.",
+            "With only one player owed it, that player takes all the bank has left.",
+            "Other resources are paid as usual. For gold field picks on Fog Island, see “Fog Island”."
+          ]
+        },
+        "examples": [
+          "{{dice}} On a roll of 5, if your {{city}} is next to a forest numbered 5, you get **2 {{wood}}** (as long as the robber isn’t on it and the bank has enough wood {{wood}})."
+        ]
+      },
+      "robber": {
+        "label": "Rolling a 7",
+        "title": "Discard first, then move the robber",
+        "body": "A 7 produces nothing. Resolve these steps in order:",
+        "list": [
+          "**Discard:** Every player with **more resource cards than the discard limit** discards half (rounded down). The default limit is 7.",
+          "**Move the robber:** Once everyone has discarded, the player who rolled moves the robber {{robber}}. It must leave its hex. It may go to the desert, but not onto fog that is still covered.",
+          "**Steal:** If an opponent has a {{settlement}} or {{city}} on the new hex of the {{robber}}, steal 1 random resource from one of them. If no opponent is there, or none of them has resources, nothing is stolen."
+        ],
+        "note": "**No trading while discards, the robber and the steal are being resolved.** After that the main phase begins and trading works as usual. The room’s “Friendly robber” setting limits where the robber may go. The discard limit and timers also follow the room settings.",
+        "examples": [
+          "With a discard limit of 7, a player holding 9 resources discards 4 and keeps 5. A player holding exactly 7 discards nothing."
+        ]
+      },
+      "bank-trade": {
+        "label": "Bank and port trades",
+        "title": "4:1 / 3:1 / 2:1",
+        "body": "**During your main phase**, you can trade cards of one resource to the bank for another resource (if the bank has it). With several ports, you always get the best rate for that resource:",
+        "list": [
+          "**4:1:** Works without a port. Give 4 of one resource and take 1 of another.",
+          "**3:1 generic port:** With your {{settlement}} or {{city}} on that port, give 3 of one resource and take 1 of another.",
+          "**2:1 special port:** With your {{settlement}} or {{city}} on that port, give 2 of the port’s resource and take 1 of another."
+        ],
+        "note": "If a player trade offer is still open, complete or withdraw it before using the bank or a port. You can’t take a resource the bank has run out of.",
+        "examples": [
+          "Without a port, you can trade **4 {{wood}} → 1 {{ore}}** with the bank. With a generic port, **3 {{wood}} → 1 {{ore}}**. With the wood port, only **2 {{wood}} → 1 {{ore}}**. Each needs the bank to have ore."
+        ]
+      },
+      "player-trade": {
+        "label": "Player trades",
+        "title": "Offer → respond → deal",
+        "body": "You can offer a trade during your main phase. **Accepting an offer doesn’t swap any cards yet**: the player who made the offer confirms it:",
+        "list": [
+          "**Offer:** The current player says what they give and what they want, and sends the offer to every opponent.",
+          "**Respond:** Opponents accept or decline to show their intent. They can change their mind before the deal.",
+          "**Deal:** The current player picks one opponent who accepted and presses “Deal” to swap the cards."
+        ],
+        "note": "Each side gives at least 1 resource, and the amounts and types are up to them. Other players can’t trade with each other directly. Closing the panel doesn’t withdraw the offer.",
+        "examples": [
+          "A offers **2 {{wood}} for 1 {{ore}}**. B accepts. The swap only happens when A picks B and presses “Deal”."
+        ]
+      },
+      "dev-cards": {
+        "label": "Development cards",
+        "title": "25 special cards",
+        "body": "In your main phase, pay **1 {{sheep}} + 1 {{wheat}} + 1 {{ore}}** to draw a development card.",
+        "list": [
+          "Knight ×14: Move the robber {{robber}} and steal, **without triggering discards**. Play it before rolling or in the main phase. It counts toward Largest Army.",
+          "Road Building ×2: Place up to 2 roads {{road}} for free, limited by your road pieces and legal spots.",
+          "Year of Plenty ×2: Take any 2 resources the bank has, of any types. If the bank has only 1 card left in total, take that one. It can’t be played when the bank is empty.",
+          "Monopoly ×2: Name a resource. Every opponent gives you all their cards of that resource.",
+          "Victory Point ×5: +1 VP each. You don’t play them: they count while hidden in your hand, and other players don’t know your real score."
+        ],
+        "note": "**You can play at most 1 non-VP development card per turn, and not one bought this turn.** Victory Point cards don’t wait (they’re never played) and count right away. For Road Building timing and gold interruptions, see “Room settings”.",
+        "examples": [
+          "With a 10 VP target, A has 9 points, buys a development card in the main phase and draws a Victory Point card {{vp}}. A’s score becomes 10 at once and A wins.",
+          "With a 10 VP target, A has 8 points, buys a development card in the main phase and draws a Victory Point card {{vp}}. A’s score becomes 9, but other players still see 8."
+        ]
+      },
+      "longest-road": {
+        "label": "Longest Road",
+        "title": "Longest Road · +2 VP",
+        "body": "The first player with **an unbroken road of at least 5 segments** takes the Longest Road achievement and its 2 VP.",
+        "list": [
+          "Another player needs a **strictly longer** road to take it. A tie doesn’t move it.",
+          "An opponent’s {{settlement}} built in the middle of your road breaks it, which can change who holds Longest Road."
+        ],
+        "note": "It is recalculated whenever a road or settlement is placed. It counts your single longest unbroken road, not your total number of roads."
+      },
+      "largest-army": {
+        "label": "Largest Army",
+        "title": "Largest Army · +2 VP",
+        "body": "The first player to have **played at least 3 Knights** takes the Largest Army achievement and its 2 VP.",
+        "list": [
+          "Another player needs **strictly more** Knights played to take it. A tie doesn’t move it.",
+          "Played Knights keep counting. Knights bought but not yet played don’t count."
+        ]
+      },
+      "setup": {
+        "label": "Setup",
+        "title": "In order, then in reverse",
+        "body": "At the start, each player places 2 {{settlement}} and 2 {{road}} roads for free. Each time, place the settlement first, then a road touching it:",
+        "list": [
+          "**Round one:** In player order, each player places 1 {{settlement}} + 1 {{road}}.",
+          "**Round two:** In reverse order, each player places another {{settlement}} + {{road}}.",
+          "**Starting resources:** Each hex next to your second {{settlement}} gives you 1 matching resource (the first {{settlement}} gives nothing)."
+        ],
+        "note": "No {{settlement}} or {{city}} may be on a corner next to another. For Fog Island placement limits, revealing fog and gold picks, see “Fog Island”.",
+        "examples": [
+          "With three players, the placement order is **A → B → C → C → B → A**. Each turn is one settlement plus one road."
+        ]
+      },
+      "map-composition": {
+        "label": "Map composition",
+        "title": "Map composition",
+        "body": "Land counts include deserts and fog hexes. The land layout and port locations are fixed. Number tokens use 2–12, excluding 7.",
+        "list": [
+          {
+            "text": "**Classic · 19 land hexes**",
+            "list": [
+              "**Terrain**: 4 each of forest, pasture and fields, 3 each of hills and mountains, and 1 desert. The island has rows of 3–4–5–4–3 hexes.",
+              "**Number tokens**: There are **18** in total. Use one token each for 2 and 12, and two for every other number.",
+              "**Ports**: There are **9** in total. The map has four generic 3:1 ports and one 2:1 port for each of the five resources."
+            ]
+          },
+          {
+            "text": "**Fog Island · 31 land hexes**",
+            "list": [
+              "**Terrain**: 7 each of forest and hills, 5 each of pasture, fields and mountains, 1 desert and 1 gold field. The gold field starts under one of the 7 central fog hexes. The desert is on the outer ring.",
+              "**Number tokens**: There are **30** in total. Use two tokens each for 2 and 12, four each for 4 and 10, and three for every other number. The gold field always gets a 6 or an 8.",
+              "**Ports**: There are **6** in total. Each game uses a random selection from four generic 3:1 ports and one 2:1 port for each of the five resources."
+            ]
+          },
+          {
+            "text": "**Malaysia · 44 land hexes**",
+            "list": [
+              "**Terrain**: The peninsula and Borneo each have 1 desert. The map starts with 8 hexes of each resource terrain. Two randomly chosen terrain types get 1 extra hex each.",
+              "**Number tokens**: There are **42** in total. Use five tokens each for 4 and 10, and four for every other number.",
+              "**Ports**: There are **8** in total. Each landmass has 4 port locations. Three generic 3:1 ports and one 2:1 port for each resource are shuffled across all 8 locations."
+            ]
+          },
+          {
+            "text": "**Pond · 24 land hexes**",
+            "list": [
+              "**Terrain**: 5 each of forest, pasture and fields, 4 each of hills and mountains, and 1 desert. The central pond covers 4 water hexes.",
+              "**Number tokens**: There are **23** in total. Start with two of each number, then pick three different numbers at random and add one of each. Shuffle all 23 tokens before assigning them to hexes.",
+              "**Ports**: There are **8** in total. Four locations are on the inner shore and four are on the outer coast. Three generic 3:1 ports and one 2:1 port for each resource are shuffled across all 8 locations."
+            ]
+          },
+          {
+            "text": "**Shared by all four maps**",
+            "list": [
+              "Forests produce wood {{wood}}, hills brick {{brick}}, pastures wool {{sheep}}, fields grain {{wheat}} and mountains ore {{ore}}. Deserts have no number and produce nothing. The robber {{robber}} starts on a desert.",
+              "The most likely production rolls, 6 and 8, are printed in red. With “Separate red numbers” on, no two red numbers appear on adjacent hexes."
+            ]
+          }
+        ]
+      },
+      "fog-island": {
+        "label": "Fog Island",
+        "title": "Explore the fog and the gold",
+        "body": "The Fog Island map has 31 land hexes. The 7 central hexes start under fog, with their terrain and numbers unknown.",
+        "list": [
+          {
+            "text": "**Roads lift the fog:** Whenever you place a road, fog hexes touching either end of it are revealed at once.",
+            "list": [
+              "If a gold field is revealed, that player takes 1 resource of their choice.",
+              "If a resource terrain is revealed and the bank has that resource, the player takes 1 of it at once."
+            ]
+          },
+          {
+            "text": "**Gold production:**",
+            "list": [
+              "When the gold field’s number is rolled, each adjacent {{settlement}} picks 1 resource of its choice and each {{city}} picks 2. Each pick must be a resource the bank still has.",
+              "Other resources are paid first. Gold picks then come from what the bank has left.",
+              "If the bank runs short and only one player is owed gold, that player takes up to everything the bank has left, but no more than they are owed. If several players are owed gold and the bank can’t cover all of it, every gold pick this roll is cancelled. When picks go ahead, the same resource is first come, first served."
+            ]
+          },
+          "**Pick before playing on:** Other actions resume once every player has taken their gold. Gold the bank can’t pay is cancelled and the game continues.",
+          "**Setup limits:** A starting {{settlement}} can’t go on a corner next to a fog hex, even if that hex has been revealed. The second {{settlement}} only gets starting resources from adjacent hexes that are revealed and produce.",
+          "**Robber limits:** The {{robber}} can’t enter a fog hex that is still covered."
+        ],
+        "note": "Setup roads reveal fog too. If a revealed gold field owes a pick, it is chosen before the next player goes. If gold is owed in the middle of Road Building, it is picked before the next road. While picking, you can close the panel to look at the map, but the timer keeps running.",
+        "examples": [
+          "The bank holds 6 {{wood}}, 6 {{brick}}, 6 {{sheep}}, 6 {{wheat}} and 6 {{ore}}. A 6 is rolled. A forest is next to A’s {{settlement}}, mountains are next to B’s {{city}}, and a gold field is next to C’s two {{city}}. A takes 1 {{wood}} and B takes 2 {{ore}}. Then C picks any 4 resources.",
+          "The bank holds 2 {{wood}}, 1 {{brick}}, 1 {{sheep}}, 0 {{wheat}} and 2 {{ore}}. A 6 is rolled. A forest is next to A’s {{settlement}}, mountains are next to B’s {{city}}, and a gold field is next to C’s two {{city}}. A takes 1 {{wood}} and B takes 2 {{ore}}. Then C can only take 1 {{wood}}, 1 {{brick}} and 1 {{sheep}}.",
+          "The bank holds 2 {{wood}}, 1 {{brick}}, 1 {{sheep}}, 0 {{wheat}} and 2 {{ore}}. A 6 is rolled. A forest is next to A’s {{settlement}}, mountains are next to B’s {{city}}, and a gold field is next to both C’s {{city}} and D’s {{city}}. A takes 1 {{wood}} and B takes 2 {{ore}}. The bank then has only 1 {{wood}}, 1 {{brick}} and 1 {{sheep}}, but C and D are owed 4 cards in total, so every gold pick this roll is cancelled."
+        ]
+      },
+      "room-settings": {
+        "label": "Room settings",
+        "title": "Map, variants and timers",
+        "body": "The host adjusts the settings before the game starts, and every player sees the same setup. Optional rules:",
+        "list": [
+          "**Map**: The host can choose the map before starting the game. See “Map composition” for terrain, number tokens and port counts.",
+          "**Separate red numbers**: When the map is generated, 6 and 8 are never on adjacent hexes.",
+          "**Friendly robber**: Players with 2 or fewer public victory points are protected. The robber can’t move to a hex next to their {{settlement}}. If no hex is legal, the {{robber}} stays put and nobody is robbed.",
+          "**Balanced dice**: Weighted random rolls keep the game’s spread of numbers closer to the odds, while each roll stays random.",
+          "**Discard limit**: 7 by default. On a 7, any player with more resource cards than the limit discards half (rounded down).",
+          "**Victory point target**: 5–20 VP, or the default for the player count.",
+          {
+            "text": "**Hide bank stock**:",
+            "list": [
+              "Partially hidden shows a range, such as 10–14. Hidden shows “?” instead of a number.",
+              "Both modes still show whether each resource is in stock. Bank trades, gold picks and Year of Plenty can’t choose a resource that has run out."
+            ]
+          },
+          {
+            "text": "**Phase time limit**:",
+            "list": [
+              "Unlimited by default. With a limit, each separate phase has its own timer. The whole turn does not share one.",
+              "Rolling always gets 15 seconds. All players who must discard, or who are owed gold, share a fixed 30 seconds, and the timer doesn’t reset as some of them finish.",
+              "Other phases use the room’s limit. Building, trading and buying in the same phase share one timer.",
+              "When time runs out, the phase’s default action happens automatically. For Road Building, the remaining legal roads are placed first and then the turn ends. Any gold owed along the way is picked first. Closing a panel or disconnecting doesn’t pause the timer."
+            ]
+          }
+        ],
+        "examples": [
+          "You play Road Building with 80 seconds left in the main phase. Placing the roads takes 10 seconds and reveals a gold field. After the gold is picked, you continue with the remaining **70 seconds**."
+        ]
+      }
+    }
   }
 }

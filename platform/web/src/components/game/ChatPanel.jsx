@@ -200,7 +200,7 @@ export function ChatPanel({ chatLog, currentPlayerId, chatContainerRef, onSendCh
                         <div className={`flex items-start justify-between gap-2 text-xs font-bold mb-1 ${msg.isPrivate ? 'text-amber-700' : 'text-blue-600'}`}><span>{t(msg.isPrivate ? 'private' : 'system')}</span><time className="shrink-0 font-normal">{timeLabel}</time></div>
                         <div className={`min-w-0 leading-relaxed whitespace-pre-wrap ${msg.isPrivate ? 'text-amber-800' : 'text-blue-800'}`}>
                             {(descriptor?.code === NO_THANKS_RECORD_CODES.revealed || legacyNoThanksReveal) && <><InlineGlyph token="card" title={t('no-thanks:records.cardGlyph')} />{' '}</>}
-                            {localized ?? legacyNoThanksReveal ?? (literalGameRecord ? msg.text : parseInlineTokens(msg.text))}
+                            {localized ?? legacyNoThanksReveal ?? (literalGameRecord ? msg.text : parseInlineTokens(msg.text, t('games:glyphs', { returnObjects: true })))}
                         </div>
                     </div>
                 ) : (

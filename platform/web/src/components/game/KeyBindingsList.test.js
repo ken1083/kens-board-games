@@ -8,7 +8,7 @@ it('renders inline resource glyphs and emphasis in shortcut descriptions', () =>
     const html = renderToStaticMarkup(createElement(KeyBindingsList, {
         rows: [['购买发展卡', [['D']], '**支付** 1 {{sheep}} + 1 {{wheat}} + 1 {{ore}}。']],
     }));
-    for (const label of ['羊', '麦', '矿']) {
+    for (const label of ['羊毛', '小麦', '矿石']) {
         expect(html).toContain(`aria-label="${label}"`);
     }
     expect(html).toContain('<strong>支付</strong>');

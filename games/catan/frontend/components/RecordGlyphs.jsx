@@ -1,18 +1,27 @@
 // Small Catan icons shared by chat records and the end-game stats: gold bars and dev cards.
 import { DevCardBack, DevCardFace } from './DevCard.jsx';
 
-/** Two tapered gold bars, one across the other; three shades give the top, side and end faces. */
+/** Two overlapping gold bars (from goldbar.svg): flat gold faces with even outlines. */
 export function GoldBarsGlyph({ title, size = 16 }) {
     return (
-        <svg role="img" aria-label={title} viewBox="0 0 32 32" width={size} height={size} style={{ verticalAlign: 'middle', marginRight: 1 }}>
+        <svg role="img" aria-label={title} viewBox="0 0 512 512" width={size} height={size} style={{ verticalAlign: 'middle', marginRight: 1 }}>
             <title>{title}</title>
-            <g stroke="#5c3d0a" strokeWidth="1.6" strokeLinejoin="round">
-                <path d="M8.2 8.3 12.2 5.6 25.8 16.7 21.8 19.4Z" fill="#f3d36b" />
-                <path d="M6 14 22 27 21.8 19.4 8.2 8.3Z" fill="#d9a72c" />
-                <path d="M22 27 28 23 25.8 16.7 21.8 19.4Z" fill="#b5821b" />
-                <path d="M3.9 20.9 13.9 14.6 18.1 17.1 8.2 23.4Z" fill="#f3d36b" />
-                <path d="M2 26.5 8 30 8.2 23.4 3.9 20.9Z" fill="#b5821b" />
-                <path d="M8 30 20 22.5 18.1 17.1 8.2 23.4Z" fill="#d9a72c" />
+            <path d="M106 171 158 98 382 300 368 391Z" fill="#C79538" />
+            <path d="M158 98 255 76 466 256 382 300Z" fill="#D9AE52" />
+            <path d="M382 300 466 256 476 336 368 391Z" fill="#A8761A" />
+            <path d="M63 293 161 217 237 281 163 331Z" fill="#E0B54F" />
+            <path d="M63 293 163 331 166 434 37 384Z" fill="#C79538" />
+            <path d="M163 331 237 281 296 331 166 434Z" fill="#A8761A" />
+            <g fill="none" stroke="#805B1D" strokeWidth="7" strokeLinejoin="round">
+                <path d="M106 171 158 98 255 76 466 256 476 336 368 391" />
+                <path d="M106 171 161 217 237 281 296 331 368 391" />
+                <path d="M158 98 382 300 466 256" />
+                <path d="M382 300 368 391" />
+                <path d="M63 293 161 217" />
+                <path d="M166 434 37 384 63 293" />
+                <path d="M63 293 163 331 237 281" />
+                <path d="M163 331 166 434" />
+                <path d="M296 331 166 434" />
             </g>
         </svg>
     );

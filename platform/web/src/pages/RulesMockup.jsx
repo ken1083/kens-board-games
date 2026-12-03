@@ -1,7 +1,11 @@
 import { useRef, useState } from 'react';
 import { Link } from 'react-router';
 import { BookOpen, Search, RotateCcw, ArrowUpRight, SlidersHorizontal } from 'lucide-react';
-import { rules } from '@games/catan/shared/rules.js';
+import { rules as rulesLayout } from '@games/catan/shared/rules.js';
+import { localizeGameRules } from '../i18n/gameCopy.js';
+
+// Dev-only mockup: render the Simplified Chinese rulebook.
+const rules = localizeGameRules('catan', rulesLayout, 'zh-CN');
 import { RulesContent } from '../components/game/RulesContent.jsx';
 import { RulesText } from '../components/game/RulesText.jsx';
 import { searchRuleSections } from './rulesMockupSearch.js';

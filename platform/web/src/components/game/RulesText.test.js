@@ -5,7 +5,7 @@ import { RulesText } from './RulesText.jsx';
 
 it('emphasizes authored phrases while keeping resource glyphs accessible', () => {
     const html = renderToStaticMarkup(createElement(RulesText, { text: '花费 **1 {{wood}} 木**，不能撤回。' }));
-    expect(html).toMatch(/<strong>1 <svg[^>]*aria-label="木"/);
+    expect(html).toMatch(/<strong>1 <svg[^>]*aria-label="木材"/);   // default labels follow the current language (zh-CN)
     expect(html).toContain('不能撤回。');
     expect(html).not.toContain('**');
 });
@@ -42,6 +42,7 @@ it('uses explicit localized glyph labels in both ordinary and emphasized text', 
             expect(html).toContain(`<title>${label}</title>`);
         }
     }
-    const original = renderToStaticMarkup(createElement(RulesText, { text: '{{wood}}' }));
-    expect(original).toContain('aria-label="木"');
+    const fallback = renderToStaticMarkup(createElement(RulesText, { text: '{{wood}}{{robber}}' }));
+    expect(fallback).toContain('aria-label="木材"');
+    expect(fallback).toContain('aria-label="强盗"');
 });
