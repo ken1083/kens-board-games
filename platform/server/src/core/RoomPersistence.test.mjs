@@ -163,6 +163,21 @@ describe('RoomPersistence — save/load round-trip', () => {
         expect(m2.rooms.has('battle-line:AAAA')).toBe(false);
         expect(m2.rooms.has('catan:BBBB')).toBe(true);
     });
+
+    it('never writes dev scenario rooms to the snapshot', async () => {
+        const m = fakeManager();
+        m.rooms.set('catan:AAAA', makeRoom({ id: 'AAAA', gameType: 'catan', devScenario: true }));
+        m.rooms.set('catan:BBBB', makeRoom({ id: 'BBBB', gameType: 'catan' }));
+        const p = new RoomPersistence({ filePath: snapshotPath });
+        p.attach(m);
+        await p.saveNow();
+
+        const m2 = fakeManager();
+        const p2 = new RoomPersistence({ filePath: snapshotPath });
+        p2.attach(m2);
+        expect(p2.load()).toBe(1);
+        expect(m2.rooms.has('catan:AAAA')).toBe(false);
+    });
 });
 
 describe('RoomPersistence — degraded loads never throw', () => {

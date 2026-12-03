@@ -206,7 +206,7 @@ export class RoomPersistence {
             const payload = JSON.stringify({
                 version: SNAPSHOT_VERSION,
                 savedAt: new Date().toISOString(),
-                rooms: [...this.roomManager.rooms.values()],
+                rooms: [...this.roomManager.rooms.values()].filter(room => !room.devScenario),
             });
             await fsp.mkdir(path.dirname(this.filePath), { recursive: true });
             const tmp = `${this.filePath}.tmp`;

@@ -88,7 +88,7 @@ export async function startLiveSession(scenario, { hostPlayerId, seed, speed = 7
 
   try {
     checkAborted();
-    const created = await emitAck(socket, CLIENT_EVENTS.JOIN_OR_CREATE_ROOM, { roomId: null, playerName: scenario.seats[0].name, gameType: scenario.gameId });
+    const created = await emitAck(socket, CLIENT_EVENTS.JOIN_OR_CREATE_ROOM, { roomId: null, playerName: scenario.seats[0].name, gameType: scenario.gameId, devScenario: true });
     if (!created?.success) throw new Error(created?.error || 'Create failed');
     roomId = created.room.id;
     checkAborted();

@@ -1206,7 +1206,7 @@ Lobby ─ <DevPanel/> ─ compact link to /dev
 
 - **view** = inject the final frame once.
 - **animate** = inject frames on a timer (and/or drive them by hand via `window.__dev`).
-- **live** = the real socket path; bots react to `GAME_STATE_UPDATED` with deterministic presets. Replay settings are also passed through the real room's settings validation before start, so registered variants and modes remain consistent on restart. Use the game's namespaced settings bag for variants.
+- **live** = the real socket path; bots react to `GAME_STATE_UPDATED` with deterministic presets. Replay settings are also passed through the real room's settings validation before start, so registered variants and modes remain consistent on restart. Use the game's namespaced settings bag for variants. Live rooms are tagged `devScenario` (ignored in production): they are destroyed as soon as the host leaves the scenario, closes the tab or disconnects, and are never written to the room snapshot.
 
 The `/dev` workbench searches both English and Chinese game names. Its game filter uses
 English names and includes every registered game, even before that game has a scenario.

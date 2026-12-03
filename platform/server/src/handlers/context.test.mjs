@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { createHandlerContext, createSocketBinder } from './context.js';
 import { registerDevHandlers } from './devHandlers.js';
+import { registerRoomHandlers } from './roomHandlers.js';
 import { createOperationalCounters } from '../utils/operationalMetrics.js';
 import logger from '../utils/logger.js';
 import { CLIENT_EVENTS, SERVER_EVENTS } from '../../../../shared/events.js';
@@ -180,6 +181,35 @@ describe('development handler boundary', () => {
             if (previous === undefined) delete process.env.NODE_ENV;
             else process.env.NODE_ENV = previous;
         }
+    });
+
+    it.each([
+        [true, 'destroys'],
+        [false, 'keeps'],
+    ])('host disconnect: devScenario=%s %s the room', (devScenario) => {
+        const room = { id: 'AAAA', gameType: 'catan', hostId: 'host', devScenario,
+            players: [{ playerId: 'host' }, { playerId: 'bot' }] };
+        const socket = fakeSocket('host-socket', []);
+        const ctx = {
+            counters: createOperationalCounters(),
+            roomManager: {
+                getRoom: vi.fn(() => room), destroyRoom: vi.fn(() => room),
+                markPlayerOffline: vi.fn(() => room),
+            },
+            playerSessions: new Map([
+                ['host', { gameType: 'catan', roomId: 'AAAA', socketId: 'host-socket' }],
+                ['bot', { gameType: 'catan', roomId: 'AAAA', socketId: 'bot-socket' }],
+            ]),
+            clearTurnTimer: vi.fn(), notifyRoomsMutated: vi.fn(), emitPerPlayer: vi.fn(),
+            io: { in: vi.fn(() => ({ socketsLeave: vi.fn() })) },
+        };
+        registerRoomHandlers(ctx, socket, 'host');
+
+        socket.handlers.disconnect('transport close');
+
+        expect(ctx.roomManager.destroyRoom).toHaveBeenCalledTimes(devScenario ? 1 : 0);
+        expect(ctx.roomManager.markPlayerOffline).toHaveBeenCalledTimes(devScenario ? 0 : 1);
+        expect(ctx.playerSessions.has('bot')).toBe(!devScenario);
     });
 
     it('rejects dev-room destruction from a non-host member', () => {
