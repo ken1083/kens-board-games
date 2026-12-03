@@ -4,6 +4,7 @@ import { PHASES } from '../shared/constants.js';
 import { allLandEdges, edgeKey } from '../shared/hexGeometry.js';
 import { canPlaceRoad } from '../shared/placementRules.js';
 import { addTimerTime, expireTimer, createTimer, pauseTimer } from '../../../shared/gameTimer.js';
+import { chatText } from './testChat.js';
 
 /** Map an old road-only budget to main without losing its deadline or paused gold balance. */
 it.each([2000, 500])('preserves the legacy interrupt deadline %s across ancestry migration', deadline => {
@@ -334,10 +335,12 @@ it.each(['pending', 'single', 'multiple'])('returns private steal notifications 
     expect(s.players[1].resources.WOOD).toBe(2);
     expect(s.phase).toBe(PHASES.MAIN_PHASE);
     expect(result.privateMessages).toEqual([
-        { playerIds: ['p0'], text: '{{robber}} 你偷到了 Bob 的 {{wood}}×1' },
-        { playerIds: ['p1'], text: '{{robber}} Alice 偷走了你的 {{wood}}×1' },
+        { playerIds: ['p0'], text: '{{robber}} 你偷到了 Bob 的 {{wood}}×1',
+            message: { code: 'catan.youStole', params: { victim: 'Bob', resource: 'WOOD' } } },
+        { playerIds: ['p1'], text: '{{robber}} Alice 偷走了你的 {{wood}}×1',
+            message: { code: 'catan.stolenFromYou', params: { name: 'Alice', resource: 'WOOD' } } },
     ]);
-    expect(result.chatMessages.join(' ')).not.toContain('{{wood}}');
+    expect(chatText(result.chatMessages).join(' ')).not.toContain('{{wood}}');
 });
 
 /** Gold pauses the shared road/main balance, including authorized additions to that balance. */

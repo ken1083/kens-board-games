@@ -11,6 +11,7 @@ import {
 } from './engineHelpers.js';
 import { queueGoldPick, hasPendingGold, revealFogAroundRoad } from './fogGold.js';
 import { TERRAINS } from '../shared/constants.js';
+import { catanEntry } from '../shared/feedback.js';
 
 /**
  * Round-2 bootstrap: for each non-desert hex touching the just-placed vertex,
@@ -45,11 +46,12 @@ function grantBootstrapResources(gameState, current, q, r, vertex) {
 
 function settlementMessage(playerName, color, resourcesGained) {
     const glyph = `{{settlement:${color}}}`;
+    const params = { name: playerName, color, gained: Object.fromEntries(resourcesGained || []) };
     if (!resourcesGained || resourcesGained.length === 0) {
-        return `${glyph} ${playerName} 放置了村庄`;
+        return catanEntry('setupSettlement', params, `${glyph} ${playerName} 放置了村庄`);
     }
     const parts = resourcesGained.map(([res, n]) => `{{${res.toLowerCase()}}}×${n}`);
-    return `${glyph} ${playerName} 放置了村庄，获得 ${parts.join(' ')}`;
+    return catanEntry('setupSettlement', params, `${glyph} ${playerName} 放置了村庄，获得 ${parts.join(' ')}`);
 }
 
 export function handlePlaceSettlement(gameState, current, payload) {
@@ -89,7 +91,7 @@ export function handlePlaceRoad(gameState, current, payload) {
     current.piecesLeft.ROAD -= 1;
     gameState.pendingSetupRoad = null;
 
-    const messages = [`{{road:${current.color}}} ${current.name} 放置了道路`];
+    const messages = [catanEntry('setupRoad', { name: current.name, color: current.color }, `{{road:${current.color}}} ${current.name} 放置了道路`)];
     // Fog Island: reveal any fog tiles the road's endpoints touch. Reveal
     // happens BEFORE setup-turn advance so a gold pick blocks progression.
     messages.push(...revealFogAroundRoad(gameState, road, current));

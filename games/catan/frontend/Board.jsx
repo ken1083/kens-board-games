@@ -42,7 +42,7 @@ import KeyBindingsContent from './components/hud/KeyBindingsContent.jsx';
 import { recordPanelSubmission, panelSubmissionSettled } from './panelSubmission.js';
 import { FlyingCardsLayer, buildFlyingCardsFromProduction } from './components/FlyingCards.jsx';
 import { hexToPx, HUD_PALETTE } from './components/theme.js';
-import { PHASES, DEV_CARDS, ACTIONS } from '../shared/constants.js';
+import { PHASES, DEV_CARDS, ACTIONS, ERRORS } from '../shared/constants.js';
 import { rules } from '../shared/rules.js';
 import { normalizeHiddenBank } from '../shared/variants.js';
 import { resourceName } from './components/resources.jsx';
@@ -55,34 +55,6 @@ const FLYING_CARDS_TRIGGER_DELAY_MS = 700;
 // fade). Clearing slightly later avoids a flash when state churns mid-flight.
 const FLYING_CARDS_CLEAR_MS = 1300;
 
-// Engine returns terse error codes via GAME_ERROR (e.g. 'CANT_PLAY_DEV_CARD').
-// Map them to human-readable Chinese so the existing GameErrorBanner shows
-// something useful. Anything not in this map falls through unchanged.
-const ERROR_MESSAGES = {
-    GOLD_PICK_PENDING: '请先完成所有玩家的金矿领取',
-    WRONG_PHASE: '此阶段不能进行该操作',
-    NOT_YOUR_TURN: '不是你的回合',
-    MUST_PLACE_ROAD: '请先放置道路',
-    MUST_PLACE_SETTLEMENT: '请先放置村庄',
-    INVALID_SETTLEMENT_SPOT: '该位置不能建造村庄',
-    INVALID_ROAD_SPOT: '该位置不能建造道路',
-    INVALID_DISCARD: '弃牌数量不正确',
-    INVALID_ROBBER_HEX: '强盗不能移到该位置',
-    INVALID_STEAL_TARGET: '该玩家不是有效偷牌目标',
-    INSUFFICIENT_RESOURCES: '资源不足',
-    INVALID_CITY_SPOT: '该位置不能升级为城市',
-    OUT_OF_PIECES: '该类型棋子已用完',
-    NO_DEV_CARDS_LEFT: '发展卡牌堆已空',
-    CANT_PLAY_DEV_CARD: '当前不能出该发展卡',
-    INVALID_DEV_CARD_PLAY: '发展卡使用无效',
-    INVALID_TRADE: '交易请求无效',
-    INVALID_BANK_TRADE: '银行交易无效',
-    TRADE_NOT_OPEN: '当前没有待回应的交易',
-    NOT_A_TRADE_TARGET: '你不是该交易的目标',
-    TRADE_PARTNER_NOT_READY: '对方尚未接受该交易',
-    TRADE_IN_PROGRESS: '已有一笔交易进行中，请先完成或撤销',
-};
-
 // ─────────────────────────────────────────────────────────────────────────
 
 /** Compose authoritative Catan state, local controls and dialogs; terminal state shows results only. */
@@ -90,6 +62,8 @@ export default function Board({ gameDef, initialRoomData, initialGameState, onBa
     const { showToast } = useDialog();
     const { locale } = useLocale();
     const t = useCopy('catan');
+    // Engine errors arrive as codes (e.g. 'INSUFFICIENT_RESOURCES'); other messages pass through unchanged.
+    const errorText = message => (Object.hasOwn(ERRORS, message) ? t(`errors.${message}`) : message);
     const localizedRules = useMemo(() => localizeGameRules(gameDef.id, rules, locale), [gameDef.id, locale]);
     const { roomId: routeRoomId } = useParams();
     const roomId = routeRoomId ?? initialRoomData?.id;
@@ -107,21 +81,20 @@ export default function Board({ gameDef, initialRoomData, initialGameState, onBa
             const pending = panelSubmissionRef.current;
             if (pending) {
                 setPanelError({ type: pending.type, message: pending.type === ACTIONS.TRADE_WITH_BANK
-                    ? t('trade.bankRetry', { error: ERROR_MESSAGES[msg] || msg }) : ERROR_MESSAGES[msg] || msg });
+                    ? t('trade.bankRetry', { error: errorText(msg) }) : errorText(msg) });
                 panelSubmissionRef.current = null;
                 setPanelSubmission(null);
             }
             if (resourceSubmission) {
-                setResourceError({ kind: resourceSubmission.kind, message: ERROR_MESSAGES[msg] || msg });
+                setResourceError({ kind: resourceSubmission.kind, message: errorText(msg) });
                 setResourceSubmission(null);
             }
         },
     });
 
-    // Translate engine error codes to Chinese; pass through anything else.
     const displayedErrorEvent = errorEvent && {
         ...errorEvent,
-        message: ERROR_MESSAGES[errorEvent.message] || errorEvent.message,
+        message: errorText(errorEvent.message),
     };
 
     // Hub (chat + rules) state
@@ -133,7 +106,7 @@ export default function Board({ gameDef, initialRoomData, initialGameState, onBa
     const sendAction = (type, payload = {}) => {
         if (getGameViewer(gameState, currentPlayerId).role !== 'participant') return;
         if (goldPending && type !== ACTIONS.PICK_GOLD_RESOURCE) {
-            setErrorMsg(ERROR_MESSAGES.GOLD_PICK_PENDING);
+            setErrorMsg(ERRORS.GOLD_PICK_PENDING);
             return;
         }
         socket.emit(CLIENT_EVENTS.GAME_ACTION, { type, payload });
@@ -184,7 +157,7 @@ export default function Board({ gameDef, initialRoomData, initialGameState, onBa
     useEffect(() => {
         if (panelSubmission && (errorMsg || panelSubmissionSettled(panelSubmission, gameState, currentPlayerId))) {
             if (errorMsg) setPanelError({ type: panelSubmission.type, message: panelSubmission.type === ACTIONS.TRADE_WITH_BANK
-                ? t('trade.bankRetry', { error: ERROR_MESSAGES[errorMsg] || errorMsg }) : ERROR_MESSAGES[errorMsg] || errorMsg });
+                ? t('trade.bankRetry', { error: errorText(errorMsg) }) : errorText(errorMsg) });
             panelSubmissionRef.current = null;
             setPanelSubmission(null);
         }
@@ -218,7 +191,7 @@ export default function Board({ gameDef, initialRoomData, initialGameState, onBa
             if (kind !== 'gold') setDevPrompt(null);
             setResourceSubmission(null);
         } else if (errorMsg) {
-            setResourceError({ kind, message: ERROR_MESSAGES[errorMsg] || errorMsg });
+            setResourceError({ kind, message: errorText(errorMsg) });
             setResourceSubmission(null);
         }
     }, [resourceSubmission, gameState.players, gameState.pendingGoldChoices, currentPlayerId, errorMsg, bankEmpty, showToast]);

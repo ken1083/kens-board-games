@@ -3,6 +3,7 @@
 // check and the phase-stack pop. Imported by every other engine module —
 // must not import any of them back.
 
+import { catanEntry } from '../shared/feedback.js';
 import {
     PHASES, RESOURCES, DEV_CARDS, TERRAINS, getVpToWin,
 } from '../shared/constants.js';
@@ -276,7 +277,8 @@ export function finalizeAction(gameState, result) {
     delete gameState.pendingRoadBuilding;
     gameState.endGameStats = computeFinalStats(gameState);
     const outcome = winners.length > 1 ? '共同获胜' : '赢得游戏';
-    return { ...result, chatMessages: [...(result.chatMessages || []), `{{vp}} ${winners.map(player => player.name).join('、')} 达到 ${target} 分，${outcome}!`] };
+    return { ...result, chatMessages: [...(result.chatMessages || []), catanEntry('won', { names: winners.map(player => player.name), target },
+        `{{vp}} ${winners.map(player => player.name).join('、')} 达到 ${target} 分，${outcome}!`)] };
 }
 
 // ─── Phase-stack helpers ─────────────────────────────────────────────────
@@ -324,7 +326,7 @@ export function advanceSetupTurn(gameState) {
         gameState.phase = PHASES.TURN_START;
         gameState.currentPlayerIndex = start;
         const starterName = gameState.players[start].name;
-        return [`{{dice}} 开局摆放完成，${starterName} 先掷骰`];
+        return [catanEntry('setupDone', { name: starterName }, `{{dice}} 开局摆放完成，${starterName} 先掷骰`)];
     }
     gameState.currentPlayerIndex = (cur - 1 + N) % N;
     return [];

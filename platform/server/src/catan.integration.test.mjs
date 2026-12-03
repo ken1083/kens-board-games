@@ -457,8 +457,12 @@ describe('Catan wire · roll-7 robber chain', () => {
         expect(priv(chats[2]).length).toBe(0);   // Carol sees nothing private
         expect(priv(chats[0])[0].text).toContain('{{ore}}×1');
         expect(priv(chats[1])[0].text).toContain('{{ore}}×1');
-        // Carol still gets the vague public line.
+        expect(priv(chats[0])[0].message).toEqual({ code: 'catan.youStole', params: { victim: 'Bob', resource: 'ORE' } });
+        expect(priv(chats[1])[0].message).toEqual({ code: 'catan.stolenFromYou', params: { name: 'Alice', resource: 'ORE' } });
+        // Carol still gets the vague public line, and no record anywhere tells her which card moved.
         expect(chats[2].some(m => m.text.includes('偷取 1 张资源'))).toBe(true);
+        expect(chats[2].find(m => m.message?.code === 'catan.stole')?.message.params).toEqual({ name: 'Alice', victim: 'Bob' });
+        expect(JSON.stringify(chats[2])).not.toContain('ORE');
     });
 });
 

@@ -24,3 +24,16 @@ it('preserves ordinary engine strings and only publishes typed initial For Sale 
     sendGameChatMessages(send, { gameType: 'catan', id: 'CD01' }, [{ text: 'Other game', message: { code: 'forSaleGameStarted' } }], { initial: true });
     expect(sent).toEqual([]);
 });
+
+it('publishes validated Catan records and never the private steal reveal', () => {
+    const sent = [];
+    sendGameChatMessages((...args) => sent.push(args), { gameType: 'catan', id: 'CD01' }, [
+        { text: 'Alice 掷出 8', message: { code: 'catan.rolled', params: { name: 'Alice', d1: 3, d2: 5 } } },
+        { text: '你偷到了 Bob 的木材', message: { code: 'catan.youStole', params: { victim: 'Bob', resource: 'WOOD' } } },
+        { text: 'Bad record keeps its text', message: { code: 'catan.rolled', params: { name: 'Alice', d1: 9, d2: 5 } } },
+    ]);
+    expect(sent).toEqual([
+        ['catan:CD01', 'Alice 掷出 8', { isSystem: true, message: { code: 'catan.rolled', params: { name: 'Alice', d1: 3, d2: 5 } } }],
+        ['catan:CD01', 'Bad record keeps its text', { isSystem: true }],
+    ]);
+});

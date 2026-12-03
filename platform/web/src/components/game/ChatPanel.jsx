@@ -13,6 +13,7 @@ import { renderMarrakechRecord } from '../../i18n/marrakechCopy.js';
 import { readLegacyNoThanksReveal, renderNoThanksRecord } from '../../i18n/noThanksCopy.js';
 import { renderHighSocietyRecord } from '../../i18n/highSocietyCopy.js';
 import { renderBattleLineRecord } from '../../i18n/battleLineCopy.js';
+import { renderCatanRecord } from '../../i18n/catanCopy.jsx';
 
 const formatTime = time => Number.isFinite(time) ? new Date(time).toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit', hour12: false }) : '';
 
@@ -187,6 +188,7 @@ export function ChatPanel({ chatLog, currentPlayerId, chatContainerRef, onSendCh
             ?? renderNoThanksRecord(descriptor, t, locale)
             ?? renderHighSocietyRecord(descriptor, t)
             ?? renderBattleLineRecord(descriptor, t, locale)
+            ?? renderCatanRecord(descriptor, t)
             ?? t(`systemMessages.${descriptor.code}`, descriptor.params) : null;
         return (
             <div key={msg.id ?? i} data-chat-entry={msg.id ?? i} className={`text-sm min-w-0 ${grouped ? 'mt-1' : 'mt-3'}`} style={{ overflowWrap: 'anywhere' }}>

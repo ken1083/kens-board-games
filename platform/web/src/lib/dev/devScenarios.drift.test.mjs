@@ -139,7 +139,7 @@ it('Catan last-card scenarios resolve one-card Year of Plenty and gold from lega
 
     const result = catanEngine.processAction(goldState, 'p0', { type: 'PICK_GOLD_RESOURCE', payload: { resource: 'WOOD' } });
     expect(result).toMatchObject({ success: true });
-    expect(result.chatMessages.some(message => message.includes('银行已空'))).toBe(true);
+    expect(result.chatMessages.some(message => message.message?.code === 'catan.goldForfeitEmpty')).toBe(true);
     expect(goldState.players[0].resources.WOOD).toBe(initialHand.WOOD + 1);
     expect(goldState.pendingGoldChoices).toBeUndefined();
     expect(Object.values(goldState.bank).reduce((n, count) => n + count, 0)).toBe(0);

@@ -5,6 +5,7 @@
 import { PHASES, RESOURCES, TERRAINS, ERRORS } from '../shared/constants.js';
 import { hexesAtVertex, verticesOfEdge } from '../shared/hexGeometry.js';
 import { TERRAIN_TO_RESOURCE, TERRAIN_LABEL, advanceSetupTurn, isResource } from './engineHelpers.js';
+import { catanEntry } from '../shared/feedback.js';
 
 /**
  * Increment a pending gold-pick counter for `pid`. Created lazily on first
@@ -54,9 +55,9 @@ export function revealFogAroundRoad(gameState, road, owner) {
             const label = TERRAIN_LABEL[revealedTerrain] || '';
             if (revealedTerrain === TERRAINS.GOLD) {
                 queueGoldPick(gameState, owner.id, 1);
-                messages.push(`{{robber}} ${owner.name} 揭开 ${label} — 任选 1 种资源`);
+                messages.push(catanEntry('fogGold', { name: owner.name, color: owner.color, terrain: revealedTerrain }, `{{robber}} ${owner.name} 揭开 ${label} — 任选 1 种资源`));
             } else if (revealedTerrain === TERRAINS.DESERT) {
-                messages.push(`{{robber}} ${owner.name} 揭开 ${label}`);
+                messages.push(catanEntry('fogRevealed', { name: owner.name, color: owner.color, terrain: revealedTerrain }, `{{robber}} ${owner.name} 揭开 ${label}`));
             } else {
                 const res = TERRAIN_TO_RESOURCE[revealedTerrain];
                 if (res && gameState.bank[res] > 0) {
@@ -65,9 +66,10 @@ export function revealFogAroundRoad(gameState, road, owner) {
                     if (gameState.stats?.production?.[owner.id]) {
                         gameState.stats.production[owner.id][res] += 1;
                     }
-                    messages.push(`{{robber}} ${owner.name} 揭开 ${label}，获得 {{${res.toLowerCase()}}}×1`);
+                    messages.push(catanEntry('fogReward', { name: owner.name, color: owner.color, terrain: revealedTerrain, resource: res }, `{{robber}} ${owner.name} 揭开 ${label}，获得 {{${res.toLowerCase()}}}×1`));
                 } else {
-                    messages.push(`{{robber}} ${owner.name} 揭开 ${label} — 银行无 {{${(res || '').toLowerCase()}}}`);
+                    messages.push(catanEntry('fogNoStock', { name: owner.name, color: owner.color, terrain: revealedTerrain, resource: res || null },
+                        `{{robber}} ${owner.name} 揭开 ${label} — 银行无 {{${(res || '').toLowerCase()}}}`));
                 }
             }
         }
@@ -97,7 +99,7 @@ export function handlePickGoldResource(gameState, player, payload) {
         delete gameState.pendingGoldChoices;
     }
 
-    const messages = [`{{robber}} ${player.name} 从金矿取得 {{${resource.toLowerCase()}}}×1`];
+    const messages = [catanEntry('goldTaken', { name: player.name, resource }, `{{robber}} ${player.name} 从金矿取得 {{${resource.toLowerCase()}}}×1`)];
 
     // If the pick happened during a setup road that revealed gold, advance
     // the setup turn once the player has finished picking.
@@ -122,15 +124,15 @@ export function settleGoldShortage(gameState) {
         const [pid] = pending[0];
         gameState.pendingGoldChoices[pid] = stock;
         const player = gameState.players.find(p => p.id === pid);
-        return player ? [`{{robber}} 银行库存不足，${player.name} 的金矿收益缩减为剩余 ${stock} 张资源`] : [];
+        return player ? [catanEntry('goldCapped', { name: player.name, count: stock }, `{{robber}} 银行库存不足，${player.name} 的金矿收益缩减为剩余 ${stock} 张资源`)] : [];
     }
 
     const messages = [];
     for (const [pid] of pending) {
         const p = gameState.players.find(x => x.id === pid);
         if (p) messages.push(stock === 0
-            ? `{{robber}} 银行已空，${p.name} 放弃剩余金矿选择`
-            : `{{robber}} 银行总库存不足，取消 ${p.name} 本次金矿领取`);
+            ? catanEntry('goldForfeitEmpty', { name: p.name }, `{{robber}} 银行已空，${p.name} 放弃剩余金矿选择`)
+            : catanEntry('goldCancelled', { name: p.name }, `{{robber}} 银行总库存不足，取消 ${p.name} 本次金矿领取`));
     }
     delete gameState.pendingGoldChoices;
 

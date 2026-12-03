@@ -23,6 +23,7 @@ import { expireTimer, cancelTimer } from '../../../../shared/gameTimer.js';
 import { appendChatMessage, getChatHistory, recordStateMessage } from '../core/ChatHistory.js';
 import { sendGameChatMessages } from '../utils/gameChatMessages.js';
 import { BATTLE_LINE_PRIVATE_RECORD, readBattleLineRecord } from '../../../../games/battle-line/shared/feedback.js';
+import { CATAN_PRIVATE_RECORDS, readCatanRecord } from '../../../../games/catan/shared/feedback.js';
 
 /** Own authenticated sessions, per-player broadcasts and authoritative timer scheduling. */
 export function createHandlerContext({ io, roomManager, gameDispatcher, counters, onRoomsMutated = null }) {
@@ -203,7 +204,9 @@ export function createHandlerContext({ io, roomManager, gameDispatcher, counters
         for (const message of messages) {
             const targets = new Set(message.playerIds || []);
             const descriptor = room.gameType === 'battle-line' && message.message?.code === BATTLE_LINE_PRIVATE_RECORD
-                ? readBattleLineRecord(message.message) : null;
+                ? readBattleLineRecord(message.message)
+                : room.gameType === 'catan' && CATAN_PRIVATE_RECORDS.includes(message.message?.code)
+                    ? readCatanRecord(message.message) : null;
             if (targets.size === 0 || (!message.text && !descriptor)) continue;
             sendChatMessage(room, {
                 sender: '系统', text: message.text, time: Date.now(),

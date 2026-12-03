@@ -5,6 +5,7 @@
 import { describe, it, expect } from 'vitest';
 import engine from './engine.js';
 import { PHASES, ACTIONS } from '../shared/constants.js';
+import { chatText } from './testChat.js';
 
 const FOUR_PLAYERS = [
     { playerId: 'p0', name: 'Alice' },
@@ -62,7 +63,7 @@ describe('discard limit', () => {
         const s = stateWith({ discardLimit: 9 }, PHASES.TURN_START);
         s.players[1].resources = bag(10);
         const res = engine.processAction(s, 'p0', { type: ACTIONS.ROLL_DICE, payload: {} }, { rng: ROLL_SEVEN() });
-        expect(res.chatMessages.some(m => m.includes('9'))).toBe(true);
+        expect(chatText(res.chatMessages).some(m => m.includes('9'))).toBe(true);
     });
 });
 

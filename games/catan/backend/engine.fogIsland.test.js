@@ -2,6 +2,7 @@ import { describe, it, expect, beforeEach } from 'vitest';
 import engine from './engine.js';
 import { PHASES, ACTIONS, ERRORS, TERRAINS, RESOURCES, MAPS } from '../shared/constants.js';
 import { FOG_ISLAND_LAND_COORDS, FOG_INNER_KEYS } from './mapGenerator.js';
+import { chatText } from './testChat.js';
 
 const FOUR = [
     { playerId: 'p0', name: 'Alice' },
@@ -317,7 +318,7 @@ describe('Fog Island · gold production', () => {
         // Stats: one blocked gold credited to p0.
         expect(s.stats.blockedGold?.p0).toBe(1);
         // Chat: a robber-blocked line mentioning gold (金矿).
-        const chat = res.chatMessages || [];
+        const chat = chatText(res.chatMessages) || [];
         expect(chat.some(m => m.includes('被强盗挡住') && m.includes('金矿'))).toBe(true);
     });
 

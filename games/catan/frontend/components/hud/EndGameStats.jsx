@@ -14,6 +14,7 @@ import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { useCopy } from '@/i18n/useCopy.js';
 import { HUD_PALETTE, PLAYER_COLORS } from '../theme.js';
 import { ResourceCardBack } from '../ResourceCard.jsx';
+import { GoldBarsGlyph as GoldGlyph } from '../RecordGlyphs.jsx';
 import { RES_LIST, RES_COLORS, ResGlyph, resourceName } from '../resources.jsx';
 import { PHASES, DEV_CARDS } from '../../../shared/constants.js';
 import { modalBox, overlay } from './modalStyles.js';
@@ -436,22 +437,6 @@ function CardGlyph() {
     );
 }
 
-// Two tapered gold bars, one across the other; three shades of gold give the top, side and end faces.
-function GoldGlyph({ title }) {
-    return (
-        <svg role="img" aria-label={title} viewBox="0 0 32 32" width="16" height="16" style={{ verticalAlign: 'middle', marginRight: 1 }}>
-            <title>{title}</title>
-            <g stroke="#5c3d0a" strokeWidth="1.6" strokeLinejoin="round">
-                <path d="M8.2 8.3 12.2 5.6 25.8 16.7 21.8 19.4Z" fill="#f3d36b" />
-                <path d="M6 14 22 27 21.8 19.4 8.2 8.3Z" fill="#d9a72c" />
-                <path d="M22 27 28 23 25.8 16.7 21.8 19.4Z" fill="#b5821b" />
-                <path d="M3.9 20.9 13.9 14.6 18.1 17.1 8.2 23.4Z" fill="#f3d36b" />
-                <path d="M2 26.5 8 30 8.2 23.4 3.9 20.9Z" fill="#b5821b" />
-                <path d="M8 30 20 22.5 18.1 17.1 8.2 23.4Z" fill="#d9a72c" />
-            </g>
-        </svg>
-    );
-}
 
 // Illustrated dev-card mini-icon (the same face as the BottomDock) + tooltip.
 function DevGlyph({ type, title }) {

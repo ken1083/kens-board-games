@@ -3,6 +3,7 @@ import engine from './engine.js';
 import { ACTIONS, PHASES, DEV_CARDS, ERRORS } from '../shared/constants.js';
 import { allLandEdges } from '../shared/hexGeometry.js';
 import { canPlaceRoad } from '../shared/placementRules.js';
+import { chatText } from './testChat.js';
 
 function mainState(turnLimitSec = 0) {
     const state = engine.initializeGame(['a', 'b', 'c'].map(playerId => ({ playerId, name: playerId })),
@@ -54,7 +55,7 @@ describe('Catan unavailable free roads', () => {
         expect(state.pendingRoadBuilding).toBeUndefined();
         expect(state.players[0].devCards).toHaveLength(0);
         expect(state.players[0].playedDevCards).toEqual([DEV_CARDS.ROAD_BUILDING]);
-        expect(result.chatMessages.join(' ')).toContain('没有合法');
+        expect(chatText(result.chatMessages).join(' ')).toContain('没有合法');
         expect(act(state, 'a', ACTIONS.END_TURN).success).toBe(true);
     });
 
@@ -68,7 +69,7 @@ describe('Catan unavailable free roads', () => {
         expect(state.phase).toBe(PHASES.MAIN_PHASE);
         expect(state.pendingRoadBuilding).toBeUndefined();
         expect(state.players[0].resources.WOOD).toBe(0);
-        expect(result.chatMessages.join(' ')).toContain('没有合法');
+        expect(chatText(result.chatMessages).join(' ')).toContain('没有合法');
     });
 });
 
@@ -117,7 +118,7 @@ describe('Catan immediate all-player victory', () => {
         expect(state.endGameStats).toBeTruthy();
         expect(state.turnTimer).toBeNull();
         expect(state.turnDeadline).toBeNull();
-        expect(result.chatMessages.join(' ')).toContain(builderScore === 9 ? '共同获胜' : '赢得游戏');
+        expect(chatText(result.chatMessages).join(' ')).toContain(builderScore === 9 ? '共同获胜' : '赢得游戏');
         const terminal = structuredClone(state);
         expect(act(state, 'c', ACTIONS.END_TURN).error).toBeTruthy();
         expect(state).toEqual(terminal);

@@ -2,6 +2,7 @@
 // Bank/port trades and the propose → respond → confirm/cancel negotiation.
 
 import { RESOURCES, ERRORS } from '../shared/constants.js';
+import { catanEntry } from '../shared/feedback.js';
 import { vertexKey, verticesOfEdge } from '../shared/hexGeometry.js';
 import {
     totalCards, econOf, isResource, isValidResBag, hasAllResources, transferBag, bagToTokens,
@@ -80,7 +81,8 @@ export function handleTradeWithBank(gameState, current, payload) {
     return {
         success: true,
         chatMessages: [
-            `{{dice}} ${current.name} 与银行换牌：{{${give.toLowerCase()}}}×${ratio} → {{${want.toLowerCase()}}}×1 (${ratio}:1)`,
+            catanEntry('bankTrade', { name: current.name, give, rate: ratio, want },
+                `{{dice}} ${current.name} 与银行换牌：{{${give.toLowerCase()}}}×${ratio} → {{${want.toLowerCase()}}}×1 (${ratio}:1)`),
         ],
     };
 }
@@ -123,7 +125,10 @@ export function handleProposeTrade(gameState, current, payload) {
     return {
         success: true,
         chatMessages: [
-            `${current.name} 提议交易 → ${targetStr}：给出 ${bagToTokens(give)}，换取 ${bagToTokens(want)}`,
+            catanEntry('tradeProposed', {
+                name: current.name, give, want,
+                targets: validTargets ? validTargets.map(id => gameState.players.find(p => p.id === id)?.name).filter(Boolean) : null,
+            }, `${current.name} 提议交易 → ${targetStr}：给出 ${bagToTokens(give)}，换取 ${bagToTokens(want)}`),
         ],
     };
 }
@@ -192,7 +197,8 @@ export function handleConfirmTrade(gameState, current, payload) {
     return {
         success: true,
         chatMessages: [
-            `${current.name} ↔ ${partner.name} 交易完成 (${bagToTokens(trade.give)} ↔ ${bagToTokens(trade.want)})`,
+            catanEntry('tradeDone', { name: current.name, partner: partner.name, give: trade.give, want: trade.want },
+                `${current.name} ↔ ${partner.name} 交易完成 (${bagToTokens(trade.give)} ↔ ${bagToTokens(trade.want)})`),
         ],
     };
 }
@@ -204,6 +210,6 @@ export function handleCancelTrade(gameState, current) {
     delete gameState.pendingTrade;
     return {
         success: true,
-        chatMessages: [`${current.name} 撤回了交易提议`],
+        chatMessages: [catanEntry('tradeWithdrawn', { name: current.name }, `${current.name} 撤回了交易提议`)],
     };
 }
