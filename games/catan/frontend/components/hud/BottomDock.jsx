@@ -247,7 +247,7 @@ export default function BottomDock({
         <div className="catan-spectator-dock" style={{ display: 'flex', gap: 12, alignItems: 'center',
             padding: 8, background: HUD_PALETTE.paper, color: HUD_PALETTE.ink,
             border: `1px solid ${HUD_PALETTE.rule}`, borderRadius: 14, minWidth: 0 }}>
-            <div style={{ flex: '1 0 160px', minWidth: 0 }} aria-label={t('dock.bankStock')}><BankCard bank={computeBank(gameState)} /></div>
+            <div style={{ flex: '1 0 160px', minWidth: 0 }} role="group" aria-label={t('dock.bankStock')}><BankCard bank={computeBank(gameState)} /></div>
             <div style={{ flex: '0 1 160px', minWidth: 0, textAlign: 'center' }}>
                 <p role="status" style={{ fontWeight: 700 }}>{t('dock.spectating')}</p>
                 {gameState.diceRoll && <div className="catan-dice-button" aria-label={t('dock.dice', { d1: dice.d1, d2: dice.d2 })}
@@ -471,6 +471,7 @@ export default function BottomDock({
                         hardDisabled={isRolling}
                         reason={goldPending ? t('turnAction.waitingGold') : !isYourTurn ? t('reason.notYourTurn') : phase !== PHASES.TURN_START ? t('dock.cantRollPhase') : t('dock.rolling')}
                         title={canRoll ? t('dock.rollNow') : (isRolling ? t('dock.rolling') : t('dock.cantRoll'))}
+                        aria-label={gameState?.diceRoll ? t('dock.dice', { d1: dice.d1, d2: dice.d2 }) : t('dock.diceIdle')}
                         style={{
                             display: 'flex', gap: 4, padding: 2,
                             background: 'transparent', border: 'none',
@@ -513,7 +514,7 @@ function ActionCardShell({ tone, label, count, max, active, disabled, onClick, t
             disabled={disabled}
             reason={t('dock.actionReason', { name, reason: title })}
             title={title ? t('dock.actionTitle', { name, title }) : name}
-            aria-label={name}
+            aria-label={max != null ? t('dock.actionReason', { name, reason: t('dock.piecesLeft', { count, max }) }) : name}
             aria-description={notification ? t('dock.tradeInProgress') : undefined}
             style={{
                 display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 6,
@@ -567,6 +568,7 @@ function ActionCardShell({ tone, label, count, max, active, disabled, onClick, t
 const ACTION_TONE = HUD_PALETTE.cream;
 
 function PieceCard({ kind, label, color, count, max, active, disabled, reason, onClick }) {
+    const t = useCopy('catan');
     const Comp = kind === 'settlement' ? Settlement : kind === 'city' ? City : Road;
     return (
         <ActionCardShell
@@ -575,7 +577,7 @@ function PieceCard({ kind, label, color, count, max, active, disabled, reason, o
             count={count} max={max}
             active={active} disabled={disabled}
             onClick={onClick}
-            title={reason || `${count}/${max}`}
+            title={reason || t('dock.piecesLeft', { count, max })}
         >
             <svg viewBox="-9 -9 18 18" width="28" height="28">
                 {kind === 'road'

@@ -2822,7 +2822,7 @@ html:has(.gamehub-modal), body:has(.gamehub-modal) { overflow: hidden; }
     }
 
     [data-chrome="catan"] .catan-player-status[data-catan-robber-reminder]::after {
-        content: '拖动强盗';
+        content: attr(data-catan-robber-reminder);
         font-size: 10px;
         line-height: 14px;
     }

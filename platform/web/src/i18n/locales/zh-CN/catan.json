@@ -22,6 +22,9 @@
     "bankToggle": "展开或收起银行库存",
     "spectating": "你正在观战",
     "dice": "骰子：{{d1}} 和 {{d2}}",
+    "diceIdle": "骰子",
+    "resourceCount": "{{resource}}：{{count}} 张",
+    "piecesLeft": "剩余 {{count}}/{{max}}",
     "resources": "资源",
     "devCards": "发展卡",
     "actions": "操作",
@@ -36,7 +39,7 @@
     "tradeInProgressTitle": "进行中的交易 — 点击查看方案",
     "startTrade": "发起交易",
     "buyDevCard": "购买发展卡",
-    "devCardAria": "{{card}}，{{count}}张，{{reason}}"
+    "devCardAria": "{{card}}，{{count}} 张，{{reason}}"
   },
   "action": {
     "road": "道路",
@@ -57,11 +60,11 @@
     "devDeckEmpty": "发展卡牌堆已空",
     "needs": "需要 {{cost}}",
     "noPiecesLeft": "棋子已用完",
-    "vpCard": "胜利点卡 — 自动计入胜利点，无需打出",
-    "devAlreadyPlayed": "本回合已出过发展卡",
-    "devBoughtThisTurn": "本回合刚买，下回合才能出",
-    "devWrongPhase": "此阶段不能出",
-    "playDev": "出 {{card}}"
+    "vpCard": "自动计入胜利点，无需打出",
+    "devAlreadyPlayed": "本回合已打出过发展卡",
+    "devBoughtThisTurn": "本回合刚买，下回合才能打出",
+    "devWrongPhase": "此阶段不能打出",
+    "playDev": "打出{{card}}"
   },
   "cost": {
     "item": "{{count}}{{resource}}",
@@ -85,24 +88,27 @@
     "bank": "银行",
     "devDeck": "发展卡牌堆",
     "you": "你",
-    "playerAria": "{{name}}，{{vp}} 胜利点",
-    "playerAriaCurrent": "{{name}}，{{vp}} 胜利点，当前回合",
+    "playerAria": "{{name}}，{{count}} 胜利点",
+    "playerAriaCurrent": "{{name}}，{{count}} 胜利点，当前回合",
+    "vpBadge": "{{count}} 胜利点",
+    "hiddenVp": "另有 {{count}} 张胜利点卡，只有你看得到",
     "builtRoads": "已建道路：{{count}}",
     "builtSettlements": "已建村庄：{{count}}",
     "builtCities": "已建城市：{{count}}",
-    "resourceCards": "资源牌",
+    "resourceCards": "资源卡",
     "devCards": "发展卡",
     "longestRoadLength": "最长道路长度",
     "knightsUsed": "已使用骑士",
     "longestRoad": "最长道路",
     "largestArmy": "最大军队",
-    "stat": "{{label}}: {{value}}",
+    "stat": "{{label}}：{{value}}",
     "statBonusTitle": "{{stat}} · {{bonus}} +2 VP",
-    "statBonusAria": "{{stat}}, {{bonus}} +2 VP",
+    "statBonusAria": "{{stat}}，{{bonus}} +2 胜利点",
     "bankEmpty": "空"
   },
   "status": {
     "dragRobber": "拖动强盗到新的位置",
+    "dragRobberShort": "拖动强盗",
     "winner": "获胜",
     "coWinner": "共同获胜",
     "pickResources": "选择资源 ×{{count}}",
@@ -111,16 +117,17 @@
     "placeSettlement": "放置村庄",
     "waitingRoll": "等待掷骰",
     "acting": "行动中",
-    "chooseSteal": "选择偷取对象",
+    "chooseSteal": "选择偷牌对象",
     "movingRobber": "移动强盗中",
-    "freeRoads": "免费道路 ({{done}}/{{total}})"
+    "freeRoads": "免费道路（{{done}}/{{total}}）"
   },
   "timer": {
     "server": "服务器计时",
-    "syncingTitle": "正在同步服务器时间，显示可能有误差",
+    "syncingTitle": "正在同步服务器时间，显示可能有误差。",
     "syncing": "同步中",
     "paused": "暂停 {{time}}",
-    "approx": "约 {{time}}"
+    "approx": "约 {{time}}",
+    "seconds": "{{s}} 秒"
   },
   "map": {
     "targets": "地图落点",

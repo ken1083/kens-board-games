@@ -22,6 +22,9 @@
     "bankToggle": "展開或收合銀行庫存",
     "spectating": "你正在觀戰",
     "dice": "骰子：{{d1}} 和 {{d2}}",
+    "diceIdle": "骰子",
+    "resourceCount": "{{resource}}：{{count}} 張",
+    "piecesLeft": "剩下 {{count}}/{{max}}",
     "resources": "資源",
     "devCards": "發展卡",
     "actions": "操作",
@@ -57,11 +60,11 @@
     "devDeckEmpty": "發展卡牌堆已空",
     "needs": "需要 {{cost}}",
     "noPiecesLeft": "棋子已用完",
-    "vpCard": "勝利點卡 — 自動計入勝利點，不用打出",
+    "vpCard": "自動計入勝利點，不用打出",
     "devAlreadyPlayed": "這回合已經打過發展卡",
     "devBoughtThisTurn": "這回合剛買，下回合才能打出",
     "devWrongPhase": "這個階段不能打出",
-    "playDev": "打出 {{card}}"
+    "playDev": "打出{{card}}"
   },
   "cost": {
     "item": "{{count}}{{resource}}",
@@ -85,8 +88,10 @@
     "bank": "銀行",
     "devDeck": "發展卡牌堆",
     "you": "你",
-    "playerAria": "{{name}}，{{vp}} 勝利點",
-    "playerAriaCurrent": "{{name}}，{{vp}} 勝利點，目前回合",
+    "playerAria": "{{name}}，{{count}} 勝利點",
+    "playerAriaCurrent": "{{name}}，{{count}} 勝利點，目前回合",
+    "vpBadge": "{{count}} 勝利點",
+    "hiddenVp": "另有 {{count}} 張勝利點卡，只有你看得到",
     "builtRoads": "已建道路：{{count}}",
     "builtSettlements": "已建村莊：{{count}}",
     "builtCities": "已建城市：{{count}}",
@@ -98,11 +103,12 @@
     "largestArmy": "最大軍隊",
     "stat": "{{label}}：{{value}}",
     "statBonusTitle": "{{stat}} · {{bonus}} +2 VP",
-    "statBonusAria": "{{stat}}，{{bonus}} +2 VP",
+    "statBonusAria": "{{stat}}，{{bonus}} +2 勝利點",
     "bankEmpty": "空"
   },
   "status": {
     "dragRobber": "把強盜拖到新的位置",
+    "dragRobberShort": "拖動強盜",
     "winner": "獲勝",
     "coWinner": "共同獲勝",
     "pickResources": "選擇資源 ×{{count}}",
@@ -113,14 +119,15 @@
     "acting": "行動中",
     "chooseSteal": "選擇偷牌對象",
     "movingRobber": "移動強盜中",
-    "freeRoads": "免費道路 ({{done}}/{{total}})"
+    "freeRoads": "免費道路（{{done}}/{{total}}）"
   },
   "timer": {
     "server": "伺服器計時",
-    "syncingTitle": "正在同步伺服器時間，顯示可能有誤差",
+    "syncingTitle": "正在同步伺服器時間，顯示可能有誤差。",
     "syncing": "同步中",
     "paused": "暫停 {{time}}",
-    "approx": "約 {{time}}"
+    "approx": "約 {{time}}",
+    "seconds": "{{s}} 秒"
   },
   "map": {
     "targets": "地圖落點",

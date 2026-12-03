@@ -429,7 +429,7 @@ test('player piece column shows placed roads separately from longest road', () =
     expect(column).toBeDefined();
     expect(findAll(column, node => node.props?.['aria-label']?.startsWith('已建'))).toHaveLength(3);
     expect(findAll(column, node => node.props?.rotation === -45)).toHaveLength(1);
-    expect(findAll(card, node => node.props?.label === '资源牌')).toHaveLength(1);
+    expect(findAll(card, node => node.props?.label === '资源卡')).toHaveLength(1);
 });
 
 test('player status follows the required actor and uses short phase instructions', () => {
@@ -438,13 +438,13 @@ test('player status follows the required actor and uses short phase instructions
         [{ phase: 'SETUP_ROUND_2', pendingSetupRoad: {} }, '放置道路'],
         [{ phase: 'TURN_START' }, '等待掷骰'],
         [{ phase: 'MAIN_PHASE' }, '行动中'],
-        [{ phase: 'ROAD_BUILDING', pendingRoadBuilding: { roadsLeft: 2 } }, '免费道路 (0/2)'],
-        [{ phase: 'ROAD_BUILDING', pendingRoadBuilding: { roadsLeft: 1 } }, '免费道路 (1/2)'],
-        [{ phase: 'ROAD_BUILDING', pendingRoadBuilding: { roadsLeft: 1, roadsTotal: 1 } }, '免费道路 (0/1)'],
+        [{ phase: 'ROAD_BUILDING', pendingRoadBuilding: { roadsLeft: 2 } }, '免费道路（0/2）'],
+        [{ phase: 'ROAD_BUILDING', pendingRoadBuilding: { roadsLeft: 1 } }, '免费道路（1/2）'],
+        [{ phase: 'ROAD_BUILDING', pendingRoadBuilding: { roadsLeft: 1, roadsTotal: 1 } }, '免费道路（0/1）'],
         [{ phase: 'WAIT_DISCARD', currentPlayerIndex: 1, pendingDiscards: { 'player-1': 5 } }, '需弃 5 张'],
         [{ phase: 'WAIT_DISCARD', pendingDiscards: { other: 4 } }, ''],
         [{ phase: 'MOVE_ROBBER' }, '拖动强盗到新的位置'],
-        [{ phase: 'MOVE_ROBBER', pendingSteal: { candidates: ['other'] } }, '选择偷取对象'],
+        [{ phase: 'MOVE_ROBBER', pendingSteal: { candidates: ['other'] } }, '选择偷牌对象'],
         [{ pendingGoldChoices: { 'player-1': 2 }, currentPlayerIndex: 1 }, '选择资源 ×2'],
         [{ phase: 'MAIN_PHASE', currentPlayerIndex: 1 }, ''],
         [{ phase: 'END_GAME', winnerId: 'player-1' }, '获胜'],

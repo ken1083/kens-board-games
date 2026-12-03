@@ -130,7 +130,7 @@ export default function IntelRail({ gameState, currentPlayerId, playerSlotRefs }
                         {status && (
                             <div
                                 className={`catan-player-status${playerCountdown ? ' catan-player-status--timed' : ''}`}
-                                data-catan-robber-reminder={status === dragRobber ? '' : undefined}
+                                data-catan-robber-reminder={status === dragRobber ? t('status.dragRobberShort') : undefined}
                                 role={status === dragRobber ? 'status' : undefined}
                                 aria-label={status === dragRobber ? status : undefined}
                                 title={status === dragRobber ? status : undefined}
@@ -141,9 +141,9 @@ export default function IntelRail({ gameState, currentPlayerId, playerSlotRefs }
                                         title={t(playerCountdown.isSynced ? 'timer.server' : 'timer.syncingTitle')}
                                         style={{ color: playerCountdown.secondsLeft != null && playerCountdown.secondsLeft <= 10 ? '#fca5a5' : 'inherit' }}>
                                         ⏱ {playerCountdown.secondsLeft == null ? t('timer.syncing') : playerCountdown.status === 'paused'
-                                            ? t('timer.paused', { time: fmtCountdown(playerCountdown.secondsLeft) })
-                                            : playerCountdown.isSynced ? fmtCountdown(playerCountdown.secondsLeft)
-                                                : t('timer.approx', { time: fmtCountdown(playerCountdown.secondsLeft) })}
+                                            ? t('timer.paused', { time: fmtCountdown(playerCountdown.secondsLeft, t) })
+                                            : playerCountdown.isSynced ? fmtCountdown(playerCountdown.secondsLeft, t)
+                                                : t('timer.approx', { time: fmtCountdown(playerCountdown.secondsLeft, t) })}
                                     </span>
                                 )}
                             </div>
@@ -198,7 +198,8 @@ function BankCard({ bank }) {
                 flex: '0 1 auto', minHeight: 0, justifyItems: 'center', alignItems: 'start',
             }}>
                 {[...RES_LIST, 'DEV'].map(r => (
-                    <div key={r} title={`${r === 'DEV' ? t('intel.devDeck') : resourceName(t, r)}${bankTooltip(bank[r], t)}`} style={{
+                    <div key={r} role="img" title={`${r === 'DEV' ? t('intel.devDeck') : resourceName(t, r)}${bankTooltip(bank[r], t)}`}
+                        aria-label={`${r === 'DEV' ? t('intel.devDeck') : resourceName(t, r)}${bankTooltip(bank[r], t)}`} style={{
                         position: 'relative', width: '100%', maxWidth: 'var(--catan-bank-face-width, 30px)',
                     }}>
                         <div style={{
@@ -215,7 +216,7 @@ function BankCard({ bank }) {
     );
 }
 
-const fmtCountdown = (s) => (s >= 60 ? `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}` : `${s}s`);
+const fmtCountdown = (s, t) => (s >= 60 ? `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}` : t('timer.seconds', { s }));
 
 function playerStatus(gameState, playerId, currentPlayerId, t) {
     if (gameState.phase === PHASES.END_GAME) return isWinningPlayer(gameState, playerId)
@@ -274,7 +275,7 @@ function PlayerIntelCard({ gameState, player, isCurrent, you = false, seatNumber
             ].map(([kind, Piece, pieces, builtKey]) => {
                 const count = (pieces || []).filter(building => building.color === player.color).length;
                 return (
-                    <div key={kind} className={kind === 'road' ? 'catan-built-road' : undefined} title={t(builtKey, { count })} aria-label={t(builtKey, { count })}
+                    <div key={kind} className={kind === 'road' ? 'catan-built-road' : undefined} role="img" title={t(builtKey, { count })} aria-label={t(builtKey, { count })}
                         style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 2, fontSize: 12, fontWeight: 800, color: HUD_PALETTE.ink }}>
                         <svg viewBox="-18 -18 36 36" width="22" height="22" aria-hidden="true"><Piece color={player.color} rotation={kind === 'road' ? -45 : undefined} /></svg>
                         <span>{count}</span>
@@ -291,7 +292,7 @@ function PlayerIntelCard({ gameState, player, isCurrent, you = false, seatNumber
             data-current-turn={String(isCurrent)}
             aria-current={isCurrent ? 'true' : undefined}
             aria-label={t(isCurrent ? 'intel.playerAriaCurrent' : 'intel.playerAria', {
-                name: player.name, vp,
+                name: player.name, count: vp,
             })}
             style={{
                 position: 'relative',
@@ -336,7 +337,7 @@ function PlayerIntelCard({ gameState, player, isCurrent, you = false, seatNumber
                     </div>}
                 </div>
                 <div className="catan-player-score" style={{ display: 'flex', alignItems: 'baseline', gap: 3 }}>
-                    <div className="catan-player-vp" style={{
+                    <div className="catan-player-vp" role="img" aria-label={t('intel.vpBadge', { count: vp })} style={{
                         display: 'flex', flexDirection: 'row', alignItems: 'baseline', gap: 4,
                         padding: '4px 9px',
                         background: p.fill, color: '#fff',
@@ -347,7 +348,8 @@ function PlayerIntelCard({ gameState, player, isCurrent, you = false, seatNumber
                         <span style={{ fontSize: 16, fontWeight: 800, lineHeight: 1 }}>{vp}</span>
                     </div>
                     {vpDevCount > 0 && (
-                        <span style={{ fontSize: 11, fontWeight: 700, color: p.fill }}>
+                        <span role="img" title={t('intel.hiddenVp', { count: vpDevCount })} aria-label={t('intel.hiddenVp', { count: vpDevCount })}
+                            style={{ fontSize: 11, fontWeight: 700, color: p.fill }}>
                             (+{vpDevCount})
                         </span>
                     )}
@@ -414,6 +416,7 @@ function IntelStat({ label, value, alert = false, holderColor = null, bonusKey =
     return (
         <div
             className="catan-intel-stat"
+            role="img"
             data-player-bonus={bonusKey || undefined}
             title={bonusLabel ? t('intel.statBonusTitle', { stat, bonus: bonusLabel }) : stat}
             aria-label={bonusLabel ? t('intel.statBonusAria', { stat, bonus: bonusLabel }) : stat}

@@ -60,7 +60,7 @@ describe('BottomDock contextual turn action', () => {
         gameState.players[0].devCards = [{ type: DEV_CARDS.VP, boughtThisTurn: false }];
         const markup = render(gameState);
         expect(markup.match(/<button class="catan-owned-dev-card"[^>]*>/)[0]).toContain('aria-disabled="true"');
-        expect(markup).toContain('胜利点卡 — 自动计入胜利点，无需打出');
+        expect(markup).toContain('胜利点 — 自动计入胜利点，无需打出');
     });
     it('can reopen a required action outside your turn', () => {
         const gameState = state();

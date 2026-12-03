@@ -10,12 +10,15 @@ import { ResourceCardFace } from '../ResourceCard.jsx';
 
 export function ResChip({ resource, count, small = false }) {
     const s = small ? 0.85 : 1;
-    const label = resourceName(useCopy(), resource);
+    const t = useCopy();
+    const label = resourceName(t, resource);
 
     return (
         <div
             className="catan-resource-chip"
+            role="img"
             title={label}
+            aria-label={t('catan:dock.resourceCount', { resource: label, count })}
             style={{
                 display: 'flex', flexDirection: 'column', alignItems: 'center',
                 minWidth: 0, gap: 6,
