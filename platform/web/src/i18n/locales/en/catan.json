@@ -342,7 +342,7 @@
     "FRIENDLY_ROBBER_PROTECTED": "Friendly robber: a protected player has a building here."
   },
   "records": {
-    "started": "The game is about to start. Setup round 1 comes first.",
+    "started": "The game is about to start. Setup round 1 comes first",
     "glyphRobber": "Robber",
     "glyphVp": "Victory points",
     "listSeparator": ", ",
@@ -438,8 +438,8 @@
         "title": "Reach the victory point target",
         "body": "**Any player who reaches the target wins immediately**, even outside their own turn. If one action leaves several players at the target, they **win together**. Victory points (VP) come from buildings, achievements and Victory Point cards:",
         "list": [
-          "City {{city}}: **2 VP**",
-          "Settlement {{settlement}}: **1 VP**",
+          "City {{city}}: **2 VP**.",
+          "Settlement {{settlement}}: **1 VP**.",
           "Longest Road {{road}} and Largest Army {{knight}}: **2 VP** each.",
           "Victory Point card {{vp}}: **1 VP** each. These points are **hidden**: other players don’t know you hold the card, so they don’t know your real score."
         ],
@@ -471,7 +471,7 @@
         ],
         "note": "When you run out of a piece, **you can’t build that kind of building**. **Upgrading to a city returns the settlement piece** so you can use it again. The settlement’s 1 VP becomes the city’s 2 VP, a net gain of 1 VP.",
         "examples": [
-          "With **2 {{wheat}} grain + 3 {{ore}} ore** and a {{city}} piece left, you can upgrade one of your {{settlement}}. Your {{city}} pieces drop by 1 and your {{settlement}} pieces rise by 1."
+          "With **2 {{wheat}} grain + 3 {{ore}} ore** and a {{city}} piece left, you can upgrade one of your settlements {{settlement}}. Your {{city}} pieces drop by 1 and your {{settlement}} pieces rise by 1."
         ]
       },
       "production": {
@@ -526,7 +526,7 @@
       "player-trade": {
         "label": "Player trades",
         "title": "Offer → respond → deal",
-        "body": "You can offer a trade during your main phase. **Accepting an offer doesn’t swap any cards yet**: the player who made the offer confirms it:",
+        "body": "You can offer a trade during your main phase. **Accepting an offer doesn’t swap any cards yet.** The player who made the offer must confirm it:",
         "list": [
           "**Offer:** The current player says what they give and what they want, and sends the offer to every opponent.",
           "**Respond:** Opponents accept or decline to show their intent. They can change their mind before the deal.",
@@ -548,7 +548,7 @@
           "Monopoly ×2: Name a resource. Every opponent gives you all their cards of that resource.",
           "Victory Point ×5: +1 VP each. You don’t play them: they count while hidden in your hand, and other players don’t know your real score."
         ],
-        "note": "**You can play at most 1 non-VP development card per turn, and not one bought this turn.** Victory Point cards don’t wait (they’re never played) and count right away. For Road Building timing and gold interruptions, see “Room settings”.",
+        "note": "**You can play at most 1 non-VP development card per turn, and not one bought this turn.** Victory Point cards aren’t played, so they have no waiting rule and count right away. For Road Building timing and gold interruptions, see “Room settings”.",
         "examples": [
           "With a 10 VP target, A has 9 points, buys a development card in the main phase and draws a Victory Point card {{vp}}. A’s score becomes 10 at once and A wins.",
           "With a 10 VP target, A has 8 points, buys a development card in the main phase and draws a Victory Point card {{vp}}. A’s score becomes 9, but other players still see 8."
@@ -576,10 +576,10 @@
       "setup": {
         "label": "Setup",
         "title": "In order, then in reverse",
-        "body": "At the start, each player places 2 {{settlement}} and 2 {{road}} roads for free. Each time, place the settlement first, then a road touching it:",
+        "body": "At the start, each player places 2 settlements {{settlement}} and 2 roads {{road}} for free. Each time, place the settlement first, then a road touching it:",
         "list": [
           "**Round one:** In player order, each player places 1 {{settlement}} + 1 {{road}}.",
-          "**Round two:** In reverse order, each player places another {{settlement}} + {{road}}.",
+          "**Round two:** In reverse order, each player places 1 more {{settlement}} + 1 {{road}}.",
           "**Starting resources:** Each hex next to your second {{settlement}} gives you 1 matching resource (the first {{settlement}} gives nothing)."
         ],
         "note": "No {{settlement}} or {{city}} may be on a corner next to another. For Fog Island placement limits, revealing fog and gold picks, see “Fog Island”.",
@@ -659,8 +659,8 @@
         ],
         "note": "Setup roads reveal fog too. If a revealed gold field owes a pick, it is chosen before the next player goes. If gold is owed in the middle of Road Building, it is picked before the next road. While picking, you can close the panel to look at the map, but the timer keeps running.",
         "examples": [
-          "The bank holds 6 {{wood}}, 6 {{brick}}, 6 {{sheep}}, 6 {{wheat}} and 6 {{ore}}. A 6 is rolled. A forest is next to A’s {{settlement}}, mountains are next to B’s {{city}}, and a gold field is next to C’s two {{city}}. A takes 1 {{wood}} and B takes 2 {{ore}}. Then C picks any 4 resources.",
-          "The bank holds 2 {{wood}}, 1 {{brick}}, 1 {{sheep}}, 0 {{wheat}} and 2 {{ore}}. A 6 is rolled. A forest is next to A’s {{settlement}}, mountains are next to B’s {{city}}, and a gold field is next to C’s two {{city}}. A takes 1 {{wood}} and B takes 2 {{ore}}. Then C can only take 1 {{wood}}, 1 {{brick}} and 1 {{sheep}}.",
+          "The bank holds 6 {{wood}}, 6 {{brick}}, 6 {{sheep}}, 6 {{wheat}} and 6 {{ore}}. A 6 is rolled. A forest is next to A’s {{settlement}}, mountains are next to B’s {{city}}, and a gold field is next to C’s two cities {{city}}. A takes 1 {{wood}} and B takes 2 {{ore}}. Then C picks any 4 resources.",
+          "The bank holds 2 {{wood}}, 1 {{brick}}, 1 {{sheep}}, 0 {{wheat}} and 2 {{ore}}. A 6 is rolled. A forest is next to A’s {{settlement}}, mountains are next to B’s {{city}}, and a gold field is next to C’s two cities {{city}}. A takes 1 {{wood}} and B takes 2 {{ore}}. Then C can only take 1 {{wood}}, 1 {{brick}} and 1 {{sheep}}.",
           "The bank holds 2 {{wood}}, 1 {{brick}}, 1 {{sheep}}, 0 {{wheat}} and 2 {{ore}}. A 6 is rolled. A forest is next to A’s {{settlement}}, mountains are next to B’s {{city}}, and a gold field is next to both C’s {{city}} and D’s {{city}}. A takes 1 {{wood}} and B takes 2 {{ore}}. The bank then has only 1 {{wood}}, 1 {{brick}} and 1 {{sheep}}, but C and D are owed 4 cards in total, so every gold pick this roll is cancelled."
         ]
       },
@@ -674,7 +674,7 @@
           "**Friendly robber**: Players with 2 or fewer public victory points are protected. The robber can’t move to a hex next to their {{settlement}}. If no hex is legal, the {{robber}} stays put and nobody is robbed.",
           "**Balanced dice**: Weighted random rolls keep the game’s spread of numbers closer to the odds, while each roll stays random.",
           "**Discard limit**: 7 by default. On a 7, any player with more resource cards than the limit discards half (rounded down).",
-          "**Victory point target**: 5–20 VP, or the default for the player count.",
+          "**Victory point target**: Set it to 5–20 VP, or use the default for the player count.",
           {
             "text": "**Hide bank stock**:",
             "list": [

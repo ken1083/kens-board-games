@@ -41,4 +41,4 @@ P01 每行 ID 对应具体清单项；不得将“草稿已生成”视为“翻
 
 2026-12-04 补做双人审查（每批一轮）：Battle Line 牌耗尽结算与结果分析（e154271、35f2835）见 [032](i18n-reviews/032-battle-line-exhaustion-review.md)，7 项发现已全部采用并接入。Catan C1（be0db01）见 [033](i18n-reviews/033-catan-c1-review.md)，17 项已全部采用并接入。之后依次审查 C2、C3、错误与记录。规则书由另一会话审查（037）。
 
-2026-12-04 Catan 规则书双人审查（c3ffeed、c5b42e5）见 [037](i18n-reviews/037-catan-rules-review.md)，12 项发现待用户决定。第 12 项（开局记录句末标点）与「错误与记录」批次的记录标点一并决定。
+2026-12-04 Catan 规则书双人审查（c3ffeed、c5b42e5）见 [037](i18n-reviews/037-catan-rules-review.md)，12 项发现已全部采用并接入。规则文字里的图标不再与前面的数字或单词分到两行。第 12 项去掉英文开局记录的句号，与其余 Catan 记录一致。
