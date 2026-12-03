@@ -12,8 +12,8 @@ const views = ['overview', 'analysis'];
 const proofSideId = 'bl-result-proof-side';
 export const resultTriggerSelector = '.bl-result-trigger';
 
-function FlagStrip({ gameState, victory, selected, onSelect, t }) {
-    return <div className="bl-result-flags" aria-label={t('result.flagMap')} role="group">
+function FlagStrip({ gameState, victory, selected, onSelect, describedBy, t }) {
+    return <div className="bl-result-flags" aria-label={t('result.flagMap')} aria-describedby={describedBy} role="group">
         {gameState.flags.map(({ claimedBy }, index) => {
             const number = index + 1;
             const owner = gameState.players[claimedBy];
@@ -179,8 +179,10 @@ export function EndGameResult({ gameState, onClose }) {
                             <strong>{t('result.flags', { count: gameState.flags.filter(flag => flag.claimedBy === id).length })}</strong>
                         </div>)}
                     </div>
-                    <h3 className="bl-result-map-heading">{t('result.flagMap')} <span>{t('result.flagMapHint')}</span></h3>
-                    <FlagStrip gameState={gameState} victory={victory} onSelect={openFlagAnalysis} t={t} />
+                    <div className="bl-result-map-heading">
+                        <h3>{t('result.flagMap')}</h3> <span id="bl-result-flag-map-hint">{t('result.flagMapHint')}</span>
+                    </div>
+                    <FlagStrip gameState={gameState} victory={victory} onSelect={openFlagAnalysis} describedBy="bl-result-flag-map-hint" t={t} />
                     {victory.decidingFlag && <p className="bl-result-deciding">{t('result.decidingFlag', { flag: victory.decidingFlag })}</p>}
                 </> : <>
                     <FlagStrip gameState={gameState} victory={victory} selected={selected} onSelect={setSelected} t={t} />

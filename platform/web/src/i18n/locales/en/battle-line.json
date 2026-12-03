@@ -71,7 +71,7 @@
     "ruling": {
       "betterFormation": "{{name}} had the stronger formation.",
       "higherTotal": "{{name}} had the higher card total.",
-      "higherSameRank": "Both formations ranked {{rank}}. {{name}} had the higher card total.",
+      "higherSameRank": "Both formations were the same type ({{rank}}). {{name}} had the higher card total.",
       "completedFirst": "The formations tied. {{name}} completed theirs first.",
       "proof": "{{name}} claimed early because the opponent could no longer beat their formation.",
       "exhaustion": "{{name}} had the only complete formation when the cards ran out."
@@ -208,9 +208,10 @@
     "claimFailed_other": "{{name}} failed to claim flag {{lane}}. {{count}} more failed claims will prevent them from claiming flags manually.",
     "autoClaimed": "Both formations were complete, and {{name}} automatically claimed flag {{lane}}.",
     "exhaustion": "No cards remained in either hand or deck. The game began resolving unclaimed flags.",
-    "exhaustedPartial": "Flag {{lane}}: {{name}} completed a {{full}}-card formation. {{opponent}} had {{partial}}. {{name}} automatically claimed the flag.",
+    "exhaustedPartial_one": "Flag {{lane}}: {{name}} completed a {{full}}-card formation. {{opponent}} had only {{count}} card. {{name}} automatically claimed the flag.",
+    "exhaustedPartial_other": "Flag {{lane}}: {{name}} completed a {{full}}-card formation. {{opponent}} had only {{count}} cards. {{name}} automatically claimed the flag.",
     "won": "{{name}} won the game.",
-    "draw": "Both hands and both decks ran out of cards. The game ended in a draw.",
+    "draw": "No more flags could be settled and neither player met a victory condition. The game ended in a draw.",
     "emptyHand": "Your hand was empty and there were no cards left to draw, so you moved straight to flag claims."
   },
   "formations": {

@@ -874,7 +874,7 @@ class BattleLineEngine {
         gameState.winner = null;
         gameState.isDraw = true;
         gameState.result = { reason: 'draw' };
-        record('draw', {}, '双方手牌和牌库都已耗尽，本局为平局。');
+        record('draw', {}, '没有旗帜能再结算，也无人达成胜利条件，本局为平局。');
         return true;
     }
 

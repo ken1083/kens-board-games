@@ -204,7 +204,7 @@ export const scenarios = [
             state.phase = 'FINISHED';
             state.isDraw = true;
             state.result = { reason: 'draw' };
-            state.message = '双方手牌和牌库都已耗尽，本局为平局。';
+            state.message = '没有旗帜能再结算，也无人达成胜利条件，本局为平局。';
             state.messageDescriptor = { code: 'battleLine.draw', params: {} };
             return state;
         } },

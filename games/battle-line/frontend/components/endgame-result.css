@@ -70,6 +70,7 @@
 .bl-result-name:is(:hover, :focus-visible) { scrollbar-color: #956747 transparent; }
 .bl-result-swatch { display: inline-block; flex: 0 0 10px; width: 10px; height: 10px; border-radius: 50%; }
 .bl-result-map-heading { margin: 16px 0 7px; font-size: .875rem; font-weight: 700; }
+.bl-result-map-heading h3 { display: inline; }
 .bl-result-map-heading span { margin-inline-start: 6px; color: var(--bl-result-muted); font-size: .8125rem; font-weight: 500; }
 .bl-result-deciding { margin: 8px 0 0; color: var(--bl-result-accent); font-size: .875rem; }
 

@@ -39,3 +39,12 @@ test('an automatically claimed flag shows the winner and both actual formations'
     expect(winner).toMatch(/^Alice’s formation: Straight flush \(Total 12\)/);
     expect(opponent).toMatch(/^Bob’s formation: Flush \(Total 23\)/);
 });
+
+test.each([
+    ['en', 1, 'Flag 9: Alice completed a 4-card formation. Bob had only 1 card. Alice automatically claimed the flag.'],
+    ['en', 3, 'Flag 9: Alice completed a 4-card formation. Bob had only 3 cards. Alice automatically claimed the flag.'],
+    ['zh-CN', 3, '旗帜 9：Alice 已凑齐 4 张牌，Bob 只有 3 张。Alice 自动夺取了这面旗帜。'],
+])('exhaustion settlement counts the incomplete side in %s (%i cards)', (locale, partial, expected) => {
+    const message = { code: 'battleLine.exhaustedPartial', params: { name: 'Alice', opponent: 'Bob', lane: 9, full: 4, partial } };
+    expect(renderBattleLineRecord(message, (key, options) => translate(key, locale, options), locale)).toBe(expected);
+});
