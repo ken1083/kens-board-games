@@ -4,6 +4,7 @@
 // ─────────────────────────────────────────────────────────────────────────
 
 import React from 'react';
+import { useCopy } from '@/i18n/useCopy.js';
 import { HUD_PALETTE, PLAYER_COLORS } from '../theme.js';
 import { ACTIONS } from '../../../shared/constants.js';
 import { totalResources } from './playerHelpers.js';
@@ -12,6 +13,7 @@ import CatanModal, { PanelError } from './CatanModal.jsx';
 import { useDraggable } from './useDraggable.js';
 
 export default function StealPicker({ gameState, currentPlayerId, sendAction, onClose, busy = false, error, onClearError }) {
+    const t = useCopy('catan');
     const { boxRef, transform, handleProps, handleStyle } = useDraggable();
     // Engine stores candidates in pendingSteal during MOVE_ROBBER phase.
     // Only the current player (the robber) should see this modal.
@@ -25,20 +27,20 @@ export default function StealPicker({ gameState, currentPlayerId, sendAction, on
     if (victims.length === 0) return null;
 
     return (
-        <CatanModal title="偷牌" onClose={onClose} busy={busy} error={error} onClearError={onClearError} returnFocusSelector=".catan-end-turn" className="catan-action-overlay">
+        <CatanModal title={t('steal.title')} onClose={onClose} busy={busy} error={error} onClearError={onClearError} returnFocusSelector=".catan-end-turn" className="catan-action-overlay">
             <div ref={boxRef} className="catan-steal-modal" style={{
                 ...modalBox('red'), padding: 12, width: 440, overflowX: 'hidden', transform,
             }}>
                 <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 8 }}>
-                    <div {...handleProps} title="拖拽移动"
+                    <div {...handleProps} title={t('common:roomPanel.drag')}
                         style={{ flex: 1, minWidth: 0, ...handleStyle }}>
-                        <div data-dialog-title tabIndex={-1} style={{ fontSize: 16, fontWeight: 700 }}>偷牌</div>
+                        <div data-dialog-title tabIndex={-1} style={{ fontSize: 16, fontWeight: 700 }}>{t('steal.title')}</div>
                         <div style={{ fontSize: 12, color: HUD_PALETTE.inkSoft }}>
-                            {busy ? '等待服务器确认…' : '选择一名相邻对手，随机获得一张手牌。'}
+                            {busy ? t('panel.waitingServer') : t('steal.hint')}
                         </div>
                     </div>
                     {onClose && (
-                        <button className="catan-steal-close" type="button" onClick={onClose} disabled={busy} aria-label="暂时关闭偷牌面板" title="暂时关闭（可从回合区的偷牌按钮重开）" style={{
+                        <button className="catan-steal-close" type="button" onClick={onClose} disabled={busy} aria-label={t('steal.close')} title={t('steal.closeTitle')} style={{
                             padding: 0, width: 44, height: 44,
                             background: 'transparent', color: HUD_PALETTE.inkSoft,
                             border: 'none', borderRadius: 6,
@@ -48,7 +50,7 @@ export default function StealPicker({ gameState, currentPlayerId, sendAction, on
                     )}
                 </div>
                 <PanelError error={error} />
-                <div role="group" aria-label="相邻对手" style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr)', gap: 6 }}>
+                <div role="group" aria-label={t('steal.targets')} style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr)', gap: 6 }}>
                     {victims.map(victimId => {
                         const pl = gameState.players.find(p => p.id === victimId);
                         if (!pl) return null;
@@ -60,7 +62,7 @@ export default function StealPicker({ gameState, currentPlayerId, sendAction, on
                                 className="catan-steal-target"
                                 type="button"
                                 disabled={busy}
-                                aria-label={`${pl.name}，${cards} 张手牌，选择随机偷取一张`}
+                                aria-label={t('steal.targetAria', { name: pl.name, count: cards })}
                                 onClick={() => sendAction(ACTIONS.STEAL_FROM, { targetId: victimId })}
                                 style={{
                                     display: 'flex', alignItems: 'center', gap: 8,
@@ -87,7 +89,7 @@ export default function StealPicker({ gameState, currentPlayerId, sendAction, on
                                 <div className="catan-steal-count" style={{
                                     flexShrink: 0, whiteSpace: 'nowrap',
                                     fontSize: 10, color: HUD_PALETTE.inkSoft,
-                                }}>{cards} 张牌</div>
+                                }}>{t('steal.cards', { count: cards })}</div>
                             </button>
                         );
                     })}

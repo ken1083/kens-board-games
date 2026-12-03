@@ -1071,6 +1071,16 @@ the setup round while another player places a settlement.
 - `hud-dev-bought`, `hud-dev-played`: a Victory Point card plus a Knight bought this turn;
   a development card already played this turn.
 - `hud-no-stock`: plenty of resources, but no pieces and an empty development deck.
+- `hud-trade-sent`: your open offer with one accept, one decline and one reconsider.
+- `hud-trade-received`: Player 2's offer to you, already accepted (the panel opens itself).
+- `hud-monopoly`: a playable Monopoly card for the resource picker.
+- `simultaneous-victory-result`: replays the joint-victory settlement to show both winners.
+- `hud-robber-fog`, `hud-robber-protected`: a fog hex at (2, 0); Player 2 at 2 VP, so the friendly robber cannot use (-1, 1).
+- `hud-trade-waiting`, `hud-trade-unaffordable`, `hud-trade-gold`: an offer nobody has answered; an offer asking for 5 Ore you do not have; an offer arriving while another player still takes gold.
+- `hud-bank-empty`, `hud-gold-last`: an empty bank with Year of Plenty in hand; one gold pick owed against the last bank card (Live).
+- `hud-timer-paused`: the main-phase timer paused at 25 seconds.
+
+The `hud-*` scenarios have idle bots, so they also run in Live mode (`mode=live`) for actions such as rolling, answering a trade or taking gold.
 
 The board turn banner, its room-settings summary and the phone player sheet were
 hidden by CSS in every layout and were removed in batch C1. The C1 comparison is built with

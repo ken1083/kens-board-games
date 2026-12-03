@@ -5,12 +5,12 @@
 import React from 'react';
 import { HUD_PALETTE } from '../theme.js';
 import { useCopy } from '@/i18n/useCopy.js';
+import { resourceName } from '../resources.jsx';
 import { ResourceCardFace } from '../ResourceCard.jsx';
 
 export function ResChip({ resource, count, small = false }) {
     const s = small ? 0.85 : 1;
-    const t = useCopy('games');
-    const label = t(`glyphs.${resource.toLowerCase()}`, { defaultValue: resource });
+    const label = resourceName(useCopy(), resource);
 
     return (
         <div

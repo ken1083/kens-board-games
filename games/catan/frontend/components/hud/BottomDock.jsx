@@ -115,7 +115,7 @@ function disabledReason({ kind, isYourTurn, phase, you, piecesLeftCount, devDeck
         [PHASES.SETUP_ROUND_1]: 'finishSetup',
         [PHASES.SETUP_ROUND_2]: 'finishSetup',
         [PHASES.END_GAME]: 'gameOver',
-    })[phase] || 'phaseBlocked'}`);
+    })[phase]}`);
     if (kind === 'trade') return null;
     if (kind === 'devCard') {
         if (devDeckLeft <= 0) return t('reason.devDeckEmpty');
@@ -462,7 +462,6 @@ export default function BottomDock({
 
             {/* ── Col 4: Dice (clickable) + End Turn ── */}
             <section className="catan-dock-turn" data-dock-region="turn" style={colStyle}>
-                <div className="catan-dock-label" style={colLabel}>{t('dock.turn')}</div>
                 <div className="catan-turn-controls" style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 6 }}>
                     <ReasonButton
                         className="catan-dice-button"

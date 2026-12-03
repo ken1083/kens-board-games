@@ -45,7 +45,7 @@ import { hexToPx, HUD_PALETTE } from './components/theme.js';
 import { PHASES, DEV_CARDS, ACTIONS } from '../shared/constants.js';
 import { rules } from '../shared/rules.js';
 import { normalizeHiddenBank } from '../shared/variants.js';
-import { RES_LABEL_CH } from './components/resources.jsx';
+import { resourceName } from './components/resources.jsx';
 import { useReducedMotion } from './useReducedMotion.js';
 
 // Delay between the engine's roll broadcast and FlyingCards lifting off, so
@@ -106,7 +106,8 @@ export default function Board({ gameDef, initialRoomData, initialGameState, onBa
             // Capture rejection before a batched state update clears the toast.
             const pending = panelSubmissionRef.current;
             if (pending) {
-                setPanelError({ type: pending.type, message: `${ERROR_MESSAGES[msg] || msg}${pending.type === ACTIONS.TRADE_WITH_BANK ? '。请以当前手牌为准，重新选择剩余交换。' : ''}` });
+                setPanelError({ type: pending.type, message: pending.type === ACTIONS.TRADE_WITH_BANK
+                    ? t('trade.bankRetry', { error: ERROR_MESSAGES[msg] || msg }) : ERROR_MESSAGES[msg] || msg });
                 panelSubmissionRef.current = null;
                 setPanelSubmission(null);
             }
@@ -182,7 +183,8 @@ export default function Board({ gameDef, initialRoomData, initialGameState, onBa
     };
     useEffect(() => {
         if (panelSubmission && (errorMsg || panelSubmissionSettled(panelSubmission, gameState, currentPlayerId))) {
-            if (errorMsg) setPanelError({ type: panelSubmission.type, message: `${ERROR_MESSAGES[errorMsg] || errorMsg}${panelSubmission.type === ACTIONS.TRADE_WITH_BANK ? '。请以当前手牌为准，重新选择剩余交换。' : ''}` });
+            if (errorMsg) setPanelError({ type: panelSubmission.type, message: panelSubmission.type === ACTIONS.TRADE_WITH_BANK
+                ? t('trade.bankRetry', { error: ERROR_MESSAGES[errorMsg] || errorMsg }) : ERROR_MESSAGES[errorMsg] || errorMsg });
             panelSubmissionRef.current = null;
             setPanelSubmission(null);
         }
@@ -209,7 +211,9 @@ export default function Board({ gameDef, initialRoomData, initialGameState, onBa
                 }
             } else if (kind === DEV_CARDS.YEAR_OF_PLENTY && bankEmpty) {
                 const gained = Object.entries(me?.resources || {}).filter(([r, n]) => n > resourceSubmission.resources[r]);
-                showToast(`已领取${gained.map(([r, n]) => `${RES_LABEL_CH[r]}×${n - resourceSubmission.resources[r]}`).join('、')}，银行已空。`, 'info');
+                showToast(t('picker.takenBankEmpty', { list: gained.map(([r, n]) => t('picker.takenItem', {
+                    resource: resourceName(t, r), count: n - resourceSubmission.resources[r],
+                })).join(t('picker.listSeparator')) }), 'info');
             }
             if (kind !== 'gold') setDevPrompt(null);
             setResourceSubmission(null);
@@ -270,7 +274,7 @@ export default function Board({ gameDef, initialRoomData, initialGameState, onBa
                 const tookOne = resourceSubmission?.kind === 'gold'
                     && me?.resources[resourceSubmission.resource] > resourceSubmission.resources[resourceSubmission.resource];
                 const unfulfilled = prevGoldOwedRef.current - (tookOne ? 1 : 0);
-                const message = unfulfilled > 0 ? `银行已空，剩余 ${unfulfilled} 张金矿资源无法领取。` : '银行已空，金矿选牌已结束。';
+                const message = unfulfilled > 0 ? t('picker.goldForfeit', { count: unfulfilled }) : t('picker.goldEnded');
                 showToast(message, 'info');
             }
         }
@@ -794,10 +798,9 @@ export default function Board({ gameDef, initialRoomData, initialGameState, onBa
 
                     {devPrompt?.cardType === DEV_CARDS.YEAR_OF_PLENTY && (
                         <ResourcePickerModal
-                            title="丰收 (Year of Plenty)"
+                            title={t('picker.plenty')}
                             returnFocusSelector={'[data-dev-type="YEAR_OF_PLENTY"]'}
-                            sub={plentyCount === 0 ? '银行已空' : plentyCount === 1 ? '银行只剩 1 张资源，可领取这 1 张'
-                                : stockMode !== 'off' ? '选择 2 张资源（可重复）；银行总共仅剩 1 张时领取 1 张' : '从银行选 2 张资源'}
+                            sub={t(plentyCount === 0 ? 'picker.plentyEmpty' : plentyCount === 1 ? 'picker.plentyOne' : 'picker.plentyTwo')}
                             count={plentyCount}
                             stock={bankStock}
                             stockMode={stockMode}
@@ -810,9 +813,9 @@ export default function Board({ gameDef, initialRoomData, initialGameState, onBa
                     )}
                     {devPrompt?.cardType === DEV_CARDS.MONOPOLY && (
                         <ResourcePickerModal
-                            title="垄断 (Monopoly)"
+                            title={t('picker.monopoly')}
                             returnFocusSelector={'[data-dev-type="MONOPOLY"]'}
-                            sub="选 1 种资源，掠取所有对手手中的该资源"
+                            sub={t('picker.monopolySub')}
                             count={1}
                             busy={resourceSubmission?.kind === DEV_CARDS.MONOPOLY}
                             error={resourceError?.kind === DEV_CARDS.MONOPOLY ? resourceError.message : ''}
@@ -828,8 +831,9 @@ export default function Board({ gameDef, initialRoomData, initialGameState, onBa
                         Closeable; reopen via the turn button while picks remain. */}
                     {goldOpen && goldOwed && (
                         <ResourcePickerModal
-                            title="金矿产出 (Gold)"
-                            sub={`${goldReceivedCount ? `已领取 ${goldReceivedCount} 张 · ` : ''}待领取 ${gameState.pendingGoldChoices[currentPlayerId]} 张 · 每次点击领取 1 张`}
+                            title={t('picker.gold')}
+                            sub={(goldReceivedCount ? t('picker.goldReceived', { count: goldReceivedCount }) : '')
+                                + t('picker.goldPending', { count: gameState.pendingGoldChoices[currentPlayerId] })}
                             count={bankEmpty ? 0 : 1}
                             stock={bankStock}
                             stockMode={stockMode}
@@ -845,7 +849,7 @@ export default function Board({ gameDef, initialRoomData, initialGameState, onBa
                                 sendAction(ACTIONS.PICK_GOLD_RESOURCE, { resource: picks[0] });
                             }}
                             onCancel={() => { setGoldOpen(false); setResourceError(null); }}
-                            cancelLabel="暂时关闭"
+                            cancelLabel={t('panel.close')}
                         />
                     )}
                     </>}

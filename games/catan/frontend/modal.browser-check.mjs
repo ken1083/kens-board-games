@@ -65,7 +65,7 @@ try {
         }
 
         if (scenario === 'discard' && width === 320) {
-            const handle = await page.locator('[title="拖拽移动"]').first().boundingBox();
+            const handle = await page.locator('[title="拖动以移动面板"]').first().boundingBox();
             await page.mouse.move(handle.x + handle.width / 2, handle.y + handle.height / 2);
             await page.mouse.down();
             await page.mouse.move(width * 2, height * 2, { steps: 4 });
@@ -282,7 +282,7 @@ try {
             await page.setViewportSize({ width: 320, height: 1000 });
             await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
             const beforeDrag = await modal.boundingBox();
-            const handle = await modal.locator('[title="拖拽移动"]').first().boundingBox();
+            const handle = await modal.locator('[title="拖动以移动面板"]').first().boundingBox();
             await page.mouse.move(handle.x + handle.width / 2, handle.y + handle.height / 2);
             await page.mouse.down();
             await page.mouse.move(handle.x + handle.width / 2, handle.y + handle.height / 2 + 16, { steps: 4 });
@@ -379,7 +379,7 @@ try {
             buttons.length === 10 && buttons.every(button => button.getBoundingClientRect().width >= 44 && button.getBoundingClientRect().height >= 44)),
         `${width}px player trade resource cards are touchable`);
         if (width === 1280) {
-            const handle = await modal.locator('[title="拖拽移动"]').boundingBox();
+            const handle = await modal.locator('[title="拖动以移动面板"]').boundingBox();
             await page.mouse.move(handle.x + handle.width / 2, handle.y + handle.height / 2);
             await page.mouse.down();
             await page.mouse.move(width * 2, height * 2, { steps: 4 });

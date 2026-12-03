@@ -1125,23 +1125,26 @@ describe('Phase 7 · ROAD_BUILDING', () => {
 });
 
 describe('Phase 7 · YEAR_OF_PLENTY', () => {
-    it.each(['half-hidden', 'fully-hidden'])('takes one actual card from a two-card intent in %s mode', hiddenBank => {
+    it.each([
+        ['half-hidden', ['WOOD', 'WOOD']], ['fully-hidden', ['WOOD', 'WOOD']],
+        ['fully-hidden', ['BRICK', 'WOOD']], ['half-hidden', ['WOOD', 'SHEEP']],
+    ])('takes the one card the bank has from a two-card intent in %s mode (%j)', (hiddenBank, resources) => {
         const s = mainPhaseState();
         s.settings.hiddenBank = hiddenBank;
         s.bank = { WOOD: 1, BRICK: 0, SHEEP: 0, WHEAT: 0, ORE: 0 };
         s.players[0].devCards = [{ type: DEV_CARDS.YEAR_OF_PLENTY, boughtThisTurn: false }];
         expect(engine.processAction(s, 'p0', {
             type: ACTIONS.PLAY_DEV_CARD,
-            payload: { cardType: DEV_CARDS.YEAR_OF_PLENTY, resources: ['WOOD', 'WOOD'] },
+            payload: { cardType: DEV_CARDS.YEAR_OF_PLENTY, resources },
         }).success).toBe(true);
-        expect(s.players[0].resources.WOOD).toBe(1);
+        expect(s.players[0].resources).toMatchObject({ WOOD: 1, BRICK: 0, SHEEP: 0 });
         expect(s.bank.WOOD).toBe(0);
         expect(s.players[0].devCards).toHaveLength(0);
     });
 
     it.each([
         [1, 0, ['WOOD', 'GOLD'], ERRORS.INVALID_DEV_CARD_PLAY],
-        [1, 0, ['WOOD', 'BRICK'], ERRORS.INSUFFICIENT_RESOURCES],
+        [1, 0, ['BRICK', 'SHEEP'], ERRORS.INSUFFICIENT_RESOURCES],
         [1, 1, ['WOOD', 'WOOD'], ERRORS.INSUFFICIENT_RESOURCES],
         [2, 0, ['WOOD'], ERRORS.INVALID_DEV_CARD_PLAY],
         [1, 0, ['WOOD', 'WOOD', 'WOOD'], ERRORS.INVALID_DEV_CARD_PLAY],

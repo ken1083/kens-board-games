@@ -8,7 +8,7 @@
 import React, { useLayoutEffect, useRef } from 'react';
 import { useCountdown } from '@hooks/useCountdown';
 import { HUD_PALETTE, PLAYER_COLORS } from '../theme.js';
-import { RES_LIST } from '../resources.jsx';
+import { RES_LIST, resourceName } from '../resources.jsx';
 import { ResourceCardBack, ResourceCardFace } from '../ResourceCard.jsx';
 import { DevCardBack } from '../DevCard.jsx';
 import { Road, Robber, Settlement, City } from '../Pieces.jsx';
@@ -198,7 +198,7 @@ function BankCard({ bank }) {
                 flex: '0 1 auto', minHeight: 0, justifyItems: 'center', alignItems: 'start',
             }}>
                 {[...RES_LIST, 'DEV'].map(r => (
-                    <div key={r} title={`${r === 'DEV' ? t('intel.devDeck') : t(`games:glyphs.${r.toLowerCase()}`)}${bankTooltip(bank[r])}`} style={{
+                    <div key={r} title={`${r === 'DEV' ? t('intel.devDeck') : resourceName(t, r)}${bankTooltip(bank[r], t)}`} style={{
                         position: 'relative', width: '100%', maxWidth: 'var(--catan-bank-face-width, 30px)',
                     }}>
                         <div style={{
@@ -291,7 +291,7 @@ function PlayerIntelCard({ gameState, player, isCurrent, you = false, seatNumber
             data-current-turn={String(isCurrent)}
             aria-current={isCurrent ? 'true' : undefined}
             aria-label={t(isCurrent ? 'intel.playerAriaCurrent' : 'intel.playerAria', {
-                name: player.name || t('intel.playerFallback', { seat: seatNumber }), vp,
+                name: player.name, vp,
             })}
             style={{
                 position: 'relative',
@@ -489,8 +489,8 @@ const BANK_PIPS_MAX_DEV = 5;   // dev-deck badge — 5 pips at most
 
 // Suffix for the `title` (native tooltip) — appended to "木"/"砖"/… so hover
 // surfaces the exact range under range mode while staying empty otherwise.
-function bankTooltip(value) {
-    if (value && typeof value === 'object' && 'label' in value) return ` · ${value.label}`;
+function bankTooltip(value, t) {
+    if (value && typeof value === 'object' && 'label' in value) return ` · ${value.available ? value.label : t('intel.bankEmpty')}`;
     if (value === null) return ' · ???';
     return '';
 }

@@ -614,15 +614,68 @@ export const scenarios = [
         ['hud-dev-played', '界面文案 · 本回合已出发展卡', '本回合已经出过一张发展卡。', state => {
             state.turnFlags = { ...state.turnFlags, devCardPlayed: true };
         }],
+        ['hud-trade-sent', '界面文案 · 已发出交易', '你发出的交易：一人接受、一人拒绝、一人在考虑。', (state, ids) => {
+            const answers = ['accept', 'reject', 'reconsider'];
+            state.pendingTrade = {
+                proposerId: ids[0], give: { WOOD: 1, BRICK: 1 }, want: { ORE: 1 }, targetIds: null,
+                responses: Object.fromEntries(ids.slice(1).map((id, index) => [id, answers[index]])),
+            };
+        }],
+        ['hud-trade-received', '界面文案 · 收到交易', '玩家2 的回合向你发出交易，你已接受。', (state, ids) => {
+            state.currentPlayerIndex = 1;
+            state.pendingTrade = {
+                proposerId: ids[1], give: { SHEEP: 1 }, want: { WOOD: 2 }, targetIds: null,
+                responses: { [ids[0]]: 'accept', ...(ids[2] && { [ids[2]]: 'reject' }) },
+            };
+        }],
+        ['hud-monopoly', '界面文案 · 垄断卡', '手里有一张可以打出的垄断卡。', state => {
+            state.players[0].devCards = [{ type: DEV_CARDS.MONOPOLY, boughtThisTurn: false }];
+        }],
+        ['hud-robber-fog', '界面文案 · 强盗与迷雾', '移动强盗时，第 (2, 0) 格仍被迷雾覆盖。', state => {
+            state.phase = PHASES.MOVE_ROBBER;
+            state.pendingSteal = null;
+            state.map.find(hex => hex.q === 2 && hex.r === 0).terrain = TERRAINS.FOG;
+        }],
+        ['hud-robber-protected', '界面文案 · 友善强盗保护', '玩家2 只有 2 分，友善强盗不能放到他建筑旁的 (-1, 1) 格。', state => {
+            state.phase = PHASES.MOVE_ROBBER;
+            state.pendingSteal = null;
+            state.settings = { ...state.settings, friendlyRobber: true };
+            state.players[1].score = 2;
+        }],
+        ['hud-trade-waiting', '界面文案 · 交易无人回应', '你发出的交易还没有人回应。', (state, ids) => {
+            state.pendingTrade = { proposerId: ids[0], give: { WOOD: 1 }, want: { ORE: 1 }, targetIds: null, responses: {} };
+        }],
+        ['hud-trade-unaffordable', '界面文案 · 交易资源不足', '玩家2 要你 5 张矿石，你只有 1 张。', (state, ids) => {
+            state.currentPlayerIndex = 1;
+            state.pendingTrade = { proposerId: ids[1], give: { SHEEP: 1 }, want: { ORE: 5 }, targetIds: null, responses: {} };
+        }],
+        ['hud-trade-gold', '界面文案 · 交易中等待金矿', '收到交易时，另一位玩家还要领取金矿。', (state, ids) => {
+            state.currentPlayerIndex = 1;
+            state.pendingTrade = { proposerId: ids[1], give: { SHEEP: 1 }, want: { WOOD: 2 }, targetIds: null, responses: {} };
+            state.pendingGoldChoices = { [ids[1]]: 1 };
+        }],
+        ['hud-bank-empty', '界面文案 · 银行全空', '银行没有任何资源，手里有丰收卡。', state => {
+            for (const resource of Object.keys(state.bank)) state.bank[resource] = 0;
+        }],
+        ['hud-timer-paused', '界面文案 · 计时暂停', '主阶段计时暂停，剩 25 秒。', (state, ids) => {
+            Object.assign(state, timerScenarioState({ ids }));
+            state.turnTimer = { status: 'paused', deadlineAt: null, remainingMs: 25000, revision: 1 };
+        }],
         ['hud-no-stock', '界面文案 · 棋子与发展卡用完', '资源充足，但道路、村庄、城市和发展卡牌堆都已用完。', state => {
             state.players[0].resources = { WOOD: 5, BRICK: 5, SHEEP: 5, WHEAT: 5, ORE: 5 };
             state.players[0].piecesLeft = { ROAD: 0, SETTLEMENT: 0, CITY: 0 };
             state.devDeck = [];
         }],
+        ['hud-gold-last', '界面文案 · 金矿领完银行变空', '银行只剩 1 木，你只欠 1 次金矿选择。live 领取后选牌结束。', (state, ids) => {
+            Object.assign(state, scenarios.find(scenario => scenario.id === 'resource-last-card').seed.state({ ids }));
+            state.pendingGoldChoices = { [ids[0]]: 1 };
+        }],
     ].map(([id, label, description, change]) => ({
         id, label, description,
         playerCount: { min: 2, max: 4, default: 4 },
         seats: [{ name: '玩家1 (你)' }, { name: '玩家2' }, { name: '玩家3' }, { name: '玩家4' }],
+        // Idle bots make the state usable in Live mode without anyone acting on it.
+        bots: { 1: { onMyTurn: 'pause' }, 2: { onMyTurn: 'pause' }, 3: { onMyTurn: 'pause' } },
         seed: { state: args => {
             const state = scenarios.find(scenario => scenario.id === 'mid-game').seed.state(args);
             change(state, args.ids);

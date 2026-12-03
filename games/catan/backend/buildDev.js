@@ -244,8 +244,9 @@ function playYearOfPlenty(gameState, current, payload) {
     for (const r of requested) {
         if (!isResource(r)) return { error: ERRORS.INVALID_DEV_CARD_PLAY };
     }
-    if (hiddenLastCard && requested[0] !== requested[1]) return { error: ERRORS.INSUFFICIENT_RESOURCES };
-    const picks = requested.slice(0, count);
+    // Hidden bank with one card left: the player could not know, so grant the first pick the bank still has.
+    const picks = hiddenLastCard ? requested.filter(r => gameState.bank[r] > 0).slice(0, 1) : requested.slice(0, count);
+    if (picks.length === 0) return { error: ERRORS.INSUFFICIENT_RESOURCES };
     // Check bank can cover all picks combined.
     const demand = {};
     for (const r of picks) demand[r] = (demand[r] || 0) + 1;

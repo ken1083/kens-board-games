@@ -15,6 +15,9 @@ export const RES_LABEL_CH = {
     ORE: '矿石',
 };
 
+/** Localized resource name; pass any useCopy() translator. */
+export const resourceName = (t, resource) => t(`games:glyphs.${resource.toLowerCase()}`, { defaultValue: resource });
+
 export const RES_COLORS = {
     WOOD: 'oklch(0.30 0.10 145)',
     BRICK: 'oklch(0.45 0.13 40)',

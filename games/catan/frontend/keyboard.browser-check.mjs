@@ -107,7 +107,7 @@ try {
             else if (kind.startsWith('plenty') || ['monopoly','gold','empty-bank'].includes(kind)) {
                 Component=mods[3].default;
                 const mono=kind==='monopoly', gold=kind==='gold';
-                props={ title:mono?'垄断 (Monopoly)':gold?'金矿产出 (Gold)':'丰收 (Year of Plenty)',
+                props={ title:mono?'垄断':gold?'金矿产出':'丰收',
                     sub:'选择资源',count:mono||gold||kind==='plenty-one'?1:kind==='empty-bank'?0:2,
                     stock:mono?undefined:stock,busy,onCancel:onClose,cancelLabel:gold?'暂时关闭':'取消',
                     onPick:picks=>sendAction(gold?'PICK_GOLD_RESOURCE':'PLAY_DEV_CARD',

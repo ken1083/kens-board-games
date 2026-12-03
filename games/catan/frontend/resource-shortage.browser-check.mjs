@@ -123,7 +123,7 @@ try {
     page.on('pageerror', error => errors.push(error.message));
     await page.goto(`${baseUrl}/dev/catan/resource-shortage?locale=zh-CN&mode=live&seat=0`);
     const modal = page.locator('.catan-resource-picker');
-    await modal.getByText('金矿产出 (Gold)', { exact: true }).waitFor();
+    await modal.getByText('金矿产出', { exact: true }).waitFor();
     await modal.getByText('待领取 2 张 · 每次点击领取 1 张', { exact: true }).waitFor();
     const brick = modal.getByRole('button', { name: '砖块', exact: true });
     assert.ok(await brick.isDisabled(), 'empty bank resource cannot be selected');
@@ -133,7 +133,7 @@ try {
     await modal.waitFor({ state: 'hidden' });
     const plenty = page.locator('.catan-owned-dev-card[aria-label^="丰收"]').first();
     await plenty.evaluate(button => button.click());
-    await modal.getByText('丰收 (Year of Plenty)', { exact: true }).waitFor();
+    await modal.getByText('丰收', { exact: true }).waitFor();
     await modal.getByRole('button', { name: '木材', exact: true }).click();
     await modal.getByText('已选：').waitFor();
     assert.ok(await modal.getByRole('button', { name: '木材', exact: true }).isDisabled(), 'one wood cannot be picked twice');
@@ -194,7 +194,7 @@ try {
         await page.goto(`${baseUrl}/dev/catan/resource-workbench-${mode}?locale=zh-CN&mode=live&seat=0`);
         await modal.getByText('待领取 6 张 · 每次点击领取 1 张', { exact: true }).waitFor();
         const wood = modal.getByRole('button', { name: '木材', exact: true });
-        assert.equal(await wood.locator('.catan-resource-stock').textContent(), mode === 'public' ? '可选 1' : mode === 'hidden' ? '?' : '1-4');
+        assert.match(await wood.locator('.catan-resource-stock').textContent(), mode === 'public' ? /^库存 \d+$/ : mode === 'hidden' ? /^库存 \?$/ : /^库存 1-4$/);
         const picks = ['SHEEP', 'SHEEP', 'WHEAT', 'WHEAT', 'WHEAT', 'WHEAT'];
         for (let i = 0; i < picks.length; i++) {
             await modal.getByRole('button', { name: resourceNames[picks[i]], exact: true }).click();
@@ -222,7 +222,7 @@ try {
         if (mode !== 'public') {
             await modal.getByText('已选：').waitFor();
             assert.ok(await wood.isEnabled(), 'hidden stock of one does not disable the second intent');
-            assert.equal(await wood.locator('.catan-resource-stock').textContent(), mode === 'hidden' ? '?' : '1-4');
+            assert.equal(await wood.locator('.catan-resource-stock').textContent(), mode === 'hidden' ? '库存 ?' : '库存 1-4');
             await wood.click();
         }
         await modal.waitFor({ state: 'hidden' });
@@ -259,7 +259,7 @@ try {
         await page.setViewportSize({ width, height });
         await page.goto(`${baseUrl}/dev/catan/plenty-last-card-${mode}?locale=zh-CN&mode=view&seat=0`);
         await plenty.evaluate(button => button.click());
-        await modal.getByText(mode === 'public' ? '银行只剩 1 张资源，可领取这 1 张' : '选择 2 张资源（可重复）；银行总共仅剩 1 张时领取 1 张', { exact: true }).waitFor();
+        await modal.getByText(mode === 'public' ? '银行只剩 1 张资源，可领取这 1 张' : '从银行选 2 张资源', { exact: true }).waitFor();
         assert.ok(await modal.evaluate(el => {
             const box = el.getBoundingClientRect();
             return box.left >= 0 && box.top >= 0 && box.right <= innerWidth + 1

@@ -945,10 +945,6 @@ html:has(.gamehub-modal), body:has(.gamehub-modal) { overflow: hidden; }
         box-shadow: none;
     }
 
-    [data-chrome="catan"] .catan-dock-turn>.catan-dock-label {
-        display: none;
-    }
-
     [data-chrome="catan"] .catan-turn-controls {
         display: flex !important;
         flex-direction: row !important;
@@ -1437,10 +1433,6 @@ html:has(.gamehub-modal), body:has(.gamehub-modal) { overflow: hidden; }
 
     [data-chrome="catan"] .catan-dock-turn {
         right: 0;
-    }
-
-    [data-chrome="catan"] .catan-dock-turn>.catan-dock-label {
-        display: none;
     }
 
     [data-chrome="catan"] .catan-dock-turn .catan-turn-controls {
