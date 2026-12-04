@@ -4,7 +4,7 @@ import { expect, test, vi } from 'vitest';
 import { Battlefield } from './Battlefield';
 import { scenarios } from '../devScenarios';
 
-vi.mock('lucide-react', () => import('../../../../platform/web/node_modules/lucide-react/dist/cjs/lucide-react.js'));
+vi.mock('lucide-react', () => import('lucide-react/dist/cjs/lucide-react.js'));
 
 test('quick review exposes Fog and Mud without replacing claim colors or numbering', () => {
     const gameState = scenarios.find(s => s.id === 'dense-battlefield').seed.state({ ids: ['A', 'B'] });

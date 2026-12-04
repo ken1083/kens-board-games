@@ -36,12 +36,13 @@ export function validateProductionConfig(env = process.env) {
     }
 }
 
-export function clientAddress(request) {
-    const forwarded = request?.headers?.['x-forwarded-for'];
-    const value = Array.isArray(forwarded) ? forwarded[0] : forwarded;
-    return typeof value === 'string' && value.trim()
-        ? value.split(',', 1)[0].trim()
-        : request?.socket?.remoteAddress || 'unknown';
+// Never trust X-Forwarded-For: Cloudflare and Render append to it, so its leftmost entry is
+// whatever the client sent. On Render, Cloudflare sets CF-Connecting-IP and rejects public
+// requests that bring their own (error 1000). Elsewhere (local, LAN, e2e) use the TCP peer.
+export function clientAddress(request, env = process.env) {
+    const connecting = request?.headers?.['cf-connecting-ip'];
+    if (env.RENDER === 'true' && typeof connecting === 'string' && connecting.trim()) return connecting.trim();
+    return request?.socket?.remoteAddress || 'unknown';
 }
 
 export function fingerprintClientAddress(request) {

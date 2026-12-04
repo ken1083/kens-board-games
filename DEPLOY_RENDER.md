@@ -20,6 +20,16 @@ Render generates `SESSION_SECRET`; never copy it into the repository. Room
 codes are identifiers, not secrets. `ROOM_SNAPSHOT_PATH` is deliberately
 empty: rooms are lost when the service sleeps, restarts, or deploys.
 
+Per-address limits (30 Socket.IO connections per minute, room joins) key on
+`clientAddress()` in `platform/server/src/middlewares/security.js`. Traffic
+reaches the app through Cloudflare and Render's load balancer. Both append to
+`X-Forwarded-For`, so its leftmost entry is client-controlled and is never used.
+On Render (`RENDER=true`) the address is `CF-Connecting-IP`: Cloudflare sets it
+and rejects public requests that send their own. Elsewhere it is the TCP peer.
+Sources: [Render DDoS article](https://render.com/articles/how-render-handles-ddos-attacks),
+[PocketBase on Render](https://render.com/articles/host-pocketbase-on-render),
+[default environment variables](https://render.com/docs/environment-variables).
+
 ## Logs And Incident Investigation
 
 - Destination: Render Logs page via process stdout.

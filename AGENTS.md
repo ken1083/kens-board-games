@@ -24,7 +24,7 @@ guides there; this file owns mandatory agent guardrails.
   `subagent-driven-development` unless the user chose inline execution; do not
   write an inline execution choice merely to preserve a single-agent default.
 - Assign explicit scope, file ownership and acceptance checks. Give delegated
-  tasks isolated context (`fork_turns="none"` when supported), necessary references
+  tasks isolated context (not a fork of the chat), necessary references
   and concise report requirements; avoid copied chat history, duplicate work and
   nested delegation. The coordinator integrates and verifies the result, and
   reserved learning exercises remain owned by the user.
@@ -37,11 +37,12 @@ guides there; this file owns mandatory agent guardrails.
 - Do not create a standing architect role. Keep architecture facts and accepted
   decisions in project documents; consult a stronger model only for substantial
   unresolved tradeoffs, not every multi-file change.
-- Use the current tool schema and official documentation for Codex configuration;
-  plugin examples may target another version or harness. Do not add an MCP,
-  dependency or agent role without a concrete use in the current task.
-- See [docs/agent-workflow.md](docs/agent-workflow.md) for configuration ownership,
-  task examples, tool selection and maintenance.
+- Configure each agent tool (Codex, Claude Code) from its current tool schema and
+  official documentation; plugin examples may target another version or harness.
+  Do not add an MCP, dependency or agent role without a concrete use in the current task.
+- This file holds only rules both tools follow. Tool-specific setup, model names and
+  parameters belong in [docs/agent-workflow.md](docs/agent-workflow.md), together with
+  configuration ownership, task examples, tool selection and maintenance.
 
 ## Learning Partnership
 
@@ -66,6 +67,7 @@ Use Node.js `>=22.23.5 <23`. Run commands from the repository root.
 - Develop: `npm run dev`
 - LAN development: `npm run dev:lan`
 - Test: `npm test`
+- End-to-end (real browsers, production build): `npm run test:e2e`
 - Frontend lint: `npm run lint --workspace platform/web`
 
 ## Architecture
@@ -118,8 +120,8 @@ fall back to raw state. Only loaded engines may admit or restore rooms.
 - When explaining a rule, bug, fix, or tradeoff, include at least one concrete
   example alongside the theory. Example: show both the rejected malicious
   payload and a valid payload when describing input validation.
-- Preserve UTF-8. Use `apply_patch`; do not rewrite source through PowerShell
-  pipelines.
+- Preserve UTF-8. Use the harness's targeted patch tool (`apply_patch` in
+  Codex, Edit in Claude Code); do not rewrite source through PowerShell pipelines.
 - Do not revert unrelated dirty-worktree changes.
 - Preserve user edits across turns: reread current disk contents immediately
   before patching, save a recovery copy of user-edited files, and compare them

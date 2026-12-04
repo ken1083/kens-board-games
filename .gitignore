@@ -37,9 +37,12 @@ coverage/
 *.drawio
 *.drawio.png
 
-# Claude Code workspace metadata + worktrees (never commit; worktrees are
-# local sandboxes that GitHub interprets as broken submodule pointers)
-.claude/
+# Claude Code: share project skills/agents/settings; keep personal settings and
+# worktrees local (worktrees would appear to GitHub as broken submodule pointers)
+.claude/*
+!.claude/skills/
+!.claude/agents/
+!.claude/settings.json
 
 # Room snapshot persistence (runtime data)
 platform/server/data/
@@ -54,5 +57,7 @@ platform/server/data/
 .codegraph/*
 !.codegraph/.gitignore
 .playwright-mcp/
+playwright-report/
+test-results/
 .browser-check/
 .tmp/

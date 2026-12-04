@@ -65,13 +65,23 @@ describe('transport security', () => {
         })).toThrow(/RENDER_EXTERNAL_URL/);
     });
 
-    it('uses the first forwarded source address', () => {
-        expect(clientAddress({ headers: { 'x-forwarded-for': '203.0.113.4, 10.0.0.1' } }))
-            .toBe('203.0.113.4');
+    it('ignores a client-controlled X-Forwarded-For entry', () => {
+        // Rejected: a rate-limited client rotates this header to look like a new address.
+        const spoofed = { headers: { 'x-forwarded-for': '198.51.100.77, 203.0.113.4' }, socket: { remoteAddress: '10.1.2.3' } };
+        expect(clientAddress(spoofed, { RENDER: 'true' })).toBe('10.1.2.3');
+        expect(clientAddress(spoofed, {})).toBe('10.1.2.3');
+    });
+
+    it('uses CF-Connecting-IP only on Render, where Cloudflare sets it', () => {
+        const request = { headers: { 'cf-connecting-ip': '203.0.113.4' }, socket: { remoteAddress: '10.1.2.3' } };
+        expect(clientAddress(request, { RENDER: 'true' })).toBe('203.0.113.4');
+        // Without Cloudflare in front (local, LAN, e2e) the header is just client input.
+        expect(clientAddress(request, {})).toBe('10.1.2.3');
+        expect(clientAddress({ headers: {} }, {})).toBe('unknown');
     });
 
     it('fingerprints the normalized address without exposing it', () => {
-        const request = { headers: { 'x-forwarded-for': '203.0.113.9, 10.0.0.1' } };
+        const request = { headers: {}, socket: { remoteAddress: '203.0.113.9' } };
         expect(fingerprintClientAddress(request)).toMatch(/^[a-f0-9]{12}$/);
         expect(fingerprintClientAddress(request)).toBe(fingerprintClientAddress(request));
         expect(fingerprintClientAddress(request)).not.toContain('203.0.113.9');

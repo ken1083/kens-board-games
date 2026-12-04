@@ -190,9 +190,9 @@ function RankingModal({ finalScores, winnerIds, onClose, t }) {
             returnFocusSelector=".nt-results-trigger"
             onClose={onClose}>
             <div className="nt-ranking">
-            <header><h2 id="nt-ranking-title">{t('results.title')}</h2><button onClick={onClose} aria-label={t('results.close')} autoFocus><X size={20} /></button></header>
-            <p id="nt-ranking-description">{t('results.note')}</p>
-            <FinalResults finalScores={finalScores} winnerIds={winnerIds} t={t} />
+                <header><h2 id="nt-ranking-title">{t('results.title')}</h2><button onClick={onClose} aria-label={t('results.close')} autoFocus><X size={20} /></button></header>
+                <p id="nt-ranking-description">{t('results.note')}</p>
+                <FinalResults finalScores={finalScores} winnerIds={winnerIds} t={t} />
             </div>
         </RankingDialog>
     );
@@ -452,35 +452,35 @@ export default function NoThanksBoard({ gameDef, initialRoomData, initialGameSta
                             <div className="nt-seats">{seats}</div>
                         </section>
                         <div className="nt-public">
-                        <section className="nt-stage" aria-label={t('table.label')}>
-                            {isGameOver && (
-                                <div className="nt-winbanner">{winnerText(gameState, t, locale)}</div>
-                            )}
-                            <PlayArea gameState={gameState} centerHidden={centerHidden} pool={layout.mode === 'split' && layout.density !== 'compact'} t={t} />
-                        </section>
-                        <div className="nt-personal">
-                            {isGameOver && <section className="nt-dock" aria-label={t(selfPlayer ? 'results.title' : 'turn.spectatorLabel')}>
-                                {!selfPlayer && <div className="nt-spectator" role="status"><span>{t('turn.spectating')}</span></div>}
-                                <button className="nt-results-trigger" onClick={() => setRankingsOpen(true)}><Trophy size={18} />{t('results.view')}</button>
-                            </section>}
-                            {!isGameOver && <section className="nt-controls" aria-label={t(selfPlayer ? 'turn.label' : 'turn.spectatorLabel')}>
-                                {selfPlayer ? <>
-                                <button data-nt-action="pass" aria-keyshortcuts="N" className="nt-btn" aria-label={t('turn.passLabel')} onClick={() => sendAction(ACTIONS.PASS_CARD)} disabled={!canPass || actionsBusy}>
-                                    <span>
-                                        <Trans ns="no-thanks" t={t} i18nKey="turn.pass"
-                                            components={{ cost: <span className="nt-btn-chips" />, token: <ChipIcon size={18} /> }} />
-                                    </span>
-                                </button>
-                                <button data-nt-action="take" aria-keyshortcuts="T" className="nt-btn primary" aria-label={t(currentCardChips > 0 ? 'turn.takeWithTokens' : 'turn.takeLabel', { card: currentCard, count: currentCardChips })} onClick={() => sendAction(ACTIONS.TAKE_CARD)} disabled={!isMyTurn || actionsBusy}>
-                                    <span>{t('turn.take', { card: currentCard })}</span>
-                                    {currentCardChips > 0 && <span className="nt-btn-chips">+ {currentCardChips}<ChipIcon size={18} /></span>}
-                                </button>
-                                </> : <div className="nt-spectator" role="status"><span>{t('turn.spectating')}</span></div>}
-                                <div className={`nt-hint${selfPlayer ? '' : ' nt-spectator-turn'}`} role="status">
-                                    {turnHint(gameState, playerId, t, actionPending)}
-                                </div>
-                            </section>}
-                        </div>
+                            <section className="nt-stage" aria-label={t('table.label')}>
+                                {isGameOver && (
+                                    <div className="nt-winbanner">{winnerText(gameState, t, locale)}</div>
+                                )}
+                                <PlayArea gameState={gameState} centerHidden={centerHidden} pool={layout.mode === 'split' && layout.density !== 'compact'} t={t} />
+                            </section>
+                            <div className="nt-personal">
+                                {isGameOver && <section className="nt-dock" aria-label={t(selfPlayer ? 'results.title' : 'turn.spectatorLabel')}>
+                                    {!selfPlayer && <div className="nt-spectator" role="status"><span>{t('turn.spectating')}</span></div>}
+                                    <button className="nt-results-trigger" onClick={() => setRankingsOpen(true)}><Trophy size={18} />{t('results.view')}</button>
+                                </section>}
+                                {!isGameOver && <section className="nt-controls" aria-label={t(selfPlayer ? 'turn.label' : 'turn.spectatorLabel')}>
+                                    {selfPlayer ? <>
+                                    <button data-nt-action="pass" aria-keyshortcuts="N" className="nt-btn" aria-label={t('turn.passLabel')} onClick={() => sendAction(ACTIONS.PASS_CARD)} disabled={!canPass || actionsBusy}>
+                                        <span>
+                                            <Trans ns="no-thanks" t={t} i18nKey="turn.pass"
+                                                components={{ cost: <span className="nt-btn-chips" />, token: <ChipIcon size={18} /> }} />
+                                        </span>
+                                    </button>
+                                    <button data-nt-action="take" aria-keyshortcuts="T" className="nt-btn primary" aria-label={t(currentCardChips > 0 ? 'turn.takeWithTokens' : 'turn.takeLabel', { card: currentCard, count: currentCardChips })} onClick={() => sendAction(ACTIONS.TAKE_CARD)} disabled={!isMyTurn || actionsBusy}>
+                                        <span>{t('turn.take', { card: currentCard })}</span>
+                                        {currentCardChips > 0 && <span className="nt-btn-chips">+ {currentCardChips}<ChipIcon size={18} /></span>}
+                                    </button>
+                                    </> : <div className="nt-spectator" role="status"><span>{t('turn.spectating')}</span></div>}
+                                    <div className={`nt-hint${selfPlayer ? '' : ' nt-spectator-turn'}`} role="status">
+                                        {turnHint(gameState, playerId, t, actionPending)}
+                                    </div>
+                                </section>}
+                            </div>
                         </div>
                     </main>
                 </div>

@@ -11,7 +11,7 @@ vi.mock('react-router', () => ({ useParams: () => ({ roomId: 'TEST' }) }));
 vi.mock('@hooks/useIdentity', () => ({ useIdentity: () => harness.viewerId }));
 vi.mock('@hooks/useGameState', () => ({ useGameState: () => ({ gameState: harness.state, chatLog: [] }) }));
 vi.mock('@services/socket', () => ({ socket: { emit: vi.fn() } }));
-vi.mock('lucide-react', () => import('../../../platform/web/node_modules/lucide-react/dist/cjs/lucide-react.js'));
+vi.mock('lucide-react', () => import('lucide-react/dist/cjs/lucide-react.js'));
 vi.mock('@/components/game/GameLayout', () => ({
     GameLayout: ({ boardSlot, actionSlot, keyBindings }) => React.createElement('main', null,
         React.createElement('aside', { 'data-test-keys': true }, keyBindings), boardSlot,
