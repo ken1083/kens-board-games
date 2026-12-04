@@ -88,7 +88,7 @@ it('Catan resource shortage allows rejected choices then gold and Year of Plenty
     for (const resource of Object.keys(state.bank)) {
         expect(state.bank[resource] + state.players.reduce((n, p) => n + p.resources[resource], 0)).toBe(19);
     }
-    expect(act('PICK_GOLD_RESOURCE', { resource: 'BRICK' })).toEqual({ error: 'INSUFFICIENT_RESOURCES' });
+    expect(act('PICK_GOLD_RESOURCE', { resource: 'BRICK' })).toEqual({ error: 'BANK_OUT_OF_RESOURCE' });
     expect(state.pendingGoldChoices.p0).toBe(2);
     for (let i = 0; i < 2; i++) {
         expect(act('PICK_GOLD_RESOURCE', { resource: 'SHEEP' })).toMatchObject({ success: true });
@@ -96,7 +96,7 @@ it('Catan resource shortage allows rejected choices then gold and Year of Plenty
     expect(state.pendingGoldChoices).toBeUndefined();
     expect(state.bank.SHEEP).toBe(0);
     expect(act('PLAY_DEV_CARD', { cardType: 'YEAR_OF_PLENTY', resources: ['WOOD', 'WOOD'] }))
-        .toEqual({ error: 'INSUFFICIENT_RESOURCES' });
+        .toEqual({ error: 'BANK_OUT_OF_RESOURCE' });
     expect(state.bank.WOOD).toBe(1);
     expect(state.players[0].devCards).toHaveLength(1);
     expect(state.turnFlags.devCardPlayed).toBe(false);
@@ -139,13 +139,13 @@ it('Catan last-card scenarios resolve one-card Year of Plenty and gold from lega
 
     const result = catanEngine.processAction(goldState, 'p0', { type: 'PICK_GOLD_RESOURCE', payload: { resource: 'WOOD' } });
     expect(result).toMatchObject({ success: true });
-    expect(result.chatMessages.some(message => message.includes('银行已空'))).toBe(true);
+    expect(result.chatMessages.some(message => message.message?.code === 'catan.goldForfeitEmpty')).toBe(true);
     expect(goldState.players[0].resources.WOOD).toBe(initialHand.WOOD + 1);
     expect(goldState.pendingGoldChoices).toBeUndefined();
     expect(Object.values(goldState.bank).reduce((n, count) => n + count, 0)).toBe(0);
     expect(goldState.phase).toBe('MAIN_PHASE');
     expect(catanEngine.processAction(goldState, 'p0', { type: 'PLAY_DEV_CARD', payload: { cardType: 'YEAR_OF_PLENTY', resources: [] } }))
-        .toEqual({ error: 'INSUFFICIENT_RESOURCES' });
+        .toEqual({ error: 'BANK_OUT_OF_RESOURCE' });
     expect(goldState.players[0].devCards).toHaveLength(1);
     expect(catanEngine.processAction(goldState, 'p0', { type: 'END_TURN', payload: {} })).toMatchObject({ success: true });
     expect(goldState.currentPlayerIndex).toBe(1);

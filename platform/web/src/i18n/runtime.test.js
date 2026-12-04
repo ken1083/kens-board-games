@@ -41,6 +41,7 @@ test('game presentation preserves original rules and literal icon tokens', () =>
     expect(localized.rules.brief).toContain('{{ore}}');
     expect(localized.rules.sections).toBe(game.rules.sections);
     expect(game.rules.brief).toBe(originalBrief);
-    expect(getLocalizedGame(game, 'zh-CN').rules.brief).toBe(originalBrief);
-    expect(getGlyphLabels('en')).toEqual({ wood: 'Wood', brick: 'Brick', sheep: 'Wool', wheat: 'Grain', ore: 'Ore' });
+    // Every locale, zh-CN included, reads the brief from the catan:rules catalog.
+    expect(getLocalizedGame(game, 'zh-CN').rules.brief).toContain('2–4 人用木材 {{wood}}');
+    expect(getGlyphLabels('en')).toMatchObject({ wood: 'Wood', brick: 'Brick', sheep: 'Wool', wheat: 'Grain', ore: 'Ore', robber: 'Robber', settlement: 'Settlement' });
 });

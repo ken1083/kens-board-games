@@ -9,7 +9,7 @@ const browser = await chromium.launch({ channel: 'msedge', headless: true });
 const results = [], failures = [];
 try {
     const page = await browser.newPage({ viewport: { width: 999, height: 1400 } });
-    await page.goto(`${process.env.CATAN_DEV_URL || 'http://localhost:5173'}/dev/catan/asset-gallery?mode=view&seat=0`);
+    await page.goto(`${process.env.CATAN_DEV_URL || 'http://localhost:5173'}/dev/catan/asset-gallery?locale=zh-CN&mode=view&seat=0`);
     await page.locator('.catan-canvas').waitFor();
     for (const sizes of [
         [[999, 1400], [1000, 1400], [1001, 1400]],

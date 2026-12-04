@@ -8,7 +8,7 @@ const results = [], errors = [];
 try {
     const page = await browser.newPage({ viewport: { width: 1440, height: 1000 }, reducedMotion: 'no-preference' });
     page.on('pageerror', error => errors.push(error.message));
-    await page.goto(`${process.env.CATAN_DEV_URL || 'http://localhost:5173'}/dev/catan/asset-gallery?mode=view&seat=0`);
+    await page.goto(`${process.env.CATAN_DEV_URL || 'http://localhost:5173'}/dev/catan/asset-gallery?locale=zh-CN&mode=view&seat=0`);
     await page.locator('.catan-canvas').waitFor();
     await page.evaluate(async shared => {
         const { SERVER_EVENTS } = await import(shared + 'events.js');

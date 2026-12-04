@@ -4,17 +4,21 @@
 
 import React from 'react';
 import { HUD_PALETTE } from '../theme.js';
-import { RES_LABEL_CH } from '../resources.jsx';
+import { useCopy } from '@/i18n/useCopy.js';
+import { resourceName } from '../resources.jsx';
 import { ResourceCardFace } from '../ResourceCard.jsx';
 
 export function ResChip({ resource, count, small = false }) {
     const s = small ? 0.85 : 1;
-    const label = RES_LABEL_CH[resource] || resource;
+    const t = useCopy();
+    const label = resourceName(t, resource);
 
     return (
         <div
             className="catan-resource-chip"
+            role="img"
             title={label}
+            aria-label={t('catan:dock.resourceCount', { resource: label, count })}
             style={{
                 display: 'flex', flexDirection: 'column', alignItems: 'center',
                 minWidth: 0, gap: 6,
@@ -26,7 +30,7 @@ export function ResChip({ resource, count, small = false }) {
                 aspectRatio: '3 / 4',
                 filter: 'drop-shadow(0 1px 3px rgba(0,0,0,0.18))',
             }}>
-                <ResourceCardFace resource={resource} showLabel={!small} />
+                <ResourceCardFace resource={resource} />
             </div>
             {/* Count below the card */}
             <div className="catan-resource-count" style={{

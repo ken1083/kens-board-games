@@ -850,11 +850,31 @@ class BattleLineEngine {
         if (gameState.subPhase === 'RESOLVING_GUILE' || gameState.troopDeck.length || gameState.tacticsDeck.length ||
             Object.values(gameState.players).some(player => player.hand.length)) return null;
 
+        record('exhaustion', {}, '双方手牌和牌库都已用完，开始结算尚未被夺取的旗帜。');
+        // A full formation always beats one that can never be completed. The current player
+        // claims first, as in a normal claim step, so they win if both sides would reach a goal.
+        const current = gameState.turn;
+        const other = Object.keys(gameState.players).find(id => id !== current);
+        for (const [winnerId, loserId] of [[current, other], [other, current]]) {
+            for (const [index, flag] of gameState.flags.entries()) {
+                if (gameState.phase === 'FINISHED') return true;
+                const size = this.getEffectiveEnv(flag) === FLAG_ENVIRONMENT.MUD ? GAME_CONFIG.CARDS_PER_FLAG_MUD : GAME_CONFIG.CARDS_PER_FLAG;
+                if (flag.status !== FLAG_STATUS.UNCLAIMED || flag.cards[winnerId].length !== size
+                    || flag.cards[loserId].length >= size) continue;
+                const [name, opponent] = [gameState.players[winnerId].name, gameState.players[loserId].name];
+                const partial = flag.cards[loserId].length;
+                record('exhaustedPartial', { name, opponent, lane: index + 1, full: size, partial },
+                    `旗帜 ${index + 1}：${name} 已凑齐 ${size} 张牌，${opponent} 只有 ${partial} 张。${name} 自动夺取了这面旗帜。`);
+                this.applyClaim(gameState, index, winnerId, 'exhaustion', record);
+            }
+        }
+        if (gameState.phase === 'FINISHED') return true;
+
         gameState.phase = 'FINISHED';
         gameState.winner = null;
         gameState.isDraw = true;
         gameState.result = { reason: 'draw' };
-        record('draw', {}, '双方手牌和牌库都已耗尽，本局为平局。');
+        record('draw', {}, '没有旗帜能再结算，也无人达成胜利条件，本局为平局。');
         return true;
     }
 

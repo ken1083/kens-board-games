@@ -16,7 +16,7 @@ try {
         page.setDefaultTimeout(10000);
         const errors = [];
         page.on('pageerror', error => errors.push(error.message));
-        await page.goto(`${base}/dev/catan/mid-game?mode=view&seat=0`);
+        await page.goto(`${base}/dev/catan/mid-game?locale=zh-CN&mode=view&seat=0`);
         await page.locator('.catan-map-svg').waitFor();
         await page.locator('summary[aria-label^="展开或收起开发场景控制"]').evaluate(node => { node.parentElement.style.display = 'none'; });
         await page.evaluate(async shared => {
@@ -143,7 +143,7 @@ try {
     }
     const spectator = await browser.newPage({ viewport: { width: 320, height: 568 } });
     spectator.setDefaultTimeout(10000);
-    await spectator.goto(`${base}/dev/catan/mid-game?mode=view&seat=spectator`);
+    await spectator.goto(`${base}/dev/catan/mid-game?locale=zh-CN&mode=view&seat=spectator`);
     await spectator.locator('.catan-map-svg').waitFor();
     await spectator.evaluate(async shared => {
         const { SERVER_EVENTS } = await import(shared + 'events.js');
@@ -163,7 +163,7 @@ try {
         const observe = state => { window.mapLiveState = state; };
         socket.on(SERVER_EVENTS.GAME_STATE_UPDATED, observe);
     }, shared);
-    await live.goto(`${base}/dev/catan/mid-game?mode=live&seat=0`); await live.locator('.catan-map-svg').waitFor();
+    await live.goto(`${base}/dev/catan/mid-game?locale=zh-CN&mode=live&seat=0`); await live.locator('.catan-map-svg').waitFor();
     await live.waitForFunction(() => window.mapLiveState);
     const before = await live.evaluate(() => structuredClone(window.mapLiveState));
     await live.locator('.catan-canvas').focus(); await live.keyboard.press('1');

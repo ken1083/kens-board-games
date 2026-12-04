@@ -3,6 +3,7 @@
 // check and the phase-stack pop. Imported by every other engine module —
 // must not import any of them back.
 
+import { catanEntry } from '../shared/feedback.js';
 import {
     PHASES, RESOURCES, DEV_CARDS, TERRAINS, getVpToWin,
 } from '../shared/constants.js';
@@ -28,6 +29,7 @@ export function emptyEcon() {
         robberTook: 0,    // 偷取他人（张数）
         robberLost: 0,    // 被偷（张数）
         tradeInCards: 0,  // 交易换入的牌（张数）
+        tradeOutCards: 0, // 交易换出的牌（张数）
         discarded: 0,     // 七点弃牌（张数）
         build: { road: 0, settlement: 0, city: 0, devCard: 0 },  // 建造/买卡支出
         tradeCount: { player: 0, bank: 0 },                      // 交易次数
@@ -219,9 +221,10 @@ export function computeFinalStats(gameState) {
             road: e.build.road, settlement: e.build.settlement,
             city: e.build.city, devCard: e.build.devCard,
             discard: e.discarded, mono: e.monoLost, stolen: e.robberLost,
+            trade: e.tradeOutCards || 0,   // absent in games saved before this field existed
         };
         exp.total = exp.road + exp.settlement + exp.city + exp.devCard
-            + exp.discard + exp.mono + exp.stolen;
+            + exp.discard + exp.mono + exp.stolen + exp.trade;
         expense[p.id] = exp;
 
         trade[p.id] = { player: e.tradeCount.player, bank: e.tradeCount.bank };
@@ -274,7 +277,8 @@ export function finalizeAction(gameState, result) {
     delete gameState.pendingRoadBuilding;
     gameState.endGameStats = computeFinalStats(gameState);
     const outcome = winners.length > 1 ? '共同获胜' : '赢得游戏';
-    return { ...result, chatMessages: [...(result.chatMessages || []), `{{vp}} ${winners.map(player => player.name).join('、')} 达到 ${target} 分，${outcome}!`] };
+    return { ...result, chatMessages: [...(result.chatMessages || []), catanEntry('won', { names: winners.map(player => player.name), target },
+        `{{vp}} ${winners.map(player => player.name).join('、')} 达到 ${target} 分，${outcome}!`)] };
 }
 
 // ─── Phase-stack helpers ─────────────────────────────────────────────────
@@ -322,7 +326,7 @@ export function advanceSetupTurn(gameState) {
         gameState.phase = PHASES.TURN_START;
         gameState.currentPlayerIndex = start;
         const starterName = gameState.players[start].name;
-        return [`{{dice}} 开局摆放完成，${starterName} 先掷骰`];
+        return [catanEntry('setupDone', { name: starterName }, `{{dice}} 开局摆放完成，${starterName} 先掷骰`)];
     }
     gameState.currentPlayerIndex = (cur - 1 + N) % N;
     return [];

@@ -10,6 +10,7 @@ import {
 } from '../shared/placementRules.js';
 import { isLegalRobberTarget } from '../shared/robberRules.js';
 import { bagToTokens, popPhaseOrMain, finalizeAction } from './engineHelpers.js';
+import { catanEntry } from '../shared/feedback.js';
 import { hasPendingGold, handlePickGoldResource, settleGoldShortage } from './fogGold.js';
 import { handlePlaceSettlement, handlePlaceRoad } from './setupPhase.js';
 import {
@@ -195,7 +196,7 @@ function randomGoldResource(gameState, rng) {
 }
 
 // ── Per-phase auto-resolvers — reuse the normal handlers ────────────────────
-const timeoutTag = (name, what) => `⏱ 超时 · ${name} ${what}`;
+const timeoutTag = (name, action, what) => catanEntry('timeout', { name, action }, `⏱ 超时 · ${name} ${what}`);
 
 /** Resolve every outstanding gold choice through the normal handler. */
 function autoResolveGold(gameState, rng) {
@@ -210,7 +211,7 @@ function autoResolveGold(gameState, rng) {
             if (r.error) break;
             messages.push(...(r.chatMessages || []));
         }
-        messages.unshift(timeoutTag(player.name, '自动选取金矿资源'));
+        messages.unshift(timeoutTag(player.name, 'goldPick', '自动选取金矿资源'));
     }
     return { success: true, chatMessages: messages };
 }
@@ -218,7 +219,7 @@ function autoResolveGold(gameState, rng) {
 /** Complete the current player's pending setup placement. */
 function autoResolveSetup(gameState, rng) {
     const current = gameState.players[gameState.currentPlayerIndex];
-    const messages = [timeoutTag(current.name, '自动摆放')];
+    const messages = [timeoutTag(current.name, 'setup', '自动摆放')];
     if (gameState.pendingSetupRoad === null) {
         const v = randomSetupSettlement(gameState, current.color, rng);
         if (v) {
@@ -240,7 +241,7 @@ function autoResolveSetup(gameState, rng) {
 function autoRoll(gameState, rng) {
     const current = gameState.players[gameState.currentPlayerIndex];
     const r = handleRollDice(gameState, current, { rng });
-    return { success: true, chatMessages: [timeoutTag(current.name, '自动掷骰'), ...(r.chatMessages || [])] };
+    return { success: true, chatMessages: [timeoutTag(current.name, 'roll', '自动掷骰'), ...(r.chatMessages || [])] };
 }
 
 /** Complete outstanding discards without touching finished players. */
@@ -253,7 +254,8 @@ function autoDiscardAll(gameState, rng) {
         const r = handleDiscardCards(gameState, player, { discards });
         // Clock-tagged discard line WITH the breakdown; keep any transition
         // line (move-robber) that handleDiscardCards appended after it.
-        messages.push(timeoutTag(player.name, `自动弃 ${required} 张：${bagToTokens(discards)}`));
+        messages.push(catanEntry('timeoutDiscard', { name: player.name, count: required, cards: Object.fromEntries(Object.entries(discards).filter(([, n]) => n > 0)) },
+            `⏱ 超时 · ${player.name} 自动弃 ${required} 张：${bagToTokens(discards)}`));
         messages.push(...(r.chatMessages || []).slice(1));
     }
     return { success: true, chatMessages: messages };
@@ -265,15 +267,15 @@ function autoRobber(gameState, rng) {
     if (gameState.pendingSteal) {
         const targetId = pickRandom(gameState.pendingSteal.candidates, rng);
         const r = handleStealFrom(gameState, current, { targetId }, { rng });
-        return { ...r, chatMessages: [timeoutTag(current.name, '自动偷牌'), ...(r.chatMessages || [])] };
+        return { ...r, chatMessages: [timeoutTag(current.name, 'steal', '自动偷牌'), ...(r.chatMessages || [])] };
     }
     const hex = randomLegalRobberHex(gameState, current.id, rng);
     if (!hex) {
         popPhaseOrMain(gameState);
-        return { success: true, chatMessages: [timeoutTag(current.name, '无合法落点，强盗留在原地')] };
+        return { success: true, chatMessages: [timeoutTag(current.name, 'robberStuck', '无合法落点，强盗留在原地')] };
     }
     const r = handleMoveRobber(gameState, current, { q: hex.q, r: hex.r }, { rng });
-    const messages = [timeoutTag(current.name, '自动移动强盗'), ...(r.chatMessages || [])];
+    const messages = [timeoutTag(current.name, 'robber', '自动移动强盗'), ...(r.chatMessages || [])];
     const privateMessages = [...(r.privateMessages || [])];
     if (gameState.pendingSteal) {                    // 2+ candidates → resolve the steal too
         const targetId = pickRandom(gameState.pendingSteal.candidates, rng);
@@ -287,7 +289,7 @@ function autoRobber(gameState, rng) {
 /** Place remaining free roads, yielding when a gold choice interrupts. */
 function autoRoadBuilding(gameState, rng) {
     const current = gameState.players[gameState.currentPlayerIndex];
-    const messages = [timeoutTag(current.name, '自动放置免费道路')];
+    const messages = [timeoutTag(current.name, 'freeRoads', '自动放置免费道路')];
     while (gameState.phase === PHASES.ROAD_BUILDING && gameState.pendingRoadBuilding?.roadsLeft > 0) {
         const e = randomBuildRoad(gameState, current.color, rng);
         if (!e) break;
@@ -299,7 +301,7 @@ function autoRoadBuilding(gameState, rng) {
     if (gameState.phase === PHASES.ROAD_BUILDING) {  // no legal spot → forfeit the rest
         delete gameState.pendingRoadBuilding;
         popPhaseOrMain(gameState);
-        messages.push('{{road}} （无可放置位置，放弃剩余道路）');
+        messages.push(catanEntry('freeRoadsForfeited', { name: current.name }, `{{road}} ${current.name} 没有合法的道路位置，剩余免费道路作废`));
     }
     return { success: true, chatMessages: messages };
 }
@@ -308,7 +310,7 @@ function autoRoadBuilding(gameState, rng) {
 function autoEndTurn(gameState) {
     const current = gameState.players[gameState.currentPlayerIndex];
     const r = handleEndTurn(gameState);
-    return { ...r, chatMessages: [timeoutTag(current.name, '自动结束回合'), ...(r.chatMessages || [])] };
+    return { ...r, chatMessages: [timeoutTag(current.name, 'endTurn', '自动结束回合'), ...(r.chatMessages || [])] };
 }
 
 /** One auto-action for the current phase. Priority mirrors durationForPhase. */

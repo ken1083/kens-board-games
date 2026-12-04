@@ -62,7 +62,7 @@ async function dragRobber(to) {
     assert.equal(await transform(), before, 'robber drag must not move the map');
 }
 try {
-    await page.goto(base + '/dev/catan/mid-game?mode=view&seat=0');
+    await page.goto(base + '/dev/catan/mid-game?locale=zh-CN&mode=view&seat=0');
     await page.locator('.catan-canvas').waitFor();
     await page.evaluate(async shared => {
         const { socket } = await import('/src/core/services/socket.js');

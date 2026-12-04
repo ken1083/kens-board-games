@@ -11,6 +11,8 @@
 //     never "loses" the title by going below the threshold. The title can
 //     only transfer, never disappear.
 
+import { catanEntry } from '../shared/feedback.js';
+
 const LARGEST_ARMY_MIN = 3;
 const LARGEST_ARMY_VP = 2;
 
@@ -56,7 +58,7 @@ export function updateLargestArmy(state) {
             const p = state.players.find(pp => pp.id === newHolder);
             if (p) {
                 p.score += LARGEST_ARMY_VP;
-                messages.push(`{{knight:${p.color}}} ${p.name} 获得最大军团 (+${LARGEST_ARMY_VP} VP)`);
+                messages.push(catanEntry('largestArmy', { name: p.name, color: p.color, vp: LARGEST_ARMY_VP }, `{{knight:${p.color}}} ${p.name} 获得最大军团 (+${LARGEST_ARMY_VP} VP)`));
             }
         }
     }

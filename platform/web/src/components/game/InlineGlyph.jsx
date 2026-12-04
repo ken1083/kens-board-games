@@ -170,6 +170,8 @@ export function InlineGlyph({ token, color, title, size = '1.1em' }) {
 // ─── Token parser ────────────────────────────────────────────────────────
 
 const TOKEN_RE = /\{\{(\w[\w-]*)(?::(\w+))?\}\}/g;
+const GLYPH_LEAD_RE = /(?:[A-Za-z0-9]+|\S)\s*$/;       // last Latin word/number, or one CJK character
+const GLYPH_TRAIL_RE = /^[.,:!?)\]、。，：！？）」』]+/;
 
 export function parseInlineTokens(text, glyphLabels) {
     if (typeof text !== 'string') return text;
@@ -182,12 +184,20 @@ export function parseInlineTokens(text, glyphLabels) {
 
     TOKEN_RE.lastIndex = 0;
     while ((match = TOKEN_RE.exec(text)) !== null) {
-        if (match.index > lastIndex) {
-            parts.push(text.slice(lastIndex, match.index));
-        }
+        // Keep the word or number before a glyph and punctuation after it on the glyph's line ("→ 1 [ore].").
+        const before = text.slice(lastIndex, match.index);
+        const lead = before.match(GLYPH_LEAD_RE)?.[0] ?? '';
+        if (before.length > lead.length) parts.push(before.slice(0, before.length - lead.length));
         const token = match[1].toLowerCase();
-        parts.push(<InlineGlyph key={`g${key++}`} token={token} color={match[2]} title={glyphLabels?.[token]} />);
-        lastIndex = match.index + match[0].length;
+        const end = match.index + match[0].length;
+        const trail = text.slice(end).match(GLYPH_TRAIL_RE)?.[0] ?? '';
+        parts.push(
+            <span key={`g${key++}`} className="whitespace-nowrap">
+                {lead}<InlineGlyph token={token} color={match[2]} title={glyphLabels?.[token]} />{trail}
+            </span>,
+        );
+        lastIndex = end + trail.length;
+        TOKEN_RE.lastIndex = lastIndex;
     }
     if (lastIndex < text.length) parts.push(text.slice(lastIndex));
 

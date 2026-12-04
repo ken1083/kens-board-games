@@ -12,7 +12,7 @@ try {
     const page = await browser.newPage();
     const errors = [];
     page.on('pageerror', error => errors.push(error.message));
-    await page.goto(`${baseUrl}/dev/catan/mid-game?mode=view&seat=0`);
+    await page.goto(`${baseUrl}/dev/catan/mid-game?locale=zh-CN&mode=view&seat=0`);
     await page.locator('.catan-canvas').waitFor();
     await page.evaluate(async path => {
         const { default: React } = await import('/node_modules/.vite/deps/react.js');

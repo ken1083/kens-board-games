@@ -13,6 +13,7 @@ import { renderMarrakechRecord } from '../../i18n/marrakechCopy.js';
 import { readLegacyNoThanksReveal, renderNoThanksRecord } from '../../i18n/noThanksCopy.js';
 import { renderHighSocietyRecord } from '../../i18n/highSocietyCopy.js';
 import { renderBattleLineRecord } from '../../i18n/battleLineCopy.js';
+import { renderCatanRecord } from '../../i18n/catanCopy.jsx';
 
 const formatTime = time => Number.isFinite(time) ? new Date(time).toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit', hour12: false }) : '';
 
@@ -187,6 +188,7 @@ export function ChatPanel({ chatLog, currentPlayerId, chatContainerRef, onSendCh
             ?? renderNoThanksRecord(descriptor, t, locale)
             ?? renderHighSocietyRecord(descriptor, t)
             ?? renderBattleLineRecord(descriptor, t, locale)
+            ?? renderCatanRecord(descriptor, t)
             ?? t(`systemMessages.${descriptor.code}`, descriptor.params) : null;
         return (
             <div key={msg.id ?? i} data-chat-entry={msg.id ?? i} className={`text-sm min-w-0 ${grouped ? 'mt-1' : 'mt-3'}`} style={{ overflowWrap: 'anywhere' }}>
@@ -198,7 +200,7 @@ export function ChatPanel({ chatLog, currentPlayerId, chatContainerRef, onSendCh
                         <div className={`flex items-start justify-between gap-2 text-xs font-bold mb-1 ${msg.isPrivate ? 'text-amber-700' : 'text-blue-600'}`}><span>{t(msg.isPrivate ? 'private' : 'system')}</span><time className="shrink-0 font-normal">{timeLabel}</time></div>
                         <div className={`min-w-0 leading-relaxed whitespace-pre-wrap ${msg.isPrivate ? 'text-amber-800' : 'text-blue-800'}`}>
                             {(descriptor?.code === NO_THANKS_RECORD_CODES.revealed || legacyNoThanksReveal) && <><InlineGlyph token="card" title={t('no-thanks:records.cardGlyph')} />{' '}</>}
-                            {localized ?? legacyNoThanksReveal ?? (literalGameRecord ? msg.text : parseInlineTokens(msg.text))}
+                            {localized ?? legacyNoThanksReveal ?? (literalGameRecord ? msg.text : parseInlineTokens(msg.text, t('games:glyphs', { returnObjects: true })))}
                         </div>
                     </div>
                 ) : (

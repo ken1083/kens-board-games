@@ -110,8 +110,6 @@ const schemas = {
     autoClaimed: comparison,
     exhaustion: {},
     exhaustedPartial: { name, lane, opponent: name, full: asSize, partial: asSize },
-    exhaustedNeitherFull: { lane },
-    exhaustedTied: { lane },
     won: { name },
     draw: {},
     emptyHand: {},

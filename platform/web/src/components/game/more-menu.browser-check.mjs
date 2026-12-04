@@ -24,7 +24,7 @@ try {
             await page.goto(base + '/dev/' + game + '/' + scenario + '?mode=view&seat=0&locale=zh-CN');
             await more.waitFor();
             if (game === 'catan') {
-                assert.ok((await page.locator('.catan-player-role').allTextContents()).every(role => role.trim() === 'YOU'),
+                assert.ok((await page.locator('.catan-player-role').allTextContents()).every(role => role.trim() === '你'),
                     'Catan game-page identity shows YOU only');
             }
             assert.equal(await more.count(), 1);

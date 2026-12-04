@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import engine from './engine.js';
 import { ACTIONS, PHASES, DEV_CARDS, ERRORS } from '../shared/constants.js';
+import { chatText } from './testChat.js';
 
 function state() {
     const result = engine.initializeGame(['a', 'b', 'c'].map(playerId => ({ playerId, name: playerId })),
@@ -25,7 +26,7 @@ describe('Catan successful-action victory finalization', () => {
         expect(s.turnFlags.devCardPlayed).toBe(true);
         expect(s.endGameStats.dev.a.knight).toBe(3);
         expect(s.endGameStats.dev.a.bought).toBe(3);
-        expect(result.chatMessages.filter(m => m.includes('赢得游戏'))).toHaveLength(1);
+        expect(chatText(result.chatMessages).filter(m => m.includes('赢得游戏'))).toHaveLength(1);
     });
 
     it('awards an eligible off-turn player after a successful action, counting hidden VP', () => {
@@ -63,7 +64,7 @@ describe('Catan successful-action victory finalization', () => {
         expect(s.players[0].piecesLeft.ROAD).toBe(10);
         expect(s.pendingRoadBuilding).toBeUndefined();
         expect(s.turnTimer).toBeNull();
-        expect(result.chatMessages.filter(m => m.includes('赢得游戏'))).toHaveLength(1);
+        expect(chatText(result.chatMessages).filter(m => m.includes('赢得游戏'))).toHaveLength(1);
     });
 
     it('does not finalize victory after a rejected action', () => {

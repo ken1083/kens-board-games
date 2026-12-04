@@ -4,6 +4,7 @@ import { readMarrakechRecord } from '../games/marrakech/shared/feedback.js';
 import { readNoThanksRecord } from '../games/no-thanks/shared/feedback.js';
 import { readHighSocietyRecord } from '../games/high-society/shared/feedback.js';
 import { readBattleLineRecord } from '../games/battle-line/shared/feedback.js';
+import { readCatanRecord } from '../games/catan/shared/feedback.js';
 
 export const SYSTEM_CHAT_CODES = Object.freeze({
     RESTART: 'restart',
@@ -19,5 +20,6 @@ export function readSystemChatMessage(value) {
         }
     }
     return readForSaleRecord(value) ?? readTreasureHuntRecord(value) ?? readMarrakechRecord(value)
-        ?? readNoThanksRecord(value) ?? readHighSocietyRecord(value) ?? readBattleLineRecord(value);
+        ?? readNoThanksRecord(value) ?? readHighSocietyRecord(value) ?? readBattleLineRecord(value)
+        ?? readCatanRecord(value);
 }

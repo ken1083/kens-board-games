@@ -4,7 +4,6 @@ import { HUD_PALETTE } from './components/theme.js';
 
 /** Hold authoritative UI fixtures and local panel-open state between renders. */
 const harness = vi.hoisted(() => ({
-    mobileIntelOpen: false,
     buildMode: null,
     openActionPanels: false,
     useStateCall: 0,
@@ -40,16 +39,18 @@ vi.mock('react', () => ({
     /** Model stale open action panels without changing production components. */
     useState: initial => {
         const call = harness.useStateCall++;
-        if (harness.openActionPanels && [5, 12, 13, 14].includes(call)) return [true, vi.fn()];
-        if (harness.openActionPanels && call === 6) return [{ cardType: 'YEAR_OF_PLENTY' }, vi.fn()];
-        const value = call === 2 && harness.mobileIntelOpen
-            ? true
-            : call === 4 ? harness.buildMode
-                : (typeof initial === 'function' ? initial() : initial);
-        return [value, call === 4 ? next => { harness.buildMode = next; } : vi.fn()];
+        if (harness.openActionPanels && [4, 11, 12, 13].includes(call)) return [true, vi.fn()];
+        if (harness.openActionPanels && call === 5) return [{ cardType: 'YEAR_OF_PLENTY' }, vi.fn()];
+        const value = call === 3 ? harness.buildMode : (typeof initial === 'function' ? initial() : initial);
+        return [value, call === 3 ? next => { harness.buildMode = next; } : vi.fn()];
     },
 }));
 vi.mock('react-router', () => ({ useParams: () => ({ roomId: 'ABCD' }) }));
+// Hook-free copy lookup: these tests replace React hooks and count useState calls.
+vi.mock('@/i18n/useCopy.js', async () => {
+    const { i18n } = await import('@/i18n/runtime.js');
+    return { useCopy: (namespace = 'common') => i18n.getFixedT('zh-CN', namespace) };
+});
 vi.mock('@services/socket', /** Supply the live-mode contract used by the shared countdown. */ () => ({
     socket: { emit: vi.fn() },
     isPreviewMode: /** Keep static HUD assertions outside dev-preview mode. */ () => false,
@@ -85,9 +86,6 @@ vi.mock('./components/hud/IntelRail.jsx', async importOriginal => {
         ActualBankCard: actual.BankCard,
     };
 });
-vi.mock('./components/hud/TurnBanner.jsx', async importOriginal => ({
-    default: 'turn-banner', ActualTurnBanner: (await importOriginal()).default,
-}));
 vi.mock('./components/hud/BottomDock.jsx', async importOriginal => {
     const actual = await importOriginal();
     return { ...actual, default: 'bottom-dock', ActualBottomDock: actual.default };
@@ -108,8 +106,7 @@ import { socket } from '@services/socket';
 import engine from '../backend/engine.js';
 import { scenarios } from './devScenarios.js';
 import { ActualBottomDock } from './components/hud/BottomDock.jsx';
-import { ActualTurnBanner } from './components/hud/TurnBanner.jsx';
-import { SettingsSummary, PlayerIntelCard, ActualIntelRail, ActualBankCard } from './components/hud/IntelRail.jsx';
+import { PlayerIntelCard, ActualIntelRail, ActualBankCard } from './components/hud/IntelRail.jsx';
 import { GameTopNav } from '../../../platform/web/src/components/game/GameTopNav.jsx';
 import { GameHub } from '../../../platform/web/src/components/game/GameHub.jsx';
 
@@ -250,16 +247,13 @@ test('Catan opts its custom shell into board-first shared chrome', () => {
     const topNav = findAll(tree, node => node.type === GameTopNav)[0];
     const hub = findAll(tree, node => node.type === GameHub)[0];
     const hubSlot = findAll(tree, node => node.props?.className?.includes('catan-hub-slot'))[0];
-    const intelAction = findAll(topNav.props.actionsBeforeHub, node => node.props?.['aria-label'] === 'Open player and bank information')[0];
 
     expect(tree.props).toMatchObject({ 'data-chrome': 'catan' });
     expect(tree.props.style).toMatchObject({ minHeight: '100dvh', display: 'flex' });
     expect(tree.props.style).not.toHaveProperty('height');
     expect(tree.props.style).not.toHaveProperty('overflow');
     expect(topNav.props.boardFirst).toBe(true);
-    expect(intelAction).toBeDefined();
-    expect(intelAction.props['aria-label']).toBe('Open player and bank information');
-    expect(typeof intelAction.props.onClick).toBe('function');
+    expect(topNav.props.actionsBeforeHub).toBeUndefined();
     expect(topNav.props.roomSettings.type.name).toBe('RoomSettingsContent');
     expect(topNav.props.keyBindings.type.name).toBe('KeyBindingsContent');
     expect(findAll(tree, node => node.props?.id === 'catan-settings-panel')).toHaveLength(0);
@@ -275,22 +269,6 @@ test('Catan opts its custom shell into board-first shared chrome', () => {
     expect(hub.props.showMobileTrigger).toBe(false);
 });
 
-test('the mobile player sheet keeps its backdrop out of the accessibility tree', () => {
-    harness.mobileIntelOpen = true;
-    const tree = renderBoard();
-    harness.mobileIntelOpen = false;
-    const backdrop = findAll(tree, node => node.props?.className === 'catan-mobile-intel-backdrop')[0];
-    const namedCloseButtons = findAll(
-        tree,
-        node => node.type === 'button' && node.props?.['aria-label'] === 'Close player and bank information',
-    );
-
-    expect(backdrop.props).toMatchObject({ 'aria-hidden': 'true', tabIndex: -1 });
-    expect(namedCloseButtons).toHaveLength(1);
-    expect(findAll(tree, node => node.props?.className === 'catan-stage-shell')[0].props)
-        .toMatchObject({ inert: true, 'aria-hidden': true });
-});
-
 test('player intel exposes current turn through state instead of a turn label', () => {
     const player = harness.gameState.players[0];
     const tree = PlayerIntelCard({
@@ -303,69 +281,14 @@ test('player intel exposes current turn through state instead of a turn label', 
     expect(tree.props['data-current-turn']).toBe('true');
     expect(tree.props.role).toBe('group');
     expect(tree.props['aria-current']).toBe('true');
-    expect(tree.props['aria-label']).toContain('current turn');
-    expect(textContent(tree).toLowerCase()).not.toContain('turn');
-});
-
-/** Keep all rules accessible and expose the current map label in the compact summary. */
-test('intel settings disclose every rule while keeping only map, goal, and timer in the summary', () => {
-    const tree = SettingsSummary({
-        gameState: {
-            ...harness.gameState,
-            settings: {
-                map: 'POND',
-                redTokensNotAdjacent: true,
-                friendlyRobber: false,
-                balancedDice: true,
-                hiddenBank: 'half-hidden',
-                discardLimit: 8,
-                goalVp: 12,
-                turnLimitSec: 60,
-            },
-        },
-        currentPlayerId: 'player-1',
-        hideBank: true,
-    });
-    const disclosure = findAll(tree, node => node.type === 'details' && node.props?.className === 'catan-settings-disclosure')[0];
-    const summary = findAll(disclosure, node => node.type === 'summary')[0];
-    const summaryFacts = findAll(summary, node => node.props?.['data-setting-summary']);
-    const settingRows = findAll(disclosure, node => node.props?.['data-setting-key']);
-
-    expect(textContent(tree)).not.toContain('卡坦岛');
-    expect(summaryFacts.map(node => node.props['data-setting-summary']))
-        .toEqual(['map', 'goalVp', 'turnLimitSec']);
-    expect(summaryFacts[0].props).toMatchObject({
-        title: '池塘',
-        'aria-label': '地图: 池塘',
-    });
-    expect(settingRows).toHaveLength(8);
-    expect(settingRows.map(node => node.props['data-setting-key']))
-        .toEqual([
-            'map', 'redTokensNotAdjacent', 'friendlyRobber', 'balancedDice',
-            'hiddenBank', 'discardLimit', 'goalVp', 'turnLimitSec',
-        ]);
-});
-
-test('turn banner shows player and phase without redundant color text', () => {
-    const banner = ActualTurnBanner({ gameState: harness.gameState, currentPlayerId: 'player-1' });
-    expect(textContent(banner)).toContain('Atlas · 主回合');
-    expect(textContent(banner)).not.toContain('(red)');
-    expect(banner.props.style.background).toBeTruthy();
-    expect(findAll(banner, node => node.props?.className === 'catan-turn-key-hint')).toHaveLength(1);
-    const waiting = ActualTurnBanner({ gameState: harness.gameState, currentPlayerId: 'other-player' });
-    expect(findAll(waiting, node => node.props?.className === 'catan-turn-key-hint')).toHaveLength(0);
-    const robber = ActualTurnBanner({
-        gameState: { ...harness.gameState, phase: 'MOVE_ROBBER' },
-        currentPlayerId: 'player-1',
-    });
-    expect(findAll(robber, node => node.props?.['data-catan-robber-reminder'] !== undefined)).toHaveLength(1);
-    expect(textContent(robber)).toContain('拖动强盗到新的位置');
+    expect(tree.props['aria-label']).toContain('当前回合');
+    expect(textContent(tree)).not.toContain('当前回合');
 });
 
 test('player intel labels only the viewer; host identity stays in RoomPanel', () => {
     for (const [you, isHost, expected] of [
-        [true, false, 'YOU'], [false, true, ''],
-        [true, true, 'YOU'], [false, false, ''],
+        [true, false, '你'], [false, true, ''],
+        [true, true, '你'], [false, false, ''],
     ]) {
         const card = PlayerIntelCard({
             gameState: harness.gameState, player: harness.gameState.players[0],
@@ -375,7 +298,7 @@ test('player intel labels only the viewer; host identity stays in RoomPanel', ()
         expect(textContent(role)).toBe(expected);
         const meta = findAll(card, node => node.props?.className === 'catan-player-meta')[0];
         expect(findAll(meta, node => node.props?.className === 'catan-player-role')).toEqual(expected ? [role] : []);
-        expect(textContent(card).match(/YOU/g) || []).toHaveLength(you ? 1 : 0);
+        expect(textContent(card).match(/你/g) || []).toHaveLength(you ? 1 : 0);
         expect(textContent(card).match(/HOST/g) || []).toHaveLength(0);
         const name = findAll(card, node => node.props?.className === 'catan-player-name')[0];
         expect(name.props.title).toBe(harness.gameState.players[0].name);
@@ -386,8 +309,8 @@ test('player intel labels only the viewer; host identity stays in RoomPanel', ()
 test('each viewer sees their own YOU role without exposing a game-page host badge', () => {
     const players = ['p0', 'p1', 'p2'].map(id => ({ ...harness.gameState.players[0], id }));
     for (const [viewer, expected] of [
-        ['p0', ['YOU', '', '']],
-        ['p1', ['', 'YOU', '']],
+        ['p0', ['你', '', '']],
+        ['p1', ['', '你', '']],
         [null, ['', '', '']],
     ]) {
         const rail = ActualIntelRail({ gameState: { ...harness.gameState, players }, currentPlayerId: viewer, hostId: 'p1' });
@@ -409,7 +332,7 @@ test.each([
     const ids = ['p0', 'p1', 'p2', 'p3'];
     const state = scenarios.find(s => s.id === 'timer-long-name').seed.state({ ids });
     Object.assign(state, pending, { phase, turnTimer: { status: 'paused', remainingMs: 900_000 } });
-    const rail = ActualIntelRail({ gameState: state, currentPlayerId: 'p0', hideBank: true });
+    const rail = ActualIntelRail({ gameState: state, currentPlayerId: 'p0' });
     harness.useStateCall = previousUseStateCall;
     const slots = findAll(rail, node => node.props?.className === 'catan-player-slot');
     for (const [index, slot] of slots.entries()) {
@@ -429,7 +352,7 @@ test.each([
 
 test('dock bank identifies its six stocks with a visible text heading without disclosure', () => {
     const bank = ActualBankCard({ bank: { ...harness.gameState.bank, DEV: 20 } });
-    expect(textContent(bank)).toContain('Bank · 银行');
+    expect(textContent(bank)).toContain('银行');
     expect(findAll(bank, node => node.type === 'details')).toHaveLength(0);
     expect(bank.props.children[1].props.children).toHaveLength(6);
 });
@@ -506,7 +429,7 @@ test('player piece column shows placed roads separately from longest road', () =
     expect(column).toBeDefined();
     expect(findAll(column, node => node.props?.['aria-label']?.startsWith('已建'))).toHaveLength(3);
     expect(findAll(column, node => node.props?.rotation === -45)).toHaveLength(1);
-    expect(findAll(card, node => node.props?.label === '资源牌')).toHaveLength(1);
+    expect(findAll(card, node => node.props?.label === '资源卡')).toHaveLength(1);
 });
 
 test('player status follows the required actor and uses short phase instructions', () => {
@@ -515,13 +438,13 @@ test('player status follows the required actor and uses short phase instructions
         [{ phase: 'SETUP_ROUND_2', pendingSetupRoad: {} }, '放置道路'],
         [{ phase: 'TURN_START' }, '等待掷骰'],
         [{ phase: 'MAIN_PHASE' }, '行动中'],
-        [{ phase: 'ROAD_BUILDING', pendingRoadBuilding: { roadsLeft: 2 } }, '免费道路 (0/2)'],
-        [{ phase: 'ROAD_BUILDING', pendingRoadBuilding: { roadsLeft: 1 } }, '免费道路 (1/2)'],
-        [{ phase: 'ROAD_BUILDING', pendingRoadBuilding: { roadsLeft: 1, roadsTotal: 1 } }, '免费道路 (0/1)'],
+        [{ phase: 'ROAD_BUILDING', pendingRoadBuilding: { roadsLeft: 2 } }, '免费道路（0/2）'],
+        [{ phase: 'ROAD_BUILDING', pendingRoadBuilding: { roadsLeft: 1 } }, '免费道路（1/2）'],
+        [{ phase: 'ROAD_BUILDING', pendingRoadBuilding: { roadsLeft: 1, roadsTotal: 1 } }, '免费道路（0/1）'],
         [{ phase: 'WAIT_DISCARD', currentPlayerIndex: 1, pendingDiscards: { 'player-1': 5 } }, '需弃 5 张'],
         [{ phase: 'WAIT_DISCARD', pendingDiscards: { other: 4 } }, ''],
         [{ phase: 'MOVE_ROBBER' }, '拖动强盗到新的位置'],
-        [{ phase: 'MOVE_ROBBER', pendingSteal: { candidates: ['other'] } }, '选择偷取对象'],
+        [{ phase: 'MOVE_ROBBER', pendingSteal: { candidates: ['other'] } }, '选择偷牌对象'],
         [{ pendingGoldChoices: { 'player-1': 2 }, currentPlayerIndex: 1 }, '选择资源 ×2'],
         [{ phase: 'MAIN_PHASE', currentPlayerIndex: 1 }, ''],
         [{ phase: 'END_GAME', winnerId: 'player-1' }, '获胜'],
@@ -584,7 +507,7 @@ test('owned dev cards expose an inline row and a fixed-height disclosure fallbac
     const lists = findAll(tree, node => node.props?.className?.includes('catan-dev-list'));
     const inlineList = lists[1];
 
-    expect(summary.props['aria-label']).toBe('Owned development cards: 5');
+    expect(summary.props['aria-label']).toBe('持有的发展卡：5 张');
     expect(findAll(summary, node => node.props?.className === 'catan-dev-summary-face')).toHaveLength(1);
     expect(textContent(summary)).toContain('5');
     expect(lists).toHaveLength(2);
@@ -627,7 +550,6 @@ test('desktop settings and dock share balanced, height-responsive geometry', () 
     const tabletStart = css.indexOf('@media (min-width: 768px) and (width < 1280px)', desktopStart);
     const desktopRules = css.slice(desktopStart, tabletStart);
 
-    expect(css).toMatch(/\.catan-setting-summary \{[^}]*grid-template-columns: repeat\(3, minmax\(0, 1fr\)\);/);
     expect(desktopRules).toMatch(/\.catan-resource-chip,[\s\S]*?\.catan-action-card \{[^}]*height: var\(--catan-dock-card-height\);[^}]*grid-template-rows: var\(--catan-dock-face-height\) 18px;/);
     expect(desktopRules).toMatch(/\.catan-resource-count,[\s\S]*?\.catan-action-meta \{[^}]*min-height: 18px;[^}]*justify-content: center;/);
     expect(desktopRules).toMatch(/\.catan-bottom-dock \{[^}]*minmax\(15rem, 1fr\)[^}]*var\(--catan-dev-track\)[^}]*minmax\(15rem, 1fr\);/);

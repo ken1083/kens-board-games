@@ -95,7 +95,7 @@ describe('PLACE_SETTLEMENT — round 1', () => {
         expect(s.settlements[0]).toMatchObject({ q: 0, r: 0, vertex: 0, color: 'red' });
         expect(s.players[0].score).toBe(1);
         expect(s.pendingSetupRoad).toEqual({ q: 0, r: 0, vertex: 0 });
-        expect(res.chatMessages).toEqual(['{{settlement:red}} Alice 放置了村庄']);
+        expect(chatText(res.chatMessages)).toEqual(['{{settlement:red}} Alice 放置了村庄']);
     });
 
     it('rejects a settlement on an already-occupied vertex (distance rule)', () => {
@@ -140,7 +140,7 @@ describe('PLACE_ROAD — round 1 advance', () => {
         expect(s.pendingSetupRoad).toBeNull();
         expect(s.currentPlayerIndex).toBe(1);
         expect(s.phase).toBe(PHASES.SETUP_ROUND_1);
-        expect(res.chatMessages).toEqual(['{{road:red}} Alice 放置了道路']);
+        expect(chatText(res.chatMessages)).toEqual(['{{road:red}} Alice 放置了道路']);
     });
 
     it('rejects a road that does not touch the just-placed settlement', () => {
@@ -209,8 +209,8 @@ describe('Round-2 resource bootstrap', () => {
         expect(s.players[0].resources.WHEAT).toBe(1);
         expect(s.bank.WOOD).toBe(initialWoodBank - 1);
         expect(s.bank.WHEAT).toBe(initialWheatBank - 1);
-        expect(res.chatMessages[0]).toContain('{{wood}}×1');
-        expect(res.chatMessages[0]).toContain('{{wheat}}×1');
+        expect(chatText(res.chatMessages)[0]).toContain('{{wood}}×1');
+        expect(chatText(res.chatMessages)[0]).toContain('{{wheat}}×1');
     });
 
     it('skips a resource when the bank is exhausted', () => {
@@ -238,7 +238,7 @@ describe('Round-2 resource bootstrap', () => {
             type: ACTIONS.PLACE_SETTLEMENT,
             payload: { q: 0, r: 0, vertex: 0 },
         });
-        expect(res.chatMessages).toEqual(['{{settlement:red}} Alice 放置了村庄']);
+        expect(chatText(res.chatMessages)).toEqual(['{{settlement:red}} Alice 放置了村庄']);
     });
 });
 
@@ -342,7 +342,7 @@ describe('Phase 4 · ROLL_DICE', () => {
         // No production occurred...
         expect(s.players[0].resources.WOOD).toBe(0);
         // ...but a "blocked by robber" chat message tells the player why.
-        const blockedMsg = res.chatMessages.find(m => m.includes('被强盗挡住'));
+        const blockedMsg = chatText(res.chatMessages).find(m => m.includes('被强盗挡住'));
         expect(blockedMsg).toBeDefined();
         expect(blockedMsg).toContain('Alice');
         expect(blockedMsg).toContain('{{wood}}×2');
@@ -483,7 +483,7 @@ describe('Phase 4 · MOVE_ROBBER + STEAL_FROM', () => {
         expect(s.players[0].resources.WOOD).toBe(1);
         expect(s.players[1].resources.WOOD).toBe(2);
         // Public line stays vague; private lines reveal the card to thief+victim only.
-        expect(res.chatMessages.some(m => m.includes('偷取 1 张资源'))).toBe(true);
+        expect(chatText(res.chatMessages).some(m => m.includes('偷取 1 张资源'))).toBe(true);
         const thiefMsg = res.privateMessages.find(pm => pm.playerIds.includes('p0'));
         const victimMsg = res.privateMessages.find(pm => pm.playerIds.includes('p1'));
         expect(thiefMsg.playerIds).toEqual(['p0']);
@@ -602,7 +602,7 @@ describe('Phase 5 · BUILD_ROAD', () => {
         expect(s.players[0].resources.BRICK).toBe(0);
         expect(s.players[0].piecesLeft.ROAD).toBe(startStock - 1);
         expect(s.bank.WOOD).toBe(startBankWood + 1);
-        expect(res.chatMessages).toEqual(['{{road:red}} Alice 建造了道路']);
+        expect(chatText(res.chatMessages)).toEqual(['{{road:red}} Alice 建造了道路']);
     });
 
     it('insufficient resources → INSUFFICIENT_RESOURCES (resources untouched)', () => {
@@ -666,7 +666,7 @@ describe('Phase 5 · BUILD_SETTLEMENT', () => {
         expect(s.players[0].resources).toMatchObject({ WOOD: 0, BRICK: 0, SHEEP: 0, WHEAT: 0 });
         expect(s.players[0].piecesLeft.SETTLEMENT).toBe(startStock - 1);
         expect(s.players[0].score).toBe(1);
-        expect(res.chatMessages).toEqual(['{{settlement:red}} Alice 建造了村庄']);
+        expect(chatText(res.chatMessages)).toEqual(['{{settlement:red}} Alice 建造了村庄']);
     });
 
     it('no own road at target vertex → INVALID_SETTLEMENT_SPOT (road rule)', () => {
@@ -719,7 +719,7 @@ describe('Phase 5 · BUILD_SETTLEMENT', () => {
         expect(s.phase).toBe(PHASES.END_GAME);
         expect(s.winnerId).toBe('p0');
         expect(s.players[0].score).toBe(10);
-        expect(res.chatMessages.some(m => m.includes('赢得游戏'))).toBe(true);
+        expect(chatText(res.chatMessages).some(m => m.includes('赢得游戏'))).toBe(true);
     });
 });
 
@@ -742,7 +742,7 @@ describe('Phase 5 · BUILD_CITY', () => {
         expect(s.players[0].piecesLeft.SETTLEMENT).toBe(startSettleStock + 1);
         expect(s.players[0].resources).toMatchObject({ WHEAT: 0, ORE: 0 });
         expect(s.players[0].score).toBe(2);
-        expect(res.chatMessages).toEqual(['{{city:red}} Alice 升级到城市']);
+        expect(chatText(res.chatMessages)).toEqual(['{{city:red}} Alice 升级到城市']);
     });
 
     it('no own settlement at target → INVALID_CITY_SPOT', () => {
@@ -819,7 +819,7 @@ describe('Phase 6 integration · longest road via BUILD_ROAD', () => {
         expect(res.success).toBe(true);
         expect(s.longestRoad).toEqual({ holderId: 'p0', length: 5 });
         expect(s.players[0].score).toBe(3);   // 1 (settlement) + 2 (longest road)
-        expect(res.chatMessages.some(m => m.includes('获得最长路'))).toBe(true);
+        expect(chatText(res.chatMessages).some(m => m.includes('获得最长路'))).toBe(true);
     });
 
     it('longest-road award can trigger victory (combined VP reaches target)', () => {
@@ -1006,7 +1006,7 @@ describe('Phase 7 · KNIGHT', () => {
         expect(res.success).toBe(true);
         expect(s.largestArmy).toEqual({ holderId: 'p0', count: 3 });
         expect(s.players[0].score).toBe(2);
-        expect(res.chatMessages.some(m => m.includes('最大军团'))).toBe(true);
+        expect(chatText(res.chatMessages).some(m => m.includes('最大军团'))).toBe(true);
     });
 });
 
@@ -1125,24 +1125,27 @@ describe('Phase 7 · ROAD_BUILDING', () => {
 });
 
 describe('Phase 7 · YEAR_OF_PLENTY', () => {
-    it.each(['half-hidden', 'fully-hidden'])('takes one actual card from a two-card intent in %s mode', hiddenBank => {
+    it.each([
+        ['half-hidden', ['WOOD', 'WOOD']], ['fully-hidden', ['WOOD', 'WOOD']],
+        ['fully-hidden', ['BRICK', 'WOOD']], ['half-hidden', ['WOOD', 'SHEEP']],
+    ])('takes the one card the bank has from a two-card intent in %s mode (%j)', (hiddenBank, resources) => {
         const s = mainPhaseState();
         s.settings.hiddenBank = hiddenBank;
         s.bank = { WOOD: 1, BRICK: 0, SHEEP: 0, WHEAT: 0, ORE: 0 };
         s.players[0].devCards = [{ type: DEV_CARDS.YEAR_OF_PLENTY, boughtThisTurn: false }];
         expect(engine.processAction(s, 'p0', {
             type: ACTIONS.PLAY_DEV_CARD,
-            payload: { cardType: DEV_CARDS.YEAR_OF_PLENTY, resources: ['WOOD', 'WOOD'] },
+            payload: { cardType: DEV_CARDS.YEAR_OF_PLENTY, resources },
         }).success).toBe(true);
-        expect(s.players[0].resources.WOOD).toBe(1);
+        expect(s.players[0].resources).toMatchObject({ WOOD: 1, BRICK: 0, SHEEP: 0 });
         expect(s.bank.WOOD).toBe(0);
         expect(s.players[0].devCards).toHaveLength(0);
     });
 
     it.each([
         [1, 0, ['WOOD', 'GOLD'], ERRORS.INVALID_DEV_CARD_PLAY],
-        [1, 0, ['WOOD', 'BRICK'], ERRORS.INSUFFICIENT_RESOURCES],
-        [1, 1, ['WOOD', 'WOOD'], ERRORS.INSUFFICIENT_RESOURCES],
+        [1, 0, ['BRICK', 'SHEEP'], ERRORS.BANK_OUT_OF_RESOURCE],
+        [1, 1, ['WOOD', 'WOOD'], ERRORS.BANK_OUT_OF_RESOURCE],
         [2, 0, ['WOOD'], ERRORS.INVALID_DEV_CARD_PLAY],
         [1, 0, ['WOOD', 'WOOD', 'WOOD'], ERRORS.INVALID_DEV_CARD_PLAY],
     ])('hidden intent validates every resource and quantity (%i wood, %i brick)', (wood, brick, resources, error) => {
@@ -1173,7 +1176,7 @@ describe('Phase 7 · YEAR_OF_PLENTY', () => {
     });
 
     it.each([
-        [0, [], ERRORS.INSUFFICIENT_RESOURCES],
+        [0, [], ERRORS.BANK_OUT_OF_RESOURCE],
         [1, ['WOOD', 'WOOD'], ERRORS.INVALID_DEV_CARD_PLAY],
         [2, ['WOOD'], ERRORS.INVALID_DEV_CARD_PLAY],
     ])('rejects incorrect choice count with bank total %i without changing state', (stock, resources, error) => {
@@ -1215,7 +1218,7 @@ describe('Phase 7 · YEAR_OF_PLENTY', () => {
         expect(s.players[0].resources.ORE).toBe(2);
     });
 
-    it('bank insufficient → INSUFFICIENT_RESOURCES (card NOT consumed)', () => {
+    it('bank insufficient → BANK_OUT_OF_RESOURCE (card NOT consumed)', () => {
         const s = mainPhaseState();
         s.bank.ORE = 1;
         s.players[0].devCards = [{ type: DEV_CARDS.YEAR_OF_PLENTY, boughtThisTurn: false }];
@@ -1223,7 +1226,7 @@ describe('Phase 7 · YEAR_OF_PLENTY', () => {
             type: ACTIONS.PLAY_DEV_CARD,
             payload: { cardType: DEV_CARDS.YEAR_OF_PLENTY, resources: ['ORE', 'ORE'] },
         });
-        expect(res.error).toBe(ERRORS.INSUFFICIENT_RESOURCES);
+        expect(res.error).toBe(ERRORS.BANK_OUT_OF_RESOURCE);
         expect(s.players[0].devCards).toHaveLength(1);   // not consumed
         expect(s.bank.ORE).toBe(1);
     });
@@ -1297,7 +1300,7 @@ describe('Gold · sequential picks and competing players', () => {
         const before = structuredClone(s);
         expect(engine.processAction(s, 'p0', {
             type: ACTIONS.PICK_GOLD_RESOURCE, payload: { resource: 'WOOD' },
-        })).toEqual({ error: ERRORS.INSUFFICIENT_RESOURCES });
+        })).toEqual({ error: ERRORS.BANK_OUT_OF_RESOURCE });
         expect(s).toEqual(before);
         expect(engine.processAction(s, 'p0', {
             type: ACTIONS.PICK_GOLD_RESOURCE, payload: { resource: 'BRICK' },
@@ -1326,9 +1329,9 @@ describe('Phase 7 · MONOPOLY', () => {
         expect(s.players[1].resources.WOOD).toBe(0);
         expect(s.players[2].resources.WOOD).toBe(0);
         // Public chat shows total + per-victim breakdown.
-        expect(res.chatMessages[0]).toContain('{{wood}}×4');
-        expect(res.chatMessages[0]).toContain('Bob 3');
-        expect(res.chatMessages[0]).toContain('Carol 1');
+        expect(chatText(res.chatMessages)[0]).toContain('{{wood}}×4');
+        expect(chatText(res.chatMessages)[0]).toContain('Bob 3');
+        expect(chatText(res.chatMessages)[0]).toContain('Carol 1');
     });
 
     it('opponents with 0 of the resource: no-op', () => {
@@ -1764,13 +1767,14 @@ describe('Phase 8 · PROPOSE / RESPOND / CANCEL', () => {
 // ─── Largest army unit tests ─────────────────────────────────────────────
 
 import { updateLargestArmy } from './largestArmy.js';
+import { chatText } from './testChat.js';
 
 describe('updateLargestArmy', () => {
     function st(playerCount = 3) {
         return {
             largestArmy: { holderId: null, count: 0 },
             players: Array.from({ length: playerCount }, (_, i) => ({
-                id: `p${i}`, name: `P${i}`, score: 0, knightsPlayed: 0,
+                id: `p${i}`, name: `P${i}`, color: ['red', 'blue', 'orange', 'purple'][i], score: 0, knightsPlayed: 0,
             })),
         };
     }
@@ -1778,7 +1782,7 @@ describe('updateLargestArmy', () => {
     it('no holder when max knights < 3', () => {
         const s = st();
         s.players[0].knightsPlayed = 2;
-        const msgs = updateLargestArmy(s);
+        const msgs = chatText(updateLargestArmy(s));
         expect(s.largestArmy.holderId).toBeNull();
         expect(s.players[0].score).toBe(0);
         expect(msgs).toEqual([]);
@@ -1787,7 +1791,7 @@ describe('updateLargestArmy', () => {
     it('first to 3 knights gets +2 VP', () => {
         const s = st();
         s.players[0].knightsPlayed = 3;
-        const msgs = updateLargestArmy(s);
+        const msgs = chatText(updateLargestArmy(s));
         expect(s.largestArmy).toEqual({ holderId: 'p0', count: 3 });
         expect(s.players[0].score).toBe(2);
         expect(msgs[0]).toContain('最大军团');
@@ -1799,7 +1803,7 @@ describe('updateLargestArmy', () => {
         s.players[0].score = 2;
         s.players[0].knightsPlayed = 3;
         s.players[1].knightsPlayed = 3;
-        const msgs = updateLargestArmy(s);
+        const msgs = chatText(updateLargestArmy(s));
         expect(s.largestArmy.holderId).toBe('p0');
         expect(msgs).toEqual([]);
     });
@@ -1838,7 +1842,7 @@ describe('Full setup trace (2 players, startPlayerIndex=1)', () => {
 
         const order = [];
         const collectChat = (res) => {
-            if (res.chatMessages) order.push(...res.chatMessages);
+            if (chatText(res.chatMessages)) order.push(...chatText(res.chatMessages));
         };
 
         const turns = [

@@ -55,10 +55,10 @@ async function cycle(scope) {
     });
 }
 try {
-    await page.goto(base + '/dev/catan/end-game?mode=view&seat=0');
+    await page.goto(base + '/dev/catan/end-game?locale=zh-CN&mode=view&seat=0');
     await page.locator('.catan-endgame-modal').waitFor();
     const end = await page.evaluate(() => window.__dev.getState());
-    await page.goto(base + '/dev/catan/mid-game?mode=view&seat=0');
+    await page.goto(base + '/dev/catan/mid-game?locale=zh-CN&mode=view&seat=0');
     await page.locator('.catan-canvas').waitFor();
     await page.evaluate(async ({ front, shared, end }) => {
         const { default: React } = await import('/node_modules/.vite/deps/react.js');
@@ -107,7 +107,7 @@ try {
             else if (kind.startsWith('plenty') || ['monopoly','gold','empty-bank'].includes(kind)) {
                 Component=mods[3].default;
                 const mono=kind==='monopoly', gold=kind==='gold';
-                props={ title:mono?'垄断 (Monopoly)':gold?'金矿产出 (Gold)':'丰收 (Year of Plenty)',
+                props={ title:mono?'垄断':gold?'金矿产出':'丰收',
                     sub:'选择资源',count:mono||gold||kind==='plenty-one'?1:kind==='empty-bank'?0:2,
                     stock:mono?undefined:stock,busy,onCancel:onClose,cancelLabel:gold?'暂时关闭':'取消',
                     onPick:picks=>sendAction(gold?'PICK_GOLD_RESOURCE':'PLAY_DEV_CARD',
@@ -630,7 +630,7 @@ try {
         await check('More '+width,'shared desktop/phone menu, help, Escape and focus return',async()=>{
             assert.equal(await more.count(),1); await activate(more);
             const menu=page.locator('#game-more-menu'); await menu.waitFor({state:'visible'});
-            for(const name of ['快捷键','回到大厅']) assert.equal(await menu.getByRole('button',{name,exact:true}).count(),1);
+            for(const name of ['快捷键','返回大厅']) assert.equal(await menu.getByRole('button',{name,exact:true}).count(),1);
             for(const name of ['重开一局','终止游戏']) assert.equal(await menu.getByRole('button',{name,exact:true}).count(),1,'seat 0 is the virtual room host');
             for (const key of ['r', 'e', '1', '2', '3', 'd', 't']) await page.keyboard.press(key);
             assert.deepEqual(await page.evaluate(()=>window.boardActions),[]);
@@ -642,7 +642,7 @@ try {
             assert.equal(await page.locator('#game-more-menu:popover-open').count(),0);
         });
     }
-    await page.goto(base + '/dev/catan/end-game?mode=view&seat=0');
+    await page.goto(base + '/dev/catan/end-game?locale=zh-CN&mode=view&seat=0');
     await page.locator('.catan-endgame-modal').waitFor();
     for (const key of ['Enter', 'Space']) await check('end-game reopen ' + key, 'Escape preserves results; turn button reopens by keyboard', async () => {
         await page.keyboard.press('Escape');

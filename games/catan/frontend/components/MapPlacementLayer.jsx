@@ -1,10 +1,15 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
+import { useCopy } from '@/i18n/useCopy.js';
+import { useLocale } from '@/core/contexts/LocaleContext.jsx';
 import RobberDragLayer from './RobberDragLayer.jsx';
 import { HUD_PALETTE } from './theme.js';
 import { nextMapTarget } from './mapNavigation.js';
+import { mapTargetPlace } from './mapTargetLabel.js';
 
 export default function MapPlacementLayer({ targets, gameState, currentPlayerId, svgRef, onConfirm, errorMsg, onClearError, onHover }) {
+    const t = useCopy('catan');
+    const { locale } = useLocale();
     const rootRef = useRef(null);
     const promptRef = useRef(null);
     const confirmRef = useRef(null);
@@ -143,12 +148,13 @@ export default function MapPlacementLayer({ targets, gameState, currentPlayerId,
     });
 
     return <>
-        <g ref={rootRef} role="listbox" aria-label="地图落点" data-catan-map-phase={gameState.phase}
+        <g ref={rootRef} role="listbox" aria-label={t('map.targets')} data-catan-map-phase={gameState.phase}
             onFocus={() => setFocused(true)} onBlur={event => { if (!event.currentTarget.contains(event.relatedTarget)) setFocused(false); }}>
             {targets.map((target, index) => <g key={target.id}
                 data-catan-map-target={target.id} data-kind={target.kind}
                 role="option" tabIndex={current?.id === target.id ? 0 : -1}
-                aria-label={`${target.label} ${index + 1}，共 ${targets.length} 个位置`}
+                aria-label={t('map.targetAria', { place: mapTargetPlace(target, gameState, currentPlayerId, t, locale),
+                    label: t(`map.target.${target.kind}`), index: index + 1, total: targets.length })}
                 aria-selected={pending?.id === target.id} aria-disabled={busy}
                 transform={`translate(${target.x}, ${target.y}) rotate(${target.angle || 0})`}
                 style={{ cursor: busy ? 'wait' : 'pointer', outline: 'none' }}
@@ -174,8 +180,8 @@ export default function MapPlacementLayer({ targets, gameState, currentPlayerId,
             style={{ position: 'absolute', width: 'max-content', boxSizing: 'border-box', display: 'flex', flexWrap: 'wrap',
                 justifyContent: 'center', gap: 8, pointerEvents: 'auto', zIndex: 15 }}>
             {pending ? <>
-                <button ref={confirmRef} type="button" onClick={confirm} style={buttonStyle}>确认放置</button>
-                <button type="button" onClick={cancel} style={{ ...buttonStyle, background: HUD_PALETTE.cream, color: HUD_PALETTE.ink }}>取消</button>
+                <button ref={confirmRef} type="button" onClick={confirm} style={buttonStyle}>{t('map.confirm')}</button>
+                <button type="button" onClick={cancel} style={{ ...buttonStyle, background: HUD_PALETTE.cream, color: HUD_PALETTE.ink }}>{t('common:cancel')}</button>
             </> : <div role="status" className="catan-robber-notice" style={{ padding: '8px 12px', borderRadius: 7, fontSize: 12,
                 background: HUD_PALETTE.cream, color: HUD_PALETTE.ink }}>{notice}</div>}
         </div>, container)}

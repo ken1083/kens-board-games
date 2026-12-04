@@ -11,27 +11,24 @@
 // Types come from shared/constants.js DEV_CARDS:
 //   KNIGHT · VP · ROAD_BUILDING · YEAR_OF_PLENTY · MONOPOLY
 //
-// Used by: DevCardChip (DevChip pill + DevCardRow hand). The back is used
+// Used by the dock, end-game stats and the asset gallery. The back is used
 // face-down for deck draws / opponent dev-card counts.
 
 import React, { useId } from 'react';
+import { useCopy } from '@/i18n/useCopy.js';
 import { DEV_CARDS } from '../../shared/constants.js';
 
-// Per-type label + scene palette. Hues echo DEV_META in DevCardChip so the
-// big card and the small pill read as the same card.
+// Per-type scene palette. Card names come from the `catan` dictionary.
 const DEV_THEME = {
-    [DEV_CARDS.KNIGHT]: { ch: '骑士', en: 'KNIGHT', sky: '#e7b6a3', ground: '#bd6b4e', deep: '#8a3c25', ink: '#5e2616', accent: '#d8d2c4' },
-    [DEV_CARDS.VP]: { ch: '胜利点', en: 'VICTORY', sky: '#f6e2a0', ground: '#dca93a', deep: '#b07e1c', ink: '#7a5410', accent: '#fff4cf' },
-    [DEV_CARDS.ROAD_BUILDING]: { ch: '修路', en: 'ROAD BLDG', sky: '#bfe0b0', ground: '#6fa658', deep: '#3f7a38', ink: '#2c5527', accent: '#8a5a32' },
-    [DEV_CARDS.YEAR_OF_PLENTY]: { ch: '丰收', en: 'PLENTY', sky: '#cdeab0', ground: '#84bb5e', deep: '#4f8a3a', ink: '#356025', accent: '#f1c94e' },
-    [DEV_CARDS.MONOPOLY]: { ch: '垄断', en: 'MONOPOLY', sky: '#cdb8e6', ground: '#9670c0', deep: '#6b4794', ink: '#46295e', accent: '#f3ead8' },
+    [DEV_CARDS.KNIGHT]: { sky: '#e7b6a3', ground: '#bd6b4e', deep: '#8a3c25', ink: '#5e2616', accent: '#d8d2c4' },
+    [DEV_CARDS.VP]: { sky: '#f6e2a0', ground: '#dca93a', deep: '#b07e1c', ink: '#7a5410', accent: '#fff4cf' },
+    [DEV_CARDS.ROAD_BUILDING]: { sky: '#bfe0b0', ground: '#6fa658', deep: '#3f7a38', ink: '#2c5527', accent: '#8a5a32' },
+    [DEV_CARDS.YEAR_OF_PLENTY]: { sky: '#cdeab0', ground: '#84bb5e', deep: '#4f8a3a', ink: '#356025', accent: '#f1c94e' },
+    [DEV_CARDS.MONOPOLY]: { sky: '#cdb8e6', ground: '#9670c0', deep: '#6b4794', ink: '#46295e', accent: '#f3ead8' },
 };
 
-/**
- * Full illustrated dev-card front. Renders an <svg> that fills its container.
- * `showLabel` (default true) toggles the bottom name banner.
- */
-export function DevCardFace({ type, showLabel = true }) {
+/** Full illustrated dev-card front. Renders an <svg> that fills its container. */
+export function DevCardFace({ type }) {
     const t = DEV_THEME[type] || DEV_THEME[DEV_CARDS.KNIGHT];
     const ground = t.ground;
     // Per-instance unique IDs — multiple same-type cards (e.g. several Knights
@@ -69,30 +66,15 @@ export function DevCardFace({ type, showLabel = true }) {
 
             {/* Inner frame line */}
             <rect x="3" y="3" width="54" height="74" rx="5" fill="none" stroke="#1f1b15" strokeWidth="0.8" opacity="0.5" />
-
-            {showLabel && (
-                <g>
-                    <rect x="3" y="62" width="54" height="15" fill="#1f1b15" opacity="0.78" />
-                    <text
-                        x="30" y="69.5" textAnchor="middle"
-                        fontSize="8.5" fontWeight="800" fill="#fbf6e9"
-                        fontFamily='"Helvetica Neue", Helvetica, Arial, sans-serif'
-                    >{t.ch}</text>
-                    <text
-                        x="30" y="75.5" textAnchor="middle"
-                        fontSize="4.5" fontWeight="700" fill="#fbf6e9" opacity="0.75"
-                        letterSpacing="1"
-                        fontFamily='"Helvetica Neue", Helvetica, Arial, sans-serif'
-                    >{t.en}</text>
-                </g>
-            )}
         </svg>
     );
 }
 
 // Knight card-center motif for compact HUD labels. It reuses the same scene
 // geometry as the full card instead of maintaining a second knight drawing.
-export function KnightGlyph({ size = 16, title = '骑士' }) {
+export function KnightGlyph({ size = 16, title }) {
+    const copy = useCopy('catan');
+    const label = title ?? copy('devCard.KNIGHT');
     const t = DEV_THEME[DEV_CARDS.KNIGHT];
     return (
         <svg
@@ -100,11 +82,11 @@ export function KnightGlyph({ size = 16, title = '骑士' }) {
             viewBox="12 19 36 41"
             width={typeof size === 'number' ? size * 36 / 41 : `calc(${size} * ${36 / 41})`}
             height={size}
-            aria-label={title}
+            aria-label={label}
             role="img"
             style={{ display: 'inline-block', verticalAlign: '-0.18em', margin: '0 0.08em', flexShrink: 0 }}
         >
-            <title>{title}</title>
+            <title>{label}</title>
             <DevScene type={DEV_CARDS.KNIGHT} theme={t} />
         </svg>
     );

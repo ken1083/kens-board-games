@@ -30,6 +30,7 @@ export function renderBattleLineRecord(descriptor, translate, locale) {
     }
     if (key === 'scoutFinished') params.scout = t('tactics.SCOUT');
     if (key === 'claimFailed') params.count = params.attempts;
+    if (key === 'exhaustedPartial') params.count = params.partial;
 
     const summary = t(`records.${key}`, params);
     if (!params.own) return summary;

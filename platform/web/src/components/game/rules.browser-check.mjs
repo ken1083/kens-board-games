@@ -87,7 +87,7 @@ async function checkCancellation(reader, inGame) {
         await switchHub('聊天');
         await switchHub('规则');
     } else if (await page.getByRole('button', { name: '游戏规则', exact: true }).isVisible()) {
-        await page.getByRole('button', { name: '加入 / 创建', exact: true }).click();
+        await page.getByRole('button', { name: '进入 / 创建', exact: true }).click();
         await page.getByRole('button', { name: '游戏规则', exact: true }).click();
     }
     assert.equal(await reader.locator('[data-selected="true"]').count(), 0, 'cancelled selection stays cleared after tab switches');

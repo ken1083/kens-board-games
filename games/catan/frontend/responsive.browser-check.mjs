@@ -7,7 +7,7 @@ import { join } from 'node:path';
 const browser = await chromium.launch({ channel: 'msedge', headless: true });
 try {
     const page = await browser.newPage({ viewport: { width: 1400, height: 1500 } });
-    await page.setContent(`<iframe style="border:0;width:1279px;height:800px" src="${process.env.CATAN_DEV_URL || 'http://localhost:5173'}/dev/catan/asset-gallery?mode=view&seat=0"></iframe>`);
+    await page.setContent(`<iframe style="border:0;width:1279px;height:800px" src="${process.env.CATAN_DEV_URL || 'http://localhost:5173'}/dev/catan/asset-gallery?locale=zh-CN&mode=view&seat=0"></iframe>`);
     const element = await page.$('iframe');
     const frame = await element.contentFrame();
     await frame.locator('.catan-canvas').waitFor();

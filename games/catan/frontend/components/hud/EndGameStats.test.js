@@ -3,6 +3,7 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 import { PHASES } from '../../../shared/constants.js';
 import { InlineGlyph } from '../../../../../platform/web/src/components/game/InlineGlyph.jsx';
+import { LocaleProvider } from '@/core/contexts/LocaleContext.jsx';
 import EndGameStats from './EndGameStats.jsx';
 
 describe('EndGameStats resource header glyphs', () => {
@@ -43,7 +44,23 @@ describe('EndGameStats resource header glyphs', () => {
         expect(markup).toContain('viewBox="-7 -7 14 14"');
         expect(markup).not.toContain('fill="#a26a3f"');
         expect(markup).toContain('data-knight-symbol="card-center"');
-        expect(markup).toContain('aria-label="最长路"');
+        expect(markup).toContain('aria-label="最长道路"');
+    });
+
+    it('renders the header, tabs and joint winners in English', () => {
+        const markup = renderToStaticMarkup(createElement(LocaleProvider, { initialLocale: 'en' },
+            createElement(EndGameStats, {
+                onClose: () => {},
+                gameState: {
+                    phase: PHASES.END_GAME, winnerId: null, winnerIds: ['p1', 'p2'],
+                    players: [{ id: 'p1', name: 'Alice', color: 'red' }, { id: 'p2', name: 'Bob', color: 'blue' }],
+                    endGameStats: { diceCounts: { 8: 1 }, production: {}, vpBreakdown: {} },
+                },
+            })));
+        for (const text of ['Game over', '>win</span>', 'Winners: Alice and Bob', 'Close stats', 'Overview', 'Score breakdown', '(1 roll)', 'aria-label="8: 1 roll"', 'aria-pressed="true"', 'title="Wood"']) {
+            expect(markup).toContain(text);
+        }
+        expect(markup).not.toMatch(/[一-鿿]/);
     });
 
     it('supports contextual labels on shared glyphs', () => {

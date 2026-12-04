@@ -717,9 +717,12 @@ scrolling, plus hidden mobile rails. See [shared page scrolling](docs/game-page-
   private system notification and enters claiming. Open the game center to
   inspect the private chat record. The user action starts the bot deterministically
   instead of depending on whether its listener catches the initial seed push.
-- `/dev/battle-line/exhaustion-draw?mode=live&seat=0`: select the single hand
-  card and discard it. The public draw record follows the discard and the
-  last flag stays unclaimed, even though one player has a complete Mud formation.
+- `/dev/battle-line/exhaustion-win?mode=live&seat=0`: select the single hand
+  card and discard it. Red has a complete Mud formation at flag 9 and Blue has
+  three cards, so settlement awards flag 9 to Red, who wins with five flags.
+- `/dev/battle-line/exhaustion-draw?mode=live&seat=0`: the same discard with
+  neither formation complete at flag 9. The flag stays unclaimed and the game
+  ends in a draw.
 
 Four scenarios cover the result dialog. Use `seat=0`, `seat=1`, or
 `seat=spectator` to check each perspective and `locale` to switch languages.
@@ -729,10 +732,12 @@ Four scenarios cover the result dialog. Use `seat=0`, `seat=1`, or
 - `/dev/battle-line/endgame-fifth-flag?mode=view&seat=0`: the last card
   completes the Mud formation and the normal award of flag 9 wins the game.
   Flags 1–4 cover formation rank, Fog totals, completion order, and a morale
-  card in a manual claim. Flag 9 shows two four-card formations.
+  card in a manual claim; flag 4's toggle shows the projected three 7s.
+  Flag 9 shows two four-card formations.
 - `/dev/battle-line/endgame-draw?mode=view&seat=spectator`: exhausted draw.
-  Flag 9 stays unclaimed with four cards against three. A test matches the
-  frozen result against the Live fixture.
+  Flag 9 stays unclaimed with three cards on each side of a Mud flag. Flags
+  1–8 reuse the fifth-flag explanations. A test matches the frozen result
+  against the Live fixture.
 - `/dev/battle-line/endgame-claim-proof?mode=view&seat=0`: replay a successful
   early claim of Mud flag 9. Open flag 9 from Overview and switch the losing
   side between three played cards and the four-card proof. Only Green 4
@@ -1062,6 +1067,36 @@ node games/catan/frontend/keyboard-live.browser-check.mjs
 
 The first script checks actual panel components and Board against controlled states in existing frozen scenarios at 320×568, 568×320 and 1280×900. The second performs real engine-backed discard, steal, player/bank trades, Monopoly, Gold and Year of Plenty through existing live scenarios. It briefly holds outbound actions to verify busy behavior before sending them to the server. Reports are written to the OS temp directory as `catan-keyboard-results.json` and `catan-keyboard-live-results.json`. Both scripts require installed Edge. Native key presses are used; modifier/IME guards additionally use synthetic events.
 
+### HUD copy states (view only)
+
+The `hud-*` scenarios reuse the four-player `mid-game` fixture and change one
+state each, for checking Catan HUD copy in every language. Use `seat=1` for the
+waiting player's view of the same state, and `locale=en` / `zh-TW` to switch language.
+For example, `/dev/catan/hud-setup-settlement?locale=en&mode=view&seat=1` shows
+the setup round while another player places a settlement.
+
+- `hud-setup-settlement`, `hud-setup-road`: setup rounds 1 and 2 (map targets and prompts).
+- `hud-turn-start`: not yet rolled; build and development cards explain “roll first”.
+- `hud-robber`, `hud-steal`: moving the robber, then choosing whom to rob.
+- `hud-dev-bought`, `hud-dev-played`: a Victory Point card plus a Knight bought this turn;
+  a development card already played this turn.
+- `hud-no-stock`: plenty of resources, but no pieces and an empty development deck.
+- `hud-trade-sent`: your open offer with one accept, one decline and one reconsider.
+- `hud-trade-received`: Player 2's offer to you, already accepted (the panel opens itself).
+- `hud-monopoly`: a playable Monopoly card for the resource picker.
+- `simultaneous-victory-result`: replays the joint-victory settlement to show both winners.
+- `hud-robber-fog`, `hud-robber-protected`: a fog hex at (2, 0); Player 2 at 2 VP, so the friendly robber cannot use (-1, 1).
+- `hud-trade-waiting`, `hud-trade-unaffordable`, `hud-trade-gold`: an offer nobody has answered; an offer asking for 5 Ore you do not have; an offer arriving while another player still takes gold.
+- `hud-bank-empty`, `hud-gold-last`: an empty bank with Year of Plenty in hand; one gold pick owed against the last bank card (Live).
+- `hud-timer-paused`: the main-phase timer paused at 25 seconds.
+
+The `hud-*` scenarios have idle bots, so they also run in Live mode (`mode=live`) for actions such as rolling, answering a trade or taking gold.
+
+The board turn banner, its room-settings summary and the phone player sheet were
+hidden by CSS in every layout and were removed in batch C1. The C1 comparison is built with
+`node .browser-check/catan-c1/capture.mjs` then `node .browser-check/catan-c1/build.mjs`
+(after on Vite :5173, before checkout on :5175; both are local review tools, not committed).
+
 ### Special-state inspection
 
 Catan special-state inspection: `/dev/catan/end-game?mode=view&seat=0` shows
@@ -1070,7 +1105,7 @@ the end-game overlay; `/dev/catan/discard?mode=view&seat=0` shows a required
 The discard scenario also offers `live` mode for engine-backed submission.
 `/dev/catan/waiting-discard?mode=view&seat=0` starts with your seven-card hand
 and three opponents still owing discards, so the turn button shows disabled
-`WAITING` without opening your discard panel. Use `mode=live`: the server's
+`等待中` (en: `Waiting`) without opening your discard panel. Use `mode=live`: the server's
 30-second discard timeout resolves the opponents, then you can move the robber.
 Reload / Restart resets the waiting state. No new progression controls are added.
 `/dev/catan/resource-shortage?mode=live&seat=0` combines Gold and Year of Plenty
@@ -1120,7 +1155,7 @@ feedback, not a persisted action history.
 
 The turn button now reopens Discard, Steal, Gold, or final stats using short
 labels (`弃牌`, `偷牌`, `金矿`, `战绩`); waiting for other players shows disabled
-`WAITING`. Trade reopens through the existing Trade card, whose red dot marks an
+`等待中` (en: `Waiting`). Trade reopens through the existing Trade card, whose red dot marks an
 ongoing offer for either proposer or recipient. Year of Plenty / Monopoly cancel
 local selection and do not create a reopen button. `turn-panel.browser-check.mjs`
 checks seven viewport sizes, non-current-player discards, Gold waiting / recovery,
@@ -1181,7 +1216,7 @@ Lobby ─ <DevPanel/> ─ compact link to /dev
 
 - **view** = inject the final frame once.
 - **animate** = inject frames on a timer (and/or drive them by hand via `window.__dev`).
-- **live** = the real socket path; bots react to `GAME_STATE_UPDATED` with deterministic presets. Replay settings are also passed through the real room's settings validation before start, so registered variants and modes remain consistent on restart. Use the game's namespaced settings bag for variants.
+- **live** = the real socket path; bots react to `GAME_STATE_UPDATED` with deterministic presets. Replay settings are also passed through the real room's settings validation before start, so registered variants and modes remain consistent on restart. Use the game's namespaced settings bag for variants. Live rooms are tagged `devScenario` (ignored in production): they are destroyed as soon as the host leaves the scenario, closes the tab or disconnects, and are never written to the room snapshot.
 
 The `/dev` workbench searches both English and Chinese game names. Its game filter uses
 English names and includes every registered game, even before that game has a scenario.

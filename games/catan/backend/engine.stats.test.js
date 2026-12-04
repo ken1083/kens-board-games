@@ -58,7 +58,7 @@ describe('stats · initial state', () => {
                 .toEqual({ WOOD: 0, BRICK: 0, SHEEP: 0, WHEAT: 0, ORE: 0 });
             expect(s.stats.econ[p.playerId]).toEqual({
                 setupGained: 0, yopGained: 0, monoGained: 0, monoLost: 0,
-                robberTook: 0, robberLost: 0, tradeInCards: 0, discarded: 0,
+                robberTook: 0, robberLost: 0, tradeInCards: 0, tradeOutCards: 0, discarded: 0,
                 build: { road: 0, settlement: 0, city: 0, devCard: 0 },
                 tradeCount: { player: 0, bank: 0 },
             });
@@ -343,6 +343,7 @@ describe('stats · trades', () => {
         s.players[0].resources = { WOOD: 4, BRICK: 0, SHEEP: 0, WHEAT: 0, ORE: 0 };
         engine.processAction(s, 'p0', { type: ACTIONS.TRADE_WITH_BANK, payload: { give: 'WOOD', want: 'ORE' } });
         expect(s.stats.econ.p0.tradeInCards).toBe(1);
+        expect(s.stats.econ.p0.tradeOutCards).toBe(4);   // 4:1 without a port
         expect(s.stats.econ.p0.tradeCount.bank).toBe(1);
     });
 
@@ -356,6 +357,8 @@ describe('stats · trades', () => {
         engine.processAction(s, 'p0', { type: ACTIONS.CONFIRM_TRADE, payload: { partnerId: 'p1' } });
         expect(s.stats.econ.p0.tradeInCards).toBe(3);   // proposer received want (ORE×3)
         expect(s.stats.econ.p1.tradeInCards).toBe(2);   // responder received give (WOOD×2)
+        expect(s.stats.econ.p0.tradeOutCards).toBe(2);  // proposer gave WOOD×2
+        expect(s.stats.econ.p1.tradeOutCards).toBe(3);  // responder gave ORE×3
         expect(s.stats.econ.p0.tradeCount.player).toBe(1);
         expect(s.stats.econ.p1.tradeCount.player).toBe(1);
     });
@@ -422,7 +425,8 @@ describe('stats · endGameStats assembly', () => {
         s.phase = PHASES.MAIN_PHASE;
         s.turnFlags = { hasRolled: true, devCardPlayed: false };
 
-        // Seed p1's stats — must survive untouched into endGameStats.
+        // Seed p1's stats — must survive untouched into endGameStats. No tradeOutCards:
+        // games saved before that field existed still assemble, with trade-out 0.
         s.stats.econ.p1 = {
             setupGained: 3, yopGained: 2, monoGained: 5, monoLost: 1,
             robberTook: 4, robberLost: 2, tradeInCards: 7, discarded: 6,
@@ -446,7 +450,7 @@ describe('stats · endGameStats assembly', () => {
         expect(s.phase).toBe(PHASES.END_GAME);
         const st = s.endGameStats;
         expect(st.income.p1).toEqual({ dice: 23, setup: 3, yop: 2, mono: 5, steal: 4, trade: 7, total: 44 });
-        expect(st.expense.p1).toEqual({ road: 8, settlement: 12, city: 10, devCard: 9, discard: 6, mono: 1, stolen: 2, total: 48 });
+        expect(st.expense.p1).toEqual({ road: 8, settlement: 12, city: 10, devCard: 9, discard: 6, mono: 1, stolen: 2, trade: 0, total: 48 });
         expect(st.trade.p1).toEqual({ player: 5, bank: 3 });
         expect(st.robber.p1).toEqual({
             blocked: { WOOD: 2, BRICK: 0, SHEEP: 0, WHEAT: 1, ORE: 0 },

@@ -65,7 +65,7 @@ function FlyingCard({ card }) {
                 willChange: 'transform, opacity',
             }}
         >
-            <ResourceCardFace resource={card.resource} showLabel={false} />
+            <ResourceCardFace resource={card.resource} />
         </div>
     );
 }

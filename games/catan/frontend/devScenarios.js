@@ -307,6 +307,64 @@ function blockedRoadState(ids, lastSpace) {
     return state;
 }
 
+// End-game economy/conflict stats derived from the scenario's own players, production and VP, so the
+// panel agrees with itself: dice income = production, steals and trades balance, and income − expense = cards in hand
+// (discards absorb the difference). Only the event lists are chosen.
+function endGameEconomy(ids, players, production, vpBreakdown) {
+    const n = ids.length;
+    const zero = () => Array(n).fill(0);
+    const sum = list => list.reduce((a, b) => a + b, 0);
+    const setup = [3, 2, 3, 3];
+    const steals = [[0, 1], [0, 2], [0, 3], [2, 0], [1, 0], [1, 3], [3, 2], [0, 1]];   // [thief, victim]: 4 knights + 4 sevens
+    const monopoly = { by: 1, from: [2, 0, 2, 1] };                                    // seat 1 played Monopoly
+    const playerTrades = [[0, 1, 1, 1], [0, 2, 2, 1], [1, 2, 1, 1], [0, 3, 1, 2], [1, 3, 1, 1]];   // [a, b, a gives, b gives]
+    const bankTrades = [[0, 3], [0, 3], [0, 2], [1, 4], [2, 3]];                                  // [seat, rate]
+    const blocked = [{ WOOD: 1, ORE: 2 }, { WHEAT: 3 }, { BRICK: 2, SHEEP: 1 }, {}];
+    const blockedGold = [0, 0, 2, 0];
+
+    const took = zero(), lost = zero(), tradeIn = zero(), tradeOut = zero(), byPlayer = zero(), byBank = zero();
+    for (const [a, b] of steals) if (a < n && b < n) { took[a] += 1; lost[b] += 1; }
+    for (const [a, b, give, get] of playerTrades) if (a < n && b < n) {
+        tradeOut[a] += give; tradeIn[a] += get; tradeOut[b] += get; tradeIn[b] += give; byPlayer[a] += 1; byPlayer[b] += 1;
+    }
+    for (const [seat, rate] of bankTrades) if (seat < n) { tradeOut[seat] += rate; tradeIn[seat] += 1; byBank[seat] += 1; }
+    const monoLost = ids.map((_, i) => (i === monopoly.by ? 0 : monopoly.from[i]));
+    const count = (cards, type) => cards.filter(card => (card?.type || card) === type).length;
+
+    const rows = ids.map((id, i) => {
+        const p = players[i], vp = vpBreakdown[id];
+        const cities = vp.cities / 2, settlementsBuilt = vp.settlements + cities - 2;   // two setup settlements are free
+        const roadsBuilt = 15 - p.piecesLeft.ROAD - 2;                                   // two setup roads are free
+        const bought = p.playedDevCards.length + p.devCards.length;
+        const income = {
+            dice: sum(Object.values(production[id])), setup: setup[i], yop: 2 * count(p.playedDevCards, DEV_CARDS.YEAR_OF_PLENTY),
+            mono: i === monopoly.by ? sum(monoLost) : 0, steal: took[i], trade: tradeIn[i],
+        };
+        const spent = {
+            road: 2 * roadsBuilt, settlement: 4 * settlementsBuilt, city: 5 * cities, devCard: 3 * bought,
+            mono: monoLost[i], stolen: lost[i], trade: tradeOut[i],
+        };
+        // shortcut: balances exactly only at the default 4 seats; 2–3 seat variants drop events, so clamp at 0.
+        const discard = Math.max(0, sum(Object.values(income)) - sum(Object.values(spent)) - sum(Object.values(p.resources)));
+        const expense = { ...spent, discard };
+        return {
+            income: { ...income, total: sum(Object.values(income)) },
+            expense: { ...expense, total: sum(Object.values(expense)) },
+            trade: { player: byPlayer[i], bank: byBank[i] },
+            robber: {
+                blocked: blocked[i], blockedGold: blockedGold[i], blockedTotal: sum(Object.values(blocked[i])) + blockedGold[i],
+                knights: p.knightsPlayed, took: took[i], lost: lost[i],
+            },
+            dev: {
+                bought, knight: count(p.playedDevCards, DEV_CARDS.KNIGHT), road: count(p.playedDevCards, DEV_CARDS.ROAD_BUILDING),
+                yop: count(p.playedDevCards, DEV_CARDS.YEAR_OF_PLENTY), mono: count(p.playedDevCards, DEV_CARDS.MONOPOLY), vp: count(p.devCards, DEV_CARDS.VP),
+            },
+        };
+    });
+    const byId = key => Object.fromEntries(ids.map((id, i) => [id, rows[i][key]]));
+    return Object.fromEntries(['income', 'expense', 'trade', 'robber', 'dev'].map(key => [key, byId(key)]));
+}
+
 const transitionSeats = [{ name: '你' }, { name: '玩家2' }, { name: '玩家3' }, { name: '玩家4' }];
 const transitionBots = { 1: { onTradeOffer: 'keep-stance' }, 2: { onTradeOffer: 'keep-stance' }, 3: { onTradeOffer: 'keep-stance' } };
 
@@ -445,6 +503,17 @@ export const scenarios = [
         },
     },
     {
+        id: 'simultaneous-victory-result', label: '胜利 · 共同获胜（结果）',
+        playerCount: { min: 3, max: 4, default: 3, reason: 'Requires both winners and the current road holder.' },
+        description: '重放「共同获胜」场景的建村动作，直接查看两位赢家的终局界面。',
+        seats: transitionSeats,
+        seed: { replay: {
+            prepare: state => Object.assign(state, scenarios.find(sc => sc.id === 'simultaneous-victory')
+                .seed.state({ ids: state.players.map(player => player.id), seats: transitionSeats })),
+            actions: [{ seat: 0, type: 'BUILD_SETTLEMENT', payload: { q: 0, r: 0, vertex: 2 } }],
+        } },
+    },
+    {
         id: 'timer-main', label: '计时 · 主阶段',
         playerCount: { min: 2, max: 4 },
         description: '主阶段 30 秒；建造不重置，超时自动结束。live 验证同步、重连与前后台切换。',
@@ -571,6 +640,106 @@ export const scenarios = [
             3: { onMyTurn: 'minimal', onDiscard: 'highest' },
         },
     },
+
+    // HUD copy review: single-state views derived from the main-phase fixture.
+    // Use seat=1 for the waiting player's view of the same state.
+    ...[
+        ['hud-setup-settlement', '界面文案 · 开局放村庄', '开局第一轮，轮到你放村庄。', state => {
+            state.phase = PHASES.SETUP_ROUND_1;
+        }],
+        ['hud-setup-road', '界面文案 · 开局放道路', '开局第二轮，你已放好村庄，需要放道路。', state => {
+            state.phase = PHASES.SETUP_ROUND_2;
+            state.pendingSetupRoad = state.settlements.find(piece => piece.color === state.players[0].color);
+        }],
+        ['hud-turn-start', '界面文案 · 准备掷骰', '你的回合尚未掷骰；建造与发展卡都提示先掷骰。', state => {
+            state.phase = PHASES.TURN_START;
+            state.turnFlags = { ...state.turnFlags, hasRolled: false };
+        }],
+        ['hud-robber', '界面文案 · 移动强盗', '掷出 7 后由你移动强盗。', state => {
+            state.phase = PHASES.MOVE_ROBBER;
+            state.pendingSteal = null;
+        }],
+        ['hud-steal', '界面文案 · 选择偷牌对象', '强盗已移动，你要选择偷牌对象。', (state, ids) => {
+            state.phase = PHASES.MOVE_ROBBER;
+            state.pendingSteal = { candidates: [ids[1]] };
+        }],
+        ['hud-dev-bought', '界面文案 · 刚买的发展卡', '手里有胜利点卡和本回合刚买的骑士。', state => {
+            state.players[0].devCards = [
+                { type: DEV_CARDS.VP, boughtThisTurn: false },
+                { type: DEV_CARDS.KNIGHT, boughtThisTurn: true },
+            ];
+        }],
+        ['hud-dev-played', '界面文案 · 本回合已出发展卡', '本回合已经出过一张发展卡。', state => {
+            state.turnFlags = { ...state.turnFlags, devCardPlayed: true };
+        }],
+        ['hud-trade-sent', '界面文案 · 已发出交易', '你发出的交易：一人接受、一人拒绝、一人在考虑。', (state, ids) => {
+            const answers = ['accept', 'reject', 'reconsider'];
+            state.pendingTrade = {
+                proposerId: ids[0], give: { WOOD: 1, BRICK: 1 }, want: { ORE: 1 }, targetIds: null,
+                responses: Object.fromEntries(ids.slice(1).map((id, index) => [id, answers[index]])),
+            };
+        }],
+        ['hud-trade-received', '界面文案 · 收到交易', '玩家2 的回合向你发出交易，你已接受。', (state, ids) => {
+            state.currentPlayerIndex = 1;
+            state.pendingTrade = {
+                proposerId: ids[1], give: { SHEEP: 1 }, want: { WOOD: 2 }, targetIds: null,
+                responses: { [ids[0]]: 'accept', ...(ids[2] && { [ids[2]]: 'reject' }) },
+            };
+        }],
+        ['hud-monopoly', '界面文案 · 垄断卡', '手里有一张可以打出的垄断卡。', state => {
+            state.players[0].devCards = [{ type: DEV_CARDS.MONOPOLY, boughtThisTurn: false }];
+        }],
+        ['hud-robber-fog', '界面文案 · 强盗与迷雾', '移动强盗时，第 (2, 0) 格仍被迷雾覆盖。', state => {
+            state.phase = PHASES.MOVE_ROBBER;
+            state.pendingSteal = null;
+            state.map.find(hex => hex.q === 2 && hex.r === 0).terrain = TERRAINS.FOG;
+        }],
+        ['hud-robber-protected', '界面文案 · 友善强盗保护', '玩家2 只有 2 分，友善强盗不能放到他建筑旁的 (-1, 1) 格。', state => {
+            state.phase = PHASES.MOVE_ROBBER;
+            state.pendingSteal = null;
+            state.settings = { ...state.settings, friendlyRobber: true };
+            state.players[1].score = 2;
+        }],
+        ['hud-trade-waiting', '界面文案 · 交易无人回应', '你发出的交易还没有人回应。', (state, ids) => {
+            state.pendingTrade = { proposerId: ids[0], give: { WOOD: 1 }, want: { ORE: 1 }, targetIds: null, responses: {} };
+        }],
+        ['hud-trade-unaffordable', '界面文案 · 交易资源不足', '玩家2 要你 5 张矿石，你只有 1 张。', (state, ids) => {
+            state.currentPlayerIndex = 1;
+            state.pendingTrade = { proposerId: ids[1], give: { SHEEP: 1 }, want: { ORE: 5 }, targetIds: null, responses: {} };
+        }],
+        ['hud-trade-gold', '界面文案 · 交易中等待金矿', '收到交易时，另一位玩家还要领取金矿。', (state, ids) => {
+            state.currentPlayerIndex = 1;
+            state.pendingTrade = { proposerId: ids[1], give: { SHEEP: 1 }, want: { WOOD: 2 }, targetIds: null, responses: {} };
+            state.pendingGoldChoices = { [ids[1]]: 1 };
+        }],
+        ['hud-bank-empty', '界面文案 · 银行全空', '银行没有任何资源，手里有丰收卡。', state => {
+            for (const resource of Object.keys(state.bank)) state.bank[resource] = 0;
+        }],
+        ['hud-timer-paused', '界面文案 · 计时暂停', '主阶段计时暂停，剩 25 秒。', (state, ids) => {
+            Object.assign(state, timerScenarioState({ ids }));
+            state.turnTimer = { status: 'paused', deadlineAt: null, remainingMs: 25000, revision: 1 };
+        }],
+        ['hud-no-stock', '界面文案 · 棋子与发展卡用完', '资源充足，但道路、村庄、城市和发展卡牌堆都已用完。', state => {
+            state.players[0].resources = { WOOD: 5, BRICK: 5, SHEEP: 5, WHEAT: 5, ORE: 5 };
+            state.players[0].piecesLeft = { ROAD: 0, SETTLEMENT: 0, CITY: 0 };
+            state.devDeck = [];
+        }],
+        ['hud-gold-last', '界面文案 · 金矿领完银行变空', '银行只剩 1 木，你只欠 1 次金矿选择。live 领取后选牌结束。', (state, ids) => {
+            Object.assign(state, scenarios.find(scenario => scenario.id === 'resource-last-card').seed.state({ ids }));
+            state.pendingGoldChoices = { [ids[0]]: 1 };
+        }],
+    ].map(([id, label, description, change]) => ({
+        id, label, description,
+        playerCount: { min: 2, max: 4, default: 4 },
+        seats: [{ name: '玩家1 (你)' }, { name: '玩家2' }, { name: '玩家3' }, { name: '玩家4' }],
+        // Idle bots make the state usable in Live mode without anyone acting on it.
+        bots: { 1: { onMyTurn: 'pause' }, 2: { onMyTurn: 'pause' }, 3: { onMyTurn: 'pause' } },
+        seed: { state: args => {
+            const state = scenarios.find(scenario => scenario.id === 'mid-game').seed.state(args);
+            change(state, args.ids);
+            return state;
+        } },
+    })),
 
     {
         id: 'discard',
@@ -880,7 +1049,7 @@ export const scenarios = [
                         id: id0, name: '玩家1 (你)ABCDEDFGHJKLO', color: PLAYER_COLOR_ORDER[0], score: 10,
                         resources: { WOOD: 0, BRICK: 0, SHEEP: 0, WHEAT: 1, ORE: 0 },
                         devCards: [{ type: DEV_CARDS.VP, boughtThisTurn: false }],
-                        playedDevCards: [DEV_CARDS.KNIGHT, DEV_CARDS.KNIGHT, DEV_CARDS.KNIGHT],
+                        playedDevCards: [DEV_CARDS.KNIGHT, DEV_CARDS.KNIGHT, DEV_CARDS.KNIGHT, DEV_CARDS.YEAR_OF_PLENTY],
                         knightsPlayed: 3,
                         piecesLeft: { ROAD: 7, SETTLEMENT: 2, CITY: 1 },
                     },
@@ -893,7 +1062,7 @@ export const scenarios = [
                     {
                         id: id2, name: '玩家3', color: PLAYER_COLOR_ORDER[2], score: 5,
                         resources: { WOOD: 1, BRICK: 0, SHEEP: 0, WHEAT: 2, ORE: 1 },
-                        devCards: [], playedDevCards: [], knightsPlayed: 1,
+                        devCards: [], playedDevCards: [DEV_CARDS.KNIGHT, DEV_CARDS.ROAD_BUILDING], knightsPlayed: 1,
                         piecesLeft: { ROAD: 11, SETTLEMENT: 3, CITY: 3 },
                     },
                     {
@@ -962,6 +1131,7 @@ export const scenarios = [
                         diceCounts,
                         production: Object.fromEntries(ids.map(id => [id, production[id]])),
                         vpBreakdown: Object.fromEntries(ids.map(id => [id, vpBreakdown[id]])),
+                        ...endGameEconomy(ids, players, production, vpBreakdown),
                     },
                 });
             },

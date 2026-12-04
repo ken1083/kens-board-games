@@ -1,6 +1,6 @@
 import { translate } from './runtime.js';
 
-const fullRuleCatalogs = new Set(['for-sale', 'treasure-hunt', 'marrakech', 'no-thanks', 'high-society', 'battle-line']);
+const fullRuleCatalogs = new Set(['for-sale', 'treasure-hunt', 'marrakech', 'no-thanks', 'high-society', 'battle-line', 'catan']);
 
 export function getLocalizedGameName(game, t) {
     const name = game?.name_ch || game?.name_en;
@@ -39,21 +39,5 @@ export function localizeGameRules(gameId, rules, locale) {
             sections: rules.sections.map(section => ({ ...section, ...copy.chapters[section.id] })),
         };
     }
-    if (gameId !== 'catan' || !rules?.sections) return rules;
-
-    const copy = translate('games:catan.rules', locale, { returnObjects: true, skipInterpolation: true });
-    if (!copy?.mapComposition || !copy?.settingsMap) return rules;
-
-    return {
-        ...rules,
-        sections: rules.sections.map(section => {
-            if (section.id === 'map-composition') return { id: section.id, ...copy.mapComposition };
-            if (section.id !== 'room-settings') return section;
-
-            return {
-                ...section,
-                list: section.list.map(item => item.id === 'map' ? { id: item.id, text: copy.settingsMap } : item),
-            };
-        }),
-    };
+    return rules;
 }

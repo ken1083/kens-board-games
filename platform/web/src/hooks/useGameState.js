@@ -14,6 +14,7 @@ import { readMarrakechStateRecord, MARRAKECH_ERROR_KEYS } from '../../../../game
 import { readNoThanksStateRecord, NO_THANKS_ERROR_KEYS } from '../../../../games/no-thanks/shared/feedback.js';
 import { HIGH_SOCIETY_ERROR_KEYS } from '../../../../games/high-society/shared/feedback.js';
 import { BATTLE_LINE_ERROR_KEYS, readPublicBattleLineRecord } from '../../../../games/battle-line/shared/feedback.js';
+import { readCatanStateRecord } from '../../../../games/catan/shared/feedback.js';
 import { mergeChatMessages } from '../lib/chat-history.js';
 import { useCopy } from '../i18n/useCopy.js';
 import { roomRequestFailure } from '../i18n/roomCopy.js';
@@ -25,7 +26,8 @@ function previewStateMessage(state, gameId) {
     const message = gameId === 'treasure-hunt' ? readTreasureHuntStateRecord(state)
         : gameId === 'marrakech' ? readMarrakechStateRecord(state)
             : gameId === 'no-thanks' ? readNoThanksStateRecord(state)
-                : gameId === 'battle-line' ? readPublicBattleLineRecord(state?.messageDescriptor) : null;
+                : gameId === 'battle-line' ? readPublicBattleLineRecord(state?.messageDescriptor)
+                    : gameId === 'catan' ? readCatanStateRecord(state) : null;
     return text || message ? { sender: '系统', text, time: Date.now(), isSystem: true, gameId, message } : null;
 }
 

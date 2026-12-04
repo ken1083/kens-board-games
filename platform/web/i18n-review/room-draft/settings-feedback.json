@@ -497,9 +497,9 @@
     },
     {
       "key": "room:settings.catan.discardLimit.description",
-      "zhCN": "骰出 7 时，**资源手牌超过上限**的玩家弃掉一半资源，**向下取整**。例如上限为 7，持有 9 张时弃 4 张，正好 7 张不用弃。",
-      "zhTW": "擲出 7 時，**資源手牌超過上限**的玩家須棄掉一半資源，**向下取整**。例如上限為 7，持有 9 張時棄 4 張，剛好 7 張不用棄。",
-      "en": "When a 7 is rolled, players **above the resource hand limit** discard half their resources, **rounded down**. With a limit of 7, a hand of 9 discards 4. A hand of exactly 7 discards nothing.",
+      "zhCN": "骰出 7 时，**资源手牌超过上限**的玩家弃掉一半资源（向下取整）。例如上限为 7，持有 9 张时弃 4 张，正好 7 张不用弃。",
+      "zhTW": "擲出 7 時，**資源手牌超過上限**的玩家須棄掉一半資源（無條件捨去）。例如上限為 7，持有 9 張時棄 4 張，剛好 7 張不用棄。",
+      "en": "When a 7 is rolled, players **above the resource hand limit** discard half their resources (rounded down). With a limit of 7, a hand of 9 discards 4. A hand of exactly 7 discards nothing.",
       "sources": [
         {
           "file": "games/catan/shared/variants.js",

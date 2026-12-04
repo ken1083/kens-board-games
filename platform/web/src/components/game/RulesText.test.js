@@ -5,9 +5,15 @@ import { RulesText } from './RulesText.jsx';
 
 it('emphasizes authored phrases while keeping resource glyphs accessible', () => {
     const html = renderToStaticMarkup(createElement(RulesText, { text: '花费 **1 {{wood}} 木**，不能撤回。' }));
-    expect(html).toMatch(/<strong>1 <svg[^>]*aria-label="木"/);
+    expect(html).toMatch(/<strong><span class="whitespace-nowrap">1 <svg[^>]*aria-label="木材"/);   // default labels follow the current language (zh-CN)
     expect(html).toContain('不能撤回。');
     expect(html).not.toContain('**');
+});
+
+it('keeps a count, a glyph and the following punctuation on one line', () => {
+    const html = renderToStaticMarkup(createElement(RulesText, { text: 'trade 4 {{wood}} → 1 {{ore}}. 每个相邻的{{settlement}}。' }));
+    expect(html).toMatch(/trade <span class="whitespace-nowrap">4 <svg.*?<\/svg><\/span> → <span class="whitespace-nowrap">1 <svg.*?<\/svg>\.<\/span>/);
+    expect(html).toMatch(/每个相邻<span class="whitespace-nowrap">的<svg.*?<\/svg>。<\/span>/);
 });
 
 it('keeps HTML as text and preserves incomplete emphasis', () => {
@@ -42,6 +48,7 @@ it('uses explicit localized glyph labels in both ordinary and emphasized text', 
             expect(html).toContain(`<title>${label}</title>`);
         }
     }
-    const original = renderToStaticMarkup(createElement(RulesText, { text: '{{wood}}' }));
-    expect(original).toContain('aria-label="木"');
+    const fallback = renderToStaticMarkup(createElement(RulesText, { text: '{{wood}}{{robber}}' }));
+    expect(fallback).toContain('aria-label="木材"');
+    expect(fallback).toContain('aria-label="强盗"');
 });

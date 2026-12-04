@@ -9,7 +9,7 @@ import { fileURLToPath } from 'node:url';
 const browser = await chromium.launch({ channel: 'msedge', headless: true });
 try {
     const page = await browser.newPage({ viewport: { width: 390, height: 844 }, hasTouch: true });
-    await page.goto(`${process.env.CATAN_DEV_URL || 'http://localhost:5173'}/dev/catan/asset-gallery?mode=view&seat=0`);
+    await page.goto(`${process.env.CATAN_DEV_URL || 'http://localhost:5173'}/dev/catan/asset-gallery?locale=zh-CN&mode=view&seat=0`);
     await page.locator('.catan-intel-slot .catan-player-card').first().waitFor();
     await page.evaluate(async (frontendPath) => {
         const { default: React } = await import('/node_modules/.vite/deps/react.js');
@@ -32,7 +32,7 @@ try {
             }
             if (timed) state.turnTimer = { status: 'running', deadlineAt: Date.now() + 30000, remainingMs: null, revision: 0 };
             root.render(React.createElement(IntelRail, {
-                gameState: state, currentPlayerId: ids[0], hostId: ids[sameHost ? 0 : 1], hideBank: true,
+                gameState: state, currentPlayerId: ids[0], hostId: ids[sameHost ? 0 : 1],
             }));
         };
     }, `/@fs/${fileURLToPath(new URL('./', import.meta.url)).replaceAll('\\', '/')}`);
@@ -46,7 +46,7 @@ try {
             await page.evaluate(([n, same]) => window.renderIntelCombination(n, same), [count, sameHost]);
             await page.waitForFunction(([n]) => {
                 const list = document.querySelector('.catan-intel-slot .catan-player-list');
-                return list?.children.length === n && list.querySelector('.catan-player-role')?.textContent.trim() === 'YOU';
+                return list?.children.length === n && list.querySelector('.catan-player-role')?.textContent.trim() === '你';
             }, [count, sameHost]);
             const result = await page.locator('.catan-intel-slot').evaluate(el => {
                 const cards = [...el.querySelectorAll('.catan-player-card')];
@@ -76,7 +76,7 @@ try {
                     stageHeight: document.querySelector('.catan-canvas').getBoundingClientRect().height };
             });
             assert.equal(result.rows.length, count);
-            assert.deepEqual(result.rows.map(r => r.role.trim()), ['YOU', ...Array(count - 1).fill('')]);
+            assert.deepEqual(result.rows.map(r => r.role.trim()), ['你', ...Array(count - 1).fill('')]);
             assert.ok(result.rows.every(r => r.x >= 0 && r.right <= width && (height < width || Math.abs(r.y - result.rows[0].y) < 1)
                 && r.headContentsFit && !r.overlap && r.roleReachable && r.statsFit));
             assert.ok(result.nameReachable);

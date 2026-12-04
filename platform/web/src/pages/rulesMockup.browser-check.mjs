@@ -50,10 +50,10 @@ try {
         }
         await page.getByRole('navigation', { name: '原型章节目录' }).getByRole('button', { name: /胜利条件/ }).click();
         assert.equal(await reader.locator('h2').innerText(), '达成胜利点目标');
-        await page.getByRole('navigation', { name: '原型章节目录' }).getByRole('button', { name: /最长之路/ }).click();
-        assert.equal(await reader.locator('h2').innerText(), '最长之路 · +2 VP', 'the two achievement cards can be selected independently');
-        await page.getByRole('navigation', { name: '原型章节目录' }).getByRole('button', { name: /最大军团/ }).click();
-        assert.equal(await reader.locator('h2').innerText(), '最大军团 · +2 VP');
+        await page.getByRole('navigation', { name: '原型章节目录' }).getByRole('button', { name: /最长道路/ }).click();
+        assert.equal(await reader.locator('h2').innerText(), '最长道路 · +2 VP', 'the two achievement cards can be selected independently');
+        await page.getByRole('navigation', { name: '原型章节目录' }).getByRole('button', { name: /最大军队/ }).click();
+        assert.equal(await reader.locator('h2').innerText(), '最大军队 · +2 VP');
         await page.getByRole('navigation', { name: '原型章节目录' }).getByRole('button', { name: /胜利条件/ }).click();
         await choose('正文字号', '19');
         assert.equal(await reader.locator('.rules-content').evaluate(node => getComputedStyle(node).fontSize), '19px');

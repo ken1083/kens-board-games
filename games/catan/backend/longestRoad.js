@@ -22,6 +22,7 @@
 // blocks DFS traversal through that vertex. Edges leading TO the blocked vertex
 // still count; you just can't continue past it.
 
+import { catanEntry } from '../shared/feedback.js';
 import { vertexKey, edgeKey, verticesOfEdge } from '../shared/hexGeometry.js';
 
 const LONGEST_ROAD_MIN = 5;
@@ -126,11 +127,11 @@ export function updateLongestRoad(state) {
             const p = state.players.find(pp => pp.id === newHolder);
             if (p) {
                 p.score += LONGEST_ROAD_VP;
-                messages.push(`{{road:${p.color}}} ${p.name} 获得最长路 (+${LONGEST_ROAD_VP} VP)`);
+                messages.push(catanEntry('longestRoad', { name: p.name, color: p.color, vp: LONGEST_ROAD_VP }, `{{road:${p.color}}} ${p.name} 获得最长路 (+${LONGEST_ROAD_VP} VP)`));
             }
         } else if (oldHolder) {
             const p = state.players.find(pp => pp.id === oldHolder);
-            messages.push(`{{road${p?.color ? ':' + p.color : ''}}} ${p?.name ?? '上家'} 失去最长路`);
+            messages.push(catanEntry('longestRoadLost', { name: p?.name ?? null, color: p?.color ?? null }, `{{road${p?.color ? ':' + p.color : ''}}} ${p?.name ?? '上家'} 失去最长路`));
         }
     }
     state.longestRoad = { holderId: newHolder, length: newLen };

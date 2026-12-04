@@ -33,7 +33,7 @@ try {
     });
     const errors = [];
     page.on('pageerror', error => errors.push(error.message));
-    await page.goto(`${baseUrl}/dev/catan/panel-workbench?mode=live&seat=0&speed=6000`);
+    await page.goto(`${baseUrl}/dev/catan/panel-workbench?locale=zh-CN&mode=live&seat=0&speed=6000`);
 
     const discard = page.locator('dialog.catan-modal-overlay > div').first();
     await discard.waitFor({ state: 'visible' });

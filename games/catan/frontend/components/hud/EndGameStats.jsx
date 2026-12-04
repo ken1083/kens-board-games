@@ -11,8 +11,11 @@
 // snapshots without them still render the 总览 tab cleanly.
 
 import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useCopy } from '@/i18n/useCopy.js';
 import { HUD_PALETTE, PLAYER_COLORS } from '../theme.js';
-import { RES_LIST, RES_COLORS, ResGlyph, RES_LABEL_CH } from '../resources.jsx';
+import { ResourceCardBack } from '../ResourceCard.jsx';
+import { GoldBarsGlyph as GoldGlyph } from '../RecordGlyphs.jsx';
+import { RES_LIST, RES_COLORS, ResGlyph, resourceName } from '../resources.jsx';
 import { PHASES, DEV_CARDS } from '../../../shared/constants.js';
 import { modalBox, overlay } from './modalStyles.js';
 import { RankingDialog } from '@/components/game/RankingDialog.jsx';
@@ -20,17 +23,17 @@ import { useDraggable } from './useDraggable.js';
 import { InlineGlyph } from '@/components/game/InlineGlyph.jsx';
 import { DevCardFace, DevCardBack, KnightGlyph } from '../DevCard.jsx';
 import { isWinningPlayer } from './playerHelpers.js';
+import { useHorizontalOverflow } from './useHorizontalOverflow.js';
 
-const TABS = [
-    { key: 'overview', label: '总览' },
-    { key: 'economy', label: '经济' },
-    { key: 'conflict', label: '冲突' },
-];
-const PLAYER_COLUMN_WIDTH = 120;
-const PLAYER_NAME_WIDTH = 84;
-const MAX_CONTENT_WIDTH = PLAYER_COLUMN_WIDTH + 8 * 48;
+const TABS = ['overview', 'economy', 'conflict'];
+// --player-column-width (CSS: 120px, 150px on wider screens) sizes the player column; names get 36px less.
+const PLAYER_COLUMN = 'var(--player-column-width)';
+// Economy (9 columns) at the 48px minimum equals the 6-column tabs at the 72px maximum: tabs keep one width.
+const MAX_DATA_WIDTH = 9 * 48;
 
 export function EndGamePlayerName({ name, label, style }) {
+    const t = useCopy('catan');
+    const [ref, overflow] = useHorizontalOverflow();
     const timer = useRef(null);
     useEffect(() => () => clearTimeout(timer.current), []);
 
@@ -42,7 +45,8 @@ export function EndGamePlayerName({ name, label, style }) {
     };
 
     return (
-        <span className="catan-endgame-player-name" title={name} aria-label={label} tabIndex={0}
+        <span ref={ref} className="catan-endgame-player-name" title={name} role="group" tabIndex={overflow ? 0 : undefined}
+            aria-label={label && overflow ? t('stats.scrollRegion', { title: label }) : label}
             onScroll={handleScroll}
             style={{ minWidth: 0, overflowX: 'auto', overflowY: 'hidden', whiteSpace: 'nowrap', ...style }}>
             {name}
@@ -51,26 +55,38 @@ export function EndGamePlayerName({ name, label, style }) {
 }
 
 function TableScroller({ title, children }) {
+    const t = useCopy('catan');
     const frameRef = useRef(null);
     const scrollerRef = useRef(null);
+    const [scrollable, setScrollable] = useState(false);
 
     useLayoutEffect(() => {
         const frame = frameRef.current;
         const scroller = scrollerRef.current;
         if (!frame || !scroller) return undefined;
 
+        let idle = null;
         const updateHints = () => {
             frame.dataset.scrollLeft = String(scroller.scrollLeft > 1);
             frame.dataset.scrollRight = String(scroller.scrollLeft + scroller.clientWidth < scroller.scrollWidth - 1);
+            setScrollable(scroller.scrollWidth > scroller.clientWidth + 1);
         };
         updateHints();
-        scroller.addEventListener('scroll', updateHints, { passive: true });
+        // Reveal the (normally hidden) scrollbar while the table scrolls.
+        const onScroll = () => {
+            updateHints();
+            scroller.dataset.scrolling = 'true';
+            clearTimeout(idle);
+            idle = setTimeout(() => delete scroller.dataset.scrolling, 800);
+        };
+        scroller.addEventListener('scroll', onScroll, { passive: true });
         const observer = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(updateHints);
         observer?.observe(scroller);
         if (scroller.firstElementChild) observer?.observe(scroller.firstElementChild);
 
         return () => {
-            scroller.removeEventListener('scroll', updateHints);
+            scroller.removeEventListener('scroll', onScroll);
+            clearTimeout(idle);
             observer?.disconnect();
         };
     }, []);
@@ -81,14 +97,19 @@ function TableScroller({ title, children }) {
                 {title}
                 <span className="catan-endgame-scroll-hints" aria-hidden="true" />
             </SectionHeader>
-            <div ref={scrollerRef} className="catan-endgame-table-scroll" role="region" aria-label={title + '，可横向滚动'} tabIndex={0}>
-                {children}
+            <div className="catan-endgame-table-viewport">
+                {/* Only an overflowing table needs a keyboard stop and the "scrollable" name. */}
+                <div ref={scrollerRef} className="catan-endgame-table-scroll"
+                    {...(scrollable && { role: 'region', 'aria-label': t('stats.scrollRegion', { title }), tabIndex: 0 })}>
+                    {children}
+                </div>
             </div>
         </div>
     );
 }
 
 export default function EndGameStats({ gameState, onClose }) {
+    const t = useCopy('catan');
     const [tab, setTab] = useState('overview');
     const { boxRef, transform, handleProps, handleStyle } = useDraggable();
     if (gameState?.phase !== PHASES.END_GAME) return null;
@@ -107,7 +128,7 @@ export default function EndGameStats({ gameState, onClose }) {
                 ...modalBox(winners.length === 1 ? winner.color : undefined),
                 '--endgame-padding': 'clamp(12px, calc(8px + 1vw), 20px)',
                 width: 'calc(100vw - 16px)', minWidth: 0,
-                maxWidth: `calc(${MAX_CONTENT_WIDTH}px + 2 * var(--endgame-padding) + 4px)`,
+                maxWidth: `calc(${PLAYER_COLUMN} + ${MAX_DATA_WIDTH}px + 2 * var(--endgame-padding) + 4px)`,
                 height: 'min(800px, calc(100dvh - 16px))',
                 maxHeight: 'calc(100dvh - 16px)',
                 display: 'flex', flexDirection: 'column',
@@ -118,16 +139,15 @@ export default function EndGameStats({ gameState, onClose }) {
                 <WinnerHeader winners={winners} wColor={wColor} onClose={onClose} handleProps={handleProps} handleStyle={handleStyle} />
 
                 <div style={tabBarStyle}>
-                    {TABS.map(t => (
-                        <button key={t.key} type="button" onClick={() => setTab(t.key)} style={tabBtn(t.key === tab)}>
-                            {t.label}
+                    {TABS.map(key => (
+                        <button key={key} type="button" aria-pressed={key === tab} onClick={() => setTab(key)} style={tabBtn(key === tab)}>
+                            {t(`stats.tabs.${key}`)}
                         </button>
                     ))}
                 </div>
 
                 <div className="catan-endgame-content" style={{
-                    '--player-column-width': PLAYER_COLUMN_WIDTH + 'px',
-                    '--tab-data-columns': tab === 'economy' ? 8 : 6,
+                    '--tab-data-columns': tab === 'economy' ? 9 : 6,
                     flex: 1, minHeight: 0,
                     overflowX: 'hidden', overflowY: 'auto',
                     padding: '12px 0',
@@ -144,7 +164,12 @@ export default function EndGameStats({ gameState, onClose }) {
 // ─── Header + tabs ───────────────────────────────────────────────────────
 
 function WinnerHeader({ winners, wColor, onClose, handleProps, handleStyle }) {
-    const names = winners.map(player => player.name).join('、');
+    const t = useCopy('catan');
+    const list = winners.map(player => player.name);
+    const names = list.length > 1
+        ? `${list.slice(0, -1).join(t('stats.nameSeparator'))}${t('stats.nameLastSeparator')}${list.at(-1)}`
+        : list[0];
+    const drag = t('common:roomPanel.drag');
     return (
         <div
             style={{
@@ -152,7 +177,7 @@ function WinnerHeader({ winners, wColor, onClose, handleProps, handleStyle }) {
                 paddingBottom: 12, borderBottom: `2px solid ${HUD_PALETTE.rule}`,
             }}
         >
-            <div {...handleProps} title="拖拽移动" style={{
+            <div {...handleProps} title={drag} aria-hidden="true" style={{
                 width: 40, height: 40, borderRadius: '50%',
                 background: wColor.soft, border: `3px solid ${wColor.fill}`, color: wColor.ink,
                 display: 'flex', alignItems: 'center', justifyContent: 'center',
@@ -160,21 +185,21 @@ function WinnerHeader({ winners, wColor, onClose, handleProps, handleStyle }) {
                 ...handleStyle,
             }}>{winners.length > 1 ? '🏆' : [...(names || '?')][0]}</div>
             <div style={{ minWidth: 0, flex: 1 }}>
-                <div {...handleProps} id="catan-endgame-title" data-dialog-title tabIndex={-1} title="拖拽移动" style={{
+                <div {...handleProps} id="catan-endgame-title" data-dialog-title tabIndex={-1} title={drag} style={{
                     fontSize: 11, letterSpacing: 0.8, textTransform: 'uppercase',
                     color: HUD_PALETTE.inkSoft, fontWeight: 700,
                     ...handleStyle,
-                }}>游戏结束</div>
+                }}>{t('stats.title')}</div>
                 <div style={{ display: 'flex', alignItems: 'baseline', gap: 6, minWidth: 0, fontSize: 20, fontWeight: 800, color: wColor.fill }}>
-                    <EndGamePlayerName name={names} label={`获胜者：${names}`}
-                        style={{ maxWidth: 'min(180px, 40vw)', flex: '0 1 auto' }} />
-                    <span {...handleProps} title="拖拽移动" style={{ flexShrink: 0, ...handleStyle }}>{winners.length > 1 ? '共同获胜' : '获胜'}</span>
+                    <EndGamePlayerName name={names} label={t('stats.winnerAria', { names, count: winners.length })}
+                        style={{ flex: '0 1 auto' }} />
+                    <span {...handleProps} title={drag} style={{ flexShrink: 0, ...handleStyle }}>{t(winners.length > 1 ? 'stats.coWins' : 'stats.wins')}</span>
                 </div>
             </div>
             {onClose && (
                 <button type="button" onClick={onClose}
                     onPointerDown={(e) => e.stopPropagation()}
-                    aria-label="Close" style={{
+                    aria-label={t('stats.close')} style={{
                         marginLeft: 'auto', background: 'transparent', border: 'none',
                         fontSize: 22, color: HUD_PALETTE.inkSoft, cursor: 'pointer',
                         lineHeight: 1, padding: 4, minWidth: 44, minHeight: 44,
@@ -187,6 +212,7 @@ function WinnerHeader({ winners, wColor, onClose, handleProps, handleStyle }) {
 // ─── Tabs ──────────────────────────────────────────────────────────────────
 
 function OverviewTab({ gameState, stats }) {
+    const t = useCopy('catan');
     const diceCounts = stats.diceCounts || {};
     const totalRolls = Object.values(diceCounts).reduce((a, b) => a + b, 0);
     const maxRollCount = Math.max(1, ...Object.values(diceCounts));
@@ -194,7 +220,7 @@ function OverviewTab({ gameState, stats }) {
         <>
             <VpTable gameState={gameState} stats={stats} />
             <SectionHeader style={{ marginTop: 12 }}>
-                <InlineGlyph token="dice" size={14} />分布 <Faint>(共 {totalRolls} 次)</Faint>
+                <InlineGlyph token="dice" size={14} title={t('stats.diceLabel')} />{t('stats.dice')} <Faint>{t('stats.diceRolls', { count: totalRolls })}</Faint>
             </SectionHeader>
             <DiceHistogram diceCounts={diceCounts} max={maxRollCount} />
             <ProductionTable gameState={gameState} stats={stats} />
@@ -203,49 +229,50 @@ function OverviewTab({ gameState, stats }) {
 }
 
 function EconomyTab({ gameState, stats }) {
+    const t = useCopy('catan');
     return (
         <>
-            <CountTable title="进账 · 卡牌来源" gameState={gameState} data={stats.income || {}}
+            <CountTable title={t('stats.section.income')} gameState={gameState} data={stats.income || {}}
                 cols={[
-                    ['dice', <GlyphLabel token="dice" title="骰子产出" />],
-                    ['setup', '开局'],
-                    ['yop', <DevGlyph type={DEV_CARDS.YEAR_OF_PLENTY} title="丰收卡" />],
-                    ['mono', <Flow title="垄断掠取（获得）"><DevGlyph type={DEV_CARDS.MONOPOLY} /><FlowArrow gain /></Flow>],
-                    ['steal', <Flow title="强盗偷取（获得）"><InlineGlyph token="robber" size={16} /><FlowArrow gain /></Flow>],
-                    ['trade', <GlyphLabel token="trade" title="交易换入" />],
+                    ['dice', <GlyphLabel token="dice" title={t('stats.col.dice')} />],
+                    ['setup', <FlagGlyph title={t('stats.col.setup')} />],
+                    ['yop', <DevGlyph type={DEV_CARDS.YEAR_OF_PLENTY} title={t('stats.col.yop')} />],
+                    ['mono', <Flow title={t('stats.col.monoGain')}><DevGlyph type={DEV_CARDS.MONOPOLY} title={t('stats.col.monoGain')} /><FlowArrow gain /></Flow>],
+                    ['steal', <Flow title={t('stats.col.stealGain')}><InlineGlyph token="robber" size={16} title={t('stats.col.stealGain')} /><FlowArrow gain /></Flow>],
+                    ['trade', <Flow title={t('stats.col.tradeIn')}><InlineGlyph token="trade" size={16} title={t('stats.col.tradeIn')} /><FlowArrow gain /></Flow>],
                 ]}
                 totalKey="total" />
-            <CountTable title="出账 · 卡牌去向" gameState={gameState} data={stats.expense || {}}
+            <CountTable title={t('stats.section.expense')} gameState={gameState} data={stats.expense || {}}
                 cols={[
-                    ['road', <GlyphLabel token="road" color="red" title="道路" />],
-                    ['settlement', <GlyphLabel token="settlement" title="村庄" />],
-                    ['city', <GlyphLabel token="city" title="城市" />],
-                    ['devCard', <DevBackGlyph title="购买发展卡" />],
-                    ['discard', '弃牌'],
-                    ['mono', <Flow title="被垄断夺走（失去）"><DevGlyph type={DEV_CARDS.MONOPOLY} /><FlowArrow gain={false} /></Flow>],
-                    ['stolen', <Flow title="被强盗偷走（失去）"><InlineGlyph token="robber" size={16} /><FlowArrow gain={false} /></Flow>],
+                    ['road', <GlyphLabel token="road" color="red" title={t('action.road')} />],
+                    ['settlement', <GlyphLabel token="settlement" title={t('action.settlement')} />],
+                    ['city', <GlyphLabel token="city" title={t('action.city')} />],
+                    ['devCard', <DevBackGlyph title={t('stats.col.devBought')} />],
+                    ['discard', <Flow title={t('stats.col.discard')}><CardGlyph /><FlowArrow gain={false} /></Flow>],
+                    ['mono', <Flow title={t('stats.col.monoLoss')}><DevGlyph type={DEV_CARDS.MONOPOLY} title={t('stats.col.monoLoss')} /><FlowArrow gain={false} /></Flow>],
+                    ['stolen', <Flow title={t('stats.col.stolenLoss')}><InlineGlyph token="robber" size={16} title={t('stats.col.stolenLoss')} /><FlowArrow gain={false} /></Flow>],
+                    ['trade', <Flow title={t('stats.col.tradeOut')}><InlineGlyph token="trade" size={16} title={t('stats.col.tradeOut')} /><FlowArrow gain={false} /></Flow>],
                 ]}
                 totalKey="total" />
-            <CountTable title="交易" gameState={gameState} data={stats.trade || {}}
-                cols={[['player', <GlyphLabel token="trade" title="交易（与玩家）" />], ['bank', <GlyphLabel token="bank" title="交易（与银行/港口）" />]]}
+            <CountTable title={t('stats.section.trade')} gameState={gameState} data={stats.trade || {}}
+                cols={[['player', <GlyphLabel token="trade" title={t('stats.col.tradePlayer')} />], ['bank', <GlyphLabel token="bank" title={t('stats.col.tradeBank')} />]]}
                 computedTotal={row => (row.player || 0) + (row.bank || 0)} />
         </>
     );
 }
 
 function ConflictTab({ gameState, stats }) {
+    const t = useCopy('catan');
     return (
         <>
             <RobberTable gameState={gameState} robber={stats.robber || {}}
                 largestArmyId={gameState.largestArmy?.holderId} />
-            <CountTable title="发展卡" gameState={gameState} data={stats.dev || {}}
+            <CountTable title={t('stats.section.dev')} gameState={gameState} data={stats.dev || {}}
                 cols={[
-                    ['bought', <DevBackGlyph title="购买总数" />],
-                    ['knight', <DevGlyph type={DEV_CARDS.KNIGHT} />],
-                    ['road', <DevGlyph type={DEV_CARDS.ROAD_BUILDING} />],
-                    ['yop', <DevGlyph type={DEV_CARDS.YEAR_OF_PLENTY} />],
-                    ['mono', <DevGlyph type={DEV_CARDS.MONOPOLY} />],
-                    ['vp', <DevGlyph type={DEV_CARDS.VP} />],
+                    ['bought', <DevBackGlyph title={t('stats.col.devBoughtTotal')} />],
+                    ...[['knight', DEV_CARDS.KNIGHT], ['road', DEV_CARDS.ROAD_BUILDING], ['yop', DEV_CARDS.YEAR_OF_PLENTY], ['mono', DEV_CARDS.MONOPOLY]]
+                        .map(([key, type]) => [key, <DevGlyph type={type} title={t('stats.col.played', { card: t(`devCard.${type}`) })} />]),
+                    ['vp', <DevGlyph type={DEV_CARDS.VP} title={t('stats.col.vpHeld')} />],
                 ]}
                 strongFirst />
         </>
@@ -257,17 +284,18 @@ function ConflictTab({ gameState, stats }) {
 // computedTotal(row). strongFirst bolds the first numeric column (e.g. 购买).
 
 function CountTable({ title, gameState, data, cols, totalKey, computedTotal, strongFirst }) {
+    const t = useCopy('catan');
     const showTotal = !!totalKey || !!computedTotal;
     return (
         <TableScroller title={title}>
         <table style={tableStyle(cols.length + Number(showTotal))}>
             <thead>
                 <tr>
-                    <th style={{ ...thStyle, width: PLAYER_COLUMN_WIDTH }}>玩家</th>
+                    <th style={{ ...thStyle, width: PLAYER_COLUMN }}>{t('stats.player')}</th>
                     {cols.map(([k, label]) => (
                         <th key={k} style={{ ...thStyle, textAlign: 'center' }}>{label}</th>
                     ))}
-                    {showTotal && <th style={{ ...thStyle, textAlign: 'center' }}>合计</th>}
+                    {showTotal && <th style={{ ...thStyle, textAlign: 'center' }}>{t('stats.total')}</th>}
                 </tr>
             </thead>
             <tbody>
@@ -293,23 +321,24 @@ function CountTable({ title, gameState, data, cols, totalKey, computedTotal, str
 }
 
 function RobberTable({ gameState, robber, largestArmyId }) {
+    const t = useCopy('catan');
     return (
-        <TableScroller title="强盗与军团">
+        <TableScroller title={t('stats.section.robber')}>
         <table style={tableStyle(6)}>
             {/* Same player + 6-column grid as the 发展卡 table, so the two 冲突
                 sections line up. 被挡产出 merges the last 3 columns (colSpan) for
                 enough room to show the total + up to 5 resource glyphs. */}
             <colgroup>
-                <col style={{ width: PLAYER_COLUMN_WIDTH }} />
+                <col style={{ width: PLAYER_COLUMN }} />
                 <col /><col /><col />
                 <col /><col /><col />
             </colgroup>
             <thead>
                 <tr>
-                    <th style={thStyle}>玩家</th>
-                    <th style={{ ...thStyle, textAlign: 'center' }}><DevGlyph type={DEV_CARDS.KNIGHT} title="出骑士" /></th>
-                    <th style={{ ...thStyle, textAlign: 'center' }}><Flow title="从他人偷取（获得）"><InlineGlyph token="robber" size={16} /><FlowArrow gain /></Flow></th>
-                    <th style={{ ...thStyle, textAlign: 'center' }}><Flow title="被他人偷走（失去）"><InlineGlyph token="robber" size={16} /><FlowArrow gain={false} /></Flow></th>
+                    <th style={thStyle}>{t('stats.player')}</th>
+                    <th style={{ ...thStyle, textAlign: 'center' }}><DevGlyph type={DEV_CARDS.KNIGHT} title={t('stats.col.knights')} /></th>
+                    <th style={{ ...thStyle, textAlign: 'center' }}><Flow title={t('stats.col.stealFrom')}><InlineGlyph token="robber" size={16} title={t('stats.col.stealFrom')} /><FlowArrow gain /></Flow></th>
+                    <th style={{ ...thStyle, textAlign: 'center' }}><Flow title={t('stats.col.stolenBy')}><InlineGlyph token="robber" size={16} title={t('stats.col.stolenBy')} /><FlowArrow gain={false} /></Flow></th>
                     <th colSpan={3} style={thStyle}>
                         <span style={blockedCountStyle}><BlockedGlyph /></span>
                     </th>
@@ -323,8 +352,10 @@ function RobberTable({ gameState, robber, largestArmyId }) {
                     return (
                         <tr key={p.id}>
                             <td style={tdStyle}><PlayerPill player={p} /></td>
-                            <td style={{ ...tdStyle, fontVariantNumeric: 'tabular-nums', textAlign: 'center', textDecoration: p.id === largestArmyId ? 'underline' : 'none' }}>
+                            <td title={p.id === largestArmyId ? t('intel.largestArmy') : undefined}
+                                style={{ ...tdStyle, fontVariantNumeric: 'tabular-nums', textAlign: 'center', textDecoration: p.id === largestArmyId ? 'underline' : 'none' }}>
                                 {b.knights || 0}
+                                {p.id === largestArmyId && <span className="sr-only">{t('stats.parenOpen')}{t('intel.largestArmy')}{t('stats.parenClose')}</span>}
                             </td>
                             <td style={{ ...tdStyle, fontVariantNumeric: 'tabular-nums', textAlign: 'center' }}>{b.took || 0}</td>
                             <td style={{ ...tdStyle, fontVariantNumeric: 'tabular-nums', textAlign: 'center' }}>{b.lost || 0}</td>
@@ -333,16 +364,16 @@ function RobberTable({ gameState, robber, largestArmyId }) {
                                 <span style={{ ...blockedCountStyle, fontWeight: 800 }}>{b.blockedTotal || 0}</span>
                                 {(blockedRes.length > 0 || (b.blockedGold || 0) > 0) && (
                                     <span style={{ color: HUD_PALETTE.inkSoft, fontWeight: 500 }}>
-                                        （{blockedRes.map((r, idx) => (
+                                        {t('stats.parenOpen')}{blockedRes.map((r, idx) => (
                                             <span key={r} style={{ display: 'inline-flex', alignItems: 'center', marginLeft: idx ? 4 : 0, verticalAlign: 'middle' }}>
-                                                <InlineGlyph token={r.toLowerCase()} size={13} />{blk[r]}
+                                                <InlineGlyph token={r.toLowerCase()} size={13} title={resourceName(t, r)} />{blk[r]}
                                             </span>
                                         ))}
                                         {(b.blockedGold || 0) > 0 && (
                                             <span style={{ display: 'inline-flex', alignItems: 'center', marginLeft: blockedRes.length ? 4 : 0, verticalAlign: 'middle' }}>
-                                                金矿{b.blockedGold}
+                                                <GoldGlyph title={t('stats.col.gold')} />{b.blockedGold}
                                             </span>
-                                        )}）
+                                        )}{t('stats.parenClose')}
                                     </span>
                                 )}
                                 </div>
@@ -389,28 +420,45 @@ function GlyphLabel({ token, title, size = 16, color }) {
     );
 }
 
+// The knight stands for the Largest Army bonus here; its own tooltip must say so, not "Knight".
 function KnightCardLabel({ title }) {
     return (
         <span title={title} style={{ display: 'inline-block', lineHeight: 0 }}>
-            <KnightGlyph size={16} />
+            <KnightGlyph size={16} title={title} />
         </span>
     );
 }
 
-const DEV_CARD_LABEL = {
-    [DEV_CARDS.KNIGHT]: '骑士',
-    [DEV_CARDS.VP]: '胜利点',
-    [DEV_CARDS.ROAD_BUILDING]: '修路',
-    [DEV_CARDS.YEAR_OF_PLENTY]: '丰收',
-    [DEV_CARDS.MONOPOLY]: '垄断',
-};
+// Pennant on a pole: the free setup-round cards.
+function FlagGlyph({ title }) {
+    return (
+        <span title={title} style={{ display: 'inline-block', lineHeight: 0 }}>
+            <svg role="img" aria-label={title} viewBox="0 0 16 16" width="16" height="16">
+                <path d="M4 2v13" stroke={HUD_PALETTE.ink} strokeWidth="1.6" strokeLinecap="round" />
+                <path d="M4.8 2.5 13 5.5 4.8 8.5Z" fill="oklch(0.55 0.20 25)" stroke={HUD_PALETTE.ink} strokeWidth="0.8" strokeLinejoin="round" />
+            </svg>
+        </span>
+    );
+}
+
+// The resource card back (as in the player rail), for cards given up (discard). Same 16×21 as the dev-card icons.
+function CardGlyph() {
+    return (
+        <span aria-hidden="true" style={{ display: 'inline-block', width: 16, height: 21, verticalAlign: 'middle', lineHeight: 0 }}>
+            <ResourceCardBack />
+        </span>
+    );
+}
+
 
 // Illustrated dev-card mini-icon (the same face as the BottomDock) + tooltip.
 function DevGlyph({ type, title }) {
+    const t = useCopy('catan');
+    const label = title || t(`devCard.${type}`);
     return (
-        <span title={title || DEV_CARD_LABEL[type]}
+        <span title={label} role="img" aria-label={label}
             style={{ display: 'inline-block', width: 16, height: 21, verticalAlign: 'middle', lineHeight: 0 }}>
-            <DevCardFace type={type} showLabel={false} />
+            <DevCardFace type={type} />
         </span>
     );
 }
@@ -418,7 +466,7 @@ function DevGlyph({ type, title }) {
 // Generic dev-card back — for "bought a dev card" counts.
 function DevBackGlyph({ title }) {
     return (
-        <span title={title}
+        <span title={title} role="img" aria-label={title}
             style={{ display: 'inline-block', width: 16, height: 21, verticalAlign: 'middle', lineHeight: 0 }}>
             <DevCardBack />
         </span>
@@ -429,7 +477,7 @@ function DevBackGlyph({ title }) {
 // monopoly): green ▲ = the player gained, red ▼ = the player lost.
 function FlowArrow({ gain }) {
     return (
-        <span style={{ fontSize: 9, fontWeight: 900, lineHeight: 1, marginLeft: 1, color: gain ? '#2c7a2c' : '#b8341d' }}>
+        <span aria-hidden="true" style={{ fontSize: 9, fontWeight: 900, lineHeight: 1, marginLeft: 1, color: gain ? '#2c7a2c' : '#b8341d' }}>
             {gain ? '▲' : '▼'}
         </span>
     );
@@ -447,16 +495,18 @@ function Flow({ title, children }) {
 // Robber with a red ✕ — "production the robber blocked / denied". The ✕ sits
 // inline beside the robber (vertically centred), matching the ▲▼ flow arrows.
 function BlockedGlyph() {
+    const t = useCopy('catan');
     return (
-        <span title="被强盗挡掉的产出"
+        <span title={t('stats.col.blocked')}
             style={{ display: 'inline-flex', alignItems: 'center', lineHeight: 0 }}>
-            <InlineGlyph token="robber" size={16} />
-            <span style={{ fontSize: 11, fontWeight: 900, color: '#b8341d', marginLeft: 1, lineHeight: 1 }}>✕</span>
+            <InlineGlyph token="robber" size={16} title={t('stats.col.blocked')} />
+            <span aria-hidden="true" style={{ fontSize: 11, fontWeight: 900, color: '#b8341d', marginLeft: 1, lineHeight: 1 }}>✕</span>
         </span>
     );
 }
 
 function PlayerPill({ player }) {
+    const t = useCopy('catan');
     const p = PLAYER_COLORS[player.color] || PLAYER_COLORS.red;
     return (
         <div style={{ display: 'flex', alignItems: 'center', gap: 6, width: '100%', minWidth: 0 }}>
@@ -464,27 +514,28 @@ function PlayerPill({ player }) {
                 width: 14, height: 14, flexShrink: 0, boxSizing: 'border-box', borderRadius: '50%',
                 background: p.fill, border: `1.5px solid ${p.ink}`,
             }} />
-            <EndGamePlayerName name={player.name} label={`玩家名称：${player.name}，可横向滚动`}
-                style={{ maxWidth: PLAYER_NAME_WIDTH, flex: '1 1 auto', fontWeight: 700, color: HUD_PALETTE.ink }} />
+            <EndGamePlayerName name={player.name} label={t('trade.playerNameAria', { name: player.name })}
+                style={{ maxWidth: `calc(${PLAYER_COLUMN} - 36px)`, flex: '1 1 auto', fontWeight: 700, color: HUD_PALETTE.ink }} />
         </div>
     );
 }
 
 function VpTable({ gameState, stats }) {
+    const t = useCopy('catan');
     const cols = [
-        { key: 'settlements', label: <GlyphLabel token="settlement" title="村庄" /> },
-        { key: 'cities', label: <GlyphLabel token="city" title="城市" /> },
-        { key: 'longestRoad', label: <GlyphLabel token="road" color="red" title="最长路" /> },
-        { key: 'largestArmy', label: <KnightCardLabel title="最大军团" /> },
-        { key: 'devCardVp', label: <GlyphLabel token="vp" title="发展卡 VP" /> },
-        { key: 'total', label: '总计', strong: true },
+        { key: 'settlements', label: <GlyphLabel token="settlement" title={t('action.settlement')} /> },
+        { key: 'cities', label: <GlyphLabel token="city" title={t('action.city')} /> },
+        { key: 'longestRoad', label: <GlyphLabel token="road" color="red" title={t('intel.longestRoad')} /> },
+        { key: 'largestArmy', label: <KnightCardLabel title={t('intel.largestArmy')} /> },
+        { key: 'devCardVp', label: <GlyphLabel token="vp" title={t('stats.col.devCardVp')} /> },
+        { key: 'total', label: t('stats.total'), strong: true },
     ];
     return (
-        <TableScroller title="分数构成">
+        <TableScroller title={t('stats.section.vp')}>
         <table style={tableStyle(cols.length)}>
             <thead>
                 <tr>
-                    <th style={{ ...thStyle, width: PLAYER_COLUMN_WIDTH }}>玩家</th>
+                    <th style={{ ...thStyle, width: PLAYER_COLUMN }}>{t('stats.player')}</th>
                     {cols.map(c => (
                         <th key={c.key} style={{ ...thStyle, textAlign: 'center' }}>{c.label}</th>
                     ))}
@@ -516,6 +567,7 @@ function VpTable({ gameState, stats }) {
 }
 
 function DiceHistogram({ diceCounts, max }) {
+    const t = useCopy('catan');
     const values = [];
     for (let n = 2; n <= 12; n++) values.push(n);
     return (
@@ -525,7 +577,7 @@ function DiceHistogram({ diceCounts, max }) {
                 const height = max > 0 ? Math.max(2, (count / max) * 64) : 2;
                 const isCommon = n === 6 || n === 8;
                 return (
-                    <div key={n} style={{
+                    <div key={n} role="img" aria-label={t('stats.diceBarAria', { value: n, count })} style={{
                         flex: 1, display: 'flex', flexDirection: 'column',
                         alignItems: 'center', gap: 4,
                     }}>
@@ -552,18 +604,19 @@ function DiceHistogram({ diceCounts, max }) {
 }
 
 function ProductionTable({ gameState, stats }) {
+    const t = useCopy('catan');
     return (
-        <TableScroller title="资源产出统计">
+        <TableScroller title={t('stats.section.production')}>
         <table style={tableStyle(RES_LIST.length + 1)}>
             <thead>
                 <tr>
-                    <th style={{ ...thStyle, width: PLAYER_COLUMN_WIDTH }}>玩家</th>
+                    <th style={{ ...thStyle, width: PLAYER_COLUMN }}>{t('stats.player')}</th>
                     {RES_LIST.map(r => (
                         <th key={r} style={{ ...thStyle, textAlign: 'center' }}>
                             <ResHeaderCell resource={r} />
                         </th>
                     ))}
-                    <th style={{ ...thStyle, textAlign: 'center' }}>总计</th>
+                    <th style={{ ...thStyle, textAlign: 'center' }}>{t('stats.total')}</th>
                 </tr>
             </thead>
             <tbody>
@@ -591,9 +644,10 @@ function ProductionTable({ gameState, stats }) {
 }
 
 function ResHeaderCell({ resource }) {
+    const t = useCopy('catan');
     const c = RES_COLORS[resource];
     return (
-        <div title={RES_LABEL_CH[resource]} style={{
+        <div title={resourceName(t, resource)} role="img" aria-label={resourceName(t, resource)} style={{
             display: 'inline-flex', alignItems: 'center', justifyContent: 'center',
             width: 24, height: 24, borderRadius: 5,
             background: HUD_PALETTE.cream, border: `1.5px solid ${HUD_PALETTE.rule}`,

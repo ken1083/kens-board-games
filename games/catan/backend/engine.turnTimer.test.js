@@ -5,6 +5,7 @@
 import { describe, it, expect } from 'vitest';
 import engine from './engine.js';
 import { PHASES } from '../shared/constants.js';
+import { chatText } from './testChat.js';
 
 const FOUR = [
     { playerId: 'p0', name: 'Alice' },
@@ -127,7 +128,7 @@ describe('processTimeout', () => {
         expect(s.diceRoll.total).toBe(2);
         expect(s.phase).toBe(PHASES.MAIN_PHASE);
         expect(s.currentPlayerIndex).toBe(0);                     // same player keeps their turn
-        expect(isTimeout(res.chatMessages)).toBe(true);
+        expect(isTimeout(chatText(res.chatMessages))).toBe(true);
     });
 
     it('MAIN_PHASE → ends the turn', () => {
@@ -135,7 +136,7 @@ describe('processTimeout', () => {
         const res = engine.processTimeout(s, { rng: () => 0 });
         expect(s.phase).toBe(PHASES.TURN_START);
         expect(s.currentPlayerIndex).toBe(1);
-        expect(isTimeout(res.chatMessages)).toBe(true);
+        expect(isTimeout(chatText(res.chatMessages))).toBe(true);
     });
 
     it('WAIT_DISCARD → discards exactly the required count for each pending player', () => {
@@ -146,10 +147,10 @@ describe('processTimeout', () => {
         const total = Object.values(s.players[1].resources).reduce((a, b) => a + b, 0);
         expect(total).toBe(4);
         expect(s.phase).toBe(PHASES.MOVE_ROBBER);
-        expect(isTimeout(res.chatMessages)).toBe(true);
+        expect(isTimeout(chatText(res.chatMessages))).toBe(true);
         // breakdown of what was discarded (4 wood here), and clock icon only.
-        expect(res.chatMessages.some(m => m.includes('{{wood}}×4'))).toBe(true);
-        expect(res.chatMessages.some(m => m.includes('超时') && m.includes('{{robber}}'))).toBe(false);
+        expect(chatText(res.chatMessages).some(m => m.includes('{{wood}}×4'))).toBe(true);
+        expect(chatText(res.chatMessages).some(m => m.includes('超时') && m.includes('{{robber}}'))).toBe(false);
     });
 
     it('gold pick owed → auto-picks an affordable resource', () => {
@@ -160,7 +161,7 @@ describe('processTimeout', () => {
         const after = Object.values(s.players[0].resources).reduce((a, b) => a + b, 0);
         expect(after).toBe(before + 1);
         expect(s.pendingGoldChoices).toBeUndefined();
-        expect(isTimeout(res.chatMessages)).toBe(true);
+        expect(isTimeout(chatText(res.chatMessages))).toBe(true);
     });
 
     it('SETUP → auto-places a legal settlement and its road', () => {
@@ -173,7 +174,7 @@ describe('processTimeout', () => {
         expect(s.players[0].piecesLeft.SETTLEMENT).toBe(4);
         expect(s.players[0].piecesLeft.ROAD).toBe(14);
         expect(s.pendingSetupRoad).toBeNull();          // road placed → setup advanced
-        expect(isTimeout(res.chatMessages)).toBe(true);
+        expect(isTimeout(chatText(res.chatMessages))).toBe(true);
     });
 
     it('MOVE_ROBBER → moves to a legal hex and steals when a victim exists', () => {
@@ -187,7 +188,7 @@ describe('processTimeout', () => {
         expect(s.players[0].resources.WOOD).toBe(1);           // stole 1
         expect(s.players[1].resources.WOOD).toBe(2);
         expect(s.phase).toBe(PHASES.MAIN_PHASE);
-        expect(isTimeout(res.chatMessages)).toBe(true);
+        expect(isTimeout(chatText(res.chatMessages))).toBe(true);
     });
 
     it('ROAD_BUILDING with no legal spot → forfeits and exits the phase', () => {
@@ -197,7 +198,7 @@ describe('processTimeout', () => {
         const res = engine.processTimeout(s, { rng: () => 0 });
         expect(s.phase).not.toBe(PHASES.ROAD_BUILDING);
         expect(s.pendingRoadBuilding).toBeUndefined();
-        expect(isTimeout(res.chatMessages)).toBe(true);
+        expect(isTimeout(chatText(res.chatMessages))).toBe(true);
     });
 
     it('pauses auto-building when a free road reveals gold, then preserves the remaining road', () => {
@@ -234,7 +235,7 @@ describe('processTimeout', () => {
         s.bank = { WOOD: 0, BRICK: 0, SHEEP: 0, WHEAT: 0, ORE: 0 };  // totally empty
         const res = engine.processTimeout(s, { rng: () => 0 });
         expect(s.pendingGoldChoices).toBeUndefined();               // cleared, not stuck
-        expect(res.chatMessages.some(m => m.includes('银行已空'))).toBe(true);
+        expect(chatText(res.chatMessages).some(m => m.includes('银行已空'))).toBe(true);
     });
 
     it('refreshes the deadline after acting', () => {

@@ -4,8 +4,9 @@
 // Year of Plenty takes up to 2; Gold takes 1; empty bank takes 0. Monopoly picks a type.
 
 import React, { useEffect, useState } from 'react';
+import { useCopy } from '@/i18n/useCopy.js';
 import { HUD_PALETTE } from '../theme.js';
-import { RES_LIST, RES_LABEL_CH } from '../resources.jsx';
+import { RES_LIST, resourceName } from '../resources.jsx';
 import { ResourceCardFace } from '../ResourceCard.jsx';
 import { modalBox, secondaryBtn } from './modalStyles.js';
 import CatanModal, { PanelError } from './CatanModal.jsx';
@@ -14,11 +15,12 @@ import { SelectedResourceCards } from './TradeModal.jsx';
 
 export default function ResourcePickerModal({
     title,
+    context = title,
     sub,
     count = 1,
     onPick,
     onCancel,
-    cancelLabel = '取消',
+    cancelLabel,
     stock,
     stockMode = 'off',
     received,
@@ -27,6 +29,7 @@ export default function ResourcePickerModal({
     onClearError,
     returnFocusSelector,
 }) {
+    const t = useCopy('catan');
     const [picks, setPicks] = useState([]);
     const { boxRef, transform, handleProps, handleStyle } = useDraggable();
     const stockKey = JSON.stringify(stock);
@@ -52,32 +55,34 @@ export default function ResourcePickerModal({
     return (
         <CatanModal title={title} onClose={onCancel} busy={busy} error={error} onClearError={onClearError} returnFocusSelector={returnFocusSelector || '.catan-end-turn'}>
             <div ref={boxRef} className="catan-resource-picker" style={{ ...modalBox(), transform }}>
-                <div {...handleProps} title="拖拽移动" style={{ marginBottom: 14, ...handleStyle }}>
+                <div {...handleProps} title={t('common:roomPanel.drag')} style={{ marginBottom: 14, ...handleStyle }}>
                     <div data-dialog-title tabIndex={-1} style={{ fontSize: 16, fontWeight: 700, marginBottom: 4 }}>{title}</div>
                     <div style={{ fontSize: 12, color: HUD_PALETTE.inkSoft }}>{sub}</div>
                 </div>
-                <PanelError error={error ? `${error}，请重新选择。` : ''} />
+                <PanelError error={error ? t('picker.retry', { error }) : ''} />
                 <div role="status" style={{ fontSize: 12, color: HUD_PALETTE.inkSoft, marginBottom: busy || count === 0 ? 10 : 0 }}>
-                    {busy ? '等待服务器确认…' : count === 0 ? '银行已空，暂时无法领取资源。' : null}
+                    {busy ? t('panel.waitingServer') : count === 0 ? t('picker.bankEmpty') : null}
                 </div>
                 {received && Object.values(received).some(n => n > 0) && (
                     <div className="catan-resource-received" style={{ display: 'flex', flexWrap: 'wrap', gap: '4px 10px', fontSize: 11, marginBottom: 10 }}>
-                        <span>已领取：</span>
-                        {RES_LIST.filter(r => received[r] > 0).map(r => <strong key={r}>{RES_LABEL_CH[r]}×{received[r]}</strong>)}
+                        <span>{t('picker.received')}</span>
+                        {RES_LIST.filter(r => received[r] > 0).map(r => <strong key={r}>{t('picker.takenItem', { resource: resourceName(t, r), count: received[r] })}</strong>)}
                     </div>
                 )}
                 <div style={{ display: 'flex', flexWrap: 'wrap', gap: 'clamp(4px, 1vw, 8px)', justifyContent: 'center', marginBottom: 14 }}>
                     {RES_LIST.map(r => {
                         const remaining = remainingFor(r);
-                        const stockLabel = !stock ? null : stockMode === 'half-hidden' ? (stock[r]?.available ? stock[r].label : '0')
-                            : stockMode === 'fully-hidden' ? (remaining === 0 ? '0' : '?')
-                                : `可选 ${Math.min(count, remaining)}`;
+                        // Same bank-stock form in every mode: exact count, range, or "?" when hidden.
+                        const stockLabel = !stock ? null : t('picker.stock', {
+                            stock: stockMode === 'half-hidden' ? (stock[r]?.available ? stock[r].label : 0)
+                                : stockMode === 'fully-hidden' ? (remaining === 0 ? 0 : '?') : remaining,
+                        });
                         const disabled = busy || count <= 0 || remaining === 0;
                         return (
                         <button
                             key={r}
                             type="button"
-                            aria-label={RES_LABEL_CH[r]}
+                            aria-label={resourceName(t, r)}
                             aria-description={stockLabel ?? undefined}
                             disabled={disabled}
                             onClick={() => click(r)}
@@ -97,11 +102,11 @@ export default function ResourcePickerModal({
                                 minWidth: 0,
                             }}>
                                 <div style={{ width: 'clamp(34px, 10vw, 48px)', height: 'clamp(45px, 13.33vw, 64px)' }}>
-                                    <ResourceCardFace resource={r} showLabel={false} />
+                                    <ResourceCardFace resource={r} />
                                 </div>
                                 {stockLabel !== null && <div className="catan-resource-stock" style={{ fontSize: 10, color: HUD_PALETTE.inkSoft }}>{stockLabel}</div>}
                                 <div style={{ fontSize: 10, marginTop: 4, fontWeight: 600 }}>
-                                    {RES_LABEL_CH[r]}
+                                    {resourceName(t, r)}
                                 </div>
                             </div>
                         </button>
@@ -111,12 +116,12 @@ export default function ResourcePickerModal({
                 {(onCancel || picks.length > 0) && (
                     <div style={{ display: 'flex', alignItems: 'center', justifyContent: picks.length ? 'space-between' : 'flex-end', gap: 8 }}>
                         {picks.length > 0 && <div style={{ display: 'flex', alignItems: 'center', gap: 4, minWidth: 0 }}>
-                            <span style={{ fontSize: 11, whiteSpace: 'nowrap' }}>已选：</span>
-                            <SelectedResourceCards context="丰收"
+                            <span style={{ fontSize: 11, whiteSpace: 'nowrap' }}>{t('picker.picked')}</span>
+                            <SelectedResourceCards context={context}
                                 values={Object.fromEntries(RES_LIST.map(r => [r, picks.filter(p => p === r).length]))}
                                 onRemove={r => { if (!busy) setPicks(prev => prev.filter((_, i) => i !== prev.indexOf(r))); }} />
                         </div>}
-                        {onCancel && <button type="button" onClick={onCancel} disabled={busy} style={{ ...secondaryBtn(), minHeight: 44, flexShrink: 0 }}>{cancelLabel}</button>}
+                        {onCancel && <button type="button" onClick={onCancel} disabled={busy} style={{ ...secondaryBtn(), minHeight: 44, flexShrink: 0 }}>{cancelLabel ?? t('common:cancel')}</button>}
                     </div>
                 )}
             </div>

@@ -1,9 +1,10 @@
 import { expect, test } from 'vitest';
 import engine from '../backend/engine.js';
 import { scenarios, presets } from './devScenarios.js';
+import { getFlagDetails } from './endgameResult.js';
 import { getScenarioModes } from '../../../platform/web/src/lib/dev/devRegistry.js';
 
-test.each(['empty-hand-claim', 'exhaustion-draw'])('%s supports Live and conserves all seventy cards', id => {
+test.each(['empty-hand-claim', 'exhaustion-win', 'exhaustion-draw'])('%s supports Live and conserves all seventy cards', id => {
     const scenario = scenarios.find(item => item.id === id);
     const state = scenario.seed.state({ ids: ['A', 'B'] });
     expect(getScenarioModes(scenario)).toContain('live');
@@ -14,13 +15,23 @@ test.each(['empty-hand-claim', 'exhaustion-draw'])('%s supports Live and conserv
     expect(new Set(cards.map(card => card.id)).size).toBe(70);
 });
 
-test('the last legal discard produces one public draw record', () => {
-    const state = scenarios.find(item => item.id === 'exhaustion-draw').seed.state({ ids: ['A', 'B'] });
+test.each([
+    ['exhaustion-win', ['battleLine.exhaustedPartial', 'battleLine.won'], { winner: 'A', result: { reason: 'fiveFlags', decidingFlag: 9 } }],
+    ['exhaustion-draw', ['battleLine.draw'], { winner: null, isDraw: true }],
+])('%s settles after the last legal discard', (id, codes, outcome) => {
+    const state = scenarios.find(item => item.id === id).seed.state({ ids: ['A', 'B'] });
     expect(engine.canPlayerPlay(state, 'A')).toBe(false);
     const result = engine.processAction(state, 'A', { type: 'DISCARD_CARD', payload: { cardIndex: 0 } });
     expect(result.success).toBe(true);
-    expect(result.chatMessages.map(entry => entry.message.code)).toEqual(['battleLine.discarded', 'battleLine.draw']);
-    expect(state).toMatchObject({ phase: 'FINISHED', winner: null, isDraw: true });
+    expect(result.chatMessages.map(entry => entry.message.code)).toEqual(['battleLine.discarded', 'battleLine.exhaustion', ...codes]);
+    expect(state).toMatchObject({ phase: 'FINISHED', ...outcome });
+});
+
+test('the fifth-flag fixture keeps a readable proof for its manual claim', () => {
+    const { replay } = scenarios.find(item => item.id === 'endgame-fifth-flag').seed;
+    const state = { players: { A: {}, B: {} } };
+    replay.prepare(state);
+    expect(getFlagDetails(state.flags[3], ['A', 'B'])).toMatchObject({ reason: 'proof', claimProof: { rank: 'PHALANX', sum: 21 } });
 });
 
 test('the fifth-flag replay can still win by playing the last card', () => {

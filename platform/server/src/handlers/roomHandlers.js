@@ -7,6 +7,7 @@ import { isValidRoomId } from '../../../../shared/validators.js';
 import { CLIENT_EVENTS, SERVER_EVENTS } from '../../../../shared/events.js';
 import { normalizeGameId } from '../../../../shared/game-registry.js';
 import { createSocketBinder } from './context.js';
+import { destroyDevRoom, isDevScenarioHost } from './devHandlers.js';
 import { clientAddress, fingerprintClientAddress } from '../middlewares/security.js';
 import { MAX_ROOM_MEMBERS, MAX_ROOMS_PER_GAME } from '../resourceLimits.js';
 import { GAME_REGISTRY } from '../../../../shared/game-registry.js';
@@ -28,6 +29,10 @@ function deactivateOtherRooms(targetRoomId, gameType, playerId, socket, ctx) {
     for (const room of otherRooms) {
         const player = room.players.find(member => member.playerId === playerId);
         if (!player.online && !player.socketId) continue;
+        if (isDevScenarioHost(room, playerId)) {
+            destroyDevRoom(ctx, room, socket.data.log, 'host_left_scenario');
+            continue;
+        }
         if (player.online) roomManager.markPlayerOffline(room.gameType, room.id, playerId);
         player.socketId = null;
         socket.data.log.info({
@@ -124,6 +129,8 @@ export function registerRoomHandlers(ctx, socket, playerId) {
                 if (callback) callback({ success: false, code: 'room_capacity', error: '该游戏的房间数量已达到服务器上限，请稍后再试' });
                 return;
             }
+            // Dev scenario rooms are destroyed when the host leaves and never persisted.
+            if (payload.devScenario === true && process.env.NODE_ENV !== 'production') room.devScenario = true;
             const compositeRoomId = `${gameType}:${room.id}`;
             socket.join(compositeRoomId);
             leaveOtherSocketRooms(socket, compositeRoomId);
@@ -445,6 +452,11 @@ export function registerRoomHandlers(ctx, socket, playerId) {
             roomEffect: current ? 'marked_offline' : 'none',
         });
         if (!current) return;
+        const scenarioRoom = roomManager.getRoom(session.gameType, session.roomId);
+        if (isDevScenarioHost(scenarioRoom, playerId)) {
+            destroyDevRoom(ctx, scenarioRoom, socket.data.log, 'host_disconnected');
+            return;
+        }
         const room = roomManager.markPlayerOffline(session.gameType, session.roomId, playerId);
         playerSessions.delete(playerId);
         if (room) {

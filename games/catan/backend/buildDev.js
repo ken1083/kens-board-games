@@ -2,6 +2,7 @@
 // Roads / settlements / cities, and buying & playing development cards.
 
 import { PHASES, DEV_CARDS, BUILD_COSTS, ERRORS } from '../shared/constants.js';
+import { catanEntry } from '../shared/feedback.js';
 import { vertexKey, allLandEdges } from '../shared/hexGeometry.js';
 import { canPlaceSettlement, canPlaceRoad, canPlaceCity } from '../shared/placementRules.js';
 import { updateLongestRoad } from './longestRoad.js';
@@ -44,7 +45,8 @@ export function handleBuildRoad(gameState, current, payload) {
     gameState.roads.push(road);
     current.piecesLeft.ROAD -= 1;
 
-    const messages = [`{{road:${current.color}}} ${current.name} ${isFree ? '免费放置' : '建造'}了道路`];
+    const actor = { name: current.name, color: current.color };
+    const messages = [catanEntry('roadBuilt', { ...actor, free: isFree }, `{{road:${current.color}}} ${current.name} ${isFree ? '免费放置' : '建造'}了道路`)];
     // Fog Island: reveal any fog tiles the road's endpoints touch.
     messages.push(...revealFogAroundRoad(gameState, road, current));
     messages.push(...updateLongestRoad(gameState));
@@ -58,7 +60,7 @@ export function handleBuildRoad(gameState, current, payload) {
             delete gameState.pendingRoadBuilding;
             // popPhaseOrMain is safe — phaseStack was pushed on card play.
             popPhaseOrMain(gameState);
-            if (noLegalSpot) messages.push(`{{road:${current.color}}} ${current.name} 已没有合法的道路位置，结束剩余免费修路`);
+            if (noLegalSpot) messages.push(catanEntry('freeRoadsStopped', actor, `{{road:${current.color}}} ${current.name} 已没有合法的道路位置，结束剩余免费修路`));
         }
     }
     return { success: true, chatMessages: messages };
@@ -83,7 +85,7 @@ export function handleBuildSettlement(gameState, current, payload) {
     current.piecesLeft.SETTLEMENT -= 1;
     current.score += 1;
 
-    const messages = [`{{settlement:${current.color}}} ${current.name} 建造了村庄`];
+    const messages = [catanEntry('settlementBuilt', { name: current.name, color: current.color }, `{{settlement:${current.color}}} ${current.name} 建造了村庄`)];
     // New settlement may cut an opponent's road chain → recompute holder.
     messages.push(...updateLongestRoad(gameState));
     return { success: true, chatMessages: messages };
@@ -113,7 +115,7 @@ export function handleBuildCity(gameState, current, payload) {
     current.piecesLeft.CITY -= 1;
     current.score += 1;   // city = 2 VP, settlement was 1 → net +1
 
-    const messages = [`{{city:${current.color}}} ${current.name} 升级到城市`];
+    const messages = [catanEntry('cityBuilt', { name: current.name, color: current.color }, `{{city:${current.color}}} ${current.name} 升级到城市`)];
     return { success: true, chatMessages: messages };
 }
 
@@ -132,7 +134,7 @@ export function handleBuyDevCard(gameState, current) {
     const type = gameState.devDeck.shift();
     current.devCards.push({ type, boughtThisTurn: true });
 
-    const messages = [`{{dice}} ${current.name} 买了一张发展卡`];
+    const messages = [catanEntry('devBought', { name: current.name }, `{{dice}} ${current.name} 买了一张发展卡`)];
     return { success: true, chatMessages: messages };
 }
 
@@ -198,7 +200,7 @@ function playKnight(gameState, current) {
     gameState.phaseStack.push(gameState.phase);
     current.knightsPlayed = (current.knightsPlayed || 0) + 1;
 
-    const messages = [`{{knight:${current.color}}} ${current.name} 出了一张骑士卡`];
+    const messages = [catanEntry('knightPlayed', { name: current.name, color: current.color }, `{{knight:${current.color}}} ${current.name} 出了一张骑士卡`)];
     messages.push(...enterMoveRobber(gameState, current));
     messages.push(...updateLargestArmy(gameState));
     return { success: true, chatMessages: messages };
@@ -209,13 +211,13 @@ function playRoadBuilding(gameState, current) {
     if (current.piecesLeft.ROAD <= 0) {
         return {
             success: true,
-            chatMessages: [`{{road:${current.color}}} ${current.name} 出了修路卡，但没有道路可放`],
+            chatMessages: [catanEntry('roadBuildingNoPieces', { name: current.name, color: current.color }, `{{road:${current.color}}} ${current.name} 出了修路卡，但没有道路可放`)],
         };
     }
     if (!hasLegalRoad(gameState, current.color)) {
         return {
             success: true,
-            chatMessages: [`{{road:${current.color}}} ${current.name} 出了修路卡，但没有合法的道路位置，结束免费修路`],
+            chatMessages: [catanEntry('roadBuildingNoSpot', { name: current.name, color: current.color }, `{{road:${current.color}}} ${current.name} 出了修路卡，但没有合法的道路位置，结束免费修路`)],
         };
     }
     // Leaving MAIN_PHASE invalidates any open offer — drop it (see playKnight).
@@ -227,7 +229,8 @@ function playRoadBuilding(gameState, current) {
     gameState.pendingRoadBuilding = { roadsLeft: roadsTotal, roadsTotal };
     return {
         success: true,
-        chatMessages: [`{{road:${current.color}}} ${current.name} 出了修路卡 — 免费放置 ${gameState.pendingRoadBuilding.roadsLeft} 条道路`],
+        chatMessages: [catanEntry('roadBuildingPlayed', { name: current.name, color: current.color, count: roadsTotal },
+            `{{road:${current.color}}} ${current.name} 出了修路卡 — 免费放置 ${gameState.pendingRoadBuilding.roadsLeft} 条道路`)],
     };
 }
 
@@ -237,20 +240,21 @@ function playYearOfPlenty(gameState, current, payload) {
         return { error: ERRORS.INVALID_DEV_CARD_PLAY };
     }
     const count = Math.min(2, Object.values(gameState.bank).reduce((total, n) => total + n, 0));
-    if (count === 0) return { error: ERRORS.INSUFFICIENT_RESOURCES };
+    if (count === 0) return { error: ERRORS.BANK_OUT_OF_RESOURCE };
     const hiddenLastCard = count === 1 && requested.length === 2
         && normalizeHiddenBank(gameState.settings?.hiddenBank ?? 'off') !== 'off';
     if (requested.length !== count && !hiddenLastCard) return { error: ERRORS.INVALID_DEV_CARD_PLAY };
     for (const r of requested) {
         if (!isResource(r)) return { error: ERRORS.INVALID_DEV_CARD_PLAY };
     }
-    if (hiddenLastCard && requested[0] !== requested[1]) return { error: ERRORS.INSUFFICIENT_RESOURCES };
-    const picks = requested.slice(0, count);
+    // Hidden bank with one card left: the player could not know, so grant the first pick the bank still has.
+    const picks = hiddenLastCard ? requested.filter(r => gameState.bank[r] > 0).slice(0, 1) : requested.slice(0, count);
+    if (picks.length === 0) return { error: ERRORS.BANK_OUT_OF_RESOURCE };
     // Check bank can cover all picks combined.
     const demand = {};
     for (const r of picks) demand[r] = (demand[r] || 0) + 1;
     for (const [r, n] of Object.entries(demand)) {
-        if ((gameState.bank[r] || 0) < n) return { error: ERRORS.INSUFFICIENT_RESOURCES };
+        if ((gameState.bank[r] || 0) < n) return { error: ERRORS.BANK_OUT_OF_RESOURCE };
     }
     for (const r of picks) {
         gameState.bank[r] -= 1;
@@ -261,7 +265,7 @@ function playYearOfPlenty(gameState, current, payload) {
     const parts = picks.map(r => `{{${r.toLowerCase()}}}`);
     return {
         success: true,
-        chatMessages: [`{{dice}} ${current.name} 出了丰收卡，获得 ${parts.join(' ')}`],
+        chatMessages: [catanEntry('plentyPlayed', { name: current.name, gained: demand }, `{{dice}} ${current.name} 出了丰收卡，获得 ${parts.join(' ')}`)],
     };
 }
 
@@ -270,7 +274,7 @@ function playMonopoly(gameState, current, payload) {
     if (!isResource(res)) return { error: ERRORS.INVALID_DEV_CARD_PLAY };
 
     let taken = 0;
-    const breakdown = [];   // per-victim "name n" for the public chat line
+    const victims = [];     // per-victim { name, count } for the public chat line
     for (const p of gameState.players) {
         if (p.id === current.id) continue;
         const n = p.resources[res] || 0;
@@ -278,7 +282,7 @@ function playMonopoly(gameState, current, payload) {
             p.resources[res] -= n;
             current.resources[res] += n;
             taken += n;
-            breakdown.push(`${p.name} ${n}`);
+            victims.push({ name: p.name, count: n });
             const ve = econOf(gameState, p.id);
             if (ve) ve.monoLost += n;
         }
@@ -287,9 +291,10 @@ function playMonopoly(gameState, current, payload) {
     if (me) me.monoGained += taken;
     // Show who lost how much so the table can see the full picture, e.g.
     // "独占 {{ore}}×6（Bob 4、Carol 2）". Empty when nobody had any.
-    const detail = breakdown.length ? `（${breakdown.join(', ')}）` : '';
+    const detail = victims.length ? `（${victims.map(v => `${v.name} ${v.count}`).join(', ')}）` : '';
     return {
         success: true,
-        chatMessages: [`{{robber}} ${current.name} 出了垄断卡，独占 {{${res.toLowerCase()}}}×${taken}${detail}`],
+        chatMessages: [catanEntry('monopolyPlayed', { name: current.name, resource: res, count: taken, victims },
+            `{{robber}} ${current.name} 出了垄断卡，独占 {{${res.toLowerCase()}}}×${taken}${detail}`)],
     };
 }

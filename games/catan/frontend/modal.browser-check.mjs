@@ -26,7 +26,7 @@ try {
         page.on('console', message => {
             if (message.type() === 'error') errors.push(message.text());
         });
-        await page.goto(`${baseUrl}/dev/catan/${scenario}?mode=view&seat=0`);
+        await page.goto(`${baseUrl}/dev/catan/${scenario}?locale=zh-CN&mode=view&seat=0`);
         const modal = page.locator('dialog.catan-modal-overlay > div').first();
         await modal.waitFor({ state: 'visible' });
         const withinViewport = async () => modal.evaluate(el => {
@@ -65,7 +65,7 @@ try {
         }
 
         if (scenario === 'discard' && width === 320) {
-            const handle = await page.locator('[title="拖拽移动"]').first().boundingBox();
+            const handle = await page.locator('[title="拖动以移动面板"]').first().boundingBox();
             await page.mouse.move(handle.x + handle.width / 2, handle.y + handle.height / 2);
             await page.mouse.down();
             await page.mouse.move(width * 2, height * 2, { steps: 4 });
@@ -86,7 +86,7 @@ try {
         page.on('console', message => {
             if (message.type() === 'error') errors.push(message.text());
         });
-        await page.goto(`${baseUrl}/dev/catan/end-game?mode=view&seat=0`);
+        await page.goto(`${baseUrl}/dev/catan/end-game?locale=zh-CN&mode=view&seat=0`);
         const modal = page.locator('.catan-endgame-modal');
         await modal.waitFor({ state: 'visible' });
         assert.ok(await modal.evaluate(el => {
@@ -158,9 +158,10 @@ try {
                     width: getComputedStyle(scroller).scrollbarWidth,
                 };
             }));
-            assert.ok(layout.every(table => Math.abs(table.firstColumnWidth - 120) < 1 && table.playerStaysVisible), `${label} player columns are 120px and remain pinned`);
-            assert.ok(layout.every(table => table.playerNameWidth >= 83 && table.playerNameWidth <= 84), `${label} names get 84px of readable space`);
-            assert.ok(layout.every(table => table.dataColumnWidth >= 47.9 && table.dataColumnWidth <= 64.1
+            const playerColumn = width >= 700 ? 150 : 120;   // wider screens give long names more room
+            assert.ok(layout.every(table => Math.abs(table.firstColumnWidth - playerColumn) < 1 && table.playerStaysVisible), `${label} player columns are ${playerColumn}px and remain pinned`);
+            assert.ok(layout.every(table => table.playerNameWidth >= playerColumn - 37 && table.playerNameWidth <= playerColumn - 36), `${label} names get ${playerColumn - 36}px of readable space`);
+            assert.ok(layout.every(table => table.dataColumnWidth >= 47.9 && table.dataColumnWidth <= 72.1
                 && Math.abs(table.dataColumnWidth - layout[0].dataColumnWidth) < 1), `${label} data columns share a compact width`);
             assert.ok(layout.every(table => table.hintsAboveTable), `${label} hints sit in the heading, clear of data`);
             if (label === '冲突') {
@@ -174,8 +175,9 @@ try {
                 }), 'blocked-production header and counts align to the first underlying column, not the merged midpoint');
             }
             const contentWidth = await content.evaluate(el => el.clientWidth);
-            if (width >= 568) {
-                assert.ok(contentWidth <= 505 && Math.abs(Math.max(...layout.map(t => t.tableWidth)) - contentWidth) <= 1,
+            // Economy's 9 columns need 552px; a 568px landscape phone has 521px, so only that tab scrolls there.
+            if (width >= 568 && !(label === '经济' && width < 600)) {
+                assert.ok(contentWidth <= playerColumn + 433 && Math.abs(Math.max(...layout.map(t => t.tableWidth)) - contentWidth) <= 1,
                     `${label} widest table fits the compact panel without wasted space`);
             }
             if (label === '总览') {
@@ -218,7 +220,7 @@ try {
                 })), [
                     { firstDataLabel: '骰子产出', hasLeadingBlank: false },
                     { firstDataLabel: '道路', hasLeadingBlank: false },
-                    { firstDataLabel: '交易（与玩家）', hasLeadingBlank: false },
+                    { firstDataLabel: '与玩家交易次数', hasLeadingBlank: false },
                 ], 'economy tables align their first data column immediately after player names');
             }
             const names = content.locator('.catan-endgame-player-name');
@@ -234,15 +236,18 @@ try {
             const original = name.textContent;
             name.textContent = 'W'.repeat(15);
             name.scrollLeft = name.scrollWidth;
-            const canScroll = name.scrollWidth > name.clientWidth && name.scrollLeft > 0;
-            const width = name.clientWidth;
+            const fits = name.scrollWidth <= name.clientWidth;
+            const canScroll = !fits && name.scrollLeft > 0;
+            const labelRight = name.nextElementSibling.getBoundingClientRect().right;
+            const closeLeft = name.closest('.catan-endgame-modal').querySelector('button[aria-label]').getBoundingClientRect().left;
             const themed = getComputedStyle(name).scrollbarWidth === 'thin'
                 && getComputedStyle(name).scrollbarColor !== 'auto';
             name.scrollLeft = 0;
             name.textContent = original;
-            return { canScroll, width, themed };
+            return { fits, canScroll, labelRight, closeLeft, themed };
         });
-        assert.ok(winnerName.canScroll && winnerName.width <= 180, `long winner name scrolls within its header at ${width}px`);
+        // The name may use the whole header (fitting or scrolling), but the win label must stay clear of the close button.
+        assert.ok((winnerName.fits || winnerName.canScroll) && winnerName.labelRight <= winnerName.closeLeft, `long winner name scrolls within its header at ${width}px`);
         assert.ok(winnerName.themed, 'winner name scrollbar uses the Catan theme');
         if (width === 1280) {
             const name = modal.locator('.catan-endgame-content .catan-endgame-player-name').filter({ hasText: /WWW/ }).first();
@@ -282,7 +287,7 @@ try {
             await page.setViewportSize({ width: 320, height: 1000 });
             await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
             const beforeDrag = await modal.boundingBox();
-            const handle = await modal.locator('[title="拖拽移动"]').first().boundingBox();
+            const handle = await modal.locator('[title="拖动以移动面板"]').first().boundingBox();
             await page.mouse.move(handle.x + handle.width / 2, handle.y + handle.height / 2);
             await page.mouse.down();
             await page.mouse.move(handle.x + handle.width / 2, handle.y + handle.height / 2 + 16, { steps: 4 });
@@ -303,7 +308,7 @@ try {
         page.on('console', message => {
             if (message.type() === 'error') errors.push(message.text());
         });
-        await page.goto(`${baseUrl}/dev/catan/mid-game?mode=view&seat=0`);
+        await page.goto(`${baseUrl}/dev/catan/mid-game?locale=zh-CN&mode=view&seat=0`);
         await page.locator('.catan-owned-dev-card[aria-label^="丰收"]').first().evaluate(button => button.click());
         const modal = page.locator('dialog.catan-modal-overlay > div').first();
         await modal.waitFor({ state: 'visible' });
@@ -359,7 +364,7 @@ try {
         page.on('console', message => {
             if (message.type() === 'error') errors.push(message.text());
         });
-        await page.goto(`${baseUrl}/dev/catan/mid-game?mode=view&seat=0`);
+        await page.goto(`${baseUrl}/dev/catan/mid-game?locale=zh-CN&mode=view&seat=0`);
         await page.locator('[data-action="trade"]').click();
         const modal = page.locator('dialog.catan-modal-overlay > div').first();
         await modal.waitFor({ state: 'visible' });
@@ -379,7 +384,7 @@ try {
             buttons.length === 10 && buttons.every(button => button.getBoundingClientRect().width >= 44 && button.getBoundingClientRect().height >= 44)),
         `${width}px player trade resource cards are touchable`);
         if (width === 1280) {
-            const handle = await modal.locator('[title="拖拽移动"]').boundingBox();
+            const handle = await modal.locator('[title="拖动以移动面板"]').boundingBox();
             await page.mouse.move(handle.x + handle.width / 2, handle.y + handle.height / 2);
             await page.mouse.down();
             await page.mouse.move(width * 2, height * 2, { steps: 4 });
@@ -432,11 +437,11 @@ try {
             await modal.getByRole('button', { name: '添加砖块到要换的资源' }).click();
             const selected = modal.getByRole('button', { name: '从要换的资源移除砖块' });
             assert.equal(await selected.count(), 1, 'bank want card appears in the selection');
-            assert.ok(await modal.getByRole('button', { name: '添加砖块到要换的资源' }).isDisabled(), 'bank selection respects the exchange budget');
+            assert.ok(await modal.getByRole('button', { name: '添加砖块到你要的资源' }).isDisabled(), 'bank selection respects the exchange budget');
             await selected.click();
             assert.equal(await selected.count(), 0, 'bank want card can be removed');
             assert.ok(await modal.locator('.catan-trade-selected').isVisible(), 'bank tray stays visible after the last card is removed');
-            assert.ok(await modal.getByRole('button', { name: '添加砖块到要换的资源' }).isEnabled(), 'removing a bank card restores the exchange budget');
+            assert.ok(await modal.getByRole('button', { name: '添加砖块到你要的资源' }).isEnabled(), 'removing a bank card restores the exchange budget');
             await modal.getByRole('button', { name: '添加砖块到要换的资源' }).click();
         }
         if (width >= 320) {
@@ -458,7 +463,7 @@ try {
     live.on('console', message => {
         if (message.type() === 'error') liveErrors.push(message.text());
     });
-    await live.goto(`${baseUrl}/dev/catan/panel-workbench?mode=live&seat=0&speed=100`);
+    await live.goto(`${baseUrl}/dev/catan/panel-workbench?locale=zh-CN&mode=live&seat=0&speed=100`);
     const discard = live.locator('dialog.catan-modal-overlay > div').first();
     await discard.waitFor({ state: 'visible' });
     // Keep wood for the player trade and four wheat for the bank trade below.

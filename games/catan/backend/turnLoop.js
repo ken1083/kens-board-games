@@ -3,6 +3,7 @@
 // end-of-turn rotation.
 
 import { PHASES, TERRAINS, ERRORS } from '../shared/constants.js';
+import { catanEntry } from '../shared/feedback.js';
 import { vertexKey } from '../shared/hexGeometry.js';
 import { isFriendlyRobberLegal, hasLegalRobberTarget } from '../shared/robberRules.js';
 import { rollBalanced } from '../shared/balancedDice.js';
@@ -168,7 +169,7 @@ export function handleRollDice(gameState, current, { rng }) {
     // Stats: append to roll history for end-of-game distribution.
     if (gameState.stats) gameState.stats.diceRolls.push({ d1, d2, total });
 
-    const messages = [`{{dice}} ${current.name} 掷出 ${total} (${d1}+${d2})`];
+    const messages = [catanEntry('rolled', { name: current.name, d1, d2 }, `{{dice}} ${current.name} 掷出 ${total} (${d1}+${d2})`)];
 
     if (total === 7) {
         const limit = gameState.settings?.discardLimit ?? 7;
@@ -180,9 +181,9 @@ export function handleRollDice(gameState, current, { rng }) {
         if (Object.keys(pending).length > 0) {
             gameState.pendingDiscards = pending;
             gameState.phase = PHASES.WAIT_DISCARD;
-            messages.push(`{{robber}} 强盗! 手牌过 ${limit} 的玩家必须弃 ⌊一半⌋`);
+            messages.push(catanEntry('robberDiscard', { limit }, `{{robber}} 强盗! 手牌过 ${limit} 的玩家必须弃 ⌊一半⌋`));
         } else {
-            messages.push('{{robber}} 强盗!');
+            messages.push(catanEntry('robber', {}, '{{robber}} 强盗!'));
             messages.push(...enterMoveRobber(gameState, current));
         }
         return { success: true, chatMessages: messages };
@@ -196,7 +197,7 @@ export function handleRollDice(gameState, current, { rng }) {
         const g = gainedByPid[p.id];
         if (!g) continue;
         const parts = g.map(([res, n]) => `{{${res.toLowerCase()}}}×${n}`);
-        messages.push(`${p.name} 获得 ${parts.join(' ')}`);
+        messages.push(catanEntry('produced', { name: p.name, gained: Object.fromEntries(g) }, `${p.name} 获得 ${parts.join(' ')}`));
     }
     // Announce production that the robber blocked — players whose buildings
     // would have produced this roll but the robber is parked on the hex.
@@ -206,18 +207,18 @@ export function handleRollDice(gameState, current, { rng }) {
         if ((!blocked || blocked.length === 0) && goldBlocked === 0) continue;
         const parts = (blocked || []).map(([res, n]) => `{{${res.toLowerCase()}}}×${n}`);
         if (goldBlocked > 0) parts.push(`金矿×${goldBlocked}`);
-        messages.push(`{{robber}} ${p.name} 被强盗挡住 ${parts.join(' ')}`);
+        messages.push(catanEntry('blocked', { name: p.name, lost: Object.fromEntries(blocked || []), gold: goldBlocked }, `{{robber}} ${p.name} 被强盗挡住 ${parts.join(' ')}`));
     }
     if (suppressed.length > 0) {
         const sup = suppressed.map(r => `{{${r.toLowerCase()}}}`).join(' ');
-        messages.push(`银行 ${sup} 不足 — 本轮跳过该资源`);
+        messages.push(catanEntry('bankShort', { resources: suppressed }, `银行 ${sup} 不足 — 本轮跳过该资源`));
     }
     // Fog Island: announce any gold picks owed this roll.
     if (goldByPid) {
         for (const [pid, count] of Object.entries(goldByPid)) {
             const p = gameState.players.find(pp => pp.id === pid);
             if (!p || count <= 0) continue;
-            messages.push(`{{robber}} ${p.name} 金矿产出 — 任选 ${count} 种资源`);
+            messages.push(catanEntry('goldProduced', { name: p.name, count }, `{{robber}} ${p.name} 金矿产出 — 任选 ${count} 种资源`));
         }
     }
     gameState.phase = PHASES.MAIN_PHASE;
@@ -250,7 +251,7 @@ export function handleDiscardCards(gameState, player, payload) {
     delete gameState.pendingDiscards[player.id];
 
     const shown = Object.fromEntries(Object.entries(discards).filter(([, n]) => n > 0));
-    const messages = [`{{robber}} ${player.name} 弃了 ${required} 张：${bagToTokens(shown)}`];
+    const messages = [catanEntry('discarded', { name: player.name, count: required, cards: shown }, `{{robber}} ${player.name} 弃了 ${required} 张：${bagToTokens(shown)}`)];
     if (Object.keys(gameState.pendingDiscards).length === 0) {
         delete gameState.pendingDiscards;
         const current = gameState.players[gameState.currentPlayerIndex];
@@ -304,8 +305,8 @@ function recordSteal(gameState, thiefId, victimId) {
 function stealPrivateMessages(thief, victim, res) {
     const tok = `{{${res.toLowerCase()}}}×1`;
     return [
-        { playerIds: [thief.id], text: `{{robber}} 你偷到了 ${victim.name} 的 ${tok}` },
-        { playerIds: [victim.id], text: `{{robber}} ${thief.name} 偷走了你的 ${tok}` },
+        { playerIds: [thief.id], ...catanEntry('youStole', { victim: victim.name, resource: res }, `{{robber}} 你偷到了 ${victim.name} 的 ${tok}`) },
+        { playerIds: [victim.id], ...catanEntry('stolenFromYou', { name: thief.name, resource: res }, `{{robber}} ${thief.name} 偷走了你的 ${tok}`) },
     ];
 }
 
@@ -334,7 +335,7 @@ export function handleMoveRobber(gameState, current, payload, { rng }) {
 
     gameState.robberHex = { q, r };
     const candidates = stealCandidates(gameState, current.id, { q, r });
-    const messages = [`{{robber}} ${current.name} 把强盗移到 ${TERRAIN_LABEL[targetHex.terrain] || ''}`];
+    const messages = [catanEntry('robberMoved', { name: current.name, terrain: targetHex.terrain }, `{{robber}} ${current.name} 把强盗移到 ${TERRAIN_LABEL[targetHex.terrain] || ''}`)];
 
     if (candidates.length === 0) {
         popPhaseOrMain(gameState);
@@ -344,7 +345,7 @@ export function handleMoveRobber(gameState, current, payload, { rng }) {
         const stolen = stealOneCard(current, candidates[0], rng);
         recordSteal(gameState, current.id, candidates[0].id);
         popPhaseOrMain(gameState);
-        messages.push(`{{robber}} ${current.name} 从 ${candidates[0].name} 偷取 1 张资源`);
+        messages.push(catanEntry('stole', { name: current.name, victim: candidates[0].name }, `{{robber}} ${current.name} 从 ${candidates[0].name} 偷取 1 张资源`));
         return {
             success: true,
             chatMessages: messages,
@@ -371,7 +372,7 @@ export function handleStealFrom(gameState, current, payload, { rng }) {
     popPhaseOrMain(gameState);
     return {
         success: true,
-        chatMessages: [`{{robber}} ${current.name} 从 ${victim.name} 偷取 1 张资源`],
+        chatMessages: [catanEntry('stole', { name: current.name, victim: victim.name }, `{{robber}} ${current.name} 从 ${victim.name} 偷取 1 张资源`)],
         privateMessages: stealPrivateMessages(current, victim, stolen),
     };
 }
@@ -389,10 +390,10 @@ export function handleStealFrom(gameState, current, payload, { rng }) {
 export function enterMoveRobber(gameState, current) {
     if (hasLegalRobberTarget(gameState, current.id)) {
         gameState.phase = PHASES.MOVE_ROBBER;
-        return [`{{robber}} ${current.name} 移动强盗`];
+        return [catanEntry('robberMoveStarted', { name: current.name }, `{{robber}} ${current.name} 移动强盗`)];
     }
     popPhaseOrMain(gameState);
-    return ['{{robber}} 没有合法的强盗落点，强盗留在原地'];
+    return [catanEntry('robberStuck', {}, '{{robber}} 没有合法的强盗落点，强盗留在原地')];
 }
 
 export function handleEndTurn(gameState) {
@@ -415,7 +416,7 @@ export function handleEndTurn(gameState) {
     delete gameState.pendingDiscards;
     delete gameState.pendingTrade;
     const next = gameState.players[gameState.currentPlayerIndex];
-    const messages = [`{{dice}} ${next.name} 的回合`];
+    const messages = [catanEntry('turnStarted', { name: next.name }, `{{dice}} ${next.name} 的回合`)];
     return {
         success: true,
         chatMessages: messages,

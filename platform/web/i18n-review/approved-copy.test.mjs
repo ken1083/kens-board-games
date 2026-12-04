@@ -74,7 +74,7 @@ test('localized game presentation preserves registry objects and original rules'
     });
     expect(localized.rules).not.toBe(original.rules);
     expect(original).toEqual(snapshot);
-    expect(getLocalizedGame(original, 'zh-CN').rules.brief).toBe(original.rules.brief);
+    expect(getLocalizedGame(original, 'zh-CN').rules.brief).toContain('2–4 人用木材 {{wood}}');
     expect(getLocalizedGame({ id: 'unlisted-game' }, 'en')).toEqual({ id: 'unlisted-game' });
     expect(getLocalizedGame(undefined, 'en')).toBeUndefined();
 });
