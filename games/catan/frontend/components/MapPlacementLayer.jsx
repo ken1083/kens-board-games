@@ -1,12 +1,15 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useCopy } from '@/i18n/useCopy.js';
+import { useLocale } from '@/core/contexts/LocaleContext.jsx';
 import RobberDragLayer from './RobberDragLayer.jsx';
 import { HUD_PALETTE } from './theme.js';
 import { nextMapTarget } from './mapNavigation.js';
+import { mapTargetPlace } from './mapTargetLabel.js';
 
 export default function MapPlacementLayer({ targets, gameState, currentPlayerId, svgRef, onConfirm, errorMsg, onClearError, onHover }) {
     const t = useCopy('catan');
+    const { locale } = useLocale();
     const rootRef = useRef(null);
     const promptRef = useRef(null);
     const confirmRef = useRef(null);
@@ -150,7 +153,8 @@ export default function MapPlacementLayer({ targets, gameState, currentPlayerId,
             {targets.map((target, index) => <g key={target.id}
                 data-catan-map-target={target.id} data-kind={target.kind}
                 role="option" tabIndex={current?.id === target.id ? 0 : -1}
-                aria-label={t('map.targetAria', { label: t(`map.target.${target.kind}`), index: index + 1, total: targets.length })}
+                aria-label={t('map.targetAria', { place: mapTargetPlace(target, gameState, currentPlayerId, t, locale),
+                    label: t(`map.target.${target.kind}`), index: index + 1, total: targets.length })}
                 aria-selected={pending?.id === target.id} aria-disabled={busy}
                 transform={`translate(${target.x}, ${target.y}) rotate(${target.angle || 0})`}
                 style={{ cursor: busy ? 'wait' : 'pointer', outline: 'none' }}

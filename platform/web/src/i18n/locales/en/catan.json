@@ -139,12 +139,30 @@
   "map": {
     "targets": "Map spots",
     "target": {
-      "settlement": "Settlement spot",
-      "city": "City spot",
-      "road": "Road spot",
-      "robber": "Robber hex"
+      "settlement": "settlement spot",
+      "city": "city spot",
+      "road": "road spot",
+      "robber": "robber hex"
     },
-    "targetAria": "{{label}} {{index}} of {{total}}",
+    "targetAria": "{{place}}, {{label}} {{index}} of {{total}}",
+    "terrain": {
+      "FOREST": "Forest",
+      "HILLS": "Hills",
+      "PASTURE": "Pasture",
+      "FIELDS": "Fields",
+      "MOUNTAINS": "Mountains",
+      "DESERT": "Desert",
+      "GOLD": "Gold field",
+      "FOG": "Fog"
+    },
+    "hex": "{{terrain}} {{number}}",
+    "hexNoNumber": "{{terrain}}, no number",
+    "listSeparator": ", ",
+    "between": "Between {{a}} and {{b}}",
+    "coast": "{{hex}} coast",
+    "robberPlace": "{{hex}}, {{victims}}",
+    "canRob": "can rob {{names}}",
+    "noVictim": "no one to rob",
     "confirm": "Confirm placement",
     "robberOffMap": "Drop the robber on a land hex.",
     "robberSameHex": "The robber must move to a different hex.",
