@@ -7,15 +7,20 @@ import { getEnabledGames } from '../shared/game-registry.js';
 // Socket.IO connection: production allows 30 connections per address per minute.
 
 const LOCALES = ['en', 'zh-CN', 'zh-TW'];
+const SITE = "Ken's Board Games";
 const json = (locale, ns) => JSON.parse(readFileSync(`platform/web/src/i18n/locales/${locale}/${ns}.json`, 'utf8'));
 const copy = Object.fromEntries(LOCALES.map(locale => {
-    const [common, settings, room, games] = ['common', 'settings', 'room', 'games'].map(ns => json(locale, ns));
+    const [common, settings, room, games, lobby, menu] = ['common', 'settings', 'room', 'games', 'lobby', 'menu'].map(ns => json(locale, ns));
     return [locale, {
         more: common.navigation.more, back: common.navigation.backToLobby,
         settings: settings.panel.title, language: settings.panel.language, close: settings.panel.close,
         nickname: room.nickname, code: room.code, create: room.create, enter: room.enter,
         empty: room.seats.empty, start: room.actions.startGame, playerCount: room.configuration.playerCount,
         gameName: id => games[id].name,
+        // Browser tab titles, most specific part first.
+        lobbyTitle: `${lobby.title} · ${SITE}`,
+        menuTitle: id => `${games[id].name} · ${SITE}`,
+        roomTitle: (id, roomCode) => `${games[id].name} · ${menu.savedRooms.code.replace('{{roomCode}}', roomCode)}`,
     }];
 }));
 // i18next renders a missing "room:seats.empty" as the bare key "seats.empty": two or more
@@ -44,8 +49,10 @@ async function newPlayer(browser, locale) {
     return { context, page, errors, locale };
 }
 
-async function expectLocalized(player, where) {
+/** `title(copy)` is the expected tab title in the player's current language. */
+async function expectLocalized(player, where, title) {
     await expect(player.page.locator('html')).toHaveAttribute('lang', player.locale);
+    if (title) await expect(player.page, `${where} (${player.locale}) tab title`).toHaveTitle(title(copy[player.locale]));
     const text = await player.page.locator('body').innerText();
     const rawKeys = (text.match(RAW_KEY_ALL) ?? []).filter(match => !NOT_A_KEY.test(match));
     expect(rawKeys, `${where} (${player.locale}) shows raw i18n keys`).toEqual([]);
@@ -68,11 +75,11 @@ test('lobby and every game menu render in all three languages', async ({ browser
     await player.page.goto('/');
     for (const locale of LOCALES) {
         if (locale !== player.locale) await switchLanguage(player, locale);
-        await expectLocalized(player, 'lobby');
+        await expectLocalized(player, 'lobby', c => c.lobbyTitle);
         for (const game of getEnabledGames()) {
             await player.page.getByRole('button', { name: copy[locale].gameName(game.id) }).click();
             await expect(player.page).toHaveURL(new RegExp(`/${game.id}$`));
-            await expectLocalized(player, `${game.id} menu`);
+            await expectLocalized(player, `${game.id} menu`, c => c.menuTitle(game.id));
             await player.page.getByRole('button', { name: copy[locale].back, exact: true }).click();
             await expect(player.page).toHaveURL(/\/$/);
         }
@@ -110,7 +117,7 @@ getEnabledGames().forEach((game, index) => {
             await player.page.getByRole('button', { name: t.empty }).first().click();
         }
         await expect(host.page.getByRole('button', { name: t.empty })).toHaveCount(0);
-        for (const player of players) await expectLocalized(player, `${game.id} room`);
+        for (const player of players) await expectLocalized(player, `${game.id} room`, c => c.roomTitle(game.id, roomId));
 
         await host.page.getByRole('button', { name: t.start }).click();
         for (const player of players) await player.page.waitForURL(/\/play$/);
@@ -119,7 +126,7 @@ getEnabledGames().forEach((game, index) => {
         for (const locale of [startLocale, ...LOCALES.filter(l => l !== startLocale)]) {
             for (const player of players) {
                 if (player.locale !== locale) await switchLanguage(player, locale);
-                await expectLocalized(player, `${game.id} game`);
+                await expectLocalized(player, `${game.id} game`, c => c.roomTitle(game.id, roomId));
             }
         }
         for (const player of players) expect(player.errors, `${game.id} console errors`).toEqual([]);

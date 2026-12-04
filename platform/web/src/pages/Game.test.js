@@ -25,6 +25,10 @@ vi.mock('react-router', () => ({
 vi.mock('@shared/game-registry', () => ({ getEnabledGames: () => [{ id: 'battle-line' }] }));
 vi.mock('../core/contexts/RoomContext', () => ({ useRoom: () => ({ availableGameIds: harness.ids }) }));
 vi.mock('../core/services/socket', () => ({ setPreviewMode: vi.fn() }));
+vi.mock('../i18n/useCopy.js', async () => {
+    const { translate } = await import('../i18n/runtime.js');
+    return { useCopy: namespace => (key, options) => translate(key.includes(':') ? key : (namespace ?? 'common') + ':' + key, 'zh-CN', options) };
+});
 vi.mock('../lib/lazyGameComponent', () => ({ getLazyGameComponent: () => 'test-board' }));
 vi.mock('../components/GameMount', () => ({
     default: () => createElement('div', { 'data-testid': 'mounted-board' }, '棋盘'),

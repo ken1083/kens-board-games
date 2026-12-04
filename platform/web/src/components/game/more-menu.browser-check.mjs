@@ -130,11 +130,15 @@ try {
                         game + ': closing notes have a separator above them');
                     const bullets = panel.locator('.game-keybindings-notes > li');
                     assert.ok(await bullets.count() >= 2, game + ': closing notes use bullets');
-                    assert.equal(await bullets.first().evaluate(el => getComputedStyle(el).fontSize), '12px',
-                        game + ': bullets retain the original note font size');
+                    // Notes follow the typography system's caption size (typography.css), not a fixed pixel value.
+                    const [noteSize, captionSize] = await bullets.first().evaluate(el => [
+                        getComputedStyle(el).fontSize,
+                        getComputedStyle(document.documentElement).getPropertyValue('--font-size-caption').trim(),
+                    ]);
+                    assert.equal(noteSize, captionSize, game + ': bullets use the caption font size');
                     assert.equal(await notes.locator('.game-keybindings-notes').evaluate(el => getComputedStyle(el).listStyleType), 'disc');
                     if (game === 'catan') {
-                        const rules = panel.locator('section[aria-label="关闭规则"]');
+                        const rules = panel.locator('section[aria-label="Esc 的关闭方式"]');
                         assert.equal(await rules.evaluate(el => getComputedStyle(el).backgroundColor), 'rgba(0, 0, 0, 0)');
                         assert.equal(await rules.locator('h3 kbd').count(), 0, 'closing-rule title has no binding');
                         const rows = rules.locator('.game-keybindings-row');
@@ -155,8 +159,9 @@ try {
                     const descriptions = panel.locator('.game-room-keybindings .game-keybindings-condition, .game-room-keybindings .game-keybindings-notes li');
                     assert.ok(await descriptions.count());
                     for (const description of await descriptions.all()) {
-                        assert.deepEqual(await description.evaluate(el => [getComputedStyle(el).textAlign, getComputedStyle(el).textAlignLast]),
-                            ['justify', 'left'], game + ': shortcut descriptions justify with the last line left');
+                        // Since the three-language guides (2073529) descriptions align to the reading start; justify spread English words.
+                        assert.equal(await description.evaluate(el => getComputedStyle(el).textAlign), 'start',
+                            game + ': shortcut descriptions align to the reading start');
                     }
                 }
                 const tab = panel.getByRole('tab', { name: label, exact: true });
@@ -219,6 +224,11 @@ try {
         console.log(game + ': shared phone, landscape and desktop More passed');
     }
     await page.goto(base + '/dev/battle-line/endgame-winner?mode=view&seat=0&locale=zh-CN');
+    // The result dialog opens by itself at game end (since 0b43694); close it before using More.
+    const result = page.locator('.bl-result-dialog[open]');
+    await result.waitFor();
+    await page.keyboard.press('Escape');
+    await result.waitFor({ state: 'detached' });
     await more.click(); await menu.waitFor();
     assert.equal(await menu.getByText('CLASSIC',{exact:true}).count(),0);
     await menu.getByRole('button', { name: '房间设置', exact: true }).click();
@@ -237,7 +247,7 @@ try {
             return r.left >= 7 && r.right <= innerWidth-7 && r.top >= 7 && r.bottom <= innerHeight-7 && el.scrollWidth <= el.clientWidth+1;
         }), 'responsive help bounds');
         await page.screenshot({path:join(tmpdir(),'catan-keybindings-redesign-'+width+'.png')});
-        for (const label of ['回合操作','面板操作','关闭规则']) assert.ok(await help.getByRole('heading',{name:label}).count());
+        for (const label of ['回合操作','面板操作','Esc 的关闭方式']) assert.ok(await help.getByRole('heading',{name:label}).count());
         const content=help.locator('.game-members-body');
         // A mouse/programmatic scroll does not prove keyboard access to help text.
         await page.keyboard.press('Tab');
@@ -275,7 +285,7 @@ try {
         const content = panel.getByRole('tabpanel');
         await panel.waitFor();
         assert.equal(await panel.locator('.game-member-row').count(), 20);
-        assert.ok((await panel.locator('.game-room-context').textContent()).includes('观众 · '));
+        assert.ok((await panel.locator('.game-room-context').textContent()).includes('观战者 · '));
         await panel.getByRole('tab', { name: '房间设置', exact: true }).click();
         assert.equal(await panel.locator('[data-setting="players"] dd').textContent(), '6 人');
         await panel.getByRole('tab', { name: '成员', exact: true }).click();

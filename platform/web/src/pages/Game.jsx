@@ -6,6 +6,8 @@ import GameMount from '../components/GameMount';
 import { getLazyGameComponent } from '../lib/lazyGameComponent';
 import { useRoom } from '../core/contexts/RoomContext';
 import { GameLoadError } from '../components/game/GameLoadFeedback';
+import { useCopy } from '../i18n/useCopy.js';
+import { useDocumentTitle } from '../hooks/useDocumentTitle.js';
 
 function recoverFromLoadFailure() {
     // A fresh document can retry an import rejected in this tab or after a deploy.
@@ -21,6 +23,8 @@ export default function Game() {
     const onBackToRoom = useCallback(() => navigate(`/${gameId}/${roomId}`), [navigate, gameId, roomId]);
 
     const gameDef = getEnabledGames().find((g) => g.id === gameId);
+    const t = useCopy();
+    useDocumentTitle(gameDef && t(`games:${gameId}.name`), roomId && t('menu:savedRooms.code', { roomCode: roomId.trim().toUpperCase() }));
 
     // Initial state injected from Room.jsx navigation (or DevScenario live mode)
     const initialGameState = location.state?.gameState;
