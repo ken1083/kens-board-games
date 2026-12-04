@@ -88,7 +88,7 @@ const schemas = {
     // Turn timer
     timeout: { name, action: timeoutAction },
     timeoutDiscard: { name, count, cards: bag },
-    freeRoadsForfeited: {},
+    freeRoadsForfeited: { name },
 };
 
 const prefix = 'catan.';

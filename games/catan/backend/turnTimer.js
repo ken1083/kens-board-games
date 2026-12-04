@@ -301,7 +301,7 @@ function autoRoadBuilding(gameState, rng) {
     if (gameState.phase === PHASES.ROAD_BUILDING) {  // no legal spot → forfeit the rest
         delete gameState.pendingRoadBuilding;
         popPhaseOrMain(gameState);
-        messages.push(catanEntry('freeRoadsForfeited', {}, '{{road}} （无可放置位置，放弃剩余道路）'));
+        messages.push(catanEntry('freeRoadsForfeited', { name: current.name }, `{{road}} ${current.name} 没有合法的道路位置，剩余免费道路作废`));
     }
     return { success: true, chatMessages: messages };
 }

@@ -22,15 +22,15 @@ test('every engine error code and record has an entry in each locale', () => {
 
 test('glyph parameters render as icons and player names stay plain text', () => {
     const html = render('tradeDone', { name: '{{robber}} Lee', partner: 'June', give: { WOOD: 2 }, want: { ORE: 1 } });
-    expect(text(html)).toBe(' {{robber}} Lee and June traded: ×2 ↔ ×1');
+    expect(text(html)).toBe(' {{robber}} Lee and June traded: ×2 ↔ ×1.');
     expect(html).toContain('aria-label="Wood"');
     expect(html).toContain('aria-label="Ore"');
     expect(html.match(/aria-label="Robber"/g)).toBeNull();   // the name is never parsed into a glyph
 });
 
 test.each([
-    ['zh-CN', ' Alice 出了垄断卡，独占 ×4（Bob 3、Carol 1）', '木材'],
-    ['en', ' Alice played Monopoly and took ×4 (Bob 3, Carol 1)', 'Wood'],
+    ['zh-CN', ' Alice 出了垄断卡，独占 ×4（Bob 3、Carol 1）。', '木材'],
+    ['en', ' Alice played Monopoly and took ×4 (Bob 3, Carol 1).', 'Wood'],
 ])('%s monopoly lists each victim', (locale, expected, wood) => {
     const html = render('monopolyPlayed', { name: 'Alice', resource: 'WOOD', count: 4, victims: [{ name: 'Bob', count: 3 }, { name: 'Carol', count: 1 }] }, locale);
     expect(text(html)).toBe(expected);
@@ -39,16 +39,19 @@ test.each([
 
 test('variants pick the right sentence', () => {
     expect(text(render('won', { names: ['Alice', 'Bob'], target: 10 }))).toBe(' Alice, Bob reached 10 points and won together!');
-    expect(text(render('roadBuilt', { name: 'Alice', color: 'red', free: true }))).toBe(' Alice placed a free road');
-    expect(text(render('longestRoadLost', { name: null, color: null }))).toBe(' The previous holder lost Longest Road');
-    expect(text(render('timeout', { name: 'Bob', action: 'roll' }))).toBe('⏱ Time’s up · Bob: rolled automatically');
-    expect(text(render('discarded', { name: 'Bob', count: 1, cards: { SHEEP: 1 } }))).toBe(' Bob discarded 1 card: ×1');
-    expect(text(render('blocked', { name: 'Bob', lost: { WHEAT: 2 }, gold: 1 }, 'zh-CN'))).toBe(' Bob 被强盗挡住 ×2 ×1');
-    expect(text(render('tradeProposed', { name: 'Ann', targets: null, give: { WOOD: 1 }, want: { BRICK: 1 } }, 'zh-TW'))).toBe(' Ann 向 所有玩家 提議交易：給出 ×1，換取 ×1');
+    expect(text(render('roadBuilt', { name: 'Alice', color: 'red', free: true }))).toBe(' Alice placed a free road.');
+    expect(text(render('longestRoadLost', { name: null, color: null }))).toBe(' The previous holder lost Longest Road.');
+    expect(text(render('timeout', { name: 'Bob', action: 'roll' }))).toBe('⏱ Time’s up · Bob rolled automatically');
+    expect(text(render('discarded', { name: 'Bob', count: 1, cards: { SHEEP: 1 } }))).toBe(' Bob discarded 1 card: ×1.');
+    expect(text(render('blocked', { name: 'Bob', lost: { WHEAT: 2 }, gold: 1 }, 'zh-CN'))).toBe(' Bob 的 ×2 ×1 被强盗挡住。');
+    expect(text(render('tradeProposed', { name: 'Ann', targets: null, give: { WOOD: 1 }, want: { BRICK: 1 } }, 'zh-TW'))).toBe(' Ann 向所有玩家提議交易：給出 ×1，換取 ×1。');
+    expect(text(render('tradeProposed', { name: 'Ann', targets: ['Bo', 'Cy'], give: { WOOD: 1 }, want: { BRICK: 1 } }, 'zh-TW'))).toBe(' Ann 向 Bo、Cy 提議交易：給出 ×1，換取 ×1。');
+    expect(text(render('monopolyPlayed', { name: 'Ann', resource: 'ORE', count: 0, victims: [] }, 'zh-CN'))).toBe(' Ann 出了垄断卡，但没有人有 。');
+    expect(text(render('freeRoadsForfeited', { name: 'Bob' }))).toBe(' Bob has no legal road spot, so the remaining free roads are lost.');
 });
 
 test.each([
-    ['devBought', { name: 'Ann' }, 'aria-label="Dev cards"'],
+    ['devBought', { name: 'Ann' }, 'aria-label="Development card"'],
     ['roadBuildingPlayed', { name: 'Ann', color: 'red', count: 2 }, 'aria-label="Road Building"'],
     ['plentyPlayed', { name: 'Ann', gained: { ORE: 2 } }, 'aria-label="Year of Plenty"'],
     ['monopolyPlayed', { name: 'Ann', resource: 'ORE', count: 0, victims: [] }, 'aria-label="Monopoly"'],

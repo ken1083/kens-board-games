@@ -83,7 +83,7 @@ export function handlePickGoldResource(gameState, player, payload) {
 
     const resource = payload?.resource;
     if (!isResource(resource)) return { error: ERRORS.INVALID_GOLD_PICK };
-    if ((gameState.bank[resource] ?? 0) <= 0) return { error: ERRORS.INSUFFICIENT_RESOURCES };
+    if ((gameState.bank[resource] ?? 0) <= 0) return { error: ERRORS.BANK_OUT_OF_RESOURCE };
 
     gameState.bank[resource] -= 1;
     player.resources[resource] = (player.resources[resource] || 0) + 1;

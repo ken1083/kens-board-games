@@ -56,7 +56,7 @@ async function competingGold() {
             assert.equal(view.resourceChoiceLimits, undefined);
             const rejected = new Promise(resolve => host.once(SERVER_EVENTS.GAME_ERROR, resolve));
             host.emit(CLIENT_EVENTS.GAME_ACTION, { type: 'PICK_GOLD_RESOURCE', payload: { resource: 'WOOD' } });
-            assert.equal(await rejected, 'INSUFFICIENT_RESOURCES');
+            assert.equal(await rejected, 'BANK_OUT_OF_RESOURCE');
             const retry = nextState(host);
             host.emit(CLIENT_EVENTS.GAME_ACTION, { type: 'PICK_GOLD_RESOURCE', payload: { resource: 'SHEEP' } });
             assert.equal((await retry).pendingGoldChoices[clients[0].playerId], 5);

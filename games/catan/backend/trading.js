@@ -68,7 +68,7 @@ export function handleTradeWithBank(gameState, current, payload) {
         return { error: ERRORS.INSUFFICIENT_RESOURCES };
     }
     if ((gameState.bank[want] || 0) < 1) {
-        return { error: ERRORS.INSUFFICIENT_RESOURCES };
+        return { error: ERRORS.BANK_OUT_OF_RESOURCE };
     }
     current.resources[give] -= ratio;
     gameState.bank[give] += ratio;

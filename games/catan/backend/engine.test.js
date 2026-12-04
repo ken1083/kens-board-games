@@ -1144,8 +1144,8 @@ describe('Phase 7 · YEAR_OF_PLENTY', () => {
 
     it.each([
         [1, 0, ['WOOD', 'GOLD'], ERRORS.INVALID_DEV_CARD_PLAY],
-        [1, 0, ['BRICK', 'SHEEP'], ERRORS.INSUFFICIENT_RESOURCES],
-        [1, 1, ['WOOD', 'WOOD'], ERRORS.INSUFFICIENT_RESOURCES],
+        [1, 0, ['BRICK', 'SHEEP'], ERRORS.BANK_OUT_OF_RESOURCE],
+        [1, 1, ['WOOD', 'WOOD'], ERRORS.BANK_OUT_OF_RESOURCE],
         [2, 0, ['WOOD'], ERRORS.INVALID_DEV_CARD_PLAY],
         [1, 0, ['WOOD', 'WOOD', 'WOOD'], ERRORS.INVALID_DEV_CARD_PLAY],
     ])('hidden intent validates every resource and quantity (%i wood, %i brick)', (wood, brick, resources, error) => {
@@ -1176,7 +1176,7 @@ describe('Phase 7 · YEAR_OF_PLENTY', () => {
     });
 
     it.each([
-        [0, [], ERRORS.INSUFFICIENT_RESOURCES],
+        [0, [], ERRORS.BANK_OUT_OF_RESOURCE],
         [1, ['WOOD', 'WOOD'], ERRORS.INVALID_DEV_CARD_PLAY],
         [2, ['WOOD'], ERRORS.INVALID_DEV_CARD_PLAY],
     ])('rejects incorrect choice count with bank total %i without changing state', (stock, resources, error) => {
@@ -1218,7 +1218,7 @@ describe('Phase 7 · YEAR_OF_PLENTY', () => {
         expect(s.players[0].resources.ORE).toBe(2);
     });
 
-    it('bank insufficient → INSUFFICIENT_RESOURCES (card NOT consumed)', () => {
+    it('bank insufficient → BANK_OUT_OF_RESOURCE (card NOT consumed)', () => {
         const s = mainPhaseState();
         s.bank.ORE = 1;
         s.players[0].devCards = [{ type: DEV_CARDS.YEAR_OF_PLENTY, boughtThisTurn: false }];
@@ -1226,7 +1226,7 @@ describe('Phase 7 · YEAR_OF_PLENTY', () => {
             type: ACTIONS.PLAY_DEV_CARD,
             payload: { cardType: DEV_CARDS.YEAR_OF_PLENTY, resources: ['ORE', 'ORE'] },
         });
-        expect(res.error).toBe(ERRORS.INSUFFICIENT_RESOURCES);
+        expect(res.error).toBe(ERRORS.BANK_OUT_OF_RESOURCE);
         expect(s.players[0].devCards).toHaveLength(1);   // not consumed
         expect(s.bank.ORE).toBe(1);
     });
@@ -1300,7 +1300,7 @@ describe('Gold · sequential picks and competing players', () => {
         const before = structuredClone(s);
         expect(engine.processAction(s, 'p0', {
             type: ACTIONS.PICK_GOLD_RESOURCE, payload: { resource: 'WOOD' },
-        })).toEqual({ error: ERRORS.INSUFFICIENT_RESOURCES });
+        })).toEqual({ error: ERRORS.BANK_OUT_OF_RESOURCE });
         expect(s).toEqual(before);
         expect(engine.processAction(s, 'p0', {
             type: ACTIONS.PICK_GOLD_RESOURCE, payload: { resource: 'BRICK' },

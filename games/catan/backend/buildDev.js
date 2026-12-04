@@ -240,7 +240,7 @@ function playYearOfPlenty(gameState, current, payload) {
         return { error: ERRORS.INVALID_DEV_CARD_PLAY };
     }
     const count = Math.min(2, Object.values(gameState.bank).reduce((total, n) => total + n, 0));
-    if (count === 0) return { error: ERRORS.INSUFFICIENT_RESOURCES };
+    if (count === 0) return { error: ERRORS.BANK_OUT_OF_RESOURCE };
     const hiddenLastCard = count === 1 && requested.length === 2
         && normalizeHiddenBank(gameState.settings?.hiddenBank ?? 'off') !== 'off';
     if (requested.length !== count && !hiddenLastCard) return { error: ERRORS.INVALID_DEV_CARD_PLAY };
@@ -249,12 +249,12 @@ function playYearOfPlenty(gameState, current, payload) {
     }
     // Hidden bank with one card left: the player could not know, so grant the first pick the bank still has.
     const picks = hiddenLastCard ? requested.filter(r => gameState.bank[r] > 0).slice(0, 1) : requested.slice(0, count);
-    if (picks.length === 0) return { error: ERRORS.INSUFFICIENT_RESOURCES };
+    if (picks.length === 0) return { error: ERRORS.BANK_OUT_OF_RESOURCE };
     // Check bank can cover all picks combined.
     const demand = {};
     for (const r of picks) demand[r] = (demand[r] || 0) + 1;
     for (const [r, n] of Object.entries(demand)) {
-        if ((gameState.bank[r] || 0) < n) return { error: ERRORS.INSUFFICIENT_RESOURCES };
+        if ((gameState.bank[r] || 0) < n) return { error: ERRORS.BANK_OUT_OF_RESOURCE };
     }
     for (const r of picks) {
         gameState.bank[r] -= 1;

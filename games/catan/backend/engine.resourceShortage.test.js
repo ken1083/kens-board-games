@@ -92,7 +92,7 @@ describe('Resource shortages · ordinary production before gold', () => {
         expect(s.pendingGoldChoices).toEqual({ p0: 2, p1: 1 });
         expect(pick(s, 'p1', 'WOOD').success).toBe(true);
         const before = structuredClone(s);
-        expect(pick(s, 'p0', 'WOOD')).toEqual({ error: ERRORS.INSUFFICIENT_RESOURCES });
+        expect(pick(s, 'p0', 'WOOD')).toEqual({ error: ERRORS.BANK_OUT_OF_RESOURCE });
         expect(s).toEqual(before);
         expect(pick(s, 'p0', 'BRICK').success).toBe(true);
         expect(pick(s, 'p0', 'BRICK').success).toBe(true);

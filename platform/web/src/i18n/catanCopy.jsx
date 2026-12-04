@@ -43,7 +43,7 @@ export function renderCatanRecord(descriptor, translate) {
     const slot = node => `${nodes.push(node) - 1}`;
     const glyph = (token, color) => {
         if (token === 'gold') return <GoldBarsGlyph title={t('stats.col.gold')} />;
-        if (token === 'devBack') return <DevCardGlyph title={t('dock.devCards')} />;
+        if (token === 'devBack') return <DevCardGlyph title={t('records.glyphDevCard')} />;
         if (Object.hasOwn(DEV_LEADS, token)) return <DevCardGlyph type={token} title={t(`devCard.${token}`)} />;
         return <InlineGlyph token={token} color={color ?? undefined} title={label(token)} />;
     };
@@ -61,7 +61,9 @@ export function renderCatanRecord(descriptor, translate) {
     if (key === 'rolled') values.total = p.d1 + p.d2;
     if (key === 'longestRoadLost' && !p.name) values.name = t('records.previousHolder');
     if (key === 'won') values.names = names(p.names);
-    if (key === 'tradeProposed') values.targets = p.targets ? names(p.targets) : t('records.allPlayers');
+    if (key === 'tradeProposed' && !p.targets) path = 'tradeProposedAll';
+    if (key === 'tradeProposed' && p.targets) values.targets = names(p.targets);
+    if (key === 'monopolyPlayed' && p.count === 0) path = 'monopolyNone';
     if (key === 'timeout') values.action = t(`records.timeoutActions.${p.action}`);
     if (p.terrain) values.terrain = t(`records.terrain.${p.terrain}`);
     if ('resource' in p) values.resource = resource(p.resource);

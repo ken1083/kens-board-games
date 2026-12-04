@@ -42,3 +42,5 @@ P01 每行 ID 对应具体清单项；不得将“草稿已生成”视为“翻
 2026-12-04 补做双人审查（每批一轮）：Battle Line 牌耗尽结算与结果分析（e154271、35f2835）见 [032](i18n-reviews/032-battle-line-exhaustion-review.md)，7 项发现已全部采用并接入。Catan C1（be0db01）见 [033](i18n-reviews/033-catan-c1-review.md)，17 项已全部采用并接入。Catan C2（f6e3fad）见 [034](i18n-reviews/034-catan-c2-review.md)，17 项已全部采用并接入。之后依次审查 C3、错误与记录。规则书由另一会话审查（037）。
 
 2026-12-04 Catan 规则书双人审查（c3ffeed、c5b42e5）见 [037](i18n-reviews/037-catan-rules-review.md)，12 项发现已全部采用并接入。规则文字里的图标不再与前面的数字或单词分到两行。第 12 项去掉英文开局记录的句号，与其余 Catan 记录一致。
+
+2026-12-04 Catan 错误提示与公开记录双人审查（3b51482）见 [036](i18n-reviews/036-catan-errors-records-review.md)，18 项发现已全部采用并接入。整批决定：Catan 错误提示和记录的完整句补上句末标点，与 copy-style 和其他游戏一致，037 第 12 项去掉的英文开局记录句号随之恢复。银行缺货改用新错误码 BANK_OUT_OF_RESOURCE。
