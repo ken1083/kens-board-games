@@ -54,5 +54,9 @@ A 用 Playwright 驱动的 Edge 检查了 `end-game`、`knight-victory-stat`、`
 - 其余文案按上表修改。`EndGameStats.test.js` 的期望同步为 “Winners: Alice and Bob”，并检查骰子柱名称和页签选中状态。
 - `npm test`（3080 项）和零警告 lint 通过。三语前后对照见 `.browser-check/catan-c3-review/index.html`。
 
-仍未处理：玩家名称沿用 `trade.playerNameAria`「玩家名称：{{name}}，可横向滚动」，名字不长时也说可滚动。
-它与交易面板共用，不在本批的决定内，留作后续。
+同日追加：玩家名称原来总读作「玩家名称：{{name}}，可横向滚动」，名字不长时也这样读。用户确认修改：
+
+- `trade.playerNameAria`、`trade.proposerAria` 去掉「可横向滚动」，只保留「玩家名称：{{name}}」「提议者：{{name}}」。
+- 新增 `useHorizontalOverflow`，终局统计和交易面板的玩家名称共用。名字确实溢出时才加 `tabIndex` 和 `stats.scrollRegion` 后缀。
+  例如终局统计里「玩家3」读作「玩家名称：玩家3」，被截断的「WWWWWWWWWWWWWWW」读作「玩家名称：WWWWWWWWWWWWWWW，可横向滚动」。
+- `EndGamePlayerName` 加 `role="group"`，名称不溢出时标签仍然有效。

@@ -12,6 +12,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Trans } from 'react-i18next';
 import { useCopy } from '@/i18n/useCopy.js';
+import { useHorizontalOverflow } from './useHorizontalOverflow.js';
 import { HUD_PALETTE, PLAYER_COLORS } from '../theme.js';
 import { RES_LIST, RES_COLORS, ResGlyph, resourceName } from '../resources.jsx';
 import { ResourceCardFace } from '../ResourceCard.jsx';
@@ -253,8 +254,7 @@ function ResponderStatusRow({ player, status, onConfirm }) {
                     width: 10, height: 10, flexShrink: 0, borderRadius: '50%',
                     background: pc.fill, border: `1px solid ${pc.ink}`,
                 }} />
-                <span className="catan-trade-player-name" role="group" title={player.name} tabIndex={0}
-                    aria-label={t('trade.playerNameAria', { name: player.name })}>{player.name}</span>
+                <TradePlayerName name={player.name} label={t('trade.playerNameAria', { name: player.name })} />
             </span>
             <span style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
                 <span style={{ fontSize: 12, fontWeight: 700, color: badge.color, whiteSpace: 'nowrap' }}>{badge.text}</span>
@@ -264,6 +264,17 @@ function ResponderStatusRow({ player, status, onConfirm }) {
                 )}
             </span>
         </div>
+    );
+}
+
+// A long name scrolls inside its box; only then is it a keyboard stop described as scrollable.
+function TradePlayerName({ name, label, style }) {
+    const t = useCopy('catan');
+    const [ref, overflow] = useHorizontalOverflow();
+    return (
+        <span ref={ref} className="catan-trade-player-name" role="group" style={style} title={name}
+            tabIndex={overflow ? 0 : undefined}
+            aria-label={overflow ? t('stats.scrollRegion', { title: label }) : label}>{name}</span>
     );
 }
 
@@ -292,8 +303,8 @@ function ResponderView({ offer, gameState, you, sendAction }) {
     return (
         <div>
             <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 6, fontSize: 13, fontWeight: 700, marginBottom: 10 }}>
-                <span className="catan-trade-player-name" role="group" style={{ color: p.ink }} title={proposer?.name} tabIndex={0}
-                    aria-label={t('trade.proposerAria', { name: proposer?.name ?? '?' })}>{proposer?.name ?? '?'}</span>
+                <TradePlayerName name={proposer?.name ?? '?'} style={{ color: p.ink }}
+                    label={t('trade.proposerAria', { name: proposer?.name ?? '?' })} />
                 <span>{t('trade.proposed')}</span>
             </div>
             <div style={{

@@ -23,6 +23,7 @@ import { useDraggable } from './useDraggable.js';
 import { InlineGlyph } from '@/components/game/InlineGlyph.jsx';
 import { DevCardFace, DevCardBack, KnightGlyph } from '../DevCard.jsx';
 import { isWinningPlayer } from './playerHelpers.js';
+import { useHorizontalOverflow } from './useHorizontalOverflow.js';
 
 const TABS = ['overview', 'economy', 'conflict'];
 // --player-column-width (CSS: 120px, 150px on wider screens) sizes the player column; names get 36px less.
@@ -31,6 +32,8 @@ const PLAYER_COLUMN = 'var(--player-column-width)';
 const MAX_DATA_WIDTH = 9 * 48;
 
 export function EndGamePlayerName({ name, label, style }) {
+    const t = useCopy('catan');
+    const [ref, overflow] = useHorizontalOverflow();
     const timer = useRef(null);
     useEffect(() => () => clearTimeout(timer.current), []);
 
@@ -42,7 +45,8 @@ export function EndGamePlayerName({ name, label, style }) {
     };
 
     return (
-        <span className="catan-endgame-player-name" title={name} aria-label={label} tabIndex={0}
+        <span ref={ref} className="catan-endgame-player-name" title={name} role="group" tabIndex={overflow ? 0 : undefined}
+            aria-label={label && overflow ? t('stats.scrollRegion', { title: label }) : label}
             onScroll={handleScroll}
             style={{ minWidth: 0, overflowX: 'auto', overflowY: 'hidden', whiteSpace: 'nowrap', ...style }}>
             {name}
