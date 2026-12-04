@@ -261,6 +261,7 @@
     "wins": "获胜",
     "coWins": "共同获胜",
     "nameSeparator": "、",
+    "nameLastSeparator": "、",
     "tabs": {
       "overview": "总览",
       "economy": "经济",
@@ -271,7 +272,8 @@
     "total": "总计",
     "diceLabel": "骰子",
     "dice": "分布",
-    "diceRolls": "(共 {{count}} 次)",
+    "diceRolls": "（共 {{count}} 次）",
+    "diceBarAria": "{{value}} 点：{{count}} 次",
     "section": {
       "vp": "分数构成",
       "production": "资源产出统计",
@@ -282,7 +284,7 @@
       "dev": "发展卡"
     },
     "col": {
-      "devCardVp": "发展卡 VP",
+      "devCardVp": "胜利点卡",
       "dice": "骰子产出",
       "setup": "开局",
       "yop": "丰收卡领取",
@@ -295,9 +297,9 @@
       "stolenLoss": "被强盗偷走（失去）",
       "tradeOut": "交易换出（失去）",
       "tradePlayer": "与玩家交易次数",
-      "tradeBank": "与银行/港口交易次数（每换入 1 张算 1 次）",
+      "tradeBank": "与银行或港口交易次数（每换入 1 张算 1 次）",
       "devBoughtTotal": "购买总数",
-      "knights": "出骑士",
+      "knights": "打出的骑士卡",
       "stealFrom": "从他人偷取（获得）",
       "stolenBy": "被他人偷走（失去）",
       "blocked": "被强盗挡掉的产出",

@@ -54,6 +54,7 @@ function TableScroller({ title, children }) {
     const t = useCopy('catan');
     const frameRef = useRef(null);
     const scrollerRef = useRef(null);
+    const [scrollable, setScrollable] = useState(false);
 
     useLayoutEffect(() => {
         const frame = frameRef.current;
@@ -64,6 +65,7 @@ function TableScroller({ title, children }) {
         const updateHints = () => {
             frame.dataset.scrollLeft = String(scroller.scrollLeft > 1);
             frame.dataset.scrollRight = String(scroller.scrollLeft + scroller.clientWidth < scroller.scrollWidth - 1);
+            setScrollable(scroller.scrollWidth > scroller.clientWidth + 1);
         };
         updateHints();
         // Reveal the (normally hidden) scrollbar while the table scrolls.
@@ -92,7 +94,9 @@ function TableScroller({ title, children }) {
                 <span className="catan-endgame-scroll-hints" aria-hidden="true" />
             </SectionHeader>
             <div className="catan-endgame-table-viewport">
-                <div ref={scrollerRef} className="catan-endgame-table-scroll" role="region" aria-label={t('stats.scrollRegion', { title })} tabIndex={0}>
+                {/* Only an overflowing table needs a keyboard stop and the "scrollable" name. */}
+                <div ref={scrollerRef} className="catan-endgame-table-scroll"
+                    {...(scrollable && { role: 'region', 'aria-label': t('stats.scrollRegion', { title }), tabIndex: 0 })}>
                     {children}
                 </div>
             </div>
@@ -132,7 +136,7 @@ export default function EndGameStats({ gameState, onClose }) {
 
                 <div style={tabBarStyle}>
                     {TABS.map(key => (
-                        <button key={key} type="button" onClick={() => setTab(key)} style={tabBtn(key === tab)}>
+                        <button key={key} type="button" aria-pressed={key === tab} onClick={() => setTab(key)} style={tabBtn(key === tab)}>
                             {t(`stats.tabs.${key}`)}
                         </button>
                     ))}
@@ -157,7 +161,10 @@ export default function EndGameStats({ gameState, onClose }) {
 
 function WinnerHeader({ winners, wColor, onClose, handleProps, handleStyle }) {
     const t = useCopy('catan');
-    const names = winners.map(player => player.name).join(t('stats.nameSeparator'));
+    const list = winners.map(player => player.name);
+    const names = list.length > 1
+        ? `${list.slice(0, -1).join(t('stats.nameSeparator'))}${t('stats.nameLastSeparator')}${list.at(-1)}`
+        : list[0];
     const drag = t('common:roomPanel.drag');
     return (
         <div
@@ -166,7 +173,7 @@ function WinnerHeader({ winners, wColor, onClose, handleProps, handleStyle }) {
                 paddingBottom: 12, borderBottom: `2px solid ${HUD_PALETTE.rule}`,
             }}
         >
-            <div {...handleProps} title={drag} style={{
+            <div {...handleProps} title={drag} aria-hidden="true" style={{
                 width: 40, height: 40, borderRadius: '50%',
                 background: wColor.soft, border: `3px solid ${wColor.fill}`, color: wColor.ink,
                 display: 'flex', alignItems: 'center', justifyContent: 'center',
@@ -341,8 +348,10 @@ function RobberTable({ gameState, robber, largestArmyId }) {
                     return (
                         <tr key={p.id}>
                             <td style={tdStyle}><PlayerPill player={p} /></td>
-                            <td style={{ ...tdStyle, fontVariantNumeric: 'tabular-nums', textAlign: 'center', textDecoration: p.id === largestArmyId ? 'underline' : 'none' }}>
+                            <td title={p.id === largestArmyId ? t('intel.largestArmy') : undefined}
+                                style={{ ...tdStyle, fontVariantNumeric: 'tabular-nums', textAlign: 'center', textDecoration: p.id === largestArmyId ? 'underline' : 'none' }}>
                                 {b.knights || 0}
+                                {p.id === largestArmyId && <span className="sr-only">{t('stats.parenOpen')}{t('intel.largestArmy')}{t('stats.parenClose')}</span>}
                             </td>
                             <td style={{ ...tdStyle, fontVariantNumeric: 'tabular-nums', textAlign: 'center' }}>{b.took || 0}</td>
                             <td style={{ ...tdStyle, fontVariantNumeric: 'tabular-nums', textAlign: 'center' }}>{b.lost || 0}</td>
@@ -441,8 +450,9 @@ function CardGlyph() {
 // Illustrated dev-card mini-icon (the same face as the BottomDock) + tooltip.
 function DevGlyph({ type, title }) {
     const t = useCopy('catan');
+    const label = title || t(`devCard.${type}`);
     return (
-        <span title={title || t(`devCard.${type}`)}
+        <span title={label} role="img" aria-label={label}
             style={{ display: 'inline-block', width: 16, height: 21, verticalAlign: 'middle', lineHeight: 0 }}>
             <DevCardFace type={type} />
         </span>
@@ -452,7 +462,7 @@ function DevGlyph({ type, title }) {
 // Generic dev-card back — for "bought a dev card" counts.
 function DevBackGlyph({ title }) {
     return (
-        <span title={title}
+        <span title={title} role="img" aria-label={title}
             style={{ display: 'inline-block', width: 16, height: 21, verticalAlign: 'middle', lineHeight: 0 }}>
             <DevCardBack />
         </span>
@@ -463,7 +473,7 @@ function DevBackGlyph({ title }) {
 // monopoly): green ▲ = the player gained, red ▼ = the player lost.
 function FlowArrow({ gain }) {
     return (
-        <span style={{ fontSize: 9, fontWeight: 900, lineHeight: 1, marginLeft: 1, color: gain ? '#2c7a2c' : '#b8341d' }}>
+        <span aria-hidden="true" style={{ fontSize: 9, fontWeight: 900, lineHeight: 1, marginLeft: 1, color: gain ? '#2c7a2c' : '#b8341d' }}>
             {gain ? '▲' : '▼'}
         </span>
     );
@@ -486,7 +496,7 @@ function BlockedGlyph() {
         <span title={t('stats.col.blocked')}
             style={{ display: 'inline-flex', alignItems: 'center', lineHeight: 0 }}>
             <InlineGlyph token="robber" size={16} title={t('stats.col.blocked')} />
-            <span style={{ fontSize: 11, fontWeight: 900, color: '#b8341d', marginLeft: 1, lineHeight: 1 }}>✕</span>
+            <span aria-hidden="true" style={{ fontSize: 11, fontWeight: 900, color: '#b8341d', marginLeft: 1, lineHeight: 1 }}>✕</span>
         </span>
     );
 }
@@ -553,6 +563,7 @@ function VpTable({ gameState, stats }) {
 }
 
 function DiceHistogram({ diceCounts, max }) {
+    const t = useCopy('catan');
     const values = [];
     for (let n = 2; n <= 12; n++) values.push(n);
     return (
@@ -562,7 +573,7 @@ function DiceHistogram({ diceCounts, max }) {
                 const height = max > 0 ? Math.max(2, (count / max) * 64) : 2;
                 const isCommon = n === 6 || n === 8;
                 return (
-                    <div key={n} style={{
+                    <div key={n} role="img" aria-label={t('stats.diceBarAria', { value: n, count })} style={{
                         flex: 1, display: 'flex', flexDirection: 'column',
                         alignItems: 'center', gap: 4,
                     }}>
@@ -632,7 +643,7 @@ function ResHeaderCell({ resource }) {
     const t = useCopy('catan');
     const c = RES_COLORS[resource];
     return (
-        <div title={resourceName(t, resource)} style={{
+        <div title={resourceName(t, resource)} role="img" aria-label={resourceName(t, resource)} style={{
             display: 'inline-flex', alignItems: 'center', justifyContent: 'center',
             width: 24, height: 24, borderRadius: 5,
             background: HUD_PALETTE.cream, border: `1.5px solid ${HUD_PALETTE.rule}`,

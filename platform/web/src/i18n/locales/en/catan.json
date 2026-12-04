@@ -273,6 +273,7 @@
     "wins": "wins",
     "coWins": "win",
     "nameSeparator": ", ",
+    "nameLastSeparator": " and ",
     "tabs": {
       "overview": "Overview",
       "economy": "Economy",
@@ -285,6 +286,8 @@
     "dice": "Distribution",
     "diceRolls_one": "({{count}} roll)",
     "diceRolls_other": "({{count}} rolls)",
+    "diceBarAria_one": "{{value}}: {{count}} roll",
+    "diceBarAria_other": "{{value}}: {{count}} rolls",
     "section": {
       "vp": "Score breakdown",
       "production": "Resource production",

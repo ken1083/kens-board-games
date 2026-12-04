@@ -57,7 +57,7 @@ describe('EndGameStats resource header glyphs', () => {
                     endGameStats: { diceCounts: { 8: 1 }, production: {}, vpBreakdown: {} },
                 },
             })));
-        for (const text of ['Game over', '>win</span>', 'Winners: Alice, Bob', 'Close stats', 'Overview', 'Score breakdown', '(1 roll)', 'title="Wood"']) {
+        for (const text of ['Game over', '>win</span>', 'Winners: Alice and Bob', 'Close stats', 'Overview', 'Score breakdown', '(1 roll)', 'aria-label="8: 1 roll"', 'aria-pressed="true"', 'title="Wood"']) {
             expect(markup).toContain(text);
         }
         expect(markup).not.toMatch(/[一-鿿]/);
