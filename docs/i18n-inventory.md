@@ -39,6 +39,6 @@ P01 每行 ID 对应具体清单项；不得将“草稿已生成”视为“翻
 
 2026-12-04 Catan 规则书：rules.js 只留章节顺序和图标，简介、出处与 14 章移入 catan:rules 三语目录；原 games:catan.rules（地图构成、地图设置）与 games:catan.brief 搬入同一目录，内容不变。简中统一为「最长道路」「最大军队」，去掉几处多余空格。房间设置早已三语（games:catan.roomSettings）。第 2 轮反馈：去掉分号（docs/copy-style.md）；规则文字组件默认按界面语言显示图标悬停文字，games:glyphs 补齐全部图标；弃牌「向下取整」改用括号（房间设置说明同步，繁中统一为「無條件捨去」）；地图构成「共用」加资源图标；章节顺序改为胜利条件、开局摆放、回合流程、资源产出、骰出 7、建造、交易、发展卡、成就、地图构成、迷雾岛、房间设置。第 3 轮：房间设置「地图」补冒号；规则书链接官网 CATAN GmbH 2025 基础规则 PDF（rules.js 的 rulebook.href，不存文件）；金矿图标改用用户提供的 goldbar.svg 图形。用户已 review（对照页 .browser-check/catan-rules）。
 
-2026-12-04 补做双人审查（每批一轮）：Battle Line 牌耗尽结算与结果分析（e154271、35f2835）见 [032](i18n-reviews/032-battle-line-exhaustion-review.md)，7 项发现已全部采用并接入。Catan C1（be0db01）见 [033](i18n-reviews/033-catan-c1-review.md)，17 项已全部采用并接入。之后依次审查 C2、C3、错误与记录。规则书由另一会话审查（037）。
+2026-12-04 补做双人审查（每批一轮）：Battle Line 牌耗尽结算与结果分析（e154271、35f2835）见 [032](i18n-reviews/032-battle-line-exhaustion-review.md)，7 项发现已全部采用并接入。Catan C1（be0db01）见 [033](i18n-reviews/033-catan-c1-review.md)，17 项已全部采用并接入。Catan C2（f6e3fad）见 [034](i18n-reviews/034-catan-c2-review.md)，17 项已全部采用并接入。之后依次审查 C3、错误与记录。规则书由另一会话审查（037）。
 
 2026-12-04 Catan 规则书双人审查（c3ffeed、c5b42e5）见 [037](i18n-reviews/037-catan-rules-review.md)，12 项发现已全部采用并接入。规则文字里的图标不再与前面的数字或单词分到两行。第 12 项去掉英文开局记录的句号，与其余 Catan 记录一致。

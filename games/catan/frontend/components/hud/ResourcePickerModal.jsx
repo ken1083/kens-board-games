@@ -15,6 +15,7 @@ import { SelectedResourceCards } from './TradeModal.jsx';
 
 export default function ResourcePickerModal({
     title,
+    context = title,
     sub,
     count = 1,
     onPick,
@@ -116,7 +117,7 @@ export default function ResourcePickerModal({
                     <div style={{ display: 'flex', alignItems: 'center', justifyContent: picks.length ? 'space-between' : 'flex-end', gap: 8 }}>
                         {picks.length > 0 && <div style={{ display: 'flex', alignItems: 'center', gap: 4, minWidth: 0 }}>
                             <span style={{ fontSize: 11, whiteSpace: 'nowrap' }}>{t('picker.picked')}</span>
-                            <SelectedResourceCards context={title}
+                            <SelectedResourceCards context={context}
                                 values={Object.fromEntries(RES_LIST.map(r => [r, picks.filter(p => p === r).length]))}
                                 onRemove={r => { if (!busy) setPicks(prev => prev.filter((_, i) => i !== prev.indexOf(r))); }} />
                         </div>}

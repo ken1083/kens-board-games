@@ -437,11 +437,11 @@ try {
             await modal.getByRole('button', { name: '添加砖块到要换的资源' }).click();
             const selected = modal.getByRole('button', { name: '从要换的资源移除砖块' });
             assert.equal(await selected.count(), 1, 'bank want card appears in the selection');
-            assert.ok(await modal.getByRole('button', { name: '添加砖块到要换的资源' }).isDisabled(), 'bank selection respects the exchange budget');
+            assert.ok(await modal.getByRole('button', { name: '添加砖块到你要的资源' }).isDisabled(), 'bank selection respects the exchange budget');
             await selected.click();
             assert.equal(await selected.count(), 0, 'bank want card can be removed');
             assert.ok(await modal.locator('.catan-trade-selected').isVisible(), 'bank tray stays visible after the last card is removed');
-            assert.ok(await modal.getByRole('button', { name: '添加砖块到要换的资源' }).isEnabled(), 'removing a bank card restores the exchange budget');
+            assert.ok(await modal.getByRole('button', { name: '添加砖块到你要的资源' }).isEnabled(), 'removing a bank card restores the exchange budget');
             await modal.getByRole('button', { name: '添加砖块到要换的资源' }).click();
         }
         if (width >= 320) {

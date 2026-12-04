@@ -70,7 +70,7 @@ export default function DiscardModal({ gameState, currentPlayerId, sendAction, o
                             color: pColor.ink,
                             display: 'flex', alignItems: 'center', justifyContent: 'center',
                             fontWeight: 800, fontSize: 14,
-                        }}>{[...(you.name || '?')][0]}</div>
+                        }} aria-hidden="true">{[...(you.name || '?')][0]}</div>
                         <div style={{ minWidth: 0 }}>
                             <div data-dialog-title tabIndex={-1} style={{ fontSize: 16, fontWeight: 700 }}>
                                 {t('discard.title')}
@@ -93,7 +93,7 @@ export default function DiscardModal({ gameState, currentPlayerId, sendAction, o
 
                 <PanelError error={error} />
                 <fieldset disabled={busy} style={{ border: 0, margin: 0, padding: 0, minWidth: 0 }}>
-                <ResourceTrayBlock title={t('discard.pick')} values={picks} maxes={you.resources}
+                <ResourceTrayBlock title={t('discard.pick')} context={t('trade.discardContext')} values={picks} maxes={you.resources}
                     onAdd={inc} onRemove={dec} disableAdd={remaining === 0} />
                 <div style={{ marginTop: 8, display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
                     <span role="status" style={{ fontSize: 12, color: HUD_PALETTE.inkSoft }}>

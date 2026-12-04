@@ -133,6 +133,7 @@ function PlayerTradeBody({ gameState, you, sendAction }) {
             <div className="catan-trade-sections">
                 <ResourceTrayBlock
                     title={t('trade.give')}
+                    context={t('trade.giveContext')}
                     values={give}
                     maxes={you.resources}
                     onAdd={inc(setGive, you.resources)}
@@ -140,7 +141,9 @@ function PlayerTradeBody({ gameState, you, sendAction }) {
                 />
                 <ResourceTrayBlock
                     title={t('trade.want')}
+                    context={t('trade.wantContext')}
                     values={want}
+                    cap={MAX_WANT}
                     onAdd={inc(setWant, MAX_WANT)}
                     onRemove={dec(setWant)}
                 />
@@ -250,13 +253,14 @@ function ResponderStatusRow({ player, status, onConfirm }) {
                     width: 10, height: 10, flexShrink: 0, borderRadius: '50%',
                     background: pc.fill, border: `1px solid ${pc.ink}`,
                 }} />
-                <span className="catan-trade-player-name" title={player.name} tabIndex={0}
+                <span className="catan-trade-player-name" role="group" title={player.name} tabIndex={0}
                     aria-label={t('trade.playerNameAria', { name: player.name })}>{player.name}</span>
             </span>
             <span style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
                 <span style={{ fontSize: 12, fontWeight: 700, color: badge.color, whiteSpace: 'nowrap' }}>{badge.text}</span>
                 {!!onConfirm && status === 'accept' && (
-                    <button type="button" onClick={onConfirm} style={primaryBtn(true)}>{t('trade.confirm')}</button>
+                    <button type="button" onClick={onConfirm} style={primaryBtn(true)}
+                        aria-label={t('trade.confirmAria', { name: player.name })}>{t('trade.confirm')}</button>
                 )}
             </span>
         </div>
@@ -288,7 +292,7 @@ function ResponderView({ offer, gameState, you, sendAction }) {
     return (
         <div>
             <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 6, fontSize: 13, fontWeight: 700, marginBottom: 10 }}>
-                <span className="catan-trade-player-name" style={{ color: p.ink }} title={proposer?.name} tabIndex={0}
+                <span className="catan-trade-player-name" role="group" style={{ color: p.ink }} title={proposer?.name} tabIndex={0}
                     aria-label={t('trade.proposerAria', { name: proposer?.name ?? '?' })}>{proposer?.name ?? '?'}</span>
                 <span>{t('trade.proposed')}</span>
             </div>
@@ -303,7 +307,7 @@ function ResponderView({ offer, gameState, you, sendAction }) {
             {/* Everyone sees how all opponents (including yourself) have responded. */}
             <TradeStatusList gameState={gameState} offer={offer} title={t('trade.responses')} />
             <FooterBar
-                left={hint}
+                left={<span role="status">{hint}</span>}
                 right={
                     <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
                         {decided && (
@@ -334,6 +338,7 @@ function ResponderView({ offer, gameState, you, sendAction }) {
 
 // The server rejects offers with an empty side, so both lines always list cards.
 function OfferLine({ label, hand }) {
+    const t = useCopy('catan');
     const items = Object.entries(hand || {}).filter(([, v]) => v > 0);
     return (
         <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 8, padding: '4px 0' }}>
@@ -342,14 +347,14 @@ function OfferLine({ label, hand }) {
                 flex: '0 0 3em', whiteSpace: 'nowrap', letterSpacing: 0.4,
             }}>{label}</span>
             {items.map(([r, v]) => (
-                    <span key={r} style={{
+                    <span key={r} role="img" aria-label={t('dock.resourceCount', { resource: resourceName(t, r), count: v })} style={{
                         display: 'flex', alignItems: 'center', gap: 3,
                         padding: '2px 6px',
                         background: HUD_PALETTE.paper,
                         border: `1px solid ${HUD_PALETTE.rule}`,
                         borderRadius: 12, fontSize: 11, fontWeight: 700,
                     }}>
-                        <svg viewBox="-7 -7 14 14" width="14" height="14">
+                        <svg viewBox="-7 -7 14 14" width="14" height="14" aria-hidden="true">
                             <ResGlyph resource={r} color={RES_COLORS[r]} size={1} />
                         </svg>
                         {v}
@@ -389,6 +394,11 @@ function BankTradeBody({ gameState, you, sendAction }) {
     const wantTotal = Object.values(want).reduce((a, b) => a + b, 0);
     const giveQty = rate ? rate * wantTotal : 0;
     const canTrade = !!giveRes && wantTotal > 0 && wantTotal <= maxBuys;
+    // Only a provably empty bank (0 or an unavailable range) blocks every exchange.
+    const bankEmpty = RES_LIST.every(r => {
+        const stock = gameState.bank?.[r];
+        return stock === 0 || (stock && typeof stock === 'object' && !stock.available);
+    });
 
     // Changing the give resource resets the want selection (its budget changes).
     const chooseGive = (r) => {
@@ -439,7 +449,7 @@ function BankTradeBody({ gameState, you, sendAction }) {
                     />
                 </div>
                 <div>
-                    <Label>{giveRes ? t('trade.wantLimit', { rate, max: maxBuys }) : t('trade.want')}</Label>
+                    <Label>{giveRes && !bankEmpty ? t('trade.wantLimit', { rate, max: maxBuys }) : t('trade.want')}</Label>
                     <BankWantRow
                         want={want}
                         giveRes={giveRes}
@@ -451,7 +461,7 @@ function BankTradeBody({ gameState, you, sendAction }) {
                 </div>
             </div>
             <FooterBar
-                left={canTrade
+                left={bankEmpty ? t('trade.bankEmpty') : canTrade
                     ? <Trans ns="catan" t={t} i18nKey="trade.bankSummary" components={{ b: <strong /> }}
                         values={{ give: giveQty, resource: resourceName(t, giveRes), count: wantTotal }} count={wantTotal} />
                     : t(giveRes ? 'trade.chooseWant' : 'trade.chooseGive')}
@@ -519,6 +529,7 @@ function BankResRow({ values, rates, selected, onSelect, disableSame }) {
                         title={t('trade.giveTitle', { resource: resourceName(t, r), count: values[r] || 0, rate })}
                         onClick={() => !disabled && onSelect(r)}
                         disabled={disabled}
+                        aria-pressed={selected === r}
                         style={{
                             position: 'relative', padding: '4px 2px',
                             background: selected === r ? HUD_PALETTE.paper : HUD_PALETTE.cream,
@@ -555,7 +566,7 @@ function BankResRow({ values, rates, selected, onSelect, disableSame }) {
 
 // ─── Shared sub-components ───────────────────────────────────────────────
 
-export function ResourceTrayBlock({ title, values, maxes, onAdd, onRemove, disableAdd = false }) {
+export function ResourceTrayBlock({ title, context = title, values, maxes, cap, onAdd, onRemove, disableAdd = false }) {
     const t = useCopy('catan');
     return (
         <div style={{ minWidth: 0 }}>
@@ -564,12 +575,14 @@ export function ResourceTrayBlock({ title, values, maxes, onAdd, onRemove, disab
                 {RES_LIST.map(r => {
                     const have = maxes ? (maxes[r] || 0) : null;
                     const sel = values[r];
-                    const disabled = disableAdd || (maxes && sel >= have);
+                    const capped = cap && sel >= cap[r];
+                    const disabled = disableAdd || (maxes && sel >= have) || capped;
                     return (
                         <button key={r} type="button" className="catan-trade-resource-tile"
-                            aria-label={t('trade.trayAddAria', { resource: resourceName(t, r), target: title })}
-                            aria-description={maxes ? t('trade.trayLeft', { count: have - sel }) : t('trade.trayClickAdd')}
-                            title={maxes ? t('trade.trayTitleLeft', { resource: resourceName(t, r), count: have - sel }) : t('trade.trayTitle', { resource: resourceName(t, r) })}
+                            aria-label={t('trade.trayAddAria', { resource: resourceName(t, r), target: context })}
+                            aria-description={capped ? t('trade.trayMax', { max: cap[r] }) : maxes ? t('trade.trayLeft', { count: have - sel }) : t('trade.trayClickAdd')}
+                            title={capped ? t('trade.trayTitleMax', { resource: resourceName(t, r), max: cap[r] })
+                                : maxes ? t('trade.trayTitleLeft', { resource: resourceName(t, r), count: have - sel }) : t('trade.trayTitle', { resource: resourceName(t, r) })}
                             onClick={() => onAdd(r)} disabled={disabled} style={{
                             position: 'relative', display: 'flex', alignItems: 'center',
                             justifyContent: 'center', padding: 4,
@@ -585,7 +598,7 @@ export function ResourceTrayBlock({ title, values, maxes, onAdd, onRemove, disab
                     );
                 })}
             </div>
-            <SelectedResourceCards values={values} onRemove={onRemove} context={title} />
+            <SelectedResourceCards values={values} onRemove={onRemove} context={context} />
         </div>
     );
 }
@@ -624,6 +637,7 @@ function TabBtn({ active, onClick, children }) {
         <button
             type="button"
             onClick={onClick}
+            aria-pressed={active}
             style={{
                 padding: '6px 12px', minHeight: 44,
                 fontFamily: 'inherit', fontSize: 11, fontWeight: 700,

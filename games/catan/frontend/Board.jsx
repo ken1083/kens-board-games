@@ -772,8 +772,9 @@ export default function Board({ gameDef, initialRoomData, initialGameState, onBa
                     {devPrompt?.cardType === DEV_CARDS.YEAR_OF_PLENTY && (
                         <ResourcePickerModal
                             title={t('picker.plenty')}
+                            context={t('trade.plentyContext')}
                             returnFocusSelector={'[data-dev-type="YEAR_OF_PLENTY"]'}
-                            sub={t(plentyCount === 0 ? 'picker.plentyEmpty' : plentyCount === 1 ? 'picker.plentyOne' : 'picker.plentyTwo')}
+                            sub={t(plentyCount === 1 ? 'picker.plentyOne' : 'picker.plentyTwo')}
                             count={plentyCount}
                             stock={bankStock}
                             stockMode={stockMode}
@@ -805,6 +806,7 @@ export default function Board({ gameDef, initialRoomData, initialGameState, onBa
                     {goldOpen && goldOwed && (
                         <ResourcePickerModal
                             title={t('picker.gold')}
+                            context={t('trade.goldContext')}
                             sub={(goldReceivedCount ? t('picker.goldReceived', { count: goldReceivedCount }) : '')
                                 + t('picker.goldPending', { count: gameState.pendingGoldChoices[currentPlayerId] })}
                             count={bankEmpty ? 0 : 1}

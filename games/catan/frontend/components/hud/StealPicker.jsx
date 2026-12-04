@@ -35,7 +35,7 @@ export default function StealPicker({ gameState, currentPlayerId, sendAction, on
                     <div {...handleProps} title={t('common:roomPanel.drag')}
                         style={{ flex: 1, minWidth: 0, ...handleStyle }}>
                         <div data-dialog-title tabIndex={-1} style={{ fontSize: 16, fontWeight: 700 }}>{t('steal.title')}</div>
-                        <div style={{ fontSize: 12, color: HUD_PALETTE.inkSoft }}>
+                        <div role="status" style={{ fontSize: 12, color: HUD_PALETTE.inkSoft }}>
                             {busy ? t('panel.waitingServer') : t('steal.hint')}
                         </div>
                     </div>
@@ -80,7 +80,7 @@ export default function StealPicker({ gameState, currentPlayerId, sendAction, on
                                     border: `2px solid ${p.fill}`,
                                     display: 'flex', alignItems: 'center', justifyContent: 'center',
                                     fontWeight: 800, fontSize: 12,
-                                }}>{[...(pl.name || '?')][0]}</div>
+                                }} aria-hidden="true">{[...(pl.name || '?')][0]}</div>
                                 <div className="catan-steal-name" style={{
                                     flex: 1, minWidth: 0, whiteSpace: 'nowrap',
                                     overflowX: 'auto', overflowY: 'hidden',
