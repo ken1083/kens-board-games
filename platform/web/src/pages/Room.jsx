@@ -14,6 +14,7 @@ import { useState, useEffect, useMemo, useRef, useCallback } from 'react';
 import { useSocketConnected } from '@hooks/useSocketConnected';
 import { copyText } from '../lib/copyText';
 import { useCopy } from '../i18n/useCopy.js';
+import { useDocumentTitle } from '../hooks/useDocumentTitle.js';
 import {
     socket,
     setLastRoomContext,
@@ -46,6 +47,7 @@ export default function Room() {
     const navigate = useNavigate();
     const { removeActiveRoom, updateActiveRoom } = useRoom();
     const gameDef = getEnabledGames().find(g => g.id === gameId);
+    useDocumentTitle(gameDef && t(`games:${gameId}.name`), roomId && t('menu:savedRooms.code', { roomCode: roomId.trim().toUpperCase() }));
     const { showToast } = useDialog();
     const myPlayerId = useIdentity();
     const isConnected = useSocketConnected();

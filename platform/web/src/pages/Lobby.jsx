@@ -15,6 +15,7 @@ import { useNavigate } from 'react-router';
 import SettingsButton from '../components/SettingsButton.jsx';
 import { useRoom } from '../core/contexts/RoomContext';
 import { useCopy } from '../i18n/useCopy.js';
+import { SITE_NAME, useDocumentTitle } from '../hooks/useDocumentTitle.js';
 import { useLocale } from '../core/contexts/LocaleContext.jsx';
 import { getLocalizedGame } from '../i18n/gameCopy.js';
 
@@ -25,6 +26,7 @@ const DevPanel = import.meta.env.DEV
 
 export default function Lobby() {
     const t = useCopy();
+    useDocumentTitle(t('lobby:title'), SITE_NAME);
     const { locale } = useLocale();
     const navigate = useNavigate();
     const { availableGameIds } = useRoom();

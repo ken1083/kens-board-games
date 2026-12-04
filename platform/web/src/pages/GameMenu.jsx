@@ -29,6 +29,7 @@ import SettingsButton from '../components/SettingsButton.jsx';
 import { RulesContent } from '../components/game/RulesContent';
 import { handleRuleEscape } from '../components/game/rulesSelection';
 import { RulesText } from '../components/game/RulesText';
+import { SITE_NAME, useDocumentTitle } from '../hooks/useDocumentTitle.js';
 import forSaleRulebookUrl from '@games/for-sale/For-Sale_Rulebook_EN_IELLO_2020.pdf?url';
 import noThanksRulebookUrl from '@games/no-thanks/02455-GB-AmigoRule.pdf?url';
 import marrakechRulebookUrl from '@games/marrakech/GIGAMIC_MARRAKESH_RULES_EN.pdf?url';
@@ -55,6 +56,7 @@ export default function GameMenu() {
     const { showToast } = useDialog();
     // Include retained lobbies and games so the player can switch back to either.
     const activeRoomsForGame = gameDef ? getActiveRoomsByGame(gameId) : [];
+    useDocumentTitle(gameDef?.name_ch, SITE_NAME);   // getLocalizedGame puts the current language's name in name_ch
 
     const [name, setName] = useState('');
     const [roomCode, setRoomCode] = useState('');
