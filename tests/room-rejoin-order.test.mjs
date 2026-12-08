@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { expect, test } from 'vitest';
 
 const source = readFileSync(
-    new URL('./platform/web/src/pages/Room.jsx', import.meta.url),
+    new URL('../platform/web/src/pages/Room.jsx', import.meta.url),
     'utf8'
 );
 

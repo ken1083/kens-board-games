@@ -14,7 +14,8 @@ import { fileURLToPath } from 'node:url';
 import path from 'node:path';
 import { transformWithOxc } from 'vite';
 
-const GAMES_DIR = path.dirname(fileURLToPath(import.meta.url));
+const ROOT_DIR = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
+const GAMES_DIR = path.join(ROOT_DIR, 'games');
 
 // 递归收集一个 frontend 目录下所有 JS/JSX 源码（跳过 node_modules）。
 function collectFrontendFiles(dir) {

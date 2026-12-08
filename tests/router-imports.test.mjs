@@ -4,7 +4,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { expect, test } from 'vitest';
 
-const root = path.dirname(fileURLToPath(import.meta.url));
+const root = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
 const forbiddenPackage = ['react-router', 'dom'].join('-');
 const forbiddenImport = new RegExp(
     `(?:from\\s+|import\\s*\\(\\s*|import\\s*)['"]${forbiddenPackage}['"]`

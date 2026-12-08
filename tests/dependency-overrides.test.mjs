@@ -7,7 +7,7 @@ import { describe, expect, it } from 'vitest';
 // the matching test fails on purpose: check whether the override is still needed, then remove it
 // from package.json, run `npm install`, and confirm `npm audit --omit=dev` and `npm test`.
 const root = JSON.parse(readFileSync('package.json', 'utf8'));
-const serverRequire = createRequire(new URL('./platform/server/package.json', import.meta.url));
+const serverRequire = createRequire(new URL('../platform/server/package.json', import.meta.url));
 const declared = (pkg, dep) => JSON.parse(readFileSync(serverRequire.resolve(`${pkg}/package.json`), 'utf8')).dependencies?.[dep];
 
 describe('dependency override tripwires', () => {
