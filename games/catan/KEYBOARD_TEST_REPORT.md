@@ -20,7 +20,7 @@ Verified: 2026-10-02 · Node 22.22.0 · headless Microsoft Edge · local dev fro
 - Lint: zero warnings. Production build passed. Latest full unit suite: **1370 passed / 1 existing failure** in Treasure Hunt's letter-size CSS assertion (`games/treasure-hunt/frontend/ui.test.js:345`). Catan and shared navigation tests passed.
 - More/help redesign regression: all seven game desktop scenarios passed, with menu 8px below the trigger and right edges aligned. Catan expanded/collapsed Hub, open-menu resize and help bounds/scroll access at 320×568, 568×320 and 1280×900 passed. The complete 394-condition keyboard matrix passed again after redesign.
 
-This verifies panel keyboard behavior in Edge, not all gameplay by keyboard. Map/robber placement still uses the existing drag. Real-device IME, touch/external keyboard and Safari/Firefox have not been verified.
+This verifies panel keyboard behavior in Edge, not all gameplay by keyboard. Map/robber placement still used drag at the time (keyboard map placement was added on 2026-10-17). Real-device IME, touch/external keyboard and Safari/Firefox have not been verified.
 
 
 ## Open-panel rotation and enlargement verification
