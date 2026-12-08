@@ -47,7 +47,7 @@ Catan 用私有父预算栈处理骑士、修路、金矿嵌套；主阶段子�
 | [docs/game-timer.md](../../game-timer.md) | 通用 API、接入、时间同步与每个使用 timer 的游戏必须写文档的契约 |
 | [docs/game-development.md](../../game-development.md) | 接入文档要求及共享契约入口 |
 | [docs/README.md](../../README.md) | 文档导航 |
-| [DEV_SCENARIOS.md](../../../DEV_SCENARIOS.md) | timer 场景入口、预算与 view/live 边界 |
+| [DEV_SCENARIOS.md](../../dev-scenarios.md) | timer 场景入口、预算与 view/live 边界 |
 | [设计记录](../specs/2026-10-03-shared-game-timer-design.md) | 更新批准与实现状态，历史诊断保留 |
 | [实施计划](../plans/2026-10-03-shared-game-timer.md) | 实际验收勾选与验证边界 |
 | [superpowers 导航](../README.md) | 链接本次实现记录 |

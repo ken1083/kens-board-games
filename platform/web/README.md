@@ -19,10 +19,10 @@ Vite / React / Tailwind client for the shared lobby, rooms and game UIs. Install
 | `i18n-review` | Development-only copy audit, source indexing and browser checks |
 
 UI copy uses `src/i18n/locales/<locale>/<namespace>.json` and semantic keys.
-Read [localization](../../docs/i18n.md) for ownership, approved-copy review,
+Read [localization](../../docs/i18n/README.md) for ownership, approved-copy review,
 parameters/plurals and game-rule exceptions.
 
-Use [Dev Scenarios](../../DEV_SCENARIOS.md) to verify game changes with the real components. A static scenario does not exercise live network actions.
+Use [Dev Scenarios](../../docs/dev-scenarios.md) to verify game changes with the real components. A static scenario does not exercise live network actions.
 
 ## Production loading boundaries
 

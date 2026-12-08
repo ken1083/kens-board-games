@@ -9,7 +9,7 @@ import { getLocalizedGame, localizeGameRules } from '../src/i18n/gameCopy.js';
 import { GAME_REGISTRY } from '../../../shared/game-registry.js';
 
 const read = relative => readFileSync(new URL(relative, import.meta.url), 'utf8');
-const markdown = read('../../../docs/i18n-reviews/004-lobby-menu-draft.md');
+const markdown = read('../../../docs/i18n/reviews/004-lobby-menu-draft.md');
 const data = readApprovedCopy(markdown);
 
 test('manual table edits accept ASCII and full-width name separators without changing copy', () => {

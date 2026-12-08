@@ -117,7 +117,7 @@ Inputs, IME/keyCode 229, modifiers, repeats and visible overlays pause game keys
 waiting participants, spectators and finished games have no active game controls.
 O and panel navigation remain available. No engine rule, socket event or shared
 cross-game framework is added. Phase fixtures and the browser runner live in
-the game; verification scope is recorded in `DEV_SCENARIOS.md`.
+the game; verification scope is recorded in `docs/dev-scenarios.md`.
 
 ## Shipped scope: Catan panels and For Sale actions
 

@@ -82,7 +82,7 @@ lowercase kebab-case and match their directory names; do not extend legacy exemp
 New or migrated UI copy belongs in
 `platform/web/src/i18n/locales/<locale>/<namespace>.json`, using semantic keys
 and the existing i18next/useCopy API. Preserve approved wording and cover hover,
-ARIA and uncommon states. Read [localization](docs/i18n.md) for review gates,
+ARIA and uncommon states. Read [localization](docs/i18n/README.md) for review gates,
 unmigrated content and game-rule exceptions before changing copy sources.
 
 The server is authoritative. Never trust client actions or send authoritative
@@ -109,7 +109,7 @@ fall back to raw state. Only loaded engines may admit or restore rooms.
 ## Tests And Editing
 
 - Run `npm test`; frontend changes also require zero-warning lint and browser
-  verification through an existing dev scenario. See `DEV_SCENARIOS.md` for
+  verification through an existing dev scenario. See `docs/dev-scenarios.md` for
   scenario URLs, modes, and the verification workflow; if no relevant
   scenario exists, report the verification gap instead of claiming browser
   verification.

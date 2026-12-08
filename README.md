@@ -28,7 +28,7 @@ npm run dev
 | 生产构建 | `npm run build` |
 | 启动已构建应用 | `npm start` |
 
-通过 `/dev` 打开可复现的游戏局面，详见 [Dev Scenarios](DEV_SCENARIOS.md)。已有开发服务器时先复用，不要重复启动。
+通过 `/dev` 打开可复现的游戏局面，详见 [Dev Scenarios](docs/dev-scenarios.md)。已有开发服务器时先复用，不要重复启动。
 
 ## 已注册游戏
 
@@ -62,6 +62,6 @@ npm run dev
 
 ## 部署与质量门禁
 
-[Render 部署指南](DEPLOY_RENDER.md) 说明单服务、同源部署；[render.yaml](render.yaml) 是配置源。当前部署关闭房间快照，不保证重启或重新部署后保留房间。
+[Render 部署指南](docs/deploy-render.md) 说明单服务、同源部署；[render.yaml](render.yaml) 是配置源。当前部署关闭房间快照，不保证重启或重新部署后保留房间。
 
 本地 pre-push hook 运行测试；[CI](.github/workflows/test.yml) 运行测试、lint、构建及生产依赖审计。完整要求见 [游戏开发指南](docs/game-development.md#交付清单)。

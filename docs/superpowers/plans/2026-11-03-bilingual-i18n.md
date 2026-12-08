@@ -12,9 +12,9 @@
 
 ## 状态与使用方式
 
-- 2026-11-05 基础统一已接入 i18next26.7.1/react-i18next17.1.12，现有批准词条转为六个namespace的三语JSON，正式调用使用语义key。LocaleContext继续管理偏好，旧P01/P04仅作开发审阅/练习兼容。详见[基础迁移计划](2026-11-05-i18next-foundation.md)与[验证记录](../../i18n-reviews/007-i18next-foundation.md)。这不表示后端消息、Room剩余词条或完整T1–T9已完成。
+- 2026-11-05 基础统一已接入 i18next26.7.1/react-i18next17.1.12，现有批准词条转为六个namespace的三语JSON，正式调用使用语义key。LocaleContext继续管理偏好，旧P01/P04仅作开发审阅/练习兼容。详见[基础迁移计划](2026-11-05-i18next-foundation.md)与[验证记录](../../i18n/reviews/007-i18next-foundation.md)。这不表示后端消息、Room剩余词条或完整T1–T9已完成。
 
-- 2026-11-04 用户确认本轮平台完整流程，含对局公共导航、聊天和规则外壳；范围与阶段以 [平台范围](../../i18n-platform-scope.md) 为准。新译文仍逐批确认；本次先整合 main `72ad1f2`，准备 P04 Lobby/Menu 草稿。
+- 2026-11-04 用户确认本轮平台完整流程，含对局公共导航、聊天和规则外壳；范围与阶段以 [平台范围](../../i18n/platform-scope.md) 为准。新译文仍逐批确认；本次先整合 main `72ad1f2`，准备 P04 Lobby/Menu 草稿。
 
 - 2026-11-03：计划基线 `f232ef4`；用户已授权 P01 v2 应用，现完成该批对应控件与逐项预览；完整 T0–T9 尚未完成。
 - 工作目录：`D:/OnlineGames/.worktrees/bilingual-i18n`；分支：`codex/bilingual-i18n`。
@@ -136,7 +136,7 @@ T4 用 For Sale 做完整纵向试点：它同时覆盖英文操作、中文规�
 
 **实施结果：** For Sale 三语试点已完成。实际实现使用共用 i18next 词典，
 棋盘、公共记录与错误、完整规则分批交付。验收结果和最终修订见
-[For Sale 合审记录](../../i18n-reviews/025-for-sale-combined-review.md)。
+[For Sale 合审记录](../../i18n/reviews/025-for-sale-combined-review.md)。
 下面保留当时的实施草案供参考。下一批为 T5 Treasure Hunt。
 
 **Files：** games/for-sale/frontend/{Board,KeyBindingsContent}.jsx、model.js、for-sale.css、卡面渲染组件；backend/{engine,buying,selling}.js；shared/{constants,rules}.js、gameSpec.json；Create locales 三文件与 rules.en.js、rules.zh-TW.js。
