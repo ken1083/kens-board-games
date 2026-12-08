@@ -10,6 +10,11 @@ updates:
     schedule:
       interval: weekly
     open-pull-requests-limit: 5
+    ignore:
+      # Tailwind 4 needs a config migration and browser checks of every game (see closed #73).
+      # Remove this when that migration is planned.
+      - dependency-name: tailwindcss
+        update-types: [version-update:semver-major]
     groups:
       minor-and-patch:
         update-types: [minor, patch]

@@ -92,7 +92,7 @@ Alice 可以从菜单返回 AB01，不会因为切换而失去原座位。菜单
 
 七款游戏都已迁移完整三语规则：`shared/rules.js` 只保留章节 ID、顺序、图标和 PDF 链接，
 `localizeGameRules` 从三语 `<game>.json` 的 `rules` 组合显示对象。菜单和局内共用该适配器，
-不修改注册对象、原文 PDF 或游戏机制。新游戏照此做，并把 ID 加入 `gameCopy.js` 的 `fullRuleCatalogs`。
+不修改注册对象、原文 PDF 或游戏机制。新游戏照此做：在三语 `<game>.json` 提供 `rules`（含 `brief`、`source` 与各章节），适配器按目录是否存在自动使用，无需登记名单。
 
 GameMenu 与局内 RulesPanel 共用 `RulesContent`，数据仍来自注册的 `shared/rules.js`。`sections` 保留 `emoji`、`label`、`title`、`body`、`list`；列表项可以是字符串或 `{ text, list, ordered }`。列表默认无序，只有流程、排名等有先后关系的章节／嵌套项设置 `ordered: true`。可选 `note` 接受注意事项字符串或 `{ body, list, ordered }`，对象的正文与列表均可省略其中一项；列表复用相同的嵌套格式，`ordered` 只控制该注意事项的列表，不继承章节设置。`examples` 仍是示例字符串数组。
 

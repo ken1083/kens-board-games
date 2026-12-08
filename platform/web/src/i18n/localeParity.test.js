@@ -1,6 +1,5 @@
 import { readFileSync, readdirSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { getGameRegistry } from '../../../../shared/game-registry.js';
 
 // A key missing from one locale does not show as a raw key: i18next silently falls back to
 // English. This test compares the three catalogs directly so a gap fails here instead.
@@ -8,14 +7,6 @@ const LOCALES = ['en', 'zh-CN', 'zh-TW'];
 const dir = new URL('./locales/', import.meta.url);
 const PLURAL = /_(zero|one|two|few|many|other)$/; // en has _one/_other, Chinese only _other
 const PLACEHOLDER = /\{\{\s*-?\s*([\w.]+)/g;
-
-// Keys a locale deliberately leaves out, and why. Each entry is re-checked below.
-const KNOWN_GAPS = {
-    // Catan has no full rule catalog yet: gameCopy.js shows its zh-CN brief from the Chinese source
-    // in games/catan/shared/rules.js and zh-TW/en from games:catan.brief. Remove this entry once
-    // Catan's brief moves to catan:rules.brief like the other games.
-    'zh-CN': { games: ['catan.brief'] },
-};
 
 function flatten(value, prefix = '', out = {}) {
     for (const [key, child] of Object.entries(value)) {
@@ -46,8 +37,7 @@ describe('locale catalogs stay in parity', () => {
         const union = new Set(LOCALES.flatMap(locale => [...baseKeys(catalog[locale][ns])]));
         for (const locale of LOCALES) {
             const present = baseKeys(catalog[locale][ns]);
-            const allowed = new Set(KNOWN_GAPS[locale]?.[ns] ?? []);
-            const missing = [...union].filter(key => !present.has(key) && !allowed.has(key));
+            const missing = [...union].filter(key => !present.has(key));
             expect(missing, `${locale}/${ns}.json is missing keys`).toEqual([]);
         }
     });
@@ -66,22 +56,6 @@ describe('locale catalogs stay in parity', () => {
                     expect(flat[key].length, `${locale}/${ns}.json ${key} list length`).toBe(value.length);
                 }
             }
-        }
-    });
-
-    it('known gaps are still gaps and still have their documented source', () => {
-        for (const [locale, byNamespace] of Object.entries(KNOWN_GAPS)) {
-            for (const [ns, keys] of Object.entries(byNamespace)) {
-                for (const key of keys) {
-                    expect(baseKeys(catalog[locale][ns]).has(key), `${locale}/${ns}.json now has ${key}: remove it from KNOWN_GAPS`).toBe(false);
-                }
-            }
-        }
-        // zh-CN still shows a Chinese brief for each gap: the game's own catalog, else the registry.
-        for (const key of KNOWN_GAPS['zh-CN'].games) {
-            const gameId = key.slice(0, -'.brief'.length);
-            const source = catalog['zh-CN'][gameId]?.['rules.brief'] ?? getGameRegistry(gameId)?.rules?.brief;
-            expect(source, `zh-CN brief source for ${gameId}`).toMatch(/\p{Script=Han}/u);
         }
     });
 });

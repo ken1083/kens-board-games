@@ -5,7 +5,7 @@ import { collectCopySources } from './copy-sources.mjs';
 import { p04Keys } from './review-keys.js';
 import { resources, supportedLanguages } from '../src/i18n/resources.js';
 import { translate } from '../src/i18n/runtime.js';
-import { getLocalizedGame } from '../src/i18n/gameCopy.js';
+import { getLocalizedGame, localizeGameRules } from '../src/i18n/gameCopy.js';
 import { GAME_REGISTRY } from '../../../shared/game-registry.js';
 
 const read = relative => readFileSync(new URL(relative, import.meta.url), 'utf8');
@@ -51,13 +51,10 @@ test('locale resources retain approved game names, descriptions and translated b
             expect(resources[locale].games[id].name).toBe(locales[locale].name);
             expect(resources[locale].games[id].description).toBe(locales[locale].description);
         }
-        if (resources.en[id]?.rules?.chapters) {
-            const game = GAME_REGISTRY.find(item => item.id === id);
-            for (const locale of supportedLanguages) {
-                expect(getLocalizedGame(game, locale).rules.brief).toBe(resources[locale][id].rules.brief);
-            }
-        } else {
-            for (const locale of ['zh-TW', 'en']) expect(resources[locale].games[id].brief).toBe(data.briefs[id][locale]);
+        // Every game reads its brief from its own rule catalog.
+        const game = GAME_REGISTRY.find(item => item.id === id);
+        for (const locale of supportedLanguages) {
+            expect(getLocalizedGame(game, locale).rules.brief).toBe(resources[locale][id].rules.brief);
         }
     }
 });
@@ -76,6 +73,8 @@ test('localized game presentation preserves registry objects and original rules'
     expect(original).toEqual(snapshot);
     expect(getLocalizedGame(original, 'zh-CN').rules.brief).toContain('2–4 人用木材 {{wood}}');
     expect(getLocalizedGame({ id: 'unlisted-game' }, 'en')).toEqual({ id: 'unlisted-game' });
+    const layout = { sections: [{ id: 'overview' }] };
+    expect(localizeGameRules('unlisted-game', layout, 'en')).toBe(layout);   // no catalog: rules unchanged
     expect(getLocalizedGame(undefined, 'en')).toBeUndefined();
 });
 
