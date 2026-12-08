@@ -1,6 +1,6 @@
 # No Thanks! · 不了，谢谢！
 
-[文档导航](../../docs/README.md) · [游戏开发指南](../../docs/game-development.md) · [规则摘要](shared/rules.js)
+[文档导航](../../docs/README.md) · [游戏开发指南](../../docs/game-development.md) · [规则章节](shared/rules.js)
 
 ## 实现范围与规则
 

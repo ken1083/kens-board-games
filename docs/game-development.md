@@ -90,9 +90,9 @@ Alice 可以从菜单返回 AB01，不会因为切换而失去原座位。菜单
 
 逐项写法及实际展示见[规则面板格式与示例](rules-format-guide.md)。
 
-For Sale 已迁移完整三语规则：`shared/rules.js` 保留章节 ID、顺序、图标和 PDF 文件名，
-`localizeGameRules` 从三语 `for-sale.json` 的 `rules` 组合显示对象。菜单和局内共用该适配器，
-不修改注册对象、原文 PDF 或游戏机制。其他游戏按各自已实施的迁移范围维护。
+七款游戏都已迁移完整三语规则：`shared/rules.js` 只保留章节 ID、顺序、图标和 PDF 链接，
+`localizeGameRules` 从三语 `<game>.json` 的 `rules` 组合显示对象。菜单和局内共用该适配器，
+不修改注册对象、原文 PDF 或游戏机制。新游戏照此做，并把 ID 加入 `gameCopy.js` 的 `fullRuleCatalogs`。
 
 GameMenu 与局内 RulesPanel 共用 `RulesContent`，数据仍来自注册的 `shared/rules.js`。`sections` 保留 `emoji`、`label`、`title`、`body`、`list`；列表项可以是字符串或 `{ text, list, ordered }`。列表默认无序，只有流程、排名等有先后关系的章节／嵌套项设置 `ordered: true`。可选 `note` 接受注意事项字符串或 `{ body, list, ordered }`，对象的正文与列表均可省略其中一项；列表复用相同的嵌套格式，`ordered` 只控制该注意事项的列表，不继承章节设置。`examples` 仍是示例字符串数组。
 
@@ -143,13 +143,13 @@ GameMenu 与局内 RulesPanel 共用 `RulesContent`，数据仍来自注册的 `
 
 ### 动作记录（聊天日志）
 
-聊天兼作行动日志：每个改变公开局面的成功动作（含超时自动动作）都产生公开记录，平台把它们作为系统消息写入房间聊天历史。失败动作不追加记录。已迁移三语的六款游戏都使用结构化记录 `{ code, params }`，前端按当前语言渲染，文字 `text` / `message` 只是回退。记录码和参数校验放在 `games/<id>/shared/feedback.js`，并在 [system-chat-message.js](../shared/system-chat-message.js) 注册。现有两条接入路径：
+聊天兼作行动日志：每个改变公开局面的成功动作（含超时自动动作）都产生公开记录，平台把它们作为系统消息写入房间聊天历史。失败动作不追加记录。七款游戏都使用结构化记录 `{ code, params }`，前端按当前语言渲染，文字 `text` / `message` 只是回退。记录码和参数校验放在 `games/<id>/shared/feedback.js`，并在 [system-chat-message.js](../shared/system-chat-message.js) 注册。现有两条接入路径：
 
-- **动作结果**（For Sale、No Thanks、High Society、Battle Line）：`processAction` 返回本次新增的 `chatMessages: [{ text, message: { code, params } }]`，读取器注册在 [gameChatMessages.js](../platform/server/src/utils/gameChatMessages.js)。适合一次动作产生多条有序记录。例如 No Thanks 拿牌后返回 `[taken, revealed]` 两条；拒绝拿牌返回 `record(R.passed, { name, card, count }, '…')`，而不是只返回一句写死语言的字符串。
-- **状态记录**（Marrakech、Treasure Hunt）：引擎写入 `gameState.message` 与 `gameState.messageDescriptor = { code, params }`，平台的 `recordStateMessage`（[ChatHistory.js](../platform/server/src/core/ChatHistory.js)）在描述变化时追加一条，读取器在那里注册。每次动作最多一条记录。No Thanks 与 Battle Line 只用这条路径发布开局记录。
+- **动作结果**（For Sale、No Thanks、High Society、Battle Line、Catan）：`processAction` 返回本次新增的 `chatMessages: [{ text, message: { code, params } }]`，读取器注册在 [gameChatMessages.js](../platform/server/src/utils/gameChatMessages.js)。适合一次动作产生多条有序记录。例如 No Thanks 拿牌后返回 `[taken, revealed]` 两条；拒绝拿牌返回 `record(R.passed, { name, card, count }, '…')`，而不是只返回一句写死语言的字符串。
+- **状态记录**（Marrakech、Treasure Hunt）：引擎写入 `gameState.message` 与 `gameState.messageDescriptor = { code, params }`，平台的 `recordStateMessage`（[ChatHistory.js](../platform/server/src/core/ChatHistory.js)）在描述变化时追加一条，读取器在那里注册。每次动作最多一条记录。No Thanks、Battle Line 与 Catan 也用这条路径发布开局记录。
 - 新游戏优先使用动作结果路径；无论哪条路径，都要在对应文件注册读取器，否则结构化记录不会显示。
 - 只能让部分玩家知道的内容用 `privateMessages`（见 [Timer](game-timer.md)）；公开记录不能泄露手牌、秘密出价或牌库信息。Battle Line 的私密记录不会进入公开聊天。
-- 尚未迁移的游戏（如 Catan）仍返回纯文本。修改这些游戏时检查缺失的记录，文案迁移范围按 [i18n](i18n.md) 执行。
+- 旧测试或新游戏若仍返回纯文本，须补结构化记录并注册读取器，文案规则按 [i18n](i18n.md) 执行。
 
 ### 持久化
 

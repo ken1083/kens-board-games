@@ -1,6 +1,6 @@
 # 三语术语表
 
-日期：2026-11-03。状态：初稿，**未获用户确认**。以下候选随 [P01](i18n-reviews/001-platform-basics.md) review；各游戏专属术语在清点时补充，不能默认套用直译。
+日期：2026-11-03。状态：初稿，**未获用户确认**，之后未再维护。实际用词以 `platform/web/src/i18n/locales` 和 [文案规范](copy-style.md) 为准。以下候选随 [P01](i18n-reviews/001-platform-basics.md) review；各游戏专属术语在清点时补充，不能默认套用直译。
 
 | 概念 | zh-CN 候选 | zh-TW 候选 | en 候选 | 用法 |
 | --- | --- | --- | --- | --- |

@@ -1,6 +1,6 @@
 # High Society / 上流社会
 
-[文档导航](../../docs/README.md) · [规则数据](shared/rules.js) · [前端重设计提案](UI_DESIGN.md)
+[文档导航](../../docs/README.md) · [规则章节与 PDF 链接](shared/rules.js) · [前端重设计提案](UI_DESIGN.md)
 
 ## 已实现规则与设置
 
@@ -26,7 +26,7 @@
 - 所有出站状态经过 `getStateForPlayer`。进行中本人可见自己的钱，所有人可见当前出价钱牌和身份牌。对手和观众不接收他人的 `money` 或 `moneyCount`，剩余筹码面值、数量和直接现金总额均不公开；终局才公开所有人的钱。例如 A 只剩 `[25]`，B 的投影只含 A 的公开出价和身份牌，不含 `moneyCount: 1`。公开历史仍可用于推算余额。
 - 公开 `discard` 仅含 `{ status: cardId }`，不发送原始已支付钱牌的 owner/面值记录。例如支付 12 后，观战者不会收到 `{ owner: 0, v: 12 }`。历史日志公开每次出价总额、退场退款、实际付款、拿牌和弃牌，不记录出价面值组合；日志跨轮保留，允许玩家据此推算余额，页面不自动汇总对手余额或累计支出。
 - 终局公开剩余钱用于解释逐出。`currentPlayerIndex` 是公开 `active` 的兼容字段，供共享 Live 场景机器人判断回合。
-- 成功动作返回 `{ success: true, chatMessages: string[] }`；`chatMessages` 仅包含该次动作新增的公开日志，沿用服务器现有历史和广播通道。失败返回 `{ error }`，不追加日志。正式 Hub 使用服务器聊天历史，冻结开发场景从投影后的 `log` 显示记录。
+- 成功动作返回 `{ success: true, chatMessages }`，`chatMessages` 为 `{ text, message: { code, params } }` 数组，前端按 `message` 以当前语言显示，`text` 只是简中回退。`chatMessages` 仅包含该次动作新增的公开日志，沿用服务器现有历史和广播通道。失败返回 `{ error }`，不追加日志。正式 Hub 使用服务器聊天历史，冻结开发场景从投影后的 `log` 显示记录。
 
 ## 快捷键
 

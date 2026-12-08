@@ -96,8 +96,8 @@ actual label wrapping and avatar alignment at 300, 390, 419, 420 and 421px.
 For applied full For Sale rules, use the port5194 review server below. Run
 `node platform/web/i18n-review/for-sale-rules/browser-check.mjs`,
 `node platform/web/i18n-review/for-sale-rules/browser-state.mjs`, then
-`node platform/web/i18n-review/for-sale-rules/gallery.mjs` from the worktree root.
-The gallery is `/@fs/D:/OnlineGames/.worktrees/bilingual-i18n/.browser-check/for-sale-rules-applied/index.html`.
+`node platform/web/i18n-review/for-sale-rules/gallery.mjs` from the repository root.
+The gallery is `/@fs/D:/OnlineGames/.browser-check/for-sale-rules-applied/index.html`.
 It uses four columns: one before screenshot, then zh-CN / zh-TW / en, splitting
 long sections into overlapping screenshots. For the 2026-11-20 follow-up,
 set `FOR_SALE_RULES_BEFORE_DIR=.browser-check/for-sale-rules-review-20261120/previous-applied`
@@ -117,7 +117,7 @@ For applied For Sale errors and public records, use the existing isolated
 port5194 review server and run
 `node platform/web/i18n-review/for-sale-feedback/browser-applied.mjs`, then
 `node platform/web/i18n-review/for-sale-feedback/browser-live.mjs`.
-The current gallery is `/@fs/D:/OnlineGames/.worktrees/bilingual-i18n/.browser-check/for-sale-feedback-applied/index.html`.
+The current gallery is `/@fs/D:/OnlineGames/.browser-check/for-sale-feedback-applied/index.html`.
 Links add `feedbackScene=<id>` to existing frozen view scenarios. Errors come
 from the real engine and records use validated descriptors, with production
 copy and components. These inbound fixtures do not claim actual background
@@ -129,7 +129,7 @@ The old draft renderer is retired. Scope and verification:
 
 For the applied For Sale board copy, use the port5194 server below and run
 `node platform/web/i18n-review/for-sale/browser-check.mjs` from the root.
-The gallery is `/@fs/D:/OnlineGames/.worktrees/bilingual-i18n/.browser-check/for-sale-applied/index.html`.
+The gallery is `/@fs/D:/OnlineGames/.browser-check/for-sale-applied/index.html`.
 It uses production game dictionaries in thirteen existing states, checks locale
 retention and ranks, and includes source lines and normal scenario links.
 Pending and missing-data links use the isolated server's explicit
@@ -140,7 +140,7 @@ board transformer/generator is retired.
 
 For the approved review-copy follow-ups (2026-11-19), use the same server below
 and run `node platform/web/i18n-review/typography/browser-review-applied.mjs`.
-The current gallery is `/@fs/D:/OnlineGames/.worktrees/bilingual-i18n/.browser-check/typography-review-applied/index.html`.
+The current gallery is `/@fs/D:/OnlineGames/.browser-check/typography-review-applied/index.html`.
 It captures five cases in three languages, checks 300px count summaries, tests
 Tab / Shift+Tab focus wrapping, and indexes exact production JSON source lines.
 
@@ -149,7 +149,7 @@ port 3192, then run `node platform/web/i18n-review/typography/start.mjs`.
 It serves an isolated frontend on port 5194. Run
 `node platform/web/i18n-review/typography/browser-applied.mjs` for production
 screens at 390px and 1440px in three languages, plus 300px / 320px checks.
-The gallery is `/@fs/D:/OnlineGames/.worktrees/bilingual-i18n/.browser-check/typography-applied/index.html`.
+The gallery is `/@fs/D:/OnlineGames/.browser-check/typography-applied/index.html`.
 Each scene links to its live page. Only Room data uses the existing local
 `roomScene` fixture. Font styles, menu hints and examples come from production
 React/CSS and catalogs. No candidate CSS or For Sale copy transformation is
@@ -202,7 +202,7 @@ The Catan map copy review uses the same local port 5190 server below. Run
 `node platform/web/i18n-review/catan-map-draft/browser-check.mjs` to verify the
 production Room map help, the GameMenu rule chapter, and the in-game rule panel
 in the frozen `catan/mid-game` scenario. Review the nine screenshots and source
-line index at `/@fs/D:/OnlineGames/.worktrees/bilingual-i18n/.browser-check/catan-map-applied/index.html`.
+line index at `/@fs/D:/OnlineGames/.browser-check/catan-map-applied/index.html`.
 
 For the 2026-11-09 Room copy review, use Node 22.22.0. Run
 `node platform/web/i18n-review/room-draft/start.mjs` to start isolated port5190.
@@ -213,7 +213,7 @@ locale JSON directly.
 Run `node platform/web/i18n-review/room-draft/browser-check.mjs`, then
 `node platform/web/i18n-review/room-draft/gallery.mjs` for 56 scenes / 168 actual
 three-language screenshots and 150 copy records with production file lines.
-Gallery: `/@fs/D:/OnlineGames/.worktrees/bilingual-i18n/.browser-check/room-draft/index.html`.
+Gallery: `/@fs/D:/OnlineGames/.browser-check/room-draft/index.html`.
 Coverage and verification are recorded in `docs/i18n-reviews/010-room-draft.md`.
 The automatic-reconnect refusal and live connection-capacity fixtures verify
 the review fixes. The timer check reads the localized `aria-valuetext`, and
@@ -237,7 +237,7 @@ sync, saved preference after reload, input retention, removal of the retired
 review page and the
 updated language-flow explainer. Source snapshot parity and the unchanged
 reserved p01.test.js exercise are recorded in docs/i18n-reviews/007-i18next-foundation.md.
-On the current full-C machine, set TEMP/TMP to this worktree's .tmp directory
+On the current full-C machine, set TEMP/TMP to the repository's .tmp directory
 before running Node22 commands; no user-file deletion is needed.
 After review-tool cleanup, all 2,860 tests / 179 files pass with
 `npm test -- --maxWorkers=2`; default concurrency timed out in spectator-board
@@ -248,9 +248,9 @@ P04 applied copy (2026-11-04): ordinary Vite frontend 5180 with backend 3180;
 Node 22.22.0. `node platform/web/i18n-review/start-review.mjs` optionally
 starts the same application on 5183; the old draft transform is removed.
 User-approved catalog and status: `docs/i18n-reviews/004-lobby-menu-draft.md`.
-Run `node platform/web/i18n-review/platform-copy.browser-check.mjs` from this worktree
+Run `node platform/web/i18n-review/platform-copy.browser-check.mjs` from the repository root
 root for 81 screenshots and assertions. Gallery on 5180:
-`/@fs/D:/OnlineGames/.worktrees/bilingual-i18n/.browser-check/p04-applied/index.html`.
+`/@fs/D:/OnlineGames/.browser-check/p04-applied/index.html`.
 It covers 27 state groups in three locales: partial/invalid inputs, pending,
 timeouts, availability, saved-room counts/ARIA, seven briefs, desktop/dark,
 English subtitle visibility and real Settings locale changes. Existing input,
@@ -275,14 +275,14 @@ font stacks and weights were not changed. See the P04 follow-up document.
 
 Platform state screenshots (migrated 2026-11-06): run
 `node platform/web/i18n-review/platform-states.browser-check.mjs` on Node 22.22.0
-from this worktree root with its dev frontend/backend running. COPY_DEV_URL
+from the repository root with its dev frontend/backend running. COPY_DEV_URL
 overrides frontend 5180. Outputs 63 actual screenshots and a comparison gallery
 under `.browser-check/platform-states/`. Twenty-one states include empty/partial/
 valid forms, pending/timeout/rejected requests, availability, actual room/copy
 failure/disconnect/recovery, game loading, session bootstrap failure, capacity
 and inactive-tab notices. Local browser Socket ack/event and network mocks
 trigger actual components; DOM text is never replaced with proposed translations.
-Gallery: `/@fs/D:/OnlineGames/.worktrees/bilingual-i18n/.browser-check/platform-states/index.html`.
+Gallery: `/@fs/D:/OnlineGames/.browser-check/platform-states/index.html`.
 The earlier dated gallery remains historical evidence. Current assertions use
 semantic keys; no dependency on the P01 learning adapter remains. Copy-failure
 checks switch the same notification across all three locales and preserve its
@@ -1003,7 +1003,7 @@ frontend lint, production build, all 58 formal-reader cases and all six
 prototype/guide cases. Catan's 390px menu screenshot was inspected. Earlier
 attempts hit allocation failures and missing temporary files while C: reported
 zero free space; the successful retry ran serially with one worker, a 384MB
-Node heap cap and TEMP/TMP in this worktree's ignored `.browser-check` directory
+Node heap cap and TEMP/TMP in the ignored `.browser-check` directory
 on D:. No timeout/config change or user-file cleanup was used. The additional
 Astra review remains unavailable due to usage limits; do not extend its earlier
 verdict to this follow-up. Physical-device/production checks remain separate.
@@ -1175,7 +1175,7 @@ to one choice before broadcasting.
 See `games/catan/RESPONSIVE_UI.md` for implemented panel layouts and remaining
 work; scenario availability is not visual sign-off.
 
-2026-10-09 resource-stock change verification in the rules-panel worktree:
+2026-10-09 resource-stock change verification (rules-panel branch, now merged):
 `npm test` passed 1,697 tests across 118 files; frontend lint had zero warnings,
 and the production build passed with existing chunk-size/plugin timing notices.
 The updated resource-shortage browser script passed real multi-client broadcasts,

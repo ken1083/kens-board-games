@@ -1,7 +1,7 @@
 # 规则面板格式与示例
 
 GameMenu 和局内规则共用 `RulesContent`，正文由 `RulesText` 处理。游戏规则的数据入口是
-各游戏的 `shared/rules.js`。For Sale、寻宝之战、马拉喀什和 No Thanks 在这里保留稳定
+各游戏的 `shared/rules.js`。七款游戏都在这里只保留稳定
 章节 ID、图标和对应的 PDF 或编号列表设置。三语正文位于各游戏词典的 `rules` 下，
 由 `localizeGameRules` 组合后交给同一渲染器。
 
