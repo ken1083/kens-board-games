@@ -85,7 +85,7 @@ Typing, editable descendants, IME, Ctrl/Alt/Meta, repeats, handled events, dialo
 
 ## Reproduce
 
-Start the existing dev frontend/server with development sessions enabled. See [DEV_SCENARIOS.md](../../DEV_SCENARIOS.md).
+Start the existing dev frontend/server with development sessions enabled. See [docs/dev-scenarios.md](../../docs/dev-scenarios.md).
 
 ```powershell
 $env:CATAN_DEV_URL = 'http://localhost:5175'

@@ -11,6 +11,6 @@
 - [x] Verify 2,931 tests / 191 files, zero-warning lint, build, browser checks and edit preservation. Update owning docs and provide the actual comparison gallery.
 - [x] User accepted the revised applied visual review on 2026-11-20.
 - [x] User authorized combined reviewers for this batch and the preceding feedback batch on 2026-11-20.
-- [x] Complete and consolidate both review reports in [record 025](../../i18n-reviews/025-for-sale-combined-review.md).
+- [x] Complete and consolidate both review reports in [record 025](../../i18n/reviews/025-for-sale-combined-review.md).
 
 The user postponed reviewers for the previous feedback phase until after this copy phase. Do not launch review agents or commit without instruction. Preserve the mixed user/feature ChatPanel changes from the preceding task. Do not change game rules, socket behavior or PDF contents.

@@ -13,7 +13,7 @@
 | [代理开发流程与配置（Codex / Claude Code）](agent-workflow.md) | skills 分工、MCP 选择、配置归属、维护与审计记录 |
 | [Learning partnership](learn/README.md) | 边开发边学习、练习约定、学习笔记与进度 |
 | [前端工作区](../platform/web/README.md) | 前端目录、共享组件与开发环境注意事项 |
-| [Dev Scenarios](../DEV_SCENARIOS.md) | 可复现局面、view/animate/live、浏览器验证 |
+| [Dev Scenarios](dev-scenarios.md) | 可复现局面、view/animate/live、浏览器验证 |
 
 新增游戏先读开发指南，再按 UI/UX 规范设计。修改共享行为时同时检查所有受影响游戏，不只检查最初报告问题的那一个。
 
@@ -22,15 +22,15 @@
 | 文档 | 类型 / 状态 |
 | --- | --- |
 | [通用游戏 Timer](game-timer.md) | 共享计时与加时、服务器同步、引擎接入、各游戏规则文档要求；首个接入为 [Catan](../games/catan/TIMER.md) |
-| [Render 部署](../DEPLOY_RENDER.md) | 当前仓库部署配置与操作入口 |
+| [Render 部署](deploy-render.md) | 当前仓库部署配置与操作入口 |
 | [游戏页面滚动](game-page-scroll.md) | 已实施的共享行为及当时的验证记录 |
 | [规则面板格式与示例](rules-format-guide.md) | 当前支持的数据字段、逐项例子与可运行的渲染预览 |
 | [键盘控制路线图](keyboard-controls-roadmap.md) | 七款游戏均已交付各自约定操作；共享键盘框架仍延后 |
-| [语言与外观设置](i18n.md) | i18next词典、语义key、语言偏好、三语验收与迁移记录 |
-| [三语术语表](i18n-glossary.md) | 2026-11 初稿术语候选，实际用词以 locales 词典和文案规范为准 |
-| [i18n 清点与批次记录](i18n-inventory.md) | 各批次 review 状态与历史 |
-| [平台 i18n 范围](i18n-platform-scope.md) | 平台界面迁移范围（已完成，历史记录） |
-| [问题与后续工作](../PROBLEMS.md) | 按优先级和类别统一管理安全、可靠性、容量、规则与 UI/UX 待办 |
+| [语言与外观设置](i18n/README.md) | i18next词典、语义key、语言偏好、三语验收与迁移记录 |
+| [三语术语表](i18n/glossary.md) | 2026-11 初稿术语候选，实际用词以 locales 词典和文案规范为准 |
+| [i18n 清点与批次记录](i18n/inventory.md) | 各批次 review 状态与历史 |
+| [平台 i18n 范围](i18n/platform-scope.md) | 平台界面迁移范围（已完成，历史记录） |
+| [问题与后续工作](problems.md) | 按优先级和类别统一管理安全、可靠性、容量、规则与 UI/UX 待办 |
 
 ## 游戏资料
 
@@ -48,14 +48,13 @@
 
 ## 构想与历史
 
-- [候选游戏](../FUTURE_GAMES.md)：未承诺实现的灵感清单，不是当前游戏列表或权威规则来源。
-- [Spyfall 草案](../games/spyfall/README.md)、[原创游戏设计](../games/new-game/overall-design.md)：未注册，保留探索材料。
+- [候选游戏](future-games.md)：未承诺实现的灵感清单，不是当前游戏列表或权威规则来源。
+- [Spyfall 草案](../games/spyfall/README.md)：未注册，保留探索材料。
 - [历史设计与实施计划](superpowers/README.md)：按日期保留，不作为现行规范或未完成任务清单。
-- 根目录 [ADD_NEW_GAME.md](../ADD_NEW_GAME.md) 仅保留旧链接入口，正文已归入游戏开发指南。
 
 ## 维护规则
 
-- 命名采用约定式混合：根目录入口与仓库级文档用全大写（如 `README.md`、`PROBLEMS.md`、`FUTURE_GAMES.md`）；`docs/` 下专题文档用小写 kebab-case（如 `game-development.md`）。各目录入口仍用 `README.md`；已有工具文件与游戏文档保留约定，不为统一大小写批量重命名。链接必须与实际文件名大小写一致。
+- 命名采用约定式混合：根目录只放工具约定的入口文件，用全大写（`README.md`、`AGENTS.md`、`CLAUDE.md`）；其他仓库级文档都放在 `docs/`，用小写 kebab-case（如 `game-development.md`、`problems.md`），同一主题的多份文档放进子目录（如 `i18n/`）。各目录入口仍用 `README.md`；已有工具文件与游戏文档保留约定，不为统一大小写批量重命名。链接必须与实际文件名大小写一致。
 
 - 一个主题一个权威入口：README 导航，AGENTS 约束代理，开发指南解释契约，UI/UX 规范规定共享体验，游戏文档记录特例。
 - 写清“当前实现 / 交付要求 / 待做 / 历史”，不要把候选方案写成已上线功能。

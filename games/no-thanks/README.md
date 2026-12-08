@@ -63,14 +63,14 @@ N/T 通过 `frontend/keyboard-controls.js` 点击现有按钮，沿用同一回�
 `frontend/KeyBindingsContent.jsx` 维护说明，使用共享 RoomPanel/KeyBindingsList。
 没有引入跨游戏按键框架、引擎规则或 Socket 协议变更。
 
-终局排名复用共享原生 `RankingDialog` 与 `useRankingShortcut`，保持原有内容、明暗配色和遮罩点击关闭。打开聚焦关闭按钮，Tab／Shift+Tab 留在弹窗内，Esc、关闭按钮或遮罩关闭后回到排名入口；背景不可操作。内容（包括内边距）点击及跨内容／遮罩拖动均不关闭。终局 Enter 不受观众的游戏操作锁限制，但输入、导航、其他弹窗／菜单、输入法组字、修饰键及长按仍不触发。验证命令见 [Dev Scenarios](../../DEV_SCENARIOS.md#terminal-ranking-access)。
+终局排名复用共享原生 `RankingDialog` 与 `useRankingShortcut`，保持原有内容、明暗配色和遮罩点击关闭。打开聚焦关闭按钮，Tab／Shift+Tab 留在弹窗内，Esc、关闭按钮或遮罩关闭后回到排名入口；背景不可操作。内容（包括内边距）点击及跨内容／遮罩拖动均不关闭。终局 Enter 不受观众的游戏操作锁限制，但输入、导航、其他弹窗／菜单、输入法组字、修饰键及长按仍不触发。验证命令见 [Dev Scenarios](../../docs/dev-scenarios.md#terminal-ranking-access)。
 运行 `node games/no-thanks/frontend/keyboard.browser-check.mjs`（可设 `NO_THANKS_DEV_URL`）
 验证现有 Live 场景的 N/T、重复保护、原生按钮、输入与面板行为；View 补验观战／终局。
 Live 场景固定操控 seat 0，不能通过 `seat=1` 或 `seat=spectator` 切换其身份。
 
 ## 场景与验证
 
-从仓库根目录使用 Node.js `>=22.22.0 <23`，执行 `npm run dev`。网址和模式的完整契约见 [Dev Scenarios](../../DEV_SCENARIOS.md)。
+从仓库根目录使用 Node.js `>=22.22.0 <23`，执行 `npm run dev`。网址和模式的完整契约见 [Dev Scenarios](../../docs/dev-scenarios.md)。
 
 | 场景 | 模式与用途 |
 | --- | --- |
@@ -118,7 +118,7 @@ Live 场景固定操控 seat 0，不能通过 `seat=1` 或 `seat=spectator` 切�
 
 顶部人数／设置条已移除。More 的「成员」「房间设置」与「快捷键」打开共享面板的对应 tab；No Thanks 的专属说明列出 N／T、原生 Enter／Space 及导航按键。面板显示中英文游戏名、可复制的真实房间号、身份与在线人数，所有 tab 使用固定尺寸；切换保留滚动位置、说明展开状态与拖动位置。设置先列真实参赛人数（观众不计入），再用共享 `RoomSettingsList` 展示投影中的隐藏筹码与手牌分数；变体标题可展开说明，右侧值独立居中，说明两端对齐。游戏中不提交修改，沿用 Catan 双滑杆图标。共享接口为 `GameTopNav.roomSettings`／`keyBindings`，成员由平台负责。
 
-2026-10-09 早期设置展开验证（现已被共享面板替代）：全量测试通过 117 个文件、1769 项测试；前端 workspace 与改动文件零警告 lint、生产构建通过。正式布局浏览器回归检查 More 内隐藏／公开设置与完整布局断点；该记录对应旧展开版本；共享面板的当前验收见 `DEV_SCENARIOS.md`。真机触控未测，矮横屏限制见下方。
+2026-10-09 早期设置展开验证（现已被共享面板替代）：全量测试通过 117 个文件、1769 项测试；前端 workspace 与改动文件零警告 lint、生产构建通过。正式布局浏览器回归检查 More 内隐藏／公开设置与完整布局断点；该记录对应旧展开版本；共享面板的当前验收见 `docs/dev-scenarios.md`。真机触控未测，矮横屏限制见下方。
 
 2026-10-09 共享面板验收：117 个文件／1774 项测试、web workspace 零警告 lint 与生产构建通过；七款游戏的可用 tab、20 人名单、拖拽后切换、键盘与明暗主题检查通过，No Thanks 完整布局／动画回归通过。Catan 的响应式脚本与 404 项键盘条件亦通过。补充全文件 lint 的 Catan／For Sale 六条既有报错已与 HEAD 对照，未新增；真机触控未测。此记录早于下述手机竖屏调整。
 
@@ -187,6 +187,6 @@ desktop 预算验收：121 个文件／1844 项测试、零警告 lint、生产�
 
 开发页面 `/dev-ui/no-thanks/layouts` 提供 A（左侧玩家区）和 B（上方玩家区）两版 mockup。可切换 3–7 人、390×844／768×1024／1024×768／1440×900、玩家／观战、长姓名、隐藏／公开信息，以及我的回合／等待／零筹码／共同获胜终局。直接复用共享导航、More 成员名单、GameHub 与当前卡牌素材；默认保留明暗主题。终局排名支持关闭后重新打开。
 
-两版使用同一组完整的人工牌局，观战展示经过真实引擎投影。拿牌／拒绝通过本地引擎处理，聊天仅保存在预览内，切换选项或重置恢复初始画面。它们保留为设计比较页；正式 Board 已采用 A 的布局方向，并保留真实动作动画。维护文件为 `frontend/LayoutMockup.jsx`、`frontend/LayoutMockup.css` 与 `frontend/LayoutMockupState.js`；浏览器验证命令为 `node games/no-thanks/frontend/layout-mockup.browser-check.mjs`，详细入口见 [Dev Scenarios](../../DEV_SCENARIOS.md#no-thanks-layout-mockups)。
+两版使用同一组完整的人工牌局，观战展示经过真实引擎投影。拿牌／拒绝通过本地引擎处理，聊天仅保存在预览内，切换选项或重置恢复初始画面。它们保留为设计比较页；正式 Board 已采用 A 的布局方向，并保留真实动作动画。维护文件为 `frontend/LayoutMockup.jsx`、`frontend/LayoutMockup.css` 与 `frontend/LayoutMockupState.js`；浏览器验证命令为 `node games/no-thanks/frontend/layout-mockup.browser-check.mjs`，详细入口见 [Dev Scenarios](../../docs/dev-scenarios.md#no-thanks-layout-mockups)。
 
 2026-10-08 mockup 验证：21 项布局牌局测试核对 3–7 人的牌／筹码守恒、观战隐藏信息及双赢家；全量测试以单 worker 通过 117 个文件、1749 项测试，前端零警告 lint 与生产构建通过。浏览器核对 A/B 共 76 组人数、视角、屏幕与状态组合，工具栏另独立复核；1440×900 的 7 人明暗主题均检查，既有 No Thanks Live / Animate 场景回归也通过。生产输出不含 mockup 页面。此记录不包含正式 Board redesign 或真机触控验收。

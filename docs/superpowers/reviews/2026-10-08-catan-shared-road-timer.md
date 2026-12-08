@@ -25,7 +25,7 @@
 | [variants.js](../../../games/catan/shared/variants.js) | 阶段时限说明明确修路共享和到期处理 |
 | [rules.js](../../../games/catan/shared/rules.js) | 修路卡、回合流程与设置说明同步 |
 
-同时更新 [Catan TIMER.md](../../../games/catan/TIMER.md)、[共享接入文档](../../game-timer.md) 与 [Dev Scenarios](../../../DEV_SCENARIOS.md)。本轮新增/修改函数与回调均有功能注释。
+同时更新 [Catan TIMER.md](../../../games/catan/TIMER.md)、[共享接入文档](../../game-timer.md) 与 [Dev Scenarios](../../dev-scenarios.md)。本轮新增/修改函数与回调均有功能注释。
 
 ## 验证与复审
 
@@ -48,4 +48,4 @@ Timer 提交为 `cfbe52d`，随后整合 main `bb0ddc7`。操作入口先拒绝�
 
 随后本地 main 快进至 `d5cd85c`，包含 timer 主提交 `cfbe52d` 与整合提交 `0c47f0b`。main 原有聊天/其他未提交改动保留；重叠私密通知通过同一 chat pipeline 保存并按原接收者发送，timer 测试不再限制聊天额外的持久化通知次数。恢复这些改动后的完整测试 **115 文件 / 1680 项通过**，lint/build 通过。上述结果区分了已提交 timer 树与保留其他改动后的工作区；未 push 或部署。
 
-会话收尾：设计、实现计划、通用接入、Catan 规则、review 和 dev 场景已存于仓库。剩余多设备原报告与真实前后台验收保留在 [PROBLEMS.md 的 REL-01](../../../PROBLEMS.md#rel-01--catan-多客户端计时不一致)；小于 1 秒显示差异暂不追加优化。并行玩家 timer、棋钟、正计时及玩家/房主加时按钮未包含在本次交付，也未新增为承诺待办。
+会话收尾：设计、实现计划、通用接入、Catan 规则、review 和 dev 场景已存于仓库。剩余多设备原报告与真实前后台验收保留在 [PROBLEMS.md 的 REL-01](../../problems.md#rel-01--catan-多客户端计时不一致)；小于 1 秒显示差异暂不追加优化。并行玩家 timer、棋钟、正计时及玩家/房主加时按钮未包含在本次交付，也未新增为承诺待办。

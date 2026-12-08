@@ -22,7 +22,7 @@ The user explicitly changed the workflow to apply first and retain before screen
 - [x] Verify all 2,926 tests / 189 files, zero-warning lint, build and browser checks. Update owning docs and provide the applied review gallery.
 - [x] User accepted the applied screens and requested the next copy phase first.
 - [x] After the full-rule phase, user authorized the two combined Astra reviewers on 2026-11-20.
-- [x] Complete and consolidate both review reports in [record 025](../../i18n-reviews/025-for-sale-combined-review.md).
+- [x] Complete and consolidate both review reports in [record 025](../../i18n/reviews/025-for-sale-combined-review.md).
 
 ## Review focus
 

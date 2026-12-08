@@ -127,7 +127,7 @@ GameMenu 与局内 RulesPanel 共用 `RulesContent`，数据仍来自注册的 `
 
 共享 `GAME_ACTION` 处理器在调用引擎前拒绝所有非参与者；payload 中伪造 `playerId: A` 不改变会话身份。引擎仍负责自己的回合、阶段和动作验证。当前房间规则禁止新身份在对局进行中加入；开局前已加入的观战者可以刷新与重连，中途加入的产品规则尚未调整。
 
-回归覆盖全部启用游戏的真实过滤场景渲染，以及真实 Socket 的普通观战者 / 未入座房主、开局、刷新重连、动作拒绝、聊天与房主管理。浏览器观战预览见 [DEV_SCENARIOS.md](../DEV_SCENARIOS.md)；预览与 Socket 自动化不能替代多人浏览器实测。
+回归覆盖全部启用游戏的真实过滤场景渲染，以及真实 Socket 的普通观战者 / 未入座房主、开局、刷新重连、动作拒绝、聊天与房主管理。浏览器观战预览见 [docs/dev-scenarios.md](dev-scenarios.md)；预览与 Socket 自动化不能替代多人浏览器实测。
 
 例如索引型动作应拒绝 `{ handIndex: -1 }`、小数、越界值和不属于当前玩家的操作；合法的 `{ handIndex: 0 }` 也只有在当前阶段允许时才能执行。前端禁用按钮不能替代这些检查。
 
@@ -149,7 +149,7 @@ GameMenu 与局内 RulesPanel 共用 `RulesContent`，数据仍来自注册的 `
 - **状态记录**（Marrakech、Treasure Hunt）：引擎写入 `gameState.message` 与 `gameState.messageDescriptor = { code, params }`，平台的 `recordStateMessage`（[ChatHistory.js](../platform/server/src/core/ChatHistory.js)）在描述变化时追加一条，读取器在那里注册。每次动作最多一条记录。No Thanks、Battle Line 与 Catan 也用这条路径发布开局记录。
 - 新游戏优先使用动作结果路径；无论哪条路径，都要在对应文件注册读取器，否则结构化记录不会显示。
 - 只能让部分玩家知道的内容用 `privateMessages`（见 [Timer](game-timer.md)）；公开记录不能泄露手牌、秘密出价或牌库信息。Battle Line 的私密记录不会进入公开聊天。
-- 旧测试或新游戏若仍返回纯文本，须补结构化记录并注册读取器，文案规则按 [i18n](i18n.md) 执行。
+- 旧测试或新游戏若仍返回纯文本，须补结构化记录并注册读取器，文案规则按 [i18n](i18n/README.md) 执行。
 
 ### 持久化
 
@@ -197,7 +197,7 @@ UI 具体要求见 [UI/UX 规范](ui-ux.md)。完整跨游戏快捷键仍待设�
 
 至少提供 opening、主要阶段、终局和本次功能的边界场景。多个边界可以共用一个局面，例如 Battle Line 的 `dense-battlefield` 同时覆盖 Mud、Fog、满阵型、已占旗和弃牌堆溢出。
 
-优先使用真实动作 replay；不自然可达的展示局面才用 state factory，并标明用途。将引擎与场景显式加入 `devScenarios.drift.test.mjs`。完整格式、模式、URL 与浏览器步骤只在 [Dev Scenarios](../DEV_SCENARIOS.md) 维护。
+优先使用真实动作 replay；不自然可达的展示局面才用 state factory，并标明用途。将引擎与场景显式加入 `devScenarios.drift.test.mjs`。完整格式、模式、URL 与浏览器步骤只在 [Dev Scenarios](dev-scenarios.md) 维护。
 
 测试必须覆盖合法/非法动作、阶段推进、胜负/平局、随机确定性及玩家/对手/观战投影；平台路径有改动时补权限、重连、旧连接与持久化回归。场景可渲染不等于整局规则正确，也不替代实时联机检查。
 

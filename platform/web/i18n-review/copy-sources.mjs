@@ -6,7 +6,6 @@ import { p01Keys, p04Keys } from './review-keys.js';
 
 const { parseExpression } = createRequire(import.meta.url)('@babel/parser');
 const root = fileURLToPath(new URL('../../../', import.meta.url)).replaceAll('\\', '/');
-export const draftFile = 'docs/i18n-reviews/004-lobby-menu-draft.md';
 const menuFile = 'platform/web/src/pages/GameMenu.jsx';
 const lobbyFile = 'platform/web/src/pages/Lobby.jsx';
 

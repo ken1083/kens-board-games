@@ -75,7 +75,7 @@
 
 横屏 W≥400px 的 D/TL/P-L/S-L 共用 side rail＋固定 Bank、右侧地图、三栏 dock 和 dock 外竖排骰子／End Turn；回合状态位于 intel 下方，设置在 topnav，intel 按实际卡片容量七项同行或上四下三。TL/P-L/S-L 导航可滚出，Desktop landscape 仍固定整体高度并保留右侧 Hub。<400px 极端 S-L 保留全宽地图滚动兜底。Portrait 的 D-P/T-P 共用顶部玩家排、全宽地图、三栏 dock、横排回合和 Hub 抽屉；P-P/S-P 共用双排 dock、Bank 开关及横排回合。普通 P-P 游戏区 100dvh，S-P 允许内容自然撑高、页面滚动，不隐藏核心 intel。已有 Dev 通常按空间显式／折叠，展开不撑高 dock；P-P/S-P 保持最多五类常显。详细尺寸、验收状态和例外只在 [响应式进度表](../RESPONSIVE_UI.md) 维护。
 
-通过 `/dev/catan/asset-gallery?mode=view` 检查卡牌、成就与岛上棋子，或通过 `/dev/catan/road-building-low-stock?mode=view&seat=0` 检查修路卡只剩 1 条道路的阶段状态；其他局面与动画验证见 [Dev Scenarios](../../../DEV_SCENARIOS.md)。
+通过 `/dev/catan/asset-gallery?mode=view` 检查卡牌、成就与岛上棋子，或通过 `/dev/catan/road-building-low-stock?mode=view&seat=0` 检查修路卡只剩 1 条道路的阶段状态；其他局面与动画验证见 [Dev Scenarios](../../../docs/dev-scenarios.md)。
 
 修路卡成功打出时由服务器消耗卡牌，并进入免费道路阶段。前端清除之前选择的普通建造模式，免费放路发送 `BUILD_ROAD` 的 `{ q, r, edge, free: true }`。`free` 仅声明免费放置意图，是否免费仍由服务器阶段决定；例如第二条免费道路完成后迟到的第三次免费点击返回 `WRONG_PHASE`，不扣木、砖，也不放路。普通建路仍发送 `{ q, r, edge }` 并支付 1 木 + 1 砖。
 
