@@ -49,7 +49,9 @@ test('preview emits consume transport modifiers so the next live acknowledgement
     expect(harness.realEmit).toHaveBeenCalledOnce();
 });
 
+// Vitest clears mock calls before each test, so tests that inspect import-time calls load a fresh module.
 test('keeps Socket.IO default transports and disables only auto-connect', async () => {
+    vi.resetModules();
     const { SOCKET_ACK_TIMEOUT_MS } = await import('./socket.js');
 
     expect(harness.io).toHaveBeenCalledWith('', {
@@ -59,6 +61,7 @@ test('keeps Socket.IO default transports and disables only auto-connect', async 
 });
 
 test('reconnect runs the Room request owner once instead of sending a second fire-and-forget request', async () => {
+    vi.resetModules();
     const { setLastRoomContext, clearLastRoomContext } = await import('./socket.js');
     const connect = harness.socket.on.mock.calls.find(([event]) => event === 'connect')[1];
     const context = { roomId: 'ABCD', gameId: 'marrakech' };
