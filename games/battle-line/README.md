@@ -88,7 +88,7 @@ More → 快捷键已接入正式房间面板。Tab／Shift+Tab 在操作区与�
 
 Scout 聚焦牌库时 Space 沿用点击增加抽牌数量的逻辑，选好组合后按 Enter 确认；归还手牌也需逐张选择、确认。Esc 清空当前步骤未提交的选择，包括尚未确认的 Scout 抽牌组合；不会撤销已确认的抽牌或战术来源。例如 Redeploy 来源确认后，Esc 只能清掉目的地预选，不能退回来源选择。菜单／弹窗优先处理关闭，输入框不触发游戏取消。游戏键在等待回合、观战、终局、输入／IME、修饰键／重复按键及可见弹窗中暂停；O 和面板导航保留。步骤改变后，仅在原焦点属于游戏操作区时恢复到当前选择区，避免抢走聊天或弹窗焦点。
 
-实现位于 `frontend/keyboard-controls.js`、`Board.jsx` 和选择控件中；键盘和鼠标共用现有 handler、Socket action 与后端验证，不增加权威客户端状态或改变玩法。文案位于 `frontend/KeyBindingsContent.jsx`；模式说明位于 `gameSpec.json` 的 `gamePlay.modeDescriptions`。验证命令：`node games/battle-line/frontend/keyboard.browser-check.mjs`（默认端口 5191，可设 `BATTLE_LINE_DEV_URL`）。
+实现位于 `frontend/keyboard-controls.js`、`Board.jsx` 和选择控件中；键盘和鼠标共用现有 handler、Socket action 与后端验证，不增加权威客户端状态或改变玩法。快捷键文案在三语 `shortcuts.json` 的 `battle-line`，`KeyBindingsContent.jsx` 只放结构。模式说明在 `games.json` 的 `battle-line.modeDescriptions`，`gameSpec.json` 的同名字段只作回退。验证命令：`node games/battle-line/frontend/keyboard.browser-check.mjs`（默认端口 5191，可设 `BATTLE_LINE_DEV_URL`）。
 
 观战者按第一位参赛者在下、另一位在上的固定方向查看双方公开战场；方向不代表观战者拥有该玩家身份。双方状态、旗帜、弃牌可查看。原操作区保留木色背景、边框和阴影；底部 dock 左侧显示只读牌库背面及公开剩余数量，右侧显示 `You are spectating`；横屏高度 ≤600px 的侧边 dock 改为牌库在上、提示在下，整体居中。尺寸随栏内宽度调整，不显示手牌或游戏操作。终局保留原胜者横幅。双方手牌与牌库的牌面由服务端替换成隐藏占位，侦察抽牌、放回牌库及终局也不公开牌面。房主管理、聊天和规则继续可用。预览：`/dev/battle-line/dense-battlefield?mode=view&seat=spectator`。
 
