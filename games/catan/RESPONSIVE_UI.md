@@ -1,6 +1,6 @@
 # Catan 响应式游戏界面
 
-[文档导航](../../docs/README.md) · [UI/UX 规范](../../docs/ui-ux.md) · [前端结构](frontend/README.md)
+[文档导航](../../docs/README.md) · [UI/UX 规范](../../docs/ui-ux.md) · [前端结构](README.md)
 
 当前实现基线，核对日期：2026-11-01。
 

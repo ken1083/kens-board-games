@@ -10,7 +10,7 @@ import { ACTIONS } from '../../../shared/constants.js';
 import { totalResources } from './playerHelpers.js';
 import { modalBox } from './modalStyles.js';
 import CatanModal, { PanelError } from './CatanModal.jsx';
-import { useDraggable } from './useDraggable.js';
+import { useDraggable } from '@hooks/useDraggable.js';
 
 export default function StealPicker({ gameState, currentPlayerId, sendAction, onClose, busy = false, error, onClearError }) {
     const t = useCopy('catan');

@@ -8,9 +8,9 @@ three locale catalogs (PRs #69 and #70). Page titles come from
 them in every locale. The 2026-11 notes below are kept as history.
 
 The [Room copy reviewed on 2026-11-09](reviews/010-room-draft.md) is wired
-to the production catalogs in the bilingual worktree. The isolated port5190
-preview uses the production components and provides the three-language
-screenshot and source index. `i18n-review/room-draft` retains the approved wording
+to the production catalogs in the bilingual worktree. The review-time port5190
+preview, toolbar and Socket fixtures were removed on 2026-12-09.
+`i18n-review/room-draft` keeps the approved catalog and its guard test; the record keeps the approved wording
 and its original provenance as review history.
 
 ## Copy style and terminology
@@ -254,27 +254,27 @@ use stable variant IDs and option values under `games:<game>.roomSettings`.
 
 ## Review compatibility and evidence
 
-p01.js and P01Provider.jsx now serve the historical p01.test.js learning and
-compatibility tests only. The older src/i18n/platform-copy.browser-check.mjs check moved to
-i18n-review/platform-states.browser-check.mjs and uses semantic keys directly.
-Its extra Room/loading/capacity coverage is retained, old assertions are updated,
-and its own test room is left in finally, including failed-run cleanup.
-On 2026-11-06 the user explicitly delegated the reserved unsupported-locale
-exercise to the agent. Its test now verifies that the nickname lookup for fr
-matches zh-CN. This legacy contract is separate from the production runtime's
-English translation fallback; no production behavior changed for the exercise.
-The existing subtitle expectation also reflects the approved wording correction.
-Other obsolete batch/settings adapters and the duplicate P01 review page have
-been removed. See the [independent review](reviews/008-foundation-review.md).
+On 2026-12-09, after every batch was approved, the per-batch review servers,
+browser-check scripts and galleries in `platform/web/i18n-review/` were removed,
+together with the P01 learning adapter (`p01.js`, `P01Provider.jsx` and its test)
+and the review-only URL parameters the servers injected. The batch results stay
+in the [review records](reviews/) and the [batch inventory](inventory.md); see
+the [independent review](reviews/008-foundation-review.md) for the earlier
+adapter cleanup.
 
-Development review tooling lives in platform/web/i18n-review: review-keys.js
-maps historical IDs to semantic keys, approved-copy.mjs reads approval tables,
-copy-sources.mjs locates JSON fields via AST, and platform-copy.browser-check.mjs
-exercises Lobby/Menu. platform-states.browser-check.mjs covers 21 broader states,
-including copy-failure notification language changes without resetting lifetime,
-and produces .browser-check/platform-states with JSON source lines.
-These modules and learning adapters are absent from
-the production UI dependency graph.
+What remains in `platform/web/i18n-review/` are two guard tests that run in
+`npm test`:
+
+- `approved-copy.test.mjs` checks that the approved Lobby/Menu wording in
+  [004](reviews/004-lobby-menu-draft.md) still matches the locale dictionaries.
+  `approved-copy.mjs` reads the approval tables, `review-keys.js` maps
+  historical IDs to semantic keys and `copy-sources.mjs` locates JSON fields via AST.
+- `room-draft/productionCopy.test.mjs` checks the approved Room catalog
+  ([010](reviews/010-room-draft.md)) against the dictionaries and covers
+  `roomCopy.js` variant labels, warnings and error parameters. Its data lives in
+  `room-draft/catalog.mjs` and the JSON files beside it.
+
+None of these modules is in the production UI dependency graph.
 
 [Foundation record](reviews/007-i18next-foundation.md) records snapshot parity,
 current source lines, browser evidence, dependencies and pending review gates.

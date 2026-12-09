@@ -10,7 +10,7 @@ import { RES_LIST, resourceName } from '../resources.jsx';
 import { ResourceCardFace } from '../ResourceCard.jsx';
 import { modalBox, secondaryBtn } from './modalStyles.js';
 import CatanModal, { PanelError } from './CatanModal.jsx';
-import { useDraggable } from './useDraggable.js';
+import { useDraggable } from '@hooks/useDraggable.js';
 import { SelectedResourceCards } from './TradeModal.jsx';
 
 export default function ResourcePickerModal({

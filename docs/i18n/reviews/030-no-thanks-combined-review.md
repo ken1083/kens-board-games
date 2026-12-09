@@ -10,9 +10,9 @@
 | 项目 | 观察与建议 |
 | --- | --- |
 | 1. 手牌读屏 | 繁中 `big-pot` 的 Chromium 无障碍树将每张手牌的三个装饰数字都读入名称，例如「7 7 7」。建议每张牌只提供一个数字名称，SVG 作为装饰。[手牌渲染](../../../games/no-thanks/frontend/assets.jsx#L149) · [中央牌的单一标签](../../../games/no-thanks/frontend/Board.jsx#L73) |
-| 2. 等待回合覆盖 | `layout-7-long` 的等待场景选了座位 1，实际显示 `Your turn`，两个按钮都可用。改用座位 0 后显示长昵称的回合提示，两个按钮均禁用。建议在正确座位验证三语与语言切换。[场景选择](../../../platform/web/i18n-review/no-thanks/browser-check.mjs#L15) · [切换断言](../../../platform/web/i18n-review/no-thanks/browser-check.mjs#L160) |
+| 2. 等待回合覆盖 | `layout-7-long` 的等待场景选了座位 1，实际显示 `Your turn`，两个按钮都可用。改用座位 0 后显示长昵称的回合提示，两个按钮均禁用。建议在正确座位验证三语与语言切换。[场景选择](https://github.com/ken1083/BoardGames/blob/e07f2cb/platform/web/i18n-review/no-thanks/browser-check.mjs#L15) · [切换断言](https://github.com/ken1083/BoardGames/blob/e07f2cb/platform/web/i18n-review/no-thanks/browser-check.mjs#L160) |
 | 3. 截图场景混语 | 1440×900 英文终局图的 GameHub 显示 `System log` 和「游戏结束，获胜者：玩家 3。」部分中局样本亦把简中场景说明渲染成聊天记录。建议终局样本用与正式引擎一致的 `ended` 描述，场景说明放在场景介绍。正式对局已有描述。[终局样本](../../../games/no-thanks/frontend/devScenarios.js#L295) · [预览记录入口](../../../platform/web/src/hooks/useGameState.js#L22) |
-| 4. 旧记录预览 | 模拟旧记录缺少条目上的 `gameId` 时，昵称 `Lee、Jr {{wood}}` 会多出木材图标。新记录保留完整昵称。实际服务端也为旧格式记录附上 `gameId`。建议补一个与真实记录结构一致的兼容断言。[预览注入](../../../platform/web/i18n-review/no-thanks/open-feedback.js#L53) · [实际历史条目](../../../platform/server/src/core/ChatHistory.js#L21) |
+| 4. 旧记录预览 | 模拟旧记录缺少条目上的 `gameId` 时，昵称 `Lee、Jr {{wood}}` 会多出木材图标。新记录保留完整昵称。实际服务端也为旧格式记录附上 `gameId`。建议补一个与真实记录结构一致的兼容断言。[预览注入](https://github.com/ken1083/BoardGames/blob/e07f2cb/platform/web/i18n-review/no-thanks/open-feedback.js#L53) · [实际历史条目](../../../platform/server/src/core/ChatHistory.js#L21) |
 
 审查者验证了菜单与局内三语规则、署名和英文 PDF。浏览器还覆盖繁中负分平局、新版
 带特殊符号的英文公开记录、繁中失效操作提示、旧版错误原文及翻牌图标，以及

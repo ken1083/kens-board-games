@@ -1,27 +1,27 @@
-# Catan 前端结构
+# Catan
 
-[文档导航](../../../docs/README.md) · [游戏开发指南](../../../docs/game-development.md) · [UI/UX 规范](../../../docs/ui-ux.md)
+[文档导航](../../docs/README.md) · [游戏开发指南](../../docs/game-development.md) · [UI/UX 规范](../../docs/ui-ux.md)
 
-现有实现的维护入口，核对日期：2026-10-03。响应式实现已通过 PR #50 合并到 main；布局、尺寸、验收取舍及交付记录只在 [RESPONSIVE_UI.md](../RESPONSIVE_UI.md) 维护，通用设计原则只在上方 UI/UX 规范维护。
+现有实现的维护入口，核对日期：2026-10-03。响应式实现已通过 PR #50 合并到 main；布局、尺寸、验收取舍及交付记录只在 [RESPONSIVE_UI.md](RESPONSIVE_UI.md) 维护，通用设计原则只在上方 UI/UX 规范维护。
 
 ## 主要文件
 
 | 文件 | 职责 |
 | --- | --- |
-| [Board.jsx](Board.jsx) | 根组件：状态订阅、动作发送、共享导航/Hub、弹层与动画编排 |
-| [InteractiveBoard.jsx](components/InteractiveBoard.jsx) | 地图交互与棋盘呈现 |
-| [theme.js](components/theme.js) | 六边形几何、地形与玩家视觉配置 |
-| [TerrainTile.jsx](components/TerrainTile.jsx)、[SeaTile.jsx](components/SeaTile.jsx) | 地形和海洋 SVG |
-| [Pieces.jsx](components/Pieces.jsx)、[Tokens.jsx](components/Tokens.jsx) | 道路/建筑/强盗、数字与港口标记 |
-| [BottomDock.jsx](components/hud/BottomDock.jsx) | 操作与建造入口 |
-| [IntelRail.jsx](components/hud/IntelRail.jsx) | 玩家及银行信息 |
-| [ResourceCard.jsx](components/ResourceCard.jsx)、[DevCard.jsx](components/DevCard.jsx)、[Dice.jsx](components/Dice.jsx) | 资源牌、发展牌、骰子（已存在，不是待实现项） |
-| [FlyingCards.jsx](components/FlyingCards.jsx) | 资源生产飞行动画 |
-| [devScenarios.js](devScenarios.js) | 可复现开发局面 |
+| [Board.jsx](frontend/Board.jsx) | 根组件：状态订阅、动作发送、共享导航/Hub、弹层与动画编排 |
+| [InteractiveBoard.jsx](frontend/components/InteractiveBoard.jsx) | 地图交互与棋盘呈现 |
+| [theme.js](frontend/components/theme.js) | 六边形几何、地形与玩家视觉配置 |
+| [TerrainTile.jsx](frontend/components/TerrainTile.jsx)、[SeaTile.jsx](frontend/components/SeaTile.jsx) | 地形和海洋 SVG |
+| [Pieces.jsx](frontend/components/Pieces.jsx)、[Tokens.jsx](frontend/components/Tokens.jsx) | 道路/建筑/强盗、数字与港口标记 |
+| [BottomDock.jsx](frontend/components/hud/BottomDock.jsx) | 操作与建造入口 |
+| [IntelRail.jsx](frontend/components/hud/IntelRail.jsx) | 玩家及银行信息 |
+| [ResourceCard.jsx](frontend/components/ResourceCard.jsx)、[DevCard.jsx](frontend/components/DevCard.jsx)、[Dice.jsx](frontend/components/Dice.jsx) | 资源牌、发展牌、骰子（已存在，不是待实现项） |
+| [FlyingCards.jsx](frontend/components/FlyingCards.jsx) | 资源生产飞行动画 |
+| [devScenarios.js](frontend/devScenarios.js) | 可复现开发局面 |
 
-`components/hud/` 还包含交易、弃牌、资源选择、偷牌选择和终局视图。不要把这些与地图交互割裂审查。
+`frontend/components/hud/` 还包含交易、弃牌、资源选择、偷牌选择和终局视图。不要把这些与地图交互割裂审查。
 
-交易、弃牌、资源选择和偷牌面板使用 `CatanModal.jsx` 原生 dialog；终局战绩使用共享 `RankingDialog`。两者均保留标题初始焦点、Tab 循环、背景 inert、Escape 与返回焦点。`Board.jsx` 的 `panelSubmission`／`resourceSubmission` 按权威状态确认解除 busy；`panelSubmission.js` 覆盖交易、银行批量兑换、弃牌和偷牌的确认条件。More 的成员、设置与快捷键改用共享 `RoomPanel` tab：设置内容由 `RoomSettingsContent` 提供，帮助由 `KeyBindingsContent.jsx` 提供，外壳尺寸沿用共享面板规范，标题、tab 和关闭按钮常驻，只有正文滚动。设置解析继续沿用 `describeVariants` 的默认值和玩家人数，原玩家栏设置摘要保留。说明行与键帽复用 `KeyBindingsList`／`KeyCaps`，例如 `Shift` + `Tab` 是组合，`Enter` / `Space` 是备选；面板打开时既有游戏快捷键暂停。共享规范见 [UI/UX](../../../docs/ui-ux.md#7-键盘与输入)，历史逐项测试见 [键盘报告](../KEYBOARD_TEST_REPORT.md)。
+交易、弃牌、资源选择和偷牌面板使用 `CatanModal.jsx` 原生 dialog；终局战绩使用共享 `RankingDialog`。两者均保留标题初始焦点、Tab 循环、背景 inert、Escape 与返回焦点。`Board.jsx` 的 `panelSubmission`／`resourceSubmission` 按权威状态确认解除 busy；`panelSubmission.js` 覆盖交易、银行批量兑换、弃牌和偷牌的确认条件。More 的成员、设置与快捷键改用共享 `RoomPanel` tab：设置内容由 `RoomSettingsContent` 提供，帮助由 `KeyBindingsContent.jsx` 提供，外壳尺寸沿用共享面板规范，标题、tab 和关闭按钮常驻，只有正文滚动。设置解析继续沿用 `describeVariants` 的默认值和玩家人数，原玩家栏设置摘要保留。说明行与键帽复用 `KeyBindingsList`／`KeyCaps`，例如 `Shift` + `Tab` 是组合，`Enter` / `Space` 是备选；面板打开时既有游戏快捷键暂停。共享规范见 [UI/UX](../../docs/ui-ux.md#7-键盘与输入)，历史逐项测试见 [键盘报告](KEYBOARD_TEST_REPORT.md)。
 
 普通游戏区域按 `O` 打开共用房间面板，默认成员页，玩家与观众均可使用；输入、输入法组字、修饰键及可见菜单／弹窗打开时不触发。快捷键帮助采用普通分节和单条分隔线：「关闭规则」保留 Catan 专属说明，共享 `KeyBindingsNotes` 提供「快捷键何时暂停」的通用圆点列表，再补充建造、库存和金矿限制；地图手势单独放在「地图操作」。保留原字号、两端对齐和末行靠左，不再使用独立说明底色框。
 
@@ -49,19 +49,19 @@
 
 2026-10-17 变体说明整理：`shared/variants.js` 仍是房间页与局内设置共用的数据源。地图、友好强盗、银行与阶段时限使用现有 `body`／`list`／`after` 格式；短说明保留字符串，并只加粗关键条件。隐藏银行选项显示为「公开／半公开／隐藏」，内部值仍为 `off`／`half-hidden`／`fully-hidden`。友好强盗明确按公开 VP 判断；弃牌／金矿是两个独立的 30 秒阶段，修路仍共用主阶段剩余时间。银行说明仅承诺隐藏当前显示，不承诺公开操作无法被推算。用户自行把道路揭雾改为嵌套列表，并补充普通资源奖励，原样保留；本轮未改玩法、默认值或共享渲染器。
 
-2026-10-09：规则阅读文案保留 14 张卡片，按胜利目标、回合流程、建造／产出、交易、发展卡／成就、开局／地图／房间设置排列。三个回合步骤是掷骰、结算、主阶段；掷骰前骑士放在注意说明。成本与关键限制局部加粗，交易、弃牌、开局与计时附具体示例，房间地图／隐藏银行／计时使用嵌套短条目。文案按当前引擎与 HUD 核对：银行只在自己的主阶段使用，对手可回应玩家交易，但须由发起人确认成交，骰出 7 的禁止交易仅持续到强盗结算完成。玩法代码未随文案调整。2026-12-04 起 [rules.js](../shared/rules.js) 只留章节顺序和图标，三语正文在 `platform/web/src/i18n/locales/<locale>/catan.json` 的 `rules`。
+2026-10-09：规则阅读文案保留 14 张卡片，按胜利目标、回合流程、建造／产出、交易、发展卡／成就、开局／地图／房间设置排列。三个回合步骤是掷骰、结算、主阶段；掷骰前骑士放在注意说明。成本与关键限制局部加粗，交易、弃牌、开局与计时附具体示例，房间地图／隐藏银行／计时使用嵌套短条目。文案按当前引擎与 HUD 核对：银行只在自己的主阶段使用，对手可回应玩家交易，但须由发起人确认成交，骰出 7 的禁止交易仅持续到强盗结算完成。玩法代码未随文案调整。2026-12-04 起 [rules.js](shared/rules.js) 只留章节顺序和图标，三语正文在 `platform/web/src/i18n/locales/<locale>/catan.json` 的 `rules`。
 
-计时玩法与阶段预算见 [Timer 规则与设计](../TIMER.md)；共享时间计算、加时及引擎接入见 [通用 Timer](../../../docs/game-timer.md)。倒数使用共享 hook，Catan 只定义阶段策略和显示归属。
+计时玩法与阶段预算见 [Timer 规则与设计](TIMER.md)；共享时间计算、加时及引擎接入见 [通用 Timer](../../docs/game-timer.md)。倒数使用共享 hook，Catan 只定义阶段策略和显示归属。
 
-2026-10-09 金矿库存调整：服务器先结算普通产出，再决定金矿待领数量；单人最多领完剩余库存，多人总量不足则全部取消。选择框继续读取 `pendingGoldChoices`，不新增客户端配额或座次队列，同种资源先到先得。普通资源单人短缺改为领取该种资源的全部剩余库存，动画与生产统计使用实际发放量。玩法说明见 `catan:rules` 的资源产出章节，超时处理见 [TIMER.md](../TIMER.md)。
+2026-10-09 金矿库存调整：服务器先结算普通产出，再决定金矿待领数量；单人最多领完剩余库存，多人总量不足则全部取消。选择框继续读取 `pendingGoldChoices`，不新增客户端配额或座次队列，同种资源先到先得。普通资源单人短缺改为领取该种资源的全部剩余库存，动画与生产统计使用实际发放量。玩法说明见 `catan:rules` 的资源产出章节，超时处理见 [TIMER.md](TIMER.md)。
 
-2026-10-10 用户文案跟进：普通资源库存注意事项使用 `note.body`／`note.list` 分条；金矿产出使用嵌套列表，并增加普通资源先结算、单人剩余库存缩减、多人不足全部取消三个例子。例如普通产出后银行剩 3 张，C 应领 4 张时只领 3 张；若 C、D 各应领 2 张，则两人都不领。保留用户文本，未再次修改玩法代码；列表格式见[格式指南](../../../docs/rules-format-guide.md#10-注意事项note)。
+2026-10-10 用户文案跟进：普通资源库存注意事项使用 `note.body`／`note.list` 分条；金矿产出使用嵌套列表，并增加普通资源先结算、单人剩余库存缩减、多人不足全部取消三个例子。例如普通产出后银行剩 3 张，C 应领 4 张时只领 3 张；若 C、D 各应领 2 张，则两人都不领。保留用户文本，未再次修改玩法代码；列表格式见[格式指南](../../docs/rules-format-guide.md#10-注意事项note)。
 
 共享导航的 `actionsBeforeHub`／`desktopActions` 是两种可见入口，不是两份弹层；设置等共享弹层只挂载一次，避免重复 ID。`GameHub.desktopMediaQuery` 与常驻 Hub 的 CSS 条件一致，Catan 为 Desktop landscape；不要让宽度断点误关仍需保留的抽屉。More 的通用要求归 UI/UX 规范，不在此重复菜单权限和布局规则。
 
-根组件遵循共享挂载契约，通过 `useIdentity`、`useGameState` 与共享 socket 接线，不直接替换权威状态。准确的状态字段与动作限制以 [引擎](../backend/engine.js)、[共享常量](../shared/constants.js)、[规则](../shared/rules.js)、[变体](../shared/variants.js) 及相关测试为准；不在这里复制一份容易过时的状态 schema。
+根组件遵循共享挂载契约，通过 `useIdentity`、`useGameState` 与共享 socket 接线，不直接替换权威状态。准确的状态字段与动作限制以 [引擎](backend/engine.js)、[共享常量](shared/constants.js)、[规则](shared/rules.js)、[变体](shared/variants.js) 及相关测试为准；不在这里复制一份容易过时的状态 schema。
 
-错误在 socket 事件到达时通过 `useGameState.onGameError` 保存到当前提交面板，不依赖可能被同批状态更新清除的全局 toast。银行批量兑换部分失败时，释放等待态并要求按实际手牌重选，不自动重发已成功兑换。共享导航的具体接口见[前端工作区](../../../platform/web/README.md#shared-game-navigation)。
+错误在 socket 事件到达时通过 `useGameState.onGameError` 保存到当前提交面板，不依赖可能被同批状态更新清除的全局 toast。银行批量兑换部分失败时，释放等待态并要求按实际手牌重选，不自动重发已成功兑换。共享导航的具体接口见[前端工作区](../../platform/web/README.md#shared-game-navigation)。
 
 ## 当前布局
 
@@ -73,9 +73,9 @@
 
 `useReducedMotion.js` 在根组件读取并监听系统减少动态效果偏好：CSS／SVG SMIL 改为静态，骰子直接显示权威点数，资源飞牌跳过并取消排队／活动动画。保留迷雾遮罩、建造虚影、当前玩家及强盗静态提示；掷骰等待态和地图手势不变。关闭偏好不重播旧生产，测试入口为 `motion.browser-check.mjs`；没有新增游戏设置。
 
-横屏 W≥400px 的 D/TL/P-L/S-L 共用 side rail＋固定 Bank、右侧地图、三栏 dock 和 dock 外竖排骰子／End Turn；回合状态位于 intel 下方，设置在 topnav，intel 按实际卡片容量七项同行或上四下三。TL/P-L/S-L 导航可滚出，Desktop landscape 仍固定整体高度并保留右侧 Hub。<400px 极端 S-L 保留全宽地图滚动兜底。Portrait 的 D-P/T-P 共用顶部玩家排、全宽地图、三栏 dock、横排回合和 Hub 抽屉；P-P/S-P 共用双排 dock、Bank 开关及横排回合。普通 P-P 游戏区 100dvh，S-P 允许内容自然撑高、页面滚动，不隐藏核心 intel。已有 Dev 通常按空间显式／折叠，展开不撑高 dock；P-P/S-P 保持最多五类常显。详细尺寸、验收状态和例外只在 [响应式进度表](../RESPONSIVE_UI.md) 维护。
+横屏 W≥400px 的 D/TL/P-L/S-L 共用 side rail＋固定 Bank、右侧地图、三栏 dock 和 dock 外竖排骰子／End Turn；回合状态位于 intel 下方，设置在 topnav，intel 按实际卡片容量七项同行或上四下三。TL/P-L/S-L 导航可滚出，Desktop landscape 仍固定整体高度并保留右侧 Hub。<400px 极端 S-L 保留全宽地图滚动兜底。Portrait 的 D-P/T-P 共用顶部玩家排、全宽地图、三栏 dock、横排回合和 Hub 抽屉；P-P/S-P 共用双排 dock、Bank 开关及横排回合。普通 P-P 游戏区 100dvh，S-P 允许内容自然撑高、页面滚动，不隐藏核心 intel。已有 Dev 通常按空间显式／折叠，展开不撑高 dock；P-P/S-P 保持最多五类常显。详细尺寸、验收状态和例外只在 [响应式进度表](RESPONSIVE_UI.md) 维护。
 
-通过 `/dev/catan/asset-gallery?mode=view` 检查卡牌、成就与岛上棋子，或通过 `/dev/catan/road-building-low-stock?mode=view&seat=0` 检查修路卡只剩 1 条道路的阶段状态；其他局面与动画验证见 [Dev Scenarios](../../../docs/dev-scenarios.md)。
+通过 `/dev/catan/asset-gallery?mode=view` 检查卡牌、成就与岛上棋子，或通过 `/dev/catan/road-building-low-stock?mode=view&seat=0` 检查修路卡只剩 1 条道路的阶段状态；其他局面与动画验证见 [Dev Scenarios](../../docs/dev-scenarios.md)。
 
 修路卡成功打出时由服务器消耗卡牌，并进入免费道路阶段。前端清除之前选择的普通建造模式，免费放路发送 `BUILD_ROAD` 的 `{ q, r, edge, free: true }`。`free` 仅声明免费放置意图，是否免费仍由服务器阶段决定；例如第二条免费道路完成后迟到的第三次免费点击返回 `WRONG_PHASE`，不扣木、砖，也不放路。普通建路仍发送 `{ q, r, edge }` 并支付 1 木 + 1 砖。
 

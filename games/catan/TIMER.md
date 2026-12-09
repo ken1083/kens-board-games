@@ -1,6 +1,6 @@
 # Catan Timer 规则与设计
 
-[共享 Timer 接入](../../docs/game-timer.md) · [Catan 前端](frontend/README.md) · [文档导航](../../docs/README.md)
+[共享 Timer 接入](../../docs/game-timer.md) · [Catan 前端](README.md) · [文档导航](../../docs/README.md)
 
 这是本网站的计时玩法，不是实体 Catan 的官方限时规则。服务器决定是否超时；前端倒数用于提示。
 

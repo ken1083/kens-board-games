@@ -14,7 +14,7 @@ import { totalResources } from './playerHelpers.js';
 import { modalBox, primaryBtn } from './modalStyles.js';
 import CatanModal, { PanelError } from './CatanModal.jsx';
 import { ResourceTrayBlock } from './TradeModal.jsx';
-import { useDraggable } from './useDraggable.js';
+import { useDraggable } from '@hooks/useDraggable.js';
 
 export default function DiscardModal({ gameState, currentPlayerId, sendAction, onClose, busy = false, error, onClearError }) {
     // Engine stores pendingDiscards as { playerId: requiredCount } (or absent).

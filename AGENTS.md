@@ -110,7 +110,9 @@ fall back to raw state. Only loaded engines may admit or restore rooms.
 
 - Run `npm test`; frontend changes also require zero-warning lint and browser
   verification through an existing dev scenario. See `docs/dev-scenarios.md` for
-  scenario URLs, modes, and the verification workflow; if no relevant
+  scenario URLs, modes, and the verification workflow, and
+  `docs/dev-scenarios/<game-id>.md` (or `platform.md`) for game-specific
+  notes; if no relevant
   scenario exists, report the verification gap instead of claiming browser
   verification.
 - When reviewing or changing behavior, inspect every relevant layer and file,

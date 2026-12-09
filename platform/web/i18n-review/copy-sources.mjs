@@ -85,11 +85,3 @@ export async function collectCopySources() {
     return result;
 }
 
-const escape = value => String(value).replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;').replaceAll('"', '&quot;');
-function locationHTML(location) {
-    const value = location.absolute + ':' + location.line;
-    return `<code>${escape(value)}</code> <button type="button" style="font:inherit;padding:2px 6px" data-copy-source="${escape(value)}" onclick="navigator.clipboard.writeText(this.dataset.copySource).then(()=>this.textContent='已复制')">复制位置</button>`;
-}
-export function renderSourceTable(sources) {
-    return `<div style="overflow-x:auto"><table style="width:100%;border-collapse:collapse;font-size:12px;line-height:1.7;text-align:left"><thead><tr><th>ID / 文案</th><th>编辑这里（文案来源）</th><th>组件使用位置 / 现有来源</th></tr></thead><tbody>${sources.map(item => `<tr data-copy-id="${escape(item.id)}"><td style="border-top:1px solid #dde3e8;padding:10px;vertical-align:top;overflow-wrap:anywhere"><strong>${escape(item.id)}</strong><br>${escape(item.text)}</td><td style="border-top:1px solid #dde3e8;padding:10px;vertical-align:top;overflow-wrap:anywhere">${[item.edit, ...(item.edits || [])].map(locationHTML).join('<br>')}</td><td style="border-top:1px solid #dde3e8;padding:10px;vertical-align:top;overflow-wrap:anywhere">${item.uses.map(locationHTML).join('<br>')}</td></tr>`).join('')}</tbody></table></div>`;
-}

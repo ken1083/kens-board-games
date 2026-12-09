@@ -14,6 +14,7 @@
 | [Learning partnership](learn/README.md) | 边开发边学习、练习约定、学习笔记与进度 |
 | [前端工作区](../platform/web/README.md) | 前端目录、共享组件与开发环境注意事项 |
 | [Dev Scenarios](dev-scenarios.md) | 可复现局面、view/animate/live、浏览器验证 |
+| [Dev Scenarios 分游戏说明](dev-scenarios/platform.md) | 每款游戏一份 `docs/dev-scenarios/<game-id>.md`；`platform.md` 为共享界面与 i18n 检查 |
 
 新增游戏先读开发指南，再按 UI/UX 规范设计。修改共享行为时同时检查所有受影响游戏，不只检查最初报告问题的那一个。
 
@@ -40,7 +41,7 @@
 | For Sale | [规则与实现范围](../games/for-sale/README.md)、[当前布局差异与验证](../games/for-sale/RESPONSIVE_UI.md) |
 | Marrakech | [规则说明](../games/marrakech/README.md) |
 | Treasure Hunt | [规则说明](../games/treasure-hunt/README.md) |
-| Catan | [前端结构](../games/catan/frontend/README.md)、[响应式布局与验收](../games/catan/RESPONSIVE_UI.md)、[游戏规则数据](../games/catan/shared/rules.js) |
+| Catan | [维护入口与前端结构](../games/catan/README.md)、[响应式布局与验收](../games/catan/RESPONSIVE_UI.md)、[游戏规则数据](../games/catan/shared/rules.js) |
 | No Thanks | [规则、动作协议与场景](../games/no-thanks/README.md)、[游戏规则数据](../games/no-thanks/shared/rules.js) |
 | High Society | [规则、设置、engine 合同与场景](../games/high-society/README.md) · [前端设计提案](../games/high-society/UI_DESIGN.md) |
 
