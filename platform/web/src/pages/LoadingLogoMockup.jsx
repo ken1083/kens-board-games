@@ -2,6 +2,7 @@
 // each on the real light and dark page backgrounds.
 import { useId, useState } from 'react';
 import draftUrl from './loading-logo-draft.svg?no-inline';
+import draftSvg from './loading-logo-draft.svg?raw';
 
 const LOGOS = [['现用 /loading-logo.svg', '/loading-logo.svg'], ['草稿：眨眼前先看向前方', draftUrl]];
 // Same colours and filter as the real page body and `html.dark .boot img` in index.html.
@@ -39,7 +40,26 @@ const PALETTES = [
     ['墨黑 · 红瞳孔', '', ['#111111', '#e24b4a', '#111111'], ['#f5f5f5', '#ff6b6a', '#f5f5f5']],
     ['灰阶 · 淡特效', '', ['#3f3f46', '#3f3f46', '#a1a1aa'], ['#e4e4e7', '#e4e4e7', '#71717a']],
     ['天蓝 · 海军蓝', '主体浅、瞳孔深', ['#378add', '#0c447c', '#b5d4f4'], ['#85b7eb', '#e6f1fb', '#185fa5']],
+    // 2026-12-09: five more like the picks 1, 2, 6, 25 and 27 (one body colour, accent only on the > effect)
+    ['海军蓝 · 青绿特效', '类似 6', ['#08275b', '#08275b', '#1d9e75'], ['#dbe6f5', '#dbe6f5', '#5dcaa5']],
+    ['海军蓝 · 琥珀特效', '类似 6', ['#08275b', '#08275b', '#e8a33d'], ['#dbe6f5', '#dbe6f5', '#f0b44c']],
+    ['墨黑 · 珊瑚特效', '类似 6、25', ['#111111', '#111111', '#e0603a'], ['#f5f5f5', '#f5f5f5', '#ff7a52']],
+    ['墨黑 · 淡灰特效', '类似 27', ['#111111', '#111111', '#a1a1aa'], ['#f5f5f5', '#f5f5f5', '#71717a']],
+    ['石板蓝 · 淡特效', '类似 2、27', ['#1e293b', '#1e293b', '#94a3b8'], ['#e2e8f0', '#e2e8f0', '#64748b']],
 ];
+// Palettes (1-based) also shown animated: the user's picks, then the five above.
+const ANIMATED = [1, 2, 6, 25, 27, 29, 30, 31, 32, 33];
+
+// Recolours the draft SVG itself, so the animated previews run exactly the draft's animation.
+// The run number makes each replay a new image, which restarts the SVG's clock.
+function animatedSrc([body, pupil, arm], run) {
+    const svg = draftSvg
+        .replace('<g fill="#08275b">', `<g fill="${body}">`)
+        .replace('stroke="#08275b"', `stroke="${arm}"`)
+        .replace('<g class="look">', `<g class="look" fill="${pupil}">`)
+        .replace('</svg>', `<!-- run ${run} --></svg>`);
+    return `data:image/svg+xml,${encodeURIComponent(svg)}`;
+}
 
 // The logo's own paths (public/loading-logo.svg), static, with three colour slots.
 function LogoMark({ colors: [body, pupil, arm, pupilRight = pupil], size }) {
@@ -97,6 +117,27 @@ export default function LoadingLogoMockup() {
                         <figcaption className="text-sm" style={{ color: filter === 'none' ? '#525252' : '#d4d4d4' }}>{theme} · {label}</figcaption>
                     </figure>
                 )))}
+            </div>
+
+            <h2 className="mb-1 mt-8 text-lg font-bold">动画版（{ANIMATED.length} 组，用上方「重新播放」从头看）</h2>
+            <p className="mb-4 text-sm text-neutral-500">直接给草稿动画换色；编号与下方静态配色相同。</p>
+            <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+                {ANIMATED.map(number => {
+                    const [name, note, light, dark] = PALETTES[number - 1];
+                    return (
+                        <figure key={name} className="rounded-lg border p-3">
+                            <figcaption className="mb-2 text-sm">
+                                <b>{number}. {name}</b>{note && <span className="text-neutral-500"> · {note}</span>}
+                            </figcaption>
+                            {[[LIGHT_BG, light], [DARK_BG, dark]].map(([background, colors]) => (
+                                <div key={background} className="mb-2 flex items-center justify-center gap-6 rounded-md py-5" style={{ background }}>
+                                    <img key={run} src={animatedSrc(colors, run)} alt="" width={128} />
+                                    <img key={`s${run}`} src={animatedSrc(colors, run)} alt="" width={32} />
+                                </div>
+                            ))}
+                        </figure>
+                    );
+                })}
             </div>
 
             <h2 className="mb-1 mt-8 text-lg font-bold">配色对比（静态，{PALETTES.length} 组）</h2>
