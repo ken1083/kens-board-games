@@ -2,7 +2,13 @@
 
 [Dev scenarios guide](../dev-scenarios.md) · [Documentation index](../README.md)
 
-## Review-script notes by task
+## Scenario inventory
+
+| Game | Scenarios |
+|---|---|
+| Marrakech | `opening` · `game-over` · `player-intel-2p-bankrupt` · `player-intel-3p-bankrupt` · `player-intel-4p-bankrupt` · `dice-roll-animation` · `game-over-winner-bankrupt` · `mid-game-bankrupt` · `payment-phase` |
+
+## Three-language review scripts
 
 For the Marrakech board copy, start the existing review backend on 3192.
 Set `I18N_REVIEW_PORT=5197` when running
@@ -48,29 +54,6 @@ links to the menu and in-game `opening` View scene by chapter. It checks the
 PDF in each locale, keeps the selected chapter when switching languages,
 and includes 300px and 1440px views.
 
-## Browser verification workflow
-
-Marrakech host identity (2026-10-10): `opening?mode=view` at 320×568, 568×320
-and 1440×900 with seats 0 / 1 / spectator. Confirm no HOST badge on the game
-page, retained YOU, host-only More actions, and the host tag in Members.
-The formal Marrakech RoomPanel uses its sand / wood / terracotta palette
-(`#fff8e7` surface); Treasure Hunt uses its board's parchment / wood palette
-(`#f4ebd8` surface). Both match the game-palette mockup. The shared
-`more-menu.browser-check.mjs` checks all five computed theme tokens on both tabs.
-2026-10-10 palette correction: the seven-game phone / landscape / desktop More
-matrix passed, and both games' formal backgrounds and five tokens matched their
-game-palette mockups at 320×568 / 1440×900. Both formal phone and desktop
-screenshots were inspected. Full tests: 1,795 / 119 files; zero-warning web lint
-and production build passed. Physical devices and Safari were not checked.
-
-Marrakech spectator checks use `opening` (direction), `ready-to-roll` (roll),
-`payment-phase` (tax), `mid-game-bankrupt` (rug placement) and `game-over`
-with `mode=view&seat=spectator`. Check the centered status inside the existing
-action dock, no game-action buttons or selectable cells, and the original
-ranking trigger inside the finished dock. Use 320×568, 568×320 and 1440×900;
-compare seat 0 to ensure participant controls remain available. The server
-projection strips every player's `rugInventory`; public counts remain visible.
-
 ## Marrakech copy and keyboard checks (2026-10-11)
 
 Run `node games/marrakech/frontend/copy-keyboard.browser-check.mjs` against the
@@ -94,8 +77,25 @@ is absent from the player rules. `/dev-ui/rules/formats` now demonstrates 14
 formats, including repeated/interleaved notes and examples; the existing format
 and shared seven-game reader checks cover old-data compatibility.
 
-## Existing scenarios (inventory reviewed 2026-09-24)
+## Spectator and host identity checks
 
-| Game | Scenarios |
-|---|---|
-| Marrakech | `opening` · `game-over` · `player-intel-2p-bankrupt` · `player-intel-3p-bankrupt` · `player-intel-4p-bankrupt` · `dice-roll-animation` · `game-over-winner-bankrupt` · `mid-game-bankrupt` · `payment-phase` |
+Marrakech spectator checks use `opening` (direction), `ready-to-roll` (roll),
+`payment-phase` (tax), `mid-game-bankrupt` (rug placement) and `game-over`
+with `mode=view&seat=spectator`. Check the centered status inside the existing
+action dock, no game-action buttons or selectable cells, and the original
+ranking trigger inside the finished dock. Use 320×568, 568×320 and 1440×900;
+compare seat 0 to ensure participant controls remain available. The server
+projection strips every player's `rugInventory`; public counts remain visible.
+
+Marrakech host identity (2026-10-10): `opening?mode=view` at 320×568, 568×320
+and 1440×900 with seats 0 / 1 / spectator. Confirm no HOST badge on the game
+page, retained YOU, host-only More actions, and the host tag in Members.
+The formal Marrakech RoomPanel uses its sand / wood / terracotta palette
+(`#fff8e7` surface); Treasure Hunt uses its board's parchment / wood palette
+(`#f4ebd8` surface). Both match the game-palette mockup. The shared
+`more-menu.browser-check.mjs` checks all five computed theme tokens on both tabs.
+2026-10-10 palette correction: the seven-game phone / landscape / desktop More
+matrix passed, and both games' formal backgrounds and five tokens matched their
+game-palette mockups at 320×568 / 1440×900. Both formal phone and desktop
+screenshots were inspected. Full tests: 1,795 / 119 files; zero-warning web lint
+and production build passed. Physical devices and Safari were not checked.

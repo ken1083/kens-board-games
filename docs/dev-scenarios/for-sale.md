@@ -2,7 +2,13 @@
 
 [Dev scenarios guide](../dev-scenarios.md) · [Documentation index](../README.md)
 
-## Review-script notes by task
+## Scenario inventory
+
+| Game | Scenarios |
+|---|---|
+| For Sale | `opening-bid` · `full-hand` · `six-player-selling` · `4-player-buying` · `5-player-buying` · `6-player-buying` · `manual-pass` · `resolution-motion` · `buying-turn` · `selling-partial` · `game-over` |
+
+## Three-language review scripts
 
 For applied full For Sale rules, use the port5194 review server below. Run
 `node platform/web/i18n-review/for-sale-rules/browser-check.mjs`,
@@ -49,7 +55,7 @@ those states without replacing copy and can be resized directly. Normal routes
 and the production build do not include these overrides. The old candidate-only
 board transformer/generator is retired.
 
-## Browser verification workflow
+## Layout checks
 
 For Sale layout checks use `/dev/for-sale/full-hand?mode=view&seat=0` for a
 ten-card hand and `six-player-selling` for six checks, six submission slots
@@ -92,6 +98,8 @@ property award; system chat must not disclose why you passed. `view` shows the
 seeded state and `animate` replays the auction. Check desktop and mobile.
 This scenario is covered by the existing For Sale anti-drift registration.
 
+## Keyboard checks
+
 For Sale keyboard verification: in `opening-bid?mode=live&seat=0`, use `+`/`-`
 to edit the amount and Enter from game content, +/- or Pass to submit Bid;
 verify the authoritative balance and chat. In `manual-pass`, Enter while
@@ -111,9 +119,3 @@ gameplay shortcuts. Run `node games/for-sale/frontend/keyboard.browser-check.mjs
 against the dev server (optionally set `FOR_SALE_DEV_URL`) for real socket
 checks at 390×844, 844×390 and 1440×900, plus a 300px guide/spectator/rankings
 check. See [the player/developer guide](../../games/for-sale/README.md#keyboard-controls-implemented).
-
-## Existing scenarios (inventory reviewed 2026-09-24)
-
-| Game | Scenarios |
-|---|---|
-| For Sale | `opening-bid` · `full-hand` · `six-player-selling` · `4-player-buying` · `5-player-buying` · `6-player-buying` · `manual-pass` · `resolution-motion` · `buying-turn` · `selling-partial` · `game-over` |

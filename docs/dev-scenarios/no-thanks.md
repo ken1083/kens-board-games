@@ -2,15 +2,13 @@
 
 [Dev scenarios guide](../dev-scenarios.md) · [Documentation index](../README.md)
 
-## No Thanks production A layout
+## Scenario inventory
 
-2026-10-09: the permanent player-count/settings strip is removed. More → 房间设置 opens the shared room panel directly on Settings; No Thanks offers Members and Settings only. Read-only values come from the player-projected settings; the icon matches Catan's two sliders. `GameTopNav.roomSettings` / `keyBindings` supply content; only available tabs and matching menu entries render. The layout browser check verifies hidden/public values, no editing controls and the 960/1280 boundaries. Outside phone-portrait, the earlier width-only layout still needs a short-landscape improvement: at 844×390 the 249px sticky dock obscures the public card area. This is a recorded design limitation, not a completed landscape acceptance.
+| Game | Scenarios |
+|---|---|
+| No Thanks | `fresh` · `mid-runs` · `mid-runs-public` · `big-pot` · `game-over` · `replay-motion` · `decision-guard` · `no-chips` · `bridge-runs` · `tie-last-card` · `tied-game-over` · `layout-3` … `layout-7` · `layout-7-long` |
 
-The production Board uses fixed seat order including self in both stack/split layouts. Split places public cards and actions/status together on the right; stack retains its sticky controls. Use `/dev/no-thanks/layout-7?mode=view&seat=0` or `seat=spectator`; `layout-3` through `layout-7` cover all counts with complete artificial resources and scenario-owned identities. Live seat 0 can act while others wait. `layout-7-long` adds long names, public counts and waiting; `no-chips`, `bridge-runs` and `tied-game-over` cover boundaries. `layout-long-hand` supplies 23 consecutive cards for horizontal scrolling; `layout-many-runs` supplies eleven isolated groups and a legal 14 bridge for desktop wrapping budgets and same-size layout stability.
-
-2026-10-10 phone-portrait iteration: at widths ≤599px with portrait orientation, the normal table is about 170px high (72px deck / 88px current card). The top turn and intel headings are removed. Avatar rings reuse public room colors; identity/role and right-aligned chip/card/score columns share one PlayerHeader, including the own dock. Current-player borders and the bottom “X 的回合” label replace the top prompt, including spectator views. The take button uses a 30×42px NumberCard with a complete accessible name. At 300px, keep at least 40px for names, wrap numeric groups when necessary, and reveal long names on focus. layout-3…layout-7 each has a seven-card, three-run seat 1; also check seat=1 for a dense own hand. First verify 390×844, then 300×650, 320×568 and 430×932. The 599/600px portrait boundary and other viewport geometry remain as before. Request item 9 (remove the two leading button emoji) was submitted and accepted on 2026-10-11: the 390×844 layout-7 seats 0/1 and no-chips checks retain labels, SVGs, 48px targets and correct enabled states.
-
-Run `node games/no-thanks/frontend/layout.browser-check.mjs` with optional `NO_THANKS_DEV_URL`. It checks 3–7 players on phone/desktop in player and spectator views, 300px and responsive boundaries around 960/1280px, reachable final players above the mobile dock, waiting controls and absent taunt buttons, light/dark theme icon centering, Hub rules/collapse, and closing/reopening a tied ranking. It injects a real engine's terminal spectator projection while Hub is open to verify that ranking replaces the mobile Hub and retains Tab/Escape/focus behavior. The existing replay-motion frames verify chip flights and a take flight into the own dock. The shared Hub remains at one React position as layouts resize. Also run `actions.browser-check.mjs` for Live submission/timeout/disconnect and reduced-motion replay regression; View alone does not prove network behavior. Screenshots belong in ignored `.browser-check/`. Physical-device and multi-browser checks remain separate.
+## Three-language review scripts
 
 For three-language board review, run `node platform/web/i18n-review/no-thanks/browser-check.mjs`
 against the i18n review server (port 5197 by default). The script captures the
@@ -41,6 +39,16 @@ the menu and the in-game reader. On the i18n review server, open
 to jump to the end-of-game chapter. The corresponding menu link is
 `/no-thanks?locale=zh-TW&rulesChapter=end`.
 
+## No Thanks production A layout
+
+2026-10-09: the permanent player-count/settings strip is removed. More → 房间设置 opens the shared room panel directly on Settings; No Thanks offers Members and Settings only. Read-only values come from the player-projected settings; the icon matches Catan's two sliders. `GameTopNav.roomSettings` / `keyBindings` supply content; only available tabs and matching menu entries render. The layout browser check verifies hidden/public values, no editing controls and the 960/1280 boundaries. Outside phone-portrait, the earlier width-only layout still needs a short-landscape improvement: at 844×390 the 249px sticky dock obscures the public card area. This is a recorded design limitation, not a completed landscape acceptance.
+
+The production Board uses fixed seat order including self in both stack/split layouts. Split places public cards and actions/status together on the right; stack retains its sticky controls. Use `/dev/no-thanks/layout-7?mode=view&seat=0` or `seat=spectator`; `layout-3` through `layout-7` cover all counts with complete artificial resources and scenario-owned identities. Live seat 0 can act while others wait. `layout-7-long` adds long names, public counts and waiting; `no-chips`, `bridge-runs` and `tied-game-over` cover boundaries. `layout-long-hand` supplies 23 consecutive cards for horizontal scrolling; `layout-many-runs` supplies eleven isolated groups and a legal 14 bridge for desktop wrapping budgets and same-size layout stability.
+
+2026-10-10 phone-portrait iteration: at widths ≤599px with portrait orientation, the normal table is about 170px high (72px deck / 88px current card). The top turn and intel headings are removed. Avatar rings reuse public room colors; identity/role and right-aligned chip/card/score columns share one PlayerHeader, including the own dock. Current-player borders and the bottom “X 的回合” label replace the top prompt, including spectator views. The take button uses a 30×42px NumberCard with a complete accessible name. At 300px, keep at least 40px for names, wrap numeric groups when necessary, and reveal long names on focus. layout-3…layout-7 each has a seven-card, three-run seat 1; also check seat=1 for a dense own hand. First verify 390×844, then 300×650, 320×568 and 430×932. The 599/600px portrait boundary and other viewport geometry remain as before. Request item 9 (remove the two leading button emoji) was submitted and accepted on 2026-10-11: the 390×844 layout-7 seats 0/1 and no-chips checks retain labels, SVGs, 48px targets and correct enabled states.
+
+Run `node games/no-thanks/frontend/layout.browser-check.mjs` with optional `NO_THANKS_DEV_URL`. It checks 3–7 players on phone/desktop in player and spectator views, 300px and responsive boundaries around 960/1280px, reachable final players above the mobile dock, waiting controls and absent taunt buttons, light/dark theme icon centering, Hub rules/collapse, and closing/reopening a tied ranking. It injects a real engine's terminal spectator projection while Hub is open to verify that ranking replaces the mobile Hub and retains Tab/Escape/focus behavior. The existing replay-motion frames verify chip flights and a take flight into the own dock. The shared Hub remains at one React position as layouts resize. Also run `actions.browser-check.mjs` for Live submission/timeout/disconnect and reduced-motion replay regression; View alone does not prove network behavior. Screenshots belong in ignored `.browser-check/`. Physical-device and multi-browser checks remain separate.
+
 The player rail shares one information column and one collected-card column
 when there is room for both. Card groups wrap within the card column and
 keep the same left edge for every seat. When the rail stacks, every seat
@@ -56,10 +64,27 @@ The localized board check also verifies four distinct accessible card names
 in `big-pot` and checks that `game-over` shows the localized engine result
 in the desktop chat panel.
 
+## Rankings
+
 No Thanks rankings use a compact summary and score list. At 320×568,
 `tied-game-over` shows the score explanation, tied winners and a 44×44px
 close target. At 568×320, `game-over?mode=view&seat=spectator&players=7`
 checks that the panel scrolls to its last row.
+
+## Keyboard checks
+
+2026-10-15 keyboard follow-up: No Thanks adds N (refuse/pay one chip) and T
+(take the card/pot), with native focused Enter/Space and a shared-panel guide.
+Run `node games/no-thanks/frontend/keyboard.browser-check.mjs` with optional
+`NO_THANKS_DEV_URL`. The full flow runs at 390×844: Live tests pending/animation
+locks, held T/Enter across unlock, native Enter/Space on Refuse, zero chips,
+waiting after refusing, modifiers/IME, O/dialog/nav guards; View checks seat 1,
+spectators and `tied-game-over`. Live always controls seat 0. Live N/T and guide
+smoke checks also run at 844×390 and 1440×900, with real desktop-chat typing;
+the guide is checked at 300×650. The runner limits repeated Live creation to
+respect existing join rate limits. All 2,224 tests / 138 files, zero-warning
+lint and build passed; screenshots were inspected at 300px. Hardware/Safari
+and the full unrelated viewport matrix were not repeated.
 
 ## No Thanks layout mockups
 
@@ -95,18 +120,13 @@ Hub, game width is 940px and player/action width is 852px. The dated records
 below describe superseded iterations. Latest verification is in the game
 README; hardware/Safari/safe-area/soft-keyboard/actual zoom remain unchecked.
 
-2026-10-15 keyboard follow-up: No Thanks adds N (refuse/pay one chip) and T
-(take the card/pot), with native focused Enter/Space and a shared-panel guide.
-Run `node games/no-thanks/frontend/keyboard.browser-check.mjs` with optional
-`NO_THANKS_DEV_URL`. The full flow runs at 390×844: Live tests pending/animation
-locks, held T/Enter across unlock, native Enter/Space on Refuse, zero chips,
-waiting after refusing, modifiers/IME, O/dialog/nav guards; View checks seat 1,
-spectators and `tied-game-over`. Live always controls seat 0. Live N/T and guide
-smoke checks also run at 844×390 and 1440×900, with real desktop-chat typing;
-the guide is checked at 300×650. The runner limits repeated Live creation to
-respect existing join rate limits. All 2,224 tests / 138 files, zero-warning
-lint and build passed; screenshots were inspected at 300px. Hardware/Safari
-and the full unrelated viewport matrix were not repeated.
+`/dev-ui/no-thanks/layouts` is a maintained **dev-only design preview**, separate from the production Board and the view/animate/live scenario system. It compares A (left player rail) and B (top player grid), reusing the actual card assets, GameTopNav, More/member list, and GameHub. Select 3–7 players, four screen sizes, player/spectator, active/waiting/zero-chip/tied-game-over, hidden/public information and long names. Both layouts use the same complete artificial fixture and real engine projection; the game-over fixture has two equal winners for every supported player count.
+
+Examples: `/dev-ui/no-thanks/layouts?layout=A&players=7` and `/dev-ui/no-thanks/layouts?layout=B&players=3&device=phone`. The toolbar scales an iframe with the selected **actual viewport size**, so shared media queries and fixed dialogs respond to the preview screen rather than the outer browser. `canvas=1` opens the selected layout directly, without the toolbar, for browser verification. Changing toolbar options or resetting recreates the local fixture. Chat and take/pass actions only update this preview; no live room is joined and no game actions are sent.
+
+Run `node games/no-thanks/frontend/layout-mockup.browser-check.mjs`; use `NO_THANKS_DEV_URL` if the dev server uses a different origin. Fixture tests check card/chip conservation, spectator privacy and equal winners. The browser check covers both layouts and all counts on phone/desktop, then long names, zero chips, waiting and close/reopen ranking at tablet and compact desktop widths, shared member/rule entries and toolbar interactions. It is design/browser verification, not live Socket or physical touch-device verification.
+
+### Layout history
 
 2026-10-14 main-sync verification: 1,878 tests / 124 files, zero-warning
 lint, build and a zero-vulnerability production dependency audit passed.
@@ -331,15 +351,3 @@ zero-count assertion. The full layout script now passes, including waiting
 viewports, long names/hands, Hub, rankings and animation. At 300px the wider
 identity column fits the original long name, so the scroll stress check
 explicitly lengthens it and verifies scrolling without page overflow.
-
-`/dev-ui/no-thanks/layouts` is a maintained **dev-only design preview**, separate from the production Board and the view/animate/live scenario system. It compares A (left player rail) and B (top player grid), reusing the actual card assets, GameTopNav, More/member list, and GameHub. Select 3–7 players, four screen sizes, player/spectator, active/waiting/zero-chip/tied-game-over, hidden/public information and long names. Both layouts use the same complete artificial fixture and real engine projection; the game-over fixture has two equal winners for every supported player count.
-
-Examples: `/dev-ui/no-thanks/layouts?layout=A&players=7` and `/dev-ui/no-thanks/layouts?layout=B&players=3&device=phone`. The toolbar scales an iframe with the selected **actual viewport size**, so shared media queries and fixed dialogs respond to the preview screen rather than the outer browser. `canvas=1` opens the selected layout directly, without the toolbar, for browser verification. Changing toolbar options or resetting recreates the local fixture. Chat and take/pass actions only update this preview; no live room is joined and no game actions are sent.
-
-Run `node games/no-thanks/frontend/layout-mockup.browser-check.mjs`; use `NO_THANKS_DEV_URL` if the dev server uses a different origin. Fixture tests check card/chip conservation, spectator privacy and equal winners. The browser check covers both layouts and all counts on phone/desktop, then long names, zero chips, waiting and close/reopen ranking at tablet and compact desktop widths, shared member/rule entries and toolbar interactions. It is design/browser verification, not live Socket or physical touch-device verification.
-
-## Existing scenarios (inventory reviewed 2026-09-24)
-
-| Game | Scenarios |
-|---|---|
-| No Thanks | `fresh` · `mid-runs` · `mid-runs-public` · `big-pot` · `game-over` · `replay-motion` · `decision-guard` · `no-chips` · `bridge-runs` · `tie-last-card` · `tied-game-over` · `layout-3` … `layout-7` · `layout-7-long` |

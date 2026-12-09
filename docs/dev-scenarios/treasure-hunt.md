@@ -2,7 +2,13 @@
 
 [Dev scenarios guide](../dev-scenarios.md) · [Documentation index](../README.md)
 
-## Review-script notes by task
+## Scenario inventory
+
+| Game | Scenarios |
+|---|---|
+| Treasure Hunt | `opening` |
+
+## Three-language review scripts
 
 For the revised Treasure Hunt rule wording, use
 `node platform/web/i18n-review/for-sale-rules/browser-check.mjs --treasure-hunt-style`
@@ -38,15 +44,7 @@ The follow-up mobile comparison is in `.browser-check/treasure-hunt-board-follow
 Run `node platform/web/i18n-review/treasure-hunt/browser-layout.mjs` to check
 actual label wrapping and avatar alignment at 300, 390, 419, 420 and 421px.
 
-## Browser verification workflow
-
-Treasure Hunt host identity (2026-10-10): `opening` / `playing` at 320×568,
-568×320 and 1440×900, with seats 0 / 1 / spectator. The game page has no HOST
-badge; existing YOU markers remain. More retains host-only management entries,
-and Members identifies the real host. Run
-`node games/treasure-hunt/frontend/host-identity.browser-check.mjs`
-(`TREASURE_HUNT_DEV_URL` defaults to localhost:5174). These preview checks
-verify UI permissions; they do not simulate management actions on a live server.
+## Rules and keyboard checks
 
 Treasure Hunt rules/keyboard checks use
 `node games/treasure-hunt/frontend/copy-keyboard.browser-check.mjs`, with optional
@@ -67,6 +65,8 @@ ahead; this isolates display calculation rather than replaying an endgame.
 Frozen View scenes do not verify real Socket delivery. Screenshots
 are saved in the OS temp directory. Physical devices remain separate acceptance.
 
+## Spectator and host identity checks
+
 Treasure Hunt spectator checks use `opening`, `playing`, `moving` and
 `game-over` with `mode=view&seat=spectator`. The new play/results scenarios
 complete setup and turns through real engine actions. Verify the centered
@@ -82,8 +82,10 @@ hide board pawns until setup completes. Check `partial-setup` as seat 1 and
 spectator too: no pawns or setup actions for spectators. In `playing`, both
 starts and pawns become public while targets remain private.
 
-## Existing scenarios (inventory reviewed 2026-09-24)
-
-| Game | Scenarios |
-|---|---|
-| Treasure Hunt | `opening` |
+Treasure Hunt host identity (2026-10-10): `opening` / `playing` at 320×568,
+568×320 and 1440×900, with seats 0 / 1 / spectator. The game page has no HOST
+badge; existing YOU markers remain. More retains host-only management entries,
+and Members identifies the real host. Run
+`node games/treasure-hunt/frontend/host-identity.browser-check.mjs`
+(`TREASURE_HUNT_DEV_URL` defaults to localhost:5174). These preview checks
+verify UI permissions; they do not simulate management actions on a live server.

@@ -2,6 +2,14 @@
 
 [Dev scenarios guide](../dev-scenarios.md) · [Documentation index](../README.md)
 
+## Scenario inventory
+
+| Game | Scenarios |
+|---|---|
+| Battle Line | `fresh-tactics` · `endgame-winner` · `scout-two-cards-left` · `scout-nine-cards` · `scout-eight-cards` · `dense-battlefield` · `redeploy-long-status` |
+
+## Three-language review scripts
+
 Battle Line 三语规则可从 `/battle-line?locale=zh-TW` 的规则页签或
 `/dev/battle-line/keyboard-classic?mode=view&seat=0&locale=en` 的局内规则面板打开。
 两个入口共用十三章和同一 GMT Games PDF。设置 `BATTLE_LINE_DEV_URL` 指向运行中的
@@ -10,7 +18,58 @@ Vite 地址，再用 `node platform/web/i18n-review/for-sale-rules/browser-check
 `gallery.mjs --battle-line` 生成四栏对照。加 `--claims-only` 只展示申领两章，
 也可设置 `BATTLE_LINE_RULES_BEFORE_DIR` 使用其他对照基线的截图与 `results.json`。
 
-Battle Line exhausted-card endings (2026-10-14):
+## Keyboard controls
+
+Battle Line keyboard controls (implemented, 2026-10-12): run
+`node games/battle-line/frontend/keyboard.browser-check.mjs` from the root,
+using `BATTLE_LINE_DEV_URL` to override the default `http://127.0.0.1:5191`.
+Existing dev URLs accept `?mode=view&seat=0`, `seat=1` or `seat=spectator`.
+New conserved-card static fixtures: `keyboard-tactics`, `keyboard-classic`,
+`keyboard-claiming`, `keyboard-discard`, `keyboard-redeploy`,
+`keyboard-deserter`, `keyboard-traitor`, `keyboard-scout-drawing`. They are
+individual phase fixtures, not full-match replays; scenario tests check card
+uniqueness/counts and engine acceptance. Existing Scout return/short-deck and
+endgame fixtures are also used.
+
+The runner covers 51 cases at 300×650, 568×320 and 1440×900: keyboard-only
+Classic/Tactics turns, morale/Fog/Mud deployment, deck choice, discard,
+claim/end-turn, Scout draw/return, Redeploy move/discard, Deserter and Traitor,
+including keyboard hand activation of each Guile card before resolution.
+It captures real frontend action payloads and applies them to the real engine,
+then injects only `getStateForPlayer` projections. Navigation/selection do not
+submit; Escape clears previews without reversing committed guile steps.
+It also checks native modifier/repeat/IME guards, chat and panel priority,
+waiting/spectator/finished controls, panel guide reachability and focus styling;
+an injected phase change preserves chat focus. Full suite: 1,954 / 128 files;
+web/changed-game lint had zero warnings and the production build passed with
+the existing >500 kB chunk advisory. After final guide/display-prop cleanup,
+the 41 focused frontend tests and production build passed again.
+Phone/desktop screenshots were inspected. Frozen previews with engine injection
+do not verify real Socket.IO delivery; physical devices and Safari remain separate.
+
+Battle Line confirmation follow-up (2026-10-14): `keyboard.browser-check.mjs`
+keeps focus on hand/flag/deck/discard/tactic-target choices when pressing Enter,
+captures exactly one expected action and validates it with the real engine.
+Space selects; Enter confirms the available main action without moving focus.
+Disabled confirmation does not select or cancel the focused choice. The runner
+also retains input/IME/modifier/overlay/inactive checks and verifies native
+Enter on the overview navigation button. Mud Live checks confirm directly from
+the selected flag.
+
+## Layout and hand tray
+
+Battle Line follow-up (implemented, 2026-10-10): `dense-battlefield` (TACTICS)
+and `endgame-winner` (CLASSIC) at 320×568 / 568×320 / 1440×900 verify the
+light parchment palette and expanded current-mode descriptions without resizing
+the shell. The user's Board slot exercise is integrated: both players and
+spectators have Members / Settings / Keyboard, with only the existing controls
+documented. Eighteen mode / viewport / role cases passed, as did the formal
+seven-game More matrix. Updated copy names the selected action and gives placement
+and claiming/end-turn examples. Full tests: 1,800 / 120 files; zero-warning web
+and guide-component lint and production build passed. Formal phone screenshots
+were inspected. Additional whole-Board lint found 2 errors / 12 warnings already
+present at HEAD (Hook dependencies/manual memoization and an unused handler).
+Physical devices and Safari were not checked.
 
 Empty hand-tray follow-up: `node games/battle-line/frontend/hand-tray.browser-check.mjs`
 compares the existing `endgame-draw` fixture with an injected one-card view at
@@ -29,6 +88,8 @@ desktop checks. In short viewports, the playfield and side-dock hand scroll
 independently. The main action and its guidance size their own row and stay
 visible together. For the short-phone example, open
 `/dev/battle-line/scout-nine-cards?mode=view&seat=0&locale=en` at 300×650 and 533×300.
+
+## Claims and tactics
 
 Mud claim fixtures (2026-10-14):
 
@@ -52,14 +113,26 @@ Refresh resets the conserved seventy-card static fixture; the bot pauses.
 The same browser checker covers this third Live fixture at all three widths,
 checks its actual chat message, and explicitly removes its own test rooms.
 
-Battle Line confirmation follow-up (2026-10-14): `keyboard.browser-check.mjs`
-keeps focus on hand/flag/deck/discard/tactic-target choices when pressing Enter,
-captures exactly one expected action and validates it with the real engine.
-Space selects; Enter confirms the available main action without moving focus.
-Disabled confirmation does not select or cancel the focused choice. The runner
-also retains input/IME/modifier/overlay/inactive checks and verifies native
-Enter on the overview navigation button. Mud Live checks confirm directly from
-the selected flag.
+Battle Line tactics lab (2026-10-13):
+`/dev/battle-line/tactics-lab?mode=live&seat=0` is one Live midgame fixture
+with Alexander, Fog, Mud, Scout, Redeploy, Deserter and Traitor in the host's
+seven-card hand. Both sides own one flag; public troops provide tactic targets
+and two lanes remain empty. The opponent pauses. Refresh creates a new room
+and restores this fixture, so each card can be tested independently. It is a
+conserved-card static seed, not a match replay. `npm run dev` enables the needed
+development bot sessions; manual server startup requires
+`--enable-development-sessions`. Run
+`node games/battle-line/frontend/tactics-lab.browser-check.mjs` to verify
+all seven card effects, normal draw/end-turn and refresh reset through real
+Socket.IO. `BATTLE_LINE_DEV_URL` overrides the default port 5191.
+2026-10-13 verification: all seven Live card flows and refresh resets passed;
+1,966 tests / 129 files, zero-warning web/scenario lint and production build
+passed. The existing large-chunk advisory remains. Physical devices and Safari
+were not checked.
+
+## Endgame and card exhaustion
+
+Battle Line exhausted-card endings (2026-10-14):
 
 - `/dev/battle-line/empty-hand-claim?mode=live&seat=0`: click End Turn;
   the bot plays one troop and ends its turn, then the empty host receives a
@@ -101,64 +174,7 @@ keyboard Live actions at 300px and 1440px. It cleans up its own rooms.
 All modes share the engine's exhaustion check; Classic boundary states are
 covered by unit tests, without claiming those states are normally reachable.
 
-Battle Line tactics lab (2026-10-13):
-`/dev/battle-line/tactics-lab?mode=live&seat=0` is one Live midgame fixture
-with Alexander, Fog, Mud, Scout, Redeploy, Deserter and Traitor in the host's
-seven-card hand. Both sides own one flag; public troops provide tactic targets
-and two lanes remain empty. The opponent pauses. Refresh creates a new room
-and restores this fixture, so each card can be tested independently. It is a
-conserved-card static seed, not a match replay. `npm run dev` enables the needed
-development bot sessions; manual server startup requires
-`--enable-development-sessions`. Run
-`node games/battle-line/frontend/tactics-lab.browser-check.mjs` to verify
-all seven card effects, normal draw/end-turn and refresh reset through real
-Socket.IO. `BATTLE_LINE_DEV_URL` overrides the default port 5191.
-2026-10-13 verification: all seven Live card flows and refresh resets passed;
-1,966 tests / 129 files, zero-warning web/scenario lint and production build
-passed. The existing large-chunk advisory remains. Physical devices and Safari
-were not checked.
-
-Battle Line keyboard controls (implemented, 2026-10-12): run
-`node games/battle-line/frontend/keyboard.browser-check.mjs` from the root,
-using `BATTLE_LINE_DEV_URL` to override the default `http://127.0.0.1:5191`.
-Existing dev URLs accept `?mode=view&seat=0`, `seat=1` or `seat=spectator`.
-New conserved-card static fixtures: `keyboard-tactics`, `keyboard-classic`,
-`keyboard-claiming`, `keyboard-discard`, `keyboard-redeploy`,
-`keyboard-deserter`, `keyboard-traitor`, `keyboard-scout-drawing`. They are
-individual phase fixtures, not full-match replays; scenario tests check card
-uniqueness/counts and engine acceptance. Existing Scout return/short-deck and
-endgame fixtures are also used.
-
-The runner covers 51 cases at 300×650, 568×320 and 1440×900: keyboard-only
-Classic/Tactics turns, morale/Fog/Mud deployment, deck choice, discard,
-claim/end-turn, Scout draw/return, Redeploy move/discard, Deserter and Traitor,
-including keyboard hand activation of each Guile card before resolution.
-It captures real frontend action payloads and applies them to the real engine,
-then injects only `getStateForPlayer` projections. Navigation/selection do not
-submit; Escape clears previews without reversing committed guile steps.
-It also checks native modifier/repeat/IME guards, chat and panel priority,
-waiting/spectator/finished controls, panel guide reachability and focus styling;
-an injected phase change preserves chat focus. Full suite: 1,954 / 128 files;
-web/changed-game lint had zero warnings and the production build passed with
-the existing >500 kB chunk advisory. After final guide/display-prop cleanup,
-the 41 focused frontend tests and production build passed again.
-Phone/desktop screenshots were inspected. Frozen previews with engine injection
-do not verify real Socket.IO delivery; physical devices and Safari remain separate.
-
-Battle Line follow-up (implemented, 2026-10-10): `dense-battlefield` (TACTICS)
-and `endgame-winner` (CLASSIC) at 320×568 / 568×320 / 1440×900 verify the
-light parchment palette and expanded current-mode descriptions without resizing
-the shell. The user's Board slot exercise is integrated: both players and
-spectators have Members / Settings / Keyboard, with only the existing controls
-documented. Eighteen mode / viewport / role cases passed, as did the formal
-seven-game More matrix. Updated copy names the selected action and gives placement
-and claiming/end-turn examples. Full tests: 1,800 / 120 files; zero-warning web
-and guide-component lint and production build passed. Formal phone screenshots
-were inspected. Additional whole-Board lint found 2 errors / 12 warnings already
-present at HEAD (Hook dependencies/manual memoization and an unused handler).
-Physical devices and Safari were not checked.
-
-## Browser verification workflow
+## Spectator checks
 
 Battle Line spectator checks use `dense-battlefield`, `scout-nine-cards`,
 `scout-eight-cards` and `endgame-winner` with `mode=view&seat=spectator`.
@@ -168,9 +184,3 @@ side dock: decks above text, centered), no hand/game
 controls and the existing winner banner. Both hands and decks are server-masked,
 including Scout returns and the finished view. Compare seat 0 for the original
 hand tray and enabled main action.
-
-## Existing scenarios (inventory reviewed 2026-09-24)
-
-| Game | Scenarios |
-|---|---|
-| Battle Line | `fresh-tactics` · `endgame-winner` · `scout-two-cards-left` · `scout-nine-cards` · `scout-eight-cards` · `dense-battlefield` · `redeploy-long-status` |

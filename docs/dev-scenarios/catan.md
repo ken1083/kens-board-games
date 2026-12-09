@@ -2,13 +2,31 @@
 
 [Dev scenarios guide](../dev-scenarios.md) · [Documentation index](../README.md)
 
-## Review-script notes by task
+## Scenario inventory
+
+| Game | Scenarios |
+|---|---|
+| Catan | `mid-game` · `discard` · `waiting-discard` · `panel-workbench` · `resource-shortage` · `resource-last-card` · `resource-last-card-half-hidden` · `resource-last-card-hidden` · `resource-workbench-public` · `resource-workbench-half-hidden` · `resource-workbench-hidden` · `plenty-shortage-{public,half-hidden,hidden}` · `plenty-last-card-{public,half-hidden,hidden}` · `city-upgrade` · `end-game` · `asset-gallery` · `road-building-low-stock` · `roll-production` · `timer-long-name` · `knight-victory-stat` · `malaysia-map` · `pond-map` |
+
+## Three-language review scripts
 
 The Catan map copy review uses the same local port 5190 server below. Run
 `node platform/web/i18n-review/catan-map-draft/browser-check.mjs` to verify the
 production Room map help, the GameMenu rule chapter, and the in-game rule panel
 in the frozen `catan/mid-game` scenario. Review the nine screenshots and source
 line index at `/@fs/D:/OnlineGames/.browser-check/catan-map-applied/index.html`.
+
+2026-10-09 Catan copy follow-up: the 14 cards now lead with victory and turn flow, separate trade acceptance from confirmation, explain when trading resumes after a 7, and group current maps and timers under room settings. The Catan `mid-game` menu/game passed at four viewports, together with two No Thanks dark-theme regression cases (10 formal cases), four mockup cases and two format-guide cases. The mockup check selects Longest Road and Largest Army independently using their distinct titles. All 1,690 tests in 117 files, zero-warning frontend lint and the production build passed. This verification covers the rendered copy and existing reader interactions; no engine or Socket.IO behavior changed, and physical-device/production verification remains outstanding.
+
+Catan variants copy acceptance (2026-10-17): reuse
+`/dev/catan/mid-game?mode=view&seat=0`, open More → 房间设置, and expand
+all eight variant descriptions at 300×650, 568×320 and 1440×900. Check
+rendered bold text, four map items, three bank modes and five timing items;
+the bank note must follow its list. Also create a local Catan lobby and check
+the bank select labels are 公开 / 半公开 / 隐藏, with map / friendly robber /
+bank / timing help wrapping within the viewport. Both surfaces passed at all
+three sizes with no page errors. These are copy/layout checks, not new live
+gameplay or physical-device acceptance.
 
 ## Catan panel keyboard checks
 
@@ -68,6 +86,12 @@ node games/catan/frontend/keyboard-live.browser-check.mjs
 ```
 
 The first script checks actual panel components and Board against controlled states in existing frozen scenarios at 320×568, 568×320 and 1280×900. The second performs real engine-backed discard, steal, player/bank trades, Monopoly, Gold and Year of Plenty through existing live scenarios. It briefly holds outbound actions to verify busy behavior before sending them to the server. Reports are written to the OS temp directory as `catan-keyboard-results.json` and `catan-keyboard-live-results.json`. Both scripts require installed Edge. Native key presses are used; modifier/IME guards additionally use synthetic events.
+
+Keyboard regression follow-up (2026-11-02): `keyboard.browser-check.mjs` now commits
+injected snapshots with React `flushSync` before synthetic key presses. End-game
+results restore focus to the real `.catan-end-turn` ranking entry; ordinary panel
+fixtures still return to their test trigger. The complete matrix passes 404 checks.
+These are fixture corrections, without changing gameplay shortcuts.
 
 ## HUD copy states (view only)
 
@@ -196,33 +220,18 @@ separately and the unchanged full suite passed on recheck. The user accepted
 UX-CATAN-01 because the resource notice can be dismissed; no layout change or
 new browser/device acceptance was performed in this follow-up.
 
-## URL & query params
+## Timer scenarios
 
 Catan timer 专属入口：`/dev/catan/timer-main?mode=live` 为 30 秒主阶段；`/dev/catan/timer-interrupt?mode=live` 为主阶段与修路共用 70 秒余额、被金矿 30 秒暂停的等待。领取后继续同一余额，两条免费路完成不会重置主阶段时间；余额耗尽则先完成剩余合法道路，再结束回合，途中金矿先领取。view 可检查显示，live 才验证服务器同步与超时。场景为显式 state fixture；计时规则和加时限制见 [Catan TIMER.md](../../games/catan/TIMER.md)。
 
-## Spectator verification (2026-10-05)
+2026-11-01: `node games/catan/frontend/timer-layout.browser-check.mjs`
+(set `CATAN_DEV_URL` to the dev server) checks timer placement after status text,
+status/header containment, long-name scrolling, player-list height capacity and
+page overflow at 17 sizes, including 367/368/369px and 375/390px. All 17 pass
+with the status-box timer. Scenario unit
+tests derive IDs from the actual seat count and verify every seeded player ID.
 
-Catan spectator follow-up (2026-10-06): `mid-game` at 320×568, 568×320 and
-1440×900 keeps the public bank, actual rolled dice and "You are spectating"
-status, without personal resource/dev-card regions or game actions. Before the
-first roll, no fabricated dice result is shown. `discard`, `waiting-discard`
-and `resource-workbench-hidden` do not open participant prompts; `end-game`
-stats can be dismissed and reopened from the dock. Seat 0 retains its player
-dock. Targeted pendingTrade is filtered; proposal chat is public by design,
-while stolen resource details go only to the thief and victim. Catan's 463
-tests and the full 1,588-test suite passed, with zero-warning lint and build.
-
-## Browser verification workflow
-
-2026-10-09 Catan copy follow-up: the 14 cards now lead with victory and turn flow, separate trade acceptance from confirmation, explain when trading resumes after a 7, and group current maps and timers under room settings. The Catan `mid-game` menu/game passed at four viewports, together with two No Thanks dark-theme regression cases (10 formal cases), four mockup cases and two format-guide cases. The mockup check selects Longest Road and Largest Army independently using their distinct titles. All 1,690 tests in 117 files, zero-warning frontend lint and the production build passed. This verification covers the rendered copy and existing reader interactions; no engine or Socket.IO behavior changed, and physical-device/production verification remains outstanding.
-
-## Catan P3 review scenarios (2026-10-30)
-
-Keyboard regression follow-up (2026-11-02): `keyboard.browser-check.mjs` now commits
-injected snapshots with React `flushSync` before synthetic key presses. End-game
-results restore focus to the real `.catan-end-turn` ranking entry; ordinary panel
-fixtures still return to their test trigger. The complete matrix passes 404 checks.
-These are fixture corrections, without changing gameplay shortcuts.
+## Development cards and P3 review scenarios (2026-10-30)
 
 Development-card touch targets (2026-11-01): run `node games/catan/frontend/dev-cards.browser-check.mjs`
 with `CATAN_DEV_URL` set to the dev origin. It reuses `asset-gallery` in View mode,
@@ -245,13 +254,6 @@ and at 600×900 five. Copies of one type share a button. Live/game rules are unc
 The Knight fixture starts from real engine initialization and keeps the
 development deck in sync with its two played Knights and one held Knight.
 Scenario seed assertions are in `games/catan/frontend/devScenarios.test.js`.
-
-2026-11-01: `node games/catan/frontend/timer-layout.browser-check.mjs`
-(set `CATAN_DEV_URL` to the dev server) checks timer placement after status text,
-status/header containment, long-name scrolling, player-list height capacity and
-page overflow at 17 sizes, including 367/368/369px and 375/390px. All 17 pass
-with the status-box timer. Scenario unit
-tests derive IDs from the actual seat count and verify every seeded player ID.
 
 `intel.browser-check.mjs` additionally checks 36 four-player discard combinations
 with and without timers. The reserved height must match actual status heights;
@@ -281,17 +283,17 @@ authoritative decks and per-player projection. The victory fixture gives Player
 pointing to the dev server to test the actual five live routes at 320×568 and
 1440×900. Engine-level seed assertions live in `devScenarios.test.js`.
 
-## Terminal ranking access
+## Spectator and end-game checks
 
-Catan variants copy acceptance (2026-10-17): reuse
-`/dev/catan/mid-game?mode=view&seat=0`, open More → 房间设置, and expand
-all eight variant descriptions at 300×650, 568×320 and 1440×900. Check
-rendered bold text, four map items, three bank modes and five timing items;
-the bank note must follow its list. Also create a local Catan lobby and check
-the bank select labels are 公开 / 半公开 / 隐藏, with map / friendly robber /
-bank / timing help wrapping within the viewport. Both surfaces passed at all
-three sizes with no page errors. These are copy/layout checks, not new live
-gameplay or physical-device acceptance.
+Catan spectator follow-up (2026-10-06): `mid-game` at 320×568, 568×320 and
+1440×900 keeps the public bank, actual rolled dice and "You are spectating"
+status, without personal resource/dev-card regions or game actions. Before the
+first roll, no fabricated dice result is shown. `discard`, `waiting-discard`
+and `resource-workbench-hidden` do not open participant prompts; `end-game`
+stats can be dismissed and reopened from the dock. Seat 0 retains its player
+dock. Targeted pendingTrade is filtered; proposal chat is public by design,
+while stolen resource details go only to the thief and victim. Catan's 463
+tests and the full 1,588-test suite passed, with zero-warning lint and build.
 
 Catan tab-size follow-up (2026-10-17): run
 `CATAN_ENDGAME_ONLY=1 node games/catan/frontend/modal.browser-check.mjs`
@@ -305,9 +307,3 @@ height. The regression first failed on the old conflict-tab height at
 320×568; the repaired implementation passes all ten viewports. Actual touch
 events at 320px verify name swiping does not drag the modal. These checks do
 not replace physical-device or Safari verification.
-
-## Existing scenarios (inventory reviewed 2026-09-24)
-
-| Game | Scenarios |
-|---|---|
-| Catan | `mid-game` · `discard` · `waiting-discard` · `panel-workbench` · `resource-shortage` · `resource-last-card` · `resource-last-card-half-hidden` · `resource-last-card-hidden` · `resource-workbench-public` · `resource-workbench-half-hidden` · `resource-workbench-hidden` · `plenty-shortage-{public,half-hidden,hidden}` · `plenty-last-card-{public,half-hidden,hidden}` · `city-upgrade` · `end-game` · `asset-gallery` · `road-building-low-stock` · `roll-production` · `timer-long-name` · `knight-victory-stat` · `malaysia-map` · `pond-map` |

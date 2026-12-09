@@ -325,5 +325,5 @@ Local screenshots, throwaway mockups and verification copies stay in `.browser-c
 ## Existing scenarios (inventory reviewed 2026-09-24)
 
 The `/dev` workbench and each game's `devScenarios.js` are the live inventory;
-the table at the end of each per-game file is a navigation aid, not a
+the Scenario inventory table in each per-game file is a navigation aid, not a
 browser-verification status table.
