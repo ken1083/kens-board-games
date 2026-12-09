@@ -9,6 +9,7 @@
 import { lazy, Suspense, useEffect, useState } from 'react';
 import { Routes, Route, Navigate, useLocation } from 'react-router';
 import { holdsLoading, NeverLoads } from './components/loadingHold.js';
+import LoadingLogo from './components/LoadingLogo.jsx';
 import { normalizeGameId } from '@shared/game-registry';
 import { ThemeProvider } from './core/contexts/ThemeContext';
 import { DialogProvider } from './core/contexts/DialogContext';
@@ -43,8 +44,8 @@ function lazyPage(load) {
 const GameMenu = lazyPage(() => import('./pages/GameMenu'));
 const Room = lazyPage(() => import('./pages/Room'));
 const Game = lazyPage(() => import('./pages/Game'));
-// Same logo as the index.html boot screen (.boot styles live there), so a direct link stays on one loading screen.
-const pageLoading = <div className="boot" role="progressbar" aria-label="Ken's Board Games"><img src="/loading-logo.svg" alt="" /></div>;
+// Same logo as the index.html boot screen, so a direct link stays on one loading screen.
+const pageLoading = <LoadingLogo label="Ken's Board Games" />;
 
 function preloadPages() {
   if (navigator.connection?.saveData) return;

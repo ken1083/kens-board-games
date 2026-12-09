@@ -11,11 +11,12 @@
       .boot img { width: 96px; height: auto; }
       .boot-delay { animation: boot-in 0.3s 0.3s both; }
       @keyframes boot-in { from { opacity: 0; } }
-      html.dark .boot img { filter: brightness(0) invert(0.9); }
+      .boot .logo-dark, html.dark .boot .logo-light { display: none; }
+      html.dark .boot .logo-dark { display: block; }
     </style>
   </head>
   <body>
-    <div id="root"><div class="boot boot-delay" role="progressbar" aria-label="Ken's Board Games"><img src="/loading-logo.svg" alt="" /></div></div>
+    <div id="root"><div class="boot boot-delay" role="progressbar" aria-label="Ken's Board Games"><img class="logo-light" src="/loading-logo.svg" alt="" /><img class="logo-dark" src="/loading-logo-dark.svg" alt="" /></div></div>
     <script type="module" src="/src/main.jsx"></script>
   </body>
 </html>

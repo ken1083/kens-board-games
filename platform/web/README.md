@@ -46,15 +46,18 @@ route that also preloads while the browser is idle. `React.lazy` suspends on fir
 render even when the module is cached, so a preloaded page renders the loaded
 component directly instead; the choice is fixed per mount so a page opened before
 its preload finishes is not remounted. Add new production pages the same way.
-Loading screen: `index.html` ships a static `.boot` screen inside `#root` (logo
-`public/loading-logo.svg`, styles inline in `index.html`), so the entry JS and
-`/api/session` waits are not blank; React replaces it on first render. The lazy pages'
-Suspense fallback and `GameLoading` (game board chunks) render the same logo, so a
-direct link stays on one loading screen.
-The SVG animates by itself (pupils orbit four times, then look around and blink),
-stops under `prefers-reduced-motion`, and is labelled with the brand name only
-because no locale is loaded yet. Only the static screen fades in after 0.3s; the logo
-is a draft and may change.
+Loading screen: `index.html` ships a static `.boot` screen inside `#root`, so the
+entry JS and `/api/session` waits are not blank; React replaces it on first render. The
+lazy pages' Suspense fallback and `GameLoading` (game board chunks) render the same
+logo through `src/components/LoadingLogo.jsx`, so a direct link stays on one loading
+screen. Each screen holds `public/loading-logo.svg` (light: navy with a coral `>`) and
+`public/loading-logo-dark.svg` (light grey with a bright coral `>`); the inline `.boot`
+styles show the one matching `html.dark`. The static screen is always light because
+the theme class is set by JavaScript after it.
+The SVG animates by itself (pupils orbit four times, then look around, turning to the
+front before each blink), stops under `prefers-reduced-motion`, and the boot screen is
+labelled with the brand name only because no locale is loaded yet. Only the static
+screen fades in after 0.3s. Edit both SVG files together; their animation is identical.
 
 All seven game boards keep their registered dynamic imports. Shared chunks and
 CSS can serve multiple games, so this is not a one-game/one-file guarantee.

@@ -592,23 +592,22 @@ The lobby is not lazy, so it only has the boot screen. For dark mode, switch the
 in settings first (it persists as `onlinegames.theme` in localStorage) or run
 `localStorage.setItem('onlinegames.theme', 'dark')` in the console, then reload. The boot
 screen is always light because the theme class is set by JavaScript after it.
-Draft logo animations are compared at `/dev-ui/shared/loading-logo` (shipped
-`public/loading-logo.svg` next to `src/pages/loading-logo-draft.svg`, light and dark,
-with a replay button). The 2026-12-09 draft turns the pupils to the front (eye centre)
-before each blink; it replaces the shipped file only after review.
+`/dev-ui/shared/loading-logo` shows the shipped light and dark logos with a replay
+button, plus the colour exploration below. Since 2026-12-09 the pupils turn to the front
+(eye centre) before each blink.
 Logo intent (confirmed by the user, 2026-12-09): it reads KBG, Ken's Board Games. The
 lighter `>` is deliberate: it is an effect beside the eye, not a full-weight letter, so
 redesigns keep it lighter. The eyes looking ahead are what make it a loading mark.
 Colour pairings are still open: the same page shows 33 static palettes (body, pupils,
 `>` effect) on light and dark pages at 96, 32 and 16px. The user's 2026-12-09 shortlist
 (1, 2, 6, 25, 27) and five similar ones (29-33: one body colour, accent only on `>`)
-also run the draft animation, recoloured from the draft SVG. Contrast on the light page:
+also run the shipped animation, recoloured from `public/loading-logo.svg`. Contrast on the light page:
 every body is at least 9.6:1; the lighter `>` of 27, 30, 32 and 33 is 2.0-2.4:1, under
 the 3:1 guide for meaningful graphics, which is acceptable only while `>` stays a
 decorative effect.
-Current preference (user, 2026-12-09): palette 6 light, navy `#08275b` body and pupils with a
+Shipped (user's choice, 2026-12-09): palette 6 light, navy `#08275b` body and pupils with a
 coral `#e0603a` `>` effect. Dark pages (navy is only 1.37:1 on `#0a0a0a`): candidate C,
 neutral light grey `#e6e6e6` body and pupils with a bright coral `#ff7a52` `>` (15.9:1 and
-7.7:1). Not yet shipped.
+7.7:1), in `public/loading-logo-dark.svg`.
 In a hidden or background tab the body's 0.2s colour transition can pause and leave a
 grey background in screenshots; check in a visible tab.

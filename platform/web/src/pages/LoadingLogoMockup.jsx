@@ -1,14 +1,12 @@
-// Dev-only comparison: the shipped loading logo next to a draft, plus colour pairings,
-// each on the real light and dark page backgrounds.
+// Dev-only comparison: the shipped loading logo (light and dark files) plus the colour
+// pairings explored before shipping, each on the real light and dark page backgrounds.
 import { useId, useState } from 'react';
-import draftUrl from './loading-logo-draft.svg?no-inline';
-import draftSvg from './loading-logo-draft.svg?raw';
+import logoSvg from '../../public/loading-logo.svg?raw';
 
-const LOGOS = [['现用 /loading-logo.svg', '/loading-logo.svg'], ['草稿：眨眼前先看向前方', draftUrl]];
-// Same colours and filter as the real page body and `html.dark .boot img` in index.html.
+// Same colours as the real page body in light and dark mode.
 const LIGHT_BG = '#f5f5f7';
 const DARK_BG = '#0a0a0a';
-const THEMES = [['浅色', LIGHT_BG, 'none'], ['深色', DARK_BG, 'brightness(0) invert(0.9)']];
+const SHIPPED = [['浅色页面 · /loading-logo.svg', LIGHT_BG, '/loading-logo.svg'], ['深色页面 · /loading-logo-dark.svg', DARK_BG, '/loading-logo-dark.svg']];
 
 // [name, note, light [body, pupils, arm effect, right pupil?], dark [...]]
 const PALETTES = [
@@ -50,11 +48,11 @@ const PALETTES = [
 // Palettes (1-based) also shown animated: the user's picks, then the five above.
 const ANIMATED = [1, 2, 6, 25, 27, 29, 30, 31, 32, 33];
 
-// Dark-page candidates for palette 6 (light: navy #08275b with a coral > effect). [name, note, colors]
+// Dark-page candidates for palette 6 (light: navy #08275b with a coral > effect); C shipped 2026-12-09. [name, note, colors]
 const DARK_6 = [
     ['A 蓝白 · 亮珊瑚', '现在 6 的深色版', ['#dbe6f5', '#dbe6f5', '#ff7a52']],
     ['B 纯白 · 原珊瑚', '珊瑚与浅色页面同色', ['#ffffff', '#ffffff', '#e0603a']],
-    ['C 中性浅灰 · 亮珊瑚', '与现用反色接近', ['#e6e6e6', '#e6e6e6', '#ff7a52']],
+    ['C 中性浅灰 · 亮珊瑚', '已选为正式深色版', ['#e6e6e6', '#e6e6e6', '#ff7a52']],
     ['D 暖白 · 亮珊瑚', '偏纸张色', ['#f5efe6', '#f5efe6', '#ff7a52']],
     ['E 浅海军蓝 · 亮珊瑚', '保留蓝色身份', ['#a9c1e8', '#a9c1e8', '#ff7a52']],
     ['F 中海军蓝 · 亮珊瑚', '蓝色更明显', ['#7f9fd6', '#7f9fd6', '#ff8a66']],
@@ -76,13 +74,13 @@ function contrast(a, b) {
     return ((hi + 0.05) / (lo + 0.05)).toFixed(1);
 }
 
-// Recolours the draft SVG itself, so the animated previews run exactly the draft's animation.
+// Recolours the shipped SVG itself, so the animated previews run exactly the shipped animation.
 // The run number makes each replay a new image, which restarts the SVG's clock.
 function animatedSrc([body, pupil, arm], run) {
-    const svg = draftSvg
-        .replace('<g fill="#08275b">', `<g fill="${body}">`)
-        .replace('stroke="#08275b"', `stroke="${arm}"`)
-        .replace('<g class="look">', `<g class="look" fill="${pupil}">`)
+    const svg = logoSvg
+        .replace(/<g fill="#[0-9a-f]{6}">/, `<g fill="${body}">`)
+        .replace(/stroke="#[0-9a-f]{6}"/, `stroke="${arm}"`)
+        .replace(/<g class="look" fill="#[0-9a-f]{6}">/, `<g class="look" fill="${pupil}">`)
         .replace('</svg>', `<!-- run ${run} --></svg>`);
     return `data:image/svg+xml,${encodeURIComponent(svg)}`;
 }
@@ -129,20 +127,20 @@ export default function LoadingLogoMockup() {
     return (
         <main className="min-h-screen bg-white p-6 text-neutral-900">
             <div className="mb-4 flex items-center gap-3">
-                <h1 className="text-lg font-bold">加载 logo 草稿对比</h1>
+                <h1 className="text-lg font-bold">加载 logo 与配色</h1>
                 <button type="button" className="rounded border px-3 py-1" onClick={() => setRun(n => n + 1)}>重新播放</button>
                 <span className="text-sm text-neutral-500">前 4.4 秒瞳孔绕圈，之后张望和眨眼</span>
             </div>
             <div className="grid gap-4 md:grid-cols-2">
-                {THEMES.flatMap(([theme, background, filter]) => LOGOS.map(([label, src]) => (
-                    <figure key={theme + src} className="rounded-lg border p-3" style={{ background }}>
+                {SHIPPED.map(([label, background, src]) => (
+                    <figure key={src} className="rounded-lg border p-3" style={{ background }}>
                         <div className="flex h-48 items-center justify-center">
                             {/* the query restarts the SVG's own animation clock on replay */}
-                            <img key={run} src={`${src}${src.includes('?') ? '&' : '?'}run=${run}`} alt="" className="w-32" style={{ filter }} />
+                            <img key={run} src={`${src}?run=${run}`} alt="" className="w-32" />
                         </div>
-                        <figcaption className="text-sm" style={{ color: filter === 'none' ? '#525252' : '#d4d4d4' }}>{theme} · {label}</figcaption>
+                        <figcaption className="text-sm" style={{ color: background === LIGHT_BG ? '#525252' : '#d4d4d4' }}>正式版 · {label}</figcaption>
                     </figure>
-                )))}
+                ))}
             </div>
 
             <h2 className="mb-1 mt-8 text-lg font-bold">配色 6 的深色版候选（{DARK_6.length} 组，动画）</h2>
@@ -177,7 +175,7 @@ export default function LoadingLogoMockup() {
             </div>
 
             <h2 className="mb-1 mt-8 text-lg font-bold">动画版（{ANIMATED.length} 组，用上方「重新播放」从头看）</h2>
-            <p className="mb-4 text-sm text-neutral-500">直接给草稿动画换色；编号与下方静态配色相同。</p>
+            <p className="mb-4 text-sm text-neutral-500">直接给正式版动画换色；编号与下方静态配色相同。</p>
             <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
                 {ANIMATED.map(number => {
                     const [name, note, light, dark] = PALETTES[number - 1];
