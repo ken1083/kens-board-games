@@ -62,6 +62,7 @@
   "gameFeedback": {
     "bootstrapFailed": "Couldn’t open the site. Refresh the page to try again.",
     "loading": "Loading game…",
+    "loadingPage": "Loading…",
     "loadFailed": "Couldn’t load the game",
     "loadBody": "Return to the lobby and open the game again.",
     "unknown": "Game not found",

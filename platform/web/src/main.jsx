@@ -23,7 +23,24 @@ import { getPreviewLocale, readBrowserLocale } from './core/contexts/locale.js'
 import { translate } from './i18n/runtime.js'
 import { holdsLoading } from './components/loadingHold.js'
 // 创建React根对象并渲染
+// The static boot screen cannot know the language, so its text is added here, timed from page start.
+function addBootText() {
+  const boot = document.querySelector('#root > .boot')
+  if (!boot) return
+  const preview = import.meta.env.DEV ? getPreviewLocale(window.location.search) : undefined
+  const locale = readBrowserLocale(preview)
+  const text = document.createElement('p')
+  text.className = 'boot-text'
+  text.lang = locale
+  text.setAttribute('aria-hidden', 'true') // the progressbar's label carries it
+  text.textContent = translate('common:gameFeedback.loadingPage', locale)
+  text.style.animationDelay = `${Math.max(0, 3000 - performance.now())}ms`
+  boot.setAttribute('aria-label', text.textContent)
+  boot.append(text)
+}
+
 async function bootstrap() {
+  addBootText()
   if (holdsLoading('boot')) return // keep the index.html boot screen up
   const response = await fetch('/api/session')
   if (!response.ok) throw new Error(`Session bootstrap failed: ${response.status}`)

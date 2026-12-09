@@ -588,7 +588,9 @@ Run `npm run dev` and open:
 | Lazy page fallback (same logo) | GameMenu, Room and Game opened directly | `/catan?holdLoading=page`, `/catan/AB12?holdLoading=page`, `/catan/AB12/play?holdLoading=page` |
 | Game board loading (`GameLoading`, same logo, labelled "Loading game…") | Each game's board chunk | `/dev/<game>/<scenario>?mode=view&holdLoading=game`, for example `/dev/battle-line/empty-hand-claim`, `/dev/catan/discard`, `/dev/for-sale/full-hand`, `/dev/high-society/ended-five-player`, `/dev/marrakech/opening`, `/dev/no-thanks/layout-7`, `/dev/treasure-hunt/opening` |
 
-The lobby is not lazy, so it only has the boot screen. For dark mode, switch the theme
+The lobby is not lazy, so it only has the boot screen. Each screen shows its text
+3s after the wait began; hold a screen and add `&locale=en|zh-CN|zh-TW` to check the
+wording (the preview locale is saved, so reset it afterwards in settings). For dark mode, switch the theme
 in settings first (it persists as `onlinegames.theme` in localStorage) or run
 `localStorage.setItem('onlinegames.theme', 'dark')` in the console, then reload. The boot
 screen is always light because the theme class is set by JavaScript after it.

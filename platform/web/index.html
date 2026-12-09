@@ -7,12 +7,15 @@
     <title>Ken's Board Games</title>
     <style>
       /* Boot screen: React replaces #root's content on first render; Suspense fallbacks reuse .boot. */
-      .boot { min-height: 100vh; min-height: 100dvh; display: flex; align-items: center; justify-content: center; }
+      .boot { min-height: 100vh; min-height: 100dvh; display: flex; flex-direction: column; gap: 16px; align-items: center; justify-content: center; }
       .boot img { width: 96px; height: auto; }
       .boot-delay { animation: boot-in 0.3s 0.3s both; }
       @keyframes boot-in { from { opacity: 0; } }
       .boot .logo-dark, html.dark .boot .logo-light { display: none; }
       html.dark .boot .logo-dark { display: block; }
+      /* Loading text fades in only when a wait lasts 3s (LoadingLogo and main.jsx set the delay). */
+      .boot-text { margin: 0; font: 14px/1.4 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; color: #6b7280; animation: boot-in 0.4s both; }
+      html.dark .boot-text { color: #a3a3a3; }
     </style>
   </head>
   <body>

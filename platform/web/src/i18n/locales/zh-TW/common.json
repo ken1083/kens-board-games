@@ -62,6 +62,7 @@
   "gameFeedback": {
     "bootstrapFailed": "暫時無法開啟網站。請重新整理頁面再試一次。",
     "loading": "正在載入遊戲…",
+    "loadingPage": "正在載入…",
     "loadFailed": "無法載入遊戲",
     "loadBody": "請回到大廳，再進入遊戲。",
     "unknown": "找不到這款遊戲",

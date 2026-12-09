@@ -62,6 +62,7 @@
   "gameFeedback": {
     "bootstrapFailed": "暂时无法打开网站。请刷新页面重试。",
     "loading": "正在加载游戏…",
+    "loadingPage": "正在加载…",
     "loadFailed": "游戏加载失败",
     "loadBody": "请返回大厅，再进入游戏。",
     "unknown": "找不到该游戏",

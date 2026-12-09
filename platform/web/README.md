@@ -56,8 +56,14 @@ styles show the one matching `html.dark`. The static screen is always light beca
 the theme class is set by JavaScript after it.
 The SVG animates by itself (pupils orbit four times, then look around, turning to the
 front before each blink), stops under `prefers-reduced-motion`, and the boot screen is
-labelled with the brand name only because no locale is loaded yet. Only the static
-screen fades in after 0.3s. Edit both SVG files together; their animation is identical.
+Only the static screen fades in after 0.3s. Edit both SVG files together; their
+animation is identical.
+A line of text fades in under the logo once a wait reaches 3s: `common:gameFeedback.loadingPage`
+("Loading…") for the boot and page screens, `gameFeedback.loading` ("Loading game…")
+for `GameLoading`. It also labels the progressbar. The static screen cannot know the
+language, so `main.jsx` adds its text (browser/saved locale) as soon as the entry JS
+runs, timed from page start; a React screen that replaces the boot screen keeps that
+timer instead of restarting it. On fast loads the text never appears.
 
 All seven game boards keep their registered dynamic imports. Shared chunks and
 CSS can serve multiple games, so this is not a one-game/one-file guarantee.

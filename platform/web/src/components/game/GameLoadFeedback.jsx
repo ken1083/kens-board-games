@@ -3,9 +3,8 @@ import { useCopy } from '../../i18n/useCopy.js';
 import LoadingLogo from '../LoadingLogo.jsx';
 
 export function GameLoading() {
-    const t = useCopy();
     // Same logo as the boot and page loading screens; the body background carries the theme.
-    return <LoadingLogo label={t('gameFeedback.loading')} />;
+    return <LoadingLogo textKey="gameFeedback.loading" />;
 }
 
 export function GameLoadError({ onBackToLobby, title = 'gameFeedback.loadFailed', body = 'gameFeedback.loadBody' }) {

@@ -45,7 +45,7 @@ const GameMenu = lazyPage(() => import('./pages/GameMenu'));
 const Room = lazyPage(() => import('./pages/Room'));
 const Game = lazyPage(() => import('./pages/Game'));
 // Same logo as the index.html boot screen, so a direct link stays on one loading screen.
-const pageLoading = <LoadingLogo label="Ken's Board Games" />;
+const pageLoading = <LoadingLogo />;
 
 function preloadPages() {
   if (navigator.connection?.saveData) return;
