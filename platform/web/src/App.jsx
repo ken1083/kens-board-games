@@ -65,6 +65,9 @@ const RulesFormatGuide = import.meta.env.DEV ? lazy(() => import('./pages/RulesF
 const NoThanksLayoutMockup = import.meta.env.DEV
   ? lazy(() => import('@games/no-thanks/frontend/LayoutMockup.jsx'))
   : null;
+const LoadingLogoMockup = import.meta.env.DEV
+  ? lazy(() => import('./pages/LoadingLogoMockup.jsx'))
+  : null;
 const RoomPanelMockup = import.meta.env.DEV
   ? lazy(() => import('./pages/RoomPanelMockup.jsx'))
   : null;
@@ -116,6 +119,11 @@ function App() {
             {import.meta.env.DEV && HighSocietyPageMockup && (
               <Route path="/dev-ui/high-society/page" element={(
                 <Suspense fallback={<div>加载游戏页预览…</div>}><HighSocietyPageMockup /></Suspense>
+              )} />
+            )}
+            {import.meta.env.DEV && LoadingLogoMockup && (
+              <Route path="/dev-ui/shared/loading-logo" element={(
+                <Suspense fallback={null}><LoadingLogoMockup /></Suspense>
               )} />
             )}
             {import.meta.env.DEV && RoomPanelMockup && (

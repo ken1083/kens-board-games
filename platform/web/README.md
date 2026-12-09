@@ -49,7 +49,8 @@ its preload finishes is not remounted. Add new production pages the same way.
 Loading screen: `index.html` ships a static `.boot` screen inside `#root` (logo
 `public/loading-logo.svg`, styles inline in `index.html`), so the entry JS and
 `/api/session` waits are not blank; React replaces it on first render. The lazy pages'
-Suspense fallback renders the same logo, so a direct link stays on one loading screen.
+Suspense fallback and `GameLoading` (game board chunks) render the same logo, so a
+direct link stays on one loading screen.
 The SVG animates by itself (pupils orbit four times, then look around and blink),
 stops under `prefers-reduced-motion`, and is labelled with the brand name only
 because no locale is loaded yet. Only the static screen fades in after 0.3s; the logo

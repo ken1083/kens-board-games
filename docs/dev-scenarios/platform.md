@@ -586,12 +586,15 @@ Run `npm run dev` and open:
 | --- | --- | --- |
 | Boot (static logo in `index.html`) | Every URL while the entry JS and `/api/session` load, including the lobby | `/?holdLoading=boot` (same on any path) |
 | Lazy page fallback (same logo) | GameMenu, Room and Game opened directly | `/catan?holdLoading=page`, `/catan/AB12?holdLoading=page`, `/catan/AB12/play?holdLoading=page` |
-| Game board loading (`GameLoading`, "Loading game…") | Each game's board chunk | `/dev/<game>/<scenario>?mode=view&holdLoading=game`, for example `/dev/battle-line/empty-hand-claim`, `/dev/catan/discard`, `/dev/for-sale/full-hand`, `/dev/high-society/ended-five-player`, `/dev/marrakech/opening`, `/dev/no-thanks/layout-7`, `/dev/treasure-hunt/opening` |
+| Game board loading (`GameLoading`, same logo, labelled "Loading game…") | Each game's board chunk | `/dev/<game>/<scenario>?mode=view&holdLoading=game`, for example `/dev/battle-line/empty-hand-claim`, `/dev/catan/discard`, `/dev/for-sale/full-hand`, `/dev/high-society/ended-five-player`, `/dev/marrakech/opening`, `/dev/no-thanks/layout-7`, `/dev/treasure-hunt/opening` |
 
 The lobby is not lazy, so it only has the boot screen. For dark mode, switch the theme
 in settings first (it persists as `onlinegames.theme` in localStorage) or run
 `localStorage.setItem('onlinegames.theme', 'dark')` in the console, then reload. The boot
 screen is always light because the theme class is set by JavaScript after it.
-Known gap (2026-12-09): `GameLoading` keeps its light background in dark mode.
+Draft logo animations are compared at `/dev-ui/shared/loading-logo` (shipped
+`public/loading-logo.svg` next to `src/pages/loading-logo-draft.svg`, light and dark,
+with a replay button). The 2026-12-09 draft turns the pupils to the front (eye centre)
+before each blink; it replaces the shipped file only after review.
 In a hidden or background tab the body's 0.2s colour transition can pause and leave a
 grey background in screenshots; check in a visible tab.

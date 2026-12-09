@@ -3,12 +3,11 @@ import { useCopy } from '../../i18n/useCopy.js';
 
 export function GameLoading() {
     const t = useCopy();
+    // Same logo as the boot and page loading screens (.boot styles live in index.html);
+    // the body background carries the theme.
     return (
-        <div className="min-h-screen flex items-center justify-center bg-neutral-100">
-            <div className="text-center" role="status">
-                <div aria-hidden="true" className="motion-safe:animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600 mx-auto mb-4" />
-                <p className="text-neutral-600 font-medium">{t('gameFeedback.loading')}</p>
-            </div>
+        <div className="boot" role="progressbar" aria-label={t('gameFeedback.loading')}>
+            <img src="/loading-logo.svg" alt="" />
         </div>
     );
 }
