@@ -594,7 +594,7 @@ wording (the preview locale is saved, so reset it afterwards in settings). For d
 in settings first (it persists as `onlinegames.theme` in localStorage) or run
 `localStorage.setItem('onlinegames.theme', 'dark')` in the console, then reload. The boot
 screen is always light because the theme class is set by JavaScript after it.
-`/dev-ui/shared/loading-logo` also shows favicon candidates A–E (2026-12-10; full logo, the one-eyed "> b" crop and "bg", transparent or on a navy tile) in mock light and dark browser tabs at 16/32/48px, next to the current Vite default `/favicon.svg`. None is shipped yet.
+`/dev-ui/shared/loading-logo` also shows favicon candidates A–E (2026-12-10; full logo, the one-eyed "> b" crop and "bg", transparent or on a navy tile) in mock light and dark browser tabs at 16/32/48px, next to the old Vite default. The user chose A (2026-12-10): `public/favicon.svg` is now the static full logo, switching to the dark colours through `prefers-color-scheme`, and the lobby header shows the same logo through `src/components/KbgLogo.jsx` in place of the Gamepad2 tile.
 `/dev-ui/shared/loading-logo` shows the shipped light and dark logos with a replay
 button, plus the colour exploration below. Since 2026-12-09 the pupils turn to the front
 (eye centre) before each blink.

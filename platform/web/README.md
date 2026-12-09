@@ -46,6 +46,8 @@ route that also preloads while the browser is idle. `React.lazy` suspends on fir
 render even when the module is cached, so a preloaded page renders the loaded
 component directly instead; the choice is fixed per mount so a page opened before
 its preload finishes is not remounted. Add new production pages the same way.
+Brand: `public/favicon.svg` is the static KBG logo (dark colours under the browser's `prefers-color-scheme: dark`); `src/components/KbgLogo.jsx` is the same static logo inline, following the site's `html.dark`, used in the lobby header. Keep their geometry in step with the loading logo.
+
 Loading screen: `index.html` ships a static `.boot` screen inside `#root`, so the
 entry JS and `/api/session` waits are not blank; React replaces it on first render. The
 lazy pages' Suspense fallback and `GameLoading` (game board chunks, and the Battle Line,

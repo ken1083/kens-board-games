@@ -10,7 +10,8 @@
 import { cn } from '@utils/utils';
 import { lazy, Suspense } from 'react';
 import { GAME_REGISTRY } from '@shared/game-registry';
-import { Gamepad2, ArrowRight, Lock } from 'lucide-react';
+import { ArrowRight, Lock } from 'lucide-react';
+import KbgLogo from '../components/KbgLogo.jsx';
 import { useNavigate } from 'react-router';
 import SettingsButton from '../components/SettingsButton.jsx';
 import { useRoom } from '../core/contexts/RoomContext';
@@ -42,9 +43,7 @@ export default function Lobby() {
 
                 {/* 页面头部 */}
                 <header className="mb-8 sm:mb-10 flex flex-col items-center text-center">
-                    <div className="inline-flex items-center justify-center w-16 h-16 sm:w-20 sm:h-20 rounded-2xl bg-blue-50 text-blue-600 dark:bg-blue-950/50 dark:text-blue-400 mb-4">
-                        <Gamepad2 className="w-10 h-10 sm:w-12 sm:h-12" />
-                    </div>
+                    <KbgLogo className="w-24 sm:w-28 h-auto mb-4" />
                     <h1 className="text-3xl sm:text-4xl font-extrabold text-neutral-900 dark:text-neutral-50 mb-2 tracking-tight">{t('lobby:title')}</h1>
                     <p className="text-sm sm:text-base text-neutral-500 dark:text-neutral-400 font-medium">{t('lobby:subtitle')}</p>
                 </header>
