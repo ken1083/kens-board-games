@@ -70,7 +70,7 @@ Live 场景固定操控 seat 0，不能通过 `seat=1` 或 `seat=spectator` 切�
 
 ## 场景与验证
 
-从仓库根目录使用 Node.js `>=22.22.0 <23`，执行 `npm run dev`。网址和模式的完整契约见 [Dev Scenarios](../../docs/dev-scenarios.md)。
+从仓库根目录使用 Node.js `>=22.22.0 <23`，执行 `npm run dev`。网址和模式的完整契约见 [Dev Scenarios](../../docs/dev-scenarios.md)；No Thanks 专属场景与检查脚本见 [No Thanks dev scenarios](../../docs/dev-scenarios/no-thanks.md)。
 
 | 场景 | 模式与用途 |
 | --- | --- |
