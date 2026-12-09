@@ -3,7 +3,9 @@ import { translate } from './runtime.js';
 
 it('looks up the shared game loading status in all three languages', () => {
     expect(['zh-CN', 'zh-TW', 'en'].map(locale => translate('common:gameFeedback.loading', locale)))
-        .toEqual(['正在加载游戏…', '正在載入遊戲…', 'Loading game…']);
+        .toEqual(['加载游戏中…', '載入遊戲中…', 'Loading game…']);
+    expect(['zh-CN', 'zh-TW', 'en'].map(locale => translate('common:gameFeedback.loadingPage', locale)))
+        .toEqual(['加载中…', '載入中…', 'Loading…']);
 });
 
 it('uses English singular or plural for the number of offline players', () => {
