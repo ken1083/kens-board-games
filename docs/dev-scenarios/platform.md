@@ -599,6 +599,7 @@ before each blink; it replaces the shipped file only after review.
 Logo intent (confirmed by the user, 2026-12-09): it reads KBG, Ken's Board Games. The
 lighter `>` is deliberate: it is an effect beside the eye, not a full-weight letter, so
 redesigns keep it lighter. The eyes looking ahead are what make it a loading mark.
-Colour pairings are still open for exploration.
+Colour pairings are still open: the same page shows 28 static palettes (body, pupils,
+`>` effect) on light and dark pages at 96, 32 and 16px.
 In a hidden or background tab the body's 0.2s colour transition can pause and leave a
 grey background in screenshots; check in a visible tab.

@@ -1,10 +1,82 @@
-// Dev-only comparison: the shipped loading logo next to a draft, on light and dark pages.
-import { useState } from 'react';
+// Dev-only comparison: the shipped loading logo next to a draft, plus colour pairings,
+// each on the real light and dark page backgrounds.
+import { useId, useState } from 'react';
 import draftUrl from './loading-logo-draft.svg?no-inline';
 
 const LOGOS = [['现用 /loading-logo.svg', '/loading-logo.svg'], ['草稿：眨眼前先看向前方', draftUrl]];
 // Same colours and filter as the real page body and `html.dark .boot img` in index.html.
-const THEMES = [['浅色', '#f5f5f7', 'none'], ['深色', '#0a0a0a', 'brightness(0) invert(0.9)']];
+const LIGHT_BG = '#f5f5f7';
+const DARK_BG = '#0a0a0a';
+const THEMES = [['浅色', LIGHT_BG, 'none'], ['深色', DARK_BG, 'brightness(0) invert(0.9)']];
+
+// [name, note, light [body, pupils, arm effect, right pupil?], dark [...]]
+const PALETTES = [
+    ['现用海军蓝', '单色', ['#08275b', '#08275b', '#08275b'], ['#e6e6e6', '#e6e6e6', '#e6e6e6']],
+    ['海军蓝 · 浅色特效', '> 用淡一档的蓝', ['#08275b', '#08275b', '#5b7fbf'], ['#dbe6f5', '#dbe6f5', '#7f9fd6']],
+    ['海军蓝 · 琥珀瞳孔', '暖色点睛', ['#08275b', '#e8a33d', '#08275b'], ['#dbe6f5', '#f0b44c', '#dbe6f5']],
+    ['海军蓝 · 琥珀瞳孔 · 浅特效', '', ['#08275b', '#e8a33d', '#5b7fbf'], ['#dbe6f5', '#f0b44c', '#7f9fd6']],
+    ['海军蓝 · 珊瑚瞳孔', '', ['#08275b', '#e0603a', '#08275b'], ['#dbe6f5', '#ff7a52', '#dbe6f5']],
+    ['海军蓝 · 珊瑚特效', '> 当表情符号', ['#08275b', '#08275b', '#e0603a'], ['#dbe6f5', '#dbe6f5', '#ff7a52']],
+    ['海军蓝 · 双色瞳孔', '两只眼不同色', ['#08275b', '#e0603a', '#08275b', '#1d9e75'], ['#dbe6f5', '#ff7a52', '#dbe6f5', '#5dcaa5']],
+    ['站内蓝', '大厅按钮的 blue-600', ['#2563eb', '#1e3a8a', '#93c5fd'], ['#93c5fd', '#dbeafe', '#3b82f6']],
+    ['午夜靛蓝 · 金', '', ['#1e1b4b', '#f59e0b', '#6366f1'], ['#c7d2fe', '#fbbf24', '#818cf8']],
+    ['紫罗兰 · 黄', '', ['#534ab7', '#f5b400', '#afa9ec'], ['#cecbf6', '#ffcf4a', '#7f77dd']],
+    ['石油绿 · 金', '取自房间面板 petrol', ['#102826', '#d9ae52', '#43534a'], ['#eef4f2', '#d9ae52', '#a1b4ae']],
+    ['森林绿 · 琥珀', '取自 For Sale', ['#314940', '#e0a43a', '#477a6b'], ['#cfe3da', '#f0b44c', '#7fb3a1']],
+    ['青绿 · 橙黄', '', ['#0f6e56', '#f5b942', '#5dcaa5'], ['#9fe1cb', '#f5b942', '#1d9e75']],
+    ['薄荷 · 海军蓝瞳孔', '主体浅、瞳孔深', ['#1d9e75', '#08275b', '#9fe1cb'], ['#5dcaa5', '#e1f5ee', '#0f6e56']],
+    ['木桌棕 · 金', '取自 Catan / Treasure Hunt', ['#5d4037', '#d9a441', '#a1887f'], ['#e8d5c4', '#f0c060', '#bfa597']],
+    ['No Thanks 棕', '取自 No Thanks', ['#3b3328', '#92622f', '#92622f'], ['#f0e6d6', '#d9a066', '#c4a47c']],
+    ['High Society 金棕', '取自 High Society', ['#433829', '#93703d', '#b89a64'], ['#f1e8d6', '#d6b06e', '#a8916b']],
+    ['Battle Line 酒红', '取自 Battle Line', ['#3d0f0f', '#c6ab87', '#8a6238'], ['#f2d9d9', '#e0c49e', '#c49a6c']],
+    ['Marrakech 赭红 · 蓝瞳孔', '取自 Marrakech', ['#a84a32', '#2f6f8f', '#d6ae7b'], ['#f3c9b8', '#7ec3e0', '#e8c99c']],
+    ['樱桃红 · 墨黑', '', ['#c0392b', '#1d1d1f', '#e8857a'], ['#f4a29a', '#fafafa', '#c0392b']],
+    ['珊瑚主体 · 墨黑', '', ['#e0603a', '#1d1d1f', '#f0997b'], ['#f0997b', '#fafafa', '#d85a30']],
+    ['芥末黄 · 墨黑', '', ['#c99a06', '#1d1d1f', '#e6c45a'], ['#f0c84a', '#fafafa', '#a07a00']],
+    ['莓粉 · 深莓', '', ['#993556', '#4b1528', '#ed93b1'], ['#f4c0d1', '#fbeaf0', '#d4537e']],
+    ['炭灰 · 亮橙', '', ['#262626', '#f97316', '#737373'], ['#e5e5e5', '#fb923c', '#a3a3a3']],
+    ['墨黑', '最高对比', ['#111111', '#111111', '#111111'], ['#f5f5f5', '#f5f5f5', '#f5f5f5']],
+    ['墨黑 · 红瞳孔', '', ['#111111', '#e24b4a', '#111111'], ['#f5f5f5', '#ff6b6a', '#f5f5f5']],
+    ['灰阶 · 淡特效', '', ['#3f3f46', '#3f3f46', '#a1a1aa'], ['#e4e4e7', '#e4e4e7', '#71717a']],
+    ['天蓝 · 海军蓝', '主体浅、瞳孔深', ['#378add', '#0c447c', '#b5d4f4'], ['#85b7eb', '#e6f1fb', '#185fa5']],
+];
+
+// The logo's own paths (public/loading-logo.svg), static, with three colour slots.
+function LogoMark({ colors: [body, pupil, arm, pupilRight = pupil], size }) {
+    const mask = `kbg${useId().replace(/[^a-zA-Z0-9]/g, '')}`;
+    return (
+        <svg viewBox="-20 -15 700 490" width={size} aria-hidden="true">
+            <defs>
+                <mask id={mask}>
+                    <rect x="-20" y="-15" width="700" height="490" fill="white" />
+                    <path fill="black" d="M367 100 L399 100 L399 137 Q383 150 383 177 Q383 150 367 137Z" />
+                    <path fill="black" d="M367 340 L399 340 L399 303 Q383 290 383 263 Q383 290 367 303Z" />
+                    <circle fill="black" cx="256" cy="220" r="83" />
+                    <circle fill="black" cx="510" cy="220" r="83" />
+                </mask>
+            </defs>
+            <g fill={body} mask={`url(#${mask})`}>
+                <path d="M117 220V49A44 44 0 0 1 205 49V220Z" />
+                <circle cx="256" cy="220" r="139" />
+                <circle cx="510" cy="220" r="139" />
+                <path d="M561 220H649V308C649 397 598 455 513 455C479 455 445 444 419 425C400 411 397 386 411 367C424 349 447 347 465 359C481 370 496 375 515 375C552 375 573 351 573 312Z" />
+            </g>
+            <path d="M20 135L64 168M20 273L64 240" fill="none" stroke={arm} strokeWidth="40" strokeLinecap="round" />
+            <circle cx="275" cy="220" r="26" fill={pupil} />
+            <circle cx="529" cy="220" r="26" fill={pupilRight} />
+        </svg>
+    );
+}
+
+function Tile({ background, colors }) {
+    return (
+        <div className="flex items-center justify-center gap-4 rounded-md py-4" style={{ background }}>
+            <LogoMark colors={colors} size={96} />
+            <LogoMark colors={colors} size={32} />
+            <LogoMark colors={colors} size={16} />
+        </div>
+    );
+}
 
 export default function LoadingLogoMockup() {
     const [run, setRun] = useState(0);
@@ -20,11 +92,30 @@ export default function LoadingLogoMockup() {
                     <figure key={theme + src} className="rounded-lg border p-3" style={{ background }}>
                         <div className="flex h-48 items-center justify-center">
                             {/* the query restarts the SVG's own animation clock on replay */}
-                            <img key={run} src={`${src}${src.includes("?") ? "&" : "?"}run=${run}`} alt="" className="w-32" style={{ filter }} />
+                            <img key={run} src={`${src}${src.includes('?') ? '&' : '?'}run=${run}`} alt="" className="w-32" style={{ filter }} />
                         </div>
                         <figcaption className="text-sm" style={{ color: filter === 'none' ? '#525252' : '#d4d4d4' }}>{theme} · {label}</figcaption>
                     </figure>
                 )))}
+            </div>
+
+            <h2 className="mb-1 mt-8 text-lg font-bold">配色对比（静态，{PALETTES.length} 组）</h2>
+            <p className="mb-4 text-sm text-neutral-500">
+                每组：主体 · 瞳孔 · &gt; 特效。上排浅色页面、下排深色页面；每排 96 / 32 / 16px，后两个看缩小后（如标签页图标）是否还认得出。
+            </p>
+            <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+                {PALETTES.map(([name, note, light, dark], index) => (
+                    <figure key={name} className="rounded-lg border p-3">
+                        <figcaption className="mb-2 text-sm">
+                            <b>{index + 1}. {name}</b>{note && <span className="text-neutral-500"> · {note}</span>}
+                        </figcaption>
+                        <div className="grid gap-2">
+                            <Tile background={LIGHT_BG} colors={light} />
+                            <Tile background={DARK_BG} colors={dark} />
+                        </div>
+                        <p className="mt-2 font-mono text-xs text-neutral-500">{light.join(' ')} / {dark.join(' ')}</p>
+                    </figure>
+                ))}
             </div>
         </main>
     );
