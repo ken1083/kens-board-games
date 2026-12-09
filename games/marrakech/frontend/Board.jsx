@@ -17,6 +17,7 @@ import { useRankingShortcut } from '../../../platform/web/src/hooks/useRankingSh
 
 import { useGameState } from '../../../platform/web/src/hooks/useGameState';
 import { GameLayout } from '../../../platform/web/src/components/game/GameLayout';
+import { GameLoading } from '../../../platform/web/src/components/game/GameLoadFeedback';
 
 import { PlayerIntel } from './components/PlayerIntel';
 import { GridBoard } from './components/GridBoard';
@@ -77,13 +78,7 @@ export default function MarrakechBoard({ gameDef, initialRoomData, initialGameSt
 
     // 加载状态/错误状态
     if (!gameState) {
-        return (
-            <div className="min-h-screen flex items-center justify-center bg-neutral-100">
-                <div className="text-center p-8 bg-white rounded-2xl shadow-lg">
-                    <p className="text-2xl font-bold text-neutral-900" role="status">⏳ {t('common:gameFeedback.loading')}</p>
-                </div>
-            </div>
-        );
+        return <GameLoading />;
     }
 
     if (!gameState.board || !gameState.players) {

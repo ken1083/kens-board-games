@@ -112,6 +112,72 @@ function LogoMark({ colors: [body, pupil, arm, pupilRight = pupil], size }) {
     );
 }
 
+// Favicon candidates (2026-12-10). Crops of the same geometry, fitted into a square.
+const CROPS = { full: '-20 -15 700 490', b: '-5 0 405 365', bg: '110 0 545 460' };
+const NAVY = '#08275b';
+const FAVICONS = [
+    ['A 完整 logo · 透明底', 'full', null, true],
+    ['B 完整 logo · 海军蓝底', 'full', NAVY, true],
+    ['C 「> b」单眼 · 透明底', 'b', null, true],
+    ['D 「> b」单眼 · 海军蓝底', 'b', NAVY, true],
+    ['E 「bg」无 > · 海军蓝底', 'bg', NAVY, false],
+];
+// Chrome-like tab strips; transparent icons use the dark palette there (SVG prefers-color-scheme).
+const TABS = [['浅色标签栏', '#dee1e6', '#ffffff', '#1f1f1f', false], ['深色标签栏', '#202124', '#35363a', '#e8eaed', true]];
+
+function FaviconMark({ crop, tile, arm, dark, size }) {
+    const mask = `fav${useId().replace(/[^a-zA-Z0-9]/g, '')}`;
+    const body = tile ? '#ffffff' : dark ? '#e6e6e6' : NAVY;
+    const armColor = tile || dark ? '#ff7a52' : '#e0603a';
+    const pad = tile ? 14 : 0;
+    const oneEye = crop === 'b';
+    return (
+        <svg viewBox="0 0 100 100" width={size} height={size} aria-hidden="true">
+            {tile && <rect width="100" height="100" rx="22" fill={tile} />}
+            <svg x={pad} y={pad} width={100 - 2 * pad} height={100 - 2 * pad} viewBox={CROPS[crop]}>
+                <defs>
+                    <mask id={mask}>
+                        <rect x="-20" y="-15" width="700" height="490" fill="white" />
+                        <path fill="black" d="M367 100 L399 100 L399 137 Q383 150 383 177 Q383 150 367 137Z" />
+                        <path fill="black" d="M367 340 L399 340 L399 303 Q383 290 383 263 Q383 290 367 303Z" />
+                        <circle fill="black" cx="256" cy="220" r="83" />
+                        <circle fill="black" cx="510" cy="220" r="83" />
+                    </mask>
+                </defs>
+                <g fill={body} mask={`url(#${mask})`}>
+                    <path d="M117 220V49A44 44 0 0 1 205 49V220Z" />
+                    <circle cx="256" cy="220" r="139" />
+                    {!oneEye && <circle cx="510" cy="220" r="139" />}
+                    {!oneEye && <path d="M561 220H649V308C649 397 598 455 513 455C479 455 445 444 419 425C400 411 397 386 411 367C424 349 447 347 465 359C481 370 496 375 515 375C552 375 573 351 573 312Z" />}
+                </g>
+                {arm && <path d="M20 135L64 168M20 273L64 240" fill="none" stroke={armColor} strokeWidth="40" strokeLinecap="round" />}
+                <circle cx="275" cy="220" r="26" fill={body} />
+                {!oneEye && <circle cx="529" cy="220" r="26" fill={body} />}
+            </svg>
+        </svg>
+    );
+}
+
+function FaviconRow({ label, icon }) {
+    return (
+        <div className="rounded-lg border p-3">
+            <p className="mb-2 text-sm font-semibold">{label}</p>
+            <div className="grid gap-2 sm:grid-cols-2">
+                {TABS.map(([name, bar, tab, ink, dark]) => (
+                    <div key={name} className="rounded-md p-2" style={{ background: bar }}>
+                        <div className="flex w-56 items-center gap-2 rounded-t-lg px-3 py-2 text-xs" style={{ background: tab, color: ink }}>
+                            {icon(dark, 16)}<span className="truncate">Ken&apos;s Board Games</span>
+                        </div>
+                        <div className="mt-2 flex items-end gap-3" style={{ color: ink }}>
+                            {[16, 32, 48].map(size => <span key={size} className="flex flex-col items-center text-[10px]">{icon(dark, size)}{size}px</span>)}
+                        </div>
+                    </div>
+                ))}
+            </div>
+        </div>
+    );
+}
+
 function Tile({ background, colors }) {
     return (
         <div className="flex items-center justify-center gap-4 rounded-md py-4" style={{ background }}>
@@ -140,6 +206,17 @@ export default function LoadingLogoMockup() {
                         </div>
                         <figcaption className="text-sm" style={{ color: background === LIGHT_BG ? '#525252' : '#d4d4d4' }}>正式版 · {label}</figcaption>
                     </figure>
+                ))}
+            </div>
+
+            <h2 className="mb-1 mt-8 text-lg font-bold">网站图标候选（favicon）</h2>
+            <p className="mb-4 text-sm text-neutral-500">
+                每组放在模拟的浏览器标签里，并列出 16 / 32 / 48px 实际大小。透明底的版本在深色标签栏用深色配色 C（正式文件里用 SVG 的 prefers-color-scheme 切换）。第一行是现在的图标作对照。
+            </p>
+            <div className="grid gap-3">
+                <FaviconRow label="现在 · Vite 默认闪电 /favicon.svg" icon={(dark, size) => <img src="/favicon.svg" alt="" width={size} height={size} />} />
+                {FAVICONS.map(([label, crop, tile, arm]) => (
+                    <FaviconRow key={label} label={label} icon={(dark, size) => <FaviconMark crop={crop} tile={tile} arm={arm} dark={dark} size={size} />} />
                 ))}
             </div>
 

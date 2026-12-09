@@ -48,11 +48,13 @@ vi.mock('../../../platform/web/src/hooks/useGameState', () => ({
 vi.mock('../../../platform/web/src/components/game/GameLayout', () => ({
     GameLayout: 'game-layout',
 }));
+vi.mock('../../../platform/web/src/components/game/GameLoadFeedback', () => ({ GameLoading: 'game-loading' }));
 vi.mock('./components/PlayerIntel', () => ({ PlayerIntel: 'player-intel' }));
 vi.mock('./components/GridBoard', () => ({ GridBoard: 'grid-board' }));
 vi.mock('./components/PlayerAction', () => ({ PlayerAction: 'player-action' }));
 
 import TreasureHuntBoard from './Board.jsx';
+import { GameLoading } from '../../../platform/web/src/components/game/GameLoadFeedback';
 
 const board = Array.from({ length: 11 }, () => Array(11).fill(''));
 const players = [
@@ -107,8 +109,7 @@ test('clears a pending selection when the authoritative turn changes', () => {
 test('loading and incomplete board data render feedback before the play surface mounts', () => {
     harness.gameState = null;
     const loading = renderBoard();
-    expect(loading.props.children.props.children.props.role).toBe('status');
-    expect(loading.props.children.props.children.props.children).toContain('common:gameFeedback.loading');
+    expect(loading.type).toBe(GameLoading);
 
     harness.gameState = { players };
     const invalid = renderBoard();

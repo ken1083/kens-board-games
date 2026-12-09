@@ -48,7 +48,8 @@ component directly instead; the choice is fixed per mount so a page opened befor
 its preload finishes is not remounted. Add new production pages the same way.
 Loading screen: `index.html` ships a static `.boot` screen inside `#root`, so the
 entry JS and `/api/session` waits are not blank; React replaces it on first render. The
-lazy pages' Suspense fallback and `GameLoading` (game board chunks) render the same
+lazy pages' Suspense fallback and `GameLoading` (game board chunks, and the Battle Line,
+High Society, Marrakech and Treasure Hunt boards while they wait for server state) render the same
 logo through `src/components/LoadingLogo.jsx`, so a direct link stays on one loading
 screen. Each screen holds `public/loading-logo.svg` (light: navy with a coral `>`) and
 `public/loading-logo-dark.svg` (light grey with a bright coral `>`); the inline `.boot`

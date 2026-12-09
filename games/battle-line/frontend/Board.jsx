@@ -7,6 +7,7 @@ import { useIdentity } from '@hooks/useIdentity';
 import { useGameState } from '@hooks/useGameState';
 import { getGameViewer } from '@shared/game-viewer.js';
 import { GameLayout } from '@/components/game/GameLayout';
+import { GameLoading } from '@/components/game/GameLoadFeedback';
 import { useRankingShortcut } from '@/hooks/useRankingShortcut.js';
 import { useLocale } from '@/core/contexts/LocaleContext.jsx';
 import { localizeGameRules } from '@/i18n/gameCopy.js';
@@ -486,14 +487,7 @@ export default function BattleLineBoard({ gameDef, initialRoomData, initialGameS
     }, [hand]);
 
     if (!gameState || !gameState.flags || !gameState.players) {
-        return (
-            <div className="min-h-screen bg-[#fdfaf6] flex items-center justify-center">
-                <div className="animate-pulse flex flex-col items-center">
-                    <div className="w-16 h-16 border-4 border-appleBlue border-t-transparent rounded-full animate-spin mb-4" />
-                    <p role="status" className="text-neutral-500 font-bold uppercase tracking-widest text-sm">{t('common:gameFeedback.loading')}</p>
-                </div>
-            </div>
-        );
+        return <GameLoading />;
     }
 
     const [actionKey, mainActionEnabled] = getMainAction();
