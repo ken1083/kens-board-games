@@ -607,7 +607,8 @@ every body is at least 9.6:1; the lighter `>` of 27, 30, 32 and 33 is 2.0-2.4:1,
 the 3:1 guide for meaningful graphics, which is acceptable only while `>` stays a
 decorative effect.
 Current preference (user, 2026-12-09): palette 6 light, navy `#08275b` body and pupils with a
-coral `#e0603a` `>` effect. Not yet shipped; navy cannot be the dark-page colour (about
-1.3:1 on `#0a0a0a`), so dark pages need their own pair.
+coral `#e0603a` `>` effect. Dark pages (navy is only 1.37:1 on `#0a0a0a`): candidate C,
+neutral light grey `#e6e6e6` body and pupils with a bright coral `#ff7a52` `>` (15.9:1 and
+7.7:1). Not yet shipped.
 In a hidden or background tab the body's 0.2s colour transition can pause and leave a
 grey background in screenshots; check in a visible tab.
