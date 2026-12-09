@@ -63,7 +63,7 @@ N/T 通过 `frontend/keyboard-controls.js` 点击现有按钮，沿用同一回�
 `frontend/KeyBindingsContent.jsx` 维护说明，使用共享 RoomPanel/KeyBindingsList。
 没有引入跨游戏按键框架、引擎规则或 Socket 协议变更。
 
-终局排名复用共享原生 `RankingDialog` 与 `useRankingShortcut`，保持原有内容、明暗配色和遮罩点击关闭。打开聚焦关闭按钮，Tab／Shift+Tab 留在弹窗内，Esc、关闭按钮或遮罩关闭后回到排名入口；背景不可操作。内容（包括内边距）点击及跨内容／遮罩拖动均不关闭。终局 Enter 不受观众的游戏操作锁限制，但输入、导航、其他弹窗／菜单、输入法组字、修饰键及长按仍不触发。验证命令见 [Dev Scenarios](../../docs/dev-scenarios.md#terminal-ranking-access)。
+终局排名复用共享原生 `RankingDialog` 与 `useRankingShortcut`，保持原有内容、明暗配色和遮罩点击关闭。打开聚焦关闭按钮，Tab／Shift+Tab 留在弹窗内，Esc、关闭按钮或遮罩关闭后回到排名入口；背景不可操作。内容（包括内边距）点击及跨内容／遮罩拖动均不关闭。终局 Enter 不受观众的游戏操作锁限制，但输入、导航、其他弹窗／菜单、输入法组字、修饰键及长按仍不触发。验证命令见 [Dev Scenarios](../../docs/dev-scenarios/platform.md#terminal-ranking-access)。
 运行 `node games/no-thanks/frontend/keyboard.browser-check.mjs`（可设 `NO_THANKS_DEV_URL`）
 验证现有 Live 场景的 N/T、重复保护、原生按钮、输入与面板行为；View 补验观战／终局。
 Live 场景固定操控 seat 0，不能通过 `seat=1` 或 `seat=spectator` 切换其身份。
@@ -187,6 +187,6 @@ desktop 预算验收：121 个文件／1844 项测试、零警告 lint、生产�
 
 开发页面 `/dev-ui/no-thanks/layouts` 提供 A（左侧玩家区）和 B（上方玩家区）两版 mockup。可切换 3–7 人、390×844／768×1024／1024×768／1440×900、玩家／观战、长姓名、隐藏／公开信息，以及我的回合／等待／零筹码／共同获胜终局。直接复用共享导航、More 成员名单、GameHub 与当前卡牌素材；默认保留明暗主题。终局排名支持关闭后重新打开。
 
-两版使用同一组完整的人工牌局，观战展示经过真实引擎投影。拿牌／拒绝通过本地引擎处理，聊天仅保存在预览内，切换选项或重置恢复初始画面。它们保留为设计比较页；正式 Board 已采用 A 的布局方向，并保留真实动作动画。维护文件为 `frontend/LayoutMockup.jsx`、`frontend/LayoutMockup.css` 与 `frontend/LayoutMockupState.js`；浏览器验证命令为 `node games/no-thanks/frontend/layout-mockup.browser-check.mjs`，详细入口见 [Dev Scenarios](../../docs/dev-scenarios.md#no-thanks-layout-mockups)。
+两版使用同一组完整的人工牌局，观战展示经过真实引擎投影。拿牌／拒绝通过本地引擎处理，聊天仅保存在预览内，切换选项或重置恢复初始画面。它们保留为设计比较页；正式 Board 已采用 A 的布局方向，并保留真实动作动画。维护文件为 `frontend/LayoutMockup.jsx`、`frontend/LayoutMockup.css` 与 `frontend/LayoutMockupState.js`；浏览器验证命令为 `node games/no-thanks/frontend/layout-mockup.browser-check.mjs`，详细入口见 [Dev Scenarios](../../docs/dev-scenarios/no-thanks.md#no-thanks-layout-mockups)。
 
 2026-10-08 mockup 验证：21 项布局牌局测试核对 3–7 人的牌／筹码守恒、观战隐藏信息及双赢家；全量测试以单 worker 通过 117 个文件、1749 项测试，前端零警告 lint 与生产构建通过。浏览器核对 A/B 共 76 组人数、视角、屏幕与状态组合，工具栏另独立复核；1440×900 的 7 人明暗主题均检查，既有 No Thanks Live / Animate 场景回归也通过。生产输出不含 mockup 页面。此记录不包含正式 Board redesign 或真机触控验收。

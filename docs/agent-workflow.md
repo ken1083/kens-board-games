@@ -9,7 +9,7 @@
 | 层级 | 权威入口 | 责任 |
 | --- | --- | --- |
 | 项目规则 | `AGENTS.md` | 工程护栏、必跑检查、技能选择边界 |
-| 项目文档 | `docs/`、`docs/dev-scenarios.md` | 架构、契约、界面要求、场景和操作说明 |
+| 项目文档 | `docs/`、`docs/dev-scenarios.md`、`docs/dev-scenarios/` | 架构、契约、界面要求、场景和操作说明 |
 | 项目技能 | `.agents/skills/board-game-uiux/SKILL.md` | 按任务选择已有设计技能 |
 | 项目工具配置 | `.codex/config.toml` | 仓库特有的 MCP 启动方式 |
 | 个人技能 | `~/.codex/skills/` | 跨项目的个人方法 |
