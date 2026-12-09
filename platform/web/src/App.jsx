@@ -8,6 +8,7 @@
 
 import { lazy, Suspense, useEffect, useState } from 'react';
 import { Routes, Route, Navigate, useLocation } from 'react-router';
+import { holdsLoading, NeverLoads } from './components/loadingHold.js';
 import { normalizeGameId } from '@shared/game-registry';
 import { ThemeProvider } from './core/contexts/ThemeContext';
 import { DialogProvider } from './core/contexts/DialogContext';
@@ -32,6 +33,7 @@ function lazyPage(load) {
   let Loaded = null;
   function Page(props) {
     const [Component] = useState(() => Loaded ?? Lazy);
+    if (holdsLoading('page')) return <NeverLoads />;
     return <Component {...props} />;
   }
   Page.preload = () => load().then(module => { Loaded = module.default; });

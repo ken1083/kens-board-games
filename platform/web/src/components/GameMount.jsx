@@ -5,6 +5,7 @@ import { useRoom } from '@core/contexts/RoomContext';
 import { useIdentity } from '@hooks/useIdentity';
 import { selectRoomMembers } from '../lib/presence';
 import { GameLoadBoundary, GameLoadError, GameLoading } from './game/GameLoadFeedback';
+import { holdsLoading, NeverLoads } from './loadingHold.js';
 
 /**
  * Mounts a pre-resolved lazy game component (passed as the `GameComponent` prop,
@@ -30,7 +31,8 @@ export default function GameMount({ GameComponent, gameDef, onBackToLobby, onLoa
                 <Suspense fallback={<GameLoading />}>
                     <OfflinePlayersBanner roomId={roomId} gameId={gameDef?.id} viewerId={viewerId}
                         previewMode={props.previewMode} />
-                    <GameComponent gameDef={gameDef} onBackToLobby={onBackToLobby} {...props} />
+                    {holdsLoading('game') ? <NeverLoads />
+                        : <GameComponent gameDef={gameDef} onBackToLobby={onBackToLobby} {...props} />}
                 </Suspense>
             </GameLoadBoundary>
         </GameNavigationContext>

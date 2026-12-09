@@ -21,8 +21,10 @@ import App from './App.jsx'  // 核心应用路由器组件
 import { setPlayerId } from './hooks/useIdentity.js'
 import { getPreviewLocale, readBrowserLocale } from './core/contexts/locale.js'
 import { translate } from './i18n/runtime.js'
+import { holdsLoading } from './components/loadingHold.js'
 // 创建React根对象并渲染
 async function bootstrap() {
+  if (holdsLoading('boot')) return // keep the index.html boot screen up
   const response = await fetch('/api/session')
   if (!response.ok) throw new Error(`Session bootstrap failed: ${response.status}`)
   const { playerId } = await response.json()

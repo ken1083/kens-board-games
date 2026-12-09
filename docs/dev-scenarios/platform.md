@@ -575,3 +575,23 @@ desktop dragging. Shared gesture/shortcut regressions and the full suite
 the existing chunk advisory remains. Phone/landscape screenshots were inspected.
 Independent review found no runtime regression and reran 23 shared tests.
 Physical devices and Safari were not checked.
+
+## Loading screens
+
+Dev-only `?holdLoading=boot|page|game` (`platform/web/src/components/loadingHold.js`)
+keeps one loading screen up so it can be inspected; production builds ignore it.
+Run `npm run dev` and open:
+
+| Screen | Where it appears | URL |
+| --- | --- | --- |
+| Boot (static logo in `index.html`) | Every URL while the entry JS and `/api/session` load, including the lobby | `/?holdLoading=boot` (same on any path) |
+| Lazy page fallback (same logo) | GameMenu, Room and Game opened directly | `/catan?holdLoading=page`, `/catan/AB12?holdLoading=page`, `/catan/AB12/play?holdLoading=page` |
+| Game board loading (`GameLoading`, "Loading game…") | Each game's board chunk | `/dev/<game>/<scenario>?mode=view&holdLoading=game`, for example `/dev/battle-line/empty-hand-claim`, `/dev/catan/discard`, `/dev/for-sale/full-hand`, `/dev/high-society/ended-five-player`, `/dev/marrakech/opening`, `/dev/no-thanks/layout-7`, `/dev/treasure-hunt/opening` |
+
+The lobby is not lazy, so it only has the boot screen. For dark mode, switch the theme
+in settings first (it persists as `onlinegames.theme` in localStorage) or run
+`localStorage.setItem('onlinegames.theme', 'dark')` in the console, then reload. The boot
+screen is always light because the theme class is set by JavaScript after it.
+Known gap (2026-12-09): `GameLoading` keeps its light background in dark mode.
+In a hidden or background tab the body's 0.2s colour transition can pause and leave a
+grey background in screenshots; check in a visible tab.
