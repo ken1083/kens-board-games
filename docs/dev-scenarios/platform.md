@@ -596,5 +596,9 @@ Draft logo animations are compared at `/dev-ui/shared/loading-logo` (shipped
 `public/loading-logo.svg` next to `src/pages/loading-logo-draft.svg`, light and dark,
 with a replay button). The 2026-12-09 draft turns the pupils to the front (eye centre)
 before each blink; it replaces the shipped file only after review.
+Logo intent (confirmed by the user, 2026-12-09): it reads KBG, Ken's Board Games. The
+lighter `>` is deliberate: it is an effect beside the eye, not a full-weight letter, so
+redesigns keep it lighter. The eyes looking ahead are what make it a loading mark.
+Colour pairings are still open for exploration.
 In a hidden or background tab the body's 0.2s colour transition can pause and leave a
 grey background in screenshots; check in a visible tab.

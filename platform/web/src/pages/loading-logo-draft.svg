@@ -1,19 +1,20 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="-20 -15 700 490">
 <style>
-/* DRAFT (2026-12-09): like loading-logo.svg, but in phase B the pupils return to the front (eye centre) before each blink. */
+/* DRAFT (2026-12-09): like loading-logo.svg, but in phase B the pupils return to the front (eye centre) before each blink.
+   4.8s cycle: every move takes 0.4s; holds are right 1.0s, left 0.7s, up 0.5s, front 1.0s with the blink in its middle. */
 .orbit { transform-box: view-box; animation: orbit 1.1s linear 4; }
 .orbit.l { transform-origin: 256px 220px; }
 .orbit.r { transform-origin: 510px 220px; }
-.look { animation: look 3.6s ease-in-out 4.4s infinite; }
-.blink { transform-box: fill-box; transform-origin: center; animation: blink 3.6s 4.4s infinite; }
+.look { animation: look 4.8s ease-in-out 4.4s infinite; }
+.blink { transform-box: fill-box; transform-origin: center; animation: blink 4.8s 4.4s infinite; }
 @keyframes orbit { to { transform: rotate(360deg); } }
 @keyframes look {
-  0%, 12%, 92%, 100% { transform: translate(0, 0); }
-  22%, 36% { transform: translate(-80px, 0); }
-  44%, 52% { transform: translate(-20px, -22px); }
-  60%, 82% { transform: translate(-42px, 0); } /* front: pupils at the eye centre */
+  0%, 12.5%, 91.7%, 100% { transform: translate(0, 0); }  /* right */
+  20.8%, 35.4% { transform: translate(-80px, 0); }        /* left */
+  43.8%, 54.2% { transform: translate(-20px, -22px); }    /* up */
+  62.5%, 83.3% { transform: translate(-42px, 0); }        /* front: pupils at the eye centre */
 }
-@keyframes blink { 0%, 66%, 74%, 100% { transform: scaleY(1); } 70% { transform: scaleY(0.1); } }
+@keyframes blink { 0%, 70.8%, 75%, 100% { transform: scaleY(1); } 72.9% { transform: scaleY(0.1); } }
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; } }
 </style>
 <defs><mask id="cut"><rect x="-20" y="-15" width="700" height="490" fill="white"/><path fill="black" d="M367 100 L399 100 L399 137 Q383 150 383 177 Q383 150 367 137Z"/><path fill="black" d="M367 340 L399 340 L399 303 Q383 290 383 263 Q383 290 367 303Z"/><circle fill="black" cx="256" cy="220" r="83"/><circle fill="black" cx="510" cy="220" r="83"/></mask></defs>
