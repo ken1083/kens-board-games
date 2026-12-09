@@ -46,8 +46,14 @@ route that also preloads while the browser is idle. `React.lazy` suspends on fir
 render even when the module is cached, so a preloaded page renders the loaded
 component directly instead; the choice is fixed per mount so a page opened before
 its preload finishes is not remounted. Add new production pages the same way.
-Opening a lazy page's URL directly still shows a blank `Suspense fallback={null}`
-until its chunk arrives (tracked as UX-ROOM-01 in [problems](../../docs/problems.md)).
+Loading screen: `index.html` ships a static `.boot` screen inside `#root` (logo
+`public/loading-logo.svg`, styles inline in `index.html`), so the entry JS and
+`/api/session` waits are not blank; React replaces it on first render. The lazy pages'
+Suspense fallback renders the same logo, so a direct link stays on one loading screen.
+The SVG animates by itself (pupils orbit four times, then look around and blink),
+stops under `prefers-reduced-motion`, and is labelled with the brand name only
+because no locale is loaded yet. Only the static screen fades in after 0.3s; the logo
+is a draft and may change.
 
 All seven game boards keep their registered dynamic imports. Shared chunks and
 CSS can serve multiple games, so this is not a one-game/one-file guarantee.

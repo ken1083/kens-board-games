@@ -41,6 +41,8 @@ function lazyPage(load) {
 const GameMenu = lazyPage(() => import('./pages/GameMenu'));
 const Room = lazyPage(() => import('./pages/Room'));
 const Game = lazyPage(() => import('./pages/Game'));
+// Same logo as the index.html boot screen (.boot styles live there), so a direct link stays on one loading screen.
+const pageLoading = <div className="boot" role="progressbar" aria-label="Ken's Board Games"><img src="/loading-logo.svg" alt="" /></div>;
 
 function preloadPages() {
   if (navigator.connection?.saveData) return;
@@ -128,13 +130,13 @@ function App() {
             <Route path="/" element={<Lobby />} />
 
             {/* 视图2: GAME_MENU - 加入/创建房间页面 */}
-            <Route path="/:gameId" element={<Suspense fallback={null}><GameMenu /></Suspense>} />
+            <Route path="/:gameId" element={<Suspense fallback={pageLoading}><GameMenu /></Suspense>} />
 
             {/* 视图3: ROOM - 房间大厅 */}
-            <Route path="/:gameId/:roomId" element={<Suspense fallback={null}><Room /></Suspense>} />
+            <Route path="/:gameId/:roomId" element={<Suspense fallback={pageLoading}><Room /></Suspense>} />
 
             {/* 视图4: IN_GAME - 游戏进行中 */}
-            <Route path="/:gameId/:roomId/play" element={<Suspense fallback={null}><Game /></Suspense>} />
+            <Route path="/:gameId/:roomId/play" element={<Suspense fallback={pageLoading}><Game /></Suspense>} />
 
             {/* DEV-only: 统一 dev scenario 入口 (view/animate/live) */}
             {import.meta.env.DEV && DevWorkbench && (

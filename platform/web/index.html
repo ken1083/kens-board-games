@@ -5,9 +5,17 @@
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Ken's Board Games</title>
+    <style>
+      /* Boot screen: React replaces #root's content on first render; Suspense fallbacks reuse .boot. */
+      .boot { min-height: 100vh; min-height: 100dvh; display: flex; align-items: center; justify-content: center; }
+      .boot img { width: 96px; height: auto; }
+      .boot-delay { animation: boot-in 0.3s 0.3s both; }
+      @keyframes boot-in { from { opacity: 0; } }
+      html.dark .boot img { filter: brightness(0) invert(0.9); }
+    </style>
   </head>
   <body>
-    <div id="root"></div>
+    <div id="root"><div class="boot boot-delay" role="progressbar" aria-label="Ken's Board Games"><img src="/loading-logo.svg" alt="" /></div></div>
     <script type="module" src="/src/main.jsx"></script>
   </body>
 </html>
