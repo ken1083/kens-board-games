@@ -50,6 +50,32 @@ const PALETTES = [
 // Palettes (1-based) also shown animated: the user's picks, then the five above.
 const ANIMATED = [1, 2, 6, 25, 27, 29, 30, 31, 32, 33];
 
+// Dark-page candidates for palette 6 (light: navy #08275b with a coral > effect). [name, note, colors]
+const DARK_6 = [
+    ['A 蓝白 · 亮珊瑚', '现在 6 的深色版', ['#dbe6f5', '#dbe6f5', '#ff7a52']],
+    ['B 纯白 · 原珊瑚', '珊瑚与浅色页面同色', ['#ffffff', '#ffffff', '#e0603a']],
+    ['C 中性浅灰 · 亮珊瑚', '与现用反色接近', ['#e6e6e6', '#e6e6e6', '#ff7a52']],
+    ['D 暖白 · 亮珊瑚', '偏纸张色', ['#f5efe6', '#f5efe6', '#ff7a52']],
+    ['E 浅海军蓝 · 亮珊瑚', '保留蓝色身份', ['#a9c1e8', '#a9c1e8', '#ff7a52']],
+    ['F 中海军蓝 · 亮珊瑚', '蓝色更明显', ['#7f9fd6', '#7f9fd6', '#ff8a66']],
+    ['G 灰蓝 · 亮珊瑚', '低饱和', ['#b8c7dd', '#b8c7dd', '#ff7a52']],
+    ['H 蓝白 · 柔珊瑚', '特效更柔和', ['#dbe6f5', '#dbe6f5', '#f0997b']],
+    ['I 蓝白 · 珊瑚瞳孔与特效', '瞳孔也点色', ['#dbe6f5', '#ff7a52', '#ff7a52']],
+    ['J 浅海军蓝 · 白瞳孔 · 亮珊瑚', '主体与瞳孔分开', ['#a9c1e8', '#ffffff', '#ff7a52']],
+    ['K 珊瑚主体 · 蓝白特效', '角色互换', ['#ff7a52', '#ff7a52', '#dbe6f5']],
+    ['L 珊瑚主体 · 白瞳孔 · 蓝白特效', '', ['#ff7a52', '#ffffff', '#dbe6f5']],
+];
+const DARK_SURFACES = [['页面 #0a0a0a', DARK_BG], ['卡片 #18181b', '#18181b']];
+
+// WCAG contrast ratio between two #rrggbb colours.
+function contrast(a, b) {
+    const lum = hex => [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16) / 255)
+        .map(v => (v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4))
+        .reduce((sum, v, i) => sum + v * [0.2126, 0.7152, 0.0722][i], 0);
+    const [hi, lo] = [lum(a), lum(b)].sort((x, y) => y - x);
+    return ((hi + 0.05) / (lo + 0.05)).toFixed(1);
+}
+
 // Recolours the draft SVG itself, so the animated previews run exactly the draft's animation.
 // The run number makes each replay a new image, which restarts the SVG's clock.
 function animatedSrc([body, pupil, arm], run) {
@@ -117,6 +143,37 @@ export default function LoadingLogoMockup() {
                         <figcaption className="text-sm" style={{ color: filter === 'none' ? '#525252' : '#d4d4d4' }}>{theme} · {label}</figcaption>
                     </figure>
                 )))}
+            </div>
+
+            <h2 className="mb-1 mt-8 text-lg font-bold">配色 6 的深色版候选（{DARK_6.length} 组，动画）</h2>
+            <p className="mb-4 text-sm text-neutral-500">
+                左上是浅色版 6 作参照；每组放在深色页面和深色卡片上。数字是主体、瞳孔、&gt; 特效在页面 #0a0a0a 上的对比度（图形一般要求至少 3:1）。
+            </p>
+            <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+                <figure className="rounded-lg border p-3">
+                    <figcaption className="mb-2 text-sm"><b>参照：6 浅色</b><span className="text-neutral-500"> · 已选</span></figcaption>
+                    <div className="flex items-center justify-center gap-6 rounded-md py-5" style={{ background: LIGHT_BG }}>
+                        <img key={run} src={animatedSrc(PALETTES[5][2], run)} alt="" width={128} />
+                        <img key={`s${run}`} src={animatedSrc(PALETTES[5][2], run)} alt="" width={32} />
+                    </div>
+                </figure>
+                {DARK_6.map(([name, note, colors]) => (
+                    <figure key={name} className="rounded-lg border p-3">
+                        <figcaption className="mb-2 text-sm">
+                            <b>{name}</b>{note && <span className="text-neutral-500"> · {note}</span>}
+                        </figcaption>
+                        {DARK_SURFACES.map(([label, background]) => (
+                            <div key={background} className="relative mb-2 flex items-center justify-center gap-6 rounded-md py-5" style={{ background }}>
+                                <img key={run} src={animatedSrc(colors, run)} alt="" width={128} />
+                                <img key={`s${run}`} src={animatedSrc(colors, run)} alt="" width={32} />
+                                <span className="absolute bottom-1 left-2 text-[11px] text-neutral-400">{label}</span>
+                            </div>
+                        ))}
+                        <p className="font-mono text-xs text-neutral-500">
+                            {colors.join(' ')} · {colors.map(color => contrast(color, DARK_BG)).join(' / ')}
+                        </p>
+                    </figure>
+                ))}
             </div>
 
             <h2 className="mb-1 mt-8 text-lg font-bold">动画版（{ANIMATED.length} 组，用上方「重新播放」从头看）</h2>
