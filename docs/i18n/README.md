@@ -315,8 +315,8 @@ outside the settings group as a plain localized sentence. Binding details and cu
 verification are in [keyboard controls](../keyboard-controls-roadmap.md).
 
 In development, a locale query parameter supplies the initial locale for
-inspection; p01locale remains a legacy alias for existing review links. New
-review scripts and links use locale. Navigation uses the provider's saved/current language;
+inspection. The legacy p01locale alias was removed on 2026-12-09 together with
+the review scripts that used it. Navigation uses the provider's saved/current language;
 the parameter does not pin the language against a user's Settings selection.
 
 Verification entry: [Dev Scenarios](../dev-scenarios.md). Remaining scope:

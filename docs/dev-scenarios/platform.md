@@ -60,8 +60,8 @@ and JSON source index described above; this paragraph records past evidence.
 zh-CN/zh-TW/en, with Previous/Next and an item picker (01–32). The navigation
 sample prints title/ARIA names as well as allowing hover inspection. Its room
 buttons are illustrative; links open the actual Lobby and For Sale menu.
-In development only, `?p01locale=zh-CN|zh-TW|en` selects P01 copy on actual
-routes on initial load. The shared settings feature now saves the global language
+In development only, `?p01locale=zh-CN|zh-TW|en` selected P01 copy on actual
+routes on initial load (alias removed 2026-12-09; use `?locale=`). The shared settings feature now saves the global language
 preference across navigation; this query is a development-only initial override.
 The route is excluded from production. Existing unapproved longer phrases
 remain unchanged. Verified: all 96 translations; preview widths 300/320/390/

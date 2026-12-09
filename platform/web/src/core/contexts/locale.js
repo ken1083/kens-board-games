@@ -23,7 +23,7 @@ export function resolveLocale(saved, browserLanguages = []) {
 
 export function getPreviewLocale(search) {
     const params = new URLSearchParams(search);
-    return params.get('locale') || params.get('p01locale') || undefined;
+    return params.get('locale') || undefined;
 }
 
 export function readBrowserLocale(initialLocale) {
