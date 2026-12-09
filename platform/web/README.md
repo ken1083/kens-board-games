@@ -63,7 +63,7 @@ A line of text fades in under the logo once a wait reaches 3s: `common:gameFeedb
 for `GameLoading`. It also labels the progressbar. The static screen cannot know the
 language, so `main.jsx` adds its text (browser/saved locale) as soon as the entry JS
 runs, timed from page start; a React screen that replaces the boot screen keeps that
-timer instead of restarting it. On fast loads the text never appears.
+timer instead of restarting it. On fast loads the text never appears. A higher-contrast band sweeps across the text every 2.3s (`background-clip: text`; plain grey where unsupported), and stops under `prefers-reduced-motion`.
 
 All seven game boards keep their registered dynamic imports. Shared chunks and
 CSS can serve multiple games, so this is not a one-game/one-file guarantee.

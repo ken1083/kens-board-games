@@ -14,8 +14,14 @@
       .boot .logo-dark, html.dark .boot .logo-light { display: none; }
       html.dark .boot .logo-dark { display: block; }
       /* Loading text fades in only when a wait lasts 3s (LoadingLogo and main.jsx set the delay). */
-      .boot-text { margin: 0; font: 14px/1.4 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; color: #6b7280; animation: boot-in 0.4s both; }
-      html.dark .boot-text { color: #a3a3a3; }
+      .boot-text { --boot-text: #6b7280; --boot-shine: #1f2937; margin: 0; font: 14px/1.4 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; color: var(--boot-text); animation: boot-in 0.4s both, boot-shine 2.3s linear infinite; }
+      html.dark .boot-text { --boot-text: #a3a3a3; --boot-shine: #fafafa; }
+      /* A higher-contrast band sweeps across the text; without background-clip: text it stays plain grey. */
+      @supports ((-webkit-background-clip: text) or (background-clip: text)) {
+        .boot-text { background: linear-gradient(90deg, var(--boot-text) 40%, var(--boot-shine) 50%, var(--boot-text) 60%) 100% 0 / 250% 100%; -webkit-background-clip: text; background-clip: text; color: transparent; }
+      }
+      @keyframes boot-shine { to { background-position: 0 0; } }
+      @media (prefers-reduced-motion: reduce) { .boot-text { animation: boot-in 0.4s both; } }
     </style>
   </head>
   <body>
