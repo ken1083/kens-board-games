@@ -8,51 +8,17 @@
 |---|---|
 | Marrakech | `opening` · `game-over` · `player-intel-2p-bankrupt` · `player-intel-3p-bankrupt` · `player-intel-4p-bankrupt` · `dice-roll-animation` · `game-over-winner-bankrupt` · `mid-game-bankrupt` · `payment-phase` |
 
-## Three-language review scripts
+## Three-language checks
 
-For the Marrakech board copy, start the existing review backend on 3192.
-Set `I18N_REVIEW_PORT=5197` when running
-`node platform/web/i18n-review/typography/start.mjs`, then run
-`node platform/web/i18n-review/marrakech/browser-check.mjs` from the repository root.
-The gallery lives at `.browser-check/marrakech-board-applied/index.html` and
-links to each locale and scene. Capture the baseline on the previous revision
-with `--before` and the same review scripts. The loading and invalid-data
-cases simulate the board's existing fallback paths in the review server.
-Direction checks cover 300px through 1440px, including the 1279px / 1280px
-boundary, and verify that the die sits left of the hint, the compact buttons
-span their own row, and all three localized labels fit on one line.
-The same gallery covers the 15-character nickname at 300px, 320px, and
-640px, per-color inventory at mobile and desktop widths, bankruptcy scores
-on mobile, and single-unit score breakdowns. The grid and inventory cards
-list the accessible names read from the rendered UI.
-The turn label fits short text and has a 128px maximum. The long-name check
-verifies the ellipsis and the full rug and compass widths.
-The ranking check verifies a separate line for scoring
-and bankruptcy at every captured width.
+The per-batch review servers and scripts that used to live in
+`platform/web/i18n-review/` were removed on 2026-12-09 after every batch was
+approved, together with their review-only URL parameters. Results are recorded in
+the [batch inventory](../i18n/inventory.md) and [review records](../i18n/reviews/).
+The checks below run on the regular dev server; add `locale=en`, `locale=zh-TW`
+or `locale=zh-CN` to switch language.
 
-For Marrakech errors and public records, use the same review server and run
-`node platform/web/i18n-review/marrakech/browser-feedback.mjs --before` followed by
-`node platform/web/i18n-review/marrakech/browser-feedback.mjs`. The first run
-reads the engine from commit `1fda22e` for the previous text. The gallery at
-`.browser-check/marrakech-feedback-applied/index.html` links to the 25 scenarios
-and the translation file lines. It includes 300px checks for a bankruptcy
-record and a tied result, with live language switching on both.
-
-For the final-turn bankruptcy and empty inventory regressions, run the same
-script with `--bankruptcy-fix --before`, followed by `--bankruptcy-fix`.
-The first run reads the pre-fix engine at `bbe50d9`. The gallery at
-`.browser-check/marrakech-bankruptcy-fix-applied/index.html` compares the old
-turn handoff with immediate scoring and shows the localized rejection when the
-player has no rug to place. The final record includes the partial payment.
-
-For the full Marrakech rules, use the same 5197 review server and run
-`node platform/web/i18n-review/for-sale-rules/browser-check.mjs --marrakech`
-then `node platform/web/i18n-review/for-sale-rules/gallery.mjs --marrakech`.
-Capture the prior Simplified Chinese baseline with `--before` on the previous
-revision. The gallery at `.browser-check/marrakech-rules-applied/index.html`
-links to the menu and in-game `opening` View scene by chapter. It checks the
-PDF in each locale, keeps the selected chapter when switching languages,
-and includes 300px and 1440px views.
+Marrakech board, errors, public records and rules were reviewed in three
+languages; see the batch inventory above for scope and dates.
 
 ## Marrakech copy and keyboard checks (2026-10-11)
 

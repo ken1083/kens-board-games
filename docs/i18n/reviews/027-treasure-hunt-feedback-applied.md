@@ -6,7 +6,7 @@ are in the `treasure-hunt` locale namespace. The full rules are a later batch.
 
 - [Four-column comparison](http://127.0.0.1:5194/@fs/D:/OnlineGames/.worktrees/bilingual-i18n/.browser-check/treasure-hunt-feedback-applied/index.html)
   links each applied scene to the adjustable View route and its locale source line.
-- [Feedback scenarios](../../../platform/web/i18n-review/treasure-hunt/feedback-scenes.mjs)
+- [Feedback scenarios](https://github.com/ken1083/BoardGames/blob/e07f2cb/platform/web/i18n-review/treasure-hunt/feedback-scenes.mjs)
   use actual engine results, including a dead gate and a board with no legal
   obstacle placements. The browser uses the normal toast and chat components.
 - [Socket.IO integration](../../../platform/server/src/index.integration.test.mjs)

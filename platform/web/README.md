@@ -16,7 +16,7 @@ Vite / React / Tailwind client for the shared lobby, rooms and game UIs. Install
 | `src/hooks/useGameState.js` | State/error/chat subscriptions and room recovery |
 | `src/lib/dev` | Scenario discovery, replay, state injection and live bots |
 | `src/i18n` | i18next resources/runtime and the shared React copy hook |
-| `i18n-review` | Development-only copy audit, source indexing and browser checks |
+| `i18n-review` | Development-only guard tests that keep approved Lobby/Menu and Room copy in sync with the locale dictionaries |
 
 UI copy uses `src/i18n/locales/<locale>/<namespace>.json` and semantic keys.
 Read [localization](../../docs/i18n/README.md) for ownership, approved-copy review,

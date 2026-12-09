@@ -2,163 +2,27 @@
 
 [Dev scenarios guide](../dev-scenarios.md) · [Documentation index](../README.md)
 
-## Three-language review scripts
+## Three-language checks
 
-Run `node platform/web/i18n-review/game-menu-heading.browser-check.mjs` against
-the 5194 review server for the For Sale and Treasure Hunt menu title checks.
-The script verifies all three languages at 320px, 390px, and 1440px and
-generates `.browser-check/game-menu-heading/index.html` from the saved baseline.
+The per-batch review servers and scripts that used to live in
+`platform/web/i18n-review/` were removed on 2026-12-09 after every batch was
+approved, together with their review-only URL parameters. Results are recorded in
+the [batch inventory](../i18n/inventory.md) and [review records](../i18n/reviews/).
+The checks below run on the regular dev server; add `locale=en`, `locale=zh-TW`
+or `locale=zh-CN` to switch language.
 
-For the approved review-copy follow-ups (2026-11-19), use the same server below
-and run `node platform/web/i18n-review/typography/browser-review-applied.mjs`.
-The current gallery is `/@fs/D:/OnlineGames/.browser-check/typography-review-applied/index.html`.
-It captures five cases in three languages, checks 300px count summaries, tests
-Tab / Shift+Tab focus wrapping, and indexes exact production JSON source lines.
-
-For the applied typography and menu hints, start the regular backend on
-port 3192, then run `node platform/web/i18n-review/typography/start.mjs`.
-It serves an isolated frontend on port 5194. Run
-`node platform/web/i18n-review/typography/browser-applied.mjs` for production
-screens at 390px and 1440px in three languages, plus 300px / 320px checks.
-The gallery is `/@fs/D:/OnlineGames/.browser-check/typography-applied/index.html`.
-Each scene links to its live page. Only Room data uses the existing local
-`roomScene` fixture. Font styles, menu hints and examples come from production
-React/CSS and catalogs. No candidate CSS or For Sale copy transformation is
-loaded. Historical before/after images remain under `typography-preview`.
-Game-specific copy still awaiting its language phase retains its source text.
-
-For the shared restart and player-return messages, run
-`node platform/web/i18n-review/system-messages/browser-check.mjs` from the root.
-Set `GAME_FEEDBACK_DEV_URL` for a different frontend (default port 5192).
-The For Sale scenario checks locale switching on the same record, history
-deduplication, literal names and recipient-filtered private records. Review
-18 screenshots and catalog lines under `.browser-check/system-messages-applied/index.html`.
-
-For localized in-game loading, connection and operation feedback, run
-`node platform/web/i18n-review/game-feedback/browser-check.mjs` with the frontend
-and backend running. Set `GAME_FEEDBACK_DEV_URL` to the frontend URL (default
-`http://127.0.0.1:5192`). The check uses the existing For Sale opening scenario,
-the live game route, local ACK fixtures and a real Socket.IO transport reconnect.
-Review the 54 screenshots and catalog line numbers under
-`.browser-check/game-feedback-applied/index.html`.
-
-For the shared chat copy, start the port 5190 preview and run
-`node platform/web/i18n-review/game-chat/browser-check.mjs`. It uses the
-production catalogs, existing game scenarios and local history and
-acknowledgement fixtures. It tests a real clipboard paste into the composer.
-Screenshots and JSON editing locations are written to
-`.browser-check/game-chat-applied/index.html`.
-
-For the seven game shortcut panels, start the port 5190 preview and run
-`node platform/web/i18n-review/game-shortcuts/browser-check.mjs`. It opens
-More → Shortcuts in existing dev scenarios and checks all three locales, key
-combinations, Catan resource labels and narrow layouts. After the screenshots,
-it closes Shortcuts with Escape and verifies that S opens personal settings.
-The review gallery and catalog line numbers are written to
-`.browser-check/game-shortcuts-applied/index.html`.
-
-For the in-game More menu and room panel, start the port 5190 preview and run
-`node platform/web/i18n-review/game-room-panel/browser-check.mjs`. It checks
-all seven games, translated variant help, confirmations, and browser fixtures
-for roster loading, an empty roster and clipboard failure. Screenshots and
-catalog line numbers are written to `.browser-check/game-room-panel-applied/index.html`.
-
-For the shared rules reader, start the local port 5190 preview below and run
-`node platform/web/i18n-review/rules-shell/browser-check.mjs`. It checks all
-seven game menus and frozen in-game rule panels in three locales, plus the
-desktop Hub and a fixture that omits rules. Screenshots and catalog line
-numbers are written to `.browser-check/rules-shell-applied/index.html`.
-
-For the 2026-11-09 Room copy review, use Node 22.22.0. Run
-`node platform/web/i18n-review/room-draft/start.mjs` to start isolated port5190.
-Open `/for-sale/DRAF?locale=zh-CN&roomScene=host-open`; the review toolbar selects
-game/state. This server uses local identity/Socket fixtures and never proxies
-real game actions to the backend. It renders the production Room, Dialog and
-locale JSON directly.
-Run `node platform/web/i18n-review/room-draft/browser-check.mjs`, then
-`node platform/web/i18n-review/room-draft/gallery.mjs` for 56 scenes / 168 actual
-three-language screenshots and 150 copy records with production file lines.
-Gallery: `/@fs/D:/OnlineGames/.browser-check/room-draft/index.html`.
-Coverage and verification are recorded in `docs/i18n/reviews/010-room-draft.md`.
-The automatic-reconnect refusal and live connection-capacity fixtures verify
-the review fixes. The timer check reads the localized `aria-valuetext`, and
-the capacity scenario checks that the Settings button can still be clicked.
-Ask separately before the two independent Astra reviews.
-
-Foundation review fixes (2026-11-06): user approved all four findings and
-delegated the former fallback exercise. Closeout checks pass with 2,863 tests /
-179 files (`--maxWorkers=2`), zero-warning
-web lint and production build. The migrated 21-state check produces 63 images;
-the Lobby/Menu check produces 81 images. Actual More-menu copy failure and
-generic/legacy locale parameters were additionally verified through the existing
-For Sale members scenario. Current evidence and limits:
-`docs/i18n/reviews/009-foundation-fixes.md`.
-
-i18next foundation (2026-11-05): same P04 27-scene/81-shot check now verifies
-the semantic JSON catalogs; source index94entries uses JSON AST field positions.
-Existing copy, inputs, notifications and theme behavior are preserved. Local
-supplement `.browser-check/i18next-migration/probe.mjs` verifies cross-tab locale
-sync, saved preference after reload, input retention, removal of the retired
-review page and the
-updated language-flow explainer. Source snapshot parity and the unchanged
-reserved p01.test.js exercise are recorded in docs/i18n/reviews/007-i18next-foundation.md.
-On the current full-C machine, set TEMP/TMP to the repository's .tmp directory
-before running Node22 commands; no user-file deletion is needed.
-After review-tool cleanup, all 2,860 tests / 179 files pass with
-`npm test -- --maxWorkers=2`; default concurrency timed out in spectator-board
-tests on this machine. Source timeouts are unchanged. Web lint, build and the
-81-shot browser matrix pass; the 534.28 kB entry retains Vite's size advisory.
-
-P04 applied copy (2026-11-04): ordinary Vite frontend 5180 with backend 3180;
-Node 22.22.0. `node platform/web/i18n-review/start-review.mjs` optionally
-starts the same application on 5183; the old draft transform is removed.
-User-approved catalog and status: `docs/i18n/reviews/004-lobby-menu-draft.md`.
-Run `node platform/web/i18n-review/platform-copy.browser-check.mjs` from the repository root
-root for 81 screenshots and assertions. Gallery on 5180:
-`/@fs/D:/OnlineGames/.browser-check/p04-applied/index.html`.
-It covers 27 state groups in three locales: partial/invalid inputs, pending,
-timeouts, availability, saved-room counts/ARIA, seven briefs, desktop/dark,
-English subtitle visibility and real Settings locale changes. Existing input,
-validation/timeout messages and the M11 notification update across language
-changes; the notification DOM node is retained. Request/member fixtures are
-browser-local, and actual created test rooms are left through their UI.
-The rejected-request scene preserves a raw existing server error and labels
-its translation as deferred to platform feedback. Full rules and other Room
-copy remain outside this approved batch. The gallery includes production
-file/line edit references; historical `p04-draft` captures remain unchanged.
-After user visual acceptance, ask before starting the two Astra reviewers
-(omission/flow review and exhaustive copy-quality review).
-
-P04 follow-up (2026-11-05): the same browser check now verifies all five
-Catan brief glyph title/ARIA names in each locale and after Settings changes.
-The source index has86entries; Catan images list actual extracted labels.
-Desktop 1440px and interactive data-flow checks are reproduced by
-`node .browser-check/p04-fixes-2026-11-05/probe.mjs` in the current local artifact
-directory. This probe is not shipped source. Font diagnosis/current screenshots
-and browser-only comparisons are under `.browser-check/p04-font-diagnosis/`;
-font stacks and weights were not changed. See the P04 follow-up document.
-
-Platform state screenshots (migrated 2026-11-06): run
-`node platform/web/i18n-review/platform-states.browser-check.mjs` on Node 22.22.0
-from the repository root with its dev frontend/backend running. COPY_DEV_URL
-overrides frontend 5180. Outputs 63 actual screenshots and a comparison gallery
-under `.browser-check/platform-states/`. Twenty-one states include empty/partial/
-valid forms, pending/timeout/rejected requests, availability, actual room/copy
-failure/disconnect/recovery, game loading, session bootstrap failure, capacity
-and inactive-tab notices. Local browser Socket ack/event and network mocks
-trigger actual components; DOM text is never replaced with proposed translations.
-Gallery: `/@fs/D:/OnlineGames/.browser-check/platform-states/index.html`.
-The earlier dated gallery remains historical evidence. Current assertions use
-semantic keys; no dependency on the P01 learning adapter remains. Copy-failure
-checks switch the same notification across all three locales and preserve its
-node/lifetime. finally leaves only this run's room through its own session/UI;
-cleanup failure preserves session state in the ignored output for recovery.
-The gallery includes current JSON source file/line references. Use ?locale=en
-or ?locale=zh-TW for current development links; ?p01locale is a legacy alias.
-The game feedback regression above verifies the localized failure screen for a
-rejected board module. Earlier translation gaps and main-only states are listed
-in `docs/i18n/reviews/003-platform-followup.md`.
-User review precedes permission to start an Astra low/medium omission audit.
+Shared surfaces reviewed this way: Lobby/Menu
+([004](../i18n/reviews/004-lobby-menu-draft.md)), platform states
+([003](../i18n/reviews/003-platform-followup.md)), i18next foundation
+([007](../i18n/reviews/007-i18next-foundation.md), [009](../i18n/reviews/009-foundation-fixes.md)),
+Room ([010](../i18n/reviews/010-room-draft.md)), rules reader ([012](../i18n/reviews/012-rules-shell-draft.md)),
+room panel ([013](../i18n/reviews/013-game-room-panel-draft.md)), shortcuts
+([014](../i18n/reviews/014-game-shortcuts-draft.md)), chat ([015](../i18n/reviews/015-game-chat-draft.md)),
+feedback and system messages ([016](../i18n/reviews/016-shared-feedback-and-system-messages.md))
+and typography ([018](../i18n/reviews/018-typography-applied.md)).
+`platform/web/i18n-review/approved-copy.test.mjs` and `room-draft/productionCopy.test.mjs`
+still run in `npm test` and fail when approved Lobby/Menu or Room wording drifts
+from the locale dictionaries.
 
 ## Settings and Room previews
 

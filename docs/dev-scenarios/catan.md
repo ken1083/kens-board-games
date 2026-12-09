@@ -8,13 +8,14 @@
 |---|---|
 | Catan | `mid-game` · `discard` · `waiting-discard` · `panel-workbench` · `resource-shortage` · `resource-last-card` · `resource-last-card-half-hidden` · `resource-last-card-hidden` · `resource-workbench-public` · `resource-workbench-half-hidden` · `resource-workbench-hidden` · `plenty-shortage-{public,half-hidden,hidden}` · `plenty-last-card-{public,half-hidden,hidden}` · `city-upgrade` · `end-game` · `asset-gallery` · `road-building-low-stock` · `roll-production` · `timer-long-name` · `knight-victory-stat` · `malaysia-map` · `pond-map` |
 
-## Three-language review scripts
+## Three-language checks
 
-The Catan map copy review uses the same local port 5190 server below. Run
-`node platform/web/i18n-review/catan-map-draft/browser-check.mjs` to verify the
-production Room map help, the GameMenu rule chapter, and the in-game rule panel
-in the frozen `catan/mid-game` scenario. Review the nine screenshots and source
-line index at `/@fs/D:/OnlineGames/.browser-check/catan-map-applied/index.html`.
+The per-batch review servers and scripts that used to live in
+`platform/web/i18n-review/` were removed on 2026-12-09 after every batch was
+approved, together with their review-only URL parameters. Results are recorded in
+the [batch inventory](../i18n/inventory.md) and [review records](../i18n/reviews/).
+The checks below run on the regular dev server; add `locale=en`, `locale=zh-TW`
+or `locale=zh-CN` to switch language.
 
 2026-10-09 Catan copy follow-up: the 14 cards now lead with victory and turn flow, separate trade acceptance from confirmation, explain when trading resumes after a 7, and group current maps and timers under room settings. The Catan `mid-game` menu/game passed at four viewports, together with two No Thanks dark-theme regression cases (10 formal cases), four mockup cases and two format-guide cases. The mockup check selects Longest Road and Largest Army independently using their distinct titles. All 1,690 tests in 117 files, zero-warning frontend lint and the production build passed. This verification covers the rendered copy and existing reader interactions; no engine or Socket.IO behavior changed, and physical-device/production verification remains outstanding.
 
@@ -27,6 +28,10 @@ the bank select labels are 公开 / 半公开 / 隐藏, with map / friendly robb
 bank / timing help wrapping within the viewport. Both surfaces passed at all
 three sizes with no page errors. These are copy/layout checks, not new live
 gameplay or physical-device acceptance.
+
+Review records: [C1](../i18n/reviews/033-catan-c1-review.md), [C2](../i18n/reviews/034-catan-c2-review.md),
+[C3](../i18n/reviews/035-catan-c3-review.md), [errors and records](../i18n/reviews/036-catan-errors-records-review.md),
+[rules](../i18n/reviews/037-catan-rules-review.md), [map target labels](../i18n/reviews/038-catan-map-target-labels.md).
 
 ## Catan panel keyboard checks
 

@@ -8,15 +8,20 @@
 |---|---|
 | Battle Line | `fresh-tactics` · `endgame-winner` · `scout-two-cards-left` · `scout-nine-cards` · `scout-eight-cards` · `dense-battlefield` · `redeploy-long-status` |
 
-## Three-language review scripts
+## Three-language checks
+
+The per-batch review servers and scripts that used to live in
+`platform/web/i18n-review/` were removed on 2026-12-09 after every batch was
+approved, together with their review-only URL parameters. Results are recorded in
+the [batch inventory](../i18n/inventory.md) and [review records](../i18n/reviews/).
+The checks below run on the regular dev server; add `locale=en`, `locale=zh-TW`
+or `locale=zh-CN` to switch language.
 
 Battle Line 三语规则可从 `/battle-line?locale=zh-TW` 的规则页签或
 `/dev/battle-line/keyboard-classic?mode=view&seat=0&locale=en` 的局内规则面板打开。
-两个入口共用十三章和同一 GMT Games PDF。设置 `BATTLE_LINE_DEV_URL` 指向运行中的
-Vite 地址，再用 `node platform/web/i18n-review/for-sale-rules/browser-check.mjs --battle-line`
-检查语言切换、规则书和视口。对修改前的版本加 `--before` 截图后，用同目录的
-`gallery.mjs --battle-line` 生成四栏对照。加 `--claims-only` 只展示申领两章，
-也可设置 `BATTLE_LINE_RULES_BEFORE_DIR` 使用其他对照基线的截图与 `results.json`。
+两个入口共用十三章和同一 GMT Games PDF。Review records:
+[feedback](../i18n/reviews/031-battle-line-feedback-applied.md),
+[deck exhaustion](../i18n/reviews/032-battle-line-exhaustion-review.md).
 
 ## Keyboard controls
 

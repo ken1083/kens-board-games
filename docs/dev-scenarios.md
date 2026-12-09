@@ -6,13 +6,13 @@ Start here (read only the section your task needs):
 - [Browser verification workflow](#browser-verification-workflow)
 - [Per-game scenario contract](#the-per-game-contract-gamesidfrontenddevscenariosjs) and [Adding scenarios to a game](#adding-scenarios-to-a-game)
 - [Existing scenarios](#existing-scenarios-inventory-reviewed-2026-09-24)
-- Per-game scenario notes, review scripts and inventories:
+- Per-game scenario notes, three-language checks and inventories:
   [Battle Line](dev-scenarios/battle-line.md) · [Catan](dev-scenarios/catan.md) ·
   [For Sale](dev-scenarios/for-sale.md) · [High Society](dev-scenarios/high-society.md) ·
   [Marrakech](dev-scenarios/marrakech.md) · [No Thanks](dev-scenarios/no-thanks.md) ·
   [Treasure Hunt](dev-scenarios/treasure-hunt.md)
-- [Platform and shared UI](dev-scenarios/platform.md): shared i18n review scripts
-  (room drafts, typography, chat, rules reader), room panel, GameHub, chat, rules
+- [Platform and shared UI](dev-scenarios/platform.md): three-language review records
+  (room, typography, chat, rules reader), room panel, GameHub, chat, rules
   and terminal ranking checks
 
 [Documentation index](README.md) · [Game development](game-development.md) · [UI/UX](ui-ux.md)

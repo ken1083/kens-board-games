@@ -8,36 +8,19 @@
 |---|---|
 | No Thanks | `fresh` · `mid-runs` · `mid-runs-public` · `big-pot` · `game-over` · `replay-motion` · `decision-guard` · `no-chips` · `bridge-runs` · `tie-last-card` · `tied-game-over` · `layout-3` … `layout-7` · `layout-7-long` |
 
-## Three-language review scripts
+## Three-language checks
 
-For three-language board review, run `node platform/web/i18n-review/no-thanks/browser-check.mjs`
-against the i18n review server (port 5197 by default). The script captures the
-public and hidden score views, a zero-token turn, spectator and ranking views,
-and Live submission feedback in all three languages. For example,
-`/dev/no-thanks/no-chips?mode=view&seat=0&locale=en&capture=1` shows the disabled
-pass button and the current player's instruction. The review server also
-accepts `noThanksReview=pending`, `timeout`, or `disconnected` on the Live
-`decision-guard` scenario. The first two drop the local submission so the
-real pending and timeout UI appears. After eight seconds the pending view
-becomes the timeout view.
+The per-batch review servers and scripts that used to live in
+`platform/web/i18n-review/` were removed on 2026-12-09 after every batch was
+approved, together with their review-only URL parameters. Results are recorded in
+the [batch inventory](../i18n/inventory.md) and [review records](../i18n/reviews/).
+The checks below run on the regular dev server; add `locale=en`, `locale=zh-TW`
+or `locale=zh-CN` to switch language.
 
-Run `node platform/web/i18n-review/no-thanks/browser-check-feedback.mjs`
-for the error and public-record comparison. The review server accepts
-`noThanksFeedback` on the documented View scenarios. For example, open
-`/dev/no-thanks/tie-last-card?mode=view&seat=spectator&locale=zh-TW&noThanksFeedback=tied&capture=1`
-to inspect the two winners, their exact nicknames and their shared score.
-The fixtures run the real engine and feed public output to chat and the
-shared game-error toast. The game-over error preview closes the native
-ranking dialog first so the toast can be dismissed. The Socket.IO
-integration test covers the live record order and verifies that a stale
-action carries its error code.
-
-Run `node platform/web/i18n-review/for-sale-rules/browser-check.mjs --no-thanks`
-to check all seven rules chapters, the PDF and language changes in both
-the menu and the in-game reader. On the i18n review server, open
-`/dev/no-thanks/fresh?mode=view&seat=0&locale=zh-TW&rulesChapter=end&capture=1`
-to jump to the end-of-game chapter. The corresponding menu link is
-`/no-thanks?locale=zh-TW&rulesChapter=end`.
+`/dev/no-thanks/no-chips?mode=view&seat=0&locale=en` shows the disabled pass
+button and the current player's instruction. The Socket.IO integration test
+covers the live record order and verifies that a stale action carries its
+error code. Review record: [combined review](../i18n/reviews/030-no-thanks-combined-review.md).
 
 ## No Thanks production A layout
 
