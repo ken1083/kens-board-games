@@ -43,7 +43,7 @@ Catan 用私有父预算栈处理骑士、修路、金矿嵌套；主阶段子�
 | [variants.js](../../../games/catan/shared/variants.js) | 设置描述解释共享阶段预算与中断恢复 |
 | [rules.js](../../../games/catan/shared/rules.js) | 玩家规则说明同步到实际计时行为 |
 | [TIMER.md](../../../games/catan/TIMER.md) | Catan 每个阶段时长、超时动作、嵌套、加时、断线与维护 |
-| [Catan frontend README](../../../games/catan/frontend/README.md) | 链接游戏与共享 timer 文档 |
+| [Catan frontend README](../../../games/catan/README.md) | 链接游戏与共享 timer 文档 |
 | [docs/game-timer.md](../../game-timer.md) | 通用 API、接入、时间同步与每个使用 timer 的游戏必须写文档的契约 |
 | [docs/game-development.md](../../game-development.md) | 接入文档要求及共享契约入口 |
 | [docs/README.md](../../README.md) | 文档导航 |

@@ -21,7 +21,7 @@ import {
     modalBox, primaryBtn, secondaryBtn,
 } from './modalStyles.js';
 import CatanModal, { PanelError } from './CatanModal.jsx';
-import { useDraggable } from './useDraggable.js';
+import { useDraggable } from '@hooks/useDraggable.js';
 
 const DEFAULT_RATES = { WOOD: 4, BRICK: 4, SHEEP: 4, WHEAT: 4, ORE: 4 };
 // The game has 19 cards of each resource, so nobody can ever pay more than that.

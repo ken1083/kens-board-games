@@ -19,7 +19,7 @@ import { RES_LIST, RES_COLORS, ResGlyph, resourceName } from '../resources.jsx';
 import { PHASES, DEV_CARDS } from '../../../shared/constants.js';
 import { modalBox, overlay } from './modalStyles.js';
 import { RankingDialog } from '@/components/game/RankingDialog.jsx';
-import { useDraggable } from './useDraggable.js';
+import { useDraggable } from '@hooks/useDraggable.js';
 import { InlineGlyph } from '@/components/game/InlineGlyph.jsx';
 import { DevCardFace, DevCardBack, KnightGlyph } from '../DevCard.jsx';
 import { isWinningPlayer } from './playerHelpers.js';
