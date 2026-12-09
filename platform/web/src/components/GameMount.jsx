@@ -32,7 +32,8 @@ export default function GameMount({ GameComponent, gameDef, onBackToLobby, onLoa
                     <OfflinePlayersBanner roomId={roomId} gameId={gameDef?.id} viewerId={viewerId}
                         previewMode={props.previewMode} />
                     {holdsLoading('game') ? <NeverLoads />
-                        : <GameComponent gameDef={gameDef} onBackToLobby={onBackToLobby} {...props} />}
+                        : <GameComponent gameDef={gameDef} onBackToLobby={onBackToLobby} {...props}
+                            {...(holdsLoading('state') && { initialGameState: null })} />}
                 </Suspense>
             </GameLoadBoundary>
         </GameNavigationContext>

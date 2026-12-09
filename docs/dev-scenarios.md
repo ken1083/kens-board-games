@@ -174,7 +174,7 @@ export const scenarios = [
 | `observers` | declared observer count, at least 1 for spectator perspective | spectator count within the shared room-member limit; includes the viewer in spectator perspective |
 | `seed` | scenario `rngSeed` | RNG seed override |
 | `speed` | `900` (animate) / `700` (live) | ms between frames / bot actions; `0` = instant |
-| `holdLoading` | — | `game` keeps the board loading screen up; see [loading screens](dev-scenarios/platform.md#loading-screens) for `boot` and `page` |
+| `holdLoading` | — | `game` keeps the board loading screen up, `state` mounts the board without game state; see [loading screens](dev-scenarios/platform.md#loading-screens) for `boot` and `page` |
 
 `gameId` is the **registry id** (e.g. `battle-line`, `catan`). The page recomputes from the
 URL, so refresh just re-runs it — no reliance on `location.state`.

@@ -578,7 +578,7 @@ Physical devices and Safari were not checked.
 
 ## Loading screens
 
-Dev-only `?holdLoading=boot|page|game` (`platform/web/src/components/loadingHold.js`)
+Dev-only `?holdLoading=boot|page|game|state` (`platform/web/src/components/loadingHold.js`)
 keeps one loading screen up so it can be inspected; production builds ignore it.
 Run `npm run dev` and open:
 
@@ -587,6 +587,7 @@ Run `npm run dev` and open:
 | Boot (static logo in `index.html`) | Every URL while the entry JS and `/api/session` load, including the lobby | `/?holdLoading=boot` (same on any path) |
 | Lazy page fallback (same logo) | GameMenu, Room and Game opened directly | `/catan?holdLoading=page`, `/catan/AB12?holdLoading=page`, `/catan/AB12/play?holdLoading=page` |
 | Game board loading (`GameLoading`, same logo, labelled "Loading game…") | Each game's board chunk | `/dev/<game>/<scenario>?mode=view&holdLoading=game`, for example `/dev/battle-line/empty-hand-claim`, `/dev/catan/discard`, `/dev/for-sale/full-hand`, `/dev/high-society/ended-five-player`, `/dev/marrakech/opening`, `/dev/no-thanks/layout-7`, `/dev/treasure-hunt/opening` |
+| Board waiting for state (`GameLoading` inside the board) | Battle Line, High Society, Marrakech, Treasure Hunt; For Sale has its own "Setting the table…" | `/dev/<game>/<scenario>?mode=view&holdLoading=state` (`GameMount` passes `initialGameState: null`). Defensive only: `Game.jsx` sends a page without state back to the room, so live play does not reach it. Catan throws and No Thanks renders nothing here; neither handles a null state because they never receive one. |
 
 The lobby is not lazy, so it only has the boot screen. Each screen shows its text
 3s after the wait began; hold a screen and add `&locale=en|zh-CN|zh-TW` to check the
