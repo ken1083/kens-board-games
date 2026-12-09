@@ -43,7 +43,7 @@ export default function Lobby() {
 
                 {/* 页面头部 */}
                 <header className="mb-8 sm:mb-10 flex flex-col items-center text-center">
-                    <KbgLogo className="w-24 sm:w-28 h-auto mb-4" />
+                    <KbgLogo className="w-24 sm:w-28 h-auto mb-2" />
                     <h1 className="text-3xl sm:text-4xl font-extrabold text-neutral-900 dark:text-neutral-50 mb-2 tracking-tight">{t('lobby:title')}</h1>
                     <p className="text-sm sm:text-base text-neutral-500 dark:text-neutral-400 font-medium">{t('lobby:subtitle')}</p>
                 </header>
