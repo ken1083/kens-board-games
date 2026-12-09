@@ -6,7 +6,7 @@
  * 2. 提供全局上下文 (Theme / Dialog / Room)
  */
 
-import { lazy, Suspense } from 'react';
+import { lazy, Suspense, useEffect, useState } from 'react';
 import { Routes, Route, Navigate, useLocation } from 'react-router';
 import { normalizeGameId } from '@shared/game-registry';
 import { ThemeProvider } from './core/contexts/ThemeContext';
@@ -21,9 +21,33 @@ import { getPreviewLocale } from './core/contexts/locale.js';
 import SettingsShortcut from './components/SettingsShortcut.jsx';
 
 import Lobby from './pages/Lobby';
-import GameMenu from './pages/GameMenu';
-import Room from './pages/Room';
-import Game from './pages/Game';
+
+// Pages after the lobby stay out of the entry chunk, then preload while the browser
+// is idle so in-app navigation never waits on a chunk (and never shows a blank fallback).
+// React.lazy suspends on first render even when the module is cached, so a preloaded
+// page renders its loaded component directly. The choice is fixed per mount: swapping
+// Lazy for Loaded on a mounted page would remount it and lose its state.
+function lazyPage(load) {
+  const Lazy = lazy(load);
+  let Loaded = null;
+  function Page(props) {
+    const [Component] = useState(() => Loaded ?? Lazy);
+    return <Component {...props} />;
+  }
+  Page.preload = () => load().then(module => { Loaded = module.default; });
+  return Page;
+}
+
+const GameMenu = lazyPage(() => import('./pages/GameMenu'));
+const Room = lazyPage(() => import('./pages/Room'));
+const Game = lazyPage(() => import('./pages/Game'));
+
+function preloadPages() {
+  if (navigator.connection?.saveData) return;
+  const run = () => [GameMenu, Room, Game].forEach(page => page.preload().catch(() => {})); // a failed preload retries on navigation
+  if ('requestIdleCallback' in window) requestIdleCallback(run, { timeout: 3000 });
+  else setTimeout(run, 1500);
+}
 
 // Dev-only routes — tree-shaken from production builds.
 const DevScenario = import.meta.env.DEV ? lazy(() => import('./pages/DevScenario.jsx')) : null;
@@ -56,6 +80,7 @@ const HighSocietyAssetGallery = import.meta.env.DEV
 function App() {
   const isTabActive = useTabActive();
   const location = useLocation();
+  useEffect(preloadPages, []);
   const requestedId = location.pathname.split('/')[1];
   const canonicalId = normalizeGameId(requestedId);
   if (canonicalId !== requestedId) {
@@ -103,13 +128,13 @@ function App() {
             <Route path="/" element={<Lobby />} />
 
             {/* 视图2: GAME_MENU - 加入/创建房间页面 */}
-            <Route path="/:gameId" element={<GameMenu />} />
+            <Route path="/:gameId" element={<Suspense fallback={null}><GameMenu /></Suspense>} />
 
             {/* 视图3: ROOM - 房间大厅 */}
-            <Route path="/:gameId/:roomId" element={<Room />} />
+            <Route path="/:gameId/:roomId" element={<Suspense fallback={null}><Room /></Suspense>} />
 
             {/* 视图4: IN_GAME - 游戏进行中 */}
-            <Route path="/:gameId/:roomId/play" element={<Game />} />
+            <Route path="/:gameId/:roomId/play" element={<Suspense fallback={null}><Game /></Suspense>} />
 
             {/* DEV-only: 统一 dev scenario 入口 (view/animate/live) */}
             {import.meta.env.DEV && DevWorkbench && (
