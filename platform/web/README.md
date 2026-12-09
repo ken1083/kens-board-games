@@ -31,7 +31,8 @@ those files; having an asset in `dist` does not make the browser download it.
 
 | When | Browser content |
 | --- | --- |
-| First visit | HTML, entry JS, global CSS, favicon; React/Router/Socket.IO client, identity/session bootstrap, theme/dialog/room contexts, Lobby/GameMenu/Room/Game route code, all registered game metadata, rules text and variants, and shared rule glyphs (including reused Catan artwork) |
+| First visit | HTML, entry JS, global CSS, favicon; React/Router/Socket.IO client, identity/session bootstrap, theme/dialog/room contexts, Lobby route code, all three locales' JSON catalogs, all registered game metadata, rules text and variants, and shared rule glyphs (including reused Catan artwork) |
+| Browser idle after first render | GameMenu, Room and Game route chunks (preloaded; skipped under Save-Data). Opening one of those URLs directly fetches its chunk right after the entry JS |
 | Enter a game in progress | That game's lazy board chunk and its static shared dependencies: navigation, chat/rules/settings/help, ranking components/hooks, shared/game CSS as needed; opening each panel is not a separate lazy import |
 | Render an image | Referenced external game images; small inlined SVG artwork is already part of its owning JS/CSS |
 | Open a rulebook | The selected standalone PDF; only its URL is initially bundled |
@@ -40,6 +41,14 @@ those files; having an asset in `dist` does not make the browser download it.
 `Lobby.jsx` gates the **dynamic import** of DevPanel with `import.meta.env.DEV`,
 matching the existing dev-route pattern in `App.jsx`. A render-time `return null`
 alone does not prevent eager scenario imports from entering the build.
+Production pages after the lobby use `lazyPage()` in `App.jsx`: a `React.lazy`
+route that also preloads while the browser is idle. `React.lazy` suspends on first
+render even when the module is cached, so a preloaded page renders the loaded
+component directly instead; the choice is fixed per mount so a page opened before
+its preload finishes is not remounted. Add new production pages the same way.
+Opening a lazy page's URL directly still shows a blank `Suspense fallback={null}`
+until its chunk arrives (tracked as UX-ROOM-01 in [problems](../../docs/problems.md)).
+
 All seven game boards keep their registered dynamic imports. Shared chunks and
 CSS can serve multiple games, so this is not a one-game/one-file guarantee.
 
