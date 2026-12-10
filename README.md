@@ -54,13 +54,18 @@
 
 ## Architecture
 
-```text
- Browser (React + Vite)                 Server (Express + Socket.IO)
- ┌──────────────────────┐   actions    ┌──────────────────────────────┐
- │ Lobby · Room · Board │ ───────────▶ │ validate → game engine       │
- │ lazy-loaded game UI  │ ◀─────────── │ getStateForPlayer() redacts  │
- └──────────────────────┘ private view │ hidden info per player       │
-                                       └──────────────────────────────┘
+```mermaid
+flowchart LR
+    subgraph client["Browser · React + Vite"]
+        ui["Lobby · Room · Board<br/>lazy-loaded game UI"]
+    end
+    subgraph server["Server · Express + Socket.IO"]
+        engine["validate → game engine"]
+        view["getStateForPlayer()<br/>redacts hidden info per player"]
+        engine --> view
+    end
+    ui -- actions --> engine
+    view -- private view --> ui
 ```
 
 | Path | Role |
