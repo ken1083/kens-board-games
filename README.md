@@ -104,3 +104,7 @@ Production runs as a single Render web service ([guide](docs/deploy-render.md)).
 ## Docs
 
 [Docs index](docs/README.md) · [Adding a game](docs/game-development.md) · [UI/UX rules](docs/ui-ux.md) · [Localization](docs/i18n/README.md) · [Contributor & agent rules](AGENTS.md)
+
+## Disclaimer
+
+Ken's Board Games is an unofficial, non-commercial fan project. It is not affiliated with or endorsed by any game publisher or designer. Catan, For Sale, No Thanks!, Marrakech, Battle Line and High Society are trademarks of their respective owners. Rule text on this site is the project's own summary; in-game rulebook links point to the publishers' own files where one exists.
