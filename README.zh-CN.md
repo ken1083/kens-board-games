@@ -1,4 +1,4 @@
-# <picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/logo-dark.svg"><img src="docs/images/logo.svg" width="38" alt="Ken's Board Games 标志"></picture> Ken's Board Games
+# <picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/logo-dark.svg"><img src="docs/images/logo.svg" width="46" alt="Ken's Board Games 标志"></picture> Ken's Board Games
 
 [English](README.md) · **[简体中文](README.zh-CN.md)**
 
