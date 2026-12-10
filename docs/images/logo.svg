@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-20 -15 700 490">
+<style>
+.body { fill: #08275b; } .arm { stroke: #e0603a; }
+</style>
+<defs><mask id="cut"><rect x="-20" y="-15" width="700" height="490" fill="white"/><path fill="black" d="M367 100 L399 100 L399 137 Q383 150 383 177 Q383 150 367 137Z"/><path fill="black" d="M367 340 L399 340 L399 303 Q383 290 383 263 Q383 290 367 303Z"/><circle fill="black" cx="256" cy="220" r="83"/><circle fill="black" cx="510" cy="220" r="83"/></mask></defs>
+<g class="body">
+<g mask="url(#cut)"><path d="M117 220V49A44 44 0 0 1 205 49V220Z"/><circle cx="256" cy="220" r="139"/><circle cx="510" cy="220" r="139"/><path d="M561 220H649V308C649 397 598 455 513 455C479 455 445 444 419 425C400 411 397 386 411 367C424 349 447 347 465 359C481 370 496 375 515 375C552 375 573 351 573 312Z"/></g>
+<circle cx="275" cy="220" r="26"/><circle cx="529" cy="220" r="26"/>
+</g>
+<path class="arm" d="M20 135L64 168M20 273L64 240" fill="none" stroke-width="40" stroke-linecap="round"/>
+</svg>
