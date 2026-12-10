@@ -54,13 +54,18 @@
 
 ## 架构
 
-```text
- 浏览器 (React + Vite)                  服务端 (Express + Socket.IO)
- ┌──────────────────────┐   玩家操作   ┌──────────────────────────────┐
- │ 大厅 · 房间 · 棋盘   │ ───────────▶ │ 校验 → 游戏引擎              │
- │ 按需加载的游戏界面   │ ◀─────────── │ getStateForPlayer() 按玩家   │
- └──────────────────────┘ 各自的视图   │ 遮蔽隐藏信息                 │
-                                       └──────────────────────────────┘
+```mermaid
+flowchart LR
+    subgraph client["浏览器 · React + Vite"]
+        ui["大厅 · 房间 · 棋盘<br/>按需加载的游戏界面"]
+    end
+    subgraph server["服务端 · Express + Socket.IO"]
+        engine["校验 → 游戏引擎"]
+        view["getStateForPlayer()<br/>按玩家遮蔽隐藏信息"]
+        engine --> view
+    end
+    ui -- 玩家操作 --> engine
+    view -- 各自的视图 --> ui
 ```
 
 | 目录 | 职责 |
