@@ -163,12 +163,12 @@ Catan 的五种资源直接复用 `ResGlyph`，道路／村庄／城市／强盗
 ## 12. 原文 PDF：rulebook
 
 ```js
-rulebook: { href: rulebookUrl, label: 'For Sale · IELLO 2020 英文规则书' }
+rulebook: { href: 'https://iellogames.com/wp-content/uploads/2020/07/For-Sale_Rulebook_EN_V2.pdf', label: 'For Sale · IELLO 2020 英文规则书' }
 ```
 
-显示为「规则原文 · PDF ↗」链接、规则书名称及声明「如与规则书有出入，以网站规则为准。」。菜单与局内面板共用此声明；没有规则书链接时不显示。预览中使用仓库已有 For Sale PDF，可实际打开。
+显示为「规则原文 · PDF ↗」链接、规则书名称及声明「如与规则书有出入，以网站规则为准。」。菜单与局内面板共用此声明；没有规则书链接时不显示。预览链接到 IELLO 官网的 For Sale PDF。
 
-对应 `.rr-rulebook`；`href` 是 URL，使用 `target="_blank"` 和 `rel="noopener noreferrer"`。例如前端可用 `import rulebookUrl from '@games/for-sale/For-Sale_Rulebook_EN_IELLO_2020.pdf?url'` 获取 URL。For Sale 共享数据中的 `rulebook.file` 由现有菜单接入转换为 `href`；渲染器本身不解析文件名。
+对应 `.rr-rulebook`；`href` 是 URL，使用 `target="_blank"` 和 `rel="noopener noreferrer"`。`href` 指向出版商官网托管的 PDF，直接写在 `games/<id>/shared/rules.js`；仓库不保存受版权保护的规则书副本。
 
 ## 13. 来源：source
 

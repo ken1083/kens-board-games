@@ -21,7 +21,6 @@ import { HandScroll } from './components/HandScroll';
 import { battleLineOverlayOpen, focusBattleLineControl, handleBattleLineKeyDown, syncBattleLineTabStops } from './keyboard-controls.js';
 import { KeyBindingsContent } from './KeyBindingsContent';
 import './battle-line.css';
-import rulebookUrl from '../BattleLineRules.pdf?url';
 import cardBack from './assets/CardBack.svg';
 import tacticsCardBack from './assets/TacticsCardBack.svg';
 import { PLAYER_COLORS } from '@shared/constants';
@@ -34,9 +33,7 @@ import { PLAYER_COLORS } from '@shared/constants';
 export default function BattleLineBoard({ gameDef, initialRoomData, initialGameState, onBackToLobby, onBackToRoom }) {
     const t = useCopy('battle-line');
     const { locale } = useLocale();
-    const localizedRules = useMemo(() => localizeGameRules(gameDef.id, {
-        ...gameDef.rules, rulebook: { ...gameDef.rules?.rulebook, href: rulebookUrl },
-    }, locale), [gameDef.id, gameDef.rules, locale]);
+    const localizedRules = useMemo(() => localizeGameRules(gameDef.id, gameDef.rules, locale), [gameDef.id, gameDef.rules, locale]);
     const { roomId } = useParams();
     const playerId = useIdentity();
     const isHost = initialRoomData?.hostId === playerId;

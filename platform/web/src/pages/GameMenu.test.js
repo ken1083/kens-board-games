@@ -59,7 +59,7 @@ vi.mock('@shared/game-registry', () => ({
             brief: 'Rules summary',
             rulebook: {
                 label: 'IELLO 2020 English Rulebook (PDF)',
-                file: 'For-Sale_Rulebook_EN_IELLO_2020.pdf',
+                href: 'https://iellogames.com/wp-content/uploads/2020/07/For-Sale_Rulebook_EN_V2.pdf',
             },
             sections: [{ emoji: 'book', label: 'Rules', title: 'How to play', body: 'Play.' }],
         },
@@ -72,7 +72,7 @@ vi.mock('@shared/game-registry', () => ({
             brief: 'Rules summary',
             rulebook: {
                 label: 'AMIGO 2024 English Rulebook (PDF · 含特殊牌扩展；本项目仅基础游戏)',
-                file: '02455-GB-AmigoRule.pdf',
+                href: 'https://blog.amigo-spiele.de/content/ap/rule/02455-GB-AmigoRule.pdf',
             },
             sections: [{ emoji: 'book', label: 'Rules', title: 'How to play', body: 'Play.' }],
         },
@@ -232,7 +232,7 @@ test('renders the For Sale rulebook card in both responsive rules sections', () 
     findAll(tree, node => node.type === 'button' && node.props?.children === '游戏规则')[0].props.onClick();
     tree = renderMenu();
     const html = renderToStaticMarkup(tree);
-    expect([...html.matchAll(/href="[^"]*For-Sale_Rulebook_EN_IELLO_2020.pdf[^"]*"/g)]).toHaveLength(2);
+    expect([...html.matchAll(/href="[^"]*For-Sale_Rulebook_EN_V2.pdf[^"]*"/g)]).toHaveLength(2);
     expect([...html.matchAll(/target="_blank" rel="noopener noreferrer"/g)]).toHaveLength(2);
 });
 

@@ -8,7 +8,6 @@ import { useLocale } from '../../../platform/web/src/core/contexts/LocaleContext
 import { useCopy } from '../../../platform/web/src/i18n/useCopy.js';
 import { localizeGameRules } from '../../../platform/web/src/i18n/gameCopy.js';
 import { rules } from '../shared/rules';
-import rulebookUrl from '../GIGAMIC_MARRAKESH_RULES_EN.pdf?url';
 import { GAME_PHASES } from '../shared/constants';
 import { THEME } from './theme';
 import { handleMarrakechKeyDown } from './keyboard-controls';
@@ -145,7 +144,7 @@ export default function MarrakechBoard({ gameDef, initialRoomData, initialGameSt
             currentPlayerId={playerId}
             chatContainerRef={chatContainerRef}
             onSendChat={sendChat}
-            rules={{ ...localizedRules, rulebook: { ...localizedRules.rulebook, href: rulebookUrl } }}
+            rules={localizedRules}
             keyBindings={<KeyBindingsContent />}
             themeThemeBg={THEME.bg}
             

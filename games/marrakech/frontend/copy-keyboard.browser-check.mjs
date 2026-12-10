@@ -14,7 +14,7 @@ const cell = (r, c) => page.locator(`[data-marrakech-cell="${r}-${c}"]`);
 const direction = value => page.locator(`[data-marrakech-direction="${value}"]`);
 const confirm = page.locator('[data-marrakech-confirm]');
 const panel = page.locator('.game-members-dialog');
-const pdf = 'GIGAMIC_MARRAKESH_RULES_EN.pdf';
+const pdf = 'en.gigamic.com';
 
 async function load(scenario, seat = '0') {
     await page.goto(`${base}/dev/marrakech/${scenario}?mode=view&seat=${seat}&locale=zh-CN`);

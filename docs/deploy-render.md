@@ -16,8 +16,11 @@ cookies. Development sessions remain disabled in production.
 5. In two private/incognito browser sessions at that URL, create a room, join
    it, start a game, and send chat messages.
 
-Render generates `SESSION_SECRET`; never copy it into the repository. Room
-codes are identifiers, not secrets. `ROOM_SNAPSHOT_PATH` is deliberately
+Render generates `SESSION_SECRET`; never copy it into the repository.
+`NODE_ENV=production` is declared explicitly: without it the server falls back
+to a public development session secret and enables dev-only routes. Because
+npm then skips devDependencies, the build uses `npm ci --include=dev` so Vite
+is still installed. Room codes are identifiers, not secrets. `ROOM_SNAPSHOT_PATH` is deliberately
 empty: rooms are lost when the service sleeps, restarts, or deploys.
 
 Per-address limits (30 Socket.IO connections per minute, room joins) key on
@@ -56,7 +59,7 @@ Sources: [Render DDoS article](https://render.com/articles/how-render-handles-dd
 ## Troubleshooting And Recovery
 
 Read failures in **Service > Logs**. Confirm the Blueprint is using Node
-`22.23.5`, the build command is `npm ci && npm run build`, and the start
+`22.23.5`, the build command is `npm ci --include=dev && npm run build`, and the start
 command is `npm start`.
 
 To retry a failed or stale deployment, use **Manual Deploy > Deploy latest

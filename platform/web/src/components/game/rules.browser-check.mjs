@@ -99,7 +99,7 @@ async function checkCancellation(reader, inGame) {
 }
 async function checkReader(reader, inGame) {
     if (/\/battle[_-]line(?:\/|\?|$)/.test(page.url())) {
-        assert.equal(await reader.locator('.rr-rulebook').count(), 1, 'Battle Line exposes its local PDF in both readers');
+        assert.equal(await reader.locator('.rr-rulebook').count(), 0, 'Battle Line has no in-game rulebook link');
     }
     const rulebook = reader.locator('.rr-rulebook');
     assert.equal(await reader.getByText('若规则书与本站说明不同，以本站说明为准。', { exact: true }).count(),

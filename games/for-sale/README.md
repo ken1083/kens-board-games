@@ -1,7 +1,7 @@
 # For Sale
 
 This backend follows the classic rules in the
-[IELLO 2020 English rulebook](./For-Sale_Rulebook_EN_IELLO_2020.pdf).
+[IELLO 2020 English rulebook](https://iellogames.com/wp-content/uploads/2020/07/For-Sale_Rulebook_EN_V2.pdf).
 Every Bill is worth $1,000; the engine stores money in Bill units, so `3`
 means $3,000.
 

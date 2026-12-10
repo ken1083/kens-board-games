@@ -15,7 +15,6 @@ import { createMockupState } from './LayoutMockupState.js';
 import engine from '../backend/engine.js';
 import { ACTIONS, GAME_PHASES } from '../shared/constants.js';
 import { rules } from '../shared/rules.js';
-import rulebookUrl from '../02455-GB-AmigoRule.pdf?url';
 import './LayoutMockup.css';
 
 const GAME_DEF = getEnabledGames().find(game => game.id === 'no-thanks');
@@ -77,9 +76,7 @@ function Results({ view, onClose }) {
 
 function PreviewCanvas({ options }) {
     const { locale } = useLocale();
-    const localizedRules = useMemo(() => localizeGameRules(GAME_DEF.id, {
-        ...rules, rulebook: { ...rules.rulebook, href: rulebookUrl },
-    }, locale), [locale]);
+    const localizedRules = useMemo(() => localizeGameRules(GAME_DEF.id, rules, locale), [locale]);
     const { theme } = useTheme();
     const { showToast } = useDialog();
     const [state, setState] = useState(() => createMockupState(options.count, options));

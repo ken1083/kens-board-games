@@ -102,3 +102,7 @@ npm run dev        # 前端 http://localhost:5173 · 后端 http://localhost:300
 ## 文档
 
 [文档导航](docs/README.md) · [游戏开发指南](docs/game-development.md) · [UI/UX 规范](docs/ui-ux.md) · [本地化](docs/i18n/README.md) · [代理工作规则](AGENTS.md)
+
+## 免责声明
+
+Ken's Board Games 是非官方、非商业的粉丝项目，与任何游戏出版商或设计师均无关联，也未获得其认可。Catan、For Sale、No Thanks!、Marrakech、Battle Line 和 High Society 是各自权利人的商标。本站规则文字是本项目自己的摘要；局内规则书链接在有官方文件时指向出版商自己托管的版本。

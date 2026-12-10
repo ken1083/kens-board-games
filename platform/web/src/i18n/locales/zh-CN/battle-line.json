@@ -223,8 +223,7 @@
     "possible": "{{name}} 的最佳可能阵型：{{formation}}"
   },
   "rules": {
-    "brief": "两名玩家在九个战场部署卡牌、组成阵型。夺取任意五面旗帜或连续三面旗帜即可获胜。",
-    "rulebookLabel": "GMT Games 2000 规则书（英文）",
+    "brief": "两名玩家在九个战场部署卡牌、组成阵型。夺取任意五面旗帜或连续三面旗帜即可获胜。",
     "source": "《战线》由 Reiner Knizia 设计，GMT Games 出版。",
     "chapters": {
       "goal": {

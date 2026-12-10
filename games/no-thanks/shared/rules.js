@@ -1,6 +1,6 @@
 // Keep chapter order and asset metadata here. Editable text lives in the locale catalogs.
 export const rules = {
-    rulebook: { file: '02455-GB-AmigoRule.pdf' },
+    rulebook: { href: 'https://blog.amigo-spiele.de/content/ap/rule/02455-GB-AmigoRule.pdf' },
     sections: [
         { id: 'goal', emoji: '🎯' },
         { id: 'setup', emoji: '🃏' },

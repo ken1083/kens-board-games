@@ -3,7 +3,7 @@ services:
     name: kens-board-game
     runtime: node
     plan: free
-    buildCommand: npm ci && npm run build
+    buildCommand: npm ci --include=dev && npm run build
     startCommand: npm start
     healthCheckPath: /healthz
     autoDeployTrigger: checksPass
@@ -14,5 +14,7 @@ services:
         value: info
       - key: ROOM_SNAPSHOT_PATH
         value: ""
+      - key: NODE_ENV
+        value: production
       - key: NODE_VERSION
         value: "22.23.5"

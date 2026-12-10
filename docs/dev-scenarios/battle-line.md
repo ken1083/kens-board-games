@@ -19,7 +19,7 @@ or `locale=zh-CN` to switch language.
 
 Battle Line 三语规则可从 `/battle-line?locale=zh-TW` 的规则页签或
 `/dev/battle-line/keyboard-classic?mode=view&seat=0&locale=en` 的局内规则面板打开。
-两个入口共用十三章和同一 GMT Games PDF。Review records:
+两个入口共用十三章；GMT 没有官方英文 PDF，所以不显示规则书链接。Review records:
 [feedback](../i18n/reviews/031-battle-line-feedback-applied.md),
 [deck exhaustion](../i18n/reviews/032-battle-line-exhaustion-review.md).
 
