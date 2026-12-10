@@ -30,17 +30,6 @@ import { RulesContent } from '../components/game/RulesContent';
 import { handleRuleEscape } from '../components/game/rulesSelection';
 import { RulesText } from '../components/game/RulesText';
 import { SITE_NAME, useDocumentTitle } from '../hooks/useDocumentTitle.js';
-import forSaleRulebookUrl from '@games/for-sale/For-Sale_Rulebook_EN_IELLO_2020.pdf?url';
-import noThanksRulebookUrl from '@games/no-thanks/02455-GB-AmigoRule.pdf?url';
-import marrakechRulebookUrl from '@games/marrakech/GIGAMIC_MARRAKESH_RULES_EN.pdf?url';
-import battleLineRulebookUrl from '@games/battle-line/BattleLineRules.pdf?url';
-
-const rulebookUrls = {
-    'for-sale': forSaleRulebookUrl,
-    'no-thanks': noThanksRulebookUrl,
-    'marrakech': marrakechRulebookUrl,
-    'battle-line': battleLineRulebookUrl,
-};
 
 export default function GameMenu() {
     const t = useCopy();
@@ -136,13 +125,7 @@ export default function GameMenu() {
         );
     };
 
-    const localizedRules = localizeGameRules(gameDef.id, gameDef.rules, locale);
-    const rules = rulebookUrls[gameDef.id] && localizedRules?.rulebook
-        ? {
-            ...localizedRules,
-            rulebook: { ...localizedRules.rulebook, href: rulebookUrls[gameDef.id] },
-        }
-        : localizedRules;
+    const rules = localizeGameRules(gameDef.id, gameDef.rules, locale);
 
     // ═══════════════════════════════════════════════════════════════════════════
     // 复用渲染：表单 + 规则（在两种布局中复用）

@@ -31,7 +31,6 @@ import midPropertyArt from './assets/property-mid-512.webp';
 import highPropertyArt from './assets/property-high-512.webp';
 import propertyBackArt from './assets/property-back.webp';
 import checkFaceArt from './assets/check-face.webp';
-import rulebookUrl from '../For-Sale_Rulebook_EN_IELLO_2020.pdf?url';
 import './for-sale.css';
 
 const PROPERTY_ART = {
@@ -797,10 +796,7 @@ export default function ForSaleBoard({
                     currentPlayerId={meId}
                     chatContainerRef={chatContainerRef}
                     onSendChat={sendChat}
-                    rules={{
-                        ...localizedRules,
-                        rulebook: { ...localizedRules.rulebook, href: rulebookUrl },
-                    }}
+                    rules={localizedRules}
                     isMobileModalOpen={mobileModalOpen}
                     setMobileModalOpen={setMobileModalOpen}
                     isCollapsed={isHubCollapsed}

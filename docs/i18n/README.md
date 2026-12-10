@@ -134,7 +134,7 @@ player or includes the final result.
 
 The menu and in-game reader share Marrakech’s localized rule brief, five
 chapters, credit and PDF label. `games/marrakech/shared/rules.js` owns the
-chapter order, IDs and PDF filename. The rule copy explains that following
+chapter order, IDs and publisher PDF link. The rule copy explains that following
 the edge path uses one step, and that paying exactly the amount owed leaves
 the player in the game with zero dirhams. [Marrakech scenarios](../dev-scenarios.md)
 
@@ -165,7 +165,7 @@ names and score as the ranking.
 
 The No Thanks menu and in-game reader share the localized brief, seven
 chapters, credit and PDF label in `no-thanks.json`. The shared rule data
-keeps the chapter order, IDs, icons and PDF filename. The end chapter
+keeps the chapter order, IDs, icons and publisher PDF link. The end chapter
 states when the last card triggers scoring.
 The room settings chapter follows the player's or spectator's view of
 tokens and calculated scores.
@@ -218,7 +218,7 @@ for every game; `games.json` holds no briefs. Brief lookup uses skipInterpolatio
 glyphLabels; SVG title and aria-label share the same value.
 
 For Sale's `shared/rules.js` retains the six stable chapter IDs, order, emoji
-and PDF filename. `localizeGameRules` creates a localized view from
+and publisher PDF link. `localizeGameRules` creates a localized view from
 `for-sale:rules`, preserving the original metadata and any PDF href. Its nested
 lists, callouts and examples use the existing shared reader format. Neither the
 registry input nor the PDF is modified. Both readers pass the current locale.

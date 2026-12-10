@@ -223,8 +223,7 @@
     "possible": "{{name}} 可組成的最強陣型：{{formation}}"
   },
   "rules": {
-    "brief": "兩名玩家在九個戰場部署卡牌、組成陣型。奪下任意五面旗幟，或三面相鄰的旗幟即可獲勝。",
-    "rulebookLabel": "GMT Games 2000 規則書（英文）",
+    "brief": "兩名玩家在九個戰場部署卡牌、組成陣型。奪下任意五面旗幟，或三面相鄰的旗幟即可獲勝。",
     "source": "《戰線》由 Reiner Knizia 設計，GMT Games 出版。",
     "chapters": {
       "goal": {

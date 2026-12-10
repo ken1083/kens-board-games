@@ -27,7 +27,6 @@ import { handleNoThanksKeyDown } from './keyboard-controls.js';
 import { KeyBindingsContent } from './KeyBindingsContent.jsx';
 import { RankingDialog } from '../../../platform/web/src/components/game/RankingDialog.jsx';
 import { useRankingShortcut } from '../../../platform/web/src/hooks/useRankingShortcut.js';
-import rulebookUrl from '../02455-GB-AmigoRule.pdf?url';
 
 import './Board.css';
 
@@ -235,9 +234,7 @@ export default function NoThanksBoard({ gameDef, initialRoomData, initialGameSta
     const playerId = useIdentity();
     const t = useCopy('no-thanks');
     const { locale } = useLocale();
-    const localizedRules = useMemo(() => localizeGameRules(gameDef.id, {
-        ...rules, rulebook: { ...rules.rulebook, href: rulebookUrl },
-    }, locale), [gameDef.id, locale]);
+    const localizedRules = useMemo(() => localizeGameRules(gameDef.id, rules, locale), [gameDef.id, locale]);
     const isHost = initialRoomData?.hostId === playerId;
     const mainRef = useRef(null);
     const previewLayout = import.meta.env.DEV && typeof window !== 'undefined' && isPreviewMode()

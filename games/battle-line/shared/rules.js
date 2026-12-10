@@ -1,6 +1,5 @@
-// Keep chapter order and rulebook metadata here. Text lives in the locale catalogs.
+// Keep chapter order here. No in-game rulebook link: GMT hosts no English PDF. Text lives in the locale catalogs.
 export const rules = {
-    rulebook: { file: 'BattleLineRules.pdf' },
     sections: [
         { id: 'goal', emoji: '🎯' },
         { id: 'setup', emoji: '🃏' },

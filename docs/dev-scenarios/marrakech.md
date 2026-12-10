@@ -27,7 +27,7 @@ existing dev server (default 5191; override with `MARRAKECH_DEV_URL`). It uses
 `opening`, `ready-to-roll`, `payment-phase`, `mid-game-bankrupt` and `game-over`
 at 300×650, 568×320 and 1440×900, as a participant and spectator. Check the five
 rule chapters, notes/examples, settings' 2–4-player description, ten keyboard
-rows and the local PDF in both GameMenu and the in-game reader.
+rows and the publisher PDF link in both GameMenu and the in-game reader.
 
 The script separates focus from selection, confirms directions and complete
 rugs, rolls/pays, cancels local previews, preserves selection after a panel

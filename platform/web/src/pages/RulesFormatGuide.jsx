@@ -1,6 +1,5 @@
 import { Link } from 'react-router';
 import { RulesContent } from '../components/game/RulesContent.jsx';
-import rulebookUrl from '@games/for-sale/For-Sale_Rulebook_EN_IELLO_2020.pdf?url';
 
 const examples = [
     ['简介 · brief', { brief: '玩家收集资源、修建道路和城镇，争取率先达到目标分。' }],
@@ -24,7 +23,7 @@ const examples = [
         { title: '只有编号列表', note: { ordered: true, list: ['确认资源。', '完成操作。'] } },
     ] }],
     ['示例 · examples', { sections: [{ title: '胜利点示例', examples: ['2 个村庄和 1 个城市合计 4 VP：2 × 1 + 1 × 2 = **4 VP**。'] }] }],
-    ['原文 PDF · rulebook', { rulebook: { href: rulebookUrl, label: 'For Sale · IELLO 2020 英文规则书' } }],
+    ['原文 PDF · rulebook', { rulebook: { href: 'https://iellogames.com/wp-content/uploads/2020/07/For-Sale_Rulebook_EN_V2.pdf', label: 'For Sale · IELLO 2020 英文规则书' } }],
     ['来源 · source', { source: '展示用来源文本：Catan，由 Klaus Teuber 设计。' }],
     ['交错注意与示例 · callouts', { sections: [{ title: '支付税金', callouts: [
         { note: '只有不足额支付才破产。' },

@@ -6,7 +6,7 @@
 
 支持 3–7 人的 CLASSIC 基础游戏，不包含 2024 版特殊牌扩展。规则由 Thorsten Gimmler 设计，核对来源为 [AMIGO 官方说明书的基础游戏部分](https://blog.amigo-spiele.de/content/ap/rule/02455-GB-AmigoRule.pdf)。本项目使用自己的摘要。
 
-仓库内的 [AMIGO 2024 英文规则书](02455-GB-AmigoRule.pdf) 已接入 GameMenu 和游戏内 GameHub 的规则入口，与 For Sale 相同。PDF 同时包含特殊牌扩展；本项目采用的规则范围以上述基础游戏说明为准。
+GameMenu 和游戏内 GameHub 的规则入口链接到上述 AMIGO 官网 PDF（不在仓库内保存副本）。PDF 同时包含特殊牌扩展；本项目采用的规则范围以上述基础游戏说明为准。
 
 - 数字牌为 3–35，共 33 张；洗牌后秘密移除 9 张，剩余 24 张参与本局。
 - 3–5 人每人 11 个筹码；6 人每人 9 个；7 人每人 7 个。本项目随机选择起始玩家，之后按座位顺序推进。

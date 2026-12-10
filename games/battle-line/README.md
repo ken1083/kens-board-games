@@ -114,9 +114,16 @@ Scout 聚焦牌库时 Space 沿用点击增加抽牌数量的逻辑，选好组�
 
 ### 规则书、网站差异与设计理由
 
-原文参考为 [GMT Games 2000 英文规则书](https://gamers-hq.de/media/pdf/80/77/d1/BattleLineRules.pdf)（零售商保存的版本）和 [出版商游戏页](https://www.gmtgames.com/p-939-battle-line-12th-printing.aspx)。菜单和局内规则书入口都会说明 **如与规则书有出入，以网站规则为准。**
+原文参考为 [GMT Games 2000 英文规则书](https://gamers-hq.de/media/pdf/80/77/d1/BattleLineRules.pdf)（零售商保存的版本）和 [出版商游戏页](https://www.gmtgames.com/p-939-battle-line-12th-printing.aspx)。GMT 官网没有英文规则书 PDF，所以菜单和局内规则不提供规则书链接，以网站规则为准。
 
-网站规则的章节 ID 和 PDF 文件名在 [shared/rules.js](shared/rules.js)，正文在三语词典的 `rules` 下。[简中](../../platform/web/src/i18n/locales/zh-CN/battle-line.json) · [繁中](../../platform/web/src/i18n/locales/zh-TW/battle-line.json) · [English](../../platform/web/src/i18n/locales/en/battle-line.json)
+规则书链接的记录：
+
+- 以前仓库里存了一份 `BattleLineRules.pdf`（© 2000 GMT Games），菜单和局内规则都链接到这份本地文件。版权属于 GMT，所以已经删除，网站也不再提供下载。
+- 删除的副本和上面零售商保存的版本是同一个文件（MD5 相同）。
+- 出版商游戏页只有两份 GMT 自己托管的 PDF：[希腊文规则](https://s3-us-west-2.amazonaws.com/gmtwebsiteassets/nnbl/Battle_Line(GR).pdf) 和 [阵型速查表](https://s3-us-west-2.amazonaws.com/gmtwebsiteassets/nnbl/cheatsheet.pdf)，都不是英文完整规则，所以不当作规则书链接。
+- 零售商的版本无法确认是否经 GMT 授权，所以只在这里作为参考来源记录，不放进游戏界面。
+
+网站规则的章节 ID 和顺序在 [shared/rules.js](shared/rules.js)，正文在三语词典的 `rules` 下。[简中](../../platform/web/src/i18n/locales/zh-CN/battle-line.json) · [繁中](../../platform/web/src/i18n/locales/zh-TW/battle-line.json) · [English](../../platform/web/src/i18n/locales/en/battle-line.json)
 
 | 项目 | GMT 2000 规则 | 当前网站实现 |
 | --- | --- | --- |

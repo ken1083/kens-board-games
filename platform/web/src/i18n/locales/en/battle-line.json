@@ -231,8 +231,7 @@
     "possible": "{{name}}’s best possible formation: {{formation}}"
   },
   "rules": {
-    "brief": "Two players build formations across nine lanes. Claim any five flags or three adjacent flags to win.",
-    "rulebookLabel": "GMT Games 2000 rulebook (English)",
+    "brief": "Two players build formations across nine lanes. Claim any five flags or three adjacent flags to win.",
     "source": "Battle Line was designed by Reiner Knizia and published by GMT Games.",
     "chapters": {
       "goal": {
