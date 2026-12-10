@@ -47,7 +47,7 @@ labels never include a value. Literal nicknames continue to be escaped by React.
 - All **2,908 tests across 185 files** pass after the approved review fixes.
   The Board test file has 54 cases,
   including the delegated Traditional Chinese hidden-value exercise in
-  [lesson 049](D:/OnlineGames/docs/learn/lessons/049-for-sale-hidden-card-copy.md).
+  lesson 049 (private learning notes).
 - Frontend lint has zero warnings and build passes with the previously accepted
   chunk-size advisory. The test run uses one worker and a bounded Node heap
   after sandbox resource failures interrupted earlier checks.

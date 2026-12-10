@@ -46,9 +46,10 @@ guides there; this file owns mandatory agent guardrails.
 
 ## Learning Partnership
 
-- Default to the mentoring workflow in [docs/learn/README.md](docs/learn/README.md)
-  for development tasks unless the user explicitly pauses it. Read
-  [learning progress](docs/learn/progress.md) before choosing the next exercise.
+- Default to the mentoring workflow in the user's private learning notes
+  (`docs/learn/`, kept outside the public repository) for development tasks
+  unless the user explicitly pauses it. When those notes are available, read
+  their progress file before choosing the next exercise.
 - Use simple English with Chinese support, building on the user's C/C++ basics.
   Explain affected files, concepts, data flow, state changes and design reasons
   in small steps alongside the work; do not save all teaching for the end.

@@ -11,7 +11,7 @@
 | [界面文案规范](copy-style.md) | 三语用词、标点、共用词条和快捷键写法 |
 | [AGENTS.md](../AGENTS.md) | 代理必须遵守的规则；CLAUDE.md 引用同一入口 |
 | [代理开发流程与配置（Codex / Claude Code）](agent-workflow.md) | skills 分工、MCP 选择、配置归属、维护与审计记录 |
-| [Learning partnership](learn/README.md) | 边开发边学习、练习约定、学习笔记与进度 |
+| Learning partnership（私人学习记录，不在公开 repo 中） | 边开发边学习、练习约定、学习笔记与进度 |
 | [前端工作区](../platform/web/README.md) | 前端目录、共享组件与开发环境注意事项 |
 | [Dev Scenarios](dev-scenarios.md) | 可复现局面、view/animate/live、浏览器验证 |
 | [Dev Scenarios 分游戏说明](dev-scenarios/platform.md) | 每款游戏一份 `docs/dev-scenarios/<game-id>.md`；`platform.md` 为共享界面与 i18n 检查 |

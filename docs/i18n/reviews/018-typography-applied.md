@@ -39,7 +39,7 @@ do not imply that these game strings are already translated.
 - Browser measurements verify role sizes and For Sale emphasis in both phases,
   and preserve No Thanks' themed font. The applied server loads production assets,
   with only existing Room data fixtures and panel-opening automation added.
-- The worked example in [lesson 048](D:/OnlineGames/docs/learn/lessons/048-menu-hint-association.md)
+- The worked example in lesson 048 (private learning notes)
   follows the Traditional Chinese room-code input's ID to its actual hint in
   both responsive forms. This is an agent-completed exercise.
 
