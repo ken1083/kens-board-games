@@ -35,7 +35,10 @@ One scenario definition can feed **up to three modes**:
 | **live** | **Yes** | Real engine + scripted bots actually executing — backend run-through |
 
 All modes still require the app's `/api/session` bootstrap on a fresh page load.
-Run `npm run dev` from the repository root to supply both frontend and backend.
+Run `npm run dev` from the repository root to supply both frontend and backend:
+Vite serves `http://localhost:5173` and proxies `/api` and `/socket.io` to the
+backend on `http://localhost:3000`. Reuse a dev server that is already running
+instead of starting a second one.
 “No” means no live game room/socket action processing, not an offline application.
 
 Fixed 2026-10-06: changing **Perspective seat** or **Mode** stays on the
