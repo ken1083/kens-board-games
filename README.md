@@ -1,15 +1,12 @@
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/images/logo-dark.svg">
-  <img src="docs/images/logo.svg" width="96" alt="Ken's Board Games logo">
-</picture>
 
-# Ken's Board Games
+
+# <picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/logo-dark.svg"><img src="docs/images/logo.svg" width="38" alt="Ken's Board Games logo"></picture> Ken's Board Games
 
 **[English](README.md)** · [简体中文](README.zh-CN.md)
 
 **Real-time multiplayer board games for game night — share a link, join a room, play from any phone or laptop.**
 
-<picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/logo-dark.svg"><img src="docs/images/logo.svg" height="20" alt=""></picture> **[Play now: kens-board-game.onrender.com](https://kens-board-game.onrender.com)**<br>
+<picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/logo-dark.svg"><img src="docs/images/logo.svg" height="14" alt=""></picture> **[Play now: kens-board-game.onrender.com](https://kens-board-game.onrender.com)**<br>
 <sub>Free hosting sleeps when idle, so the first visit can take up to a minute to wake the server.</sub>
 
 ![React 19](https://img.shields.io/badge/React-19-61dafb?logo=react&logoColor=white) ![Socket.IO](https://img.shields.io/badge/Socket.IO-4-010101?logo=socketdotio) ![Node.js 22](https://img.shields.io/badge/Node.js-22-339933?logo=nodedotjs&logoColor=white) ![Tests](https://img.shields.io/badge/tests-Vitest_%2B_Playwright-6e9f18?logo=vitest&logoColor=white) ![i18n](https://img.shields.io/badge/i18n-EN_·_简中_·_繁中-blue)

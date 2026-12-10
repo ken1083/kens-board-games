@@ -1,15 +1,10 @@
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/images/logo-dark.svg">
-  <img src="docs/images/logo.svg" width="96" alt="Ken's Board Games 标志">
-</picture>
-
-# Ken's Board Games
+# <picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/logo-dark.svg"><img src="docs/images/logo.svg" width="38" alt="Ken's Board Games 标志"></picture> Ken's Board Games
 
 [English](README.md) · **[简体中文](README.zh-CN.md)**
 
 **为朋友聚会打造的实时多人桌游平台：分享链接、加入房间，手机电脑都能玩。**
 
-<picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/logo-dark.svg"><img src="docs/images/logo.svg" height="20" alt=""></picture> **[立即试玩：kens-board-game.onrender.com](https://kens-board-game.onrender.com)**<br>
+<picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/logo-dark.svg"><img src="docs/images/logo.svg" height="14" alt=""></picture> **[立即试玩：kens-board-game.onrender.com](https://kens-board-game.onrender.com)**<br>
 <sub>使用免费主机，闲置时会休眠，首次打开可能需要约一分钟唤醒服务器。</sub>
 
 ![React 19](https://img.shields.io/badge/React-19-61dafb?logo=react&logoColor=white) ![Socket.IO](https://img.shields.io/badge/Socket.IO-4-010101?logo=socketdotio) ![Node.js 22](https://img.shields.io/badge/Node.js-22-339933?logo=nodedotjs&logoColor=white) ![Tests](https://img.shields.io/badge/tests-Vitest_%2B_Playwright-6e9f18?logo=vitest&logoColor=white) ![i18n](https://img.shields.io/badge/i18n-EN_·_简中_·_繁中-blue)
