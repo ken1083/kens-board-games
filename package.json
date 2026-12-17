@@ -22,10 +22,10 @@
     "test:e2e": "playwright test"
   },
   "devDependencies": {
-    "@playwright/mcp": "0.0.86",
-    "@playwright/test": "1.65.2",
+    "@playwright/mcp": "0.0.87",
+    "@playwright/test": "1.66.0",
     "concurrently": "^10.1.0",
-    "playwright": "1.65.2",
+    "playwright": "1.66.0",
     "vitest": "^5.1.2"
   },
   "overrides": {
