@@ -19,7 +19,7 @@ describe('dependency override tripwires', () => {
     });
 
     it('nodemon still pins minimatch 10 (override added 2026-11-11 for dev advisories)', () => {
-        expect(root.overrides['minimatch@10']).toBe('11.0.8');
+        expect(root.overrides['minimatch@10']).toBe('11.0.10');
         expect(declared('nodemon', 'minimatch'),
             'nodemon changed its minimatch range. If it now accepts v11, remove "minimatch@10" from overrides.')
             .toBe('^10.2.1');

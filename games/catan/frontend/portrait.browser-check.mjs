@@ -115,7 +115,7 @@ try {
         await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
         await page.screenshot({ path: join(tmpdir(), `catan-portrait-${width}x${height}.png`), fullPage: true });
     }
-    for (const [width, height] of [[390, 844], [300, 650], [320, 568], [360, 800], [430, 932], [600, 800], [600, 600], [767, 768]]) {
+    for (const [width, height] of [[390, 844], [300, 650], [320, 568], [360, 800], [430, 932], [531, 900], [532, 900], [600, 800], [600, 600], [767, 768]]) {
         await page.setViewportSize({ width, height });
         await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
         const data = await page.evaluate(() => {
@@ -151,9 +151,10 @@ try {
             const name = head.querySelector('.catan-player-meta>div:first-child').getBoundingClientRect();
             const score = head.querySelector('.catan-player-score').getBoundingClientRect();
             const role = head.querySelector('.catan-player-role')?.getBoundingClientRect();
-            return Math.abs(name.width - h.width) < 1 && score.y >= name.bottom && h.height <= 28
+            // 14px name + 2px gap + 14px VP badge; a hidden-VP count adds 1px.
+            return Math.abs(name.width - h.width) < 1 && score.y >= name.bottom && score.bottom <= h.bottom + 0.5 && h.height <= 31
                 && (!role || role.y >= name.bottom && role.right <= score.x);
-        })), 'full-width names occupy row one; role and VP share row two without growing the header');
+        })), 'full-width names occupy row one; role and VP share row two inside a header of at most 31px');
         assert.equal(data.ringVisible, false, 'P-P omits the player ring');
         assert.ok(data.stats.every(stat => Math.abs(stat.y - data.stats[0].y) < 1 && stat.countY >= stat.bottom - 1), 'four stat faces share a row with numbers beneath');
         assert.ok(data.slots.every(slot => Math.abs(slot.y - data.slots[0].y) < 1), 'players stay in one row');
@@ -191,10 +192,12 @@ try {
             await page.screenshot({ path: join(tmpdir(), `catan-bank-open-${width}.png`), fullPage: true });
             await bank.locator('summary').click();
         }
-        const hand = page.locator('.catan-resource-face, .catan-dock-owned-dev>.catan-dev-list .catan-owned-dev-face');
+        // Five kinds of development card fit beside the resources from 532px; below that they fold into one card back.
+        const folded = width < 532;
+        const hand = page.locator(`.catan-resource-face, ${folded ? '.catan-dev-summary-face' : '.catan-dock-owned-dev>.catan-dev-list .catan-owned-dev-face'}`);
         const faces = await hand.evaluateAll(nodes => nodes.map(el => ({ visible: el.checkVisibility(), x: el.getBoundingClientRect().x, y: el.getBoundingClientRect().y, right: el.getBoundingClientRect().right })));
-        assert.equal(faces.length, 10);
-        assert.ok(faces.every(face => face.visible && Math.abs(face.y - faces[0].y) < 1 && face.x >= 0 && face.right <= width), 'all ten hand cards are visible on one row');
+        assert.equal(faces.length, folded ? 6 : 10);
+        assert.ok(faces.every(face => face.visible && Math.abs(face.y - faces[0].y) < 1 && face.x >= 0 && face.right <= width), 'resources and development cards (folded on narrow phones) are visible on one row');
         await page.getByRole('button', { name: '更多操作', exact: true }).filter({ visible: true }).click();
         await page.locator('#game-more-menu').getByRole('button', { name: '房间设置', exact: true }).click();
         assert.equal(await page.locator('.game-members-dialog').isVisible(), true);

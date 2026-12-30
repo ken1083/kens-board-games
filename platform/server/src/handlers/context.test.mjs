@@ -212,6 +212,41 @@ describe('development handler boundary', () => {
         expect(ctx.playerSessions.has('bot')).toBe(!devScenario);
     });
 
+    // The host is seated mid-game, so an ordinary room is only marked offline and waits for them.
+    it.each([
+        [true, 'host', true],
+        [true, 'bot', false],
+        [false, 'host', false],
+    ])('LEAVE_ROOM: devScenario=%s, %s leaves, room destroyed=%s', (devScenario, leaver, destroyed) => {
+        const room = { id: 'AAAA', gameType: 'catan', hostId: 'host', status: 'playing', devScenario,
+            players: [{ playerId: 'host' }, { playerId: 'bot' }] };
+        const socket = fakeSocket(`${leaver}-socket`, []);
+        socket.leave = vi.fn();
+        const ctx = {
+            counters: createOperationalCounters(),
+            roomManager: {
+                getRoom: vi.fn(() => room), destroyRoom: vi.fn(() => room),
+                leaveRoom: vi.fn(() => ({ destroyed: false, room, markedOffline: true })),
+                findRoomsByPlayerId: vi.fn(() => []),
+            },
+            playerSessions: new Map([
+                ['host', { gameType: 'catan', roomId: 'AAAA', socketId: 'host-socket' }],
+                ['bot', { gameType: 'catan', roomId: 'AAAA', socketId: 'bot-socket' }],
+            ]),
+            viewRoomsForPlayer: rooms => rooms,
+            clearTurnTimer: vi.fn(), notifyRoomsMutated: vi.fn(), emitPerPlayer: vi.fn(),
+            io: { in: vi.fn(() => ({ socketsLeave: vi.fn() })) },
+        };
+        registerRoomHandlers(ctx, socket, leaver);
+
+        socket.handlers[CLIENT_EVENTS.LEAVE_ROOM]();
+
+        expect(ctx.roomManager.destroyRoom).toHaveBeenCalledTimes(destroyed ? 1 : 0);
+        expect(ctx.roomManager.leaveRoom).toHaveBeenCalledTimes(destroyed ? 0 : 1);
+        expect(ctx.playerSessions.size).toBe(destroyed ? 0 : 1);
+        expect(socket.emit).toHaveBeenCalledWith(SERVER_EVENTS.ACTIVE_ROOMS_INFO, []);
+    });
+
     it('rejects dev-room destruction from a non-host member', () => {
         const previous = process.env.NODE_ENV;
         const socket = fakeSocket('member-socket', []);

@@ -12,8 +12,8 @@
 //   • road-building-low-stock — Road Building with one road piece left
 //   • timer-long-name — long player name with a 15-minute timer
 //   • knight-victory-stat — winning third Knight and final statistics
-//   • roll-production — replay seed, setup→TURN_START so animate mode shows
-//                       the dice→FlyingCards animation on first roll
+//   • roll-production — replay seed, setup→TURN_START; roll in live mode for
+//                       the dice→FlyingCards animation
 //
 // Presets lifted verbatim from debugBot.js.
 
@@ -368,25 +368,73 @@ function endGameEconomy(ids, players, production, vpBreakdown) {
 const transitionSeats = [{ name: '你' }, { name: '玩家2' }, { name: '玩家3' }, { name: '玩家4' }];
 const transitionBots = { 1: { onTradeOffer: 'keep-stance' }, 2: { onTradeOffer: 'keep-stance' }, 3: { onTradeOffer: 'keep-stance' } };
 
+// Bank-visibility mode names shared by the generated resource / plenty variants.
+const BANK_MODE = {
+    public: { en: 'public', 'zh-CN': '公开', 'zh-TW': '公開' },
+    'half-hidden': { en: 'half-hidden', 'zh-CN': '半公开', 'zh-TW': '半公開' },
+    hidden: { en: 'hidden', 'zh-CN': '隐藏', 'zh-TW': '隱藏' },
+};
+// HUD copy review variants: [en state, zh-TW state, en description, zh-TW description]; zh-CN comes from the table in `scenarios`.
+const HUD_TEXT = {
+    'hud-setup-settlement': ['place setup settlement', '開局放村莊', 'First setup round: it is your turn to place a settlement.', '開局第一輪，輪到你放村莊。'],
+    'hud-setup-road': ['place setup road', '開局放道路', 'Second setup round: your settlement is placed and you need to place a road.', '開局第二輪，你已放好村莊，需要放道路。'],
+    'hud-turn-start': ['ready to roll', '準備擲骰', 'Your turn has not rolled yet; build and development card hints say to roll first.', '你的回合尚未擲骰；建造與發展卡都提示先擲骰。'],
+    'hud-robber': ['move robber', '移動強盜', 'After a 7, you move the robber.', '擲出 7 後由你移動強盜。'],
+    'hud-steal': ['choose steal target', '選擇偷牌對象', 'The robber has moved and you must choose whom to steal from.', '強盜已移動，你要選擇偷牌對象。'],
+    'hud-dev-bought': ['just-bought dev card', '剛買的發展卡', 'You hold a Victory Point card and a Knight bought this turn.', '手裡有勝利點卡和本回合剛買的騎士。'],
+    'hud-dev-played': ['dev card played this turn', '本回合已出發展卡', 'A development card has already been played this turn.', '本回合已經出過一張發展卡。'],
+    'hud-trade-sent': ['trade sent', '已發出交易', 'Your trade offer: one player accepted, one rejected, one is still considering.', '你發出的交易：一人接受、一人拒絕、一人在考慮。'],
+    'hud-trade-received': ['trade received', '收到交易', 'Player 2 offers you a trade on their turn and you have accepted.', '玩家2 的回合向你發出交易，你已接受。'],
+    'hud-monopoly': ['Monopoly card', '壟斷卡', 'You hold a Monopoly card that can be played.', '手裡有一張可以打出的壟斷卡。'],
+    'hud-robber-fog': ['robber and fog', '強盜與迷霧', 'While moving the robber, tile (2, 0) is still covered by fog.', '移動強盜時，第 (2, 0) 格仍被迷霧覆蓋。'],
+    'hud-robber-protected': ['friendly robber protection', '友善強盜保護', 'Player 2 has only 2 points, so the friendly robber cannot go to tile (-1, 1) beside their buildings.', '玩家2 只有 2 分，友善強盜不能放到他建築旁的 (-1, 1) 格。'],
+    'hud-trade-waiting': ['trade, no response', '交易無人回應', 'Your trade offer has had no responses yet.', '你發出的交易還沒有人回應。'],
+    'hud-trade-unaffordable': ['trade unaffordable', '交易資源不足', 'Player 2 asks for 5 ore from you, but you only have 1.', '玩家2 要你 5 張礦石，你只有 1 張。'],
+    'hud-trade-gold': ['trade while gold pending', '交易中等待金礦', 'On a received trade, another player still has to claim gold.', '收到交易時，另一位玩家還要領取金礦。'],
+    'hud-bank-empty': ['bank empty', '銀行全空', 'The bank has no resources and you hold a Year of Plenty card.', '銀行沒有任何資源，手裡有豐收卡。'],
+    'hud-timer-paused': ['timer paused', '計時暫停', 'The main-phase timer is paused with 25 seconds left.', '主階段計時暫停，剩 25 秒。'],
+    'hud-no-stock': ['pieces and dev cards out', '棋子與發展卡用完', 'Resources are plentiful, but roads, settlements, cities and the dev card deck are all used up.', '資源充足，但道路、村莊、城市和發展卡牌堆都已用完。'],
+    'hud-gold-last': ['gold empties the bank', '金礦領完銀行變空', 'The bank has 1 wood left and you owe one gold pick. After claiming it in Live, the pick ends.', '銀行只剩 1 木，你只欠 1 次金礦選擇。實戰模式中領取後選牌結束。'],
+};
+const bankLabel = (mode, build) => Object.fromEntries(['en', 'zh-CN', 'zh-TW'].map(l => [l, build(BANK_MODE[mode][l], l)]));
+
 export const scenarios = [
     {
-        id: 'road-building-blocked', label: '修路卡 · 无合法落点',
+        id: 'road-building-blocked',
+        label: { en: 'Road Building · no legal spot', 'zh-CN': '修路卡 · 无合法落点', 'zh-TW': '修路卡 · 無合法落點' },
+        stage: 'mid', topics: ['rules'],
         playerCount: { min: 2, max: 4, default: 3 },
-        description: '点击已有修路卡：卡牌消耗，系统说明无合法落点，仍可结束回合。刷新重测。',
+        description: {
+            en: 'Play the Road Building card you hold: the card is consumed, the game explains there is no legal spot, and you can still end the turn. Refresh to retest.',
+            'zh-CN': '点击已有修路卡：卡牌消耗，系统说明无合法落点，仍可结束回合。刷新重测。',
+            'zh-TW': '點擊已有修路卡：卡牌消耗，系統說明無合法落點，仍可結束回合。重新整理後重測。',
+        },
         seats: transitionSeats, bots: transitionBots,
         seed: { state: ({ ids }) => blockedRoadState(ids, false) },
     },
     {
-        id: 'road-building-last-space', label: '修路卡 · 最后一个落点',
+        id: 'road-building-last-space',
+        label: { en: 'Road Building · last spot', 'zh-CN': '修路卡 · 最后一个落点', 'zh-TW': '修路卡 · 最後一個落點' },
+        stage: 'mid', topics: ['rules'],
         playerCount: { min: 2, max: 4, default: 3 },
-        description: '出修路卡，预选并确认唯一落点；应免费放置 1 条后自动返回主阶段。刷新重测。',
+        description: {
+            en: 'Play Road Building, preview and confirm the only spot; one free road is placed, then the game returns to the main phase. Refresh to retest.',
+            'zh-CN': '出修路卡，预选并确认唯一落点；应免费放置 1 条后自动返回主阶段。刷新重测。',
+            'zh-TW': '出修路卡，預選並確認唯一落點；應免費放置 1 條後自動返回主階段。重新整理後重測。',
+        },
         seats: transitionSeats, bots: transitionBots,
         seed: { state: ({ ids }) => blockedRoadState(ids, true) },
     },
     {
-        id: 'trade-confirm-insufficient', label: '交易 · 接受后资源不足',
+        id: 'trade-confirm-insufficient',
+        label: { en: 'Trade · short after accept', 'zh-CN': '交易 · 接受后资源不足', 'zh-TW': '交易 · 接受後資源不足' },
+        stage: 'mid', topics: ['rules'],
         playerCount: { min: 2, max: 4, default: 3 },
-        description: '玩家2已接受。先按 1 在中央沙漠旁修一条路花掉木材，再按 T 点成交：应报资源不足；原方案保留，仍可撤销。',
+        description: {
+            en: 'Player 2 has accepted. Press 1 and build a road next to the central desert to spend the wood, then press T to confirm: it should report insufficient resources, keep the offer, and still allow cancelling.',
+            'zh-CN': '玩家2已接受。先按 1 在中央沙漠旁修一条路花掉木材，再按 T 点成交：应报资源不足；原方案保留，仍可撤销。',
+            'zh-TW': '玩家2已接受。先按 1 在中央沙漠旁修一條路花掉木材，再按 T 點成交：應報資源不足；原方案保留，仍可撤銷。',
+        },
         seats: transitionSeats, bots: transitionBots,
         seed: {
             state: ({ ids }) => {
@@ -407,9 +455,15 @@ export const scenarios = [
         },
     },
     {
-        id: 'turn-entry-victory', label: '胜利 · 最长道路转移',
-        playerCount: { min: 3, max: 4, default: 3, reason: 'Requires the builder, road recipient and current road holder.' },
-        description: '按 2，在中央沙漠右下角建村（顶点 2），切断玩家3道路，使玩家2达到 10 分，立即获胜。',
+        id: 'turn-entry-victory',
+        label: { en: 'Victory · Longest Road transfer', 'zh-CN': '胜利 · 最长道路转移', 'zh-TW': '勝利 · 最長道路轉移' },
+        stage: 'end', topics: ['rules'],
+        playerCount: { min: 3, max: 4, default: 3, reason: { en: 'Needs the builder, the player who gains the longest road and its current holder.', 'zh-CN': '需要修路的玩家、取得最长道路的玩家和原持有者。', 'zh-TW': '需要修路的玩家、取得最長道路的玩家和原持有者。' } },
+        description: {
+            en: 'Press 2 and build a settlement at the lower-right corner of the central desert (vertex 2). It cuts Player 3\'s road and gives Player 2 Longest Road, reaching 10 points and winning immediately.',
+            'zh-CN': '按 2，在中央沙漠右下角建村（顶点 2），切断玩家3道路，使玩家2达到 10 分，立即获胜。',
+            'zh-TW': '按 2，在中央沙漠右下角建村（頂點 2），切斷玩家3道路，使玩家2達到 10 分，立即獲勝。',
+        },
         seats: transitionSeats, bots: transitionBots,
         seed: {
             state: ({ ids }) => {
@@ -444,9 +498,15 @@ export const scenarios = [
         },
     },
     {
-        id: 'knight-victory-stat', label: '终局 · 骑士统计',
+        id: 'knight-victory-stat',
+        label: { en: 'End game · Knight stats', 'zh-CN': '终局 · 骑士统计', 'zh-TW': '終局 · 騎士統計' },
+        stage: 'end', topics: ['rules'],
         playerCount: { min: 2, max: 4, default: 3 },
-        description: '你有 8 VP，已打出两张骑士并持有第三张。Live 中打出骑士取得最大军团并获胜；打开排名的「冲突」页，骑士应显示 3。刷新重测。',
+        description: {
+            en: 'You have 8 VP, two Knights played and a third in hand. In Live, play it to take Largest Army and win; the standings "Conflict" tab should show 3 Knights. Refresh to retest.',
+            'zh-CN': '你有 8 VP，已打出两张骑士并持有第三张。实战模式中打出骑士取得最大军队并获胜；打开排名的「冲突」页，骑士应显示 3。刷新重测。',
+            'zh-TW': '你有 8 VP，已打出兩張騎士並持有第三張。實戰模式中打出騎士取得最大軍隊並獲勝；打開排名的「衝突」頁，騎士應顯示 3。重新整理後重測。',
+        },
         seats: transitionSeats, bots: transitionBots,
         seed: {
             state: ({ ids }) => {
@@ -471,15 +531,21 @@ export const scenarios = [
                 }
                 state.largestArmy = { holderId: null, count: 2 };
                 state.turnFlags = { hasRolled: true, devCardPlayed: false };
-                state.message = '你有 8 VP，打出第三张骑士将取得最大军团并达到 10 VP。';
+                state.message = '你有 8 VP，打出第三张骑士将取得最大军队并达到 10 VP。';
                 return state;
             }
         },
     },
     {
-        id: 'simultaneous-victory', label: '胜利 · 共同获胜',
-        playerCount: { min: 3, max: 4, default: 3, reason: 'Requires both winners and the current road holder.' },
-        description: '你有 9 分，玩家2有 8 分。在中央沙漠右下角建村（顶点 2），你与获得最长道路的玩家2同时达到 10 分，共同获胜。',
+        id: 'simultaneous-victory',
+        label: { en: 'Victory · shared win', 'zh-CN': '胜利 · 共同获胜', 'zh-TW': '勝利 · 共同獲勝' },
+        stage: 'end', topics: ['rules'],
+        playerCount: { min: 3, max: 4, default: 3, reason: { en: 'Needs both winners and the current longest road holder.', 'zh-CN': '需要两名胜者和最长道路的原持有者。', 'zh-TW': '需要兩名勝者和最長道路的原持有者。' } },
+        description: {
+            en: 'You have 9 points and Player 2 has 8. Build a settlement at the lower-right corner of the central desert (vertex 2): you and Player 2, who takes Longest Road, both reach 10 and win together.',
+            'zh-CN': '你有 9 分，玩家2有 8 分。在中央沙漠右下角建村（顶点 2），你与获得最长道路的玩家2同时达到 10 分，共同获胜。',
+            'zh-TW': '你有 9 分，玩家2有 8 分。在中央沙漠右下角建村（頂點 2），你與獲得最長道路的玩家2同時達到 10 分，共同獲勝。',
+        },
         seats: transitionSeats, bots: transitionBots,
         seed: {
             state: args => {
@@ -503,9 +569,15 @@ export const scenarios = [
         },
     },
     {
-        id: 'simultaneous-victory-result', label: '胜利 · 共同获胜（结果）',
-        playerCount: { min: 3, max: 4, default: 3, reason: 'Requires both winners and the current road holder.' },
-        description: '重放「共同获胜」场景的建村动作，直接查看两位赢家的终局界面。',
+        id: 'simultaneous-victory-result',
+        label: { en: 'Victory · shared win (result)', 'zh-CN': '胜利 · 共同获胜（结果）', 'zh-TW': '勝利 · 共同獲勝（結果）' },
+        stage: 'end', topics: ['layout'],
+        playerCount: { min: 3, max: 4, default: 3, reason: { en: 'Needs both winners and the current longest road holder.', 'zh-CN': '需要两名胜者和最长道路的原持有者。', 'zh-TW': '需要兩名勝者和最長道路的原持有者。' } },
+        description: {
+            en: 'Replays the settlement from the shared-win scenario to show the end screen for both winners directly.',
+            'zh-CN': '重放「共同获胜」场景的建村动作，直接查看两位赢家的终局界面。',
+            'zh-TW': '重放「共同獲勝」場景的建村動作，直接查看兩位贏家的終局介面。',
+        },
         seats: transitionSeats,
         seed: { replay: {
             prepare: state => Object.assign(state, scenarios.find(sc => sc.id === 'simultaneous-victory')
@@ -514,17 +586,29 @@ export const scenarios = [
         } },
     },
     {
-        id: 'timer-main', label: '计时 · 主阶段',
+        id: 'timer-main',
+        label: { en: 'Timer · main phase', 'zh-CN': '计时 · 主阶段', 'zh-TW': '計時 · 主階段' },
+        stage: 'mid', topics: ['timer'],
         playerCount: { min: 2, max: 4 },
-        description: '主阶段 30 秒；建造不重置，超时自动结束。live 验证同步、重连与前后台切换。',
+        description: {
+            en: 'Main phase with 30 seconds; building does not reset it and timeout ends the turn automatically. Use Live to verify sync, reconnect and tab foreground/background switching.',
+            'zh-CN': '主阶段 30 秒；建造不重置，超时自动结束。用实战模式验证同步、重连与前后台切换。',
+            'zh-TW': '主階段 30 秒；建造不重置，逾時自動結束。用實戰模式驗證同步、重連與前後台切換。',
+        },
         seats: [{ name: '玩家1 (你)' }, { name: '玩家2' }, { name: '玩家3' }, { name: '玩家4' }],
         seed: { /** Build one timer-enabled main phase for each fresh room. */ state: args => timerScenarioState(args) },
         bots: { 1: { onMyTurn: 'minimal' }, 2: { onMyTurn: 'minimal' }, 3: { onMyTurn: 'minimal' } },
     },
     {
-        id: 'timer-long-name', label: '计时 · 长姓名与 15 分钟',
+        id: 'timer-long-name',
+        label: { en: 'Timer · long name + 15 min', 'zh-CN': '计时 · 长姓名与 15 分钟', 'zh-TW': '計時 · 長姓名與 15 分鐘' },
+        stage: 'mid', topics: ['timer', 'layout'],
         playerCount: { min: 2, max: 4 },
-        description: '长姓名搭配 15 分钟倒计时。计时器在状态文字下方独占一行，姓名与 VP 保持独立。刷新重测。',
+        description: {
+            en: 'A long player name with a 15-minute countdown. The timer sits on its own row below the status text, and the name and VP stay separate. Refresh to retest.',
+            'zh-CN': '长姓名搭配 15 分钟倒计时。计时器在状态文字下方独占一行，姓名与 VP 保持独立。刷新重测。',
+            'zh-TW': '長姓名搭配 15 分鐘倒數計時。計時器在狀態文字下方獨佔一行，姓名與 VP 保持獨立。重新整理後重測。',
+        },
         seats: [{ name: 'Alexandria Rose Montgomery (你)' }, { name: '玩家2' }, { name: '玩家3' }, { name: '玩家4' }],
         seed: {
             state: args => {
@@ -537,9 +621,15 @@ export const scenarios = [
         bots: { 1: { onMyTurn: 'minimal' }, 2: { onMyTurn: 'minimal' }, 3: { onMyTurn: 'minimal' } },
     },
     {
-        id: 'timer-interrupt', label: '计时 · 修路与金矿中断',
+        id: 'timer-interrupt',
+        label: { en: 'Timer · road + gold interrupt', 'zh-CN': '计时 · 修路与金矿中断', 'zh-TW': '計時 · 修路與金礦中斷' },
+        stage: 'mid', topics: ['timer', 'rules'],
         playerCount: { min: 2, max: 4 },
-        description: '主阶段与修路共用 70 秒余额，金矿 30 秒。选金矿后继续修路，完成两条路也不会重置主预算。',
+        description: {
+            en: 'Main phase and Road Building share a 70-second balance; gold gets 30 seconds. After the gold pick, road building resumes, and finishing both roads does not reset the main budget.',
+            'zh-CN': '主阶段与修路共用 70 秒余额，金矿 30 秒。选金矿后继续修路，完成两条路也不会重置主预算。',
+            'zh-TW': '主階段與修路共用 70 秒餘額，金礦 30 秒。選金礦後繼續修路，完成兩條路也不會重置主預算。',
+        },
         seats: [{ name: '玩家1 (你)' }, { name: '玩家2' }, { name: '玩家3' }, { name: '玩家4' }],
         seed: { /** Build an explicit nested interrupt without hidden production controls. */ state: args => timerScenarioState(args, true) },
         bots: { 1: { onMyTurn: 'minimal' }, 2: { onMyTurn: 'minimal' }, 3: { onMyTurn: 'minimal' } },
@@ -549,8 +639,13 @@ export const scenarios = [
     {
         id: 'mid-game',
         playerCount: { min: 2, max: 4, default: 4 },
-        label: '中局 · 主阶段',
-        description: '默认4人局，主阶段。玩家1 手牌 11（红色警告）；有玩家3时手牌刚好 7（不变色）',
+        label: { en: 'Mid game · main phase', 'zh-CN': '中局 · 主阶段', 'zh-TW': '中局 · 主階段' },
+        stage: 'mid', topics: ['layout'],
+        description: {
+            en: 'Default 4-player main phase. Player 1 holds 11 cards (red warning); with Player 3 present, that hand is exactly 7 (no color change).',
+            'zh-CN': '默认4人局，主阶段。玩家1 手牌 11（红色警告）；有玩家3时手牌刚好 7（不变色）',
+            'zh-TW': '預設4人局，主階段。玩家1 手牌 11（紅色警告）；有玩家3時手牌剛好 7（不變色）',
+        },
         seats: [
             { name: '玩家1 (你)' },
             { name: 'WWWWWWWWWWWWWWW' },
@@ -724,12 +819,16 @@ export const scenarios = [
             state.players[0].piecesLeft = { ROAD: 0, SETTLEMENT: 0, CITY: 0 };
             state.devDeck = [];
         }],
-        ['hud-gold-last', '界面文案 · 金矿领完银行变空', '银行只剩 1 木，你只欠 1 次金矿选择。live 领取后选牌结束。', (state, ids) => {
+        ['hud-gold-last', '界面文案 · 金矿领完银行变空', '银行只剩 1 木，你只欠 1 次金矿选择。实战模式中领取后选牌结束。', (state, ids) => {
             Object.assign(state, scenarios.find(scenario => scenario.id === 'resource-last-card').seed.state({ ids }));
             state.pendingGoldChoices = { [ids[0]]: 1 };
         }],
     ].map(([id, label, description, change]) => ({
-        id, label, description,
+        id,
+        label: { en: `HUD copy · ${HUD_TEXT[id][0]}`, 'zh-CN': label, 'zh-TW': `介面文案 · ${HUD_TEXT[id][1]}` },
+        description: { en: HUD_TEXT[id][2], 'zh-CN': description, 'zh-TW': HUD_TEXT[id][3] },
+        stage: id === 'hud-setup-settlement' || id === 'hud-setup-road' ? 'opening' : 'mid',
+        topics: ['layout'],
         playerCount: { min: 2, max: 4, default: 4 },
         seats: [{ name: '玩家1 (你)' }, { name: '玩家2' }, { name: '玩家3' }, { name: '玩家4' }],
         // Idle bots make the state usable in Live mode without anyone acting on it.
@@ -744,8 +843,13 @@ export const scenarios = [
     {
         id: 'discard',
         playerCount: { min: 2, max: 4, default: 4 },
-        label: '掷出 7 · 弃牌',
-        description: '玩家1 需弃 5/11 张，玩家2、4 需弃 4/8 张；seat=2 的玩家3 有 7 张，只需等待。',
+        label: { en: 'Rolled 7 · discard', 'zh-CN': '掷出 7 · 弃牌', 'zh-TW': '擲出 7 · 棄牌' },
+        stage: 'mid', topics: ['rules'],
+        description: {
+            en: 'Player 1 discards 5 of 11, Players 2 and 4 discard 4 of 8; Player 3 (seat 2) has 7 cards and only waits.',
+            'zh-CN': '玩家1 需弃 5/11 张，玩家2、4 需弃 4/8 张；seat=2 的玩家3 有 7 张，只需等待。',
+            'zh-TW': '玩家1 需棄 5/11 張，玩家2、4 需棄 4/8 張；seat=2 的玩家3 有 7 張，只需等待。',
+        },
         seats: [{ name: '玩家1 (你)' }, { name: '玩家2' }, { name: '玩家3' }, { name: '玩家4' }],
         seed: {
             state: ({ ids }) => {
@@ -772,8 +876,13 @@ export const scenarios = [
     {
         id: 'waiting-discard',
         playerCount: { min: 2, max: 4, default: 4 },
-        label: '等待其他玩家 · 弃牌',
-        description: '玩家1 手中7张，无需弃牌；其他玩家待弃牌，回合按钮显示 WAITING。view 保持等待；live 约30秒后服务器自动完成弃牌，再由你移动强盗。刷新／Restart重置。',
+        label: { en: 'Waiting · others discard', 'zh-CN': '等待其他玩家 · 弃牌', 'zh-TW': '等待其他玩家 · 棄牌' },
+        stage: 'mid', topics: ['rules', 'timer'],
+        description: {
+            en: 'Player 1 holds 7 cards and need not discard; others still must, and the turn button shows Waiting. View stays waiting; in Live the server auto-discards after about 30 seconds, then you move the robber. Refresh/Restart to reset.',
+            'zh-CN': '玩家1 手中7张，无需弃牌；其他玩家待弃牌，回合按钮显示「等待中」。查看模式保持等待；实战模式约30秒后服务器自动完成弃牌，再由你移动强盗。刷新或按重新开始即可重置。',
+            'zh-TW': '玩家1 手中7張，無需棄牌；其他玩家待棄牌，回合按鈕顯示「等待中」。檢視模式保持等待；實戰模式約30秒後伺服器自動完成棄牌，再由你移動強盜。重新整理或按重新開始即可重設。',
+        },
         seats: [{ name: '玩家1 (你)' }, { name: 'WWWWWWWWWWWWWWW' }, { name: '玩家3' }, { name: '玩家4' }],
         seed: {
             /** Seed a shared discard timer for both frozen previews and live rooms. */
@@ -802,8 +911,13 @@ export const scenarios = [
     {
         id: 'panel-workbench',
         playerCount: { min: 2, max: 4, default: 4 },
-        label: '面板操作 · 弃牌到交易与发展卡',
-        description: 'Live：先弃牌、移强盗，再测试玩家/银行交易、建造、丰收与垄断。发展卡每回合限出 1 张；结束回合后 Bot 会自动推进。终局请用 end-game。',
+        label: { en: 'Panels · discard to trade and dev cards', 'zh-CN': '面板操作 · 弃牌到交易与发展卡', 'zh-TW': '面板操作 · 棄牌到交易與發展卡' },
+        stage: 'mid', topics: ['rules', 'shared'],
+        description: {
+            en: 'Live: discard and move the robber first, then test player/bank trades, building, Year of Plenty and Monopoly. One dev card per turn; bots advance after you end the turn. Use end-game for the finish.',
+            'zh-CN': '实战模式：先弃牌、移强盗，再测试玩家/银行交易、建造、丰收与垄断。发展卡每回合限出 1 张；结束回合后 Bot 会自动推进。终局请用 end-game。',
+            'zh-TW': '實戰模式：先棄牌、移強盜，再測試玩家/銀行交易、建造、豐收與壟斷。發展卡每回合限出 1 張；結束回合後 Bot 會自動推進。終局請用 end-game。',
+        },
         seats: [{ name: '玩家1 (你)' }, { name: 'WWWWWWWWWWWWWWW' }, { name: 'Winnie' }, { name: '玩家4' }],
         seed: {
             state: ({ ids, seats }) => {
@@ -833,8 +947,13 @@ export const scenarios = [
     {
         id: 'resource-shortage',
         playerCount: { min: 2, max: 4, default: 4 },
-        label: '库存不足 · 金矿与丰收',
-        description: 'Live：银行木1、砖0、羊2、麦4、矿0。金矿先取两羊，再出丰收；空资源禁用，选木后不能重复选木，接着选麦完成。刷新可重置。',
+        label: { en: 'Bank shortage · gold and Plenty', 'zh-CN': '库存不足 · 金矿与丰收', 'zh-TW': '庫存不足 · 金礦與豐收' },
+        stage: 'mid', topics: ['rules'],
+        description: {
+            en: 'Live: bank has wood 1, brick 0, sheep 2, wheat 4, ore 0. Take two sheep from gold, then play Year of Plenty; empty resources are disabled, wood cannot be picked twice, then pick wheat to finish. Refresh to reset.',
+            'zh-CN': '实战模式：银行木1、砖0、羊2、麦4、矿0。金矿先取两羊，再出丰收；空资源禁用，选木后不能重复选木，接着选麦完成。刷新可重置。',
+            'zh-TW': '實戰模式：銀行木1、磚0、羊2、麥4、礦0。金礦先取兩羊，再出豐收；空資源禁用，選木後不能重複選木，接著選麥完成。重新整理可重置。',
+        },
         seats: [{ name: '玩家1 (你)' }, { name: 'WWWWWWWWWWWWWWW' }, { name: '玩家3' }, { name: '玩家4' }],
         seed: {
             state: ({ ids, seats }) => {
@@ -867,8 +986,13 @@ export const scenarios = [
     {
         id: 'resource-last-card',
         playerCount: { min: 2, max: 4, default: 4 },
-        label: '银行最后 1 张 · 金矿与丰收',
-        description: '银行只剩 1 木，金矿欠选 2 次。金矿取木后剩余选择结束并显示提示，丰收显示银行已空；丰收最后一张使用 plenty-last-card-public。',
+        label: { en: 'Last bank card · gold and Plenty', 'zh-CN': '银行最后 1 张 · 金矿与丰收', 'zh-TW': '銀行最後 1 張 · 金礦與豐收' },
+        stage: 'mid', topics: ['rules'],
+        description: {
+            en: 'Bank has only 1 wood and gold owes 2 picks. After taking the wood, the remaining picks end with a notice, and Year of Plenty shows the bank as empty; for the last Plenty card use plenty-last-card-public.',
+            'zh-CN': '银行只剩 1 木，金矿欠选 2 次。金矿取木后剩余选择结束并显示提示，丰收显示银行已空；丰收最后一张使用 plenty-last-card-public。',
+            'zh-TW': '銀行只剩 1 木，金礦欠選 2 次。金礦取木後剩餘選擇結束並顯示提示，豐收顯示銀行已空；豐收最後一張使用 plenty-last-card-public。',
+        },
         seats: [{ name: '玩家1 (你)' }, { name: 'WWWWWWWWWWWWWWW' }, { name: '玩家3' }, { name: '玩家4' }],
         seed: {
             state: ({ ids, seats }) => {
@@ -891,8 +1015,14 @@ export const scenarios = [
     ...['off', 'half-hidden', 'fully-hidden'].map(hiddenBank => ({
         id: `resource-workbench-${hiddenBank === 'off' ? 'public' : hiddenBank === 'half-hidden' ? 'half-hidden' : 'hidden'}`,
         playerCount: { min: 2, max: 4, default: 4 },
-        label: `金矿 6 张与丰收 · ${hiddenBank === 'off' ? '公开' : hiddenBank === 'half-hidden' ? '半公开' : '隐藏'}银行`,
-        description: '银行木1、砖0、羊2、麦4、矿0，金矿欠选6张。先领两羊、四麦，再出丰收取最后一木；隐藏模式点两次木，实际领取一张。金矿期间暂停其他操作；丰收重选使用 plenty-shortage 对应模式。刷新重置。',
+        label: bankLabel(hiddenBank === 'off' ? 'public' : hiddenBank === 'half-hidden' ? 'half-hidden' : 'hidden', (m, l) =>
+            l === 'en' ? `Gold ×6 + Plenty · ${m} bank` : l === 'zh-CN' ? `金矿 6 张与丰收 · ${m}银行` : `金礦 6 張與豐收 · ${m}銀行`),
+        stage: 'mid', topics: ['rules'],
+        description: {
+            en: 'Bank has wood 1, brick 0, sheep 2, wheat 4, ore 0; gold owes 6 picks. Take two sheep and four wheat, then play Year of Plenty for the last wood; in hidden mode two wood clicks claim one card. Other actions pause during gold; for Plenty reselect use the matching plenty-shortage mode. Refresh to reset.',
+            'zh-CN': '银行木1、砖0、羊2、麦4、矿0，金矿欠选6张。先领两羊、四麦，再出丰收取最后一木；隐藏模式点两次木，实际领取一张。金矿期间暂停其他操作；丰收重选使用 plenty-shortage 对应模式。刷新重置。',
+            'zh-TW': '銀行木1、磚0、羊2、麥4、礦0，金礦欠選6張。先領兩羊、四麥，再出豐收取最後一木；隱藏模式點兩次木，實際領取一張。金礦期間暫停其他操作；豐收重選使用 plenty-shortage 對應模式。重新整理重置。',
+        },
         bots: { 1: { onMyTurn: 'minimal' }, 2: { onMyTurn: 'minimal' }, 3: { onMyTurn: 'minimal' } },
         seats: [{ name: '玩家1 (你)' }, { name: 'WWWWWWWWWWWWWWW' }, { name: '玩家3' }, { name: '玩家4' }],
         seed: {
@@ -907,8 +1037,14 @@ export const scenarios = [
     ...['half-hidden', 'fully-hidden'].map(hiddenBank => ({
         id: `resource-last-card-${hiddenBank === 'half-hidden' ? 'half-hidden' : 'hidden'}`,
         playerCount: { min: 2, max: 4, default: 4 },
-        label: `银行最后 1 张 · ${hiddenBank === 'half-hidden' ? '半公开' : '隐藏'}`,
-        description: '银行实际只剩一木。金矿点一次领取，剩余欠选结束；丰收最后一张使用 plenty-last-card 对应模式。刷新重置。',
+        label: bankLabel(hiddenBank === 'half-hidden' ? 'half-hidden' : 'hidden', (m, l) =>
+            l === 'en' ? `Last bank card · ${m}` : l === 'zh-CN' ? `银行最后 1 张 · ${m}` : `銀行最後 1 張 · ${m}`),
+        stage: 'mid', topics: ['rules'],
+        description: {
+            en: 'The bank really has one wood left. One gold click claims it and the remaining picks end; for the last Plenty card use the matching plenty-last-card mode. Refresh to reset.',
+            'zh-CN': '银行实际只剩一木。金矿点一次领取，剩余欠选结束；丰收最后一张使用 plenty-last-card 对应模式。刷新重置。',
+            'zh-TW': '銀行實際只剩一木。金礦點一次領取，剩餘欠選結束；豐收最後一張使用 plenty-last-card 對應模式。重新整理重置。',
+        },
         bots: { 1: { onMyTurn: 'minimal' }, 2: { onMyTurn: 'minimal' }, 3: { onMyTurn: 'minimal' } },
         seats: [{ name: '玩家1 (你)' }, { name: 'WWWWWWWWWWWWWWW' }, { name: '玩家3' }, { name: '玩家4' }],
         seed: {
@@ -923,8 +1059,18 @@ export const scenarios = [
     ...['shortage', 'last-card'].flatMap(kind => ['public', 'half-hidden', 'hidden'].map(mode => ({
         id: `plenty-${kind}-${mode}`,
         playerCount: { min: 2, max: 4, default: 4 },
-        label: `丰收${kind === 'last-card' ? '最后一张' : '不足重选'} · ${mode === 'public' ? '公开' : mode === 'hidden' ? '隐藏' : '半公开'}`,
-        description: '无待领金矿，直接点击丰收。最后一张：公开点一次木，隐藏模式点两次木；不足重选：木只剩1张，重复木不足时改选木＋麦。取消只撤回本地选择，不消费卡牌。',
+        label: bankLabel(mode, (m, l) => {
+            const k = kind === 'last-card'
+                ? { en: 'last card', 'zh-CN': '最后一张', 'zh-TW': '最後一張' }[l]
+                : { en: 'shortfall reselect', 'zh-CN': '不足重选', 'zh-TW': '不足重選' }[l];
+            return l === 'en' ? `Plenty · ${k} · ${m}` : `${l === 'zh-CN' ? '丰收' : '豐收'}${k} · ${m}`;
+        }),
+        stage: 'mid', topics: ['rules'],
+        description: {
+            en: 'No gold pending; click Year of Plenty directly. Last card: one wood click when public, two when hidden. Shortfall reselect: only 1 wood left, so when a repeated wood is short, pick wood + wheat. Cancel only undoes the local pick and does not consume the card.',
+            'zh-CN': '无待领金矿，直接点击丰收。最后一张：公开点一次木，隐藏模式点两次木；不足重选：木只剩1张，重复木不足时改选木＋麦。取消只撤回本地选择，不消费卡牌。',
+            'zh-TW': '無待領金礦，直接點擊豐收。最後一張：公開點一次木，隱藏模式點兩次木；不足重選：木只剩1張，重複木不足時改選木＋麥。取消只撤回本地選擇，不消費卡牌。',
+        },
         seats: [{ name: '玩家1 (你)' }, { name: 'WWWWWWWWWWWWWWW' }, { name: '玩家3' }, { name: '玩家4' }],
         bots: { 1: { onMyTurn: 'minimal' }, 2: { onMyTurn: 'minimal' }, 3: { onMyTurn: 'minimal' } },
         seed: {
@@ -950,8 +1096,13 @@ export const scenarios = [
     {
         id: 'city-upgrade',
         playerCount: { min: 2, max: 4, default: 4 },
-        label: '建城市 · 虚影',
-        description: '主阶段，玩家1（你）可升级 2 个村庄为城市（资源充足）。开"建造→城市"查看城市虚影是否与村庄重叠。',
+        label: { en: 'Build city · ghost', 'zh-CN': '建城市 · 虚影', 'zh-TW': '建城市 · 虛影' },
+        stage: 'mid', topics: ['layout'],
+        description: {
+            en: 'Main phase: Player 1 (you) can upgrade 2 settlements to cities with enough resources. Open Build → City and check that the city ghost does not overlap the settlement.',
+            'zh-CN': '主阶段，玩家1（你）可升级 2 个村庄为城市（资源充足）。开"建造→城市"查看城市虚影是否与村庄重叠。',
+            'zh-TW': '主階段，玩家1（你）可升級 2 個村莊為城市（資源充足）。開"建造→城市"查看城市虛影是否與村莊重疊。',
+        },
         seats: [
             { name: '玩家1 (你)' },
             { name: '玩家2' },
@@ -1033,8 +1184,13 @@ export const scenarios = [
     {
         id: 'end-game',
         playerCount: { min: 2, max: 4, default: 4 },
-        label: '终局 · 战绩',
-        description: '游戏结束 — 玩家1 胜利。展示骰子分布、VP 构成、资源产出',
+        label: { en: 'End game · stats', 'zh-CN': '终局 · 战绩', 'zh-TW': '終局 · 戰績' },
+        stage: 'end', topics: ['layout'],
+        description: {
+            en: 'Game over: Player 1 wins. Shows dice distribution, VP breakdown and resource production.',
+            'zh-CN': '游戏结束 — 玩家1 胜利。展示骰子分布、VP 构成、资源产出',
+            'zh-TW': '遊戲結束 — 玩家1 勝利。展示骰子分佈、VP 組成、資源產出',
+        },
         seats: [
             { name: '玩家1 (你)' },
             { name: '玩家2' },
@@ -1146,9 +1302,14 @@ export const scenarios = [
     // ── Scenario 4: all card, achievement, and board-piece assets ─────────
     {
         id: 'asset-gallery',
-        playerCount: { min: 3, max: 4, default: 4, reason: 'Shows the red road crown and orange army crown together.' },
-        label: '素材展厅 · 卡牌与棋子',
-        description: '五种资源、五种发展牌数量各不相同；红色持有最长道路、橙色持有最大军队，用于比较不同玩家颜色的皇冠与数字；同时展示岛上棋子。',
+        playerCount: { min: 3, max: 4, default: 4, reason: { en: 'Shows the red road crown and orange army crown together.', 'zh-CN': '同时显示红色的最长道路皇冠和橙色的最大军队皇冠。', 'zh-TW': '同時顯示紅色的最長道路皇冠和橙色的最大軍隊皇冠。' } },
+        label: { en: 'Asset gallery · cards and pieces', 'zh-CN': '素材展厅 · 卡牌与棋子', 'zh-TW': '素材展廳 · 卡牌與棋子' },
+        stage: 'mid', topics: ['assets'],
+        description: {
+            en: 'Five resources and five dev card types in differing counts; red holds Longest Road and orange holds Largest Army, to compare crowns and numbers across player colors; island pieces are shown too.',
+            'zh-CN': '五种资源、五种发展牌数量各不相同；红色持有最长道路、橙色持有最大军队，用于比较不同玩家颜色的皇冠与数字；同时展示岛上棋子。',
+            'zh-TW': '五種資源、五種發展卡數量各不相同；紅色持有最長道路、橙色持有最大軍隊，用於比較不同玩家顏色的皇冠與數字；同時展示島上棋子。',
+        },
         seats: [
             { name: '玩家1 (你)' },
             { name: '玩家2' },
@@ -1277,8 +1438,13 @@ export const scenarios = [
     {
         id: 'road-building-low-stock',
         playerCount: { min: 2, max: 4, default: 4 },
-        label: '修路卡 · 仅剩 1 条道路',
-        description: '玩家出修路卡前仅剩 1 条道路；进入修路阶段时为 0/1，只能免费放置这一条。',
+        label: { en: 'Road Building · 1 road left', 'zh-CN': '修路卡 · 仅剩 1 条道路', 'zh-TW': '修路卡 · 僅剩 1 條道路' },
+        stage: 'mid', topics: ['rules'],
+        description: {
+            en: 'The player has only 1 road left before playing Road Building; the phase starts at 0/1 and only that one road can be placed for free.',
+            'zh-CN': '玩家出修路卡前仅剩 1 条道路；进入修路阶段时为 0/1，只能免费放置这一条。',
+            'zh-TW': '玩家出修路卡前僅剩 1 條道路；進入修路階段時為 0/1，只能免費放置這一條。',
+        },
         seats: [
             { name: '玩家1 (你)' },
             { name: '玩家2' },
@@ -1311,13 +1477,19 @@ export const scenarios = [
     // Derived with rngSeed=7: 4 players, startPlayerIndex=1 (snake order:
     // 1→2→3→0→0→3→2→1). 16 actions total. After the last PLACE_ROAD the
     // engine sets phase=TURN_START and currentPlayerIndex=startPlayerIndex(1).
-    // Seat 0 is the viewer — in animate mode, the panel will pause at the
-    // final frame where seat 1 (first player) is at TURN_START and can ROLL_DICE.
+    // Seat 0 is the viewer. The replay stops before any roll, so the dice show
+    // only in live mode, where bot seat 1 rolls first.
     {
         id: 'roll-production',
+        seedable: true,
         playerCount: { min: 2, max: 4, default: 4 },
-        label: '掷骰动画 · 资源飞行测试',
-        description: 'replay setup（seed=7）→ TURN_START — animate 模式可演示掷骰→飞行资源动画。',
+        label: { en: 'Dice animation · flying resources', 'zh-CN': '掷骰动画 · 资源飞行测试', 'zh-TW': '擲骰動畫 · 資源飛行測試' },
+        stage: 'opening', topics: ['motion'],
+        description: {
+            en: 'Replays the opening settlements and roads, then stops just before the first dice roll. Live shows the dice and the flying resource cards when the bots roll, then on your own turn.',
+            'zh-CN': '重放开局的村庄和道路，停在第一次掷骰前。在实战模式可以看到骰子和资源牌飞行动画，Bot 先掷，之后轮到你。',
+            'zh-TW': '重播開局的村莊和道路，停在第一次擲骰前。在實戰模式可以看到骰子和資源牌飛行動畫，Bot 先擲，之後輪到你。',
+        },
         seats: [
             { name: '玩家1 (你)' },
             { name: '玩家2' },
@@ -1363,8 +1535,13 @@ export const scenarios = [
     {
         id: 'malaysia-map',
         playerCount: { min: 2, max: 4, default: 4 },
-        label: '马来西亚地图 · 预览',
-        description: '44 格双陆地（半岛+婆罗洲），两块互不连通、各自独立。8格×5地形+2沙漠+2随机加成地形（不重复不为沙漠）共44格，42枚数字token。',
+        label: { en: 'Malaysia map · preview', 'zh-CN': '马来西亚地图 · 预览', 'zh-TW': '馬來西亞地圖 · 預覽' },
+        stage: 'mid', topics: ['layout', 'assets'],
+        description: {
+            en: '44 tiles on two separate land masses (peninsula + Borneo), not connected. 8 tiles × 5 terrains + 2 deserts + 2 random bonus terrains (distinct, not desert) make 44 tiles with 42 number tokens.',
+            'zh-CN': '44 格双陆地（半岛+婆罗洲），两块互不连通、各自独立。8格×5地形+2沙漠+2随机加成地形（不重复不为沙漠）共44格，42枚数字标记。',
+            'zh-TW': '44 格雙陸地（半島+婆羅洲），兩塊互不連通、各自獨立。8格×5地形+2沙漠+2隨機加成地形（不重複不為沙漠）共44格，42枚數字標記。',
+        },
         seats: [
             { name: '玩家1 (你)' },
             { name: '玩家2' },
@@ -1432,8 +1609,13 @@ export const scenarios = [
     {
         id: 'pond-map',
         playerCount: { min: 2, max: 4, default: 4 },
-        label: '池塘地图 · 预览',
-        description: '24 格单陆地。8 港口位置固定、种类每局随机；20 枚固定数字 + 3 枚每局随机的互不相同数字。',
+        label: { en: 'Pond map · preview', 'zh-CN': '池塘地图 · 预览', 'zh-TW': '池塘地圖 · 預覽' },
+        stage: 'opening', topics: ['layout', 'assets'],
+        description: {
+            en: '24 tiles on a single land mass. 8 fixed port positions with random types each game; 20 fixed number tokens plus 3 distinct random ones each game.',
+            'zh-CN': '24 格单陆地。8 港口位置固定、种类每局随机；20 枚固定数字 + 3 枚每局随机的互不相同数字。',
+            'zh-TW': '24 格單陸地。8 港口位置固定、種類每局隨機；20 枚固定數字 + 3 枚每局隨機的互不相同數字。',
+        },
         seats: [
             { name: '玩家1 (你)' },
             { name: '玩家2' },

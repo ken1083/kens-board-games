@@ -50,7 +50,9 @@ export function useGameState({
         }));
         setErrorMsgState(message);
     }, []);
-    const notifyGameError = useEffectEvent(msg => onGameError?.(msg));
+    // Shared failures arrive as raw server text; games get the player's language instead.
+    const notifyGameError = useEffectEvent((msg, code) => onGameError?.(
+        sharedErrorCodes.has(code) ? t(`common:gameFeedback.errors.${code}`) : msg));
     // Live state hints arrive as server-owned chat records. Only frozen preview
     // scenarios synthesize them locally; replaying a state must not duplicate chat.
     const [chatLog, setChatLog] = useState(() => {
@@ -104,7 +106,7 @@ export function useGameState({
         };
 
         const handleError = (message, code) => {
-            notifyGameError(message);
+            notifyGameError(message, code);
             const gameErrorKey = gameId === 'for-sale' && typeof code === 'string' && Object.hasOwn(FOR_SALE_ERROR_KEYS, code) ? FOR_SALE_ERROR_KEYS[code] : null;
             const treasureErrorKey = gameId === 'treasure-hunt' && typeof code === 'string' && Object.hasOwn(TREASURE_HUNT_ERROR_KEYS, code) ? TREASURE_HUNT_ERROR_KEYS[code] : null;
             const marrakechErrorKey = gameId === 'marrakech' && typeof code === 'string' && Object.hasOwn(MARRAKECH_ERROR_KEYS, code) ? MARRAKECH_ERROR_KEYS[code] : null;

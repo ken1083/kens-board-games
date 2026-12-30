@@ -110,6 +110,7 @@ try {
     }
     await page.emulateMedia({ reducedMotion: 'reduce' });
     await open('replay-motion', 'animate');
+    await page.evaluate(() => window.__dev.play(0)); // Animate waits on frame 0 until played.
     await page.waitForFunction(() => document.querySelector('.nt-seat')?.textContent.includes('牌'));
     assert.deepEqual(errors, [], 'no browser runtime errors');
 } finally {

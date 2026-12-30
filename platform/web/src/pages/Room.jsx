@@ -13,6 +13,7 @@
 import { useState, useEffect, useMemo, useRef, useCallback } from 'react';
 import { useSocketConnected } from '@hooks/useSocketConnected';
 import { copyText } from '../lib/copyText';
+import { saveNickname } from '../lib/nickname.js';
 import { useCopy } from '../i18n/useCopy.js';
 import { useDocumentTitle } from '../hooks/useDocumentTitle.js';
 import {
@@ -30,6 +31,7 @@ import {
 import { useParams, useNavigate } from 'react-router';
 import { getEnabledGames } from '@shared/game-registry';
 import { PLAYER_COLORS } from '@shared/constants';
+import { isValidRoomId } from '@shared/validators';
 import { useDialog } from '../core/contexts/DialogContext';
 import { useIdentity } from '@hooks/useIdentity';
 import { useRoom } from '../core/contexts/RoomContext';
@@ -155,8 +157,14 @@ export default function Room() {
             }
         };
         const handleRejoinFailed = () => {
-            showToast({ key: 'room:feedback.roomOrMemberMissing' }, "error");
-            navigate(`/${gameId}`);
+            // replace: Back must not return to the refused link.
+            if (isValidRoomId(normalizedRoomId)) {
+                showToast({ key: 'menu:room.codePrefilled', params: { roomCode: normalizedRoomId } }, 'info');
+                navigate(`/${gameId}`, { replace: true, state: { roomCode: normalizedRoomId } });
+            } else {
+                showToast({ key: 'room:feedback.roomOrMemberMissing' }, 'error');
+                navigate(`/${gameId}`, { replace: true });
+            }
         };
 
         socket.on(SERVER_EVENTS.ROOM_UPDATED, handleRoomUpdated);
@@ -270,6 +278,7 @@ export default function Room() {
         }
         setRenameError('');
         socket.emit(CLIENT_EVENTS.RENAME, trimmed);
+        saveNickname(trimmed);
         setIsRenaming(false);
         setNewName('');
     };
@@ -330,10 +339,12 @@ export default function Room() {
         navigate(`/${gameId}`);
     };
 
-    const handleCopyRoomCode = async () => {
+    const handleCopyInvite = async () => {
         if (!room?.id) return;
         try {
-            await copyText(room.id);
+            await copyText(`${window.location.origin}/${gameId}/${room.id}`);
+            // The button only shows the code, so say that a link was copied.
+            showToast({ key: 'room:inviteCopied' }, 'success');
             setCopied(true);
             setTimeout(() => setCopied(false), 1500);
         } catch {
@@ -404,7 +415,7 @@ export default function Room() {
                         onClick={() => navigate(`/${gameId}`)}
                         title={t('common:navigation.backToGameMenu')}
                         aria-label={t('common:navigation.backToGameMenu')}
-                        className="flex items-center gap-1.5 text-sm font-medium text-neutral-500 dark:text-neutral-400 hover:text-neutral-900 dark:hover:text-neutral-100 transition-colors"
+                        className="flex items-center gap-1.5 text-sm font-medium text-neutral-600 dark:text-neutral-400 hover:text-neutral-900 dark:hover:text-neutral-100 transition-colors"
                     >
                         <ArrowLeft size={15} aria-hidden="true" /><span className="room-back-label">{t('common:back')}</span>
                     </button>
@@ -428,9 +439,9 @@ export default function Room() {
                             <span className="hidden min-[400px]:inline">{t('common:navigation.lobbyShort')}</span>
                         </button>
                         <button
-                            onClick={handleCopyRoomCode}
-                            title={t('room:copyCode')}
-                            aria-label={t('room:copyCodeNamed', { roomCode: room.id })}
+                            onClick={handleCopyInvite}
+                            title={t('room:copyInvite', { roomCode: room.id })}
+                            aria-label={t('room:copyInvite', { roomCode: room.id })}
                             className="room-nav-code h-9 flex items-center gap-1.5 bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 px-3 rounded-xl shadow-sm hover:shadow-md transition-shadow"
                         >
                             <span className="room-nav-code-text text-base font-bold text-blue-600 dark:text-blue-400 tracking-widest">{room.id}</span>
@@ -446,11 +457,11 @@ export default function Room() {
                 <div className="text-center pt-3 pb-7">
                     <span className="text-5xl">{gameDef?.icon || '🎮'}</span>
                     <h1 className="text-2xl font-bold mt-2 text-neutral-900 dark:text-neutral-50">{gameDef ? t(`games:${gameId}.name`, { defaultValue: gameDef.name_ch ?? t('room:heading.waitingRoom') }) : t('room:heading.waitingRoom')}</h1>
-                    {locale !== 'en' && gameDef?.name_en && <p className="text-sm text-neutral-500 dark:text-neutral-400 font-medium">{gameDef.name_en}</p>}
+                    {locale !== 'en' && gameDef?.name_en && <p className="text-sm text-neutral-600 dark:text-neutral-400 font-medium">{gameDef.name_en}</p>}
                 </div>
 
-                {/* 头像圈 (座位) */}
-                <div className="flex justify-center gap-5 flex-wrap mb-4">
+                {/* 头像圈 (座位)：每个座位固定 72px 宽，标签和长名字不会改变头像间距 */}
+                <div className="flex justify-center gap-x-1 gap-y-5 flex-wrap mb-4">
                     {seats.map((seat, i) => {
                         if (!seat) {
                             // 空座 — 任何人 (观战 or 已入座想换座) 都可在 lobby 状态下点击
@@ -462,7 +473,7 @@ export default function Room() {
                                     onClick={() => handleTakeSeat(i)}
                                     disabled={disabled}
                                     className={cn(
-                                        "flex flex-col items-center gap-1.5 transition-all p-0 bg-transparent border-0",
+                                        "w-[72px] flex flex-col items-center gap-1.5 transition-all p-0 bg-transparent border-0",
                                         disabled ? "opacity-40 cursor-not-allowed" : "cursor-pointer hover:scale-105 active:scale-95"
                                     )}
                                     title={disabled ? '' : hint}
@@ -470,15 +481,15 @@ export default function Room() {
                                     <div className="w-14 h-14 rounded-full border-2 border-dashed border-neutral-300 dark:border-neutral-700 bg-white dark:bg-neutral-900 flex items-center justify-center text-neutral-400 dark:text-neutral-600">
                                         <UserPlus size={20} />
                                     </div>
-                                    <div className="text-[11px] font-medium text-neutral-500 dark:text-neutral-500">{t('room:seats.empty')}</div>
-                                    <div className="h-[18px]"></div>
+                                    <div className="text-xs font-medium text-neutral-600 dark:text-neutral-400">{t('room:seats.empty')}</div>
+                                    <div className="h-5"></div>
                                 </button>
                             );
                         }
                         const isMe = seat.playerId === myPlayerId;
                         const seatColor = PLAYER_COLORS[i % PLAYER_COLORS.length];
                         return (
-                            <div key={seat.playerId} className="flex flex-col items-center gap-1.5">
+                            <div key={seat.playerId} className="w-[72px] flex flex-col items-center gap-1.5">
                                 <div
                                     className={cn(
                                         "w-14 h-14 rounded-full flex items-center justify-center text-xl font-bold text-white shadow-md transition-all",
@@ -495,14 +506,14 @@ export default function Room() {
                                 >
                                     {([...(seat.name || '')][0] || '?').toUpperCase()}
                                 </div>
-                                <div className="text-xs font-semibold text-neutral-900 dark:text-neutral-100 max-w-[80px] truncate" title={seat.name}>{seat.name}</div>
-                                <div className="flex flex-wrap justify-center gap-1 min-h-[18px] max-w-[100px]">
+                                <div className="text-xs font-semibold text-neutral-900 dark:text-neutral-100 max-w-full truncate" title={seat.name}>{seat.name}</div>
+                                <div className="flex flex-wrap justify-center gap-1 min-h-5 w-[100px]">
                                     {seat.isHost && (
-                                        <span className="text-[9px] font-extrabold px-1.5 py-0.5 rounded bg-amber-100 text-amber-700 dark:bg-amber-950/60 dark:text-amber-400 flex items-center gap-0.5">
+                                        <span className="text-xs font-extrabold px-1.5 py-0.5 rounded bg-amber-100 text-amber-700 dark:bg-amber-950/60 dark:text-amber-400 flex items-center gap-0.5">
                                             <Crown size={9} />{t('room:identity.host')}</span>
                                     )}
                                     {isMe && (
-                                        <span className="text-[9px] font-extrabold px-1.5 py-0.5 rounded bg-blue-100 text-blue-700 dark:bg-blue-950/60 dark:text-blue-400">{t('common:you')}</span>
+                                        <span className="text-xs font-extrabold px-1.5 py-0.5 rounded bg-blue-100 text-blue-700 dark:bg-blue-950/60 dark:text-blue-400">{t('common:you')}</span>
                                     )}
                                     {!seat.online && <span className="text-xs leading-[1.4] font-bold text-neutral-600 dark:text-neutral-300 flex items-center gap-1">
                                         <WifiOff size={11} aria-hidden="true" /><span>{t('room:connection.offline')}</span>
@@ -574,7 +585,7 @@ export default function Room() {
                                 {isMeHost && <span className="inline-flex items-center gap-1 text-xs font-bold text-amber-700 dark:text-amber-400"><Crown size={13} aria-hidden="true" /><span>{t('room:identity.host')}</span></span>}
                                 <button
                                     onClick={handleStartRename}
-                                    className="min-h-11 min-w-11 inline-flex items-center justify-center p-1.5 text-neutral-400 hover:text-blue-600 dark:hover:text-blue-400 hover:bg-neutral-50 dark:hover:bg-neutral-800 rounded-md transition-colors"
+                                    className="min-h-11 min-w-11 inline-flex items-center justify-center p-1.5 text-neutral-500 dark:text-neutral-400 hover:text-blue-600 dark:hover:text-blue-400 hover:bg-neutral-50 dark:hover:bg-neutral-800 rounded-md transition-colors"
                                     title={t('room:rename.edit')}
                                 >
                                     <Pencil size={15} />
@@ -589,7 +600,7 @@ export default function Room() {
                     <div className="text-center mb-4">
                         <button
                             onClick={handleLeaveSeat}
-                            className="text-xs font-semibold text-amber-600 dark:text-amber-400 hover:text-amber-700 dark:hover:text-amber-300 px-3 py-1 transition-colors"
+                            className="min-h-11 px-4 rounded-xl border border-neutral-300 dark:border-neutral-600 bg-white dark:bg-neutral-900 text-sm font-semibold text-neutral-700 dark:text-neutral-200 hover:border-neutral-400 dark:hover:border-neutral-500 transition-colors"
                         >{t('room:seats.leave')}</button>
                     </div>
                 )}
@@ -597,7 +608,7 @@ export default function Room() {
                 {/* 观战玩家列表 (其他观战的人) */}
                 {spectators.length > 0 && (spectators.some(p => p.playerId !== myPlayerId) || (isMeHost && !isSeated)) && (
                     <div className="bg-white/60 dark:bg-neutral-900/60 rounded-xl p-3 border border-neutral-200 dark:border-zinc-500 mb-4">
-                        <div className="text-xs leading-[1.4] font-bold text-neutral-400 dark:text-neutral-300 uppercase tracking-widest mb-2 flex items-center gap-1.5">
+                        <div className="text-xs leading-[1.4] font-bold text-neutral-600 dark:text-neutral-300 uppercase tracking-widest mb-2 flex items-center gap-1.5">
                             <Eye size={11} /> {t('room:spectators.summary', { count: spectators.length })}
                         </div>
                         <div className="flex flex-wrap gap-2">
@@ -625,9 +636,9 @@ export default function Room() {
                     <div className="px-4 py-3 border-b border-neutral-100 dark:border-neutral-800 flex items-center justify-between">
                         <div className="flex items-center gap-1.5">
                             <Settings2 size={13} className="text-neutral-400 dark:text-neutral-500" />
-                            <span className="text-xs leading-[1.4] font-bold text-neutral-400 dark:text-neutral-300 uppercase tracking-widest">{t('room:settings')}</span>
+                            <span className="text-xs leading-[1.4] font-bold text-neutral-600 dark:text-neutral-300 uppercase tracking-widest">{t('room:settings')}</span>
                         </div>
-                        <span className="text-xs leading-[1.4] font-semibold text-neutral-400 dark:text-neutral-300">
+                        <span className="text-xs leading-[1.4] font-semibold text-neutral-600 dark:text-neutral-300">
                             {t('room:configuration.seatSummary', { seated: seatedCount, capacity: maxSeats, online: seatedCount - offlineSeats.length })}
                         </span>
                     </div>
@@ -649,7 +660,7 @@ export default function Room() {
                                     aria-readonly={!canEditSettings}
                                     value={maxSeats}
                                     onChange={(e) => changeSetting('maxPlayers', parseInt(e.target.value))}
-                                    className="bg-neutral-50 dark:bg-neutral-800 text-sm font-semibold text-neutral-900 dark:text-neutral-100 px-2.5 py-1.5 rounded-lg border border-neutral-200 dark:border-neutral-700 focus:outline-none focus:ring-2 focus:ring-blue-500/30"
+                                    className={SELECT_CLASS}
                                 >
                                     {(() => {
                                         const min = gameDef?.gamePlay?.minPlayers || 2;
@@ -671,7 +682,7 @@ export default function Room() {
                                         aria-readonly={!canEditSettings}
                                         value={room.settings?.mode || gameDef?.gamePlay?.defaultMode || 'CLASSIC'}
                                         onChange={(e) => changeSetting('mode', e.target.value)}
-                                        className="bg-neutral-50 dark:bg-neutral-800 text-sm font-semibold text-neutral-900 dark:text-neutral-100 px-2.5 py-1.5 rounded-lg border border-neutral-200 dark:border-neutral-700 focus:outline-none focus:ring-2 focus:ring-blue-500/30"
+                                        className={SELECT_CLASS}
                                     >
                                         {gameDef.gamePlay.gameModes.map(mode => (
                                             <option key={mode} value={mode}>{t(`games:${gameId}.roomModes.${mode}`, { defaultValue: formatModeLabel(mode) })}</option>
@@ -725,12 +736,12 @@ export default function Room() {
                         >
                             <Play size={18} className={canStart ? "fill-white" : ""} />{t('room:actions.startGame')}</button>
                         {!isMeHost && (
-                            <p className="text-center text-xs font-semibold text-neutral-400 dark:text-neutral-500 mt-2">
+                            <p className="text-center text-xs font-semibold text-neutral-600 dark:text-neutral-400 mt-2">
                                 {isSeated ? t('room:status.waitForHost') : t('room:status.takeSeatThenWait')}
                             </p>
                         )}
                         {isMeHost && seatedCount !== maxSeats && (
-                            <p className="text-center text-xs font-semibold text-amber-600 dark:text-amber-400 mt-2">
+                            <p className="text-center text-xs font-semibold text-amber-800 dark:text-amber-400 mt-2">
                                 {t('room:seats.required', { count: maxSeats, seated: seatedCount })}
                             </p>
                         )}
@@ -760,7 +771,8 @@ function formatModeLabel(mode) {
     return mode.charAt(0) + mode.slice(1).toLowerCase();
 }
 
-const VARIANT_SELECT_CLASS = "bg-neutral-50 dark:bg-neutral-800 text-sm font-semibold text-neutral-900 dark:text-neutral-100 px-2.5 py-1.5 rounded-lg border border-neutral-200 dark:border-neutral-700 focus:outline-none focus:ring-2 focus:ring-blue-500/30";
+// 44px 高，负 margin 抵消多出的高度，行高不变
+const SELECT_CLASS = "min-h-11 -my-[5px] bg-neutral-50 dark:bg-neutral-800 text-sm font-semibold text-neutral-900 dark:text-neutral-100 px-2.5 py-1.5 rounded-lg border border-neutral-200 dark:border-neutral-700 focus:outline-none focus:ring-2 focus:ring-blue-500/30";
 
 // ═══════════════════════════════════════════════════════════════════════════
 // Toggle - 左右滑动开关 (用于 boolean 变体设置)
@@ -775,7 +787,7 @@ function Toggle({ checked, onChange, readOnly, label }) {
             aria-readonly={readOnly}
             onClick={() => onChange(!checked)}
             className={cn(
-                "relative inline-flex h-6 w-11 shrink-0 items-center rounded-full transition-colors focus:outline-none focus:ring-2 focus:ring-blue-500/40",
+                "relative before:absolute before:content-[''] before:-inset-y-2.5 before:inset-x-0 inline-flex h-6 w-11 shrink-0 items-center rounded-full transition-colors focus:outline-none focus:ring-2 focus:ring-blue-500/40",
                 checked ? "bg-blue-600" : "bg-neutral-300 dark:bg-neutral-600"
             )}
         >
@@ -806,7 +818,7 @@ function VariantRow({ variant, current, playerCount, canEdit, onChange }) {
                     aria-readonly={!canEdit}
                     value={current}
                     onChange={(e) => onChange(e.target.value)}
-                    className={VARIANT_SELECT_CLASS}
+                    className={SELECT_CLASS}
                 >
                     {variant.options.map(o => (
                         <option key={o.value} value={o.value}>{o.label}</option>
@@ -831,7 +843,7 @@ function VariantRow({ variant, current, playerCount, canEdit, onChange }) {
                     aria-disabled={!canEdit}
                     onClick={() => onChange(defaultTarget)}
                     className={cn(
-                        "px-2 py-0.5 rounded-md text-[11px] font-bold border transition-colors",
+                        "relative before:absolute before:content-[''] before:-inset-y-3 before:-inset-x-1 px-2 py-0.5 rounded-md text-xs font-bold border transition-colors",
                         atDefault
                             ? "bg-blue-600 text-white border-blue-600"
                             : "bg-neutral-50 dark:bg-neutral-800 text-neutral-500 dark:text-neutral-400 border-neutral-200 dark:border-neutral-700 hover:border-blue-400 hover:text-blue-500"
@@ -861,7 +873,7 @@ function VariantRow({ variant, current, playerCount, canEdit, onChange }) {
                 editor={editor}
             />
             {warnMsg && (
-                <div className="px-4 pb-2 -mt-1.5 text-[11px] font-semibold text-amber-600 dark:text-amber-400">
+                <div className="px-4 pb-2 -mt-1.5 text-xs font-semibold text-amber-800 dark:text-amber-400">
                     ⚠️ {warnMsg}
                 </div>
             )}
@@ -897,7 +909,7 @@ function EnumSlider({ options, value, onChange, readOnly, label }) {
                     if (!readOnly) setIdx(i);
                     onChange(options[i].value);
                 }}
-                className="w-24 accent-blue-600 cursor-pointer"
+                className="relative h-11 -my-3.5 w-24 accent-blue-600 cursor-pointer"
             />
             <span className="min-w-[3.5rem] text-right text-sm font-black tabular-nums text-blue-600 dark:text-blue-400 whitespace-nowrap">
                 {selectedLabel}
@@ -916,7 +928,7 @@ function NumberSlider({ value, min, max, step = 1, onChange, readOnly, label }) 
     useEffect(() => { setV(value); }, [value]);
     return (
         <div className="flex items-center gap-2">
-            <span className="text-[10px] font-semibold text-neutral-400 dark:text-neutral-500 tabular-nums">{min}</span>
+            <span className="text-xs font-semibold text-neutral-600 dark:text-neutral-400 tabular-nums">{min}</span>
             <input
                 type="range"
                 aria-label={label}
@@ -930,9 +942,9 @@ function NumberSlider({ value, min, max, step = 1, onChange, readOnly, label }) 
                     if (!readOnly) setV(n);
                     onChange(n);
                 }}
-                className="w-24 accent-blue-600 cursor-pointer"
+                className="relative h-11 -my-3.5 w-24 accent-blue-600 cursor-pointer"
             />
-            <span className="text-[10px] font-semibold text-neutral-400 dark:text-neutral-500 tabular-nums">{max}</span>
+            <span className="text-xs font-semibold text-neutral-600 dark:text-neutral-400 tabular-nums">{max}</span>
             <span className="min-w-[2.5ch] text-center text-sm font-black tabular-nums text-blue-600 dark:text-blue-400">{readOnly ? value : v}</span>
         </div>
     );
@@ -947,14 +959,18 @@ function HelpHint({ text }) {
     const popoverRef = useRef(null);
     useEffect(() => {
         if (!open) return;
-        const updateMaxWidth = () => {
+        // Too close to the right edge: move left and below the icon instead of getting narrower.
+        const keepInView = () => {
             const popover = popoverRef.current;
-            const available = document.documentElement.clientWidth - popover.getBoundingClientRect().left - 12;
-            popover.style.maxWidth = `${Math.max(0, available)}px`;
+            popover.style.left = popover.style.top = '';
+            const overflow = popover.getBoundingClientRect().right - (document.documentElement.clientWidth - 12);
+            if (overflow <= 0) return;
+            popover.style.left = `${popover.offsetLeft - overflow}px`;
+            popover.style.top = '24px';
         };
-        updateMaxWidth();
-        window.addEventListener('resize', updateMaxWidth);
-        return () => window.removeEventListener('resize', updateMaxWidth);
+        keepInView();
+        window.addEventListener('resize', keepInView);
+        return () => window.removeEventListener('resize', keepInView);
     }, [open]);
     return (
         <span className="relative inline-flex">
@@ -963,15 +979,15 @@ function HelpHint({ text }) {
                 aria-label={t('room:configuration.help')}
                 aria-expanded={open}
                 onClick={() => setOpen(o => !o)}
-                className="text-neutral-400 hover:text-blue-500 dark:text-neutral-500 dark:hover:text-blue-400 transition-colors"
+                className="p-3.5 -m-3.5 text-neutral-600 hover:text-blue-600 dark:text-neutral-300 dark:hover:text-blue-400 transition-colors"
             >
-                <HelpCircle size={14} />
+                <HelpCircle size={16} />
             </button>
             {open && (
                 <>
                     {/* click-away catcher */}
                     <div className="fixed inset-0 z-20" onClick={() => setOpen(false)} />
-                    <div ref={popoverRef} className="absolute left-5 top-0 z-30 w-56 break-words rounded-xl bg-neutral-900 dark:bg-neutral-700 text-neutral-50 text-[11px] leading-relaxed font-medium px-3 py-2 shadow-xl">
+                    <div ref={popoverRef} className="absolute left-5 top-0 z-30 w-56 break-words rounded-xl bg-neutral-900 dark:bg-neutral-700 text-neutral-50 text-xs leading-relaxed font-medium px-3 py-2 shadow-xl">
                         <VariantDescription description={text} />
                     </div>
                 </>
@@ -989,14 +1005,14 @@ function HelpHint({ text }) {
 // ═══════════════════════════════════════════════════════════════════════════
 function SettingRow({ label, editor, help }) {
     return (
-        <div className="flex items-center justify-between gap-3 px-4 py-3">
+        <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-7 px-4 py-3">
             <div className="min-w-0">
                 <div className="flex items-center gap-1.5 text-sm font-semibold text-neutral-900 dark:text-neutral-100">
                     {label}
                     {help && <HelpHint text={help} />}
                 </div>
             </div>
-            <div className="shrink-0">
+            <div className="shrink-0 ml-auto">
                 {editor}
             </div>
         </div>

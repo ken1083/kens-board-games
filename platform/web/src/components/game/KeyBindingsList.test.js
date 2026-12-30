@@ -3,6 +3,19 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { expect, it } from 'vitest';
 import { getGlyphLabels } from '../../i18n/gameCopy.js';
 import { KeyBindingsList } from './KeyBindingsList.jsx';
+import CatanKeys from '@games/catan/frontend/components/hud/KeyBindingsContent.jsx';
+import { KeyBindingsContent as ForSaleKeys } from '@games/for-sale/frontend/KeyBindingsContent.jsx';
+import { KeyBindingsContent as BattleLineKeys } from '@games/battle-line/frontend/KeyBindingsContent.jsx';
+import { KeyBindingsContent as NoThanksKeys } from '@games/no-thanks/frontend/KeyBindingsContent.jsx';
+
+it.each([['catan', CatanKeys], ['for-sale', ForSaleKeys], ['battle-line', BattleLineKeys], ['no-thanks', NoThanksKeys]])(
+    'the %s guide ends with the shared pause notes', (_, Guide) => {
+        const html = renderToStaticMarkup(createElement(Guide));
+        expect(html.match(/<h3>快捷键何时暂停<\/h3>/g)).toHaveLength(1);
+        expect(html).toContain('面板内的导航和按键操作仍可使用');
+        expect(html).toContain('按住按键也不会重复触发');
+    },
+);
 
 it('renders inline resource glyphs and emphasis in shortcut descriptions', () => {
     const html = renderToStaticMarkup(createElement(KeyBindingsList, {

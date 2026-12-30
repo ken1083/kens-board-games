@@ -13,7 +13,7 @@ page.on('pageerror', error => errors.push(error.message));
 const confirm = page.locator('[data-bl-confirm]');
 const names = ['ALEXANDER', 'FOG', 'MUD', 'SCOUT', 'REDEPLOY', 'DESERTER', 'TRAITOR'];
 const button = name => page.getByRole('button', { name, exact: true });
-const flag = number => button(t('battlefield.flag', { number }));
+const flag = number => page.locator('[data-bl-group="flags"]').nth(number - 1);
 const settle = () => page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
 
 async function select(control) {

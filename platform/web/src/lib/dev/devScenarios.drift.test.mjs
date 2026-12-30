@@ -1,34 +1,25 @@
 // Anti-drift net: replay every game's dev scenarios through the REAL engine.
 // If an engine's state shape changes in a way that breaks a scenario, this fails.
-// Engines + scenarios are imported explicitly (no glob) so it runs under Node vitest.
+// Every games/<id>/frontend/devScenarios.js is discovered from disk and replayed with games/<id>/backend/engine.js.
 import { describe, it, expect } from 'vitest';
+import { existsSync, readdirSync } from 'node:fs';
 import { replayScenario } from './engineRunner.js';
-import { validateScenario, getScenarioModes } from './devRegistry.js';
+import { GAME_REGISTRY } from '@shared/game-registry';
+import { validateScenario, getScenarioModes, getScenarioPlayerLimits } from './devRegistry.js';
 
 import battleLineEngine from '@games/battle-line/backend/engine.js';
 import { scenarios as battleLineScenarios } from '@games/battle-line/frontend/devScenarios.js';
 import catanEngine from '@games/catan/backend/engine.js';
 import { scenarios as catanScenarios, presets as catanPresets } from '@games/catan/frontend/devScenarios.js';
-import noThanksEngine from '@games/no-thanks/backend/engine.js';
-import { scenarios as noThanksScenarios } from '@games/no-thanks/frontend/devScenarios.js';
-import highSocietyEngine from '@games/high-society/backend/engine.js';
-import { scenarios as highSocietyScenarios } from '@games/high-society/frontend/devScenarios.js';
-import forSaleEngine from '@games/for-sale/backend/engine.js';
-import { scenarios as forSaleScenarios } from '@games/for-sale/frontend/devScenarios.js';
-import marrakechEngine from '@games/marrakech/backend/engine.js';
-import { scenarios as marrakechScenarios } from '@games/marrakech/frontend/devScenarios.js';
-import treasureHuntEngine from '@games/treasure-hunt/backend/engine.js';
-import { scenarios as treasureHuntScenarios } from '@games/treasure-hunt/frontend/devScenarios.js';
 
-const GAMES = [
-    { name: 'battle-line', engine: battleLineEngine, scenarios: battleLineScenarios },
-    { name: 'catan', engine: catanEngine, scenarios: catanScenarios },
-    { name: 'no-thanks', engine: noThanksEngine, scenarios: noThanksScenarios },
-    { name: 'high-society', engine: highSocietyEngine, scenarios: highSocietyScenarios },
-    { name: 'for-sale', engine: forSaleEngine, scenarios: forSaleScenarios },
-    { name: 'marrakech', engine: marrakechEngine, scenarios: marrakechScenarios },
-    { name: 'treasure-hunt', engine: treasureHuntEngine, scenarios: treasureHuntScenarios },
-];
+const GAMES_DIR = new URL('../../../../../games/', import.meta.url);
+const scenarioGames = readdirSync(GAMES_DIR).filter(id => existsSync(new URL(`${id}/frontend/devScenarios.js`, GAMES_DIR)));
+// A scenario file without a matching engine fails this import, so no game can go unreplayed.
+const GAMES = await Promise.all(scenarioGames.map(async name => ({
+    name,
+    engine: (await import(`../../../../../games/${name}/backend/engine.js`)).default,
+    scenarios: (await import(`../../../../../games/${name}/frontend/devScenarios.js`)).scenarios,
+})));
 
 it('Battle Line Scout previews reach nine and eight cards through real actions', () => {
     for (const [id, count, step] of [
@@ -220,12 +211,28 @@ it('Catan panel workbench advances from discards through trade and both resource
     expect(state.players[0].playedDevCards).toEqual(['YEAR_OF_PLENTY', 'MONOPOLY']);
 });
 
+it('every enabled game has dev scenarios', () => {
+    expect(scenarioGames.sort()).toEqual(GAME_REGISTRY.filter(game => game.enabled).map(game => game.id).sort());
+});
+
 describe('dev scenarios — anti-drift', () => {
     for (const g of GAMES) {
         describe(g.name, () => {
             for (const sc of g.scenarios) {
                 it(`"${sc.id}" is structurally valid`, () => {
-                    expect(validateScenario(sc)).toEqual({ valid: true });
+                    // Same player limits as listScenarios, or /dev could drop a scenario that passes here.
+                    const { gamePlay } = GAME_REGISTRY.find(game => game.id === g.name);
+                    expect(validateScenario({ ...sc, gamePlay })).toEqual({ valid: true });
+                });
+                if (sc.seedable) it(`"${sc.id}" runs with other seeds at both player limits`, () => {
+                    const { min, max } = getScenarioPlayerLimits(sc);
+                    for (const count of new Set([min, max])) {
+                        const seats = sc.seats.slice(0, count);
+                        const ids = seats.map((_, i) => `p${i}`);
+                        const states = Array.from({ length: 10 }, (_, seed) => JSON.stringify(
+                            replayScenario(g.engine, { ...sc, seats }, { ids, viewerId: ids[0], seed }).finalState));
+                        expect(new Set(states).size).toBeGreaterThan(1);
+                    }
                 });
                 it(`"${sc.id}" runs without engine error`, () => {
                     const ids = sc.seats.map((_, i) => `p${i}`);

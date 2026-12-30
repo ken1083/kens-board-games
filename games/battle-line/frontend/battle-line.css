@@ -716,12 +716,11 @@ button.bl-key-control {
     }
 
     [data-chrome="battle-line"] .bl-tactics-label {
-        font-size: 8px;
         margin-bottom: 2px;
     }
 
     [data-chrome="battle-line"] .bl-tactics-count {
-        font-size: clamp(10px, calc(1vh + 5px), 11px);
+        font-size: 12px;
     }
 
     [data-chrome="battle-line"][data-layout="board-first"] {

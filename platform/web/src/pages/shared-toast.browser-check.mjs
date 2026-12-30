@@ -11,7 +11,8 @@ const screenshotDir = process.env.SHARED_TOAST_SCREENSHOT_DIR;
 page.on('pageerror', error => errors.push(error.message));
 
 try {
-    await page.goto(`${baseUrl}/dev-ui/shared/toasts`);
+    await page.goto(`${baseUrl}/dev-ui/shared/toasts?locale=zh-CN`);
+    await page.getByRole('heading', { name: '共享 Toast 预览' }).waitFor();
     const stack = page.getByRole('region', { name: '通知' });
     const cards = stack.locator('[data-toast-type]');
     const announcements = page.getByRole('log', { name: '通知播报' });

@@ -12,7 +12,7 @@ const take = state => ({ type: 'TAKE_CARD', payload: { roundId: state.roundId, a
 it.each(['mid-runs', 'mid-runs-public', 'big-pot', 'game-over'])('%s preserves its synthetic display for every roster', id => {
     const scenario = scenarios.find(s => s.id === id);
     expect(scenario.playerCount).toMatchObject({ min: 3, max: 7, default: 3 });
-    expect(scenario.description).toContain('合成');
+    expect(scenario.description['zh-CN']).toContain('合成');
     expect(scenario.bots).toBeUndefined();
     for (const count of [3, 4, 5, 6, 7]) {
         const seatIds = Array.from({ length: count }, (_, i) => `seat-${i}`);

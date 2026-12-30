@@ -573,6 +573,17 @@ it('rejects a socket without a signed session cookie', async () => {
     client.close();
 });
 
+it('streams its log lines to the development page and still stops at once', async () => {
+    const page = await fetch(`http://localhost:${port}/api/dev/logs`);
+    expect(page.headers.get('content-type')).toContain('text/event-stream');
+    const stopping = performance.now();
+    await stop();
+    expect(performance.now() - stopping).toBeLessThan(2000);
+    expect(await page.text()).toMatch(/^id: .+-1\ndata: \{"level":/);
+    await start(0);
+    port = server.address().port;
+});
+
 it('issues a signed development bot session', async () => {
     const response = await fetch(`http://localhost:${port}/api/dev/session`);
     expect(response.status).toBe(200);

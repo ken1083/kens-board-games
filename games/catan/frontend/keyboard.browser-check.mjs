@@ -122,7 +122,7 @@ try {
         window.openNestedKeyboardHelp = () => nested.render(React.createElement(RoomPanel, { initialTab:'keys', keyBindings:React.createElement(mods[5].default), onClose: () => nested.render(null) }));
     }, {front,shared,end});
     // The developer toolbar is not game UI and can cover the first phone action.
-    await page.locator('summary[aria-label^="展开或收起开发场景控制"]').evaluate(el => { el.parentElement.style.display = 'none'; });
+    await page.locator('[data-dev-dock]').evaluate(el => { el.style.display = 'none'; });
     const cases=['trade-compose','trade-bank','trade-own','trade-own:accept',
         'trade-recipient','trade-recipient:accept','trade-recipient:reject','trade-recipient:reconsider',
         'discard','steal','monopoly','plenty-two','plenty-one','gold','empty-bank','end-game','help'];
@@ -178,20 +178,20 @@ try {
             await modal.waitFor();
             let submit;
             if (kind === 'discard') {
-                const cards = modal.getByRole('button',{name:/^添加.+到选择弃牌$/});
+                const cards = modal.getByRole('button',{name:/^添加.+到要弃的牌$/});
                 for(let i=0;i<5;i++) await cards.nth(await cards.evaluateAll(bs=>bs.findIndex(b=>!b.disabled))).click();
                 submit = modal.getByRole('button',{name:'弃牌',exact:true});
             } else if (kind === 'steal') submit = modal.locator('.catan-steal-target').first();
             else if (kind === 'gold') submit = modal.getByRole('button',{name:'小麦',exact:true});
             else if (kind === 'trade') {
-                await modal.getByRole('button',{name:'添加木材到你出',exact:true}).click();
-                await modal.getByRole('button',{name:'添加矿石到你要',exact:true}).click();
+                await modal.getByRole('button',{name:'添加木材到你出的资源',exact:true}).click();
+                await modal.getByRole('button',{name:'添加矿石到你要的资源',exact:true}).click();
                 submit = modal.getByRole('button',{name:'发送方案',exact:true});
             } else {
                 await modal.getByRole('button',{name:'银行/港口',exact:true}).click();
                 const give = modal.getByRole('button',{name:/^选择.+作为出牌资源$/});
                 await give.nth(await give.evaluateAll(bs=>bs.findIndex(b=>!b.disabled))).click();
-                await modal.getByRole('button',{name:'添加矿石到要换的资源',exact:true}).click();
+                await modal.getByRole('button',{name:'添加矿石到你要的资源',exact:true}).click();
                 submit = modal.getByRole('button',{name:'交换',exact:true});
             }
             await submit.click(); await settle();
@@ -233,8 +233,8 @@ try {
             await page.locator('[data-action="trade"]').click();
             await modal.getByRole('button',{name:'银行/港口',exact:true}).click();
             await modal.getByRole('button',{name:'选择木材作为出牌资源',exact:true}).click();
-            await modal.getByRole('button',{name:'添加羊毛到要换的资源',exact:true}).click();
-            await modal.getByRole('button',{name:'添加矿石到要换的资源',exact:true}).click();
+            await modal.getByRole('button',{name:'添加羊毛到你要的资源',exact:true}).click();
+            await modal.getByRole('button',{name:'添加矿石到你要的资源',exact:true}).click();
             await modal.getByRole('button',{name:'交换',exact:true}).click();
             await settle();
             assert.equal(await page.evaluate(()=>window.boardActions.length),2);
@@ -264,14 +264,14 @@ try {
             if (kind === 'trade-bank') {
                 await activate(modal.getByRole('button', { name: '银行/港口', exact: true }));
                 await activate(modal.getByRole('button', { name: '选择小麦作为出牌资源', exact: true }));
-                await activate(modal.getByRole('button', { name: '添加羊毛到要换的资源', exact: true }));
+                await activate(modal.getByRole('button', { name: '添加羊毛到你要的资源', exact: true }));
             } else if (kind === 'trade-compose') {
-                await activate(modal.getByRole('button', { name: '添加木材到你出', exact: true }));
-                await activate(modal.getByRole('button', { name: '添加木材到你出', exact: true }));
-                await activate(modal.getByRole('button', { name: '添加矿石到你要', exact: true }));
+                await activate(modal.getByRole('button', { name: '添加木材到你出的资源', exact: true }));
+                await activate(modal.getByRole('button', { name: '添加木材到你出的资源', exact: true }));
+                await activate(modal.getByRole('button', { name: '添加矿石到你要的资源', exact: true }));
             } else if (kind === 'discard' && !variant.endsWith('-busy')) {
-                await activate(modal.getByRole('button', { name: '添加木材到选择弃牌', exact: true }));
-                await activate(modal.getByRole('button', { name: '添加木材到选择弃牌', exact: true }));
+                await activate(modal.getByRole('button', { name: '添加木材到要弃的牌', exact: true }));
+                await activate(modal.getByRole('button', { name: '添加木材到要弃的牌', exact: true }));
             } else if (kind === 'plenty-two') {
                 await activate(modal.getByRole('button', { name: '木材', exact: true }));
             } else if (kind === 'end-game') {
@@ -364,14 +364,14 @@ try {
         await page.setViewportSize({ width: 320, height: 568 });
         await page.locator('[data-action="trade"]').click();
         await modal.waitFor();
-        await activate(modal.getByRole('button', { name: '添加木材到你出', exact: true }));
-        await activate(modal.getByRole('button', { name: '添加木材到你出', exact: true }));
-        await activate(modal.getByRole('button', { name: '添加矿石到你要', exact: true }));
+        await activate(modal.getByRole('button', { name: '添加木材到你出的资源', exact: true }));
+        await activate(modal.getByRole('button', { name: '添加木材到你出的资源', exact: true }));
+        await activate(modal.getByRole('button', { name: '添加矿石到你要的资源', exact: true }));
         for (const [width, height] of [[568,320],[320,568],[768,1024],[1440,900],[720,450],[320,568]]) {
             await check('actual Board trade', width + 'x' + height + ': draft survives layout changes', async () => {
                 await page.setViewportSize({ width, height }); await settle();
-                assert.equal(await modal.getByRole('button', { name: '从你出移除木材', exact: true }).count(), 1);
-                assert.equal(await modal.getByRole('button', { name: '从你要移除矿石', exact: true }).count(), 1);
+                assert.equal(await modal.getByRole('button', { name: '从你出的资源移除木材', exact: true }).count(), 1);
+                assert.equal(await modal.getByRole('button', { name: '从你要的资源移除矿石', exact: true }).count(), 1);
                 assert.ok(await modal.getByRole('button', { name: '发送方案', exact: true }).isEnabled());
                 assert.deepEqual(await page.evaluate(() => window.boardActions), []);
             });
@@ -426,7 +426,7 @@ try {
             await fixture(kind);
             await check(kind+' '+key,'focused controls add/remove/submit exact action; disabled choices inert',async()=>{
                 if (kind==='trade-compose'||kind==='discard') {
-                    const context=kind==='discard'?'选择弃牌':'你出';
+                    const context=kind==='discard'?'要弃的牌':'你出的资源';
                     const add=modal.getByRole('button',{name:'添加木材到'+context});
                     await activate(add,key);
                     await activate(modal.getByRole('button',{name:'从'+context+'移除木材'}),key);
@@ -437,14 +437,14 @@ try {
                         await activate(modal.getByRole('button',{name:'弃牌',exact:true}),key);
                         assert.equal((await actions())[0].payload.discards.WOOD,5);
                     } else {
-                        await activate(add,key); await activate(modal.getByRole('button',{name:'添加矿石到你要'}),key);
+                        await activate(add,key); await activate(modal.getByRole('button',{name:'添加矿石到你要的资源'}),key);
                         await activate(modal.getByRole('button',{name:'发送方案'}),key);
                         assert.deepEqual(await actions(),[{type:'PROPOSE_TRADE',payload:{give:{WOOD:1},want:{ORE:1}}}]);
                     }
                 } else if (kind==='trade-bank') {
                     await activate(modal.getByRole('button',{name:'银行/港口',exact:true}),key);
                     await activate(modal.getByRole('button',{name:'选择木材作为出牌资源'}),key);
-                    await activate(modal.getByRole('button',{name:'添加羊毛到要换的资源'}),key);
+                    await activate(modal.getByRole('button',{name:'添加羊毛到你要的资源'}),key);
                     await activate(modal.getByRole('button',{name:/交换/}),key);
                     assert.deepEqual(await actions(),[{type:'TRADE_WITH_BANK',payload:{give:'WOOD',want:'SHEEP'}}]);
                 } else if (kind==='steal') {
@@ -465,11 +465,11 @@ try {
             await page.keyboard.press('Escape');
         }
         for (const [kind,label,type,payload] of [
-            ['trade-own','撤销方案','CANCEL_TRADE',undefined], ['trade-own:accept','成交','CONFIRM_TRADE',{partnerId:'p1'}],
+            ['trade-own','撤销方案','CANCEL_TRADE',undefined], ['trade-own:accept',/成交/,'CONFIRM_TRADE',{partnerId:'p1'}],
             ['trade-recipient','接受','RESPOND_TRADE',{response:'accept'}], ['trade-recipient','拒绝','RESPOND_TRADE',{response:'reject'}],
             ['trade-recipient:accept','我再想想','RESPOND_TRADE',{response:'reconsider'}],
         ]) {
-            await fixture(kind); await check(kind+' '+key,label+' sends exact action',async()=>{
+            await fixture(kind); await check(kind+' '+key,String(label)+' sends exact action',async()=>{
                 await activate(modal.getByRole('button',{name:label,exact:true}).first(),key);
                 assert.deepEqual(await actions(),[{type,payload}]);
             }); await page.keyboard.press('Escape');
@@ -497,7 +497,7 @@ try {
     }
     for(const kind of ['plenty-two','discard']) {
         await fixture(kind);
-        await activate(modal.getByRole('button',{name:kind==='discard'?'添加木材到选择弃牌':'木材',exact:true}));
+        await activate(modal.getByRole('button',{name:kind==='discard'?'添加木材到要弃的牌':'木材',exact:true}));
         await page.keyboard.press('Escape'); await fixture(kind);
         await check(kind,'closing clears local selection on reopen',async()=>{
             if(kind==='discard') assert.ok(await modal.getByRole('button',{name:'弃牌',exact:true}).isDisabled());

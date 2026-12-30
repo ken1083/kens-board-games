@@ -26,7 +26,7 @@ function StatusCard({ card, small = false }) {
     return <StatusFace card={card} compact={small} className={small ? 'hsm-status-small' : 'hsm-status'} />;
 }
 
-function PlayerRow({ player, active, viewerId, passed, ended, winner, legacyLayout, t }) {
+function PlayerRow({ player, active, viewerId, passed, ended, winner, t }) {
     const session = useContext(GameNavigationContext);
     const member = session?.members?.find(candidate => candidate.id === player.id);
     const status = ended ? (player.castOut ? 'castOut' : winner ? 'winner' : 'survived')
@@ -34,8 +34,8 @@ function PlayerRow({ player, active, viewerId, passed, ended, winner, legacyLayo
     return <article className={`hsm-player${active && !ended ? ' is-active' : ''}${passed ? ' is-passed' : ''}`}>
         <div className="hsm-player-head">
             <div className="hsm-player-identity">
-                <span className="hsm-avatar" aria-hidden={!legacyLayout || undefined} style={{ '--seat-color': getPlayerColor('high-society', member?.color, player.seatIndex) }}>{legacyLayout ? player.seatIndex + 1 : Array.from(player.name || '?')[0]}</span>
-                <div><strong title={player.name} tabIndex={legacyLayout ? undefined : 0}>{player.name}</strong><span>{player.id === viewerId ? `${t('common:you')} · ` : ''}{t(`player.${status}`)}</span></div>
+                <span className="hsm-avatar" aria-hidden style={{ '--seat-color': getPlayerColor('high-society', member?.color, player.seatIndex) }}>{Array.from(player.name || '?')[0]}</span>
+                <div><strong title={player.name} tabIndex={0}>{player.name}</strong><span>{player.id === viewerId ? `${t('common:you')} · ` : ''}{t(`player.${status}`)}</span></div>
             </div>
             <div className="hsm-player-bid" aria-label={t(ended ? 'player.cashLabel' : 'player.bidLabel')}>
                 <span>{t(ended ? 'player.cash' : 'player.bid')}</span>
@@ -52,7 +52,7 @@ function PlayerRow({ player, active, viewerId, passed, ended, winner, legacyLayo
 export function HighSocietyTable({
     gameDef, view, viewerId, roomId, isHost, connected = true, pending = false,
     selected, onToggleMoney, onClearSelection, submit,
-    onRestartGame, onEndGame, onBackToLobby, chatLog, chatContainerRef, onSendChat, legacyLayout = false,
+    onRestartGame, onEndGame, onBackToLobby, chatLog, chatContainerRef, onSendChat,
 }) {
     const { theme } = useTheme();
     const { locale } = useLocale();
@@ -93,7 +93,7 @@ export function HighSocietyTable({
     const waitForTurn = t('turn.other', { name: active.name });
     const winners = ended ? view.players.filter(player => view.winnerIds.includes(player.id)) : [];
     return (
-        <div ref={rootRef} className={`hsm-shell hsa-theme${legacyLayout ? '' : ' hsm-current-layout'}`} data-theme={theme} data-chrome="high-society" data-hub={hubCollapsed ? 'collapsed' : 'expanded'}>
+        <div ref={rootRef} className="hsm-shell hsa-theme hsm-current-layout" data-theme={theme} data-chrome="high-society" data-hub={hubCollapsed ? 'collapsed' : 'expanded'}>
             <div className="hsm-game">
                 <GameTopNav boardFirst gameDef={gameDef} roomId={roomId} isHost={isHost}
                     onRestartGame={onRestartGame} onEndGame={onEndGame} onBackToLobby={onBackToLobby} onOpenHub={() => setHubOpen(open => !open)}
@@ -116,33 +116,31 @@ export function HighSocietyTable({
                                         <p>{ended ? t('table.ended') : cardKind && t(`cards.${cardKind}.effect`, { value: card.value })}</p>
                                         {!ended && <div className="hsm-leading">
                                             <div className="hsm-price-line"><span>{t('table.highest')}</span><strong>${formatAmount(view.highBid)}</strong></div>
-                                            <span title={bidder}>{bidder == null ? t('table.noBid') : legacyLayout ? bidder : t('table.bidder', { name: bidder })}</span>
+                                            <span title={bidder}>{bidder == null ? t('table.noBid') : t('table.bidder', { name: bidder })}</span>
                                         </div>}
                                         <div className="hsm-table-turn" role="status"><span className="hsm-turn-dot" />{ended ? t('table.finalOrder') : myTurn ? t('turn.yours') : waitForTurn}</div>
                                     </div>
                                 </div>
                             </div>
                             <section className="hsm-roster" aria-label={t('table.players')}>
-                                {view.players.map(p => <PlayerRow key={p.id} player={p} viewerId={viewerId} active={p.id === active.id} passed={view.passed.includes(p.seatIndex)} ended={ended} winner={view.winnerIds?.includes(p.id)} legacyLayout={legacyLayout} t={t} />)}
+                                {view.players.map(p => <PlayerRow key={p.id} player={p} viewerId={viewerId} active={p.id === active.id} passed={view.passed.includes(p.seatIndex)} ended={ended} winner={view.winnerIds?.includes(p.id)} t={t} />)}
                             </section>
                         </section>
                         <aside className="hsm-private" aria-label={t(spectator ? 'table.spectator' : 'table.private')}>
-                            {spectator ? <div className="hsm-spectating"><Eye size={20} /><strong>{t('turn.spectating')}</strong>{legacyLayout && <span>{ended ? t('turn.ended') : waitForTurn}</span>}</div> : ended ? null : <>
+                            {spectator ? <div className="hsm-spectating"><Eye size={20} /><strong>{t('turn.spectating')}</strong></div> : ended ? null : <>
                                 <div className="hsm-wallet">
                                 <header className="hsm-wallet-head">
                                     <span><Trans t={t} i18nKey="wallet.balance" count={me.money.length} values={{ cash: formatAmount(sum(me.money)) }} components={{ amount: <strong /> }} /></span>
                                     <span>{t('wallet.committed', { amount: formatAmount(committed) })}</span>
                                 </header>
                                 <div className="hsm-money" aria-label={t('wallet.label')}>{me.money.length ? me.money.toSorted((a, b) => a - b).map(value => <button key={value} disabled={!actionable} aria-label={t('wallet.select', { value })} aria-pressed={selected.includes(value)} onClick={() => onToggleMoney(value)}><MoneyChip value={value} />{selected.includes(value) && <Check size={12} aria-hidden="true" />}</button>) : <span className="hsm-money-empty">{t('wallet.empty')}</span>}</div>
-                                {!legacyLayout && reverse && <div className="hsm-action-help hsm-wallet-help-space" aria-hidden="true" />}
+                                {reverse && <div className="hsm-action-help hsm-wallet-help-space" aria-hidden="true" />}
                                 </div><div className="hsm-play" aria-busy={pending}>
-                                {myTurn || !legacyLayout ? <>
                                     <div className="hsm-bid-summary"><span role="status">{pending ? t('turn.pending') : selected.length ? `$${formatAmount(committed)} + $${formatAmount(draft)} = $${formatAmount(bidTotal)}` : t('wallet.minimum', { amount: formatAmount(view.highBid) })}</span><span>{selected.length ? t('wallet.remaining', { amount: formatAmount(sum(me.money) - draft) }) : t('wallet.help')}</span></div>
                                     <div className="hsm-actions"><button className="hsm-button hsm-button-primary" disabled={!canBid} data-hs-action="bid" onClick={() => submit('BID', { cards: selected })}>{selected.length ? t('wallet.bid', { amount: formatAmount(bidTotal) }) : t('wallet.pick')}<ArrowUpRight size={18} /></button>
                                     <button className="hsm-button hsm-button-pass" disabled={!actionable} data-hs-action="pass" onClick={() => submit('PASS')}>{t('wallet.pass', { amount: formatAmount(committed) })}</button>
                                     </div>
                                     {reverse && <p className="hsm-action-help">{t('turn.reverse')}</p>}
-                                </> : <div className="hsm-waiting"><span className="hsm-turn-dot" /><h3>{t(view.passed.includes(me.seatIndex) ? 'turn.passed' : 'turn.waiting')}</h3><p>{t('turn.deciding', { name: active.name })}</p></div>}
                                 </div>
                             </>}
                             {ended && <div className="hsm-results"><h3><Crown size={19} />{view.allCastOut ? t('ranking.noWinner') : t(winners.length > 1 ? 'ranking.winners' : 'ranking.winner', { names: formatRoomNames(winners.map(player => player.name), locale) })}</h3><button ref={rankingsTriggerRef} type="button" className="hsm-button hsm-button-primary hsm-rankings-trigger" onClick={() => setRankingsOpen(true)}>{t('ranking.open')}</button></div>}

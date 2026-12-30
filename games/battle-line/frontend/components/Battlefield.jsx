@@ -70,6 +70,8 @@ function FlagMiniMap({ flags, players, player1Id, playerId, opponentId, onJump, 
 function PlayerBadge({ player, isCurrentTurn, isTacticsMode, t }) {
     const totalChances = GAME_CONFIG.CLAIM_CHANCES || 3;
     const chances = player.claimChances;
+    // The raw player colour and white are both unreadable on the beige board.
+    const ink = `color-mix(in srgb, ${player.color} 35%, black)`;
 
     return (
         <div className="bl-player-badge w-full flex items-center justify-center gap-4 py-1 relative overflow-hidden group/badge">
@@ -105,7 +107,8 @@ function PlayerBadge({ player, isCurrentTurn, isTacticsMode, t }) {
                 <div className="min-w-0">
                     <span
                         title={player.name}
-                        className="bl-player-name block truncate text-[14px] font-black tracking-[0.2em] title-font uppercase text-white drop-shadow-[0_2px_4px_rgba(0,0,0,0.5)]"
+                        className="bl-player-name block truncate text-[14px] font-black tracking-[0.2em] title-font uppercase"
+                        style={{ color: ink }}
                     >
                         {player.name}
                     </span>
@@ -139,9 +142,9 @@ function PlayerBadge({ player, isCurrentTurn, isTacticsMode, t }) {
                         {/* Vertical Divider */}
                         <div className="bl-badge-divider shrink-0 w-[2px] h-8 bg-gradient-to-b from-transparent via-white/20 to-transparent" />
 
-                        <div className="flex shrink-0 flex-col items-center px-2 py-[2px]" style={{ color: player.color }} role="img" aria-label={t('battlefield.tacticsPlayedCount', { count: player.tacticsPlayed })} title={t('battlefield.tacticsPlayedCount', { count: player.tacticsPlayed })}>
-                            <div className="bl-tactics-label text-[9px] font-bold uppercase tracking-widest leading-none mb-1 shadow-sm">{t('battlefield.tacticsPlayed')}</div>
-                            <div className="bl-tactics-count text-[12px] font-extrabold drop-shadow-[0_0_8px_rgba(98,41,159,0.4)] leading-none">
+                        <div className="flex shrink-0 flex-col items-center px-2 py-[2px]" style={{ color: ink }} role="img" aria-label={t('battlefield.tacticsPlayedCount', { count: player.tacticsPlayed })} title={t('battlefield.tacticsPlayedCount', { count: player.tacticsPlayed })}>
+                            <div className="bl-tactics-label text-[12px] font-bold uppercase leading-none mb-1">{t('battlefield.tacticsPlayed')}</div>
+                            <div className="bl-tactics-count text-[14px] font-extrabold drop-shadow-[0_0_8px_rgba(98,41,159,0.4)] leading-none">
                                 {player.tacticsPlayed}
                             </div>
                         </div>

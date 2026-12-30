@@ -115,5 +115,7 @@
   "copyCodeNamed": "複製房間代碼 {{roomCode}}",
   "codeCopied": "已複製房間代碼",
   "copyFailedNamed": "複製失敗，請手動複製：{{roomCode}}",
+  "copyInvite": "複製房間 {{roomCode}} 的邀請連結",
+  "inviteCopied": "已複製邀請連結",
   "openPanelShortcut": "開啟房間面板（O）"
 }

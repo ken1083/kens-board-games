@@ -6,6 +6,15 @@
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Ken's Board Games</title>
+    <!-- Link previews: chat apps read only this HTML, so every page shares one card. The image needs an absolute URL. No og:url: it would point room links at the home page. -->
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content="Ken's Board Games" />
+    <meta property="og:description" content="和朋友一起玩游戏吧 / Play with your friends" />
+    <meta property="og:image" content="https://kens-board-game.onrender.com/og-image.png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="Ken's Board Games logo" />
+    <meta name="twitter:card" content="summary_large_image" />
     <style>
       /* Boot screen: React replaces #root's content on first render; Suspense fallbacks reuse .boot. */
       .boot { min-height: 100vh; min-height: 100dvh; display: flex; flex-direction: column; gap: 16px; align-items: center; justify-content: center; }

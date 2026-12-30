@@ -186,7 +186,7 @@
     "cards": "{{count}} 张牌"
   },
   "picker": {
-    "retry": "{{error}}，请重新选择。",
+    "retry": "{{error}}请重新选择。",
     "bankEmpty": "银行已空，暂时无法领取资源。",
     "received": "已领取：",
     "stock": "库存 {{stock}}",
@@ -270,7 +270,7 @@
     "removeAria": "从{{context}}移除{{resource}}",
     "removeDescription": "已选 {{count}} 张，点击移除一张",
     "removeTitle": "{{resource}} · 已选 {{count}} 张 · 点击移除一张",
-    "bankRetry": "{{error}}。请以当前手牌为准，重新选择剩余交换。"
+    "bankRetry": "{{error}}请以当前手牌为准，重新选择剩余交换。"
   },
   "stats": {
     "title": "游戏结束",

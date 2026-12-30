@@ -15,10 +15,12 @@ async function fits(label) {
         const rect = el.getBoundingClientRect();
         const range = document.createRange(); range.selectNodeContents(el);
         const text = range.getBoundingClientRect();
-        return rect.width >= 44 && rect.height >= 44 && text.left >= rect.left + 2
+        const plate = getComputedStyle(el, '::before');
+        const redHeight = rect.height - parseFloat(plate.top) - parseFloat(plate.bottom);
+        return redHeight >= 31.9 && redHeight <= 38.1 && rect.width >= 44 && rect.height >= 44 && text.left >= rect.left + 2
             && text.right <= rect.right - 2 && el.scrollWidth <= el.clientWidth + 1
             && rect.left >= 0 && rect.right <= innerWidth + 1;
-    }), `${label} is readable and touchable at ${JSON.stringify(page.viewportSize())}`);
+    }), `${label} is readable, touchable and 32-38px tall at ${JSON.stringify(page.viewportSize())}`);
 }
 try {
     for (const [width, height] of [[280, 480], [320, 568], [568, 320], [844, 390], [800, 600], [1280, 900], [1280, 1600]]) {

@@ -71,13 +71,7 @@
 .hsa-back-money .hsa-back-frame { padding: 5px; }
 .hsa-back-money .hsa-back-frame > strong { font-size: 27px; }
 .hsa-back-money .hsa-back-frame > span { font-size: 6px; }
-.hsa-money-choice { position: relative; display: block; width: 100%; min-width: 44px; min-height: 44px; padding: 0; border: 2px solid transparent; border-radius: 7px; background: transparent; cursor: pointer; transition: border-color .15s, box-shadow .15s; }
-.hsa-money-choice:hover:not(:disabled) { border-color: var(--hsa-rule); }
-.hsa-money-choice:is([aria-pressed="true"], [data-selected="true"]) { border-color: #243e4b; box-shadow: 0 0 0 2px var(--hsa-bg), 0 0 0 3px var(--hsa-gold); }
-.hsa-money-choice:is([aria-pressed="true"], [data-selected="true"])::after { content: '✓'; position: absolute; top: -3px; right: -3px; border-radius: 50%; width: 18px; height: 18px; display: grid; place-items: center; background: #243e4b; color: #fcf8ed; font: 600 12px/1 sans-serif; }
-.hsa-money-choice:disabled { opacity: .56; cursor: default; }
 .hsa-theme :focus-visible { outline: 2px solid var(--hsa-gold); outline-offset: 4px; }
-@media (prefers-reduced-motion: reduce) { .hsa-money-choice { transition: none; } }
 .hsa-chip { --hsa-chip-inset: 6%; position: relative; container-type: inline-size; width: 100%; aspect-ratio: 1; border-radius: 50%; padding: var(--hsa-chip-inset); border: 1px solid var(--hsa-gold); background: repeating-conic-gradient(from 15deg, var(--hsa-print) 0deg 12deg, var(--hsa-paper) 12deg 45deg); color: var(--hsa-print); box-shadow: 0 2px 0 #243e4b24; }
 .hsa-chip-core { position: absolute; inset: var(--hsa-chip-inset); display: grid; place-items: center; border: 1px solid var(--hsa-gold); border-radius: 50%; background: var(--hsa-paper); }
 .hsa-chip-core::before { content: ''; position: absolute; inset: 3px; border: 1px solid var(--hsa-rule); border-radius: 50%; pointer-events: none; }

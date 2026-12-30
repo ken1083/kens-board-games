@@ -15,7 +15,7 @@ export default function ToastPreview() {
 
     return <main className="min-h-screen bg-slate-100 p-4 text-slate-950 sm:p-8">
         <div className="mx-auto max-w-3xl">
-            <Link to="/" className="inline-flex min-h-11 items-center text-sm underline">← 返回大厅</Link>
+            <Link to="/dev" className="inline-flex min-h-11 items-center text-sm underline">← 返回场景工作台</Link>
             <h1 className="mt-3 text-2xl font-bold">共享 Toast 预览</h1>
             <p className="my-3 max-w-2xl text-sm leading-6 text-slate-700">
                 最多同时显示三条，每条从最近一次出现起显示 5 秒。相同文案会续时；相同文案不叠成多条，不同文案则各自显示。

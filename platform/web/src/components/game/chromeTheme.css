@@ -338,6 +338,12 @@ html:has(.gamehub-modal), body:has(.gamehub-modal) { overflow: hidden; }
     grid-template-columns: 3fr 2fr 3fr 2fr;
 }
 
+/* Bars and Hub are translucent white. Without an opaque base the dark site body greys them. */
+[data-chrome="catan"].catan-shell {
+    background: #f5f5f7;
+    color: #1d1d1f;
+}
+
 [data-chrome="catan"] .catan-dev-list button,
 [data-chrome="catan"] .catan-action-card,
 [data-chrome="catan"] .catan-dice-button,
@@ -404,8 +410,13 @@ html:has(.gamehub-modal), body:has(.gamehub-modal) { overflow: hidden; }
 }
 
 [data-chrome="catan"] :focus-visible {
-    outline: 3px solid #f4c15d;
+    outline: 3px solid #795548;
     outline-offset: 2px;
+}
+
+/* These sit on the sea, where brown disappears. */
+[data-chrome="catan"] .catan-turn-controls :focus-visible {
+    outline-color: #f4c15d;
 }
 
 .catan-trade-sections {
@@ -1028,7 +1039,6 @@ html:has(.gamehub-modal), body:has(.gamehub-modal) { overflow: hidden; }
 
     [data-chrome="catan"] .catan-end-turn {
         padding: 0.125rem !important;
-        font-size: 0.5625rem !important;
         letter-spacing: 0 !important;
         position: relative;
         isolation: isolate;
@@ -1784,7 +1794,6 @@ html:has(.gamehub-modal), body:has(.gamehub-modal) { overflow: hidden; }
 
     [data-chrome="catan"] .catan-dock-turn .catan-end-turn {
         padding: 2px !important;
-        font-size: 9px !important;
     }
 
     [data-chrome="catan"] .catan-dock-resources,
@@ -2350,7 +2359,6 @@ html:has(.gamehub-modal), body:has(.gamehub-modal) { overflow: hidden; }
         isolation: isolate;
         background: transparent !important;
         box-shadow: none !important;
-        font-size: 9px !important;
     }
 
     [data-chrome="catan"] .catan-end-turn::before {
@@ -3035,7 +3043,6 @@ html:has(.gamehub-modal), body:has(.gamehub-modal) { overflow: hidden; }
     [data-chrome="catan"] .catan-dock-turn .catan-dice-button,
     [data-chrome="catan"] .catan-dock-turn .catan-end-turn { width: var(--catan-turn-width); flex: 0 0 var(--catan-turn-width); height: var(--catan-turn-height); }
     [data-chrome="catan"] .catan-dice-button svg { width: calc(24px + var(--catan-hud-grow) * 3); height: calc(24px + var(--catan-hud-grow) * 3); }
-    [data-chrome="catan"] .catan-end-turn { font-size: calc(9px + var(--catan-hud-grow) * 0.75) !important; }
 
     @media (orientation: portrait) {
         [data-chrome="catan"] .catan-intel-slot .catan-player-list:is([data-player-count="2"], [data-player-count="3"]) .catan-player-slot { max-width: calc(260px + var(--catan-hud-grow) * 25); }
@@ -3089,6 +3096,33 @@ html:has(.gamehub-modal), body:has(.gamehub-modal) { overflow: hidden; }
     background: rgb(255 248 231 / 0.78) !important;
 }
 
+[data-chrome="marrakech"] .gl-hub .gl-bar > button {
+    color: #fff8e7;
+}
+
+[data-chrome="marrakech"] .gl-hub .gl-bar > button:hover {
+    background: rgb(255 248 231 / 0.18);
+}
+
+/* Chat/Rules switch: brown on cream, selected tab inverted. */
+[data-chrome="marrakech"] .gl-hub .gl-bar-title + div {
+    background: #fff8e7;
+    border-color: #fff8e7;
+}
+
+[data-chrome="marrakech"] .gl-hub .gl-bar-title + div > button {
+    color: #5b3a29;
+}
+
+[data-chrome="marrakech"] .gl-hub .gl-bar-title + div > button:hover {
+    background: rgb(118 93 72 / 0.16);
+}
+
+[data-chrome="marrakech"] .gl-hub .gl-bar-title + div > button.bg-white {
+    background: #765d48;
+    color: #fff8e7;
+}
+
 [data-chrome="marrakech"] .gl-action-slot {
     background: transparent !important;
 }
@@ -3098,6 +3132,15 @@ html:has(.gamehub-modal), body:has(.gamehub-modal) { overflow: hidden; }
 [data-chrome="marrakech"] .gl-game-stage :focus-visible {
     outline: 3px solid #a84a32;
     outline-offset: 2px;
+}
+
+/* The rust ring disappears on the brown bar. */
+[data-chrome="marrakech"] .gl-hub .gl-bar > button:focus-visible {
+    outline-color: #fff8e7;
+}
+
+[data-chrome="marrakech"] .gl-hub .gl-bar-title + div > button:focus-visible {
+    outline-color: #3f281b;
 }
 
 [data-chrome="marrakech"] .marrakech-action-body {

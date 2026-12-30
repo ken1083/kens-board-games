@@ -38,12 +38,12 @@ async function checkRules(reader) {
     const payment = reader.locator('.rr-section').nth(2);
     assert.deepEqual(await payment.locator('aside').evaluateAll(nodes => nodes.map(node => node.className)),
         ['rr-note', 'rr-example', 'rr-note', 'rr-example']);
-    assert.match(await payment.locator('.rr-note').first().innerText(), /只有不足额支付才会出局/);
-    assert.match(await payment.locator('.rr-example').first().innerText(), /若正好有 5 迪拉姆/);
-    assert.match(await payment.locator('.rr-note').last().innerText(), /两种自有颜色分别计算/);
-    assert.match(await payment.locator('.rr-example').last().innerText(), /Alice 和 Bob/);
+    assert.match(await payment.locator('.rr-note').first().innerText(), /只有付不清才会破产/);
+    assert.match(await payment.locator('.rr-example').first().innerText(), /你有 5 迪拉姆时/);
+    assert.match(await payment.locator('.rr-note').last().innerText(), /按颜色分别计算/);
+    assert.match(await payment.locator('.rr-example').last().innerText(), /Alice.*Bob/);
     assert.doesNotMatch(await reader.innerText(), /变体.*未实现/);
-    assert.match(await reader.innerText(), /包括自己的地毯/);
+    assert.match(await reader.innerText(), /包括你自己铺的地毯/);
     assert.ok(await reader.evaluate(node => node.scrollWidth <= node.clientWidth + 1));
     const link = reader.locator(`a[href*="${pdf}"]`);
     assert.equal(await link.count(), 1);

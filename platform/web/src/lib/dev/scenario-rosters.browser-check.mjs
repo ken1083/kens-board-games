@@ -7,10 +7,19 @@ const games = (process.env.ROSTER_GAMES || 'treasure-hunt,marrakech,battle-line,
 const shared = '/@fs/' + fileURLToPath(new URL('../../../../../shared/', import.meta.url)).replaceAll('\\', '/');
 const browser = await chromium.launch({ channel: 'msedge', headless: true });
 try {
-  const page = await browser.newPage({ viewport: { width: 1280, height: 900 } });
   const errors = [];
-  page.setDefaultTimeout(15000);
-  page.on('pageerror', error => errors.push(error.message));
+  let page, pageGame, visits = 0;
+  // A fresh page per game, and every 20 visits, releases the previous game's module graph; a full run otherwise exhausts the browser.
+  const usePage = async game => {
+    if (page && pageGame === game && ++visits % 20) return;
+    const viewport = page?.viewportSize() ?? { width: 1280, height: 900 };
+    if (page) await page.close();
+    page = await browser.newPage({ viewport });
+    page.setDefaultTimeout(30000); // the first visit to a game compiles its modules on the dev server
+    page.on('pageerror', error => errors.push(error.message));
+    pageGame = game;
+  };
+  await usePage(null);
   await page.goto(`${origin}/dev`);
   const scenes = await page.evaluate(async games => {
     const { listScenarios, getScenarioModes } = await import('/src/lib/dev/devRegistry.js');
@@ -25,24 +34,33 @@ try {
   assert.ok(scenes.length, 'registered scenarios discovered');
   let cases = 0;
   const openControls = async () => {
-    const summary = page.locator('summary[aria-label^="展开或收起开发场景控制"]');
-    if (!await summary.evaluate(node => node.parentElement.open)) await summary.click();
+    const wrench = page.locator('[data-dev-dock] button').first();
+    if (!await wrench.getAttribute('aria-controls')) await wrench.click(); // collapsed: bring the bar back first
+    if (await wrench.getAttribute('aria-expanded') !== 'true') await wrench.click();
   };
-  const visit = async (scene, query, count) => {
+  const pressed = async group => {
+    const button = page.getByRole('group', { name: group, exact: true }).locator('button[aria-pressed="true"]');
+    return await button.getAttribute('aria-label') ?? button.innerText();
+  };
+  // A fixed count has no control; a variable one marks the current count.
+  const checkCount = async (scene, count) => scene.min === scene.max
+    ? assert.equal(await page.getByRole('group', { name: 'Player count', exact: true }).count(), 0)
+    : assert.equal(await pressed('Player count'), String(count));
+  const visit = async (scene, query, count, observers) => {
+    await usePage(scene.game);
     await page.goto(`${origin}/dev/${scene.game}/${scene.id}?${new URLSearchParams(query)}`);
     await page.waitForFunction(count => Object.keys(window.__dev?.getState()?.players ?? {}).length === count, count);
     const mount = { 'for-sale': '.fs-shell', 'no-thanks': '.nt-shell' }[scene.game] ?? `[data-chrome="${scene.game}"]`;
     await page.locator(mount).first().waitFor();
     if (await page.locator('dialog[open]').count()) await page.keyboard.press('Escape');
     await openControls();
-    assert.equal(await page.getByLabel('Player count', { exact: true }).inputValue(), String(count));
-    assert.equal(await page.getByLabel('Player count', { exact: true }).isDisabled(), scene.min === scene.max);
-    if (scene.reason) assert.ok((await page.locator('#dev-player-count-reason').innerText()).length > 0);
+    await checkCount(scene, count);
+    if (page.viewportSize().width >= 1024) assert.equal(await page.getByRole('group', { name: 'Perspective', exact: true }).getByRole('button').count(), count + 1);
+    if (scene.reason && scene.min < scene.max) assert.ok((await page.locator('#dev-player-count-reason').innerText()).length > 0);
     const ids = await page.evaluate(() => Object.values(window.__dev.getState().players).map(p => p.id));
     assert.equal(new Set(ids).size, count);
     assert.ok(ids.every(id => typeof id === 'string' && id.length > 0));
-    const maximum = await page.getByLabel('Spectator count', { exact: true }).locator('option').last().getAttribute('value');
-    assert.equal(Number(maximum), 20 - count);
+    if (observers !== undefined) assert.equal(new URL(page.url()).searchParams.get('observers'), String(observers));
     cases++;
   };
   for (const scene of scenes) {
@@ -52,6 +70,7 @@ try {
       if (count !== scene.initial) await visit(scene, { mode: 'view', seat: '0', players: String(count) }, count);
       if (scene.modes.includes('animate')) {
         await visit(scene, { mode: 'animate', seat: '0', players: String(count), speed: '0' }, count);
+        await page.evaluate(() => window.__dev.play(0)); // Animate waits on frame 0 until played.
         await page.waitForFunction(() => window.__dev.index === window.__dev.frames.length - 1);
       }
     }
@@ -66,17 +85,15 @@ try {
   for (const game of games) {
     const scene = scenes.find(sc => sc.game === game && sc.min < sc.max) ?? scenes.find(sc => sc.game === game);
     assert.ok(scene, `${game}: registered scene available`);
-    await visit(scene, { mode: 'view', seat: 'spectator', players: '999', observers: '0' }, scene.max);
-    assert.equal(await page.getByLabel('Spectator count', { exact: true }).inputValue(), '1');
-    assert.equal(await page.getByLabel('Perspective seat', { exact: true }).inputValue(), 'spectator');
-    await visit(scene, { mode: 'view', seat: '0', players: String(scene.min), observers: '999' }, scene.min);
-    assert.equal(await page.getByLabel('Spectator count', { exact: true }).inputValue(), String(20 - scene.min));
-    if (scene.min < scene.max) await page.getByLabel('Player count', { exact: true }).selectOption(String(scene.max));
+    await visit(scene, { mode: 'view', seat: 'spectator', players: '999', observers: '0' }, scene.max, 1);
+    assert.equal(await pressed('Perspective'), 'Spectator');
+    await visit(scene, { mode: 'view', seat: '0', players: String(scene.min), observers: '999' }, scene.min, 20 - scene.min);
+    if (scene.min < scene.max) await page.getByRole('group', { name: 'Player count', exact: true }).getByRole('button', { name: String(scene.max), exact: true }).click();
     await page.waitForFunction(count => Object.keys(window.__dev?.getState()?.players ?? {}).length === count, scene.max);
     await page.reload();
     await page.waitForFunction(count => Object.keys(window.__dev?.getState()?.players ?? {}).length === count, scene.max);
     await openControls();
-    assert.equal(await page.getByLabel('Player count', { exact: true }).inputValue(), String(scene.max));
+    await checkCount(scene, scene.max);
   }
   await page.goto(`${origin}/dev`);
   for (const summary of await page.locator('details > summary').all()) {
@@ -87,14 +104,12 @@ try {
     const badge = scene.min === scene.max ? `${scene.min} seats` : `${scene.min}–${scene.max} seats · default ${scene.initial}`;
     await page.getByText(badge, { exact: true }).first().waitFor();
   }
-  const explained = scenes.find(scene => scene.reason);
+  const explained = scenes.find(scene => scene.reason && scene.min < scene.max) ?? scenes.find(scene => scene.min < scene.max);
   if (explained) {
     for (const viewport of [{ width: 320, height: 568 }, { width: 568, height: 320 }]) {
       await page.setViewportSize(viewport);
       await visit(explained, { mode: 'view', players: String(explained.initial) }, explained.initial);
-      const summary = page.locator('summary[aria-label^="展开或收起开发场景控制"]');
-      const bounds = await summary.evaluate(node => {
-        const panel = node.parentElement;
+      const bounds = await page.locator('#dev-scenario-panel').evaluate(panel => {
         const rect = panel.getBoundingClientRect();
         return { left: rect.left, right: rect.right, top: rect.top,
           fits: panel.scrollWidth <= panel.clientWidth + 1 };
@@ -112,7 +127,7 @@ try {
     if (!scene) continue;
     for (const count of new Set([scene.min, scene.max])) {
       const live = await browser.newPage({ viewport: { width: 1280, height: 900 } });
-      live.setDefaultTimeout(15000);
+      live.setDefaultTimeout(30000);
       live.on('pageerror', error => errors.push(error.message));
       await live.addInitScript(async shared => {
         const { socket } = await import('/src/core/services/socket.js');

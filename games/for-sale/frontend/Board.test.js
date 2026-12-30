@@ -148,6 +148,9 @@ it('preserves custom played slots and scrolls long names', () => {
     expect(slotRule).toContain('background: var(--fs-wood-dark);');
     expect(slotRule).toContain('box-shadow:');
     expect(propertyCardStyles).toMatch(/\.fs-player-name,\s*\.fs-played-player\s*\{[^}]*overflow-x: auto;[^}]*text-align: center;/s);
+    // Every name keeps room for the 3px scrollbar, so a long one cannot push its card down.
+    expect(propertyCardStyles).toMatch(/\.fs-player-name,\s*\.fs-played-player\s*\{[^}]*height: calc\(1lh \+ 5px\);/s);
+    expect(propertyCardStyles).toMatch(/\.fs-player-name::-webkit-scrollbar,\s*\.fs-played-player::-webkit-scrollbar\s*\{\s*height: 3px;/s);
     expect(propertyCardStyles).toMatch(/\.fs-played-player\s*\{[^}]*color: var\(--fs-player-name\);/s);
     expect(propertyCardStyles).not.toMatch(/\.fs-offer,\s*\.fs-played,\s*\.fs-dock\s*\{/s);
     expect(propertyCardStyles).not.toMatch(/(?:^|\n)\.fs-played\s*\{/s);
@@ -155,6 +158,34 @@ it('preserves custom played slots and scrolls long names', () => {
     const holderRule = propertyCardStyles.match(/\.fs-played-holder\s*\{([^}]*)\}/)?.[1] ?? '';
     expect(holderRule).not.toContain('border:');
     expect(holderRule).not.toContain('background:');
+});
+
+it('sizes cards without steps above the phone layout', () => {
+    const wide = propertyCardStyles.match(/@media \(width > 767px\) \{[\s\S]*?\n\}/)?.[0] ?? '';
+
+    // Ten columns fit the largest hand (3 players), so it is always one row.
+    expect(wide).toContain('grid-template-columns: repeat(10, minmax(0, 1fr));');
+    // Public cards never go below today's size; they grow with spare height, and only as fast as the width allows.
+    expect(wide).toContain('flex: 1 0 var(--fs-card);');
+    expect(wide).toContain('calc(var(--fs-card) + clamp(0px, min((100dvh - 1000px) * 0.17, (100vw - 768px) * 0.25), 60px))');
+});
+
+it('keeps the public cards the same size when one is taken', () => {
+    const offer = propertiesInPlay => renderToStaticMarkup(createElement(OfferArea, {
+        gameState: { phase: PHASES.BUYING, propertiesInPlay, propertyDeckRemaining: 24, highestBid: 0, players: Array.from({ length: 6 }, (_, index) => ({ id: `p${index}`, name: `P${index}`, bid: 0 })) },
+        heading: 'Your turn',
+    }));
+
+    // The room is shared by the seats, not by the cards that are left.
+    expect(offer([1, 2, 3, 4, 5, 6])).toContain('--fs-seats:6');
+    expect(offer([4, 5, 6])).toContain('--fs-seats:6');
+    expect(propertyCardStyles).toContain('--fs-share: calc((100% - (var(--fs-seats) - 1) * var(--fs-gap)) / var(--fs-seats));');
+    expect(propertyCardStyles).toContain('max-width: max(var(--fs-card), min(var(--fs-share),');
+});
+
+it('shares spare height between the areas at every width', () => {
+    // Without this the rows stretch, and the card slots stick to the top of theirs.
+    expect(propertyCardStyles.match(/^\.fs-table-inner\s*\{[^}]*\}/m)?.[0] ?? '').toContain('align-content: space-between;');
 });
 
 it('uses smaller value type for Property cards in hand', () => {

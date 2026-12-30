@@ -12,7 +12,7 @@ const browser = await chromium.launch({ channel: 'msedge', headless: true });
 try {
     for (const [width, height] of [[300, 650], [390, 844], [568, 320], [1440, 900]]) {
         for (const game of ['treasure-hunt', 'no-thanks']) {
-            const page = await browser.newPage({ viewport: { width, height } });
+            const page = await browser.newPage({ viewport: { width, height }, locale: 'zh-CN' });
             const errors = [];
             page.on('pageerror', error => errors.push(error.message));
             await page.goto(`${base}/dev/${game}/game-over?mode=view&seat=0`);

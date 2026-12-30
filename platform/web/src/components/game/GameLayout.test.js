@@ -4,6 +4,10 @@ import { readFileSync } from 'node:fs';
 vi.mock('react', () => ({
     useState: initial => [typeof initial === 'function' ? initial() : initial, vi.fn()],
 }));
+vi.mock('../../i18n/useCopy.js', async () => {
+    const { translate } = await import('../../i18n/runtime.js');
+    return { useCopy: () => (key, params) => translate(key, 'zh-CN', params) };
+});
 vi.mock('./GameTopNav', () => ({ GameTopNav: () => null }));
 vi.mock('./GameHub', () => ({ GameHub: () => null }));
 vi.mock('./GameErrorBanner', () => ({ GameErrorBanner: () => null }));
@@ -56,6 +60,12 @@ test('uses the xl board-first shell when compact intel is supplied', () => {
         .toHaveLength(1);
     expect(findAll(tree, node => node.props?.className?.includes('gl-action-slot')))
         .toHaveLength(1);
+});
+
+test('the desktop intel column title follows the page language', () => {
+    const tree = GameLayout({ ...baseProps, intelSlot: 'desktop intel', compactIntelSlot: 'compact intel' });
+    const title = findAll(tree, node => node.props?.className?.includes('gl-bar-title'))[0];
+    expect(title.props.children).toBe('玩家信息');
 });
 
 test('Marrakech receives the board-first chrome contract and generic stage hooks', () => {

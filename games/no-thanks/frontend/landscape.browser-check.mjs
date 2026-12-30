@@ -179,28 +179,16 @@ try {
 
     const lab = await browser.newPage({ viewport: { width: 1280, height: 900 } });
     lab.on('pageerror', error => errors.push(error.message));
-    await lab.goto(`${base}/dev-ui/no-thanks/layouts?layout=play&players=7&device=widePhone&seat=2`);
-    await lab.frameLocator('iframe').locator('.nt-shell[data-nt-layout="split"]').waitFor();
-    assert.equal(await lab.locator('iframe').getAttribute('width'), '844');
-    assert.equal(await lab.locator('iframe').getAttribute('height'), '390');
-    assert.equal(await lab.frameLocator('iframe').locator('.nt-rail .nt-seat').count(), 7, 'preview displays the actual production Board');
-    await lab.getByRole('combobox', { name: '屏幕', exact: true }).selectOption('hubSquare');
-    await lab.frameLocator('iframe').locator('.nt-shell[data-nt-layout="stack"]').waitFor();
-    await lab.getByRole('combobox', { name: '人数', exact: true }).selectOption('3');
-    await lab.frameLocator('iframe').locator('.nt-shell').waitFor();
-    assert.equal(await lab.frameLocator('iframe').locator('.nt-seat').count(), 3);
-    await lab.getByRole('combobox', { name: '视角', exact: true }).selectOption('spectator');
-    await lab.frameLocator('iframe').locator('.nt-spectator').waitFor();
-    await lab.getByRole('combobox', { name: '视角', exact: true }).selectOption('player');
-    await lab.getByRole('combobox', { name: '布局策略', exact: true }).selectOption('split');
-    await lab.frameLocator('iframe').locator('.nt-shell[data-nt-layout="split"]').waitFor();
-    await lab.getByRole('combobox', { name: '布局策略', exact: true }).selectOption('stack');
-    await lab.frameLocator('iframe').locator('.nt-shell[data-nt-layout="stack"]').waitFor();
-    await lab.getByRole('combobox', { name: '屏幕', exact: true }).selectOption('widePhone');
-    assert.equal(await lab.getByRole('combobox', { name: '布局策略', exact: true }).isDisabled(), false);
-    await lab.frameLocator('iframe').locator('.nt-shell[data-nt-layout="stack"]').waitFor();
-    await lab.getByRole('combobox', { name: '布局策略', exact: true }).selectOption('auto');
-    await lab.frameLocator('iframe').locator('.nt-shell[data-nt-layout="split"]').waitFor();
+    // ntLayout forces a layout in frozen previews; split is refused where it cannot fit.
+    for (const [width, height, ntLayout, expected] of [
+        [844, 390, 'auto', 'split'], [844, 390, 'stack', 'stack'],
+        [1280, 1024, 'auto', 'stack'], [1280, 1024, 'split', 'split'], [390, 844, 'split', 'stack'],
+    ]) {
+        await lab.setViewportSize({ width, height });
+        await lab.goto(`${base}/dev/no-thanks/layout-3?mode=view&seat=0&ntLayout=${ntLayout}`);
+        await lab.locator(`.nt-shell[data-nt-layout="${expected}"]`).waitFor();
+        assert.equal(await lab.locator('.nt-seat').count(), 3);
+    }
     await lab.close();
     assert.deepEqual(errors, []);
     console.log('No Thanks landscape: compact/regular/large, near-square fallback, fixed self seats, independent scrolling and errors passed.');

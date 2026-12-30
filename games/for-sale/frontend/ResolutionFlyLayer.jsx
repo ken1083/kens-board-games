@@ -72,6 +72,7 @@ function ResolutionFlyer({ flyer, renderFlyer, onDone }) {
                 position: 'fixed',
                 left: 0,
                 top: 0,
+                width: flyer.from?.width,
                 willChange: 'transform, opacity',
             }}
         >

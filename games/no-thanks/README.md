@@ -157,9 +157,9 @@ Live 场景固定操控 seat 0，不能通过 `seat=1` 或 `seat=spectator` 切�
 
 ### Redesign 布局预览
 
-正式 Board 预览入口：`/dev-ui/no-thanks/layouts?layout=play&players=7&device=widePhone&seat=2`。选择「正式页面」后，iframe 加载实际 View 场景，支持 3–7 人、本人座位／观战、长姓名、23 张牌、零筹码和终局；动作不提交。预览画布缩放显示，但内部保持标注的真实 viewport。代表尺寸为 568×320（`phoneLandscape`）、844×390（`widePhone`）、1024×768（`compact`）、1024×960（`nearSquare`）、1280×1024（`hubSquare`）、1440×900（`desktop`）、1920×1080（`largeDesktop`）；另有 480×320、2560×1440 和 portrait 预设。原 A/B 页保留用于历史比较。
+正式 Board 预览入口：`/dev/no-thanks/layout-7?mode=view&seat=2`（`layout-3` 至 `layout-7`，观战用 `seat=spectator`）。用浏览器的设备模拟切换尺寸，代表尺寸为 568×320、844×390、1024×768、1024×960、1280×1024、1440×900、1920×1080；另检查 480×320、2560×1440 和 portrait。
 
-正式比较入口：/dev-ui/no-thanks/layouts?layout=play&players=3&device=desktop&seat=0&ntLayout=auto，提供所有 viewport 的「布局策略：自动／上下／左右」及 1366×900（laptop）、11 组独立牌场景。强制选择只作用于开发冻结预览，左右比较也拒绝无法容纳公共区的尺寸。1352×566 的多组牌场景在拿 14 合并前为左右；玩家／操作区最低预算由 540px 降至 452px，可用高度为 486px；同尺寸动作后保持左右，resize 使用最新牌组，新局重新判断。CSS 尺寸与预算由同一组 tokens 维护。
+布局策略：在上述地址加 `ntLayout=stack`（上下）或 `ntLayout=split`（左右），不加为自动。强制选择只作用于开发冻结预览，左右比较也拒绝无法容纳公共区的尺寸。1352×566 的多组牌场景在拿 14 合并前为左右；玩家／操作区最低预算由 540px 降至 452px，可用高度为 486px；同尺寸动作后保持左右，resize 使用最新牌组，新局重新判断。CSS 尺寸与预算由同一组 tokens 维护。
 
 2026-10-12 玩家栏对齐范围扩展：所有左右布局的 viewport 都将玩家列表整体纵向居中，条目保留固定 8px 间距，不使用 `space-evenly`。通过 rail 的 flex column 与列表 `margin-block:auto` 实现；内容超过可用高度时自动 margin 为零，从顶部排列并独立滚动。此项取代此前仅 desktop 居中的版本；结构选择规则不变。1844 项／121 文件测试、零警告 lint、构建及扩展横屏检查通过，包含 mobile 三人居中、矮屏三人顶部滚动与七人末位可达；真机／Safari／Live 未重复检查。
 
@@ -185,8 +185,6 @@ desktop 预算验收：121 个文件／1844 项测试、零警告 lint、生产�
 
 2026-10-11 最新手机布局验收：固定座位顺序的单列玩家条目已实现，包含本人；姓名横向左对齐、纵向居中，本人保持名字／YOU 两行。deck 与 current card 均为 88px 宽；拿走按钮使用文字牌值并保留筹码图示。用户的 deck 旋转、YOU JSX 移动和文字对齐练习均已验收。全量 120 个文件／1811 项测试、web workspace 与本轮文件零警告 lint、构建、完整布局与手机／桌面 Live 检查通过。布局检查涵盖 3–7 人、P1／P2／P3／P7 本人视角、观战、长名／长连续牌、末位玩家可达、唯一动画目标、排名／Hub 与 599/600px 边界；手机 Animate 拿牌落到固定本人座位。390px 的 3／5／7 人和 300px 换行截图已检查。横屏、平板／桌面未按新列表重新设计；真机未验收。
 
-开发页面 `/dev-ui/no-thanks/layouts` 提供 A（左侧玩家区）和 B（上方玩家区）两版 mockup。可切换 3–7 人、390×844／768×1024／1024×768／1440×900、玩家／观战、长姓名、隐藏／公开信息，以及我的回合／等待／零筹码／共同获胜终局。直接复用共享导航、More 成员名单、GameHub 与当前卡牌素材；默认保留明暗主题。终局排名支持关闭后重新打开。
-
-两版使用同一组完整的人工牌局，观战展示经过真实引擎投影。拿牌／拒绝通过本地引擎处理，聊天仅保存在预览内，切换选项或重置恢复初始画面。它们保留为设计比较页；正式 Board 已采用 A 的布局方向，并保留真实动作动画。维护文件为 `frontend/LayoutMockup.jsx`、`frontend/LayoutMockup.css` 与 `frontend/LayoutMockupState.js`；浏览器验证命令为 `node games/no-thanks/frontend/layout-mockup.browser-check.mjs`，详细入口见 [Dev Scenarios](../../docs/dev-scenarios/no-thanks.md#no-thanks-layout-mockups)。
+A（左侧玩家区）和 B（上方玩家区）两版比较页已于 2026-12-23 移除；正式 Board 采用 A 的布局方向。场景仍使用 `frontend/LayoutMockupState.js` 的人工牌局。
 
 2026-10-08 mockup 验证：21 项布局牌局测试核对 3–7 人的牌／筹码守恒、观战隐藏信息及双赢家；全量测试以单 worker 通过 117 个文件、1749 项测试，前端零警告 lint 与生产构建通过。浏览器核对 A/B 共 76 组人数、视角、屏幕与状态组合，工具栏另独立复核；1440×900 的 7 人明暗主题均检查，既有 No Thanks Live / Animate 场景回归也通过。生产输出不含 mockup 页面。此记录不包含正式 Board redesign 或真机触控验收。

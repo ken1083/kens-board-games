@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { GameTopNav } from './GameTopNav';
 import { GameHub } from './GameHub';
 import { GameErrorBanner } from './GameErrorBanner';
+import { useCopy } from '../../i18n/useCopy.js';
 import { cn } from '@utils/utils';
 import { X, Users } from 'lucide-react';
 
@@ -34,9 +35,9 @@ export function GameLayout({
     boardFirst: boardFirstOverride,
     hideIntel = false,
     hideHub = false,
-    intelTitle = 'Player Intel',
     theme = 'default',
 }) {
+    const t = useCopy();
     const [mobileModalOpen, setMobileModalOpen] = useState(false);
     const [isMobileIntelOpen, setIsMobileIntelOpen] = useState(false);
     const boardFirst = boardFirstOverride ?? Boolean(compactIntelSlot);
@@ -67,7 +68,7 @@ export function GameLayout({
                 <div className={`gl-col hidden ${boardFirst ? 'xl:flex' : 'lg:flex'} flex-col h-full overflow-hidden min-h-0 bg-white/50 backdrop-blur-md border-r border-[#e3d7c1]/50 z-10 shadow-[4px_0_24px_rgba(0,0,0,0.03)]`}>
                     <div className="gl-bar h-20 flex items-center justify-between px-6 shrink-0 border-b border-[#e3d7c1]/50 bg-white/30 gap-2">
                         <span className="gl-bar-title font-bold text-xl text-neutral-800 tracking-wide px-5">
-                            {intelTitle}
+                            {t('gameNav.intel')}
                         </span>
                     </div>
                     <div className="flex-1 overflow-hidden flex flex-col relative w-full h-full p-5 pb-8">
@@ -145,7 +146,7 @@ export function GameLayout({
                                 <div className="p-2 bg-blue-50 text-blue-600 rounded-xl">
                                     <Users size={20} />
                                 </div>
-                                <span className="font-bold text-xl text-neutral-800">{intelTitle}</span>
+                                <span className="font-bold text-xl text-neutral-800">{t('gameNav.intel')}</span>
                             </div>
                             <button 
                                 onClick={() => setIsMobileIntelOpen(false)}

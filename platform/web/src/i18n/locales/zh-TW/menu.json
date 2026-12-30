@@ -20,7 +20,8 @@
     "entering": "正在進入…"
   },
   "room": {
-    "createdMissing": "找不到房間 {{roomCode}}，已為你建立新房間"
+    "createdMissing": "找不到房間 {{roomCode}}，已為你建立新房間",
+    "codePrefilled": "你不在房間 {{roomCode}} 中。房間代碼已填好，請點選「進入房間」。"
   },
   "savedRooms": {
     "summary": "你已加入這個遊戲的 {{count}} 個房間",

@@ -186,7 +186,7 @@
     "cards": "{{count}} 張牌"
   },
   "picker": {
-    "retry": "{{error}}，請重新選擇。",
+    "retry": "{{error}}請重新選擇。",
     "bankEmpty": "銀行已空，暫時無法領取資源。",
     "received": "已領取：",
     "stock": "庫存 {{stock}}",
@@ -270,7 +270,7 @@
     "removeAria": "從{{context}}移除{{resource}}",
     "removeDescription": "已選 {{count}} 張，點一下移除一張",
     "removeTitle": "{{resource}} · 已選 {{count}} 張 · 點一下移除一張",
-    "bankRetry": "{{error}}。請以目前的手牌為準，重新選擇剩下的交換。"
+    "bankRetry": "{{error}}請以目前的手牌為準，重新選擇剩下的交換。"
   },
   "stats": {
     "title": "遊戲結束",

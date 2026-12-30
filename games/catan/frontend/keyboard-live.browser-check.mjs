@@ -76,7 +76,7 @@ try {
     await page.waitForFunction(() => window.keyboardLiveState?.pendingDiscards);
     const initial = await own();
     await check('discard live', 'Escape preserves obligation; Space reopens with reset selection', async () => {
-        await activate(discard.getByRole('button', { name: '添加木材到选择弃牌' }));
+        await activate(discard.getByRole('button', { name: '添加木材到要弃的牌' }));
         await page.keyboard.press('Escape');
         await discard.waitFor({ state: 'hidden' });
         assert.equal((await state()).pendingDiscards[initial.id], 5);
@@ -84,7 +84,7 @@ try {
         await activate(page.locator('.catan-end-turn'), 'Space');
         assert.ok(await discard.getByRole('button', { name: '弃牌', exact: true }).isDisabled());
     });
-    for (const resource of ['砖块','砖块','羊毛','矿石','木材']) await activate(discard.getByRole('button', { name: '添加'+resource+'到选择弃牌' }));
+    for (const resource of ['砖块','砖块','羊毛','矿石','木材']) await activate(discard.getByRole('button', { name: '添加'+resource+'到要弃的牌' }));
     await hold();
     await activate(discard.getByRole('button', { name: '弃牌', exact: true }), 'Space');
     await guard('discard live', discard);
@@ -117,11 +117,11 @@ try {
     await page.waitForFunction(()=>document.activeElement?.matches('.catan-end-turn'));
     const trade = page.locator('.catan-trade-modal');
     await activate(page.locator('[data-action="trade"]'),'Space');
-    await activate(trade.getByRole('button',{name:'添加木材到你出'}));
-    await activate(trade.getByRole('button',{name:'添加矿石到你要'}),'Space');
+    await activate(trade.getByRole('button',{name:'添加木材到你出的资源'}));
+    await activate(trade.getByRole('button',{name:'添加矿石到你要的资源'}),'Space');
     await hold(); await activate(trade.getByRole('button',{name:'发送方案'}));
     await guard('proposal live',trade);
-    await trade.getByRole('button',{name:'成交',exact:true}).first().waitFor({timeout:15000});
+    await trade.getByRole('button',{name:/成交/}).first().waitFor({timeout:15000});
     await check('proposal live','Escape preserves server offer and red dot; keyboard reopens',async()=>{
         const before=(await state()).pendingTrade;
         await page.keyboard.press('Escape'); await trade.waitFor({state:'hidden'});
@@ -130,7 +130,7 @@ try {
         await activate(page.locator('[data-action="trade"]'),'Space'); await trade.waitFor();
     });
     const preTrade=await own();
-    await hold(); await activate(trade.getByRole('button',{name:'成交',exact:true}).first(),'Space');
+    await hold(); await activate(trade.getByRole('button',{name:/成交/}).first(),'Space');
     await guard('confirm live',trade);
     await trade.getByText('你出',{exact:true}).waitFor();
     await check('confirm live','server exchanges exactly the offered resources',async()=>{
@@ -140,7 +140,7 @@ try {
     });
     await activate(trade.getByRole('button',{name:'银行/港口',exact:true}));
     await activate(trade.getByRole('button',{name:'选择小麦作为出牌资源'}));
-    await activate(trade.getByRole('button',{name:'添加砖块到要换的资源'}),'Space');
+    await activate(trade.getByRole('button',{name:'添加砖块到你要的资源'}),'Space');
     const preBank=await own(), rate=preBank.bankRates.WHEAT;
     await hold(); await activate(trade.getByRole('button',{name:'交换',exact:true}));
     await guard('bank live',trade);

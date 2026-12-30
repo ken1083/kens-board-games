@@ -1,9 +1,11 @@
 import assert from 'node:assert/strict';
 import { chromium } from 'playwright';
+import { fileURLToPath } from 'node:url';
 
 const sizes = [[300, 650], [320, 568], [390, 844], [430, 932], [600, 900], [767, 1024],
     [768, 1024], [568, 320], [667, 375], [740, 600], [800, 360], [1024, 768],
     [1000, 1280], [1280, 720], [1440, 900], [1920, 1080]];
+const events = '/@fs/' + fileURLToPath(new URL('../../../shared/events.js', import.meta.url)).replaceAll('\\', '/');
 const browser = await chromium.launch({ channel: 'msedge', headless: true });
 try {
     const page = await browser.newPage();
@@ -14,13 +16,13 @@ try {
         await page.setViewportSize({ width, height });
         let inlineCapacity = 0;
         for (let count = 1; count <= 5; count++) {
-            await page.evaluate(async count => {
-                const { SERVER_EVENTS } = await import('/@fs/D:/OnlineGames/shared/events.js');
+            await page.evaluate(async ([count, events]) => {
+                const { SERVER_EVENTS } = await import(events);
                 const state = structuredClone(window.__dev.getState());
                 const types = ['KNIGHT', 'VP', 'ROAD_BUILDING', 'YEAR_OF_PLENTY', 'MONOPOLY'];
                 state.players[0].devCards = types.slice(0, count).map(type => ({ type, boughtThisTurn: false }));
                 window.__dev.inject(SERVER_EVENTS.GAME_STATE_UPDATED, state);
-            }, count);
+            }, [count, events]);
             await page.evaluate(async () => {
                 await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
                 await Promise.all(document.getAnimations().filter(a => a instanceof CSSTransition).map(a => a.finished.catch(() => {})));

@@ -286,17 +286,20 @@ test('keeps For Sale error descriptors scoped to their game and unknown codes as
     harness.cleanup();
 });
 
-test('routes a shared error by code while still passing the legacy string to game callbacks', () => {
+test('routes a shared error by code and gives game callbacks its translation', () => {
     const onGameError = vi.fn();
     useGameState({ roomId: 'ABCD', gameId: 'for-sale', initialGameState: {}, onGameError });
     const handleError = harness.listeners.get(SERVER_EVENTS.GAME_ERROR);
     const message = { key: 'common:gameFeedback.errors.action_expired' };
     handleError('操作计时已结束，请重试', 'action_expired');
-    expect(onGameError).toHaveBeenCalledWith('操作计时已结束，请重试');
+    expect(onGameError).toHaveBeenLastCalledWith(message.key); // the mocked t returns the key
     expect(harness.setErrorMsg).toHaveBeenCalledWith(message);
     expect(harness.setErrorEvent.mock.lastCall[0](null)).toEqual({ message, revision: 1 });
     handleError('Unknown fallback', 'new_error');
     expect(harness.setErrorMsg).toHaveBeenLastCalledWith('Unknown fallback');
+    expect(onGameError).toHaveBeenLastCalledWith('Unknown fallback');
+    handleError('BANK_OUT_OF_RESOURCE'); // engine codes reach the game unchanged
+    expect(onGameError).toHaveBeenLastCalledWith('BANK_OUT_OF_RESOURCE');
     harness.cleanup();
 });
 

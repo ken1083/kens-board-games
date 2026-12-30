@@ -31,45 +31,50 @@ const render = (Board, def) => renderToStaticMarkup(createElement(Board, {
     initialGameState: harness.state, onBackToLobby: vi.fn(), onBackToRoom: vi.fn(),
 }));
 
-it.each(GAME_REGISTRY.filter(game => game.enabled))('$id renders real spectator frames without a private hand or participant prompt', async def => {
+// One test per scenario, loaded up front: a shared time limit runs out as a game gains scenarios.
+// All existing scenarios cover setup, active turns, simultaneous actions,
+// resolution, and results with the engines' actual spectator projection.
+const cases = [];
+for (const def of GAME_REGISTRY.filter(game => game.enabled)) {
     const enginePath = new URL(def.backend.enginePath, new URL('../../../../../shared/game-registry.js', import.meta.url));
     const { default: engine } = await import(enginePath.href);
     const { default: Board } = await def.frontend.componentPath();
-    const { scenarios } = await import(new URL('../../../../../games/' + (def.id === 'battle-line' || def.id === 'treasure-hunt' ? def.id.replace('_', '-') : def.id) + '/frontend/devScenarios.js', import.meta.url).href);
-    // All existing scenarios cover setup, active turns, simultaneous actions,
-    // resolution, and results with the engines' actual spectator projection.
-    for (const scenario of scenarios) {
-        const ids = scenario.seats.map((_, index) => `p${index}`);
-        const { frames } = replayScenario(engine, scenario, { ids, viewerId: 'spectator' });
-        for (const frame of frames) {
-            harness.state = frame;
-            const markup = render(Board, def);
-            expect(markup, scenario.id).not.toMatch(/Setting the table|Loading game|未知玩家/);
-            expect(markup.length, scenario.id).toBeGreaterThan(300);
-            if (def.id === 'for-sale') {
-                expect(markup, scenario.id).not.toMatch(/Your hand|>Bid<|>Pass<|>Play Card</);
-            }
-            if (def.id === 'battle-line') {
-                expect(/class="[^"]*\bhand-slot-inner\b/.test(markup), scenario.id).toBe(false);
-                for (const player of Object.values(frame.players)) expect(markup, scenario.id).toContain(player.name);
-            }
-            if (def.id === 'catan') {
-                expect(markup, scenario.id).not.toContain('data-dock-region="resources"');
-                expect(markup, scenario.id).not.toContain('data-dock-region="owned-dev"');
-            }
-            if (def.id === 'no-thanks') {
-                expect(markup, scenario.id).toContain('你正在观战');
-                expect(/class="[^"]*\b(?:nt-own-hand|nt-btn|nt-speak)\b/.test(markup), scenario.id).toBe(false);
-                for (const player of frame.players) {
-                    const nameMarkup = renderToStaticMarkup(createElement('span', null, player.name)).slice(6, -7);
-                    expect(markup, scenario.id).toContain(nameMarkup);
-                }
-            }
-            if (def.id === 'high-society') {
-                expect(markup, scenario.id).toContain('观战中');
-                expect(markup, scenario.id).not.toContain('aria-label="自己的筹码"');
-                expect(markup, scenario.id).not.toContain('hsm-button-pass');
+    const { scenarios } = await import(new URL('../../../../../games/' + def.id + '/frontend/devScenarios.js', import.meta.url).href);
+    for (const scenario of scenarios) cases.push({ def, engine, Board, scenario });
+}
+
+it.each(cases)('$def.id $scenario.id renders real spectator frames without a private hand or participant prompt', ({ def, engine, Board, scenario }) => {
+    const ids = scenario.seats.map((_, index) => `p${index}`);
+    const { frames } = replayScenario(engine, scenario, { ids, viewerId: 'spectator' });
+    for (const frame of frames) {
+        harness.state = frame;
+        const markup = render(Board, def);
+        expect(markup, scenario.id).not.toMatch(/Setting the table|Loading game|未知玩家/);
+        expect(markup.length, scenario.id).toBeGreaterThan(300);
+        if (def.id === 'for-sale') {
+            expect(markup, scenario.id).toContain('你正在观战。');
+            expect(markup, scenario.id).not.toMatch(/你的资产|>加价<|>退出<|>提交房产</);
+        }
+        if (def.id === 'battle-line') {
+            expect(/class="[^"]*\bhand-slot-inner\b/.test(markup), scenario.id).toBe(false);
+            for (const player of Object.values(frame.players)) expect(markup, scenario.id).toContain(player.name);
+        }
+        if (def.id === 'catan') {
+            expect(markup, scenario.id).not.toContain('data-dock-region="resources"');
+            expect(markup, scenario.id).not.toContain('data-dock-region="owned-dev"');
+        }
+        if (def.id === 'no-thanks') {
+            expect(markup, scenario.id).toContain('你正在观战');
+            expect(/class="[^"]*\b(?:nt-own-hand|nt-btn|nt-speak)\b/.test(markup), scenario.id).toBe(false);
+            for (const player of frame.players) {
+                const nameMarkup = renderToStaticMarkup(createElement('span', null, player.name)).slice(6, -7);
+                expect(markup, scenario.id).toContain(nameMarkup);
             }
         }
+        if (def.id === 'high-society') {
+            expect(markup, scenario.id).toContain('观战中');
+            expect(markup, scenario.id).not.toContain('aria-label="自己的筹码"');
+            expect(markup, scenario.id).not.toContain('hsm-button-pass');
+        }
     }
-}, 15_000);
+});

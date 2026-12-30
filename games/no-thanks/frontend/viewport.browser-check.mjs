@@ -30,7 +30,7 @@ try {
             const job = jobs[index++];
             const label = `${job.scenario}/${job.seat} ${job.width}×${job.height}${job.collapsed ? ' collapsed' : ''}`;
             await page.setViewportSize({ width: job.width, height: job.height });
-            await page.goto(`${base}/dev/no-thanks/${job.scenario}?mode=view&seat=${job.seat}`);
+            await page.goto(`${base}/dev/no-thanks/${job.scenario}?mode=view&seat=${job.seat}&locale=zh-CN`);
             // A blank dev-page load occasionally stalls during a long browser batch.
             if (!await page.locator('.nt-shell').waitFor({ timeout: 10000 }).then(() => true, () => false)) {
                 await page.reload();
@@ -90,7 +90,7 @@ try {
             }
             if (job.seat === 'spectator') {
                 assert.equal(await page.locator('.nt-btn').count(), 0, `${label}: no spectator actions`);
-                assert.equal((await page.locator('.nt-spectator').innerText()).trim(), 'You are spectating');
+                assert.equal((await page.locator('.nt-spectator').innerText()).trim(), '你正在观战');
             }
             results.push({ ...job, mode: geometry.mode, spacing: geometry.spacing, fits: geometry.fits });
         }
@@ -103,10 +103,10 @@ try {
     for (const width of [1100, 1440]) {
         const keyboardPage = await browser.newPage({ viewport: { width, height: 900 } });
         keyboardPage.on('pageerror', error => errors.push(error.message));
-        await keyboardPage.goto(`${base}/dev/no-thanks/layout-3?mode=view&seat=0`);
+        await keyboardPage.goto(`${base}/dev/no-thanks/layout-3?mode=view&seat=0&locale=zh-CN`);
         await keyboardPage.locator('.nt-shell[data-nt-layout="stack"]').waitFor();
         if (width < 1280) await keyboardPage.getByRole('button', { name: '打开聊天和规则', exact: true }).click();
-        const input = keyboardPage.getByPlaceholder('输入消息...').filter({ visible: true });
+        const input = keyboardPage.getByPlaceholder('输入消息…').filter({ visible: true });
         await input.fill('保留输入中的布局');
         for (const height of [850, 800, 750, 700, 650, 500, 400]) {
             await keyboardPage.setViewportSize({ width, height });

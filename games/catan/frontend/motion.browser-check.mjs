@@ -23,7 +23,7 @@ try {
             return emit(event, ...args);
         };
     }, '/@fs/' + fileURLToPath(new URL('../../../shared/', import.meta.url)).replaceAll('\\', '/'));
-    await page.locator('summary[aria-label^="展开或收起开发场景控制"]').evaluate(el => { el.parentElement.style.display = 'none'; });
+    await page.locator('[data-dev-dock]').evaluate(el => { el.style.display = 'none'; });
     const settle = () => page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
     async function check(name, run) {
         try { await run(); results.push({ name, status: 'PASS' }); }
@@ -41,7 +41,7 @@ try {
     }
     const dice = page.locator('.catan-dice-button>div');
     const flying = page.locator('.catan-canvas [style*="will-change: transform, opacity"]');
-    await page.getByRole('button', { name: '道路', exact: true }).click();
+    await page.getByRole('button', { name: /^道路/ }).click();
     await check('normal mode retains SVG build hints and animation', async () => {
         assert.ok(await page.locator('.catan-map-svg animate[attributeName="opacity"]').count() > 0);
     });

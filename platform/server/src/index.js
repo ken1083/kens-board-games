@@ -11,6 +11,7 @@ import { fileURLToPath, pathToFileURL } from 'url';
 import roomManager from './core/RoomManager.js';
 import gameDispatcher from './core/GameDispatcher.js';
 import { RoomPersistence, resolveSnapshotPath } from './core/RoomPersistence.js';
+import { closeDevLogs, devLogsHandler, keepDevLogs } from './utils/devLogs.js';
 import logger from './utils/logger.js';
 import { createOperationalCounters, createOperationalMetrics } from './utils/operationalMetrics.js';
 import { SERVER_EVENTS } from '../../../shared/events.js';
@@ -36,7 +37,11 @@ app.use(securityHeaders);
 app.get('/api/session', createSessionHandler(sessionSecret, secureCookies));
 app.get('/healthz', (_req, res) => res.json({ ok: true }));
 const developmentSessions = developmentSessionsEnabled();
-if (developmentSessions) app.get('/api/dev/session', createDevelopmentSessionHandler(sessionSecret));
+if (developmentSessions) {
+    keepDevLogs(logger);
+    app.get('/api/dev/logs', devLogsHandler);
+    app.get('/api/dev/session', createDevelopmentSessionHandler(sessionSecret));
+}
 
 // 提供前端静态文件(HTML/CSS/JS) (针对 LAN 部署)
 const distPath = path.join(__dirname, '../../web/dist');
@@ -266,6 +271,7 @@ async function stopOnce(signal) {
     ctx.chatSessionLimiter.clear();
     ctx.reactionLimiter.clear();
     await persistence.stop();   // 取消待写任务并把最终状态落盘
+    closeDevLogs();
     await new Promise((resolve) => io.close(() => resolve()));
     await new Promise((resolve) => {
         if (!server.listening) return resolve();

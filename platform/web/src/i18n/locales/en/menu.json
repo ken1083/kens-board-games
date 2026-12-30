@@ -20,7 +20,8 @@
     "entering": "Entering room…"
   },
   "room": {
-    "createdMissing": "Room {{roomCode}} did not exist. A new room has been created for you."
+    "createdMissing": "Room {{roomCode}} did not exist. A new room has been created for you.",
+    "codePrefilled": "You are not in room {{roomCode}}. The code is filled in. Please select “Enter room”."
   },
   "savedRooms": {
     "summary_one": "You have joined 1 room for this game",

@@ -18,7 +18,7 @@ try {
         page.on('pageerror', error => errors.push(error.message));
         await page.goto(`${base}/dev/catan/mid-game?locale=zh-CN&mode=view&seat=0`);
         await page.locator('.catan-map-svg').waitFor();
-        await page.locator('summary[aria-label^="展开或收起开发场景控制"]').evaluate(node => { node.parentElement.style.display = 'none'; });
+        await page.locator('[data-dev-dock]').evaluate(el => { el.style.display = 'none'; });
         await page.evaluate(async shared => {
             const { socket } = await import('/src/core/services/socket.js');
             const { CLIENT_EVENTS, SERVER_EVENTS } = await import(shared + 'events.js');

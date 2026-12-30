@@ -245,6 +245,25 @@ test('Marrakech chrome pairs the pale wood page with walnut navigation and a lig
     expect(columnRule).toContain('background: rgb(243 228 194 / 0.27) !important;');
 });
 
+test('Marrakech shows the Hub toggle in the same cream as the bar titles', () => {
+    const css = readFileSync(new URL('../../../platform/web/src/components/game/chromeTheme.css', import.meta.url), 'utf8');
+
+    expect(css).toMatch(/\[data-chrome="marrakech"\] \.gl-hub \.gl-bar > button\s*\{[^}]*color: #fff8e7;/);
+    expect(css).toMatch(/\[data-chrome="marrakech"\] \.gl-hub \.gl-bar > button:focus-visible\s*\{\s*outline-color: #fff8e7;/);
+});
+
+test('Marrakech shows Chat/Rules as brown icons on cream, with the selected one inverted', () => {
+    const css = readFileSync(new URL('../../../platform/web/src/components/game/chromeTheme.css', import.meta.url), 'utf8');
+    const hub = readFileSync(new URL('../../../platform/web/src/components/game/GameHub.jsx', import.meta.url), 'utf8');
+    const tabs = String.raw`\[data-chrome="marrakech"\] \.gl-hub \.gl-bar-title \+ div`;
+
+    expect(css).toMatch(new RegExp(String.raw`${tabs}\s*\{\s*background: #fff8e7;`));
+    expect(css).toMatch(new RegExp(String.raw`${tabs} > button\s*\{\s*color: #5b3a29;`));
+    expect(css).toMatch(new RegExp(String.raw`${tabs} > button\.bg-white\s*\{\s*background: #765d48;\s*color: #fff8e7;`));
+    // The selected rule relies on GameHub marking the active tab with bg-white.
+    expect(hub.match(/activeTab === '(?:chat|rules)' \? "bg-white shadow-sm/g)).toHaveLength(2);
+});
+
 test('compact Intel reuses desktop resource icons, paired rug SVGs, and the NEXT indicator', () => {
     const tree = compactTree(2, {
         players: [

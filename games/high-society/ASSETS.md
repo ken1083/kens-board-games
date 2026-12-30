@@ -4,8 +4,8 @@
 **2026-10-16 已确认并接入游戏页：使用圆形筹码与优化版身份牌，
 其中 9 号保留优化版画框/支架/底座，框内人物使用 A 版简笔画。**
 
-桌面入口：`/dev-ui/high-society/assets`。沿用共享画廊入口
-`/dev-gallery/high-society` 也能查看固定 390px 框内的效果。两条入口仅在开发构建提供。
+素材画廊页面已于 2026-12-23 移除。现在通过场景查看牌面与筹码，例如
+`/dev/high-society/five-player-tableau?mode=view&seat=0`。
 
 ## 设计
 
@@ -23,24 +23,20 @@
   筹码本体、可访问名称和目录标签均省略「金」。筹码与缩小身份牌使用 Times New Roman
   等高数字，避免 Georgia 旧式数字的高低错落；筹码面值独立居中，HS 标记绝对定位。
   2026-10-17 定稿：完整版和缩小版均保留 1–25 的短面值，不添加 `,000`；
-  正式游戏页、mockup 和素材目录复用同一个 MoneyChip，显示与出价数值一致。
+  正式游戏页各处复用同一个 MoneyChip，显示与出价数值一致。
 - 身份牌牌背使用海军蓝底与金线几何纹，筹码背面使用海军蓝中心与 HS 标记；背面不泄露面值。
-- 牌面使用固定纸张配色；周围画廊背景随明暗主题切换。实际游戏的主题和布局本次不变。
+- 牌面使用固定纸张配色。实际游戏的主题和布局本次不变。
 
 ## 源文件与状态
 
 `frontend/CardAssets.jsx`：StatusFace、MoneyFace、CardBack 与本地 SVG 线描。
 `frontend/card-assets.css`：牌面样式与状态。
-`frontend/AssetGallery.jsx`、`asset-gallery.css`：完整素材目录。
-依次展示 16 张身份牌（包括三张相同声望）、11 个筹码面额、身份牌牌背、筹码背面、
-全部缩小版与可用/已选中/不可操作三种筹码外观。已移除 A/B、钱牌/筹码比较组件及其样式。
 `frontend/RefinedEngraving.jsx`：B 版的独立 SVG；A 版线描保留在 CardAssets 中，
 StatusFace 默认采用已选优化版；旧版线描与横版钱牌组件不再展示。
 9 号人物直接保留 A 版原始 SVG 轮廓，其余部分使用 B。排版修正只作用于 B 的样式类。
 SVG 和数字分别绘制，后续调整尺寸无需重新生成位图；未增加图片依赖或下载素材。
 
-预览没有 Socket 或引擎操作；操作状态是静态外观示例，主题按钮可切换明暗。
-HighSocietyTable 已使用同一套 StatusFace 与 MoneyChip；mockup 同样同步。
+HighSocietyTable 使用同一套 StatusFace 与 MoneyChip。
 保留原页面区域顺序和 Socket 操作；按现有区域高度缩放卡牌与筹码，交互按钮仍至少 44px。
 页面文案统一为筹码，服务端动作仍提交固定钱牌面值，不改变出价或结算规则。
 

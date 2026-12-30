@@ -46,6 +46,7 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+    vi.useRealTimers();
     persistenceLogs.restore();
     fs.rmSync(tmpDir, { recursive: true, force: true });
 });
@@ -371,13 +372,18 @@ describe('RoomPersistence — disabled mode & write semantics', () => {
     });
 
     it('scheduleSave debounces: many calls within the window → one write', async () => {
+        vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
         const m = fakeManager();
         m.rooms.set('battle-line:AAAA', makeRoom());
         const p = new RoomPersistence({ filePath: snapshotPath, debounceMs: 30 });
         p.attach(m);
+        const saveNow = vi.spyOn(p, 'saveNow');
         for (let i = 0; i < 50; i++) p.scheduleSave();
-        expect(fs.existsSync(snapshotPath)).toBe(false);   // 窗口未到，尚未写盘
-        await new Promise(r => setTimeout(r, 120));
+        vi.advanceTimersByTime(29);
+        expect(saveNow).not.toHaveBeenCalled();   // 窗口未到，尚未写盘
+        vi.advanceTimersByTime(1);
+        expect(saveNow).toHaveBeenCalledTimes(1);
+        await saveNow.mock.results[0].value;   // 等写盘真正完成，不猜磁盘要多久
         expect(fs.existsSync(snapshotPath)).toBe(true);
         expect(fs.existsSync(`${snapshotPath}.tmp`)).toBe(false);   // 原子写完成后无残留
         expect(persistenceLogs.records.some(record =>

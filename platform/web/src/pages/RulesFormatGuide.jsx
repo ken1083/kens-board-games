@@ -36,7 +36,7 @@ const examples = [
 export default function RulesFormatGuide() {
     return <main className="min-h-screen bg-slate-100 p-4 text-slate-950 dark:bg-slate-950 dark:text-slate-50 sm:p-8">
         <div className="mx-auto max-w-5xl">
-            <Link to="/dev-ui/rules" className="inline-flex min-h-11 items-center text-sm underline">← 返回规则原型</Link>
+            <Link to="/dev" className="inline-flex min-h-11 items-center text-sm underline">← 返回场景工作台</Link>
             <h1 className="mt-3 text-2xl font-bold">规则格式示例</h1>
             <p className="my-4 text-sm leading-7">每项包含数据写法与正式 RulesContent 的渲染效果。正文保持 15px；示例用于展示格式，不是一份完整游戏规则。</p>
             {examples.map(([title, rules]) => <section key={title} className="mb-6 overflow-hidden rounded-xl border border-slate-300 bg-white dark:border-slate-700 dark:bg-slate-900">
@@ -47,7 +47,7 @@ export default function RulesFormatGuide() {
                     <div className="rules-reader min-w-0 p-4" aria-label={`${title}渲染效果`}><RulesContent rules={rules} /></div>
                 </div>
             </section>)}
-            <p className="text-sm leading-7">支持 **重点** 和已注册的 {'{{glyph}}'}；不解析完整 Markdown、HTML、斜体、删除线或表格。文字高亮、搜索和字号选择仍只在原型中提供。</p>
+            <p className="text-sm leading-7">支持 **重点** 和已注册的 {'{{glyph}}'}；不解析完整 Markdown、HTML、斜体、删除线或表格。</p>
         </div>
     </main>;
 }

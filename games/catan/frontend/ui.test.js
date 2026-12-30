@@ -524,6 +524,20 @@ test('base dock controls keep 44px targets', () => {
     expect(css).toMatch(/\.catan-dev-list button,[\s\S]*?\.catan-action-card,[\s\S]*?\.catan-dice-button,[\s\S]*?\.catan-end-turn \{\s*min-height: 2\.75rem;/);
 });
 
+test('no screen size overrides the end-turn label size, and every layout keeps its red plate 12px shorter than the target', () => {
+    const css = readFileSync(new URL('../../../platform/web/src/components/game/chromeTheme.css', import.meta.url), 'utf8');
+
+    expect(css).not.toMatch(/\.catan-end-turn\b[^{}]*\{[^}]*font-size/);
+    const insets = [...css.matchAll(/\.catan-end-turn::before \{[^}]*inset: ([^;]+);/g)].map(match => match[1]);
+    expect(insets).toEqual(['6px 0', '6px 0', '6px 0', '2px 0 10px', '6px 0', '2px 0 10px']);
+});
+
+test('Catan keeps its fixed light chrome when the site theme is dark', () => {
+    const css = readFileSync(new URL('../../../platform/web/src/components/game/chromeTheme.css', import.meta.url), 'utf8');
+
+    expect(css).toMatch(/\n\[data-chrome="catan"\]\.catan-shell \{\s*background: #f5f5f7;\s*color: #1d1d1f;\s*\}/);
+});
+
 test('desktop and tablet landscape pin bank above a full-width dock', () => {
     const css = readFileSync(new URL('../../../platform/web/src/components/game/chromeTheme.css', import.meta.url), 'utf8')
         .replaceAll('\r\n', '\n');
@@ -561,4 +575,10 @@ test('desktop settings and dock share balanced, height-responsive geometry', () 
     expect(desktopRules).toContain('@container catan-dev (min-width: 9.1875rem)');
     expect(desktopRules).toContain('@container catan-dev (min-width: 12.375rem)');
     expect(desktopRules).toContain('@container catan-dev (min-width: 15.5625rem)');
+});
+
+test('the keyboard focus ring is brown on light panels and yellow on the sea', () => {
+    const css = readFileSync(new URL('../../../platform/web/src/components/game/chromeTheme.css', import.meta.url), 'utf8');
+    expect(css).toMatch(/\n\[data-chrome="catan"\] :focus-visible \{\s*outline: 3px solid #795548;\s*outline-offset: 2px;\s*\}/);
+    expect(css).toMatch(/\n\[data-chrome="catan"\] \.catan-turn-controls :focus-visible \{\s*outline-color: #f4c15d;\s*\}/);
 });

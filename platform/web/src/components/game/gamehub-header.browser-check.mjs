@@ -3,7 +3,7 @@ import { chromium } from 'playwright';
 
 const base = process.env.NO_THANKS_DEV_URL || 'http://localhost:5173';
 const browser = await chromium.launch({ channel: 'msedge', headless: true });
-const page = await browser.newPage();
+const page = await browser.newPage({ locale: 'zh-CN' });
 const scenarios = ['for-sale/opening-bid', 'no-thanks/layout-7', 'catan/mid-game', 'battle-line/dense-battlefield', 'marrakech/opening', 'treasure-hunt/opening', 'high-society/opening'];
 const errors = [];
 page.on('pageerror', error => errors.push(error.message));
@@ -14,10 +14,10 @@ try {
             for (const theme of scenario.startsWith('no-thanks/') ? ['light', 'dark'] : ['default']) {
                 await page.goto(`${base}/dev/${scenario}?mode=view&seat=0`);
                 if (theme !== 'default') {
-                    const toggle = page.getByRole('button', { name: 'Toggle theme', exact: true }).filter({ visible: true });
-                    await toggle.waitFor();
-                    const dark = await page.evaluate(() => document.documentElement.classList.contains('dark'));
-                    if (dark !== (theme === 'dark')) await toggle.click();
+                    await page.goto(`${base}/dev/${scenario}?mode=view&seat=0`);
+                    // The theme toggle now lives in the settings dialog; set the stored preference and reload.
+                    await page.evaluate(theme => localStorage.setItem('onlinegames.theme', theme), theme);
+                    await page.reload();
                     await page.waitForFunction(theme => document.documentElement.classList.contains('dark') === (theme === 'dark'), theme);
                 }
                 const expand = page.getByRole('button', { name: '展开游戏中心', exact: true });

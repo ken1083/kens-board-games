@@ -11,6 +11,7 @@ const harness = vi.hoisted(() => ({
     locale: 'zh-CN',
     availableGameIds: ['for-sale'],
     gameId: 'for-sale',
+    locationState: null,
     callback: null,
     hookIndex: 0,
     states: [],
@@ -48,7 +49,7 @@ vi.mock('react', async importOriginal => ({
     },
 }));
 vi.mock('../core/services/socket', () => ({ SOCKET_ACK_TIMEOUT_MS: 8_000, socket: harness.socket }));
-vi.mock('react-router', () => ({ useNavigate: () => vi.fn(), useParams: () => ({ gameId: harness.gameId }) }));
+vi.mock('react-router', () => ({ useNavigate: () => vi.fn(), useParams: () => ({ gameId: harness.gameId }), useLocation: () => ({ state: harness.locationState }) }));
 vi.mock('@shared/game-registry', () => ({
     getEnabledGames: () => [{
         id: 'for-sale',
@@ -111,6 +112,7 @@ beforeEach(() => {
     harness.locale = 'zh-CN';
     harness.availableGameIds = ['for-sale'];
     harness.gameId = 'for-sale';
+    harness.locationState = null;
     harness.callback = null;
     harness.hookIndex = 0;
     harness.states = [];
@@ -168,6 +170,57 @@ test('associates each Traditional Chinese room-code input with its blank-field h
         expect(hints).toHaveLength(1);
         expect(hints[0].props.children).toBe('不填則建立新房間');
     }
+});
+
+test('fills the room code from a refused room link but waits for the player to submit', () => {
+    harness.locationState = { roomCode: 'AB01' };
+    const tree = renderMenu();
+    const inputs = findAll(tree, node => node.type === 'input' && node.props.maxLength === 4);
+    expect(inputs.map(input => input.props.value)).toEqual(['AB01', 'AB01']);
+    expect(harness.socket.emit).not.toHaveBeenCalled();
+
+    findAll(tree, node => node.type === 'form')[0].props.onSubmit({ preventDefault: vi.fn() });
+    expect(harness.socket.emit).toHaveBeenCalledExactlyOnceWith(CLIENT_EVENTS.JOIN_OR_CREATE_ROOM,
+        { roomId: 'AB01', playerName: '', gameType: 'for-sale' }, expect.any(Function));
+});
+
+function stubStorage(initial) {
+    const saved = new Map(Object.entries(initial));
+    window.localStorage = {
+        getItem: key => saved.get(key) ?? null,
+        setItem: (key, value) => saved.set(key, value),
+        removeItem: key => saved.delete(key),
+    };
+    return saved;
+}
+
+const nicknames = tree => findAll(tree, node => node.type === 'input' && node.props.maxLength === 15);
+const submit = tree => findAll(tree, node => node.type === 'form')[0].props.onSubmit({ preventDefault: vi.fn() });
+
+test('fills in the last nickname and remembers the one submitted', () => {
+    const saved = stubStorage({ 'boardgames.nickname': 'Mira' });
+    expect(nicknames(renderMenu()).map(input => input.props.value)).toEqual(['Mira', 'Mira']);
+
+    nicknames(renderMenu())[0].props.onChange({ target: { value: ' June ' } });
+    submit(renderMenu());
+    expect(harness.socket.emit.mock.calls[0][1].playerName).toBe('June');
+    expect(saved.get('boardgames.nickname')).toBe('June');
+});
+
+test('forgets the nickname when it is submitted blank', () => {
+    const saved = stubStorage({ 'boardgames.nickname': 'Mira' });
+    nicknames(renderMenu())[0].props.onChange({ target: { value: '  ' } });
+    submit(renderMenu());
+    expect(harness.socket.emit.mock.calls[0][1].playerName).toBe('');
+    expect(saved.has('boardgames.nickname')).toBe(false);
+});
+
+test('still joins with the typed nickname when browser storage is blocked', () => {
+    const blocked = () => { throw new Error('SecurityError'); };
+    window.localStorage = { getItem: blocked, setItem: blocked, removeItem: blocked };
+    nicknames(renderMenu())[0].props.onChange({ target: { value: 'Mira' } });
+    submit(renderMenu());
+    expect(harness.socket.emit.mock.calls[0][1].playerName).toBe('Mira');
 });
 
 test.each([[null], [[]]])('does not submit an unavailable or pending game: %s', ids => {

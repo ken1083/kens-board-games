@@ -21,10 +21,11 @@ import { useDialog } from '../core/contexts/DialogContext';
 import { socket, SOCKET_ACK_TIMEOUT_MS } from '../core/services/socket';
 import { CLIENT_EVENTS } from '@shared/events';
 import { cn } from '../lib/utils';
+import { readNickname, saveNickname } from '../lib/nickname.js';
 import { User, Hash, ArrowLeft, BookOpen, Info, ArrowRight, ChevronDown, ChevronUp } from 'lucide-react';
 import { isValidRoomId } from '../../../../shared/validators';
 import { getEnabledGames } from '@shared/game-registry';
-import { useParams, useNavigate } from 'react-router';
+import { useParams, useNavigate, useLocation } from 'react-router';
 import SettingsButton from '../components/SettingsButton.jsx';
 import { RulesContent } from '../components/game/RulesContent';
 import { handleRuleEscape } from '../components/game/rulesSelection';
@@ -36,6 +37,7 @@ export default function GameMenu() {
     const { locale } = useLocale();
     const { gameId } = useParams();
     const navigate = useNavigate();
+    const location = useLocation();
     const gameDef = getLocalizedGame(getEnabledGames().find(g => g.id === gameId), locale);
 
     // ⚠️ Rules of Hooks: ALL hooks must be called unconditionally on every render.
@@ -47,8 +49,8 @@ export default function GameMenu() {
     const activeRoomsForGame = gameDef ? getActiveRoomsByGame(gameId) : [];
     useDocumentTitle(gameDef?.name_ch, SITE_NAME);   // getLocalizedGame puts the current language's name in name_ch
 
-    const [name, setName] = useState('');
-    const [roomCode, setRoomCode] = useState('');
+    const [name, setName] = useState(readNickname);
+    const [roomCode, setRoomCode] = useState(location.state?.roomCode ?? '');   // set by Room.jsx when a room link is refused
     const [error, setError] = useState('');
     const [isLoading, setIsLoading] = useState(false);
     const [roomsExpanded, setRoomsExpanded] = useState(true);
@@ -92,6 +94,7 @@ export default function GameMenu() {
         // "Player N" 随机名（RoomManager 对 create/join 两条路径都兜底）。
         // 不在前端调用 Math.random：组件内的非纯函数会被 react 编译器规则拒绝。
         const finalName = name.trim();
+        saveNickname(finalName);
 
         const userTypedCode = roomCode.trim();
         socket.timeout(SOCKET_ACK_TIMEOUT_MS).emit(

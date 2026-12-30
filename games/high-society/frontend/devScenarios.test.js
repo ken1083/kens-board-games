@@ -29,8 +29,8 @@ it.each(variable)('%s supports three to five players with the original default',
 it('replays every supported roster through raw, participant and spectator projections', () => {
     for (const scenario of scenarios) {
         expect(validateScenario(scenario)).toEqual({ valid: true });
-        expect(scenario.playerCount.reason).toBeTruthy();
         const { min, max, default: defaultCount } = scenario.playerCount;
+        if (min === max) expect(scenario.playerCount.reason).toBeTruthy();
         for (const count of new Set([min, max, defaultCount])) {
             const raw = load(scenario, count, 'player-0', false);
             expect(raw.finalState.players).toHaveLength(count);

@@ -137,7 +137,7 @@ try {
     await modal.getByRole('button', { name: '木材', exact: true }).click();
     await modal.getByText('已选：').waitFor();
     assert.ok(await modal.getByRole('button', { name: '木材', exact: true }).isDisabled(), 'one wood cannot be picked twice');
-    await modal.getByRole('button', { name: '从丰收移除木材', exact: true }).click({ timeout: 2000 });
+    await modal.getByRole('button', { name: '从丰收资源移除木材', exact: true }).click({ timeout: 2000 });
     await modal.getByText('已选：', { exact: true }).waitFor({ state: 'hidden' });
     assert.ok(await modal.getByRole('button', { name: '木材', exact: true }).isEnabled(), 'removing the pending wood restores its available slot');
     assert.equal(await plenty.count(), 1, 'removing a local choice keeps the development card');
@@ -160,7 +160,7 @@ try {
     await modal.getByRole('button', { name: '小麦', exact: true }).click();
     await modal.getByText('等待服务器确认…', { exact: true }).waitFor();
     assert.ok(await modal.locator('button[aria-description]').evaluateAll(buttons => buttons.every(button => button.disabled)), 'waiting for the server disables duplicate submissions');
-    await modal.getByRole('alert').getByText('资源不足，请重新选择。', { exact: true }).waitFor();
+    await modal.getByRole('alert').getByText(/银行没有这种资源了/).waitFor();
     assert.equal(await plenty.count(), 1, 'rejection keeps both card and picker available');
     await modal.getByRole('button', { name: '木材', exact: true }).click();
     await modal.getByRole('button', { name: '小麦', exact: true }).click();
@@ -174,18 +174,18 @@ try {
     await page.getByRole('region', { name: '通知', exact: true }).getByText('银行已空，剩余 1 张金矿资源无法领取。', { exact: true }).waitFor();
     await page.getByRole('button', { name: '关闭通知：银行已空，剩余 1 张金矿资源无法领取。', exact: true }).click();
     await page.getByRole('button', { name: '打开聊天和规则', exact: true }).click();
-    await page.getByText(/银行已空，.*放弃剩余金矿选择/).first().waitFor({ state: 'attached' });
+    await page.getByText(/银行已空，.*放弃剩余的金矿领取/).first().waitFor({ state: 'attached' });
     await page.keyboard.press('Escape');
     assert.equal(await page.getByRole('button', { name: /^金矿/ }).count(), 0, 'unpayable remaining gold does not reopen the picker');
     await plenty.evaluate(button => button.click());
-    await modal.getByText('银行已空', { exact: true }).waitFor();
+    await modal.getByText('银行已空，暂时无法领取资源。', { exact: true }).waitFor();
     assert.ok(await modal.locator('button[aria-description]').evaluateAll(buttons => buttons.length === 5 && buttons.every(button => button.disabled)), 'empty bank disables all five choices');
     assert.equal(await plenty.count(), 1, 'opening an empty picker does not consume Year of Plenty');
     await modal.getByRole('button', { name: '取消', exact: true }).click();
 
     await page.goto(`${baseUrl}/dev/catan/plenty-last-card-public?locale=zh-CN&mode=live&seat=0`);
     await plenty.evaluate(button => button.click());
-    await modal.getByText('银行只剩 1 张资源，可领取这 1 张', { exact: true }).waitFor();
+    await modal.getByText('银行只剩 1 张资源，可领取这 1 张。', { exact: true }).waitFor();
     await modal.getByRole('button', { name: '木材', exact: true }).click();
     await modal.waitFor({ state: 'hidden' });
     await plenty.waitFor({ state: 'hidden' });
@@ -234,12 +234,12 @@ try {
         await plenty.evaluate(button => button.click());
         await modal.getByRole('button', { name: '木材', exact: true }).click();
         const stockBeforeRemove = await modal.getByRole('button', { name: '木材', exact: true }).locator('.catan-resource-stock').textContent();
-        await modal.getByRole('button', { name: '从丰收移除木材', exact: true }).click();
+        await modal.getByRole('button', { name: '从丰收资源移除木材', exact: true }).click();
         assert.equal(await modal.getByRole('button', { name: '木材', exact: true }).locator('.catan-resource-stock').textContent(), stockBeforeRemove, 'hidden stock stays redacted after removal');
         assert.equal(await plenty.count(), 1);
         await modal.getByRole('button', { name: '木材', exact: true }).click();
         await modal.getByRole('button', { name: '木材', exact: true }).click();
-        await modal.getByRole('alert').getByText('资源不足，请重新选择。', { exact: true }).waitFor();
+        await modal.getByRole('alert').getByText(/银行没有这种资源了/).waitFor();
         assert.equal(await plenty.count(), 1);
         await modal.getByRole('button', { name: '木材', exact: true }).click();
         await modal.getByRole('button', { name: '小麦', exact: true }).click();
@@ -251,7 +251,7 @@ try {
         await modal.waitFor({ state: 'hidden' });
         await page.getByRole('region', { name: '通知', exact: true }).getByText('银行已空，剩余 1 张金矿资源无法领取。', { exact: true }).waitFor();
         await plenty.evaluate(button => button.click());
-        await modal.getByText('银行已空', { exact: true }).waitFor();
+        await modal.getByText('银行已空，暂时无法领取资源。', { exact: true }).waitFor();
         assert.ok(await modal.locator('button[aria-description]').evaluateAll(buttons => buttons.length === 5 && buttons.every(button => button.disabled)));
     }
     for (const [width, height] of [[280, 568], [320, 568], [568, 320], [768, 1024], [1280, 720]]) {
@@ -259,7 +259,7 @@ try {
         await page.setViewportSize({ width, height });
         await page.goto(`${baseUrl}/dev/catan/plenty-last-card-${mode}?locale=zh-CN&mode=view&seat=0`);
         await plenty.evaluate(button => button.click());
-        await modal.getByText(mode === 'public' ? '银行只剩 1 张资源，可领取这 1 张' : '从银行选 2 张资源', { exact: true }).waitFor();
+        await modal.getByText(mode === 'public' ? '银行只剩 1 张资源，可领取这 1 张。' : '从银行选 2 张资源', { exact: true }).waitFor();
         assert.ok(await modal.evaluate(el => {
             const box = el.getBoundingClientRect();
             return box.left >= 0 && box.top >= 0 && box.right <= innerWidth + 1

@@ -22,6 +22,19 @@ test('quick review exposes Fog and Mud without replacing claim colors or numberi
     expect(overview).toContain('background-color:#3a5ab1');
 });
 
+test('player names and tactics counts use a dark shade of the player colour, not white', () => {
+    const gameState = scenarios.find(s => s.id === 'dense-battlefield').seed.state({ ids: ['A', 'B'] });
+    const html = renderToStaticMarkup(React.createElement(Battlefield, {
+        gameState, playerId: 'A', opponentId: 'B', selectedFlags: [], isTacticsMode: true,
+    }));
+    const names = html.match(/<span[^>]+bl-player-name[^>]+>/g);
+    expect(names).toHaveLength(2);
+    expect(names.join()).not.toContain('text-white');
+    for (const { color } of Object.values(gameState.players)) {
+        expect(html.split(`style="color:color-mix(in srgb, ${color} 35%, black)"`)).toHaveLength(3);
+    }
+});
+
 test('battlefield flags announce their owner and environment with the overview hidden', () => {
     const gameState = scenarios.find(s => s.id === 'dense-battlefield').seed.state({ ids: ['A', 'B'] });
     const html = renderToStaticMarkup(React.createElement(Battlefield, {

@@ -14,7 +14,7 @@ describe('For Sale scenario rosters', () => {
     it.each(variable)('%s supports the default and both endpoints', id => {
         const scenario = scenarios.find(item => item.id === id);
         expect(scenario.playerCount).toMatchObject({ min: 3, max: 6 });
-        if (id === 'game-over') expect(scenario.description).toContain('additional players have no checks');
+        if (id === 'game-over') expect(scenario.description.en).toContain('additional players have no checks');
         for (const count of new Set([3, scenario.playerCount.default, 6])) {
             const raw = run(scenario, count);
             expect(raw.players).toHaveLength(count);

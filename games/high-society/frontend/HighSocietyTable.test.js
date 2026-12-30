@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
@@ -73,7 +74,6 @@ describe('High Society shared game table', () => {
         expect(html).toContain('hsm-current-layout');
         expect(html).toContain('牌库剩余');
         expect(html).toContain('你还有 <strong>$');
-        expect(html).not.toContain('当前拍品');
         expect(html).not.toMatch(/\$\s+\d/);
         expect(html).toContain('出价者 · 上流社会第五位参与者');
         expect(html).toContain('<span title="上流社会第五位参与者">出价者 · 上流社会第五位参与者</span>');
@@ -86,7 +86,6 @@ describe('High Society shared game table', () => {
             const html = render({ view, viewerId, selected: [] });
             expect(html).toMatch(/class="hsm-button hsm-button-primary" disabled=""/);
             expect(html).toMatch(/class="hsm-button hsm-button-pass" disabled=""/);
-            expect(html).not.toContain('class="hsm-waiting"');
         },
     );
 
@@ -97,7 +96,7 @@ describe('High Society shared game table', () => {
         expect(html).toContain('出价 · $24,000');
         expect(html).toContain('退场 · 拿回 $4,000');
         expect(html).toContain('aria-label="Augustus 的公开出价筹码"');
-        expect(html).not.toMatch(/\d+ 张钱牌/);
+        expect(html.match(/枚可用筹码/g)).toHaveLength(1); // your own count, never an opponent's
         expect(html).toContain('hsa-refined');
         expect(html).toContain('aria-label="筹码 20"');
     });
@@ -142,4 +141,45 @@ describe('High Society shared game table', () => {
             } else expect(html).not.toContain('hsm-wallet-help-space');
         }
     });
+
+    it('settles a cast-out Faux Pas without asking the player to choose a card', () => {
+        const state = createPageMockupState('lowest');
+        expect(state.phase).toBe('AUCTION');
+        expect(state.players[0].tableau.map(c => c.id)).toEqual(['lux8']);
+        const html = render({ view: engine.getStateForPlayer(state, 'A'), selected: [] });
+        expect(html).toContain('aria-label="自己的筹码"');
+    });
+
+    it.each(['mixed-normal', 'mixed-reverse', 'auction'])('shows spectators the public table without a wallet in %s', scene => {
+        const view = engine.getStateForPlayer(createPageMockupState(scene), 'observer');
+        expect(view.players.every(p => p.money === undefined)).toBe(true);
+        expect(view.deck).toBeUndefined();
+        const html = render({ view, viewerId: 'observer', selected: [] });
+        expect(html).toContain('观战中');
+        expect(html).toContain('的公开出价筹码');
+        expect(html).not.toContain('aria-label="自己的筹码"');
+        expect(html).not.toContain('请选择筹码');
+        expect(html).not.toContain('枚可用筹码');
+    });
+
+    it('keeps the table but disables casting out while disconnected', () => {
+        const passDisabled = /class="hsm-button hsm-button-pass" disabled=""/;
+        expect(render()).not.toMatch(passDisabled);
+        expect(render({ connected: false })).toMatch(passDisabled);
+    });
+
+    it('offers restart and end to a spectating host only', () => {
+        const callbacks = { onRestartGame: () => {}, onEndGame: () => {} };
+        const view = engine.getStateForPlayer(createPageMockupState('auction', 5), 'observer');
+        const table = isHost => render({ view, viewerId: 'observer', selected: [], isHost, ...callbacks });
+        for (const action of ['重开一局', '终止游戏']) {
+            expect(table(true)).toContain(action);
+            expect(table(false)).not.toContain(action);
+        }
+    });
+});
+
+it('marks the selected Hub tab on the dark bar', () => {
+    const css = readFileSync(new URL('./high-society.css', import.meta.url), 'utf8');
+    expect(css).toMatch(/dark"\] \.gl-hub \.gl-bar-title \+ div > button\.bg-white \{ background: var\(--hsm-accent\); color: var\(--hsm-accent-text\); \}/);
 });

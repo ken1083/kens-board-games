@@ -232,14 +232,14 @@ export function GameHub({
                             <div className="flex bg-neutral-200/50 p-1 rounded-xl border border-neutral-200/50 ml-1">
                                 <button
                                     onClick={() => setActiveTab('chat')}
-                                    className={cn("h-11 w-11 inline-flex items-center justify-center shrink-0 rounded-lg transition-all", activeTab === 'chat' ? "bg-white shadow-sm text-blue-600" : "text-neutral-500 hover:text-neutral-700")}
+                                    className={cn("h-11 w-11 inline-flex items-center justify-center shrink-0 rounded-lg transition-all", activeTab === 'chat' ? "bg-white shadow-sm text-blue-600" : "text-neutral-600 hover:text-neutral-700")}
                                     aria-label={t('gameHub.switchChat')}
                                 >
                                     <MessageSquare size={16} />
                                 </button>
                                 <button
                                     onClick={() => setActiveTab('rules')}
-                                    className={cn("h-11 w-11 inline-flex items-center justify-center shrink-0 rounded-lg transition-all", activeTab === 'rules' ? "bg-white shadow-sm text-[#a89574]" : "text-neutral-500 hover:text-neutral-700")}
+                                    className={cn("h-11 w-11 inline-flex items-center justify-center shrink-0 rounded-lg transition-all", activeTab === 'rules' ? "bg-white shadow-sm text-[#7a6a48]" : "text-neutral-600 hover:text-neutral-700")}
                                     aria-label={t('gameHub.switchRules')}
                                 >
                                     <ScrollText size={16} />
@@ -257,7 +257,7 @@ export function GameHub({
                             aria-label={t('gameHub.openChat')}
                             className={cn(
                                 "relative p-3 rounded-2xl transition-all shadow-sm",
-                                activeTab === 'chat' ? "bg-blue-600 text-white shadow-blue-200" : "bg-white text-neutral-400 hover:text-neutral-600 hover:bg-neutral-50"
+                                activeTab === 'chat' ? "bg-blue-600 text-white shadow-blue-200" : "bg-white text-neutral-500 hover:text-neutral-600 hover:bg-neutral-50"
                             )}
                         >
                             <MessageSquare size={24} />
@@ -273,7 +273,7 @@ export function GameHub({
                             aria-label={t('gameHub.openRules')}
                             className={cn(
                                 "p-3 rounded-2xl transition-all shadow-sm",
-                                activeTab === 'rules' ? "bg-[#a89574] text-white shadow-stone-200" : "bg-white text-neutral-400 hover:text-neutral-600 hover:bg-neutral-50"
+                                activeTab === 'rules' ? "bg-[#7a6a48] text-white shadow-stone-200" : "bg-white text-neutral-500 hover:text-neutral-600 hover:bg-neutral-50"
                             )}
                         >
                             <ScrollText size={24} />
@@ -315,8 +315,8 @@ export function GameHub({
                     <div data-gamehub-panel={boardFirst ? 'board-first' : 'full'} className={`${mobileModalLayout} gamehub-sheet flex flex-col bg-neutral-100/95 backdrop-blur-xl animate-in fade-in zoom-in-95 duration-200`}>
                         <div className="h-16 flex items-center justify-between px-4 py-2 border-b border-neutral-200 shrink-0 bg-white shadow-sm">
                             <div className="flex gap-2 bg-neutral-100 p-1 rounded-xl border border-neutral-200">
-                                <button onClick={() => setActiveTab('chat')} className={cn("min-h-11 min-w-11 px-4 py-1.5 rounded-lg font-bold text-sm flex gap-1.5 items-center transition-colors", activeTab === 'chat' ? "bg-white text-blue-600 shadow-sm border border-neutral-200/50" : "text-neutral-500")}><MessageSquare size={14} />{t('gameHub.chat')}{hasUnread && <span className="text-xs text-red-600">{unreadCount}</span>}</button>
-                                <button onClick={() => setActiveTab('rules')} className={cn("min-h-11 min-w-11 px-4 py-1.5 rounded-lg font-bold text-sm flex gap-1.5 items-center transition-colors", activeTab === 'rules' ? "bg-white text-[#a89574] shadow-sm border border-[#e3d7c1]/50" : "text-neutral-500")}><ScrollText size={14} />{t('gameHub.rulesTab')}</button>
+                                <button onClick={() => setActiveTab('chat')} className={cn("min-h-11 min-w-11 px-4 py-1.5 rounded-lg font-bold text-sm flex gap-1.5 items-center transition-colors", activeTab === 'chat' ? "bg-white text-blue-600 shadow-sm border border-neutral-200/50" : "text-neutral-600")}><MessageSquare size={14} />{t('gameHub.chat')}{hasUnread && <span className="text-xs text-red-600">{unreadCount}</span>}</button>
+                                <button onClick={() => setActiveTab('rules')} className={cn("min-h-11 min-w-11 px-4 py-1.5 rounded-lg font-bold text-sm flex gap-1.5 items-center transition-colors", activeTab === 'rules' ? "bg-white text-[#7a6a48] shadow-sm border border-[#e3d7c1]/50" : "text-neutral-600")}><ScrollText size={14} />{t('gameHub.rulesTab')}</button>
                             </div>
                             <button ref={closeHubRef} onClick={() => setMobileModalOpen(false)} className="min-h-11 min-w-11 p-2 inline-flex items-center justify-center bg-neutral-100 text-neutral-600 hover:text-neutral-900 rounded-full active:scale-95 transition-transform" aria-label={t('gameHub.close')}><X size={20} /></button>
                         </div>

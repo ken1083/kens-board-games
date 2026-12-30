@@ -73,7 +73,7 @@ it('preserves bankruptcy roles and the original final-board winner and scores', 
         expect(midgame.players.filter(player => player.isBankrupt).map(player => player.name)).toEqual(['Bankrupt Player']);
         expect(midgame.players[0].isBankrupt).toBe(false);
         expect(midgame.players[1].isBankrupt).toBe(false);
-        expect(find('mid-game-bankrupt').playerCount.reason).toMatch(/normal.*bankrupt/);
+        expect(find('mid-game-bankrupt').playerCount.reason.en).toMatch(/normal.*bankrupt/);
         const finished = load('game-over-winner-bankrupt', count).finalState;
         expect(finished.winner).toBe('You · Winner');
         expect(finished.finalScores.find(score => score.isBankrupt)).toMatchObject({ rank: null, points: 0, isWinner: false });

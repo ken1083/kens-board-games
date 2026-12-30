@@ -77,6 +77,18 @@
   margin-bottom: 0
 }
 
+/* The shared Hub icons are grey, which disappears on the dark bar. */
+.nt-shell[data-nt-theme="dark"] .gl-hub .gl-bar > button:hover,
+.nt-shell[data-nt-theme="dark"] .gl-hub .gl-bar-title + div > button:not(.bg-white) {
+  color: #d4d4d4
+}
+
+.nt-shell[data-nt-theme="dark"] .gl-hub .gl-bar > button:hover,
+.nt-shell[data-nt-theme="dark"] .gl-hub .gl-bar-title + div {
+  background: rgb(255 255 255 / .1);
+  border-color: rgb(255 255 255 / .2)
+}
+
 .nt-layout {
   flex: 1;
   display: grid;

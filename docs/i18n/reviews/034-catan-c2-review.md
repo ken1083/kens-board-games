@@ -60,3 +60,11 @@ A 用 Playwright 驱动的 Edge 检查了 `discard`、`hud-steal`、`hud-monopol
 - 第 16 项：丰收在银行为空时副标题改用 `plentyTwo`，删去不再使用的 `picker.plentyEmpty`。
 - 其余文案按上表修改。`modal.browser-check.mjs` 里的按钮名同步为「添加砖块到你要的资源」。
 - `npm test`（3080 项）和零警告 lint 通过。三语前后对照见 `.browser-check/catan-c2-review/index.html`。
+
+## 后续修改（2026-12-18，用户批准）
+
+`picker.retry` 和 `trade.bankRetry` 原本在 `{{error}}` 后再加标点，而所有错误文本本身已以 `。`／`.` 结尾，玩家会看到「银行没有这种资源了。，请重新选择。」和「…了。。请以当前手牌为准…」，英文为 `left.. Please`。三语模板改为直接接在错误后面：`{{error}}请重新选择。`、`{{error}}請重新選擇。`、`{{error}} Please choose again.`（`bankRetry` 同理），其余文字不变。`catanCopy.test.js` 检查两段提示的三语结果，并要求每条 Catan 与共享错误都以句末标点结尾，防止以后接出没有标点的句子。
+
+补充（2026-12-19，用户批准）：上文「所有错误文本都以句末标点结尾」不含共享错误。服务器的 `GAME_ERROR` 会附带未翻译的中文原文，
+`useGameState` 之前把原文直接交给 `onGameError`，例如英文界面显示「❌ 操作失败：服务端处理时出错 Please choose again.」。
+现在共享错误码先换成 `common:gameFeedback.errors.*` 的当前语言译文再交给游戏，Catan 引擎错误码照旧原样传递。

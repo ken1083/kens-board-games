@@ -75,6 +75,10 @@ fixed-nav/internal-field-scroll measurements as current document-scroll dimensio
 
 ## Fixed visual and interaction decisions
 
+- Player names, the tactics label and its count use 35% of the player's colour mixed
+  with black: at least 4.6:1 for the two colours this game assigns (red `#ff3b30`, blue
+  `#007aff`) on either side, measured down to 300px wide. The bottom badge is the darkest.
+  White was too faint. The label is 12px at every size; names shrink to 12px only in short landscape.
 - Keep the existing brown dock, dark tray and gold active state; no per-breakpoint
   palette changes. Navigation content stays at padded edges without a width cap.
 - Entire game page scrolls, including navigation, field and dock. Local hand,

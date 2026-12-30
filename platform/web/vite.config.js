@@ -13,6 +13,8 @@ export default defineConfig({
     proxy: {
       '/api': {
         target: 'http://localhost:3000',
+        // End a response the server dropped, or /dev/logs waits forever after a server restart.
+        configure: proxy => proxy.on('proxyRes', (proxyRes, _req, res) => proxyRes.on('close', () => res.end())),
       },
       '/socket.io': {
         target: 'http://localhost:3000',

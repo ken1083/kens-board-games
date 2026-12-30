@@ -82,10 +82,6 @@
     "yours": "輪到你了",
     "other": "等待 {{name}}",
     "spectating": "觀戰中",
-    "ended": "本局已結束",
-    "waiting": "等待其他玩家",
-    "passed": "你已退場",
-    "deciding": "{{name}} 正在決定。",
     "pending": "等待伺服器確認…",
     "reverse": "最先退場的人拿走負面牌，其餘玩家支付自己的出價。"
   },

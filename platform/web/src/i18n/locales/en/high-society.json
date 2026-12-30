@@ -83,10 +83,6 @@
     "yours": "Your turn",
     "other": "Waiting for {{name}}",
     "spectating": "Spectating",
-    "ended": "The game has ended",
-    "waiting": "Waiting for other players",
-    "passed": "You passed",
-    "deciding": "{{name}} is deciding.",
     "pending": "Waiting for confirmation…",
     "reverse": "First to pass takes the card. Everyone else pays their bid."
   },

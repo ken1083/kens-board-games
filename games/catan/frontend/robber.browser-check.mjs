@@ -37,7 +37,7 @@ try {
 
     const discard = page.locator('dialog.catan-modal-overlay > div').first();
     await discard.waitFor({ state: 'visible' });
-    const cards = discard.getByRole('button', { name: /^添加.+到选择弃牌$/ });
+    const cards = discard.getByRole('button', { name: /^添加.+到要弃的牌$/ });
     for (let i = 0; i < 5; i++) {
         const enabled = await cards.evaluateAll(buttons => buttons.findIndex(button => !button.disabled));
         assert.ok(enabled >= 0, 'an available card remains to discard');
@@ -45,7 +45,7 @@ try {
     }
     await discard.getByRole('button', { name: '弃牌', exact: true }).click();
     await page.locator('[data-catan-robber-reminder]:visible').first().waitFor({ state: 'visible' });
-    await page.locator('summary[aria-label^="展开或收起开发场景控制"]').evaluate(el => { el.parentElement.style.display = 'none'; });
+    await page.locator('[data-dev-dock]').evaluate(el => { el.style.display = 'none'; });
 
     for (const viewport of [
         { width: 320, height: 568 },

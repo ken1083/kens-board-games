@@ -43,7 +43,7 @@ try {
                     && window.roadState.players[0].devCards[0]?.type === 'ROAD_BUILDING', stock);
                 const before = await page.evaluate(() => structuredClone(window.roadState));
                 const ghosts = page.locator('[data-catan-map-target]');
-                await page.getByRole('button', { name: '道路', exact: true }).click();
+                await page.getByRole('button', { name: /^道路/ }).click();
                 await ghosts.first().waitFor();
                 const summary = page.locator('[data-dev-summary]:visible');
                 if (await summary.count()) await summary.click();
@@ -81,7 +81,7 @@ try {
                     await page.waitForFunction(() => window.roadErrors.length > 0);
                     assert.deepEqual(await page.evaluate(() => window.roadState.players[0].resources), before.players[0].resources);
                     // Explicitly choosing a normal road still pays its normal cost.
-                    await page.getByRole('button', { name: '道路', exact: true }).click();
+                    await page.getByRole('button', { name: /^道路/ }).click();
                     await ghosts.first().click();
                     await page.locator('.catan-placement-prompt').getByRole('button', { name: '确认放置', exact: true }).click();
                     await page.waitForFunction(n => window.roadState.roads.length === n, before.roads.length + count + 1);

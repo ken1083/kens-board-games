@@ -105,9 +105,9 @@ try {
     const discard = live.locator('dialog.catan-modal-overlay > div').first();
     await discard.waitFor({ state: 'visible' });
     for (let i = 0; i < 5; i++) {
-        const enabled = await discard.getByRole('button', { name: /^添加.+到选择弃牌$/ }).evaluateAll(buttons => buttons.findIndex(button => !button.disabled));
+        const enabled = await discard.getByRole('button', { name: /^添加.+到要弃的牌$/ }).evaluateAll(buttons => buttons.findIndex(button => !button.disabled));
         assert.ok(enabled >= 0, 'an available resource remains to discard');
-        await discard.getByRole('button', { name: /^添加.+到选择弃牌$/ }).nth(enabled).click();
+        await discard.getByRole('button', { name: /^添加.+到要弃的牌$/ }).nth(enabled).click();
     }
     await discard.getByRole('button', { name: '弃牌', exact: true }).click();
     await live.locator('[data-catan-robber-reminder]:visible').first().waitFor();

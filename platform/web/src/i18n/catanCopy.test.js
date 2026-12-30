@@ -20,6 +20,25 @@ test('every engine error code and record has an entry in each locale', () => {
     }
 });
 
+test('every error a retry prompt can wrap ends with sentence punctuation', () => {
+    for (const locale of ['zh-CN', 'zh-TW', 'en']) {
+        const errors = { ...i18n.getResource(locale, 'catan', 'errors'), ...i18n.getResource(locale, 'common', 'gameFeedback.errors') };
+        const unpunctuated = Object.entries(errors).filter(([, value]) => !/[。！？.!?]$/.test(value)).map(([key]) => key);
+        expect(unpunctuated, locale).toEqual([]);
+    }
+});
+
+test('retry prompts keep the error sentence without doubling its punctuation', () => {
+    const error = locale => translate(`catan:errors.${ERRORS.BANK_OUT_OF_RESOURCE}`, locale);
+    const prompt = (key, locale) => translate(`catan:${key}`, locale, { error: error(locale) });
+    expect(prompt('picker.retry', 'zh-CN')).toBe('银行没有这种资源了。请重新选择。');
+    expect(prompt('picker.retry', 'zh-TW')).toBe('銀行沒有這種資源了。請重新選擇。');
+    expect(prompt('picker.retry', 'en')).toBe('The bank has none of that resource left. Please choose again.');
+    expect(prompt('trade.bankRetry', 'zh-CN')).toBe('银行没有这种资源了。请以当前手牌为准，重新选择剩余交换。');
+    expect(prompt('trade.bankRetry', 'zh-TW')).toBe('銀行沒有這種資源了。請以目前的手牌為準，重新選擇剩下的交換。');
+    expect(prompt('trade.bankRetry', 'en')).toBe('The bank has none of that resource left. Please choose the remaining trades again based on your current hand.');
+});
+
 test('glyph parameters render as icons and player names stay plain text', () => {
     const html = render('tradeDone', { name: '{{robber}} Lee', partner: 'June', give: { WOOD: 2 }, want: { ORE: 1 } });
     expect(text(html)).toBe(' {{robber}} Lee and June traded: ×2 ↔ ×1.');

@@ -195,7 +195,7 @@
     "cards_other": "{{count}} cards"
   },
   "picker": {
-    "retry": "{{error}}. Please choose again.",
+    "retry": "{{error}} Please choose again.",
     "bankEmpty": "The bank is empty, so there is nothing to take for now.",
     "received": "Taken:",
     "stock": "In bank: {{stock}}",
@@ -281,7 +281,7 @@
     "removeAria": "Remove {{resource}} from {{context}}",
     "removeDescription": "{{count}} selected, click to remove 1",
     "removeTitle": "{{resource}} · {{count}} selected · click to remove 1",
-    "bankRetry": "{{error}}. Please choose the remaining trades again based on your current hand."
+    "bankRetry": "{{error}} Please choose the remaining trades again based on your current hand."
   },
   "stats": {
     "title": "Game over",

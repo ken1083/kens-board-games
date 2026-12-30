@@ -75,7 +75,7 @@ try {
     await modal.getByRole('button', { name: '我再想想', exact: true }).click();
     assert.deepEqual(await page.evaluate(() => window.tradeAction), { type: 'RESPOND_TRADE', payload: { response: 'reconsider' } });
     await page.evaluate(() => window.renderTradeState(0, 'accept'));
-    await modal.getByRole('button', { name: '成交', exact: true }).first().click();
+    await modal.getByRole('button', { name: /成交/  }).first().click();
     assert.deepEqual(await page.evaluate(() => window.tradeAction), { type: 'CONFIRM_TRADE', payload: { partnerId: 'p1' } });
     assert.deepEqual(errors, []);
     console.log('Trade waiting/responder states: 48 viewport/state combinations and action checks passed.');

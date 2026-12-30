@@ -1,5 +1,7 @@
+import { createElement } from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
-import { buildFlightKeyframes } from './ResolutionFlyLayer.jsx';
+import { buildFlightKeyframes, ResolutionFlyLayer } from './ResolutionFlyLayer.jsx';
 
 describe('For Sale resolution flyer', () => {
     it('flies directly to the ring for 900ms and fades there for 100ms', () => {
@@ -25,5 +27,14 @@ describe('For Sale resolution flyer', () => {
                 opacity: 0,
             },
         ]);
+    });
+
+    it('keeps the width of the card it leaves from', () => {
+        const html = renderToStaticMarkup(createElement(ResolutionFlyLayer, {
+            flyer: { id: 1, from: { x: 10, y: 100, width: 176 }, to: { x: 90, y: 20 } },
+            renderFlyer: () => null,
+        }));
+
+        expect(html).toContain('width:176px');
     });
 });

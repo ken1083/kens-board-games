@@ -95,4 +95,5 @@ export const HUD_PALETTE = {
   rule: '#d6cdb8',
   cream: '#fbf6e9',
   accent: 'oklch(0.62 0.18 30)',   // warm red — for re-roll buttons, banners
+  accentDeep: 'oklch(0.55 0.18 30)', // same red, dark enough for small cream text (4.9:1)
 };

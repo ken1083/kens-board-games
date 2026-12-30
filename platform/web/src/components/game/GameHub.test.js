@@ -372,6 +372,27 @@ test('icon-only Hub controls expose accessible names in collapsed and bounded pa
     }
 });
 
+test.each([
+    ['chat', { side: ['bg-blue-600', 'text-neutral-500'], tabs: ['text-blue-600', 'text-neutral-600'] }],
+    ['rules', { side: ['text-neutral-500', 'bg-[#7a6a48]'], tabs: ['text-neutral-600', 'text-[#7a6a48]'] }],
+])('Chat and Rules icons stay readable while %s is selected', (activeTab, expected) => {
+    const classesOf = (props, labels) => {
+        harness.stateIndex = 0; harness.refIndex = 0;
+        harness.stateOverrides = [activeTab];
+        const tree = GameHub({ chatLog: [], rules: {}, setIsCollapsed: vi.fn(), setMobileModalOpen: vi.fn(), ...props });
+        return labels.map(label => findAll(tree, node => node.type === 'button' && node.props['aria-label'] === label)[0].props.className.split(' '));
+    };
+    const side = classesOf({ isCollapsed: true }, ['打开聊天', '打开规则']);
+    const tabs = classesOf({ isCollapsed: false }, ['切换到聊天', '切换到规则']);
+    side.forEach((classes, i) => expect(classes).toContain(expected.side[i]));
+    tabs.forEach((classes, i) => expect(classes).toContain(expected.tabs[i]));
+
+    harness.stateIndex = 0; harness.refIndex = 0;
+    const [sheet] = findAll(GameHub({ chatLog: [], rules: {}, isMobileModalOpen: true, setMobileModalOpen: vi.fn() }), node => node.props?.['data-gamehub-panel'] !== undefined);
+    findAll(sheet, node => node.type === 'button').slice(0, 2)
+        .forEach((button, i) => expect(button.props.className.split(' ')).toContain(expected.tabs[i]));
+});
+
 test('board-first unread indicator stays static while the default indicator may bounce', () => {
     const props = {
         chatLog: [{}],

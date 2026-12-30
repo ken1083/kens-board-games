@@ -76,7 +76,7 @@ try {
             return emit(event, ...args);
         };
     }, shared);
-    await page.locator('summary[aria-label^="展开或收起开发场景控制"]').evaluate(el => { el.parentElement.style.display = 'none'; });
+    await page.locator('[data-dev-dock]').evaluate(el => { el.style.display = 'none'; });
     await check('wheel over map still zooms instead of scrolling page', async () => {
         const b = await page.locator('.catan-board-slot').boundingBox(), scroll = await page.evaluate(() => scrollY);
         await page.mouse.move(b.x+b.width/2, Math.min(400,b.y+b.height/2));

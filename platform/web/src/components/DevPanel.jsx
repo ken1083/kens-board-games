@@ -1,8 +1,12 @@
 import { Link } from 'react-router';
 import { ArrowRight, Wrench } from 'lucide-react';
+import { useLocale } from '../core/contexts/LocaleContext.jsx';
 import { listScenarios } from '../lib/dev/devRegistry.js';
+import { workbenchText } from '../pages/devWorkbenchCopy.js';
 
 export function DevPanel() {
+    const { locale } = useLocale();
+    const t = (key, vars) => workbenchText(locale, key, vars);
     const scenarios = listScenarios();
     if (!import.meta.env.DEV || scenarios.length === 0) return null;
 
@@ -13,10 +17,10 @@ export function DevPanel() {
         >
             <Wrench size={18} aria-hidden="true" />
             <span className="min-w-0 flex-1">
-                <span className="block text-sm font-bold">Dev scenario workbench</span>
-                <span className="block text-xs opacity-70">Browse and run {scenarios.length} reproducible states</span>
+                <span className="block text-sm font-bold">{t('devTools')}</span>
+                <span className="block text-xs opacity-70">{t('launcher', { count: scenarios.length })}</span>
             </span>
-            <span className="text-[10px] font-bold uppercase tracking-wider">dev only</span>
+            <span className="text-[10px] font-bold uppercase tracking-wider">{t('devOnly')}</span>
             <ArrowRight size={18} aria-hidden="true" />
         </Link>
     );

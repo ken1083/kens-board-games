@@ -643,7 +643,7 @@ function TradeCard({ disabled, reason, notification, onClick }) {
 function ActionButton({ label, onClick, disabled, title, variant = 'default' }) {
     const isPrimary = variant === 'primary';
     const isAccent = variant === 'accent';
-    const bg = isAccent ? HUD_PALETTE.accent
+    const bg = isAccent ? HUD_PALETTE.accentDeep
         : isPrimary ? HUD_PALETTE.ink
             : HUD_PALETTE.cream;
     const fg = (isPrimary || isAccent) ? HUD_PALETTE.cream : HUD_PALETTE.ink;
@@ -664,7 +664,7 @@ function ActionButton({ label, onClick, disabled, title, variant = 'default' }) 
                 padding: '6px 4px',
                 boxSizing: 'border-box', minWidth: 68, minHeight: 44, maxWidth: '100%',
                 fontFamily: 'inherit',
-                fontSize: 11, fontWeight: 700, letterSpacing: 0,
+                fontSize: 12, fontWeight: 700, letterSpacing: 0,
                 textTransform: 'uppercase',
                 border: 'none', cursor: disabled ? 'default' : 'pointer',
                 borderRadius: 7,

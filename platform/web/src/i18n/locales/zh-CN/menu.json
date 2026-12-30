@@ -20,7 +20,8 @@
     "entering": "正在进入…"
   },
   "room": {
-    "createdMissing": "房间 {{roomCode}} 不存在，已为你创建一个新房间"
+    "createdMissing": "房间 {{roomCode}} 不存在，已为你创建一个新房间",
+    "codePrefilled": "你不在房间 {{roomCode}} 中。房间号已填好，请点击「进入房间」。"
   },
   "savedRooms": {
     "summary": "你已加入本游戏的 {{count}} 个房间",

@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { getResponsiveLayout, getStackHeightBudget } from './responsiveLayout.js';
 
@@ -119,4 +120,10 @@ describe('No Thanks unified space policy', () => {
         expect(getResponsiveLayout(390, 780, 390, { players: players(7), override: 'split' }).mode).toBe('stack');
         expect(getResponsiveLayout(1520, 200, 1600, { players: players(3), override: 'split' }).mode).toBe('stack');
     });
+});
+
+it('gives the shared Hub icons light colours on the dark bar', () => {
+    const css = readFileSync(new URL('./Board.css', import.meta.url), 'utf8');
+    expect(css).toMatch(/dark"\] \.gl-hub \.gl-bar > button:hover,\s*[^{,]*\.gl-bar-title \+ div > button:not\(\.bg-white\)\s*\{\s*color: #d4d4d4/);
+    expect(css).toMatch(/dark"\] \.gl-hub \.gl-bar > button:hover,\s*[^{,]*\.gl-bar-title \+ div\s*\{\s*background: rgb\(255 255 255 \/ \.1\)/);
 });

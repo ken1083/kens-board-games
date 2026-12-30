@@ -330,16 +330,8 @@ try {
     await page.getByRole('button', { name: '关闭聊天和规则', exact: true }).click();
     const roomLabel = await page.locator('#game-more-menu button[aria-label^="复制房间号 "]').getAttribute('aria-label');
     const liveRoomId = roomLabel.split(' ').at(-1);
-    // Full navigation reloads the client and returns through the production room route.
-    await page.goto(`${base}/for-sale/${liveRoomId}/play`);
-    // Other fixture seats disconnect on reload, so the offline notice can cover the opener.
-    await page.locator('[data-game-hub-trigger]:visible').press('Enter');
-    await page.locator('[data-chat-scroll]:visible').waitFor();
-    await page.locator('[data-chat-message="self"]').filter({ hasText: '联机发送验证' }).waitFor();
-    assert.equal(await page.locator('[data-chat-message="self"]').filter({ hasText: '联机发送验证' }).count(), 1);
-    assert.equal(await page.locator('[data-chat-message="restart"]').count(), 1);
-    assert.equal(await page.locator('[data-chat-jump]:visible').count(), 0);
-    results.push({ scenario: 'for-sale/opening-bid', mode: 'live-refresh-history', status: 'PASS' });
+    // Dev live rooms are destroyed when the host disconnects, so a reload cannot return here;
+    // chat history after refresh is covered by index.integration.test.mjs (CHAT_HISTORY).
     await page.evaluate(async ({ event, roomId }) => {
         const moduleUrl = performance.getEntriesByType('resource').find(entry => entry.name.includes('/core/services/socket.js'))?.name;
         const { socket } = await import(moduleUrl);

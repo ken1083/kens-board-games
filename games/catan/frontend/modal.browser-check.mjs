@@ -36,7 +36,7 @@ try {
         });
         assert.ok(await withinViewport(), `${scenario} modal must fit ${width}×${height}`);
         if (scenario === 'discard') {
-            const cards = modal.getByRole('button', { name: /^添加.+到选择弃牌$/ });
+            const cards = modal.getByRole('button', { name: /^添加.+到要弃的牌$/ });
             const submit = modal.getByRole('button', { name: '弃牌', exact: true });
             assert.equal(await submit.isDisabled(), true, 'cannot discard before selecting enough');
             for (let i = 0; i < 5; i++) {
@@ -45,7 +45,7 @@ try {
             }
             assert.equal(await submit.isEnabled(), true, 'five cards unlock submission');
             assert.ok(await cards.evaluateAll(buttons => buttons.every(button => button.disabled)), 'cannot select beyond the required total');
-            await modal.getByRole('button', { name: /^从选择弃牌移除/ }).first().click();
+            await modal.getByRole('button', { name: /^从要弃的牌移除/ }).first().click();
             assert.equal(await submit.isDisabled(), true, 'removing one card requires another selection');
             const enabled = await cards.evaluateAll(buttons => buttons.findIndex(button => !button.disabled));
             await cards.nth(enabled).click();
@@ -331,7 +331,7 @@ try {
             console.log(screenshot);
         }
         await cards.nth(0).click();
-        const remove = modal.getByRole('button', { name: '从丰收移除木材', exact: true });
+        const remove = modal.getByRole('button', { name: '从丰收资源移除木材', exact: true });
         await remove.waitFor();
         const removeBox = await remove.boundingBox();
         assert.ok(removeBox.width >= 44 && removeBox.height >= 44, `${width}px removal remains touchable`);
@@ -380,7 +380,7 @@ try {
         assert.ok(await badgesFollowCards(), `${width}px own resource badges anchor to the card face`);
         assert.ok(await modal.evaluate(el => el.scrollWidth <= el.clientWidth + 1), `${width}px player trade has no horizontal overflow`);
         assert.equal(await modal.getByRole('button', { name: '+' }).count(), 0, 'player trade uses cards instead of steppers');
-        assert.ok(await modal.getByRole('button', { name: /^添加.*到你[出要]$/ }).evaluateAll(buttons =>
+        assert.ok(await modal.getByRole('button', { name: /^添加.*到你[出要]的资源$/ }).evaluateAll(buttons =>
             buttons.length === 10 && buttons.every(button => button.getBoundingClientRect().width >= 44 && button.getBoundingClientRect().height >= 44)),
         `${width}px player trade resource cards are touchable`);
         if (width === 1280) {
@@ -393,24 +393,24 @@ try {
             assert.ok(await modal.evaluate((el, hubLeft) => el.getBoundingClientRect().right <= hubLeft - 7, hub.x), 'desktop trade drag stays clear of the Hub');
         }
         if (width === 320) {
-            await modal.getByRole('button', { name: '添加木材到你出' }).click({ clickCount: 2 });
-            const selected = modal.getByRole('button', { name: '从你出移除木材' });
+            await modal.getByRole('button', { name: '添加木材到你出的资源' }).click({ clickCount: 2 });
+            const selected = modal.getByRole('button', { name: '从你出的资源移除木材' });
             assert.equal(await selected.count(), 1, 'same resource uses one selected card');
             assert.equal(await selected.locator('.catan-trade-card-count').textContent(), '2', 'counter shows the selected quantity');
             await selected.first().click();
             assert.equal(await selected.count(), 1, 'clicking a selected card removes one');
             assert.equal(await selected.locator('.catan-trade-card-count').textContent(), '1', 'clicking removes one from the counter');
-            await modal.getByRole('button', { name: '添加木材到你出' }).click({ clickCount: 2 });
-            assert.ok(await modal.getByRole('button', { name: '添加木材到你出' }).isDisabled(), 'cannot add beyond the hand count');
+            await modal.getByRole('button', { name: '添加木材到你出的资源' }).click({ clickCount: 2 });
+            assert.ok(await modal.getByRole('button', { name: '添加木材到你出的资源' }).isDisabled(), 'cannot add beyond the hand count');
             await selected.first().click();
-            assert.ok(await modal.getByRole('button', { name: '添加木材到你出' }).isEnabled(), 'removing a card restores availability');
+            assert.ok(await modal.getByRole('button', { name: '添加木材到你出的资源' }).isEnabled(), 'removing a card restores availability');
             await selected.first().click();
         }
         // All resource types and repeated picks must fit without growing the panel.
         for (const resource of ['木材', '砖块', '羊毛', '小麦', '矿石']) {
-            const giveCard = modal.getByRole('button', { name: `添加${resource}到你出` });
+            const giveCard = modal.getByRole('button', { name: `添加${resource}到你出的资源` });
             if (await giveCard.isEnabled()) await giveCard.click();
-            await modal.getByRole('button', { name: `添加${resource}到你要` }).click({ clickCount: 10 });
+            await modal.getByRole('button', { name: `添加${resource}到你要的资源` }).click({ clickCount: 10 });
         }
         const selectedRows = await modal.locator('.catan-trade-selected').evaluateAll(rows => rows.map(row => {
             const cards = [...row.querySelectorAll('button')].map(card => card.getBoundingClientRect());
@@ -429,20 +429,20 @@ try {
         await modal.getByRole('button', { name: '银行/港口' }).click();
         assert.ok(await modal.evaluate(el => el.scrollWidth <= el.clientWidth + 1), `${width}px bank trade has no horizontal overflow`);
         assert.equal(await modal.getByRole('button', { name: '+' }).count(), 0, 'bank trade uses cards instead of steppers');
-        assert.ok(await modal.getByRole('button', { name: /^添加.*到要换的资源$/ }).evaluateAll(buttons =>
+        assert.ok(await modal.getByRole('button', { name: /^添加.*到你要的资源$/ }).evaluateAll(buttons =>
             buttons.length === 5 && buttons.every(button => button.getBoundingClientRect().width >= 44 && button.getBoundingClientRect().height >= 44)),
         `${width}px bank trade resource cards are touchable`);
         if (width === 320 && height === 568) {
             await modal.locator('.catan-trade-bank-give-tile').nth(3).click();
-            await modal.getByRole('button', { name: '添加砖块到要换的资源' }).click();
-            const selected = modal.getByRole('button', { name: '从要换的资源移除砖块' });
+            await modal.getByRole('button', { name: '添加砖块到你要的资源' }).click();
+            const selected = modal.getByRole('button', { name: '从你要的资源移除砖块' });
             assert.equal(await selected.count(), 1, 'bank want card appears in the selection');
             assert.ok(await modal.getByRole('button', { name: '添加砖块到你要的资源' }).isDisabled(), 'bank selection respects the exchange budget');
             await selected.click();
             assert.equal(await selected.count(), 0, 'bank want card can be removed');
             assert.ok(await modal.locator('.catan-trade-selected').isVisible(), 'bank tray stays visible after the last card is removed');
             assert.ok(await modal.getByRole('button', { name: '添加砖块到你要的资源' }).isEnabled(), 'removing a bank card restores the exchange budget');
-            await modal.getByRole('button', { name: '添加砖块到要换的资源' }).click();
+            await modal.getByRole('button', { name: '添加砖块到你要的资源' }).click();
         }
         if (width >= 320) {
             assert.ok(await modal.evaluate(el => el.scrollHeight <= el.clientHeight + 1), `${width}×${height} bank trade needs no scrolling`);
@@ -468,7 +468,7 @@ try {
     await discard.waitFor({ state: 'visible' });
     // Keep wood for the player trade and four wheat for the bank trade below.
     for (const resource of ['砖块', '砖块', '羊毛', '矿石', '木材']) {
-        await discard.getByRole('button', { name: `添加${resource}到选择弃牌`, exact: true }).click();
+        await discard.getByRole('button', { name: `添加${resource}到要弃的牌`, exact: true }).click();
     }
     await discard.getByRole('button', { name: '弃牌', exact: true }).click();
     await live.locator('[data-catan-robber-reminder]:visible').first().waitFor();
@@ -494,16 +494,16 @@ try {
     await picker.waitFor({ state: 'hidden' });
     await live.locator('[data-action="trade"]').click();
     const trade = live.locator('.catan-trade-modal');
-    await trade.getByRole('button', { name: '添加木材到你出' }).click();
-    await trade.getByRole('button', { name: '添加矿石到你要' }).click();
+    await trade.getByRole('button', { name: '添加木材到你出的资源' }).click();
+    await trade.getByRole('button', { name: '添加矿石到你要的资源' }).click();
     await trade.getByRole('button', { name: '发送方案' }).click();
-    await trade.getByRole('button', { name: '成交' }).first().waitFor({ timeout: 15000 });
+    await trade.getByRole('button', { name: /成交/ }).first().waitFor({ timeout: 15000 });
     assert.ok(await trade.evaluate(el => el.scrollWidth <= el.clientWidth + 1), 'trade waiting state has no horizontal overflow');
-    await trade.getByRole('button', { name: '成交' }).first().click();
+    await trade.getByRole('button', { name: /成交/ }).first().click();
     await trade.getByText('你出', { exact: true }).waitFor();
     await trade.getByRole('button', { name: '银行/港口' }).click();
     await trade.locator('.catan-trade-bank-give-tile').nth(3).click();
-    await trade.getByRole('button', { name: '添加砖块到要换的资源' }).click();
+    await trade.getByRole('button', { name: '添加砖块到你要的资源' }).click();
     await trade.getByRole('button', { name: '交换' }).click();
     await trade.getByText('先选择要出的资源').waitFor();
     assert.deepEqual(liveErrors, [], 'live trade browser errors');

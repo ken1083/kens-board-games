@@ -3,7 +3,7 @@ import { chromium } from 'playwright';
 
 const base = process.env.GAME_DEV_URL || 'http://127.0.0.1:5191';
 const browser = await chromium.launch({ channel: 'msedge', headless: true });
-const page = await browser.newPage();
+const page = await browser.newPage({ locale: 'zh-CN' });
 const errors = [];
 page.on('pageerror', error => errors.push(error.message));
 try {

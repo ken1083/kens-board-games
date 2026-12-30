@@ -17,6 +17,7 @@
 .hsm-shell .game-members-dialog { --members-bg: var(--hsm-panel); --members-ink: var(--hsm-ink); --members-muted: var(--hsm-muted); --members-line: var(--hsm-line); --members-focus: var(--hsm-gold); }
 .hsm-shell[data-theme="dark"] :is(.gl-hub, .gamehub-sheet, .cp-root, .rp-root, .game-more-menu) { background: var(--hsm-panel); color: var(--hsm-ink); border-color: var(--hsm-line); }
 .hsm-shell[data-theme="dark"] .gl-bar button { background: #284050; color: #d8e3eb; }
+.hsm-shell[data-theme="dark"] .gl-hub .gl-bar-title + div > button.bg-white { background: var(--hsm-accent); color: var(--hsm-accent-text); }
 .hsm-shell[data-theme="dark"] .cp-input { background: var(--hsm-bg); color: var(--hsm-ink); border-color: var(--hsm-line); }
 .hsm-shell[data-theme="dark"] .game-more-menu .text-neutral-700 { color: var(--hsm-ink); }
 .hsm-stage { min-height: calc(100dvh - var(--hsm-nav)); padding: 10px; display: flex; flex-direction: column; gap: 8px; container: hsm-stage / inline-size; }
@@ -76,10 +77,6 @@
 .hsm-actions svg { display: none; }
 .hsm-action-help { margin: 5px 0 0; font-size: 12px; color: var(--hsm-muted); line-height: 1.5; }
 .hsm-spectating { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 10px; min-height: 44px; font-size: 13px; }
-.hsm-spectating > span { color: var(--hsm-muted); }
-.hsm-waiting { display: flex; align-items: center; flex-wrap: wrap; gap: 7px; min-height: 44px; }
-.hsm-waiting h3 { margin: 0; font-size: 14px; }
-.hsm-waiting p { margin: 0; color: var(--hsm-muted); font-size: 12px; }
 .hsm-results { grid-column: 1 / -1; }
 .hsm-results h3 { display: flex; align-items: center; gap: 8px; min-width: 0; overflow-wrap: anywhere; color: var(--hsm-gold); font-size: 16px; margin: 0; }
 .hsm-results h3 > svg { flex-shrink: 0; }

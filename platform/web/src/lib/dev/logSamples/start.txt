@@ -1,0 +1,37 @@
+==> Running 'npm start'
+> start
+> npm run start --workspace platform/server
+> onlinegame-server@1.0.0 start
+> node src/start.cjs
+{"time":"2026-12-26T18:40:43.848Z","level":"fatal","service":"onlinegames-server","environment":"production","release":"7d1f0c2ab94e","instanceId":"srv-sample-x7k2p","event":"server.fatal","result":"failed","reason":"invalid_configuration","errorCode":"INVALID_CONFIGURATION","err":{"type":"Error","message":"SESSION_SECRET must be at least 32 characters in production","stack":"Error: SESSION_SECRET must be at least 32 characters in production\n    at getSessionSecret (file:///opt/render/project/src/platform/server/src/middlewares/auth.js:22:13)\n    at file:///opt/render/project/src/platform/server/src/index.js:32:23\n    at ModuleJob.run (node:internal/modules/esm/module_job:343:25)\n    at async onImport.tracePromise.__proto__ (node:internal/modules/esm/loader:681:26)"}}
+npm error Lifecycle script `start` failed with error:
+npm error code 1
+npm error path /opt/render/project/src/platform/server
+npm error workspace onlinegame-server@1.0.0
+npm error location /opt/render/project/src/platform/server
+npm error command failed
+npm error command sh -c node src/start.cjs
+==> Exited with status 1
+==> Running 'npm start'
+> start
+> npm run start --workspace platform/server
+> onlinegame-server@1.0.0 start
+> node src/start.cjs
+{"time":"2026-12-26T18:40:46.629Z","level":"fatal","service":"onlinegames-server","environment":"production","release":"7d1f0c2ab94e","instanceId":"srv-sample-x7k2p","event":"server.fatal","result":"failed","reason":"invalid_configuration","errorCode":"INVALID_CONFIGURATION","err":{"type":"Error","message":"SESSION_SECRET must be at least 32 characters in production","stack":"Error: SESSION_SECRET must be at least 32 characters in production\n    at getSessionSecret (file:///opt/render/project/src/platform/server/src/middlewares/auth.js:22:13)\n    at file:///opt/render/project/src/platform/server/src/index.js:32:23\n    at ModuleJob.run (node:internal/modules/esm/module_job:343:25)\n    at async onImport.tracePromise.__proto__ (node:internal/modules/esm/loader:681:26)"}}
+npm error Lifecycle script `start` failed with error:
+npm error code 1
+npm error path /opt/render/project/src/platform/server
+npm error workspace onlinegame-server@1.0.0
+npm error location /opt/render/project/src/platform/server
+npm error command failed
+npm error command sh -c node src/start.cjs
+==> Exited with status 1
+==> Running 'npm start'
+> start
+> npm run start --workspace platform/server
+> onlinegame-server@1.0.0 start
+> node src/start.cjs
+{"level":"info","time":"2026-12-26T18:42:23.042Z","service":"onlinegames-server","environment":"production","release":"7d1f0c2ab94e","instanceId":"srv-sample-x7k2p","event":"persistence.configured","result":"disabled","reason":"empty_snapshot_path"}
+{"level":"info","time":"2026-12-26T18:42:23.294Z","service":"onlinegames-server","environment":"production","release":"7d1f0c2ab94e","instanceId":"srv-sample-x7k2p","event":"game_engines.loaded","result":"success","count":7,"gameTypes":["treasure-hunt","marrakech","battle-line","catan","no-thanks","high-society","for-sale"],"rejectedGameTypes":[],"durationMs":20}
+{"level":"info","time":"2026-12-26T18:42:23.330Z","service":"onlinegames-server","environment":"production","release":"7d1f0c2ab94e","instanceId":"srv-sample-x7k2p","event":"server.started","result":"success","port":3062,"games":7,"persistence":"disabled","logLevel":"info","durationMs":22}
+==> Your service is live

@@ -1,4 +1,4 @@
-import { beforeEach, expect, test, vi } from 'vitest';
+import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import { CLIENT_EVENTS, SERVER_EVENTS } from '@shared/events';
 import { CATAN_VARIANTS } from '@games/catan/shared/variants.js';
 import catanSpec from '@games/catan/gameSpec.json';
@@ -127,6 +127,7 @@ beforeEach(() => {
     harness.socket.connected = true;
     vi.clearAllMocks();
 });
+afterEach(() => { vi.unstubAllGlobals(); });
 
 function settingsTree({ hostId = 'player-2', status = 'lobby', gameId = 'catan' } = {}) {
     harness.gameId = gameId;
@@ -278,6 +279,18 @@ test('shows Room timeout recovery controls that retry or go back', () => {
     expect(harness.navigate).toHaveBeenCalledWith('/marrakech');
 });
 
+test.each([
+    ['ab01', '/marrakech', { replace: true, state: { roomCode: 'AB01' } },
+        { key: 'menu:room.codePrefilled', params: { roomCode: 'AB01' } }, 'info'],
+    ['AB-1', '/marrakech', { replace: true }, { key: 'room:feedback.roomOrMemberMissing' }, 'error'],
+])('a refused room link %s returns to the menu, keeping only a valid code', (roomId, path, options, message, type) => {
+    harness.roomId = roomId;
+    renderRoom();
+    harness.socket.on.mock.calls.find(([event]) => event === SERVER_EVENTS.REJOIN_FAILED)[1]();
+    expect(harness.navigate).toHaveBeenCalledExactlyOnceWith(path, options);
+    expect(harness.showToast).toHaveBeenCalledExactlyOnceWith(message, type);
+});
+
 test('shows one persistent connection reminder when an open Room disconnects', () => {
     harness.states[0] = {
         id: 'ABCD', hostId: 'player-1', status: 'lobby', players: [],
@@ -332,13 +345,33 @@ function button(tree, label) {
     return findAll(tree, node => node.type === 'button' && [node.props.children].flat().includes(label))[0];
 }
 
+const inviteButton = () => findAll(renderRoom(), node => node.type === 'button'
+    && node.props?.['aria-label'] === '复制房间 ABCD 的邀请链接')[0];
+
+test('the header room code copies a link that opens this room and says so', async () => {
+    vi.stubGlobal('window', { location: { origin: 'https://games.example' } });
+    openWaitingRoom();
+    await inviteButton().props.onClick();
+    expect(harness.copyText).toHaveBeenCalledExactlyOnceWith('https://games.example/marrakech/ABCD');
+    expect(harness.showToast).toHaveBeenCalledExactlyOnceWith({ key: 'room:inviteCopied' }, 'success');
+});
+
 test('copy failure stores a translation key so an active notice can follow language changes', async () => {
+    vi.stubGlobal('window', { location: { origin: 'https://games.example' } });
     openWaitingRoom();
     harness.copyText.mockRejectedValueOnce(new Error('Clipboard denied'));
-    const copy = findAll(renderRoom(), node => node.type === 'button' && node.props?.['aria-label'] === '复制房间号 ABCD')[0];
-    await copy.props.onClick();
-    expect(harness.copyText).toHaveBeenCalledWith('ABCD');
-    expect(harness.showToast).toHaveBeenCalledWith({ key: 'common:copyFailed' }, 'error');
+    await inviteButton().props.onClick();
+    expect(harness.showToast).toHaveBeenCalledExactlyOnceWith({ key: 'common:copyFailed' }, 'error');
+});
+
+test('remembers a nickname changed inside the room', () => {
+    const setItem = vi.fn();
+    vi.stubGlobal('window', { localStorage: { setItem } });
+    openWaitingRoom();
+    harness.states[1] = true;
+    harness.states[2] = ' Mira ';
+    button(renderRoom(), '保存').props.onClick();
+    expect(setItem).toHaveBeenCalledExactlyOnceWith('boardgames.nickname', 'Mira');
 });
 
 test('identifies the unseated host in the own card and spectator list', () => {

@@ -57,32 +57,10 @@ function preloadPages() {
 // Dev-only routes — tree-shaken from production builds.
 const DevScenario = import.meta.env.DEV ? lazy(() => import('./pages/DevScenario.jsx')) : null;
 const DevWorkbench = import.meta.env.DEV ? lazy(() => import('./pages/DevWorkbench.jsx')) : null;
-const DevGallery = import.meta.env.DEV ? lazy(() => import('./pages/DevGallery.jsx')) : null;
-const MarrakechActionDockMockup = import.meta.env.DEV
-  ? lazy(() => import('@games/marrakech/frontend/ActionDockMockup.jsx'))
-  : null;
-const RulesMockup = import.meta.env.DEV ? lazy(() => import('./pages/RulesMockup.jsx')) : null;
+const DevLogs = import.meta.env.DEV ? lazy(() => import('./pages/DevLogs.jsx')) : null;
 const RulesFormatGuide = import.meta.env.DEV ? lazy(() => import('./pages/RulesFormatGuide.jsx')) : null;
-const NoThanksLayoutMockup = import.meta.env.DEV
-  ? lazy(() => import('@games/no-thanks/frontend/LayoutMockup.jsx'))
-  : null;
-const LoadingLogoMockup = import.meta.env.DEV
-  ? lazy(() => import('./pages/LoadingLogoMockup.jsx'))
-  : null;
-const RoomPanelMockup = import.meta.env.DEV
-  ? lazy(() => import('./pages/RoomPanelMockup.jsx'))
-  : null;
-const RoomHeaderMockup = import.meta.env.DEV
-  ? lazy(() => import('./pages/RoomHeaderMockup.jsx'))
-  : null;
 const ToastPreview = import.meta.env.DEV
   ? lazy(() => import('./pages/ToastPreview.jsx'))
-  : null;
-const HighSocietyPageMockup = import.meta.env.DEV
-  ? lazy(() => import('@games/high-society/frontend/PageMockup.jsx'))
-  : null;
-const HighSocietyAssetGallery = import.meta.env.DEV
-  ? lazy(() => import('@games/high-society/frontend/AssetGallery.jsx'))
   : null;
 
 function App() {
@@ -107,31 +85,6 @@ function App() {
           <SettingsShortcut />
           {!isTabActive && <InactiveTabOverlay />}
           <Routes>
-            {import.meta.env.DEV && RoomHeaderMockup && (
-              <Route path="/dev-ui/shared/room-header" element={(
-                <Suspense fallback={<div>加载房间导航预览…</div>}><RoomHeaderMockup /></Suspense>
-              )} />
-            )}
-            {import.meta.env.DEV && HighSocietyAssetGallery && (
-              <Route path="/dev-ui/high-society/assets" element={(
-                <Suspense fallback={<div>加载牌面提案…</div>}><HighSocietyAssetGallery /></Suspense>
-              )} />
-            )}
-            {import.meta.env.DEV && HighSocietyPageMockup && (
-              <Route path="/dev-ui/high-society/page" element={(
-                <Suspense fallback={<div>加载游戏页预览…</div>}><HighSocietyPageMockup /></Suspense>
-              )} />
-            )}
-            {import.meta.env.DEV && LoadingLogoMockup && (
-              <Route path="/dev-ui/shared/loading-logo" element={(
-                <Suspense fallback={null}><LoadingLogoMockup /></Suspense>
-              )} />
-            )}
-            {import.meta.env.DEV && RoomPanelMockup && (
-              <Route path="/dev-ui/shared/room-panel" element={(
-                <Suspense fallback={<div>Loading…</div>}><RoomPanelMockup /></Suspense>
-              )} />
-            )}
             {import.meta.env.DEV && ToastPreview && (
               <Route path="/dev-ui/shared/toasts" element={(
                 <Suspense fallback={<div>Loading…</div>}><ToastPreview /></Suspense>
@@ -161,6 +114,10 @@ function App() {
               />
             )}
 
+            {import.meta.env.DEV && DevLogs && (
+              <Route path="/dev/logs" element={<Suspense fallback={pageLoading}><DevLogs /></Suspense>} />
+            )}
+
             {import.meta.env.DEV && DevScenario && (
               <Route
                 path="/dev/:gameId/:scenarioId"
@@ -172,46 +129,10 @@ function App() {
               />
             )}
 
-            {/* DEV-only: 资产画廊 — 手机宽度下隔离预览游戏视觉资产 */}
-            {import.meta.env.DEV && DevGallery && (
-              <Route
-                path="/dev-gallery/:gameId"
-                element={(
-                  <Suspense fallback={<div className="min-h-screen flex items-center justify-center text-neutral-500">加载…</div>}>
-                    <DevGallery />
-                  </Suspense>
-                )}
-              />
-            )}
-
-            {import.meta.env.DEV && MarrakechActionDockMockup && (
-              <Route
-                path="/dev-ui/marrakech/action-dock"
-                element={(
-                  <Suspense fallback={<div className="min-h-screen flex items-center justify-center text-neutral-500">Loading…</div>}>
-                    <MarrakechActionDockMockup />
-                  </Suspense>
-                )}
-              />
-            )}
-            {import.meta.env.DEV && RulesMockup && (
-              <Route path="/dev-ui/rules" element={(
-                <Suspense fallback={<div className="min-h-screen flex items-center justify-center">加载规则原型…</div>}>
-                  <RulesMockup />
-                </Suspense>
-              )} />
-            )}
             {import.meta.env.DEV && RulesFormatGuide && (
               <Route path="/dev-ui/rules/formats" element={(
                 <Suspense fallback={<div className="min-h-screen flex items-center justify-center">加载格式示例…</div>}>
                   <RulesFormatGuide />
-                </Suspense>
-              )} />
-            )}
-            {import.meta.env.DEV && NoThanksLayoutMockup && (
-              <Route path="/dev-ui/no-thanks/layouts" element={(
-                <Suspense fallback={<div className="min-h-screen flex items-center justify-center text-neutral-500">Loading…</div>}>
-                  <NoThanksLayoutMockup />
                 </Suspense>
               )} />
             )}

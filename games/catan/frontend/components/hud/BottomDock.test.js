@@ -55,6 +55,11 @@ describe('BottomDock contextual turn action', () => {
         expect(markup.match(/<button class="catan-end-turn"[^>]*>/)[0]).toContain('disabled');
         expect(markup.match(/<button class="catan-owned-dev-card"[^>]*>/)[0]).toContain('aria-disabled="true"');
     });
+    it('shows a 12px end-turn label on a deep red', () => {
+        const button = render(state()).match(/<button(?=[^>]*class="catan-end-turn")[^>]*>/)[0];
+        expect(button).toContain('font-size:12px');
+        expect(button).toContain(`background:${HUD_PALETTE.accentDeep}`);
+    });
     it('explains that victory point cards are not playable even when unlocked', () => {
         const gameState = state();
         gameState.players[0].devCards = [{ type: DEV_CARDS.VP, boughtThisTurn: false }];

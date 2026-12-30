@@ -47,6 +47,9 @@ Sources: [Render DDoS article](https://render.com/articles/how-render-handles-dd
 - `game_state.rejected` means a runtime privacy projection was unavailable or
   failed. No authoritative state is sent as a fallback; the failure log omits
   the original projection exception and game state.
+- To read copied lines as a filterable list, run `npm run dev`, open `/dev/logs` and choose Paste.
+- Only `npm run dev` pipes its output through `pino-pretty`. `npm start`, and so Render, prints
+  raw JSON.
 - Start investigation with `level:error` or `level:fatal`.
 - Narrow by release and `instanceId`, then `playerId`/`gameType`/`roomId`.
 - Compare the nearest `ops.snapshot` for sockets, rooms, memory, event-loop

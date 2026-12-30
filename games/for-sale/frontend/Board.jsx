@@ -181,7 +181,7 @@ export function OfferArea({
                 <strong>{heading}</strong>
                 <small>{t('offer.remaining', { count: remaining ?? 0 })}</small>
             </div>
-            <div className="fs-cards">
+            <div className="fs-cards" style={{ '--fs-seats': gameState.players.length }}>
                 {values.map((value, index) => isBuying
                     ? (
                         <PropertyCard
@@ -819,5 +819,5 @@ export default function ForSaleBoard({
 function centerOf(element) {
     if (!element) return null;
     const { left, top, width, height } = element.getBoundingClientRect();
-    return { x: left + width / 2, y: top + height / 2 };
+    return { x: left + width / 2, y: top + height / 2, width };
 }

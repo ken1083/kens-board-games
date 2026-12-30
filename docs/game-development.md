@@ -197,7 +197,7 @@ UI 具体要求见 [UI/UX 规范](ui-ux.md)。完整跨游戏快捷键仍待设�
 
 至少提供 opening、主要阶段、终局和本次功能的边界场景。多个边界可以共用一个局面，例如 Battle Line 的 `dense-battlefield` 同时覆盖 Mud、Fog、满阵型、已占旗和弃牌堆溢出。
 
-优先使用真实动作 replay；不自然可达的展示局面才用 state factory，并标明用途。将引擎与场景显式加入 `devScenarios.drift.test.mjs`。完整格式、模式、URL 与浏览器步骤只在 [Dev Scenarios](dev-scenarios.md) 维护。
+优先使用真实动作 replay；不自然可达的展示局面才用 state factory，并标明用途。`devScenarios.drift.test.mjs` 会自动发现每个 `games/*/frontend/devScenarios.js` 并用该游戏的引擎重放；每个场景还须满足三语 label 与 stage/topics 目录规则。完整格式、模式、URL 与浏览器步骤只在 [Dev Scenarios](dev-scenarios.md) 维护。
 
 测试必须覆盖合法/非法动作、阶段推进、胜负/平局、随机确定性及玩家/对手/观战投影；平台路径有改动时补权限、重连、旧连接与持久化回归。场景可渲染不等于整局规则正确，也不替代实时联机检查。
 
@@ -211,6 +211,7 @@ UI 具体要求见 [UI/UX 规范](ui-ux.md)。完整跨游戏快捷键仍待设�
 - [ ] 引擎验证、玩家投影与测试完成；日志/广播没有泄漏隐藏信息。
 - [ ] 前端选择、payload、按钮限制与后端规则一致。
 - [ ] 完成 [UI/UX 验收](ui-ux.md#8-设计与验收流程)，记录实际视口、尺寸和已知限制。
+- [ ] 顶栏、右边栏和 ☰ 在本游戏的每个主题里都清楚，按 [UI/UX 规范第 4 节](ui-ux.md#4-共享能力与布局选择) 的位置和状态逐项检查。
 - [ ] 完成[观战页面设计与验收](ui-ux.md#61-观战页面)：主要阶段、响应式 dock、普通观众／未入座房主、无私人库存或游戏操作、终局结果关闭／重开；使用真实过滤场景并验证出站状态与私密消息。
 - [ ] Dev scenario 覆盖新状态且加入 drift 测试；缺失的浏览器/实机验证明确记录。
 - [ ] `npm test` 通过；前端改动另需零警告 lint、构建和实际浏览器验证。

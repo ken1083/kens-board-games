@@ -17,7 +17,7 @@ const requests = () => page.evaluate(() => window.ntKeys.requests.length);
 const blur = () => page.evaluate(() => document.activeElement.blur());
 
 async function open(scenario = 'decision-guard', seat = 0, mode = 'live') {
-    await page.goto(`${base}/dev/no-thanks/${scenario}?mode=${mode}&seat=${seat}`);
+    await page.goto(`${base}/dev/no-thanks/${scenario}?mode=${mode}&seat=${seat}&locale=zh-CN`);
     await page.locator('.nt-shell').waitFor();
     await page.evaluate(async ({ CLIENT_EVENTS, SERVER_EVENTS }) => {
         const { socket } = await import('/src/core/services/socket.js');
@@ -45,10 +45,10 @@ async function checkGuide(width) {
     await dialog.getByRole('tab', { name: '快捷键', exact: true }).click();
     assert.equal(await dialog.locator('kbd').filter({ hasText: /^N$/ }).count(), 1);
     assert.equal(await dialog.locator('kbd').filter({ hasText: /^T$/ }).count(), 1);
-    const refusal = await dialog.locator('.game-keybindings-row').filter({ hasText: 'No Thanks' }).innerText();
+    const refusal = await dialog.locator('.game-keybindings-row').filter({ hasText: '拒绝拿牌' }).first().innerText();
     assert.match(refusal, /1 枚筹码/);
     assert.match(refusal, /下一位/);
-    assert.match(refusal, /零筹码/);
+    assert.match(refusal, /没有筹码/);
     assert.ok(await dialog.locator('.game-room-keybindings').evaluate(node => [...node.querySelectorAll('.game-keybindings-row')].every(row => row.scrollWidth <= row.clientWidth)));
     await dialog.screenshot({ path: resolve(output, `guide-${width}.png`) });
     await page.keyboard.press('Escape');

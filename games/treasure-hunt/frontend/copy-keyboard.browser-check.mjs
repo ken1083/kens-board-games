@@ -16,7 +16,7 @@ const confirm = page.locator('[data-treasure-confirm]');
 const panel = page.locator('.game-members-dialog');
 
 async function load(scenario, seat = '0') {
-    await page.goto(`${base}/dev/treasure-hunt/${scenario}?mode=view&seat=${seat}`);
+    await page.goto(`${base}/dev/treasure-hunt/${scenario}?mode=view&seat=${seat}&locale=zh-CN`);
     await page.locator('.th-board').waitFor();
 }
 async function openRules() {
@@ -49,7 +49,8 @@ async function interactive(scenario) {
     const players = (await page.evaluate(() => window.__dev.getState())).players;
     const viewerId = players[0].id;
     const state = engine.initializeGame(players.map(player => ({ playerId: player.id, name: player.name })));
-    for (const action of scenarios.find(item => item.id === scenario).seed.replay.actions) {
+    const { actions: replay } = scenarios.find(item => item.id === scenario).seed.replay;
+    for (const action of typeof replay === 'function' ? replay({ seats: players }) : replay) {
         assert.equal(engine.processAction(state, players[action.seat].id, { type: action.type, payload: action.payload || {} }).success, true);
     }
     await recordActions();
@@ -78,19 +79,19 @@ try {
                 await panel.locator('summary').click();
                 assert.match(await panel.innerText(), /支持 2–3 位玩家/);
                 await panel.getByRole('tab', { name: '快捷键', exact: true }).click();
-                assert.equal(await panel.locator('.game-keybindings-row').count(), 8);
+                assert.equal(await panel.locator('.game-keybindings-row').count(), 10);
                 assert.ok(await panel.locator('.game-members-panel').evaluate(node => node.scrollWidth <= node.clientWidth + 1));
                 if (scenario === 'playing' && seat === '0') await page.screenshot({ path: join(tmpdir(), `treasure-hunt-keys-${width}.png`) });
                 await page.keyboard.press('Escape');
                 const reader = await openRules();
                 assert.equal(await reader.locator('.rr-section').count(), 6);
-                assert.equal(await reader.locator('.rr-note').count(), 5);
-                assert.ok(await reader.locator('.rr-example').count() >= 4);
+                assert.equal(await reader.locator('.rr-note').count(), 3);
+                assert.ok(await reader.locator('.rr-example').count() >= 3);
                 const preparationExamples = reader.locator('.rr-section').nth(1).locator('.rr-example');
-                assert.equal(await preparationExamples.count(), 2, 'both submitted preparation examples render');
-                assert.match(await preparationExamples.nth(0).innerText(), /所有人同时进行配置/);
-                assert.match(await preparationExamples.nth(1).innerText(), /只有 Alice 能看见，Bob 和 Charlie 都看不到/);
-                assert.ok(await reader.locator('strong').filter({ hasText: '同时配置' }).count());
+                assert.equal(await preparationExamples.count(), 1, 'the submitted preparation example renders');
+                assert.match(await preparationExamples.nth(0).innerText(), /Alice 替 Bob 选点/);
+                assert.match(await preparationExamples.nth(0).innerText(), /只有 Alice 能看到 H/);
+                assert.ok(await reader.locator('strong').filter({ hasText: '藏宝点' }).count());
                 assert.ok(await reader.evaluate(node => node.scrollWidth <= node.clientWidth + 1));
                 if (scenario === 'opening' && seat === '0') await page.screenshot({ path: join(tmpdir(), `treasure-hunt-rules-${width}.png`) });
             }
@@ -159,15 +160,16 @@ try {
     }
     for (const [width, height] of [[300, 650], [568, 320], [1440, 900]]) {
         await page.setViewportSize({ width, height });
-        await page.goto(`${base}/treasure-hunt`);
+        await page.goto(`${base}/treasure-hunt?locale=zh-CN`);
         const rulesTab = page.getByRole('button', { name: '游戏规则', exact: true });
+        await page.getByRole('heading', { name: '寻宝之战' }).first().waitFor();
         if (await rulesTab.isVisible()) await rulesTab.click();
         const reader = page.locator('.gm-rules:visible');
-        await reader.getByRole('heading', { name: '同时为下一位玩家秘密选点' }).waitFor();
-        assert.ok(await reader.locator('.rr-example').count() >= 4, 'GameMenu uses the same examples');
+        await reader.getByRole('heading', { name: '替下一位玩家选两个点' }).waitFor();
+        assert.ok(await reader.locator('.rr-example').count() >= 3, 'GameMenu uses the same examples');
         const examples = reader.locator('.rr-section').nth(1).locator('.rr-example');
-        assert.equal(await examples.count(), 2, 'GameMenu renders both preparation examples');
-        await examples.nth(1).scrollIntoViewIfNeeded();
+        assert.equal(await examples.count(), 1, 'GameMenu renders the preparation example');
+        await examples.nth(0).scrollIntoViewIfNeeded();
         assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1), 'submitted examples do not overflow the menu');
         await page.screenshot({ path: join(tmpdir(), `treasure-hunt-submitted-examples-${width}.png`) });
     }

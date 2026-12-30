@@ -1,8 +1,7 @@
 // No Thanks! — visual asset primitives, ported from the user's HTML demo
 // (nothanks-game.html is the source of truth; nothanks-asset-kit.html informs
 // palette/tokens). Dark petrol + gold, Fraunces numerals. Single source of
-// truth for cards / chip / run groups — Board and the dev AssetGallery both
-// import from here. Designed mobile-first; sizes are driven by a width prop.
+// truth for cards / chip / run groups; the Board imports from here. Designed mobile-first; sizes are driven by a width prop.
 import { useId } from 'react';
 
 // ─── Design tokens ─────────────────────────────────────────────────────────

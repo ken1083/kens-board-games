@@ -397,6 +397,13 @@ export function registerRoomHandlers(ctx, socket, playerId) {
     });
 
     onWithSession(CLIENT_EVENTS.LEAVE_ROOM, (session) => {
+        const scenarioRoom = roomManager.getRoom(session.gameType, session.roomId);
+        if (isDevScenarioHost(scenarioRoom, playerId)) {
+            destroyDevRoom(ctx, scenarioRoom, socket.data.log, 'host_left_room');
+            ctx.counters.roomActions.success++;
+            socket.emit(SERVER_EVENTS.ACTIVE_ROOMS_INFO, viewRoomsForPlayer(roomManager.findRoomsByPlayerId(playerId), playerId));
+            return;
+        }
         const result = roomManager.leaveRoom(session.gameType, session.roomId, playerId);
         playerSessions.delete(playerId);
         const compositeRoomId = `${session.gameType}:${session.roomId}`;

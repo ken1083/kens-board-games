@@ -40,19 +40,19 @@ try {
                 assert.equal(await page.evaluate(() => window.transitionState.phase), 'MAIN_PHASE');
                 assert.equal(await page.locator('[data-catan-map-target]').count(), 0);
             } else if (id === 'trade-confirm-insufficient') {
-                await page.getByRole('button', { name: '道路', exact: true }).click();
+                await page.getByRole('button', { name: /^道路/ }).click();
                 await confirm(page.locator('[data-catan-map-target]').first());
                 await page.waitForFunction(() => window.transitionState.players[0].resources.WOOD === 0);
                 await page.locator('[data-action="trade"]').click();
                 const trade = page.locator('dialog[open]');
-                await trade.getByRole('button', { name: '成交', exact: true }).click();
+                await trade.getByRole('button', { name: /成交/  }).click();
                 await trade.getByText('资源不足', { exact: false }).first().waitFor();
                 await page.waitForFunction(() => !document.querySelector('dialog[open][aria-busy="true"]'));
                 assert.ok(await page.evaluate(() => window.transitionState.pendingTrade));
                 await trade.getByRole('button', { name: '撤销方案', exact: true }).click();
                 await page.waitForFunction(() => !window.transitionState.pendingTrade);
             } else {
-                await page.getByRole('button', { name: '村庄', exact: true }).click();
+                await page.getByRole('button', { name: /^村庄/ }).click();
                 const target = page.locator(`[data-catan-map-target="v-${vertexKey(0, 0, 2)}"]`);
                 await confirm(target);
                 await page.waitForFunction(() => window.transitionState.players[1].score === 10);
