@@ -2,8 +2,6 @@
 
 建立：2026-11-03。2026-12-04 起平台与七款游戏的界面、错误、记录和规则都已接入三语词典（PR #69、#70）。下表与下方按日期的记录是各批次的历史，不再逐项扩充。已知剩余项：读屏文字的统一优化见 [docs/problems.md](../problems.md) UX-03。
 
-计划：[实施计划](../superpowers/plans/2026-11-03-bilingual-i18n.md)。
-
 | 批次 | 范围 | 草稿版本 | Review 状态 | 用户确认范围 | 应用 / 验证 |
 | --- | --- | --- | --- | --- | --- |
 | P01–P04 平台初始批次（[P01](reviews/001-platform-basics.md) · [P02](reviews/002-settings.md) · [P03](reviews/003-platform-followup.md) · [P04](reviews/004-lobby-menu-draft.md)） | 平台基础文案、设置面板、菜单表单（F01–F06）、Lobby/Menu、main 增量的菜单与房间状态 | 2026-11-03 至 11-06 | 已完成：内容已并入「基础统一」与「Room」两批，分别由 [008](reviews/008-foundation-review.md) 与 [011](reviews/011-room-independent-review.md) 两位独立 reviewer 审查 | 2026-12-04 核对：P01、P04 字段在迁移时逐项保留（见 007）；P03 的 F01–F06 及房间状态都已在 menu/room 三语词典 | 原批次记录保留作历史；当时的「待视觉反馈 / 待审 / 待用户检查」已由后续批次收尾 |

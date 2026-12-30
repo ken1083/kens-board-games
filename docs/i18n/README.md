@@ -105,7 +105,7 @@ through the same history path. Secret submitted values are recorded only when
 all players have submitted. For Sale completed the three-language pilot,
 including its full rules. The user reviewed the applied screens and the
 [combined review and fixes](reviews/025-for-sale-combined-review.md) are complete.
-The [migration plan](../superpowers/plans/2026-11-03-bilingual-i18n.md#t5--三款较小游戏)
+The migration plan
 continues with Treasure Hunt, Marrakech and No Thanks in that order.
 
 Treasure Hunt's board copy is in `treasure-hunt.json`. The board reads the
@@ -319,8 +319,7 @@ inspection. The legacy p01locale alias was removed on 2026-12-09 together with
 the review scripts that used it. Navigation uses the provider's saved/current language;
 the parameter does not pin the language against a user's Settings selection.
 
-Verification entry: [Dev Scenarios](../dev-scenarios.md). Remaining scope:
-[implementation plan](../superpowers/plans/2026-11-03-bilingual-i18n.md).
+Verification entry: [Dev Scenarios](../dev-scenarios.md).
 
 2026-11-03 verification: 2,821 tests / 174 files, zero-warning lint, successful
 build (existing chunk advisory). Real-browser checks cover 36 lobby combinations

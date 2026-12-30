@@ -33,4 +33,4 @@
 
 P02 已建立的 LocaleProvider/Settings 是当前基础；后续翻译运行时需沿用它的语言所有权。避免重复新建偏好、设置入口或把正式语言固定成简体。
 
-关联：[总计划](../superpowers/plans/2026-11-03-bilingual-i18n.md)、[P03现状与缺口](reviews/003-platform-followup.md)、[P04入口草稿](reviews/004-lobby-menu-draft.md)。
+关联：[P03现状与缺口](reviews/003-platform-followup.md)、[P04入口草稿](reviews/004-lobby-menu-draft.md)。

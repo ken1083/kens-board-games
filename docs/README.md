@@ -51,7 +51,7 @@
 
 - [候选游戏](future-games.md)：未承诺实现的灵感清单，不是当前游戏列表或权威规则来源。
 - [Spyfall 草案](../games/spyfall/README.md)：未注册，保留探索材料。
-- [历史设计与实施计划](superpowers/README.md)：按日期保留，不作为现行规范或未完成任务清单。
+- [历史 review 记录](superpowers/README.md)：按日期保留，不作为现行规范或未完成任务清单。
 
 ## 维护规则
 

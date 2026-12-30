@@ -4,7 +4,7 @@
 
 分支：`codex/shared-game-timer`。Worktree：`C:/Users/User/.codex/worktrees/shared-game-timer/OnlineGames`。原 `D:/OnlineGames` 的既有代码修改未动。
 
-[设计](../specs/2026-10-03-shared-game-timer-design.md) · [实施计划](../plans/2026-10-03-shared-game-timer.md) · [共享接入契约](../../game-timer.md) · [Catan 玩法](../../../games/catan/TIMER.md)
+[共享接入契约](../../game-timer.md) · [Catan 玩法](../../../games/catan/TIMER.md)
 
 ## 已实现
 
@@ -48,8 +48,8 @@ Catan 用私有父预算栈处理骑士、修路、金矿嵌套；主阶段子�
 | [docs/game-development.md](../../game-development.md) | 接入文档要求及共享契约入口 |
 | [docs/README.md](../../README.md) | 文档导航 |
 | [DEV_SCENARIOS.md](../../dev-scenarios.md) | timer 场景入口、预算与 view/live 边界 |
-| [设计记录](../specs/2026-10-03-shared-game-timer-design.md) | 更新批准与实现状态，历史诊断保留 |
-| [实施计划](../plans/2026-10-03-shared-game-timer.md) | 实际验收勾选与验证边界 |
+| 设计记录 | 更新批准与实现状态，历史诊断保留 |
+| 实施计划 | 实际验收勾选与验证边界 |
 | [superpowers 导航](../README.md) | 链接本次实现记录 |
 | 本文 | 完整变更、验证和 review 记录 |
 

@@ -2,8 +2,6 @@
 
 The user approved both candidate changes on 2026-11-18. Implementation is in
 `D:/OnlineGames/.worktrees/bilingual-i18n`, branch `codex/bilingual-i18n`.
-The [implementation plan](../../superpowers/plans/2026-11-18-approved-typography.md)
-records scope and task ownership.
 
 ## Applied scope
 
