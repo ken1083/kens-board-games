@@ -3,5 +3,10 @@
   "subtitle": "Ken's Board Games · Play with your friends",
   "comingSoon": "Coming soon",
   "connecting": "Connecting",
-  "unavailable": "Unavailable"
+  "unavailable": "Unavailable",
+  "footer": {
+    "disclaimer": "Ken's Board Games is an unofficial, non-commercial fan project. It is not affiliated with or endorsed by any game publisher or designer. Game names are trademarks of their respective owners.",
+    "imageCredits": "Image credits",
+    "openSource": "Open-source licenses"
+  }
 }

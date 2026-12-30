@@ -9,10 +9,10 @@
 | 文件 | 职责 |
 | --- | --- |
 | [Board.jsx](frontend/Board.jsx) | 根组件：状态订阅、动作发送、共享导航/Hub、弹层与动画编排 |
-| [InteractiveBoard.jsx](frontend/components/InteractiveBoard.jsx) | 地图交互与棋盘呈现 |
+| [InteractiveBoard.jsx](frontend/components/InteractiveBoard.jsx) | 地图交互与棋盘呈现，包括地形图标、数字和港口标记 |
 | [theme.js](frontend/components/theme.js) | 六边形几何、地形与玩家视觉配置 |
-| [TerrainTile.jsx](frontend/components/TerrainTile.jsx)、[SeaTile.jsx](frontend/components/SeaTile.jsx) | 地形和海洋 SVG |
-| [Pieces.jsx](frontend/components/Pieces.jsx)、[Tokens.jsx](frontend/components/Tokens.jsx) | 道路/建筑/强盗、数字与港口标记 |
+| [RecordGlyphs.jsx](frontend/components/RecordGlyphs.jsx) | 地图、聊天记录和终局统计共用的金条图形，以及记录里的发展牌小图 |
+| [Pieces.jsx](frontend/components/Pieces.jsx) | 道路/建筑/强盗 |
 | [BottomDock.jsx](frontend/components/hud/BottomDock.jsx) | 操作与建造入口 |
 | [IntelRail.jsx](frontend/components/hud/IntelRail.jsx) | 玩家及银行信息 |
 | [ResourceCard.jsx](frontend/components/ResourceCard.jsx)、[DevCard.jsx](frontend/components/DevCard.jsx)、[Dice.jsx](frontend/components/Dice.jsx) | 资源牌、发展牌、骰子（已存在，不是待实现项） |

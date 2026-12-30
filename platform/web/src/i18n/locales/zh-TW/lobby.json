@@ -3,5 +3,10 @@
   "subtitle": "Ken's Board Games · 和朋友一起玩遊戲吧",
   "comingSoon": "尚未開放",
   "connecting": "連線中",
-  "unavailable": "暫時無法使用"
+  "unavailable": "暫時無法使用",
+  "footer": {
+    "disclaimer": "Ken's Board Games 是非官方、非商業的粉絲專案，與任何遊戲出版商或設計師均無關聯，也未獲得其認可。遊戲名稱是各自權利人的商標。",
+    "imageCredits": "圖片來源",
+    "openSource": "開源授權"
+  }
 }

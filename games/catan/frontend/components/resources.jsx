@@ -1,6 +1,5 @@
 // ─────────────────────────────────────────────────────────────────────────
-// Catan · resource constants + ResGlyph (richer than Tokens.jsx's internal
-// port-badge glyph — designed for HUD chips, flying cards, resource pickers)
+// Catan · resource constants + ResGlyph (HUD chips, flying cards, resource pickers)
 // ─────────────────────────────────────────────────────────────────────────
 
 import React from 'react';

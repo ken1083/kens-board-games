@@ -1,3 +1,4 @@
+import { existsSync } from 'node:fs';
 import { expect, it, vi } from 'vitest';
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
@@ -10,6 +11,7 @@ vi.mock('../components/SettingsButton.jsx', () => ({ default: () => null }));
 vi.mock('../components/DevPanel', () => ({ DevPanel: () => null }));
 import Lobby from './Lobby.jsx';
 import { LocaleProvider } from '../core/contexts/LocaleContext.jsx';
+import viteConfig from '../../vite.config.js';
 
 it('renders the reviewed lobby title and subtitle in the selected locale', () => {
     const markup = renderToStaticMarkup(createElement(LocaleProvider, { initialLocale: 'en' }, createElement(Lobby)));
@@ -40,4 +42,14 @@ it('shows each English game name once and keeps English subtitles in Chinese', (
         expect(markup).toContain(locale === 'en' ? 'An auction strategy game for 3–6 players' : locale === 'zh-TW' ? '地產達人' : '地产达人');
         expect(markup).toContain(locale === 'en' ? '>Unavailable<' : locale === 'zh-TW' ? '暫時無法使用' : '暂不可用');
     }
+});
+
+it('shows the disclaimer and links to license files that ship with the build', () => {
+    for (const [locale, text] of [['en', 'unofficial, non-commercial'], ['zh-CN', '非官方、非商业'], ['zh-TW', '非官方、非商業']]) {
+        const markup = renderToStaticMarkup(createElement(LocaleProvider, { initialLocale: locale }, createElement(Lobby)));
+        expect(markup).toContain(text);
+        expect([...markup.matchAll(/href="(\/licenses\/[^"]+)"/g)].map(match => match[1]))
+            .toEqual(['/licenses/image-credits.txt', `/${viteConfig.build.license.fileName}`]);
+    }
+    expect(existsSync(new URL('../../public/licenses/image-credits.txt', import.meta.url))).toBe(true);
 });

@@ -101,6 +101,19 @@ export default function Lobby() {
                         <DevPanel />
                     </Suspense>
                 )}
+
+                {/* 免责声明 + 第三方素材与开源库的许可声明；open-source.txt 由 vite build 生成 */}
+                <footer className="mt-auto pt-8 text-center text-xs leading-relaxed text-neutral-600 dark:text-neutral-400">
+                    <p className="max-w-xl mx-auto">{t('lobby:footer.disclaimer')}</p>
+                    <div className="flex flex-wrap justify-center gap-x-6">
+                        {[['image-credits', 'imageCredits'], ['open-source', 'openSource']].map(([file, key]) => (
+                            <a key={file} href={`/licenses/${file}.txt`} target="_blank" rel="noopener noreferrer"
+                                className="inline-flex items-center min-h-11 underline underline-offset-2 hover:text-neutral-900 dark:hover:text-neutral-50">
+                                {t(`lobby:footer.${key}`)}
+                            </a>
+                        ))}
+                    </div>
+                </footer>
             </div>
         </div>
     );

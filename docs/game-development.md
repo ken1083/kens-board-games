@@ -216,6 +216,7 @@ UI 具体要求见 [UI/UX 规范](ui-ux.md)。完整跨游戏快捷键仍待设�
 - [ ] `npm test` 通过；前端改动另需零警告 lint、构建和实际浏览器验证。
 - [ ] 对联网流程，检查建房、入座、开始、操作、重连与回房间；勿用静态场景代替。
 - [ ] 更新游戏 README；布局较复杂时维护游戏自己的 `RESPONSIVE_UI.md`。
+- [ ] 引用的第三方图标、图片或字体已确认许可，并在 [image-credits.txt](../platform/web/public/licenses/image-credits.txt) 写明作者、来源、许可和修改。npm 库的声明由构建自动写入 `/licenses/open-source.txt`。
 - [ ] 清理本次临时 mockup 和截图，保留生产素材、规则原件和用户未授权删除的文件。
 - [ ] 更新共享契约的唯一所属文档；待做项注明状态，不在多个文档复制完整说明。
 

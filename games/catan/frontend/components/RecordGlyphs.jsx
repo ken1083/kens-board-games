@@ -1,11 +1,10 @@
-// Small Catan icons shared by chat records and the end-game stats: gold bars and dev cards.
+// Small Catan icons: gold bars (map tile, chat records, end-game stats) and dev cards.
 import { DevCardBack, DevCardFace } from './DevCard.jsx';
 
-/** Two overlapping gold bars (from goldbar.svg): flat gold faces with even outlines. */
-export function GoldBarsGlyph({ title, size = 16 }) {
+/** Two overlapping gold bars (from goldbar.svg) on a 512 x 512 canvas: flat gold faces with even outlines. The only gold artwork in Catan. */
+export function GoldBarsArt() {
     return (
-        <svg role="img" aria-label={title} viewBox="0 0 512 512" width={size} height={size} style={{ display: 'inline-block', verticalAlign: 'middle', marginRight: 1 }}>
-            <title>{title}</title>
+        <>
             <path d="M106 171 158 98 382 300 368 391Z" fill="#C79538" />
             <path d="M158 98 255 76 466 256 382 300Z" fill="#D9AE52" />
             <path d="M382 300 466 256 476 336 368 391Z" fill="#A8761A" />
@@ -23,6 +22,16 @@ export function GoldBarsGlyph({ title, size = 16 }) {
                 <path d="M163 331 166 434" />
                 <path d="M296 331 166 434" />
             </g>
+        </>
+    );
+}
+
+/** The gold bars sized to sit in a line of text. */
+export function GoldBarsGlyph({ title, size = 16 }) {
+    return (
+        <svg role="img" aria-label={title} viewBox="0 0 512 512" width={size} height={size} style={{ display: 'inline-block', verticalAlign: 'middle', marginRight: 1 }}>
+            <title>{title}</title>
+            <GoldBarsArt />
         </svg>
     );
 }

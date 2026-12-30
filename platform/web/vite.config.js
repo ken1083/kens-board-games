@@ -5,6 +5,8 @@ import { webAliases } from './aliases.js'
 // https://vite.dev/config/
 export default defineConfig({
   plugins: [react()],
+  // The bundled libraries require their license notices to ship with the site; the lobby footer links to this file.
+  build: { license: { fileName: 'licenses/open-source.txt' } },
   server: {
     host: true,
     allowedHosts: true,

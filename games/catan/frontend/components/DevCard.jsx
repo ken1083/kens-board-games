@@ -167,7 +167,7 @@ function DevScene({ type, theme: t }) {
                         <rect data-card="4" x="32" y="45" width="14" height="28" rx="1.8" transform="rotate(14 39 59)" strokeWidth="0.9" />
                     </g>
 
-                    {/* main hand path copied from card-pickup-svgrepo-com.svg */}
+                    {/* Hand adapted from "Card pickup" by Quoting (game-icons.net), CC BY 3.0. Credit: platform/web/public/licenses/image-credits.txt */}
                     <g data-hand="copied-from-card-pickup" transform="translate(7 10) scale(.1)" fill={t.accent} strokeWidth="5">
                         <path
                             data-hand-part="palm-and-index"

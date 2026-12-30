@@ -25,6 +25,7 @@ import {
 } from './theme.js';
 import { Settlement, City, Road, Robber } from './Pieces.jsx';
 import { ResGlyph, TERRAIN_OF_RESOURCE } from './resources.jsx';
+import { GoldBarsArt } from './RecordGlyphs.jsx';
 import {
     allLandVertices, allLandEdges, vertexKey,
 } from '../../shared/hexGeometry.js';
@@ -40,11 +41,6 @@ import MapPlacementLayer from './MapPlacementLayer.jsx';
 const TILE_GAP = 0.88;   // tile rendered at 88% of its grid cell → wood gap
 const ROAD_LEN = SIZE * 0.86;   // rendered road plank length (placed + ghost)
 
-// Terrain icons are inlined below: TerrainTile.jsx renders its own polygon,
-// but the gapped layout needs the polygon defined locally so the tile sits
-// at TILE_GAP scale of the grid cell. We duplicate the icon set rather than
-// reaching into TerrainTile's private map.
-
 const TERRAIN_LIGHT = {
     [TERRAINS.FOREST]: 'oklch(0.65 0.10 145)',
     [TERRAINS.HILLS]: 'oklch(0.80 0.10 50)',
@@ -56,8 +52,7 @@ const TERRAIN_LIGHT = {
     [TERRAINS.FOG]: 'oklch(0.95 0.01 245)',
 };
 
-// ─── Terrain icons (inline; kept here so the gapped layout's exact icon
-// translation can differ from the standalone TerrainTile if needed) ──────
+// ─── Terrain icons ───────────────────────────────────────────────────────
 
 function ForestIcon({ ink }) {
     return (
@@ -158,55 +153,12 @@ function DesertIcon({ ink }) {
     );
 }
 
-// Gold has a number token (6/8) below it, so it draws in the upper icon area
-// (the GappedHex wrapper shifts it up by 14). Two glossy bullion bars in 3/4
-// view (ref: standard 1000g gold ingots) — bright top face, a metallic
-// gradient front face with a central reflection band, and a deep side face.
+// Same gold bars as the chat records and end-game stats, scaled from their
+// 512 canvas to the ±18 icon area above the number token.
 function GoldIcon() {
-    const EDGE = '#6b4a0e';   // dark gold-brown edge for definition on the gold hex
-    const DX = 5, DY = -3.2;  // 3/4 depth vector (up-right)
-
-    const Bar = ({ x, y, w, h }) => (
-        <g stroke={EDGE} strokeWidth="0.7" strokeLinejoin="round">
-            {/* right end face */}
-            <path d={`M ${x + w} ${y} L ${x + w} ${y - h} L ${x + w + DX} ${y - h + DY} L ${x + w + DX} ${y + DY} Z`} fill="#b07d10" />
-            {/* top face — bright, near-white gold */}
-            <path d={`M ${x} ${y - h} L ${x + w} ${y - h} L ${x + w + DX} ${y - h + DY} L ${x + DX} ${y - h + DY} Z`} fill="#fff1bd" />
-            {/* top sheen sweep */}
-            <path d={`M ${x + 2.5} ${y - h - 1.4} L ${x + w - 4} ${y - h - 1.4}`}
-                stroke="#fff" strokeWidth="1.1" opacity="0.6" strokeLinecap="round" />
-            {/* long front face — glossy metallic gradient */}
-            <path d={`M ${x} ${y} L ${x + w} ${y} L ${x + w} ${y - h} L ${x} ${y - h} Z`} fill="url(#catan-gold-front)" />
-            {/* bright reflection band across the front (metal gloss) */}
-            <rect x={x + 0.6} y={y - h * 0.62} width={w - 1.2} height={h * 0.16} fill="#fff" opacity="0.30" />
-            {/* faint engraving stamp lines (FINE GOLD / 999.9) */}
-            <g stroke={EDGE} strokeWidth="0.5" opacity="0.38">
-                <line x1={x + 3} y1={y - h + 2} x2={x + w - 3} y2={y - h + 2} />
-                <line x1={x + 3} y1={y - 2.2} x2={x + w - 3} y2={y - 2.2} />
-            </g>
-        </g>
-    );
-
     return (
-        <g transform="translate(-2, 0)">
-            <defs>
-                <linearGradient id="catan-gold-front" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="0%" stopColor="#f8d35c" />
-                    <stop offset="34%" stopColor="#e2ad22" />
-                    <stop offset="52%" stopColor="#f9d152" />
-                    <stop offset="72%" stopColor="#d39c1c" />
-                    <stop offset="100%" stopColor="#b9850f" />
-                </linearGradient>
-            </defs>
-            <ellipse cx="4" cy="11.5" rx="18" ry="2.6" fill="#000" opacity="0.22" />
-            {/* back bar (upper-left), then front bar (lower-right) on top —
-                offset so both bars stay clearly distinct */}
-            <Bar x={-13} y={1} w={17} h={5.5} />
-            <Bar x={-7} y={10} w={22} h={6.5} />
-            {/* sparkle glint on the front bar's top */}
-            <g transform="translate(9, -5)">
-                <path d="M 0 -2.6 L 0.6 -0.5 L 2.6 0 L 0.6 0.5 L 0 2.6 L -0.6 0.5 L -2.6 0 L -0.6 -0.5 Z" fill="#fff" />
-            </g>
+        <g transform="scale(0.085) translate(-256, -255)">
+            <GoldBarsArt />
         </g>
     );
 }

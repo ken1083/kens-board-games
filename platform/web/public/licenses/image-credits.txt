@@ -1,0 +1,15 @@
+Ken's Board Games - image credits
+=================================
+
+Catan: hand on the Monopoly card
+  Original: "Card pickup" by Quoting
+  Source:   https://game-icons.net/1x1/quoting/card-pickup.html
+  License:  Creative Commons Attribution 3.0 (CC BY 3.0)
+            https://creativecommons.org/licenses/by/3.0/
+  Changes:  Only the hand is used. It is split into two parts, recolored,
+            outlined and resized, and placed above newly drawn cards.
+
+Settings: language flags
+  Original: flag-icons by Panayiotis Lipiridis
+  Source:   https://github.com/lipis/flag-icons
+  License:  MIT, full text at /licenses/flag-icons-LICENSE.txt
